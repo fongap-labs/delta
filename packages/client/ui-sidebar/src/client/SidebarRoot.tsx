@@ -22,8 +22,10 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 're
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import clsx from 'clsx'
 import {
-  IconAppsAddOutlineRegular, IconNewChatOutlineMedium, IconNewChatOutlineRegular,
-  IconPanelLeftOutlineRegular, IconPinFillRegular, focusWithoutRing, isBehindModal, isDarwinDesktop, Menu, ShortcutKeys,
+  IconAppsAddOutlineRegular, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular,
+  IconNewChatOutlineMedium, IconNewChatOutlineRegular, IconMenuOutlineRegular,
+  IconPanelLeftOutlineRegular, IconPinFillRegular, focusWithoutRing, isBehindModal,
+  isDarwinDesktop, Menu, ShortcutKeys,
   Tooltip, useModalLayer,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsRenderFactories, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
@@ -31,7 +33,7 @@ import type {
   SidebarPanelActionsOwnerProps, SidebarPanelMetadata, SidebarRootComponentProps, SidebarRootInjected, SidebarSectionHookContext,
   SidebarSectionOwnerProps,
 } from './contract/slots.ts'
-import { FIXED_PANEL_ID } from './panel-pins.ts'
+import { isFixedPanel } from './panel-pins.ts'
 import { createScrollHandoff } from './scroll-handoff.ts'
 import css from './SidebarRoot.module.css'
 
@@ -43,12 +45,12 @@ type PanelRowProps =
   & Pick<SidebarSectionOwnerProps, 'wide'>
   & Pick<PropsRuntime<'sidebar'>, 'usePanelInfo'>
   & Pick<InjectFace<SidebarRootInjected>, 'selectPanel' | 'setPinned'>
-  & { readonly unpinLabel: string; readonly unpinTooltip: string; readonly canUnpin: boolean }
+  & { readonly unpinLabel: string; readonly unpinTooltip: string; readonly canUnpin: boolean; readonly focusMore: () => void }
   & PropsRenderFactories
 
 /** Each panel row subscribes only to its own selection state. */
 function PanelRow({
-  id, label, wide, unpinLabel, unpinTooltip, canUnpin, usePanelInfo, selectPanel, setPinned, renderFactorySlot,
+  id, label, wide, unpinLabel, unpinTooltip, canUnpin, focusMore, usePanelInfo, selectPanel, setPinned, renderFactorySlot,
 }: PanelRowProps) {
   const active = usePanelInfo(info => info.activePanelId === id)
   const trailing = useId()
@@ -77,12 +79,9 @@ function PanelRow({
         </button>
       </Tooltip>
       {wide && canUnpin && <Tooltip label={unpinTooltip} side="bottom" align="end" delayMs={500} portal>
-        <button type="button" className={css.panelUnpin} aria-label={unpinLabel} onClick={(event) => {
-          // Unpin is rendered only while this navigation also renders More.
-          const navigation = event.currentTarget.closest('nav') as HTMLElement
-          const more = navigation.querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement
-          focusWithoutRing(more)
+        <button type="button" className={css.panelUnpin} aria-label={unpinLabel} onClick={() => {
           setPinned(id, false)
+          focusMore()
         }}>
           <IconPinFillRegular size={14} />
         </button>
@@ -95,17 +94,17 @@ type PanelMoreMenuProps =
   Pick<SidebarSectionOwnerProps, 'wide'>
   & Omit<SidebarPanelActionsOwnerProps, 'onDismiss'>
   & PropsRenderSlots<'sidebar.panellist.actions'>
-  & { readonly label: string }
+  & { readonly label: string; readonly buttonRef: { current: HTMLButtonElement | null } }
 
 /** The panel list's More launcher: a panel-row button whose menu rows come from `sidebar.panellist.actions`. */
-function PanelMoreMenu({ wide, label, entries, onOpen, onPinnedChange, renderSlot }: PanelMoreMenuProps) {
+function PanelMoreMenu({ wide, label, entries, onOpen, onPinnedChange, renderSlot, buttonRef }: PanelMoreMenuProps) {
   const [open, setOpen] = useState(false)
   const onDismiss = (): void => { setOpen(false) }
   return (
     <Menu open={open} onClose={onDismiss} portal autoFocus className={css.moreAnchor} listClassName={css.moreMenu}
       anchor={(
         <Tooltip label={label} delayMs={500} disabled={wide}>
-          <button type="button" className={css.panelRow} aria-label={label} aria-haspopup="menu" aria-expanded={open}
+          <button ref={buttonRef} type="button" className={css.panelRow} aria-label={label} aria-haspopup="menu" aria-expanded={open}
             onClick={() => {
               setOpen(value => !value)
             }}>
@@ -144,13 +143,23 @@ export function SidebarRoot({
 }: SidebarRootComponentProps) {
   const panels = usePanels(snapshot => snapshot)
   const unpinned = useEntryPins(ids => ids)
+  const hasUnpinnedPanels = panels.some(({ id }) => !isFixedPanel(id) && unpinned.includes(id))
   const activePanelId = usePanelInfo(info => info.activePanelId)
   const hasEntryActions = useEntryActions(registered => registered)
+  const moreButton = useRef<HTMLButtonElement>(null)
+  const pendingMoreFocus = useRef(false)
+  const focusMore = (): void => {
+    const button = moreButton.current
+    if (button === null) { pendingMoreFocus.current = true; return }
+    pendingMoreFocus.current = false
+    focusWithoutRing(button)
+  }
   const shortcut = useShortcuts(rows => rows.find(row => row.id === 'sidebar.left.toggle'))
   const newShortcut = useShortcuts(rows => rows.find(row => row.id === 'session.new'))
+  const windowsTitlebar = document.documentElement.hasAttribute('data-windows-titlebar')
   // A page whose access snapshot excludes starting a Session offers no New Session affordance.
   const canStartSession = useRemoteAccess('session/create')
-  const toggleLabel = collapsed ? t('toggle.open') : t('toggle.collapse')
+  const toggleLabel = windowsTitlebar ? t('application.menu') : collapsed ? t('toggle.open') : t('toggle.collapse')
   // Wide content stays mounted while the collapse animates (fading via
   // .collapsed .wide), unmounts at settle, and remounts right away on expand.
   // A closed drawer retains its content with the rail phase already settled.
@@ -160,19 +169,21 @@ export function SidebarRoot({
     const timer = window.setTimeout(() => { setSettled(true) }, COLLAPSE_SETTLE_MS)
     return () => { window.clearTimeout(timer) }
   }, [collapsed, drawer])
-  const windowsTitlebar = document.documentElement.hasAttribute('data-windows-titlebar')
   const wide = drawer || (windowsTitlebar ? !collapsed : !collapsed || !settled)
+  useLayoutEffect(() => {
+    if (!pendingMoreFocus.current || moreButton.current === null) return
+    pendingMoreFocus.current = false
+    focusWithoutRing(moreButton.current)
+  }, [hasUnpinnedPanels])
   const [scrollHandoff] = useState(createScrollHandoff)
   const sectionHookContext = useMemo<SidebarSectionHookContext>(
     () => ({ useSectionScroller: scrollHandoff.useSectionScroller }), [scrollHandoff],
   )
-  // The Windows titlebar hosts the New Session controls while the sidebar is collapsed.
+  // Windows keeps the New Session control in the sidebar; the titlebar stays focused on window navigation.
   const openNewSession = (): void => {
     startSession()
   }
-  // The Windows caption menus occupy the strip to the right of these controls
-  // (that is what --delta-windows-menu-start reserves), so a right-side bubble
-  // lands under their text. Below the caption is the only clear side.
+  // Keep titlebar tooltips below the caption controls.
   const captionTooltipSide = windowsTitlebar ? 'bottom' : 'right'
   // Freeze the content at its expanded width while it fades out (collapsed
   // && wide): the sliding column then clips it instead of reflowing it. The
@@ -215,9 +226,6 @@ export function SidebarRoot({
   }
 
   const darwinDesktop = isDarwinDesktop()
-  // Rail resting state is the whale mark; hovering swaps in the panel icon
-  // (the expand affordance, figma sidebar-hover flow). Expanded it is a plain
-  // panel icon.
   const toggle = (
     <Tooltip label={toggleLabel} shortcutKeys={shortcut?.keys} delayMs={500} side={captionTooltipSide} portal={drawer}>
       <button
@@ -226,11 +234,13 @@ export function SidebarRoot({
         type="button"
         className={clsx(css.iconButton, css.toggle)}
         aria-label={toggleLabel}
-        aria-keyshortcuts={shortcut?.aria}
+        aria-keyshortcuts={windowsTitlebar ? undefined : shortcut?.aria}
+        aria-haspopup={windowsTitlebar ? 'menu' : undefined}
         onClick={() => { toggleSidebar() }}
       >
-        {/* Rail icons render at 18 (figma rail spec); expanded keeps the glyph-native sizes. */}
-        <IconPanelLeftOutlineRegular className={css.panelIcon} size={wide || windowsTitlebar ? 16 : 18} />
+        {windowsTitlebar
+          ? <IconMenuOutlineRegular className={css.panelIcon} size={20} />
+          : <IconPanelLeftOutlineRegular className={css.panelIcon} size={wide ? 16 : 18} />}
         {!wide && renderSlot('sidebar.toggle.badge', {})}
       </button>
     </Tooltip>
@@ -257,20 +267,24 @@ export function SidebarRoot({
       {/* macOS hiddenInset titlebar: the strip shares the row with the
           traffic lights and keeps the toggle at the sidebar's top-right. */}
       {darwinDesktop && <div className={css.topStrip} data-window-drag>{toggle}</div>}
-      <div className={css.logoRow} data-window-drag>
-        {/* Expanded, the brand doubles as a New Session shortcut while the
-            access snapshot allows `session/create` — except on
-            macOS, where it stays part of the logo row's window-drag surface
-            (the drag-row controls rule would subtract a button);
-            the collapsed rail's logo is the expand toggle below instead.
-            Mouse clicks on the local-build fallbacks copy the version instead. */}
+      {windowsTitlebar ? <>
+        {toggle}
+        <button type="button" className={clsx(css.iconButton, css.historyButton, css.historyBack)}
+          aria-label={t('navigation.back')} disabled>
+          <IconChevronLeftOutlineRegular size={20} />
+        </button>
+        <button type="button" className={clsx(css.iconButton, css.historyButton, css.historyForward)}
+          aria-label={t('navigation.forward')} disabled>
+          <IconChevronRightOutlineRegular size={20} />
+        </button>
+      </> : <div className={css.headerRow} data-window-drag>
         {!darwinDesktop && toggle}
-      </div>
+      </div>}
 
       <div className={css.pinnedNav}>
         {panels.length > 0 && (
           <nav className={css.panelList} aria-label={t('panels.label')}>
-            {panels.filter(({ id }) => id === FIXED_PANEL_ID || !hasEntryActions || !unpinned.includes(id)).map(({ id, label }) => (
+            {panels.filter(({ id }) => isFixedPanel(id) || !hasEntryActions || !unpinned.includes(id)).map(({ id, label }) => (
               <PanelRow
                 key={id}
                 id={id}
@@ -278,18 +292,19 @@ export function SidebarRoot({
                 wide={wide}
                 unpinLabel={t('panels.unpin', { name: label })}
                 unpinTooltip={t('panels.unpinTooltip')}
-                canUnpin={hasEntryActions && id !== FIXED_PANEL_ID}
+                canUnpin={hasEntryActions && !isFixedPanel(id)}
+                focusMore={focusMore}
                 setPinned={setPinned}
                 usePanelInfo={usePanelInfo}
                 selectPanel={selectPanel}
                 renderFactorySlot={renderFactorySlot}
               />
             ))}
-            {hasEntryActions && (
+            {hasEntryActions && (hasUnpinnedPanels || !wide) && (
               <PanelMoreMenu
                 wide={wide}
                 label={t('panels.more')}
-                entries={panels.filter(({ id }) => id !== FIXED_PANEL_ID)
+                entries={panels.filter(({ id }) => !isFixedPanel(id))
                   .map(({ id, label }) => ({ id, label, pinned: !unpinned.includes(id), active: id === activePanelId }))}
                 onOpen={(id) => {
                   const panel = panels.find(candidate => candidate.id === id)
@@ -297,6 +312,7 @@ export function SidebarRoot({
                 }}
                 onPinnedChange={setPinned}
                 renderSlot={renderSlot}
+                buttonRef={moreButton}
               />
             )}
           </nav>
@@ -318,7 +334,7 @@ export function SidebarRoot({
                 >
                   <span className={css.newSessionLabelMask}><span className={css.newSessionContent}>
                     {wide
-                      ? <IconNewChatOutlineMedium size={14} />
+                      ? <IconNewChatOutlineMedium size={16} />
                       : <IconNewChatOutlineRegular size={windowsTitlebar ? 16 : 18} />}
                     {wide && <span className={clsx(css.newSessionLabel, css.wide)}>{t('session.new')}</span>}
                   </span></span>

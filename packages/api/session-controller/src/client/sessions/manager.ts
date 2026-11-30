@@ -44,6 +44,7 @@ export type SessionListPhase = 'pending' | 'ready'
 /** Request-local content hit returned to sidebar search consumers. */
 export interface SessionSearchResultItem {
   sessionId: SessionId
+  seq?: number
   snippet: string
 }
 

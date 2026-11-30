@@ -1,1 +1,1 @@
-当前未登录 DeepSeek Harness 账号登录 DeepSeek Harness 账号获取专属 API Key登录
+尚未连接模型账号登录 DeepSeek 账号以使用账号专属 API Key登录

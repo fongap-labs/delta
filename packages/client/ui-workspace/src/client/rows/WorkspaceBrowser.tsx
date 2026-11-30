@@ -862,6 +862,7 @@ function SearchResults({
             <SearchResultItem
               key={result.id}
               result={result}
+              query={query}
               currentId={currentId}
               onOpen={open}
               onUnarchive={onUnarchive}
@@ -1125,7 +1126,7 @@ export function WorkspaceBrowser({
   const wsPlusRef = useRef<HTMLButtonElement>(null)
   const workspaceActionRequest = useWorkspaceActionRequest(value => value)
 
-  const openSearchResult = (sessionId: SessionId): void => {
+  const openSearchResult = (sessionId: SessionId, seq?: number): void => {
     if (archivedSessionIds.includes(sessionId)) {
       notifyArchivedNotOpenable()
       return
@@ -1133,7 +1134,8 @@ export function WorkspaceBrowser({
     setRevealSessionId(sessionId)
     setQuery('')
     changeSearchExpanded(false)
-    open(sessionId)
+    if (seq === undefined) open(sessionId)
+    else open(sessionId, seq)
   }
   const acknowledgeSessionReveal = (sessionId: SessionId): void => {
     setRevealSessionId(current => current === sessionId ? undefined : current)

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Model-list editing, endpoint interrogation, and hand-declared provider creation. */
+/** Model-list editing, endpoint interrogation, and custom API creation. */
 import { act, within, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Schema from '@deepseek-ai/schemastery'
@@ -10,7 +10,7 @@ import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import { ModelsSection, providerCopy } from '../src/client/ModelsSection.tsx'
 import type { ModelsSectionInjected, ModelsSectionProps } from '../src/client/ModelsSection.tsx'
 import { CustomProviderCard } from '../src/client/CustomProviderCard.tsx'
-import { formatCapacity, parseCapacity } from '../src/client/DeepSeekModelsEditor.tsx'
+import { formatCapacity, parseCapacity } from '../src/client/model-draft-validation.ts'
 import { SettingsDescribeMirror } from '@deepseek-ai/dsh-client-ui-settings/src/client/settings-mirror.ts'
 import { ModelsSettingsStore, deriveKeyRef, protocolChoices, reasoningLevelChoices } from '../src/client/store.ts'
 import { createModelsOperations } from '../src/client/operations.ts'
@@ -104,7 +104,7 @@ function scriptedFace(options: {
   userProviders?: Record<string, JsonValue>
   /** Composition layer, for a route a `cordis.yml` pins rather than the page. */
   baseProviders?: Record<string, JsonValue>
-  /** Routes the adapter reports as hand-declared; the rest come back as shipped. */
+  /** Routes declared by the fixture as custom APIs. */
   declaredRoutes?: readonly string[]
   discover?: ReturnType<typeof vi.fn>
   mutate?: ReturnType<typeof vi.fn>
@@ -128,7 +128,7 @@ function scriptedFace(options: {
           displayName: provider,
           settingsNs: 'llm-pi-ai',
           settingsPath: ['providers', provider],
-          declared: options.declaredRoutes?.includes(provider) ?? false,
+          declared: options.declaredRoutes?.includes(provider) ?? options.declaredRoutes === undefined,
         })),
       ))),
       discoverModels: discover,
@@ -233,10 +233,9 @@ function openEditor(provider: string): void {
   fireEvent.click(summary)
 }
 
-/** Open the add card from the section and switch it to the custom-API mode. */
+/** Open the section's custom API card. */
 function openCustomMode(): void {
   fireEvent.click(screen.getByRole('button', { name: en.add }))
-  fireEvent.click(screen.getByRole('tab', { name: en.addCustom }))
 }
 
 /** Open one model row's advanced fold, where the capacities live. */
@@ -497,13 +496,13 @@ describe('model list editing', () => {
       .toContainEqual({ op: 'unset', path: ['providers', 'openai', 'models'] })
   })
 
-  it('declares reasoning levels on a catalog route model and stores them in its models list', async () => {
+  it('edits reasoning levels on a custom API model and stores them in its model list', async () => {
     const { mutate } = await mountSection({
       providers: { openai: { apiKeyEnv: 'OPENAI_API_KEY', models: [{ id: 'gpt-5', name: 'GPT-5' }] } },
     })
     openEditor('openai')
     expandModel(1)
-    // Switched off, the field is absent and the model keeps the installed catalog's levels.
+    // Switched off, the field is absent and the model keeps the endpoint's inherited levels.
     const toggle = screen.getByRole('switch', { name: `${en.modelReasoning} 1` })
     expect(toggle.getAttribute('aria-checked')).toBe('false')
 
@@ -556,23 +555,6 @@ describe('capacity spellings', () => {
 })
 
 describe('endpoint interrogation', () => {
-  it.each([[undefined], [[]], [['text']]])('renders catalog input inheritance for a stored declaration of %j', async (input) => {
-    const discover = vi.fn(() => Promise.resolve(ok([
-      { id: 'vision', inputModalities: ['text', 'image'] },
-    ])))
-    const model = { id: 'vision', ...input === undefined ? {} : { input } }
-    const { mutate } = await mountSection({ discover, providers: { openai: { models: [model] } } })
-    openEditor('openai')
-    expandModel(1)
-    const types = within(screen.getByRole('group', { name: `${en.modelInputTypes} 1` }))
-    await waitFor(() => { expect(types.getByRole<HTMLInputElement>('checkbox', { name: en.modelInputImage }).disabled).toBe(false) })
-    expect(types.getByRole<HTMLInputElement>('checkbox', { name: en.modelInputImage }).checked).toBe(input?.length !== 1)
-    expect(discover).toHaveBeenCalledExactlyOnceWith('llm-pi-ai', { provider: 'openai' })
-    fireEvent.click(screen.getByText(en.apply))
-    await waitFor(() => { expect(screen.queryByRole('button', { name: en.apply })).toBeNull() })
-    expect(mutate).not.toHaveBeenCalled()
-  })
-
   it('inherits a custom provider default input and persists an explicit model override', async () => {
     const { discover, mutate } = await mountSection({
       providers: {
@@ -923,8 +905,8 @@ describe('endpoint interrogation', () => {
   })
 })
 
-describe('provider rows', () => {
-  it('tags the routes the adapter declared, and only those', async () => {
+describe('custom API rows', () => {
+  it('shows declared custom APIs and hides provider-catalog routes', async () => {
     await mountSection({
       providers: {
         openai: { apiKeyEnv: 'OPENAI_API_KEY' },
@@ -933,18 +915,12 @@ describe('provider rows', () => {
       declaredRoutes: ['acme-gateway'],
     })
 
-    const rowOf = (provider: string): HTMLElement => {
-      const row = screen.getByText(provider).closest('li')
-      if (row === null) throw new Error(`no row for ${provider}`)
-      return row
-    }
-    expect(rowOf('acme-gateway').textContent).toContain(en.customTag)
-    // `openai` carries a stored profile too — the tag follows the adapter's
-    // catalog, not the presence of settings, so it stays off here.
-    expect(rowOf('openai').textContent).not.toContain(en.customTag)
+    const customRow = screen.getByText('acme-gateway').closest('li')
+    expect(customRow?.textContent).toContain(en.customTag)
+    expect(screen.queryByText('openai')).toBeNull()
   })
 
-  it('shows no tag when the adapter draws no catalog distinction', async () => {
+  it('hides saved routes that are not declared as custom APIs', async () => {
     const scripted = scriptedFace({ providers: { openai: { apiKeyEnv: 'OPENAI_API_KEY' } } })
     scripted.face.llm.listConfigurableProviders = vi.fn(() => Promise.resolve(ok([{
       provider: 'openai',
@@ -964,9 +940,9 @@ describe('provider rows', () => {
       renderSlot={() => null}
     />)
 
-    // Absent is "unknown", never "shipped": an adapter that answers nothing
-    // must not have its routes labelled either way.
+    // Stored provider profiles alone do not expose catalog routes in Delta settings.
     expect(screen.queryByText(en.customTag)).toBeNull()
+    expect(screen.queryByText('openai')).toBeNull()
   })
 })
 
@@ -1056,12 +1032,11 @@ describe('hand-declared providers', () => {
     expect(fields()).toEqual([en.customRoute, en.customDisplayName, en.baseUrl, en.customApi, en.keyInput])
     cleanup()
 
-    // A shipped route's models each carry their own protocol, so its editor
-    // offers no route-level protocol to override them with.
+    // A custom API can edit the name and protocol it owns.
     await mountSection({ providers: { openai: { apiKeyEnv: 'OPENAI_API_KEY' } } })
     openEditor('openai')
     fireEvent.click(screen.getByText(en.customized))
-    expect(fields()).toEqual([en.keyInput, en.baseUrl])
+    expect(fields()).toEqual([en.keyInput, en.customDisplayName, en.baseUrl, en.customApi])
     cleanup()
 
     // A hand-declared route named its own protocol at creation, so editing it
@@ -1245,12 +1220,7 @@ describe('hand-declared providers', () => {
     expect(screen.getByLabelText<HTMLSelectElement>(en.customApi).value).toBe('')
   })
 
-  it.each([
-    ['a hand-declared route', true],
-    ['a catalog route', false],
-  ])('blocks %s whose stored reasoning levels the adapter refuses', async (_label, declared) => {
-    // The adapter refuses the same declarations on both kinds of route, and
-    // both edit them, so the card names the row and offers the switch that repairs it.
+  it('blocks a custom API whose stored reasoning levels the adapter refuses', async () => {
     await mountSection({
       providers: {
         'acme-gateway': {
@@ -1258,7 +1228,7 @@ describe('hand-declared providers', () => {
           models: [{ id: 'acme-large', reasoningEfforts: { off: null } }],
         },
       },
-      declaredRoutes: declared ? ['acme-gateway'] : [],
+      declaredRoutes: ['acme-gateway'],
     })
     openEditor('acme-gateway')
 
@@ -1863,7 +1833,7 @@ describe('API key field', () => {
     expect(set.mock.calls[0]?.[1]).toBe('sk-abc')
   })
 
-  it('blocks the interrogation too, rather than spending a round trip on a refused key', async () => {
+  it('blocks model discovery for a key that cannot be sent', async () => {
     const { discover } = await mountSection()
     openEditor('openai')
 
@@ -1873,7 +1843,7 @@ describe('API key field', () => {
     // a round trip to be told what the field already says.
     expect(buttonNamed(en.fetchModels).disabled).toBe(true)
     expect(buttonNamed(en.fetchModels).title).toBe(en.keyIllegalCharacters)
-    expect(discover).toHaveBeenCalledExactlyOnceWith('llm-pi-ai', { provider: 'openai' })
+    expect(discover).not.toHaveBeenCalled()
   })
 
   it('carries the trimmed key into an interrogation, not the padded draft', async () => {

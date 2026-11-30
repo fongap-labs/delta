@@ -15,9 +15,9 @@ import type {} from '@deepseek-ai/dsh-client-ui-slots'
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface SlotFactoryMap {
     /**
-     * One `settings.section` entry, rendered wherever a surface shows that
-     * page: the Settings panel and the Plugins page. Props: `id` (the entry's
-     * id) and `close` (the surface's leave action, passed to the entry).
+     * One `settings.section` entry, rendered in Settings or in a plugin detail
+     * that owns the entry. Props: `id` (the entry's id) and `close` (the
+     * surface's leave action, passed to the entry).
      * Registered by the settings shell, which therefore declares
      * `settings.section`.
      */
@@ -68,9 +68,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
     /**
      * One settings page per list entry, rendered through the
      * `settings.section.view` Factory. Settings lists every entry in its
-     * navigation; the Plugins page also shows an entry on the listed bundle row
-     * (or bundle) whose module is the registering package, when that row (or
-     * bundle) registers no configuration of its own. Registrant options carry the nav
+     * navigation; plugin details may also show an entry on its owning bundle
+     * or row when that surface has no configuration of its own. Registrant options carry the nav
      * identity: `id` (section key, drives `only` filtering), `order` (nav
      * position), `label` (registrant-localized display text, usually a thunk
      * that each projection re-reads on locale change). An entry renders
@@ -150,7 +149,7 @@ export interface SettingsHeaderOwnerProps {
  * onboarding coordinator's `openSection`/`complete` precedent, inverted.
  */
 export interface SettingsSectionOwnerProps {
-  /** Leave the page: close the settings panel, or on the Plugins page return to the view the page was opened from. */
+  /** Leave the page by closing Settings or returning from the owning plugin detail. */
   close: () => void
 }
 

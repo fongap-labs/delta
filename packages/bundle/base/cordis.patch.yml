@@ -306,10 +306,6 @@
       name: '@delta/forge'
       disabled: true
 
-    # LiveShare has no background network activity until the owner creates a link.
-    - id: delta-liveshare
-      name: '@delta/liveshare'
-
     # Delta's visible browser is isolated per session and asks before every operation.
     - id: browser-use
       name: '@deepseek-ai/dsh-browser-use'
@@ -547,13 +543,6 @@
     # overlay can pin another workspace.
     - id: fs-sandbox
       name: '@deepseek-ai/dsh-fs-sandbox'
-
-    # The native DeepSeek adapter. No key or endpoint is inlined: both resolve per
-    # request from the `llm-deepseek:` settings section over this entry, with the
-    # key coming from the credential store below. Thinking defaults are a deployment
-    # choice.
-    - id: llm-deepseek
-      name: '@deepseek-ai/dsh-llm-deepseek-api-key'
 
     - id: llm-deepseek-account
       name: '@deepseek-ai/dsh-llm-deepseek-account'

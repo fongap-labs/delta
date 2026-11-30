@@ -24,9 +24,6 @@ vi.mock('../src/web-document.ts', () => ({
   serveWebDocument: vi.fn(), forwardWebRequest: vi.fn(),
   removeLegacyHostCookies: harness.removeLegacyHostCookies,
 }))
-vi.mock('../src/splash-window.ts', () => ({
-  createDeltaSplashWindow: vi.fn(() => ({ close: vi.fn(), isDestroyed: () => false })),
-}))
 const harness = await vi.hoisted(async () => {
   const { EventEmitter } = await import('node:events')
   function deferred() {
@@ -806,13 +803,13 @@ describe('desktop main startup', () => {
     expect(visible.map(item => item.role === 'quit' ? 'quit' : item.label ?? item.type)).toEqual([
       messages.aboutMenu, 'separator', messages.settingsMenu, 'separator', messages.checkUpdatesMenu,
       ...platform === 'linux' ? [] : [messages.cliCommandMenu],
-      'separator', ...packaged ? [] : [messages.reloadPageMenu, messages.restartAppHostMenu],
-      messages.toggleDevToolsMenu, 'separator',
+      ...packaged ? [] : ['separator', messages.reloadPageMenu, messages.restartAppHostMenu],
+      ...(platform === 'win32' ? [] : [messages.toggleDevToolsMenu, 'separator']),
       ...platform === 'darwin' ? [messages.hideApplication, messages.hideOtherApplications, messages.showAllApplications, 'separator'] : [],
       'quit',
     ])
     expect(visible.filter(item => item.role === 'toggleDevTools')).toEqual([
-      { role: 'toggleDevTools', label: messages.toggleDevToolsMenu },
+      ...(platform === 'win32' ? [] : [{ role: 'toggleDevTools', label: messages.toggleDevToolsMenu }]),
     ])
     if (platform === 'win32') {
       expect(harness.menu.mock.calls[0]![0]).toEqual([
@@ -833,7 +830,7 @@ describe('desktop main startup', () => {
     const refreshed = platform === 'win32' ? applicationMenuItems()
       : harness.menu.mock.lastCall![0][0]!.submenu as MenuItemConstructorOptions[]
     expect(refreshed.filter(item => item.role === 'toggleDevTools' && item.visible !== false)).toEqual([
-      { role: 'toggleDevTools', label: nextLocale === 'en' ? en.toggleDevToolsMenu : zh.toggleDevToolsMenu },
+      ...(platform === 'win32' ? [] : [{ role: 'toggleDevTools', label: nextLocale === 'en' ? en.toggleDevToolsMenu : zh.toggleDevToolsMenu }]),
     ])
     expect(harness.windows[0]!.options).toMatchObject({ webPreferences: { devTools: true } })
   })
@@ -1377,7 +1374,7 @@ describe('desktop main startup', () => {
     const application = handler(event, 'application', 48, 34)
     expect(harness.menu.buildFromTemplate.mock.lastCall![0].map(item => item.label ?? item.type)).toEqual([
       zh.aboutMenu, 'separator', zh.settingsMenu, 'separator', zh.checkUpdatesMenu, zh.cliCommandMenu,
-      'separator', zh.toggleDevToolsMenu, 'separator', zh.quit,
+      zh.quitApplication,
     ])
     expect(harness.popup.mock.lastCall![0]).toMatchObject({ window, x: 48, y: 34 })
     expect(harness.popup.mock.lastCall![0].callback).toBeTypeOf('function')
@@ -1447,9 +1444,9 @@ describe('desktop main startup', () => {
   })
 
   it.each([
-    ['darwin', 'Command+,'],
-    ['win32', 'Control+,'],
-  ] as const)('opens Delta directly and gates Settings only after sign-out or mandatory updates (%s)', async (platform, expectedAccelerator) => {
+    ['darwin', '⌘ ,'],
+    ['win32', 'Ctrl + ,'],
+  ] as const)('opens Delta directly and gates Settings only after sign-out or mandatory updates (%s)', async (platform, expectedShortcutLabel) => {
     vi.spyOn(process, 'platform', 'get').mockReturnValue(platform)
     harness.embeddedPolicy = { origin: 'https://policy.example.com', allowedPageOrigins: ['https://downloads.example.com'] }
     const policyFetch = vi.fn<typeof fetch>()
@@ -1465,7 +1462,8 @@ describe('desktop main startup', () => {
     ])) as { revision: string }
 
     const settingsItem = () => applicationMenuItems().find(item => item.id === 'dsh-settings-open')!
-    expect(settingsItem()).toMatchObject({ label: en.settingsMenu, enabled: true, accelerator: expectedAccelerator })
+    expect(settingsItem()).toMatchObject({ label: `${en.settingsMenu}\t${expectedShortcutLabel}`, enabled: true })
+    expect(settingsItem()).not.toHaveProperty('accelerator')
 
     mainWindow.minimized = true
     mainWindow.visible = false
@@ -2109,7 +2107,7 @@ describe('desktop main startup', () => {
     expect(request.mock.calls[0]![1]!.headers).toMatchObject({
       'x-client-bundle-id': '', 'x-client-platform': 'desktop-win', 'x-client-version': '1.2.3',
       'x-client-arch': 'x64', 'x-client-update-channel': 'nightly', 'x-client-bundled-dsh-version': '1.0.0',
-      'x-client-locale': 'en_US', 'x-client-timezone-offset': String(-new Date().getTimezoneOffset() * 60),
+      'x-client-locale': 'en_US', 'x-client-timezone-offset': '0',
     })
   })
 
@@ -2768,7 +2766,7 @@ describe('desktop main startup', () => {
     harness.prepared.reject(new Error('runtime resources missing'))
     await harness.dialogShown.promise
     expect((harness.dialog.showMessageBox.mock.calls[0]![0] as MessageBoxOptions).detail).toContain('runtime resources missing')
-    expect((harness.dialog.showMessageBox.mock.calls[0]![0] as MessageBoxOptions).buttons).toEqual(['Exit', 'Restart', 'Disable third-party plugins, back up profile patch, and restart'])
+    expect((harness.dialog.showMessageBox.mock.calls[0]![0] as MessageBoxOptions).buttons).toEqual([en.exitApplication, 'Restart', 'Disable third-party plugins, back up profile patch, and restart'])
     expect(harness.windows[0]!.urls).toEqual(['dsh-app://app/'])
   })
 

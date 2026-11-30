@@ -38,13 +38,33 @@ export interface StartSessionOptions extends DraftInitializationOptions {
   readonly agentPreset?: string
 }
 
+/** One pending jump from full-text search into a Session conversation. */
+export interface SearchNavigationRequest {
+  readonly requestId: number
+  readonly sessionId: SessionId
+  readonly seq: number
+}
+
 /** Workspace archive and directory operations consumed by Client UI domains. */
 export interface UiWorkspace {
+  /** Current search-result navigation request, consumed by the Chat view. */
+  readonly searchNavigation: ObservableSnapshot<SearchNavigationRequest | null>
   /**
    * Select a Session and show its Conversation as one UI navigation action.
    * @param target - known Session identity or durable direct-parent subagent address to display.
    */
   openSession(target: SessionTarget): void
+  /**
+   * Open one Session at the message matched by full-text search.
+   * @param sessionId - matched Session.
+   * @param seq - matching message sequence.
+   */
+  openSearchMatch(sessionId: SessionId, seq: number): void
+  /**
+   * Clear one completed search navigation request.
+   * @param requestId - request being acknowledged.
+   */
+  clearSearchNavigation(requestId: number): void
   /**
    * Connect a Workspace and open its Session unless a later navigation supersedes it.
    * @param workspaceId - target Workspace.
@@ -172,6 +192,8 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     readonly attempt: Promise<SessionId>
   }>()
   private readonly lifetime = new AbortController()
+  readonly searchNavigation = createSnapshotStore<SearchNavigationRequest | null>(null)
+  private searchNavigationRequestId = 0
   private readonly selection = createSnapshotStore<MainSelection>(
     {}, { persist: { name: 'dsh.sessions.current' } },
   )
@@ -301,6 +323,16 @@ class UiWorkspaceService extends Service implements UiWorkspace {
 
   openSession(target: SessionTarget): void {
     this.replaceMain(target, this.lifetime.signal, 'reveal')
+  }
+
+  openSearchMatch(sessionId: SessionId, seq: number): void {
+    if (!Number.isSafeInteger(seq) || seq < 0) throw new Error('uiWorkspace.openSearchMatch: invalid sequence')
+    this.openSession(sessionId)
+    this.searchNavigation.set({ requestId: ++this.searchNavigationRequestId, sessionId, seq })
+  }
+
+  clearSearchNavigation(requestId: number): void {
+    if (this.searchNavigation.getSnapshot()?.requestId === requestId) this.searchNavigation.set(null)
   }
 
   openWorkspace(

@@ -9,7 +9,7 @@
  * `sidebar.workspaces.session.row.action` list. Session and Workspace
  * hover cards are suppressed while their menu is open.
  */
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import clsx from 'clsx'
 import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
 import {
@@ -428,12 +428,13 @@ function SessionHoverContent({ node, cwd, now, renderSlot, t }: {
  * @returns the result row.
  */
 export function SearchResultItem({
-  result, currentId, onOpen, onUnarchive, useSessionAccess, t,
+  result, currentId, onOpen, onUnarchive, useSessionAccess, t, query = '',
 }: {
   result: SearchResultNode
   currentId: string | undefined
-  onOpen: (id: SearchResultNode['id']) => void
+  onOpen: (id: SearchResultNode['id'], seq?: number) => void
   onUnarchive: (id: SearchResultNode['id']) => void
+  query?: string
   t: RowTranslate
 } & Pick<WorkspaceBrowserProps, 'useSessionAccess'>) {
   const selected = result.id === currentId
@@ -446,7 +447,10 @@ export function SearchResultItem({
       role="treeitem"
       aria-selected={selected}
       aria-description={result.archived ? t('toast.archivedNotOpenable') : undefined}
-      onClick={() => { onOpen(result.id) }}
+      onClick={() => {
+        if (result.seq === undefined) onOpen(result.id)
+        else onOpen(result.id, result.seq)
+      }}
     >
       <span className={css.searchResultHeading}>
         {/* Like session rows, the leading slot owns every row marker; on
@@ -476,11 +480,29 @@ export function SearchResultItem({
       <span className={css.searchResultMeta}>
         <span className={css.searchResultWorkspace}>{result.workspace || t('group.ungrouped')}</span>
         {result.snippet !== undefined && (
-          <span className={css.searchResultSnippet}>{result.snippet}</span>
+          <span className={css.searchResultSnippet}>{highlightSnippet(result.snippet, query)}</span>
         )}
       </span>
     </div>
   )
+}
+
+function highlightSnippet(snippet: string, query: string): ReactNode {
+  const needle = query.trim().toLowerCase()
+  if (needle === '') return snippet
+  const source = snippet.toLowerCase()
+  const parts: ReactNode[] = []
+  let cursor = 0
+  let match = source.indexOf(needle, cursor)
+  while (match !== -1) {
+    if (match > cursor) parts.push(snippet.slice(cursor, match))
+    parts.push(<mark key={match} className={css.searchHit}>{snippet.slice(match, match + needle.length)}</mark>)
+    cursor = match + needle.length
+    match = source.indexOf(needle, cursor)
+  }
+  if (cursor === 0) return snippet
+  if (cursor < snippet.length) parts.push(snippet.slice(cursor))
+  return parts
 }
 
 /**

@@ -72,6 +72,12 @@ export const IconPanelLeftOutlineRegular = productIcon('panel-left-outline', 're
 /** Medium IconPanelLeftOutline artwork with a 1.3px stroke. */
 export const IconPanelLeftOutlineMedium = productIcon('panel-left-outline', 'medium')
 
+/** Regular one-pixel IconMenuOutline artwork. */
+export const IconMenuOutlineRegular = productIcon('menu-outline', 'regular')
+
+/** Medium IconMenuOutline artwork with a 1.3px stroke. */
+export const IconMenuOutlineMedium = productIcon('menu-outline', 'medium')
+
 /** Regular IconEllipsisOutline artwork; its fill-only geometry is weight-independent. */
 export const IconEllipsisOutlineRegular = productIcon('ellipsis-outline', 'regular')
 

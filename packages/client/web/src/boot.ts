@@ -84,16 +84,11 @@ export class AppWebEntry {
       const prefetching = this.prefetchImmediateTier(modules)
       const ctx = new Context()
       this.ctx = ctx
-      this.page.setTotal(this.manifest.plugins.length)
       await prefetching
       await bootClient({
         ctx,
         modules,
         manifest: this.manifest,
-        // A failed entry may be optional; only the audit decides whether the boot page reports a failure.
-        onEntryState: (name, state) => {
-          if (state !== 'failed') this.page.setState(name, state)
-        },
       })
       // The shell owns the one watcher that keeps Electron's window drag rects in
       // step with the rows that own them (electron#32341), so no chrome row has to
@@ -105,7 +100,7 @@ export class AppWebEntry {
     } catch (reason) {
       console.error(reason)
       if (onFailure !== undefined) onFailure(reason)
-      else this.page.fail(reason instanceof Error ? reason.message : String(reason))
+      else this.page.fail()
     }
   }
 

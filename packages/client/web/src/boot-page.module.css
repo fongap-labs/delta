@@ -1,104 +1,35 @@
 /* The framework-free boot page cannot depend on theme delivery succeeding. */
 
 .boot {
-  --delta-boot-label-primary: #0f1115;
-  --delta-boot-label-secondary: #61666b;
-  --delta-boot-label-tertiary: #81858c;
-  --delta-boot-border: rgb(0 0 0 / 10%);
-  --delta-boot-brand: #0f1115;
-
   height: 100%;
   display: grid;
   place-items: center;
-  background: var(--delta-alias-bg-base, var(--delta-boot-bg, Canvas));
-}
-
-:global(body[data-ds-dark-theme]) .boot {
-  --delta-boot-label-primary: #f9fafb;
-  --delta-boot-label-secondary: #cfd3d6;
-  --delta-boot-label-tertiary: #adb2b8;
-  --delta-boot-border: rgb(255 255 255 / 12%);
-  --delta-boot-brand: #f9fafb;
-}
-
-.card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-}
-
-.wordmark {
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: var(--delta-alias-label-primary, var(--delta-boot-label-primary));
-}
-
-.hint {
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--delta-alias-label-tertiary, var(--delta-boot-label-tertiary));
-}
-
-.spinner {
-  position: relative;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  corner-shape: round;
-  border: 2px solid var(--delta-alias-border-l2, var(--delta-boot-border));
-  animation: spin var(--delta-transition-duration-800ms) linear infinite;
-}
-
-.spinner::after {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: 50%;
-  corner-shape: round;
-  background: conic-gradient(
-    var(--delta-alias-brand-primary, var(--delta-boot-brand)) var(--delta-boot-arc, 72deg),
-    transparent 0
-  );
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0);
-  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0);
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
+  background: var(--delta-alias-bg-base, Canvas);
+  color: var(--delta-alias-label-primary, CanvasText);
 }
 
 .failed {
-  max-width: 480px;
+  max-width: 360px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  align-items: flex-start;
+  gap: var(--delta-space-3);
 }
 
-.failedTitle {
-  font-size: 14px;
-  line-height: 22px;
-  font-weight: 600;
-  color: var(--delta-alias-label-primary, var(--delta-boot-label-primary));
+.failedMessage {
+  font-size: var(--delta-font-size-14);
+  line-height: var(--delta-line-height-20);
 }
 
-.failedItem {
-  font-family: var(
-    --delta-font-family-code,
-    'SF Mono',
-    'JetBrains Mono',
-    'Fira Code',
-    Consolas,
-    'Liberation Mono',
-    Menlo,
-    Courier,
-    'PingFang SC',
-    'Microsoft YaHei'
-  );
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--delta-alias-label-secondary, var(--delta-boot-label-secondary));
-  white-space: pre-wrap;
+.retry {
+  min-height: 32px;
+  padding: 0 var(--delta-space-3);
+  border: 1px solid var(--delta-alias-border-l3, currentColor);
+  border-radius: var(--delta-radius-md);
+  background: var(--delta-alias-bg-layer-2, Canvas);
+  color: var(--delta-alias-label-primary, CanvasText);
+  font: inherit;
+  cursor: pointer;
 }
+
+.retry:focus-visible { outline: 2px solid var(--delta-alias-state-business-primary, Highlight); outline-offset: 2px; }

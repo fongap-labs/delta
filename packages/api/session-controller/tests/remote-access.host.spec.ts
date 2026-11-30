@@ -209,12 +209,12 @@ describe('Session Controller access', () => {
     await ctx.plugin(TypertGatewayService)
     guestPolicy(ctx, SEARCH_CALLS, SEARCHES_SHARED)
     const hits: SessionSearchValue = {
-      items: [{ sessionId: PRIVATE, snippet: 'private hit' }, { sessionId: SHARED, snippet: 'shared hit' }],
+      items: [{ sessionId: PRIVATE, seq: 1, snippet: 'private hit' }, { sessionId: SHARED, seq: 2, snippet: 'shared hit' }],
       hasMore: true,
     }
     vi.spyOn(ApiSessionList.prototype, 'search').mockResolvedValue(hits)
     await expect(guestCall(ctx, 'search', { request: { query: 'hit' } })).resolves.toEqual({
-      items: [{ sessionId: SHARED, snippet: 'shared hit' }],
+      items: [{ sessionId: SHARED, seq: 2, snippet: 'shared hit' }],
       hasMore: true,
     })
     await expect(as(OWNER, 'search').sessionController.search({ query: 'hit' }, new AbortController().signal)).resolves.toEqual(hits)

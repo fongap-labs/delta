@@ -475,6 +475,39 @@ describe('PiAiAdapter provider routing', () => {
     expect(server.paths).toEqual(['/chat/completions'])
   })
 
+  it.each([
+    { status: 429, headers: { 'retry-after': '30' }, code: 'RATE_LIMIT', delayMs: 30_000 },
+    { status: 503, headers: { 'retry-after-ms': '30000' }, code: 'SERVER', delayMs: 30_000 },
+  ])('preserves HTTP $status provider wait for the retry owner', async ({ status, headers, code, delayMs }) => {
+    const server = await mockServer([{
+      status, headers, body: JSON.stringify({ error: { message: `provider ${status}` } }),
+    }])
+    const ctx = await harness(server.url)
+    const result = await assemble(ctx, { model: 'deepseek-flash', messages: [] })
+    expect(result.finish).toMatchObject({ kind: 'error', failure: { code, providerRetryAfterMs: delayMs } })
+    expect(server.paths).toEqual(['/chat/completions'])
+  })
+
+  it.each([
+    { status: 429, code: 'RATE_LIMIT', headers: { 'retry-after': '30' } },
+    { status: 503, code: 'SERVER', headers: { 'retry-after-ms': '30000' } },
+  ])('attaches Retry-After from HTTP $status without a network dependency', async ({ status, code, headers }) => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(JSON.stringify({
+      error: { message: `provider ${status}` },
+    }), { status, headers: { 'content-type': 'application/json', ...headers } }))
+    vi.stubGlobal('fetch', fetch)
+    try {
+      const ctx = await harness('https://provider.example')
+      const result = await assemble(ctx, { model: 'deepseek-flash', messages: [] })
+      expect(result.finish).toMatchObject({
+        kind: 'error', failure: { code, providerRetryAfterMs: 30_000 },
+      })
+      expect(fetch).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('classifies a gateway 500 that relays an upstream 401 as SERVER with the rendered message', async () => {
     vi.stubEnv('PI_TEST_KEY', 'test-key')
     // The Anthropic SDK renders the whole JSON body after the gateway's own status.

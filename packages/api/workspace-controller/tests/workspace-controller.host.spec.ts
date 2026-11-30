@@ -157,6 +157,17 @@ describe('WorkspaceController commands', () => {
       .rejects.toMatchObject({ code: 'workspace/not-found' })
   })
 
+  it('refuses to delete the only Workspace', async () => {
+    const { controller, ctx, root } = await harness()
+    const only = await controller.create({ path: stageDir(root, 'only') })
+
+    await expect(controller.delete({ workspaceId: only.workspace.workspaceId })).rejects.toMatchObject({
+      code: 'workspace/last',
+      details: { workspaceId: only.workspace.workspaceId },
+    })
+    expect(ctx.workspaceRegistry.get(only.workspace.workspaceId)).toBeDefined()
+  })
+
   it('preserves Remote failures and propagates unexpected registry failures', async () => {
     const { controller, ctx, root } = await harness()
     const remoteFailure = new RemoteError('fixture/failure', 'already mapped', {})
@@ -496,9 +507,8 @@ describe('WorkspaceController follow', () => {
     await expect(nextFrame(iterator)).resolves.toEqual({ type: 'archived', archivedSessionIds: [shared.id] })
     await controller.delete({ workspaceId: hiddenId })
     await expect(nextFrame(iterator)).resolves.toEqual({ type: 'order', workspaceIds: [shownId] })
-    await controller.delete({ workspaceId: shownId })
-    await expect(nextFrame(iterator)).resolves.toEqual({ type: 'order', workspaceIds: [] })
-    await expect(nextFrame(iterator)).resolves.toEqual({ type: 'remove', workspaceId: shownId })
+    await expect(controller.delete({ workspaceId: shownId })).rejects.toMatchObject({ code: 'workspace/last' })
+    expect(ctx.workspaceRegistry.get(shownId)).toBeDefined()
 
     abort.abort()
     await expect(iterator.next()).resolves.toEqual({ done: true, value: undefined })

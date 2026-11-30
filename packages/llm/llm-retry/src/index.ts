@@ -12,6 +12,7 @@ import { z as zod } from 'zod'
 import type { Agent, RequestErrorAction } from '@deepseek-ai/dsh-agent'
 import type { LlmFailure, ResolvedRetryPolicy } from '@deepseek-ai/dsh-llm'
 import type {} from '@deepseek-ai/dsh-session-projection'
+import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { RetryId } from './brand.ts'
 import type { LlmRetryEventData } from './types.ts'
@@ -84,15 +85,26 @@ function retryStateKey(provider: string, policyKey: string): string {
 function cancellableDelay(delayMs: number, signal: AbortSignal): Promise<boolean> {
   if (signal.aborted) return Promise.resolve(false)
   return new Promise((resolve) => {
-    const timer = setTimeout(() => {
+    const deadline = performance.now() + delayMs
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const finish = (elapsed: boolean): void => {
+      if (timer !== undefined) clearTimeout(timer)
       signal.removeEventListener('abort', onAbort)
-      resolve(true)
-    }, delayMs)
+      resolve(elapsed)
+    }
+    const schedule = (): void => {
+      const remaining = deadline - performance.now()
+      if (remaining <= 0) {
+        finish(true)
+        return
+      }
+      timer = setTimeout(schedule, Math.min(Math.ceil(remaining), MAX_TIMER_DELAY_MS))
+    }
     function onAbort(): void {
-      clearTimeout(timer)
-      resolve(false)
+      finish(false)
     }
     signal.addEventListener('abort', onAbort, { once: true })
+    schedule()
   })
 }
 
@@ -225,12 +237,7 @@ export async function apply(ctx: Context, config: Config = {}, internals: RetryI
     if (failure.providerRetryAfterMs !== undefined
       && Number.isFinite(failure.providerRetryAfterMs)
       && failure.providerRetryAfterMs > 0) {
-      if (failure.providerRetryAfterMs > policy.maxDelayMs) {
-        if (policy.mode === 'normal') return next()
-        delayMs = localDelay(policy, retry, random)
-      } else {
-        delayMs = failure.providerRetryAfterMs
-      }
+      delayMs = failure.providerRetryAfterMs
     } else {
       delayMs = localDelay(policy, retry, random)
     }

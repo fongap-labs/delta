@@ -52,7 +52,7 @@ export interface LlmFailure {
   readonly code: string
   /** HTTP status returned by the provider, when available. */
   readonly status?: number
-  /** Provider-requested delay in milliseconds, when valid and available. */
+  /** Server-directed retry wait in milliseconds; independent of the local backoff cap. */
   readonly providerRetryAfterMs?: number
   /** Opaque provider-issued request identifier for diagnostics. */
   readonly requestId?: ProviderRequestId

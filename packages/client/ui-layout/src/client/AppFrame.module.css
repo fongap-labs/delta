@@ -211,6 +211,34 @@
   -webkit-app-region: no-drag;
 }
 
+.edgeToggle {
+  position: absolute;
+  top: 50%;
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 56px;
+  padding: 0;
+  color: var(--delta-alias-label-secondary);
+  background: var(--delta-alias-button-floating-fill);
+  border: 1px solid var(--delta-alias-border-l2);
+  border-radius: var(--delta-radius-lg);
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  transition: background-color var(--delta-transition-duration-fast) var(--delta-ease-in-out);
+}
+
+.edgeToggle:hover {
+  background: var(--delta-alias-button-floating-hover);
+}
+
+.edgeToggle:focus-visible {
+  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  outline-offset: 2px;
+}
+
 /* Drag handles are frame children (columns clip overflow): an 8px hit strip
    centered on the column border via inline left, above column content. No
    handle draws a visible pill: the details column was the only one that did,

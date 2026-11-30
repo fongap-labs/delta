@@ -80,14 +80,18 @@ function EntryBox({ entry, described, onPick, shortcut }: {
       onClick={() => { onPick(entry) }}
     >
       {/* The glyph rides the capsule's height: 22 beside a bare title, 26 beside two lines. */}
-      <span className={css.entryIcon}>
-        <Icon size={description === undefined ? 22 : 26} className={entry.icon === undefined ? css.placeholderInk : undefined} />
+      <span className={css.entryLeading}>
+        <span className={css.entryIcon}>
+          <Icon size={description === undefined ? 22 : 26} className={entry.icon === undefined ? css.placeholderInk : undefined} />
+        </span>
+        {shortcut !== undefined && shortcut.keys.length > 0 && (
+          <ShortcutKeys keys={shortcut.keys} className={css.entryShortcut} />
+        )}
       </span>
       <span className={css.entryText}>
         <span className={css.entryTitle}>{entry.title()}</span>
         {description !== undefined && <span className={css.entryDescription}>{description}</span>}
       </span>
-      {shortcut !== undefined && shortcut.keys.length > 0 && <ShortcutKeys keys={shortcut.keys} />}
     </button>
   )
 }

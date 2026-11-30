@@ -177,9 +177,39 @@
   }
 }
 
-/* The expand button's glyph, so collapse and expand share one affordance. */
-.collapseGlyph {
-  transform: scaleX(-1);
+.edgeToggle {
+  position: fixed;
+  top: 50%;
+  left: calc(100vw - var(--delta-sidebar-right-panel-width));
+  z-index: 70;
+  pointer-events: auto;
+  width: 20px;
+  height: 56px;
+  padding: 0;
+  background: var(--delta-alias-button-floating-fill);
+  border: 1px solid var(--delta-alias-border-l2);
+  border-radius: var(--delta-radius-lg);
+  transform: translate(-50%, -50%);
+  color: var(--delta-alias-label-secondary);
+  cursor: pointer;
+}
+
+.edgeToggle:hover {
+  background: var(--delta-alias-interactive-bg-hover);
+}
+
+.edgeToggle svg {
+  width: 14px;
+  height: 14px;
+}
+
+.edgeToggleFullscreen {
+  left: 10px;
+  transform: translateY(-50%);
+}
+
+:global([data-windows-titlebar]) .edgeToggleFullscreen {
+  left: var(--delta-windows-sidebar-width);
 }
 
 .panelBody {

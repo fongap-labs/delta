@@ -15,9 +15,9 @@ import { apply, inject, NS, PANEL_ID } from '../src/client/index.ts'
 import { PluginManagerPage } from '../src/client/PluginManagerPage.tsx'
 import { PluginRefreshToast, type PluginRefreshToastFace } from '../src/client/PluginRefreshToast.tsx'
 import { PluginsPanelIcon } from '../src/client/PluginsPanelIcon.tsx'
+import { BuiltInPluginSettingsPage } from '../src/client/BuiltInPluginSettingsPage.tsx'
 import type { PluginManagerFace } from '../src/client/manager-store.ts'
 import type { createNavigationStore } from '../src/client/navigation-store.ts'
-import type { PluginsSettingsLinkInjected } from '../src/client/PluginsSettingsLink.tsx'
 import type { ClientSyncFace } from '../src/client/PluginManagerPage.tsx'
 
 usePinnedBrowserLanguages('zh-CN')
@@ -109,6 +109,7 @@ function declare(slots: SlotRegistry): () => void {
       'main': { kind: 'keyed', scope: 'root' },
       'shell.overlay': { kind: 'list', scope: 'root' },
       'sidebar.panellist': { kind: 'list', scope: 'root' },
+      'settings.section': { kind: 'list', scope: 'root' },
     },
   } as never, () => null)
 }
@@ -165,7 +166,7 @@ describe('ui-plugin-manager browser plugin', () => {
     expect(b.list).not.toHaveBeenCalled()
   })
 
-  it('keeps a Settings entry that opens the Plugins list while the page is registered', async () => {
+  it('registers built-in plugin settings separately from the sidebar manager', async () => {
     const b = await bench()
     const removeRoot = b.slots.register({
       name: 'root',
@@ -179,11 +180,12 @@ describe('ui-plugin-manager browser plugin', () => {
     await b.ctx.plugin({ inject: [...inject], apply }).await()
     const link = b.slots.entries('settings.section')[0]!
     expect(link.options).toMatchObject({ id: PANEL_ID, order: 15 })
-    expect(resolveSlotLabel(link.options.label)).toBe('插件管理')
+    expect(resolveSlotLabel(link.options.label)).toBe('内置插件')
+    expect(link.component).toBe(BuiltInPluginSettingsPage)
+    expect(b.slots.spec('plugins.item')).toMatchObject({ kind: 'list', scope: 'root' })
     const navigation = (b.slots.entries('main')[0]!.store as ReturnType<typeof createNavigationStore>).create()
     navigation.actions.setView({ kind: 'more' })
-    const linkInjected: object = link.inject!()
-    ;(linkInjected as PluginsSettingsLinkInjected).openPlugins()
+    b.ctx.pluginNavigation.openList()
     expect(b.panelInfo.getSnapshot().activePanelId).toBe(PANEL_ID)
     expect(navigation.getSnapshot()).toEqual({ tab: 'installed', view: { kind: 'list' } })
     // The page reads this page's client synchronization from the module system and retries through it.
@@ -199,6 +201,20 @@ describe('ui-plugin-manager browser plugin', () => {
     removeRoot()
     expect(b.slots.entries('settings.section')).toEqual([])
     logged.mockRestore()
+  })
+
+  it('keeps built-in settings available when plugin management access is denied', async () => {
+    const b = await bench(action => action !== 'pluginManager/listBundles')
+    b.slots.register({ name: 'root', children: {
+      'main': { kind: 'keyed', scope: 'root' },
+      'shell.overlay': { kind: 'list', scope: 'root' },
+      'sidebar.panellist': { kind: 'list', scope: 'root' },
+      'settings.section': { kind: 'list', scope: 'root' },
+    } } as never, () => null)
+    await b.ctx.plugin({ inject: [...inject], apply }).await()
+    expect(b.slots.entries('settings.section').map(entry => entry.component)).toEqual([BuiltInPluginSettingsPage])
+    expect(b.slots.entries('main')).toEqual([])
+    expect(b.slots.entries('sidebar.panellist')).toEqual([])
   })
 
   it('shares refresh failures with the overlay after navigation and releases both registrations across reloads', async () => {
@@ -289,6 +305,11 @@ describe('ui-plugin-manager browser plugin', () => {
     expect(entry.component).toBe(PluginManagerPage)
     expect(entry.options).toMatchObject({ key: PANEL_ID })
     expect(entry.locale).toBe(NS)
+    const builtInSettings = b.slots.entries('settings.section')[0]!
+    expect(builtInSettings.options).toMatchObject({ id: PANEL_ID, order: 15 })
+    expect(resolveSlotLabel(builtInSettings.options.label)).toBe('内置插件')
+    expect(builtInSettings.component).toBe(BuiltInPluginSettingsPage)
+    expect(b.slots.spec('plugins.item')).toMatchObject({ kind: 'list', scope: 'root' })
     // The sidebar entry addresses the page by the same id and speaks the dictionary.
     const icon = b.slots.entries('sidebar.panellist')[0]!
     expect(icon.component).toBe(PluginsPanelIcon)
@@ -325,7 +346,7 @@ describe('ui-plugin-manager browser plugin', () => {
     b.locale.setLocale('en')
     expect(face.resolveText(text)).toBe('Local tools')
     b.locale.setLocale('zh')
-    expect(face.hooks.configLedger.getSnapshot()).toEqual({ items: [], bundles: new Set(), rows: new Set(), sections: [] })
+    expect(face.hooks.configLedger.getSnapshot()).toEqual({ items: [], bundles: new Set(), rows: new Set(), sections: [{ id: PANEL_ID, label: '内置插件' }] })
     // A Host change before the first render is not a reason to read.
     b.remote.emit('plugin-manager/changed', [{ reason: 'install' }])
     b.ctx.emit('connection/reset')

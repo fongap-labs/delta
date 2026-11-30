@@ -70,6 +70,14 @@
 /* A fixed 26px box — the described glyph's size — so an entry's glyph sits
    centred and every capsule's words start at the same left edge while glyph
    sizes differ. */
+.entryLeading {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--delta-space-0-5);
+}
+
 .entryIcon {
   display: flex;
   flex: none;
@@ -79,6 +87,8 @@
   height: 26px;
   color: var(--delta-alias-label-secondary);
 }
+
+.entryShortcut { font-size: var(--delta-font-size-11); }
 
 /* The capsule's placeholder cube on ink one step quieter than a registered
    glyph's, marking the unclaimed slot. */

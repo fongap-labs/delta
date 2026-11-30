@@ -1,8 +1,13 @@
 /** In-memory pin choices for the global panel launchers. */
 import { createSnapshotStore, type ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 
-/** Panel whose launcher always shows and never enters the customization list. */
-export const FIXED_PANEL_ID = 'plugins'
+/** Built-in panels that always stay in the sidebar and never enter customization. */
+const FIXED_PANEL_IDS = new Set(['plugins', 'schedules'])
+
+/** Whether a panel is a fixed built-in entry. */
+export function isFixedPanel(id: string): boolean {
+  return FIXED_PANEL_IDS.has(id)
+}
 
 const NO_PANELS: readonly string[] = []
 
@@ -11,7 +16,7 @@ export interface PanelPins {
   /** Unpinned panel ids; ids of panels that are not registered stay listed. */
   readonly unpinned: ObservableSnapshot<readonly string[]>
   /**
-   * Pin or unpin one panel launcher; the fixed panel is ignored.
+   * Pin or unpin one panel launcher; fixed panels are ignored.
    * @param id - Panel id.
    * @param pinned - Whether the launcher is manually pinned.
    */
@@ -28,7 +33,8 @@ export function createPanelPins(): PanelPins {
     unpinned: { getSnapshot: () => store.getSnapshot().unpinned, subscribe: listener => store.subscribe(listener) },
     setPinned: (id, pinned) => {
       const current = store.getSnapshot().unpinned
-      if (id === FIXED_PANEL_ID || pinned !== current.includes(id)) return
+      const isPinned = !current.includes(id)
+      if (isFixedPanel(id) || pinned === isPinned) return
       store.set({ unpinned: pinned ? current.filter(entry => entry !== id) : [...current, id] })
     },
   }

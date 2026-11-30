@@ -3,47 +3,44 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/client/ui-sidebar/README.md
 /:
-  en: 7884381c2c554eca
-  zh: e6d7199a9bb2f0f8
+  en: c0e1588adb77328d
+  zh: 6a79600da159240f
 /deepseek-ai-dsh-client-ui-sidebar:
-  en: e357f49fb1d1710e
-  zh: 2e61922b104f77eb
+  en: 3b3885c78b619c8a
+  zh: 2cabf9cfec748497
 /deepseek-ai-dsh-client-ui-sidebar/summary:
-  en: af17f03561e5372b
-  zh: 91a1b9f6c7a51025
+  en: 72a6f1dee34f6773
+  zh: 633f2818cc41bc16
 /deepseek-ai-dsh-client-ui-sidebar/table-of-contents:
   en: d152484eb41ac6b4
   zh: 09388d293f9be9cb
 /deepseek-ai-dsh-client-ui-sidebar/use-this-package:
-  en: bbd3b8e6b9d87124
-  zh: 9d387d1925599c13
-/deepseek-ai-dsh-client-ui-sidebar/use-this-package/brand-and-new-session:
-  en: 6bc49e22f0f73f07
-  zh: 10883997ccb7d145
+  en: 9308821103630a12
+  zh: b34f26e9384a52e9
+/deepseek-ai-dsh-client-ui-sidebar/use-this-package/new-session:
+  en: fb6977a635a26bff
+  zh: 7881d08fd0ae0c64
 /deepseek-ai-dsh-client-ui-sidebar/use-this-package/global-panel-entries:
-  en: c0434112ae12b04a
-  zh: 20da5afa27de5177
+  en: 69f80d6c52afefbc
+  zh: de4dab0c733bbb6f
 /deepseek-ai-dsh-client-ui-sidebar/use-this-package/collapse-behavior:
-  en: 61d563b0f82ff658
-  zh: f27504350dd14d4c
+  en: cfe6b3ccf5dbb62a
+  zh: 48be8e300ff22868
 /deepseek-ai-dsh-client-ui-sidebar/use-this-package/macos-desktop:
-  en: 28e3639ed58492e0
-  zh: 4896acd767287c8a
+  en: 1949a87397c04b71
+  zh: 0c565ed37a366981
 /deepseek-ai-dsh-client-ui-sidebar/use-this-package/scrollbars:
-  en: dd59917acefeab78
-  zh: 28d70c963795c0a0
-/deepseek-ai-dsh-client-ui-sidebar/use-this-package/click-analytics:
-  en: 3e84ffdf6c7c1731
-  zh: 3f7b19cac6d6674f
+  en: cc50b2a46da774af
+  zh: 3b7d7cf815cce12e
 /deepseek-ai-dsh-client-ui-sidebar/understand-the-implementation:
-  en: 4d08c745534fc8f4
-  zh: 164418412f91c02a
+  en: df314c9ab326680c
+  zh: f8e5897efabda76e
 /deepseek-ai-dsh-client-ui-sidebar/understand-the-implementation/slot-discipline:
   en: 6eefc5c45abe8a8f
   zh: 20b651e48a0ea903
 /deepseek-ai-dsh-client-ui-sidebar/further-exploration:
-  en: 5083bbf74e47bb67
-  zh: 0236e569178756a2
+  en: 981d4489539158a6
+  zh: dfab0a9d8193453c
 /deepseek-ai-dsh-client-ui-sidebar/model-experience:
   en: 3120df665299c634
   zh: 1d9f365d091d0d2a
@@ -51,8 +48,8 @@
   en: ca75c51c89c2c9b0
   zh: de54f3467ef3b9be
 /deepseek-ai-dsh-client-ui-sidebar/known-limitations-and-deferred-work:
-  en: f31345fa08c77f91
-  zh: e2639d597353207f
+  en: b97c94a80b4a36c1
+  zh: 86c9158c6f8059ac
 /deepseek-ai-dsh-client-ui-sidebar/known-limitations-and-deferred-work/dev-note:
   en: e67f633dc6fe7773
   zh: 3bb0c20c93f16f98

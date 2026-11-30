@@ -66,7 +66,6 @@ import { DesktopUpdateOverlays } from './update-overlay.ts'
 import { DesktopQuitConfirmation } from './quit-confirmation.ts'
 import { DesktopTray } from './tray.ts'
 import { DesktopBackgroundNotice } from './background-notice.ts'
-import { createDeltaSplashWindow } from './splash-window.ts'
 
 // The release verifier explicitly requests a full, isolated desktop startup and clean shutdown.
 const portableSmoke = app.isPackaged && process.env.DELTA_PORTABLE === '1'
@@ -76,7 +75,6 @@ let focusPrimaryWindow = (): void => {}
 let stopForRecovery = (): Promise<void> => Promise.resolve()
 let shuttingDown = false
 let hasSmokeFatal = false
-let splashWindow: BrowserWindow | undefined
 /**
  * Set by quit entries that must not ask: crash recovery exit and restart, and the
  * development restart command. The installer handoff has its own before-quit branch.
@@ -115,8 +113,6 @@ type DesktopFailureSource = 'host' | 'web-boot' | 'renderer' | 'main'
 
 function reportFatal(error: unknown, source: DesktopFailureSource): void {
   console.error('Delta desktop fatal failure:', source)
-  if (splashWindow !== undefined && !splashWindow.isDestroyed()) splashWindow.close()
-  splashWindow = undefined
   if (portableSmoke) {
     if (hasSmokeFatal) return
     hasSmokeFatal = true
@@ -326,7 +322,6 @@ function createWindow(preload: string, show = false, primary = false, isMandator
 }
 
 async function main(): Promise<void> {
-  splashWindow = createDeltaSplashWindow(currentDesktopLocale().id)
   const desktopSettings = await readDesktopSettings(app.getPath('userData'))
   // Installed-update qualification is explicitly opt-in; the portable product never writes update evidence.
   const journalDirectory = process.env.DELTA_PORTABLE === '1' ? undefined : process.env.DSH_DESKTOP_UPDATE_JOURNAL_DIR
@@ -422,8 +417,10 @@ async function main(): Promise<void> {
   // Copy comes from the same locale as the update prompts so the dialog
   // chrome and its content never mix languages.
   const showAbout = async (): Promise<void> => {
+    const productManifest = JSON.parse(await readFile(join(app.getAppPath(), 'package.json'), 'utf8')) as { deltaReleaseVersion?: unknown }
+    const version = typeof productManifest.deltaReleaseVersion === 'string' ? productManifest.deltaReleaseVersion : app.getVersion()
     await ordinaryMessageBox({ type: 'info', title: locale.messages.aboutMenu, message: locale.messages.aboutProduct,
-      detail: formatDesktopMessage(locale.messages.aboutVersion, { version: app.getVersion() }),
+      detail: formatDesktopMessage(locale.messages.aboutVersion, { version }),
       buttons: [locale.messages.updateAcknowledge], cancelId: 0 })
   }
   const commandManager = new DesktopCommandManager({
@@ -727,7 +724,7 @@ async function main(): Promise<void> {
       url.pathname === '/design-platform.css' ? 'lib/welcome' : 'renderer'))
     if (url.hostname === 'app') {
       if (url.pathname === '/' || url.pathname === '/index.html' || url.pathname.startsWith('/assets/')
-        || ['/favicon.svg', '/manifest.webmanifest'].includes(url.pathname)) {
+        || ['/icon-192.png', '/manifest.webmanifest'].includes(url.pathname)) {
         return serveWebDocument(request, join(resources.dsh, 'node_modules', '@deepseek-ai', 'dsh-web-frontend', 'dist'))
       }
       if (backend.host === undefined || hostUrl === undefined || hostCookie === undefined) {
@@ -1141,7 +1138,7 @@ async function main(): Promise<void> {
     { label: currentDesktopLocale().messages.checkUpdatesMenu, click: () => { void openUpdatePrompt(true) } },
     ...process.platform === 'darwin' || process.platform === 'win32'
       ? [{ label: currentDesktopLocale().messages.cliCommandMenu, click: () => { void commandManager.show() } }] : [],
-    { type: 'separator' },
+    ...(process.platform !== 'win32' || development ? [{ type: 'separator' as const }] : []),
     ...development ? [
       { label: currentDesktopLocale().messages.reloadPageMenu, role: 'reload' as const },
       { label: currentDesktopLocale().messages.restartAppHostMenu, click: () => {
@@ -1150,8 +1147,10 @@ async function main(): Promise<void> {
         quitWithoutConfirmation()
       } },
     ] : [],
-    { role: 'toggleDevTools', label: currentDesktopLocale().messages.toggleDevToolsMenu },
-    { type: 'separator' },
+    ...(process.platform === 'win32' ? [] : [
+      { role: 'toggleDevTools' as const, label: currentDesktopLocale().messages.toggleDevToolsMenu },
+      { type: 'separator' as const },
+    ]),
     ...hideCommands,
     { role: 'quit', ...(darwin ? { label: currentDesktopLocale().messages.quitApplication }
       : process.platform === 'win32' ? { label: currentDesktopLocale().messages.exitApplication } : {}) },
@@ -1301,8 +1300,6 @@ async function main(): Promise<void> {
     if (process.platform === 'win32') window.setBackgroundColor(chromeFallbackFill())
     if (activate) window.show()
     else window.showInactive()
-    if (splashWindow !== undefined && !splashWindow.isDestroyed()) splashWindow.close()
-    splashWindow = undefined
     const wasInWorkspace = enteredWorkspace
     enteredWorkspace = true
     if (!wasInWorkspace) refreshApplicationMenu()
@@ -1428,8 +1425,6 @@ async function main(): Promise<void> {
     quitConfirmation.dispose()
     backgroundNotice?.dispose()
     tray?.dispose()
-    if (splashWindow !== undefined && !splashWindow.isDestroyed()) splashWindow.close()
-    splashWindow = undefined
     stopAccount?.()
     if (welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) welcomeWindow.hide()
     if (mainWindow !== undefined && !mainWindow.isDestroyed()) mainWindow.hide()

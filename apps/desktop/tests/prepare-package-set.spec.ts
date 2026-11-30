@@ -168,7 +168,7 @@ it('plans all missing Delta runtime plugins and the private Desktop Host from th
   const plan = planMissingDesktopPacks(new Map(), { platform: 'win32', arch: 'x64' })
   const names = plan.map(entry => entry.manifest.name)
   for (const name of ['@deepseek-ai/dsh-desktop-host', '@delta/browser-use', '@delta/computer-use',
-    '@delta/forge', '@delta/liveshare', '@delta/worktree']) expect(names).toContain(name)
+    '@delta/forge', '@delta/worktree']) expect(names).toContain(name)
   expect(names).not.toContain('@deepseek-ai/node-addon-system-darwin-arm64')
   expect(names).not.toContain('@deepseek-ai/node-addon-system-linux-x64')
 })

@@ -830,10 +830,10 @@ it('delivers Windows Edit actions to the focused browser guest without invoking 
 })
 
 it.each([
-  ['macos', 'Command+,'],
-  ['windows', 'Control+,'],
-  ['linux', 'Control+,'],
-] as const)('builds and updates %s Settings menu availability, accelerator, and guards', async (platform, expectedAccelerator) => {
+  ['macos', '⌘ ,'],
+  ['windows', 'Ctrl + ,'],
+  ['linux', 'Ctrl + ,'],
+] as const)('builds and updates %s Settings menu availability, shortcut label, and guards', async (platform, expectedShortcutLabel) => {
   const f = await fixture(platform)
   const initialMenu = f.keyboard.settingsMenuItem('Settings…')
   expect(initialMenu).toMatchObject({ id: 'dsh-settings-open', label: 'Settings…', enabled: false })
@@ -849,8 +849,9 @@ it.each([
   const initial = await f.call<ShortcutConfigSnapshot>(DESKTOP_IPC.shortcutsGet, [...f.definitions, settingsDefinition])
   expect(f.updateMenu).toHaveBeenCalledTimes(2)
   expect(f.keyboard.settingsMenuItem('Settings…')).toMatchObject({
-    id: 'dsh-settings-open', label: 'Settings…', enabled: true, accelerator: expectedAccelerator,
+    id: 'dsh-settings-open', label: `Settings…\t${expectedShortcutLabel}`, enabled: true,
   })
+  expect(f.keyboard.settingsMenuItem('Settings…')).not.toHaveProperty('accelerator')
 
   const meta = platform === 'macos'
   f.contents.emit('before-input-event', { preventDefault: vi.fn() }, {
@@ -865,7 +866,7 @@ it.each([
       { type: 'set', id: 'settings.open', binding: { code: 'Comma', modifiers: ['meta'] } }, currentRevision)
     expect(metaSaved.status).toBe('saved')
     currentRevision = metaSaved.snapshot.revision
-    expect(f.keyboard.settingsMenuItem('Settings…').accelerator).toBe('Super+,')
+    expect(f.keyboard.settingsMenuItem('Settings…').label).toBe('Settings…\tMeta + ,')
   }
 
   const unbound = await f.call<ShortcutSaveResult>(DESKTOP_IPC.shortcutsEdit,

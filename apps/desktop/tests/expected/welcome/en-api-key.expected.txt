@@ -1,7 +1,7 @@
-DeepSeek Harness
-DeepSeek Harness
+Delta
+Delta
 Add an API key to get started
-Configure official DeepSeek models to start using Harness
+Add an API key for your model provider
 Enter API key [password]
 Save and continue [disabled]
 Set up later

@@ -285,7 +285,7 @@ describe('workspace browser rows', () => {
     expect(screen.getByText('Flat Session').parentElement?.previousElementSibling?.querySelector('[data-state="ongoing"]')).toBeTruthy()
   })
 
-  it('renders a selected content-search row and opens only its session', () => {
+  it('renders a selected content-search row, marks the query, and opens its hit', () => {
     const onOpen = vi.fn()
     const result: SearchResultNode = {
       id: sid('result'),
@@ -295,19 +295,22 @@ describe('workspace browser rows', () => {
       runningSubagentCount: 0,
       completed: false, failed: false,
       archived: false,
+      seq: 9,
       snippet: 'matching message excerpt',
     }
     render(<SearchResultItem result={result} currentId={result.id} onOpen={onOpen}
-      onUnarchive={vi.fn()} useSessionAccess={allowAllAccess.useSessionAccess} t={t} />)
+      onUnarchive={vi.fn()} useSessionAccess={allowAllAccess.useSessionAccess} t={t} query="matching" />)
     const row = screen.getByRole('treeitem')
     expect(row.getAttribute('aria-selected')).toBe('true')
     expect(screen.getByText('Workspace context')).toBeTruthy()
-    expect(screen.getByText('matching message excerpt')).toBeTruthy()
+    const marked = screen.getByText('matching')
+    expect(marked.tagName).toBe('MARK')
+    expect(marked.parentElement?.textContent).toBe('matching message excerpt')
     expect(row.querySelector('[data-state="ongoing"]')).toBeTruthy()
     expect(screen.getByText('进行中')).toBeTruthy()
     expect(row.hasAttribute('draggable')).toBe(false)
     fireEvent.click(row)
-    expect(onOpen).toHaveBeenCalledWith(result.id)
+    expect(onOpen).toHaveBeenCalledWith(result.id, 9)
   })
 
   it('withholds the search-result restore control while the Session access excludes unarchiving', () => {

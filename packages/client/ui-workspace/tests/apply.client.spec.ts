@@ -1045,7 +1045,7 @@ it('falls back to the ordinary notice when a follow-up notice provider fails', a
 
 it('captures Workspace menu requests, rechecks mutable access, and withdraws registrations on unload', async () => {
   const b = await bench()
-  b.setWorkspaces(workspaceState([workspace('alpha', [])]))
+  b.setWorkspaces(workspaceState([workspace('alpha', []), workspace('beta', [])]))
   declare(b.slots, 'sidebar.workspaces')
   const fiber = b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 }))
   await fiber.await()
@@ -1068,6 +1068,7 @@ it('captures Workspace menu requests, rechecks mutable access, and withdraws reg
   b.accessSource.mockReturnValueOnce(createSnapshotStore(false))
   denied.select('workspace.delete/delete')
   expect(browser.hooks.workspaceActionRequest.getSnapshot()).toBeNull()
+  b.setWorkspaces(workspaceState([workspace('alpha', []), workspace('beta', [])]))
   const deletion = b.ctx.contextMenus.resolve(target)
   await deletion.ready
   deletion.select('workspace.delete/delete')
@@ -1076,4 +1077,15 @@ it('captures Workspace menu requests, rechecks mutable access, and withdraws reg
   await pending.ready
   await fiber.dispose()
   expect(pending.source.getSnapshot()).toEqual([])
+})
+
+it('does not offer deletion for the only Workspace', async () => {
+  const b = await bench()
+  b.setWorkspaces(workspaceState([workspace('alpha', [])]))
+  declare(b.slots, 'sidebar.workspaces')
+  await b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 })).await()
+  const target = { kind: 'workspace' as const, value: { workspaceId: 'alpha' as WorkspaceId, path: '/projects/alpha', displayTitle: 'Alpha' } }
+  const menu = b.ctx.contextMenus.resolve(target)
+  await menu.ready
+  expect(menu.source.getSnapshot().map(item => item.id)).toEqual(['workspace.rename/rename'])
 })

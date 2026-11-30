@@ -1,4 +1,4 @@
-/** Delta's own sidebar branding while retaining upstream home artwork only for upstream builds. */
+/** Optional Delta mark and wordmark occupants for clients that enable sidebar branding. */
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
@@ -9,7 +9,7 @@ import { OfficialBrandMark, OfficialBrandName } from './Brand.tsx'
 export const inject = ['slots']
 
 /**
- * Fill Delta's sidebar logo and name through the public UI slots.
+ * Register Delta's optional sidebar mark and name components.
  * @param ctx - Client root context.
  */
 export function apply(ctx: ClientContext): void {

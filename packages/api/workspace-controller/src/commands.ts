@@ -98,9 +98,12 @@ export class WorkspaceCommands {
    */
   delete(request: WorkspaceDeleteRequest): Promise<WorkspaceDeleteValue> {
     return this.enqueue(async () => {
-      if (!await this.ctx.workspaceRegistry.delete(brandString<WorkspaceId>(request.workspaceId))) {
-        throw workspaceNotFound(request.workspaceId)
+      const workspaceId = brandString<WorkspaceId>(request.workspaceId)
+      if (this.ctx.workspaceRegistry.get(workspaceId) === undefined) throw workspaceNotFound(request.workspaceId)
+      if (this.ctx.workspaceRegistry.list().length <= 1) {
+        throw new RemoteError('workspace/last', 'Cannot delete the last Workspace', { workspaceId })
       }
+      if (!await this.ctx.workspaceRegistry.delete(workspaceId)) throw workspaceNotFound(request.workspaceId)
       return { deleted: true }
     })
   }

@@ -132,8 +132,10 @@ it.each([en, zh].flatMap(copy => ([false, true, 'unknown'] as const).map(running
     useAccount={selector => selector(operations.hooks.account.getSnapshot())}
     useTheme={selector => selector(operations.hooks.theme.getSnapshot())} wide openOnboarding={() => {}} openSettings={openSettings}
     t={key => key in copy ? copy[key as AccountKey] : key} />)
+  fireEvent.click(screen.getByRole('button', { name: copy.menu }))
   fireEvent.click(screen.getByRole('button', { name: copy.settings }))
   expect(openSettings).toHaveBeenCalledOnce()
+  fireEvent.click(screen.getByRole('button', { name: copy.menu }))
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: copy.signOut })) })
   expect(signOut).not.toHaveBeenCalled()
   expect(screen.getByText(running === 'unknown' ? copy.signOutUnknownDescription : running ? copy.signOutRunningDescription : copy.signOutDescription)).toBeTruthy()
@@ -150,11 +152,12 @@ it.each([en, zh])('opens settings from the settings icon button', async (copy) =
     useAccount={selector => selector(operations.hooks.account.getSnapshot())}
     useTheme={selector => selector(operations.hooks.theme.getSnapshot())}
     openSettings={openSettings} openOnboarding={() => {}} t={key => key in copy ? copy[key as AccountKey] : key} />)
+  fireEvent.click(screen.getByRole('button', { name: copy.menu }))
   fireEvent.click(screen.getByRole('button', { name: copy.settings }))
   expect(openSettings).toHaveBeenCalledOnce()
 })
 
-it.each([en, zh])('offers settings and sign-in icon buttons when signed out', async (copy) => {
+it.each([en, zh])('shows account actions in the avatar card when signed out', async (copy) => {
   const openSettings = vi.fn()
   const operations = operationsOf({ status: 'signed-out', attempt: null })
   const { AccountMenu } = await import('../src/client/AccountMenu.tsx')
@@ -163,9 +166,18 @@ it.each([en, zh])('offers settings and sign-in icon buttons when signed out', as
     useTheme={selector => selector(operations.hooks.theme.getSnapshot())} wide openOnboarding={() => {}} openSettings={openSettings}
     t={key => key in copy ? copy[key as AccountKey] : key} />)
   expect(screen.queryByRole('menu')).toBeNull()
+  expect(screen.queryByRole('button', { name: copy.settings })).toBeNull()
+  expect(screen.queryByRole('button', { name: copy.signIn })).toBeNull()
   expect(screen.queryByRole('button', { name: copy.signOut })).toBeNull()
+  const launcher = screen.getByRole('button', { name: copy.menu })
+  fireEvent.focus(launcher)
+  expect(screen.getByRole('group', { name: copy.menu })).toBeTruthy()
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(screen.queryByRole('group', { name: copy.menu })).toBeNull()
+  fireEvent.click(launcher)
   fireEvent.click(screen.getByRole('button', { name: copy.settings }))
   expect(openSettings).toHaveBeenCalledOnce()
+  fireEvent.click(launcher)
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: copy.signIn })) })
   expect(operations.start).toHaveBeenCalledOnce()
 })
@@ -186,6 +198,7 @@ it('reports a failed start in the login dialog, not as a sidebar alert', async (
     useAccount={selector => selector(snapshot)} useTheme={selector => selector(operations.hooks.theme.getSnapshot())}
     wide openOnboarding={() => {}} openSettings={() => {}}
     t={key => key in en ? en[key as AccountKey] : key} />)
+  fireEvent.click(screen.getByRole('button', { name: en.menu }))
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: en.signIn })) })
   expect(start).toHaveBeenCalledOnce()
   expect(screen.queryByRole('alert')).toBeNull()
@@ -211,6 +224,7 @@ it('keeps the confirmation dialog open after a failed sign-out', async () => {
     useAccount={selector => selector(operations.hooks.account.getSnapshot())}
     useTheme={selector => selector(operations.hooks.theme.getSnapshot())} wide
     openOnboarding={() => {}} openSettings={() => {}} t={key => key in en ? en[key as AccountKey] : key} />)
+  fireEvent.click(screen.getByRole('button', { name: en.menu }))
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: en.signOut })) })
   await act(async () => { fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: en.signOut })) })
   // The confirmation dialog owns the failure; the launcher renders no error of its own.
@@ -220,10 +234,10 @@ it('keeps the confirmation dialog open after a failed sign-out', async () => {
 
 it.each([en, zh])('renders Platform profile and recharge wallet balances', async (copy) => {
   mount({ status: 'credential-stored', attempt: null }, copy, {
-    profile: { status: 'ready', value: { id: null, name: 'Harness Mock (TEST ONLY)', contact: '138****0000' } },
+    profile: { status: 'ready', value: { id: null, name: 'Test account', contact: '138****0000' } },
     balance: { status: 'ready', bonusWallets: [], value: [{ currency: 'CNY', balance: '1234.56000000' }, { currency: 'USD', balance: '0.00000100' }] },
   })
-  expect(screen.getByText('Harness Mock (TEST ONLY)')).toBeTruthy()
+  expect(screen.getByText('Test account')).toBeTruthy()
   expect(screen.getByText('138****0000')).toBeTruthy()
   expect(screen.getByText('¥1,234.56')).toBeTruthy()
   expect(screen.getByText('<$0.01')).toBeTruthy()
@@ -249,12 +263,12 @@ it('opens usage inside Desktop and returns to the same Account settings', async 
   act(() => { usage.focus() })
   await act(async () => { fireEvent.click(usage) })
   expect(platform.open).toHaveBeenCalledWith('usage', { x: 0, y: 0, width: 0, height: 0 })
-  const back = screen.getByRole('button', { name: en.backToHarness })
+  const back = screen.getByRole('button', { name: en.backToDelta })
   await expect(`${back.parentElement!.parentElement!.textContent}\n`).toMatchFileSnapshot('./expected/platform-header-en.txt')
-  expect(screen.getByRole('dialog', { name: en.backToHarness }).dataset.shortcutModal).toBe('platform')
+  expect(screen.getByRole('dialog', { name: en.backToDelta }).dataset.shortcutModal).toBe('platform')
   await act(async () => { fireEvent.click(back) })
   expect(platform.close).toHaveBeenCalledOnce()
-  expect(screen.queryByRole('button', { name: en.backToHarness })).toBeNull()
+  expect(screen.queryByRole('button', { name: en.backToDelta })).toBeNull()
   expect(screen.getByRole('region', { name: en.nav })).toBeTruthy()
   // The overlay's layout cleanup hands the page's return focus back to the link
   // that opened it, with no dialog to take it instead.
@@ -270,7 +284,7 @@ it('keeps a return action available when the native document fails to load', asy
   await act(async () => { fireEvent.click(screen.getByRole('link', { name: zh.topUp })) })
   expect(platform.open).toHaveBeenCalledWith('top-up', { x: 0, y: 0, width: 0, height: 0 })
   expect(screen.getByText(zh.platformFailed)).toBeTruthy()
-  const back = screen.getByRole('button', { name: zh.backToHarness })
+  const back = screen.getByRole('button', { name: zh.backToDelta })
   await expect(`${back.parentElement!.parentElement!.textContent}\n`).toMatchFileSnapshot('./expected/platform-header-zh.txt')
   await act(async () => { fireEvent.click(back) })
   expect(platform.close).toHaveBeenCalledOnce()
@@ -298,13 +312,13 @@ it.each([en, zh])('retries the failed Platform destination and removes the error
   expect(screen.getByRole('status', { name: copy.loading })).toBeTruthy()
   // Retrying removes the button that was focused, so the return action keeps
   // keyboard focus instead of dropping it onto the document body.
-  const backAgain = screen.getByRole('button', { name: copy.backToHarness })
+  const backAgain = screen.getByRole('button', { name: copy.backToDelta })
   expect(document.activeElement).toBe(backAgain)
   await act(async () => { loaded.resolve(undefined); await loaded.promise })
   expect(screen.queryByText(copy.platformFailed)).toBeNull()
   expect(screen.queryByRole('status', { name: copy.loading })).toBeNull()
   expect(document.activeElement).toBe(backAgain)
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: copy.backToHarness })) })
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: copy.backToDelta })) })
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(platform.close).toHaveBeenCalledTimes(3)
 })
@@ -318,7 +332,7 @@ it('ignores a retried document completing after returning to Account', async () 
   mount({ status: 'credential-stored', attempt: null }, en, undefined, platform)
   await act(async () => { fireEvent.click(screen.getByRole('link', { name: en.usage })) })
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: en.platformRetry })) })
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: en.backToHarness })) })
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: en.backToDelta })) })
   await act(async () => { loaded.resolve(undefined); await loaded.promise })
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(screen.getByRole('region', { name: en.nav })).toBeTruthy()
@@ -351,7 +365,7 @@ it.each(['usage', 'top-up'] as const)('shows an accessible spinner until %s fini
     }
   `)
   expect(status.querySelector('[aria-hidden="true"]')).not.toBeNull()
-  expect(screen.getByRole('button', { name: en.backToHarness })).toBeTruthy()
+  expect(screen.getByRole('button', { name: en.backToDelta })).toBeTruthy()
   await act(async () => { loaded.resolve(undefined) })
   expect(screen.queryByRole('status', { name: en.loading })).toBeNull()
 })
@@ -500,12 +514,12 @@ it('opens the embedded Platform page from a failed balance row on Desktop', asyn
   const platform: PlatformBridge = { open: vi.fn(async () => {}), setBounds: vi.fn(async () => {}), close: vi.fn(async () => {}) }
   mount({ status: 'credential-stored', attempt: null }, en, { balance: { status: 'failed' } }, platform)
   // Both failed rows reach the same destination as the Usage action, so the user can
-  // inspect the balance the Harness could not load without leaving the app.
+  // inspect the balance the app could not load without leaving the app.
   await act(async () => { fireEvent.click(screen.getAllByRole('link', { name: en.balanceUnavailable })[0]!) })
   expect(platform.open).toHaveBeenCalledWith('usage', expect.anything())
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: en.backToHarness })) })
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: en.backToDelta })) })
   expect(platform.close).toHaveBeenCalledOnce()
-  expect(screen.queryByRole('button', { name: en.backToHarness })).toBeNull()
+  expect(screen.queryByRole('button', { name: en.backToDelta })).toBeNull()
 })
 
 it('reports a rejected settings login and disables login while initial state is unavailable', async () => {
@@ -578,13 +592,13 @@ it('reads the account again when the user returns from the top-up view, and not 
   await act(async () => { fireEvent.click(screen.getByRole('link', { name: en.topUp })) })
   expect(platform.open).toHaveBeenCalledWith('top-up', expect.anything())
   expect(operations.refreshAccount).not.toHaveBeenCalled()
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: en.backToHarness })) })
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: en.backToDelta })) })
   // The page leaves immediately and the account reads settle behind it.
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(operations.refreshAccount).toHaveBeenCalledOnce()
   await act(async () => { fireEvent.click(screen.getByRole('link', { name: en.usage })) })
   expect(platform.open).toHaveBeenCalledWith('usage', expect.anything())
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: en.backToHarness })) })
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: en.backToDelta })) })
   // Usage changed nothing the account owns, so returning from it reads nothing.
   expect(operations.refreshAccount).toHaveBeenCalledOnce()
 })
@@ -605,7 +619,7 @@ it('reports resize failure, ignores late native failures, and tolerates a remove
   await act(async () => { resize!() })
   expect(platform.setBounds).toHaveBeenCalled()
   expect(screen.getByText(en.platformFailed)).toBeTruthy()
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: en.backToHarness })) })
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: en.backToDelta })) })
   await act(async () => { loaded.reject(new Error('late failure')); await loaded.promise.catch(() => {}) })
   expect(screen.queryByRole('dialog')).toBeNull()
 })

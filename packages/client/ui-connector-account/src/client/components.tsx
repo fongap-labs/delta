@@ -167,7 +167,7 @@ function accountOf(state: ConnectorAccountsState, packageName: string): Connecto
  */
 export function ConnectorAccountBadgeEntry(props: FaceProps & Pick<PropsRuntime<'plugins.detail.badge'>, 'subject'>): ReactNode {
   const { useConnectorAccounts, resolveText, subject } = props
-  const packageName = subject.kind === 'item' || !subject.pkg.enabled ? undefined : subject.pkg.name
+  const packageName = subject.pkg.enabled ? subject.pkg.name : undefined
   const entry = useConnectorAccounts(state => packageName === undefined ? undefined : accountOf(state, packageName))
   const badge = entry?.display.badge
   return entry === undefined || badge === undefined ? null : <Tag tone={BADGE_TONE[entry.display.phase]}>{resolveText(badge)}</Tag>

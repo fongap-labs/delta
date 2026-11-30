@@ -14,13 +14,12 @@
  * reserves its underlying track only after the panel covers the frame, without
  * animating those hidden columns.
  *
- * The panel has no header of its own: its two controls — presentation switch
- * and collapse — ride the docking kit's chrome seat at the end of the top-right
- * pane's tab strip, so the strip is the panel's whole top edge. The way back in
- * while collapsed is not here either: it is one button in the conversation
- * header (`ExpandButton.tsx`), because it exists only while this panel is
- * hidden. Floating panels remain in the same content tree; untransformed
- * ancestors let their fixed-position frames cross the column and conversation.
+ * The panel has no header of its own: its presentation switch rides the
+ * docking kit's chrome seat at the end of the top-right pane's tab strip. The
+ * collapse handle sits outside the clipped panel; the way back in while
+ * collapsed is one button in the conversation header (`ExpandButton.tsx`).
+ * Floating panels remain in the same content tree; untransformed ancestors
+ * let their fixed-position frames cross the column and conversation.
  *
  * Tab bodies do not live here. Each one is a registration under its type's kind,
  * dispatched through the keyed `sidebar.right.pane.tab` seat (and a live chip
@@ -33,7 +32,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { CSSProperties, ReactNode, RefObject } from 'react'
 import type { ContextMenuTarget } from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
-import { IconPanelLeftOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconChevronRightOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
 import type {
   HostObservable, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
 } from '@deepseek-ai/dsh-client-ui-slots'
@@ -273,12 +272,11 @@ function ExitFullscreenGlyph(): ReactNode {
   )
 }
 
-/** The panel's two controls, placed by the kit at the top-right pane's strip end. */
-function PanelChrome({ sessionId, fullscreen, actions, t, shortcuts, toggleFullscreen }: Pick<PanelProps, 'sessionId' | 'actions' | 't' | 'fullscreen' | 'shortcuts' | 'toggleFullscreen'>): ReactNode {
+/** The panel's presentation control, placed by the kit at the top-right pane's strip end. */
+function PanelChrome({ fullscreen, t, shortcuts, toggleFullscreen }: Pick<PanelProps, 't' | 'fullscreen' | 'shortcuts' | 'toggleFullscreen'>): ReactNode {
   const next: DockMode = fullscreen ? 'push' : 'fullscreen'
   const modeLabel = fullscreen ? t('chrome.exitFullscreen') : t('chrome.toFullscreen')
   const mode = shortcuts.find(entry => entry.id === 'pane.fullscreen.toggle')
-  const toggle = shortcuts.find(entry => entry.id === 'sidebar.right.toggle')
   return (
     <>
       <Tooltip label={modeLabel} shortcutKeys={mode?.keys} side="bottom" delayMs={500}>
@@ -293,24 +291,12 @@ function PanelChrome({ sessionId, fullscreen, actions, t, shortcuts, toggleFulls
           {fullscreen ? <ExitFullscreenGlyph /> : <FullscreenGlyph />}
         </button>
       </Tooltip>
-      <Tooltip label={t('chrome.collapse')} shortcutKeys={toggle?.keys} side="bottom" delayMs={500}>
-        <button
-          type="button"
-          className={css.iconButton}
-          aria-label={t('chrome.collapseAria')}
-          aria-keyshortcuts={toggle?.aria}
-          data-sidebar-right-toggle
-          onClick={() => { actions.toggleExpanded(sessionId) }}
-        >
-          <IconPanelLeftOutlineRegular className={css.collapseGlyph} />
-        </button>
-      </Tooltip>
     </>
   )
 }
 
 /**
- * The panel: the docked surface with the two controls in its top-right strip,
+ * The panel: the docked surface with its presentation control in the top-right strip,
  * anchored to the frame's right edge and slid off it while collapsed.
  */
 function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<HTMLDivElement> }): ReactNode {
@@ -371,8 +357,7 @@ function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<H
           keepMounted={tab => retainsBody(tab, types.find(type => type.kind === tab.kind))}
           getTabTriggerProps={panel.getTabTriggerProps} tabMenuOpen={panel.tabMenuOpen}
           chrome={<PanelChrome
-            sessionId={sessionId} fullscreen={fullscreen} actions={actions} t={t}
-            shortcuts={panel.shortcuts} toggleFullscreen={panel.toggleFullscreen}
+            fullscreen={fullscreen} t={t} shortcuts={panel.shortcuts} toggleFullscreen={panel.toggleFullscreen}
           />}
           onRoom={reportRoom}
         />
@@ -464,5 +449,24 @@ export function RightbarSeat({
     useStore, useFlash, occurrence,
     fullscreen, autoFullscreen, reportRoom, active, retainTab, shortcuts, splitPane, toggleFullscreen,
   }
-  return <SidebarPanel {...panel} width={width} panelRef={panelRef} />
+  const edgeShortcut = shortcuts.find(entry => entry.id === 'sidebar.right.toggle')
+  return (
+    <>
+      <SidebarPanel {...panel} width={width} panelRef={panelRef} />
+      {surface.layout.expanded && <Tooltip label={t('chrome.collapse')} shortcutKeys={edgeShortcut?.keys} side="left" delayMs={500}>
+        <button
+          type="button"
+          className={`${css.edgeToggle} ${fullscreen ? css.edgeToggleFullscreen : ''}`}
+          style={{ '--delta-sidebar-right-panel-width': fullscreen ? 'calc(100vw + 1px)' : `${width}px` } as CSSProperties}
+          aria-label={t('chrome.collapseAria')}
+          aria-keyshortcuts={edgeShortcut?.aria}
+          data-sidebar-right-toggle
+          data-sidebar-right-edge-toggle
+          onClick={() => { actions.setExpanded(sessionId, false) }}
+        >
+          <IconChevronRightOutlineRegular />
+        </button>
+      </Tooltip>}
+    </>
+  )
 }

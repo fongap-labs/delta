@@ -1,1 +1,1 @@
-Add creditsDeepSeek Harness charges credits based on the tokens used by models and tools. Add credits in advance to keep your tasks running without interruption. Your balance is only used while the agent is working on a task.Add creditsNextBackSkip
+Add creditsWhen you use a DeepSeek account, model requests use that account’s balance. Add funds ahead of time to avoid interruptions. Credits are used only while the agent is running.Add creditsNextBackSkip

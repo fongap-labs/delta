@@ -161,6 +161,7 @@ export interface SessionSummary {
 /** One session-content search result. */
 export interface SessionSearchItem {
   readonly sessionId: SessionId
+  readonly seq: number
   readonly snippet: string
 }
 

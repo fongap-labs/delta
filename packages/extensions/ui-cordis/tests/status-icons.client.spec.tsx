@@ -8,11 +8,17 @@ import { PartialArguments } from '@deepseek-ai/dsh-util-values'
 import { CordisActionRow } from '../src/client/CordisActionRow.tsx'
 import { CordisDefineRow } from '../src/client/CordisDefineRow.tsx'
 import { CordisRunRow } from '../src/client/CordisRunRow.tsx'
-import { zh } from '../src/client/locales.ts'
+import { de, en, es, fr, ja, pt, ru, zh } from '../src/client/locales.ts'
 
 afterEach(cleanup)
 
 const t = ((key: keyof typeof zh) => zh[key]) as Parameters<typeof CordisActionRow>[0]['t']
+
+it('keeps internal runtime names out of localized plugin copy', () => {
+  for (const dictionary of [zh, en, ja, es, fr, de, ru, pt]) {
+    for (const copy of Object.values(dictionary)) expect(copy).not.toMatch(/\bcordis\b/i)
+  }
+})
 
 function failed(name: string): ToolResultNode {
   return {

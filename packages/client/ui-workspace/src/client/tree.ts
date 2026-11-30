@@ -105,6 +105,7 @@ export interface SearchResultNode {
   failed: boolean
   /** In the registry-global archive set: shown grayed and not openable. */
   archived: boolean
+  seq?: number
   snippet?: string
 }
 
@@ -635,7 +636,7 @@ export function deriveSearchResults(
         completed: status?.completionUnread === true,
         failed: status?.completionFailed === true,
         archived: archived.has(summary.id),
-        ...match === undefined ? {} : { snippet: match.snippet },
+        ...match === undefined ? {} : { seq: match.seq, snippet: match.snippet },
       }
     }),
     hasMore: content.hasMore || ordered.length > limit,

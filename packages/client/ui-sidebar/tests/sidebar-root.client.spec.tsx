@@ -67,9 +67,8 @@ function mountShell({ collapsed = false, width = 300, drawer = false, shortcuts 
   let footerActionOwner: SidebarFooterActionOwnerProps | undefined
   let sessionActionOwner: SidebarSessionActionOwnerProps | undefined
   let sessionActionChildren: ReactNode
-  const brandMark = <span data-testid="custom-brand-mark">M</span>
-  const brandName = <span data-testid="custom-brand-name">Custom Brand</span>
   let current = { collapsed, width, drawer }
+  const renderedSlots: string[] = []
   const root = () => (
     <SidebarRoot
       drawer={current.drawer}
@@ -87,8 +86,7 @@ function mountShell({ collapsed = false, width = 300, drawer = false, shortcuts 
         owner: SidebarFooterActionOwnerProps | SidebarSectionOwnerProps | SidebarSessionActionOwnerProps | SidebarSettingsOwnerProps,
         opts?: { hookContext?: SidebarSectionHookContext; children?: ReactNode },
       ) => {
-        if (key === 'sidebar.brand.mark') return brandMark
-        if (key === 'sidebar.brand.name') return brandName
+        renderedSlots.push(key)
         if (key === 'sidebar.toggle.badge') return null
         if (key === 'sidebar.panellist') return <span aria-hidden="true">P</span>
         if (key === 'sidebar.settings') {
@@ -134,6 +132,7 @@ function mountShell({ collapsed = false, width = 300, drawer = false, shortcuts 
       if (sessionActionOwner === undefined) throw new Error('session action owner not rendered')
       return sessionActionOwner
     },
+    renderedSlots: () => renderedSlots,
     sessionActionChildren: () => sessionActionChildren,
     rerender(next: Partial<typeof current>) {
       current = { ...current, ...next }
@@ -182,25 +181,9 @@ describe('SidebarRoot shell', () => {
     fireEvent.focus(expanded)
     expect(screen.queryByRole('tooltip')).toBeNull()
     expect(Array.from(expanded.querySelectorAll('kbd'), key => key.textContent)).toEqual(['Ctrl', 'N'])
-    cleanup()
-    document.documentElement.dataset.platform = 'darwin'
-    render(<HeaderLeadingControls toggleSidebar={vi.fn()} startSession={vi.fn()} selectPanel={vi.fn()} t={t}
-      usePanelInfo={neverHook} useSessions={neverHook} useSessionStatus={neverHook}
-      useSessionRetainInfo={neverHook} useContextMenu={contextMenuHook()} useResource={useResource} useWorkspaces={neverHook}
-      {...allowAllAccess}
-      usePanels={select => select([])} useEntryPins={select => select([])}
-      useEntryActions={select => select(false)} setPinned={vi.fn()} useShortcuts={select => select([shortcut])} />)
-    const button = screen.getByRole('button', { name: 'New session' })
-    expect(screen.getByRole('button', { name: 'Open sidebar' }).hasAttribute('data-sidebar-opener')).toBe(true)
-    expect(button.getAttribute('aria-keyshortcuts')).toBe('Control+N')
-    fireEvent.focus(button)
-    expect(Array.from(screen.getByRole('tooltip').querySelectorAll('kbd'), key => key.textContent)).toEqual(['Ctrl', 'N'])
   })
-  it('routes New Session (capsule + wordmark) and the column toggle', () => {
-    // Occupied brand slots keep New Session even when the build carries a version.
-    vi.stubEnv('DSH_CLIENT_VERSION', '1.2.3')
+  it('routes New Session and the column toggle', () => {
     const b = mountShell()
-    // Expanded, both the wordmark and the capsule start a session .
     const starters = screen.getAllByRole('button', { name: 'New session' })
     expect(starters).toHaveLength(1)
     for (const button of starters) fireEvent.click(button)
@@ -213,6 +196,14 @@ describe('SidebarRoot shell', () => {
     const b = mountShell({ collapsed: true, width: 56 })
     fireEvent.click(screen.getByRole('button', { name: 'New session' }))
     expect(b.startSession).toHaveBeenCalledOnce()
+  })
+
+  it('keeps the collapsed rail toggle free of branding slots', () => {
+    const shell = mountShell({ collapsed: true, width: 56 })
+    const toggle = screen.getByRole('button', { name: 'Open sidebar' })
+    expect(toggle.querySelector('svg')).not.toBeNull()
+    expect(shell.renderedSlots()).not.toContain('sidebar.brand.mark')
+    expect(shell.renderedSlots()).not.toContain('sidebar.brand.name')
   })
 
   it('offers no New Session control while the access snapshot excludes session/create', () => {
@@ -230,14 +221,9 @@ describe('SidebarRoot shell', () => {
       useRemoteAccess={useRemoteAccess}
       startSession={startSession} toggleSidebar={toggleSidebar} t={t}
       renderFactorySlot={() => null}
-      renderSlot={((key: string) => {
-        if (key === 'sidebar.brand.mark') return <span data-testid="brand-mark">M</span>
-        if (key === 'sidebar.brand.name') return <span data-testid="brand-name">Brand</span>
-        return null
-      }) as SidebarRootComponentProps['renderSlot']}
+      renderSlot={(() => null) as SidebarRootComponentProps['renderSlot']}
     />)
 
-    // Neither the brand row nor the dedicated button starts a Session; the brand still renders.
     expect(useRemoteAccess).toHaveBeenCalledWith('session/create')
     expect(screen.queryByRole('button', { name: 'New session' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }))
@@ -335,9 +321,7 @@ it('keeps the macOS sidebar toggle in its top strip', () => {
   const shell = mountShell()
   fireEvent.click(screen.getByRole('button', { name: en['toggle.collapse'] }))
   expect(shell.toggleSidebar).toHaveBeenCalledOnce()
-  // The brand stays part of the logo row's window-drag surface: no button
-  // role (the drag-row controls rule would subtract it); only the dedicated
-  // New Session capsule starts a session.
+  // The toggle is in the drag row; only the dedicated New Session capsule starts a session.
   expect(screen.getAllByRole('button', { name: 'New session' })).toHaveLength(1)
   fireEvent.click(screen.getByRole('button', { name: 'New session' }))
   expect(shell.startSession).toHaveBeenCalledOnce()
@@ -354,32 +338,28 @@ it('wires the shell.leading controls to the shared sidebar actions', () => {
   render(<HeaderLeadingControls {...props} />)
   fireEvent.click(screen.getByRole('button', { name: en['toggle.open'] }))
   expect(toggleSidebar).toHaveBeenCalledOnce()
-  fireEvent.click(screen.getByRole('button', { name: en['session.new.label'] }))
-  expect(startSession).toHaveBeenCalledOnce()
-  cleanup()
-
-  // A page whose access snapshot excludes starting a Session keeps only the sidebar toggle.
-  render(<HeaderLeadingControls {...props} useRemoteAccess={action => action !== 'session/create'} />)
   expect(screen.getByRole('button', { name: en['toggle.open'] })).toBeTruthy()
   expect(screen.queryByRole('button', { name: en['session.new.label'] })).toBeNull()
+  expect(startSession).not.toHaveBeenCalled()
 })
 
-it.each([undefined, 'darwin', 'win32'] as const)('shows the collapsed-header New Session control only on Desktop (%s)', (platform) => {
+it.each([undefined, 'darwin', 'win32'] as const)('keeps New Session out of the collapsed header (%s)', (platform) => {
   if (platform !== undefined) document.documentElement.dataset.platform = platform
   const props = makeHeaderProps()
   render(<HeaderLeadingControls {...props} />)
   expect(screen.getByRole('button', { name: en['toggle.open'] })).toBeTruthy()
-  expect(screen.queryByRole('button', { name: en['session.new.label'] }) !== null).toBe(platform !== undefined)
+  expect(screen.queryByRole('button', { name: en['session.new.label'] })).toBeNull()
 })
 
 describe('Windows caption New Session navigation', () => {
   afterEach(() => { document.documentElement.removeAttribute('data-windows-titlebar') })
 
-  it('starts a session from the collapsed caption', () => {
+  it('shows unavailable application history as disabled titlebar arrows', () => {
     document.documentElement.setAttribute('data-windows-titlebar', '')
-    const b = mountShell({ collapsed: true, width: 0 })
-    fireEvent.click(screen.getByRole('button', { name: 'New session' }))
-    expect(b.startSession).toHaveBeenCalledOnce()
+    mountShell()
+
+    expect((screen.getByRole('button', { name: 'Back' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: 'Forward' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('starts a session from the expanded sidebar', () => {
@@ -406,18 +386,12 @@ describe('Windows caption tooltips', () => {
       vi.useFakeTimers()
       document.documentElement.setAttribute('data-windows-titlebar', '')
       mountShell({ collapsed, width: collapsed ? 0 : 300 })
-      hover(screen.getByRole('button', { name: collapsed ? 'Open sidebar' : 'Collapse sidebar' }))
+      const menu = screen.getByRole('button', { name: 'Application menu' })
+      expect(menu.getAttribute('aria-haspopup')).toBe('menu')
+      hover(menu)
       expect(screen.getByRole('tooltip').getAttribute('data-side')).toBe('bottom')
     },
   )
-
-  it('drops the collapsed New Session bubble below the caption as well', () => {
-    vi.useFakeTimers()
-    document.documentElement.setAttribute('data-windows-titlebar', '')
-    mountShell({ collapsed: true, width: 0 })
-    hover(screen.getByRole('button', { name: 'New session' }))
-    expect(screen.getByRole('tooltip').getAttribute('data-side')).toBe('bottom')
-  })
 
   it('keeps the ordinary Web bubble beside its anchor', () => {
     vi.useFakeTimers()

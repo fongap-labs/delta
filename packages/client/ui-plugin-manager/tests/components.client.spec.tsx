@@ -681,12 +681,8 @@ describe('PluginManagerPage', () => {
     }
   })
 
-  it.each(['list', 'configuration detail'] as const)('keeps an uncached refresh failure inline in %s and hides it during retry', (view) => {
-    const { actions, set, setLanguage } = renderTab(
-      { status: 'error', refreshStatus: 'failed' },
-      { items: [{ id: 'bash', label: 'Shell' }] },
-    )
-    if (view === 'configuration detail') fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', 'Shell') }))
+  it('keeps an uncached refresh failure inline and hides it during retry', () => {
+    const { actions, set, setLanguage } = renderTab({ status: 'error', refreshStatus: 'failed' })
     for (const dict of [en, zh]) {
       setLanguage(dict)
       set({ status: 'error', refreshStatus: 'failed' })
@@ -846,27 +842,25 @@ describe('PluginManagerPage', () => {
     expect(b.actions.uninstall).not.toHaveBeenCalled()
   })
 
-  it('keeps a shipped bundle out of both lists until one of its declared rows runs', () => {
-    const hidden = '@deepseek-ai/dsh-experimental-liveshare'
+  it('keeps a default-hidden bundle out of both lists until one of its declared rows runs', () => {
+    const hidden = '@fixture/hidden-bundle'
     const shown = '@deepseek-ai/dsh-experimental-voice-input-bundle'
     const offer = (rows: readonly PackageRow[]): PackageView => pkg({
       name: hidden, official: true, installed: false, optional: true, removable: false, enabled: false, listedByDefault: false, rows,
     })
     const other = pkg({ name: shown, installed: false, optional: true, removable: false, enabled: false })
     const b = renderTab({ packages: [offer([]), other] })
-    // The default installation carries the package but composes none of its rows: neither the main
-    // list nor the More list offers a card for it.
+    // Neither list offers a card while none of the bundle's rows are running.
     expect(document.querySelector(`[data-plugin-package="${hidden}"]`)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: en.moreAction }))
     expect(screen.getByRole('heading', { name: en.moreTitle, level: 1 })).toBeTruthy()
     expect(document.querySelector(`[data-plugin-package="${hidden}"]`)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: en.backToList }))
 
-    // A row inserted through cordis.patch.yml runs while the profile selects no such bundle: the card
-    // is listed as experimental exactly like a bundle the profile selected.
+    // A running row makes the bundle available in the extensions list.
     b.set({
       packages: [
-        offer([row({ rowId: 'liveshare-viewer-declarations', moduleName: `${hidden}/viewer-declarations` })]),
+        offer([row({ rowId: 'fixture-hidden-row', moduleName: `${hidden}/main` })]),
         other,
       ],
     })
@@ -878,7 +872,7 @@ describe('PluginManagerPage', () => {
     b.set({
       packages: [
         offer([row({
-          rowId: 'liveshare-viewer-declarations', moduleName: `${hidden}/viewer-declarations`,
+          rowId: 'fixture-hidden-row', moduleName: `${hidden}/main`,
           enabled: false, phase: null,
         })]),
         other,
@@ -888,7 +882,7 @@ describe('PluginManagerPage', () => {
   })
 
   it('does not open a default-hidden bundle by id while its card is hidden', () => {
-    const hidden = '@deepseek-ai/dsh-experimental-liveshare'
+    const hidden = '@fixture/hidden-bundle'
     const b = renderTab({
       packages: [pkg({
         name: hidden, official: true, installed: false, optional: true, removable: false, enabled: false,
@@ -1353,12 +1347,11 @@ describe('PluginManagerPage', () => {
 
   describe('configuration pages', () => {
     const bodies: SlotBodies = {
-      'plugins.item:bash': view => view === 'summary' ? 'Limits every command.' : <form aria-label="bash form" />,
       'plugins.bundle.config:dsh-better-sidebar': view => view === 'page' ? <form aria-label="sidebar form" /> : null,
       'plugins.row.config:dsh-better-sidebar#sidebar': view => view === 'summary' ? 'The sidebar row.' : <form aria-label="row form" />,
     }
 
-    it('keeps configuration and installed plugins on the main list and shows eligible official plugins on the secondary page', () => {
+    it('keeps built-in configuration out of plugin management while listing eligible bundles', () => {
       const team = '@deepseek-ai/dsh-experimental-voice-input-bundle'
       renderTab(
         { packages: [
@@ -1372,22 +1365,27 @@ describe('PluginManagerPage', () => {
           pkg({ name: '@acme/new-official', official: true }),
           pkg(),
         ] },
-        { items: [{ id: 'bash', label: 'Shell' }] },
+        {},
         bodies,
       )
-      const basic = document.querySelector('[data-plugin-group="basic"]') as HTMLElement
       const extensions = document.querySelector('[data-plugin-group="extensions"]') as HTMLElement
+      expect(document.querySelector('[data-plugin-group="basic"]')).toBeNull()
+      expect(document.querySelector('[data-plugin-item]')).toBeNull()
       expect(document.querySelector('[data-plugin-group="more"]')).toBeNull()
       expect([...document.querySelectorAll('[data-plugin-group]')].map(group => group.getAttribute('data-plugin-group')))
-        .toEqual(['basic', 'extensions', 'bundles'])
-      expect(within(basic).getAllByRole('listitem').map(card => card.getAttribute('data-plugin-item'))).toEqual(['bash'])
+        .toEqual(['extensions', 'bundles'])
       expect(within(extensions).getByRole('heading', { name: en.extensionsTitle })).toBeTruthy()
       expect(within(extensions).getByRole('button', { name: en.moreAction }).textContent).toBe(en.moreAction)
       expect(within(extensions).getAllByRole('listitem').map(card => card.getAttribute('data-plugin-package')))
-        .toEqual(['@deepseek-ai/dsh-experimental-voice-input-bundle', '@acme/new-official'])
+        .toEqual([
+          '@deepseek-ai/dsh-experimental-badge-skill-bundle',
+          '@deepseek-ai/dsh-experimental-voice-input-bundle',
+          '@deepseek-ai/dsh-subagent-claude-code',
+          '@deepseek-ai/dsh-subagent-codex',
+          '@deepseek-ai/dsh-experimental-tool-worktree',
+          '@acme/new-official',
+        ])
       expect(document.querySelector('[data-plugin-count]')).toBeNull()
-      expect(within(basic).getByText('Limits every command.')).toBeTruthy()
-      expect(within(basic).queryByRole('switch', { name: en.enableToggle.replace('{name}', 'Shell') })).toBeNull()
       fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', team) }))
       fireEvent.click(screen.getByRole('button', { name: en.backToList }))
       expect(screen.getByRole('heading', { name: en.title, level: 1 })).toBeTruthy()
@@ -1398,7 +1396,14 @@ describe('PluginManagerPage', () => {
         .toEqual(['more'])
       const more = document.querySelector('[data-plugin-group="more"]') as HTMLElement
       expect(within(more).getAllByRole('listitem').map(card => card.getAttribute('data-plugin-package')))
-        .toEqual([team, '@acme/new-official', '@deepseek-ai/dsh-experimental-badge-skill-bundle', '@deepseek-ai/dsh-subagent-codex', '@deepseek-ai/dsh-subagent-claude-code'])
+        .toEqual([
+          '@deepseek-ai/dsh-experimental-badge-skill-bundle',
+          team,
+          '@deepseek-ai/dsh-subagent-claude-code',
+          '@deepseek-ai/dsh-subagent-codex',
+          '@deepseek-ai/dsh-experimental-tool-worktree',
+          '@acme/new-official',
+        ])
       expect(document.querySelector('[data-plugin-package="dsh-better-sidebar"]')).toBeNull()
       fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', team) }))
       fireEvent.click(screen.getByRole('button', { name: en.backToPackage.replace('{name}', en.moreTitle) }))
@@ -1406,14 +1411,6 @@ describe('PluginManagerPage', () => {
       fireEvent.click(screen.getByRole('button', { name: en.backToList }))
       expect(document.querySelector('[data-plugin-group="more"]')).toBeNull()
       expect(document.querySelector('[data-plugin-package="dsh-better-sidebar"]')).not.toBeNull()
-      fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', 'Shell') }))
-      const detail = document.querySelector('[data-plugin-item-detail="bash"]') as HTMLElement
-      expect(within(detail).getByRole('heading', { level: 3 }).textContent).toBe('Shell')
-      expect(within(detail).getByText('Limits every command.')).toBeTruthy()
-      expect(within(detail).getByRole('form', { name: 'bash form' })).toBeTruthy()
-      fireEvent.click(within(detail).getByRole('button', { name: en.backToList }))
-      expect(document.querySelector('[data-plugin-item-detail]')).toBeNull()
-      expect(screen.getByRole('heading', { name: en.basicTitle })).toBeTruthy()
     })
 
     it.each([false, true])('shows one forge card and hides the standalone worktree card when enabled is %s', (enabled) => {
@@ -1580,17 +1577,10 @@ describe('PluginManagerPage', () => {
       expect(createNavigationStore().create().getSnapshot()).toEqual({ tab: 'installed', view: { kind: 'list' } })
     })
 
-    it('counts an official plugin as content: the empty line waits for a page with nothing at all', () => {
-      renderTab({ packages: [] }, { items: [{ id: 'bash', label: 'Shell' }] }, bodies)
-      expect(screen.queryByText(en.empty)).toBeNull()
-      expect(screen.getByRole('button', { name: en.openDetail.replace('{name}', 'Shell') })).toBeTruthy()
-    })
-
-    it('gives an official plugin without artwork of its own the default artwork', () => {
-      renderTab({ packages: [] }, { items: [{ id: 'custom-tool', label: 'Custom' }] })
-      const card = document.querySelector('[data-plugin-item="custom-tool"]') as HTMLElement
-      const stops = [...card.querySelectorAll('stop')].map(stop => stop.getAttribute('stop-color'))
-      expect(stops).toEqual(['#54ECE7', '#658EFF'])
+    it('shows an empty state when there are no managed bundles', () => {
+      renderTab({ packages: [] })
+      expect(screen.getByText(en.empty)).toBeTruthy()
+      expect(document.querySelector('[data-plugin-item]')).toBeNull()
     })
 
     it('renders a bundle\'s own configuration on its page, and no configure control on a row without one', () => {
@@ -1630,10 +1620,9 @@ describe('PluginManagerPage', () => {
       subjects.push(subject)
       if (subject.kind === 'bundle') return `bundle ${subject.pkg.name}`
       if (subject.kind === 'row') return `row ${subject.pkg.name}#${subject.row.rowId}`
-      return `item ${subject.id}`
+      throw new Error('Unexpected plugin detail subject')
     }
     const bodies: SlotBodies = {
-      'plugins.item:bash': view => view === 'summary' ? 'Limits every command.' : <form aria-label="bash form" />,
       'plugins.row.config:dsh-better-sidebar#sidebar': view => view === 'summary' ? 'The sidebar row.' : <form aria-label="row form" />,
       'plugins.detail.actions:': (_view, owner) => <button type="button">{`act ${label(owner)}`}</button>,
       'plugins.detail.badge:': (_view, owner) => <span>{`badge ${label(owner)}`}</span>,
@@ -1641,11 +1630,7 @@ describe('PluginManagerPage', () => {
     }
 
     it('renders the contributed actions, badges, and sections on each page, told what the page is about', () => {
-      renderTab(
-        { packages: [pkg({ rows: [row()] })] },
-        { items: [{ id: 'bash', label: 'Shell' }], rows: new Set(['dsh-better-sidebar#sidebar']) },
-        bodies,
-      )
+      renderTab({ packages: [pkg({ rows: [row()] })] }, { rows: new Set(['dsh-better-sidebar#sidebar']) }, bodies)
       // The cards carry none of it.
       expect(screen.queryByRole('button', { name: /^act / })).toBeNull()
 
@@ -1674,12 +1659,6 @@ describe('PluginManagerPage', () => {
       fireEvent.click(within(page).getByRole('button', { name: en.backToPackage.replace('{name}', 'dsh-better-sidebar') }))
       fireEvent.click(screen.getByRole('button', { name: en.backToList }))
 
-      fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', 'Shell') }))
-      const item = document.querySelector('[data-plugin-item-detail="bash"]') as HTMLElement
-      expect(within(item).getByRole('button', { name: 'act item bash' })).toBeTruthy()
-      expect(within(item).getByText('badge item bash')).toBeTruthy()
-      expect(within(item).getByRole('region', { name: 'section item bash' })).toBeTruthy()
-      expect(within(item).getByRole('form', { name: 'bash form' })).toBeTruthy()
     })
 
     it('leaves the version out of a bundle the Host reports none for', () => {
@@ -2623,23 +2602,6 @@ describe('PluginManagerPage', () => {
       else Object.defineProperty(Element.prototype, 'scrollIntoView', descriptor)
       vi.useRealTimers()
     }
-  })
-
-  it('keeps edited configuration open and preserves explicit detail navigation after remounting with a highlight', () => {
-    const b = renderTab({ packages: [pkg()] }, { items: [{ id: 'bash', label: 'Shell' }] }, {
-      'plugins.item:bash': view => view === 'page' ? <input aria-label="Draft setting" defaultValue="original" /> : null,
-    })
-    act(() => { b.navigation.actions.setView({ kind: 'item', id: 'bash' }) })
-    const draft = screen.getByRole('textbox', { name: 'Draft setting' })
-    fireEvent.change(draft, { target: { value: 'unsaved change' } })
-    b.set({ highlight: 'dsh-better-sidebar' })
-    expect(screen.getByRole('textbox', { name: 'Draft setting' })).toBe(draft)
-    expect(draft).toHaveProperty('value', 'unsaved change')
-
-    b.hidePage()
-    act(() => { b.navigation.actions.setView({ kind: 'package', name: 'dsh-better-sidebar' }) })
-    b.showPage()
-    expect(document.querySelector('[data-plugin-detail="dsh-better-sidebar"]')).not.toBeNull()
   })
 
   it('marks a card without a scrollIntoView to call', () => {

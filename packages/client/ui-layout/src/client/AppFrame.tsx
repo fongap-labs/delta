@@ -19,6 +19,7 @@ import type { ReactNode } from 'react'
 import type {
   HostObservable, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
 } from '@deepseek-ai/dsh-client-ui-slots'
+import { IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import { CENTER_MIN, clampWidth, computeColumns, RIGHTBAR_DEFAULT_RATIO, RIGHTBAR_MAX_RATIO, RIGHTBAR_MIN, SIDEBAR_AUTO_COLLAPSE, SIDEBAR_COLLAPSED, SIDEBAR_DEFAULT, SIDEBAR_DRAWER_BREAKPOINT } from './columns.ts'
 import { DocumentTitle } from './DocumentTitle.tsx'
 import type { createLayoutStore } from './stores.ts'
@@ -332,6 +333,19 @@ export function AppFrame({
         <div className={css.leadingSeat} data-shell-leading {...{ inert: drawerOpen ? '' : undefined }}>
           {leading}
         </div>
+      )}
+      {windowsTitlebar && !drawer && (
+        <button
+          type="button"
+          className={css.edgeToggle}
+          style={{ left: cols.sidebar }}
+          aria-label={t(sidebarCollapsed ? 'sidebar.left.expand' : 'sidebar.left.collapse')}
+          aria-expanded={!sidebarCollapsed}
+          data-sidebar-edge-toggle
+          onClick={() => { actions.toggleSidebar() }}
+        >
+          {sidebarCollapsed ? <IconChevronRightOutlineRegular size={16} /> : <IconChevronLeftOutlineRegular size={16} />}
+        </button>
       )}
       {/* The collapsed rail is fixed-width: no resize handle while closed. */}
       {!drawer && !centeredSidebar && !sidebarCollapsed && <DragHandle side="sidebar" left={cols.sidebar} onStart={onSidebarStart} onDrag={onSidebarDrag} onEnd={onDragEnd} />}

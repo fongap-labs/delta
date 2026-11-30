@@ -19,6 +19,7 @@ import type { SessionEvent, SessionEventMap } from '@deepseek-ai/dsh-session'
 import type { LlmRetryEventData } from '@deepseek-ai/dsh-llm-retry/types'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
+import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
 import { defineContentToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
 import type { Agent, RequestErrorAction } from '@deepseek-ai/dsh-agent'
@@ -394,14 +395,14 @@ describe('provider-routed retry policy', () => {
     expect(adapter.requests).toHaveLength(2)
   })
 
-  it('uses a bounded provider Retry-After verbatim and delegates an over-cap instruction', async () => {
+  it('honors provider Retry-After beyond the local backoff cap', async () => {
     vi.useFakeTimers()
     const accepted = new ScriptedAdapter([
       new LlmError('wait', 'RATE_LIMIT', { providerRetryAfterMs: 2_000 }),
       textResponse('done'),
     ])
     ;({ ctx: context } = await harness(accepted, { mock: normalConfig({
-      backoff: { jitterRatio: 1 },
+      backoff: { maxDelayMs: 1_000, jitterRatio: 1 },
     }) }))
     const acceptedAgent = await context.agentLoop.create(brandString<SessionId>('retry-after-accepted'), { provider: 'mock', model: 'mock' })
     const scheduled = waitForRetry(context, acceptedAgent, 1)
@@ -411,21 +412,31 @@ describe('provider-routed retry policy', () => {
     await vi.advanceTimersByTimeAsync(2_000)
     await acceptedIdle
     expect(accepted.requests).toHaveLength(2)
-
-    await context.fiber.dispose()
-    const rejected = new ScriptedAdapter([
-      new LlmError('wait too long', 'RATE_LIMIT', { providerRetryAfterMs: 10_001 }),
-    ])
-    ;({ ctx: context } = await harness(rejected))
-    const rejectedAgent = await context.agentLoop.create(brandString<SessionId>('retry-after-rejected'), { provider: 'mock', model: 'mock' })
-    const rejectedIdle = waitForIdle(context, rejectedAgent)
-    rejectedAgent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
-    await rejectedIdle
-    expect(rejected.requests).toHaveLength(1)
-    expect(rejectedAgent.session.snapshotEvents().some(event => event.type === 'llm/retry')).toBe(false)
   })
 
-  it('uses local jittered backoff when always mode receives an over-cap Retry-After', async () => {
+  it('does not shorten provider waits longer than the native timer limit', async () => {
+    vi.useFakeTimers()
+    const delayMs = MAX_TIMER_DELAY_MS + 1_000
+    const adapter = new ScriptedAdapter([
+      new LlmError('wait', 'RATE_LIMIT', { providerRetryAfterMs: delayMs }),
+      textResponse('done'),
+    ])
+    ;({ ctx: context } = await harness(adapter))
+    const agent = await context.agentLoop.create(brandString<SessionId>('retry-after-long'), { provider: 'mock', model: 'mock' })
+    const scheduled = waitForRetry(context, agent, 1)
+
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
+    expect((await scheduled).data.delayMs).toBe(delayMs)
+    const idle = waitForIdle(context, agent)
+    await vi.advanceTimersByTimeAsync(MAX_TIMER_DELAY_MS)
+    expect(adapter.requests).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(1_000)
+    await idle
+
+    expect(adapter.requests).toHaveLength(2)
+  })
+
+  it('honors provider Retry-After beyond the local backoff cap in always mode', async () => {
     vi.useFakeTimers()
     const adapter = new ScriptedAdapter([
       new LlmError('wait too long', 'AUTH', { providerRetryAfterMs: 10 }),
@@ -443,12 +454,14 @@ describe('provider-routed retry policy', () => {
     const scheduled = waitForRetry(context, agent, 1)
 
     agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
-    expect((await scheduled).data.delayMs).toBe(3)
+    expect((await scheduled).data.delayMs).toBe(10)
     const idle = waitForIdle(context, agent)
-    await vi.advanceTimersByTimeAsync(3)
+    await vi.advanceTimersByTimeAsync(10)
     await idle
 
     expect(adapter.requests).toHaveLength(2)
+    expect(agent.session.snapshotEvents().some(event => event.type === 'llm/retry')).toBe(true)
+    expect(vi.getTimerCount()).toBe(0)
   })
 
   it('delegates non-transient failures without scheduling a timer', async () => {

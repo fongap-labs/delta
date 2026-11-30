@@ -53,7 +53,7 @@ const withMain = (state: SessionListState, id: SessionId): SessionListState => (
 })
 /**
  * Projection values one shipped Host publishes for a Session. The `forkLineage` key belongs to the
- * Liveshare package, which this program does not name, so the values are built through the open key
+ * other package, which this program does not name, so the values are built through the open key
  * space the wire allows.
  */
 const projectionValues = (values: Record<string, JsonValue>): Readonly<Partial<SessionProjectionMap>> => values

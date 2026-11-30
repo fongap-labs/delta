@@ -229,14 +229,30 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
 
   return (
     <>
-      <div className={css.noticeRow} hidden={!wide}><div className={css.notice}>{renderSlot('settings.notice', { openSettings })}</div></div>
       <div className={clsx(css.triggerRow, !wide && css.railRow)}>
         {renderSlot('settings.launcher', {
           wide, settingsOpen: open, openSettings,
           ...(shortcut?.keys.length ? { settingsShortcut: { keys: shortcut.keys, aria: shortcut.aria } } : {}),
           openOnboarding: (id) => { close(); setRequestedOnboarding(id) },
-          leading: <DesktopUpdateIndicator wide={wide} hidden={connectionIndicator !== undefined && desktopUpdate.presentation?.phase !== 'installing'}
-            t={t} view={desktopUpdate} onOpen={openDesktopUpdate} />,
+          leading: <>
+            {renderSlot('settings.notice', { openSettings })}
+            <DesktopUpdateIndicator
+              wide={true}
+              hidden={connectionIndicator !== undefined && desktopUpdate.presentation?.phase !== 'installing'}
+              t={t}
+              view={desktopUpdate}
+              onOpen={openDesktopUpdate}
+            />
+            <ConnectionIndicator
+              state={desktopUpdate.presentation?.phase !== 'installing' ? connectionIndicator : undefined}
+              disconnectedLabel={t('connection.error')}
+              connectingLabel={t('connection.connecting')}
+              recoveredLabel={t('connection.connected')}
+              reconnectActionLabel={t('connection.reconnect')}
+              restartActionLabel={t('connection.restart')}
+              onReconnect={reconnect}
+            />
+          </>,
         }, { fallback: <Tooltip disabled={open} label={t('trigger')} shortcutKeys={shortcut?.keys}>
           <button
             type="button"
@@ -250,15 +266,6 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
             {renderSlot('settings.trigger', { wide })}
           </button>
         </Tooltip> })}
-        <ConnectionIndicator
-          state={wide && desktopUpdate.presentation?.phase !== 'installing' ? connectionIndicator : undefined}
-          disconnectedLabel={t('connection.error')}
-          connectingLabel={t('connection.connecting')}
-          recoveredLabel={t('connection.connected')}
-          reconnectActionLabel={t('connection.reconnect')}
-          restartActionLabel={t('connection.restart')}
-          onReconnect={reconnect}
-        />
       </div>
       {open && (
         <SettingsPanel

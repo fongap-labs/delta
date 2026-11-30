@@ -18,7 +18,7 @@ import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/cli
 import type { InjectFace, HostObservable } from '@deepseek-ai/dsh-client-ui-slots'
 import type { ReactNode } from 'react'
 import clsx from 'clsx'
-import { Button, IconPanelLeftOutlineRegular, isMobileDevice, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconChevronLeftOutlineRegular, isMobileDevice, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { createSidebarRightStore } from '../stores.ts'
@@ -39,17 +39,18 @@ export function ExpandButton({ sessionId, useStore, actions, t, useShortcuts }: 
   const expanded = useStore(state => state.bySession[sessionId]?.layout.expanded ?? false)
   if (expanded && !isMobileDevice()) return null
   return (
-    <Tooltip label={t('chrome.expand')} shortcutKeys={shortcut?.keys} side="bottom" delayMs={500} disabled={expanded}>
+    <Tooltip label={t('chrome.expand')} shortcutKeys={shortcut?.keys} side="left" delayMs={500} disabled={expanded}>
       <Button
         size="sm"
-        className={clsx(css.button, expanded && css.expanded)}
+        className={clsx(css.button, !expanded && css.collapsed, expanded && css.expanded)}
         disabled={expanded}
         aria-label={t('chrome.expandAria')}
         aria-keyshortcuts={shortcut?.aria}
         data-sidebar-right-expand
+        data-sidebar-right-collapsed={!expanded || undefined}
         onClick={() => { actions.setExpanded(sessionId, true) }}
       >
-        <IconPanelLeftOutlineRegular className={css.icon} />
+        <IconChevronLeftOutlineRegular className={css.icon} />
       </Button>
     </Tooltip>
   )

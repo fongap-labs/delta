@@ -15,11 +15,14 @@ export interface ChatNavigationInput extends Pick<ChatViewSlotProps, 'loadOlder'
   readonly loadingOlder: boolean
   readonly historyLoadStatus: SessionSnapshot['historyLoadStatus']
   readonly isOpen: boolean
+  readonly turnForSequence?: (seq: SessionSeq) => number | undefined
 }
 
 interface TurnJump {
-  readonly turn: number
+  turn: number | null
   readonly seq: SessionSeq
+  readonly onLanded?: () => void
+  targetRevealed: boolean
   phase: 'loading' | 'settled'
   landing: 'pending' | 'landed' | 'interrupted'
   repageHead: ChatNavigationInput['firstSeq']
@@ -104,12 +107,31 @@ export class ChatNavigation {
     const jump: TurnJump = {
       turn: item.turn,
       seq: item.anchor.seq,
+      targetRevealed: false,
       phase: 'loading',
       landing: 'pending',
       repageHead: null,
     }
     this.jump = jump
     this.onBusyTurn(jump.turn)
+    this.request(jump)
+  }
+
+  /** Load and reveal the Turn containing one full-text search match. */
+  readonly navigateToSequence = (seq: SessionSeq, onLanded?: () => void): void => {
+    this.cancel()
+    this.viewport.beginPreserving()
+    this.reading.pauseFollowing()
+    const jump: TurnJump = {
+      turn: null,
+      seq,
+      ...(onLanded === undefined ? {} : { onLanded }),
+      targetRevealed: false,
+      phase: 'loading',
+      landing: 'pending',
+      repageHead: null,
+    }
+    this.jump = jump
     this.request(jump)
   }
 
@@ -238,6 +260,22 @@ export class ChatNavigation {
       return
     }
     if (this.input.loadingOlder) return
+    if (jump.turn === null) {
+      jump.turn = this.input.turnForSequence?.(jump.seq) ?? null
+      if (jump.turn !== null) this.onBusyTurn(jump.turn)
+    }
+    if (jump.turn === null) {
+      const uncovered = this.input.firstSeq === null || this.input.firstSeq > jump.seq
+      if (uncovered && this.input.hasMore && jump.repageHead !== this.input.firstSeq) {
+        jump.repageHead = this.input.firstSeq
+        this.viewport.beginPreserving()
+        this.request(jump)
+        return
+      }
+      jump.onLanded?.()
+      this.cancel()
+      return
+    }
     if (this.landJump(true)) return
     const uncovered = this.input.firstSeq === null || this.input.firstSeq > jump.seq
     if (uncovered && this.input.hasMore && jump.repageHead !== this.input.firstSeq) {
@@ -253,7 +291,7 @@ export class ChatNavigation {
 
   private landJump(settle: boolean): boolean {
     const jump = this.jump
-    if (jump === null) return false
+    if (jump === null || jump.turn === null) return false
     if (jump.landing === 'interrupted') {
       if (settle) { this.cancel(); return true }
       return false
@@ -261,6 +299,10 @@ export class ChatNavigation {
     const landing = this.viewport.scrollToTurn(jump.turn)
     if (landing === null) return false
     this.reading.acceptNavigation(landing)
+    if (!jump.targetRevealed) {
+      jump.targetRevealed = true
+      jump.onLanded?.()
+    }
     if (settle) this.cancel()
     else {
       this.viewport.beginPreserving(landing.position)

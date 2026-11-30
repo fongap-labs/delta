@@ -54,8 +54,6 @@ export const LEGACY_PREFIXED_EXPERIMENTAL_PACKAGE_DIRECTORIES: readonly string[]
   'packages/experimental/forge-session',
   'packages/experimental/inspector',
   'packages/experimental/inspector-profile',
-  'packages/experimental/liveshare',
-  'packages/experimental/liveshare-protocol',
   'packages/experimental/plugin-market-bundle',
   'packages/experimental/ralph-bundle',
   'packages/experimental/session-inspector',

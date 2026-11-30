@@ -7,8 +7,7 @@ body {
   --delta-alias-label-secondary: #61666b;
   --delta-alias-label-tertiary: #81858c;
   --delta-alias-label-primary-inverted: #fff;
-  --delta-alias-brand-primary: var(--delta-alias-label-primary);
-  --delta-alias-button-primary-hover: #43454a;
+  --delta-alias-button-primary-hover: #205c63;
   --delta-alias-button-elevated-fill: #fff;
   --delta-alias-button-floating-hover: #f1f3f5;
   --delta-alias-border-l2: #0000001a;
@@ -28,7 +27,7 @@ body {
     --delta-alias-label-secondary: #cfd3d6;
     --delta-alias-label-tertiary: #adb2b8;
     --delta-alias-label-primary-inverted: #353638;
-    --delta-alias-button-primary-hover: #ebeef2;
+    --delta-alias-button-primary-hover: #79c2ca;
     --delta-alias-button-elevated-fill: #43454a;
     --delta-alias-button-floating-hover: #353638;
     --delta-alias-border-l2: #ffffff1f;
@@ -171,7 +170,7 @@ body {
 }
 
 .actions button:focus-visible {
-  outline: 2px solid var(--delta-alias-label-primary);
+  outline: 2px solid var(--delta-alias-brand-primary);
   outline-offset: 3px;
 }
 

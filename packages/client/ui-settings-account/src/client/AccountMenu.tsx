@@ -1,7 +1,6 @@
-/** Sidebar foot: account avatar with a hover card, plus settings and sign-in/out icon buttons. */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import {
-  FishLogo, Toast, Tooltip, IconSettingsOutlineRegular, IconUserOutlineRegular,
+  ShortcutKeys, Toast, IconSettingsOutlineRegular, IconUserOutlineRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { AccountSectionInjected } from './AccountSection.tsx'
@@ -13,11 +12,10 @@ import { formatBalance } from './formatBalance.ts'
 import type {} from './account-ui.ts'
 import css from './AccountMenu.module.css'
 
-/** Account launcher composed by the settings shell. */
 export type AccountMenuProps = PropsRuntime<'settings.launcher'> & PropsLocale<'settings.account'> & InjectFace<AccountSectionInjected>
 
 /**
- * Foot row: 24px avatar (signed in) or Delta mark (signed out) on the left, icon actions on the right.
+ * Foot row: 24px avatar or account icon on the left, with icon actions on the right.
  * Balance shows only in the hover card; nothing is persisted. No spend endpoint exists, so no spend row.
  * @param props - sidebar geometry, settings navigation and account operations.
  * @returns account foot row.
@@ -27,6 +25,11 @@ export function AccountMenu({
   useAccount, useTheme, signOut, hasRunningAccountTasks, refreshAccount,
   showLogin, start, cancel, avatarFailed, t,
 }: AccountMenuProps) {
+  const root = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const suppressFocusOpen = useRef(false)
+  const cardId = useId()
+  const [isOpen, setIsOpen] = useState(false)
   const settingsWasOpen = useRef(false)
   useEffect(() => {
     if (settingsOpen && !settingsWasOpen.current) void refreshAccount()
@@ -44,36 +47,74 @@ export function AccountMenu({
     try { setSignOutImpact(await hasRunningAccountTasks()) }
     catch (_error) { setSignOutImpact('unknown') }
   }
+  useEffect(() => {
+    if (!isOpen) return
+    const dismissOutside = (event: PointerEvent): void => {
+      if (!root.current?.contains(event.target as Node)) setIsOpen(false)
+    }
+    const dismissEscape = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return
+      setIsOpen(false)
+      suppressFocusOpen.current = document.activeElement !== trigger.current
+      trigger.current?.focus({ preventScroll: true })
+      suppressFocusOpen.current = false
+    }
+    document.addEventListener('pointerdown', dismissOutside)
+    document.addEventListener('keydown', dismissEscape)
+    return () => {
+      document.removeEventListener('pointerdown', dismissOutside)
+      document.removeEventListener('keydown', dismissEscape)
+    }
+  }, [isOpen])
   const wallets = account.details?.balance?.status === 'ready' ? account.details.balance.value : undefined
   const action = signedIn ? t('signOut') : t('signIn')
+  const closeAnd = (operation: () => void): void => {
+    setIsOpen(false)
+    operation()
+  }
   return <div className={css.root} data-wide={wide}>
     {signInNotice > 0 && <Toast key={signInNotice} text={t('modelSignInRequired')} onDone={() => { setSignInNotice(0) }} />}
     {expiryNotice && <Toast text={t('sessionExpired')} onDone={() => { setExpiryNotice(false) }} />}
-    <div className={css.identity} tabIndex={signedIn ? 0 : undefined}>
-      <span className={css.avatar} data-avatar-status={account.avatar?.status}>
-        {signedIn ? <AccountAvatar avatar={account.avatar} avatarFailed={avatarFailed} /> : <FishLogo size={24} />}
-      </span>
-      {signedIn && <div className={css.card} role="tooltip">
-        <div className={css.cardRow}><span>{t('balance')}</span>
+    <div ref={root} className={css.identity} onPointerEnter={() => { setIsOpen(true) }}
+      onPointerLeave={(event) => {
+        if (root.current?.contains(document.activeElement) || root.current?.contains(event.relatedTarget as Node | null)) return
+        setIsOpen(false)
+      }} onFocusCapture={(event) => {
+        if ((event.target as EventTarget) === trigger.current && suppressFocusOpen.current) return
+        setIsOpen(true)
+      }} onBlurCapture={(event) => {
+        if (root.current?.contains(event.relatedTarget as Node | null)) return
+        setIsOpen(false)
+      }}>
+      <button ref={trigger} type="button" className={css.avatarButton} aria-label={t('menu')}
+        aria-controls={cardId} aria-expanded={isOpen} onClick={() => { setIsOpen(true) }}>
+        <span className={css.avatar} data-avatar-status={account.avatar?.status}>
+          {signedIn ? <AccountAvatar avatar={account.avatar} avatarFailed={avatarFailed} /> : <IconUserOutlineRegular size={24} />}
+        </span>
+      </button>
+      {isOpen && <div id={cardId} className={css.card} role="group" aria-label={t('menu')}>
+        {signedIn && <div className={css.cardSummary}>
+          <span>{t('balance')}</span>
           <span>{wallets !== undefined && wallets.length > 0
             ? wallets.map(w => formatBalance(w.balance, w.currency === 'CNY' ? '¥' : '$')).join(' ')
-            : t('balanceUnavailable')}</span></div>
+            : t('balanceUnavailable')}</span>
+        </div>}
+        {leading && <div className={css.cardStatus}>{leading}</div>}
+        <div className={css.actions}>
+          <button type="button" className={css.action} onClick={() => { closeAnd(() => { openSettings() }) }}>
+            <IconSettingsOutlineRegular size={16} />
+            <span className={css.actionLabel}>{t('settings')}</span>
+            {settingsShortcut?.keys.length ? <ShortcutKeys keys={settingsShortcut.keys} /> : null}
+          </button>
+          <button type="button" className={css.action} onClick={() => {
+            closeAnd(() => { if (signedIn) void requestSignOut(); else void start().catch(() => undefined) })
+          }}>
+            {signedIn ? <LogoutIcon /> : <IconUserOutlineRegular size={16} />}
+            <span className={css.actionLabel}>{action}</span>
+          </button>
+        </div>
       </div>}
     </div>
-    {wide && <div className={css.actions}>
-      {leading}
-      <Tooltip label={t('settings')} shortcutKeys={settingsShortcut?.keys} side="top">
-        <button type="button" className={css.iconBtn} aria-label={t('settings')} onClick={() => { openSettings() }}>
-          <IconSettingsOutlineRegular size={14} />
-        </button>
-      </Tooltip>
-      <Tooltip label={action} side="top">
-        <button type="button" className={css.iconBtn} aria-label={action}
-          onClick={() => { if (signedIn) void requestSignOut(); else void start().catch(() => undefined) }}>
-          {signedIn ? <LogoutIcon /> : <IconUserOutlineRegular size={14} />}
-        </button>
-      </Tooltip>
-    </div>}
     {account.loginVisible && !account.onboarding && <SignInDialog account={account} colorScheme={colorScheme}
       start={start} cancel={cancel} t={t}
       close={() => { showLogin(false) }} useApiKey={() => { showLogin(false); openOnboarding('deepseek-official') }} />}

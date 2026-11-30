@@ -183,7 +183,7 @@ it('tags only the enabled bundle that owns an account, with the display\'s tag',
   rerender(tag(face(), row))
   expect(screen.getByText('未连接')).toBeTruthy()
   for (const [props, subject] of [
-    [face(), page(KEY, false)], [face(), page('@acme/other')], [face(), { kind: 'item', id: 'fixture-item' }],
+    [face(), page(KEY, false)], [face(), page('@acme/other')], [face(), { kind: 'item', id: 'fixture-item' } as unknown as PluginsSubject],
     [sectionOf({ phase: 'checking', status: '检查中', buttons: [], notes: [] }), page(KEY)],
   ] as const) {
     rerender(tag(props, subject))
