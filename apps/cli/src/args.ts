@@ -104,11 +104,7 @@ Examples:
 /**
  * Resolve a boot or dump invocation from the launcher flags and the leftover
  * inner arguments.
- * @param program - the command whose options were parsed.
- * @param profile - the profile these flags boot.
- * @param options - the launcher flags commander collected.
  * @param args - the leftover arguments, in argv order.
- * @returns the resolved invocation.
  */
 function resolveBoot(program: Command, profile: string, options: BootOptions, args: string[]): DshInvocation {
   const patches = options.patch ?? []
@@ -141,9 +137,7 @@ function resolveBoot(program: Command, profile: string, options: BootOptions, ar
  * Resolve argv into one invocation, or print and exit for help, version, or an
  * error.
  * @param argv - arguments after the Node binary and script.
- * @param version - version string printed by `--version`.
  * @param manageDesktopProfile - permit Desktop's installed carrier to manage its reserved profile's plugins.
- * @returns the resolved invocation.
  */
 export function parseDshArgs(
   argv: readonly string[],

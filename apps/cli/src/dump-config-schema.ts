@@ -17,10 +17,8 @@ const NAME = 'dsh'
  * Profile initialization writes match the YAML dump. Plugin imports may execute
  * top-level code, but collection never applies plugins or evaluates `!!js`.
  * During schema generation, ordinary stdout writes are redirected to stderr.
- * @param profile - the profile name.
  * @param patches - overlay paths, in argv order.
  * @param fromDefaultProfile - shipped template that replaces the profile before loading it.
- * @returns after collection and output, with diagnostics also written to stderr.
  */
 export async function runDumpConfigSchema(
   profile: string,
