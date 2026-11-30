@@ -2379,8 +2379,50 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'visible Session summaries ordered by activity.',
       },
       {
+        signature: '@Remote(\'lockedList\') async lockedList(_request: SessionListRequest, signal: AbortSignal): Promise<SessionLockedListValue>',
+        description: 'List locked Sessions with only their title and activity time.',
+        parameters: [{ name: '_request', description: 'reserved empty list request.' }, { name: 'signal', description: 'cancellation for list and projection reads.' }],
+        returns: 'the locked Sessions visible to the caller.',
+      },
+      {
+        signature: '@Remote(\'lockStatus\') async lockStatus(_request: Record<string, never>): Promise<SessionLockStatusValue>',
+        description: 'Report whether an authenticator has been enrolled.',
+        parameters: [{ name: '_request', description: 'reserved empty request.' }],
+        returns: 'whether authenticator verification is ready.',
+      },
+      {
+        signature: '@Remote(\'beginLockSetup\') async beginLockSetup(_request: Record<string, never>): Promise<SessionLockSetupValue>',
+        description: 'Begin first-time authenticator enrollment and return its provisioning URI for a QR code.',
+        parameters: [{ name: '_request', description: 'reserved empty request.' }],
+        returns: 'the provisioning URI for a QR renderer.',
+      },
+      {
+        signature: '@Remote(\'confirmLockSetup\') async confirmLockSetup(request: SessionAuthenticatorCodeRequest): Promise<SessionLockSetupConfirmValue>',
+        description: 'Confirm enrollment with a six-digit code from the authenticator.',
+        parameters: [{ name: 'request', description: 'the current authenticator code.' }],
+        returns: 'whether enrollment is complete.',
+      },
+      {
+        signature: '@Remote(\'lockSession\') async lockSession(request: SessionLockRequest): Promise<SessionLockValue>',
+        description: 'Lock one idle Session after accepting a fresh authenticator code.',
+        parameters: [{ name: 'request', description: 'Session identity and current authenticator code.' }],
+        returns: 'whether the Session is locked.',
+      },
+      {
+        signature: '@Remote(\'unlockSession\') async unlockSession(request: SessionLockRequest): Promise<SessionLockValue>',
+        description: 'Restore one locked Session after accepting a fresh authenticator code.',
+        parameters: [{ name: 'request', description: 'Session identity and current authenticator code.' }],
+        returns: 'whether the Session is locked.',
+      },
+      {
+        signature: '@Remote(\'delete\') async delete(request: SessionDeleteRequest): Promise<SessionDeleteValue>',
+        description: 'Permanently delete one Session while preserving all forked descendants.',
+        parameters: [{ name: 'request', description: 'the Session identity to remove.' }],
+        returns: 'whether the Session was deleted.',
+      },
+      {
         signature: '@Remote(\'search\') async search(request: SessionSearchRequest, signal: AbortSignal): Promise<SessionSearchValue>',
-        description: 'Search visible Session content without resuming an Agent. A non-owner receives only the hits whose Session `allows()` admits; `hasMore` describes the bounded result before that filtering.',
+        description: 'Search visible Session content without resuming an Agent. A non-owner receives only the hits whose Session `allows()` admits. Locked Sessions are excluded before search pagination and result-bound calculation.',
         parameters: [{ name: 'request', description: 'literal message-content query.' }, { name: 'signal', description: 'cancellation for list and search reads.' }],
         returns: 'authorized bounded Session search results.',
       },
@@ -2477,13 +2519,13 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'one chronological page with its inclusive cursor.',
       },
       {
-        signature: '@Remote({ mode: \'stream\' }) observeEvent(request: SessionObserveEventRequest, signal: AbortSignal): AsyncIterable<SessionEventFrame>',
+        signature: '@Remote({ mode: \'stream\' }) async *observeEvent(request: SessionObserveEventRequest, signal: AbortSignal): AsyncIterable<SessionEventFrame>',
         description: 'Subscribe to Session events without reading a snapshot.',
         parameters: [{ name: 'request', description: 'Session address.' }, { name: 'signal', description: 'subscription cancellation.' }],
         returns: 'readiness and subsequent events, without a snapshot.',
       },
       {
-        signature: '@Remote({ mode: \'stream\' }) observeProjections(request: SessionProjectionsRequest, signal: AbortSignal): AsyncIterable<SessionProjectionFrame>',
+        signature: '@Remote({ mode: \'stream\' }) async *observeProjections(request: SessionProjectionsRequest, signal: AbortSignal): AsyncIterable<SessionProjectionFrame>',
         description: 'Subscribe to Session projection changes.',
         parameters: [{ name: 'request', description: 'target Session.' }, { name: 'signal', description: 'subscription cancellation.' }],
         returns: 'readiness followed by one projection change frame per committed event.',
@@ -2495,7 +2537,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'current passive state.',
       },
       {
-        signature: '@Remote({ mode: \'stream\' }) observeState(request: SessionStateRequest, signal: AbortSignal): AsyncIterable<SessionState>',
+        signature: '@Remote({ mode: \'stream\' }) async *observeState(request: SessionStateRequest, signal: AbortSignal): AsyncIterable<SessionState>',
         description: 'Subscribe to complete Session state replacements.',
         parameters: [{ name: 'request', description: 'target Session.' }, { name: 'signal', description: 'subscription cancellation.' }],
         returns: 'complete passive state replacements.',
@@ -2507,7 +2549,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'stopping state and bounded assistant output.',
       },
       {
-        signature: '@Remote({ mode: \'stream\' }) follow(request: SessionFollowRequest, signal: AbortSignal): AsyncIterable<SessionFollowFrame>',
+        signature: '@Remote({ mode: \'stream\' }) async *follow(request: SessionFollowRequest, signal: AbortSignal): AsyncIterable<SessionFollowFrame>',
         description: 'Follow one Session log from its opening or resume cursor.',
         parameters: [{ name: 'request', description: 'durable address and last committed sequence already held by the caller.' }, { name: 'signal', description: 'cancellation owned by the Remote stream carrier.' }],
         returns: 'a complete opening snapshot followed by gap-free durable event frames and optional cursorless assistant-stream frames.',
@@ -2575,6 +2617,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Observe one stored session without reading its event log or taking ownership.\n\nThe snapshot\'s `revision` is an opaque change token comparable only against revisions from the same service instance and session id: equal revisions may be treated as an unchanged log; unequal revisions promise nothing. Write-ownership churn does not change a revision. It exists for derived read-model caches keyed off `stat`/`list`; it plays no part in open, read, or resume.',
         parameters: [{ name: 'id', description: 'the stored session to observe.' }, { name: 'options', description: 'optional cancellation.' }],
         returns: 'the snapshot, or `undefined` when the session does not exist.',
+      },
+      {
+        signature: 'abstract delete(id: SessionId): Promise<void>',
+        description: 'Permanently remove one Session identity from this backend. Forked descendants retain their own readable history, including any shared immutable prefix.',
+        parameters: [{ name: 'id', description: 'the stored Session to remove.' }],
+        throws: ['{SessionPersistenceNotFoundError} when the Session does not exist.', '{SessionAlreadyOwnedError} while an active Session handle owns it.'],
       },
       {
         signature: 'abstract list(options?: SessionPersistenceListOptions): Promise<readonly SessionPersistenceSnapshot[]>',
@@ -4018,6 +4066,13 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the canonical absolute directory, committed before fulfillment. A notice failure is warned; the next request still receives the committed directory.',
         throws: ['{@link WorkingDirectoryError} `WORKING_DIRECTORY_INVALID` for an empty path and `WORKING_DIRECTORY_NOT_FOUND` when the path is not an existing directory, or the rejection of a `working-directory/access` listener.'],
       },
+      {
+        signature: 'setSession(sessionId: SessionId, path: string, signal?: AbortSignal): Promise<string>',
+        description: 'Move a stored Session\'s directory without resuming its Agent. Per-session writes are serialized, validated through the configured filesystem, and committed as `workspace-root/change`.',
+        parameters: [{ name: 'sessionId', description: 'Stored Session identity.' }, { name: 'path', description: 'Absolute path or a path relative to the current working directory.' }, { name: 'signal', description: 'Cancellation before the durable change.' }],
+        returns: 'The canonical absolute directory, committed before fulfillment.',
+        throws: ['{@link WorkingDirectoryError} when the Session is unavailable or the target directory is invalid.'],
+      },
     ],
   },
   {
@@ -4080,6 +4135,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Move one accounted Session within a Workspace.',
         parameters: [{ name: 'request', description: 'Workspace, Session, and optional anchor identities.' }],
         returns: 'the updated Workspace projection.',
+      },
+      {
+        signature: '@Remote(\'moveSession\') moveSession(request: WorkspaceMoveSessionRequest): Promise<WorkspaceMoveSessionValue>',
+        description: 'Move a Session to a Workspace and use its directory for subsequent work.',
+        parameters: [{ name: 'request', description: 'the Session and destination Workspace identities.' }],
+        returns: 'the resulting Workspace and working directory.',
       },
       {
         signature: '@Remote(\'archiveSession\') archiveSession(request: WorkspaceArchiveSessionRequest): Promise<WorkspaceArchiveValue>',
@@ -4204,6 +4265,26 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Move one workspace within the durable display order, DOM-insertBefore-like. With an anchor it lands before that workspace; without one it appends.',
         parameters: [{ name: 'id', description: 'Workspace to move.' }, { name: 'beforeId', description: 'Workspace anchor; omitted appends.' }],
         returns: 'the complete committed workspace order.',
+      },
+      {
+        signature: 'moveSession( sessionId: SessionId, targetWorkspaceId: WorkspaceId, changeDirectory: (path: string) => Promise<string>, ): Promise<void>',
+        description: 'Move a Session to another Workspace and change its durable working directory. A pending marker lets startup finish or roll back the membership update after interruption.',
+        parameters: [{ name: 'sessionId', description: 'Session being moved.' }, { name: 'targetWorkspaceId', description: 'Workspace whose existing directory becomes the Session directory.' }, { name: 'changeDirectory', description: 'Host operation that commits the Session directory and returns its canonical path.' }],
+      },
+      {
+        signature: 'lockSession(sessionId: SessionId): Promise<void>',
+        description: 'Hide one Session from ordinary recent and search surfaces until it is explicitly unlocked.',
+        parameters: [{ name: 'sessionId', description: 'Session to lock.' }],
+      },
+      {
+        signature: 'unlockSession(sessionId: SessionId): Promise<void>',
+        description: 'Return one Session to its normal workspace and recent-list surfaces.',
+        parameters: [{ name: 'sessionId', description: 'Session to unlock.' }],
+      },
+      {
+        signature: 'removeSession(sessionId: SessionId): Promise<void>',
+        description: 'Remove stale workspace and ordering metadata after the persistence backend has deleted a Session.',
+        parameters: [{ name: 'sessionId', description: 'deleted Session identity.' }],
       },
       {
         signature: 'archiveSession(sessionId: SessionId, options: ArchiveSessionOptions = {}): Promise<void>',
@@ -4959,7 +5040,15 @@ export const EVENT_API: readonly EventApiEntry[] = [
     signature: '\'working-directory/access\'( request: { agent: Agent; path: string | null; signal: AbortSignal }, next: () => Promise<string>, ): Promise<string>',
     summary: 'Coordinate directory validation and publication with a resource operation on the directory, such as a checkout being removed.',
     description: 'Coordinate directory validation and publication with a resource operation on the directory, such as a checkout being removed. A listener that must wait awaits that operation, then calls `next()`; every other listener calls `next()` at once. A rejection fails this access and leaves the recorded directory unchanged; it is not a fallback.',
-    parameters: [{ name: 'request', description: 'owner, requested path (null validates the current directory), and the access\'s cancellation.' }, { name: 'next', description: 'perform validation and commit.' }],
+    parameters: [{ name: 'request', description: 'live owner, requested path (null validates the current directory), and cancellation.' }, { name: 'next', description: 'perform validation and commit.' }],
+  },
+  {
+    name: 'working-directory/session-access',
+    mode: 'waterfall',
+    signature: '\'working-directory/session-access\'( request: { sessionId: SessionId; path: string; signal: AbortSignal }, next: () => Promise<string>, ): Promise<string>',
+    summary: 'Coordinate a durable directory change for a Session that has no live Agent.',
+    description: 'Coordinate a durable directory change for a Session that has no live Agent.',
+    parameters: [{ name: 'request', description: 'stored Session, requested path, and cancellation.' }, { name: 'next', description: 'validate and commit the change.' }],
   },
   {
     name: 'workspace/session-activity',
@@ -5179,7 +5268,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ApiSessionAgentError',
-    declaration: 'export type ApiSessionAgentError = RemoteError<\'session/not-found\' | \'session/agent-busy\' | \'session/writer-held\' | \'gateway/internal\'>;',
+    declaration: 'export type ApiSessionAgentError = RemoteError<\'session/not-found\' | \'session/agent-busy\' | \'session/locked\' | \'session/writer-held\' | \'gateway/internal\'>;',
   },
   {
     name: 'ApiSessionAgentResult',
@@ -7554,6 +7643,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface SessionAttachmentValue {\n    readonly attachment: ImageAttachmentRef;\n    readonly data: string;\n}',
   },
   {
+    name: 'SessionAuthenticatorCodeRequest',
+    declaration: 'export interface SessionAuthenticatorCodeRequest {\n    readonly code: string;\n}',
+  },
+  {
     name: 'SessionAvailability',
     declaration: 'export type SessionAvailability = \'live\' | \'persisted\';',
   },
@@ -7580,6 +7673,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SessionCreateValue',
     declaration: 'export interface SessionCreateValue {\n    readonly sessionId: SessionId;\n    readonly agentPreset?: string;\n}',
+  },
+  {
+    name: 'SessionDeleteRequest',
+    declaration: 'export interface SessionDeleteRequest {\n    readonly sessionId: SessionId;\n}',
+  },
+  {
+    name: 'SessionDeleteValue',
+    declaration: 'export interface SessionDeleteValue {\n    readonly deleted: true;\n}',
   },
   {
     name: 'SessionEvent',
@@ -7740,6 +7841,34 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SessionLocation',
     declaration: 'export interface SessionLocation {\n    readonly kind: string;\n    readonly path: string;\n}',
+  },
+  {
+    name: 'SessionLockedListValue',
+    declaration: 'export interface SessionLockedListValue {\n    readonly items: readonly SessionLockedSummary[];\n}',
+  },
+  {
+    name: 'SessionLockedSummary',
+    declaration: 'export interface SessionLockedSummary {\n    readonly sessionId: SessionId;\n    readonly updatedAt: number;\n    readonly title?: string;\n}',
+  },
+  {
+    name: 'SessionLockRequest',
+    declaration: 'export interface SessionLockRequest extends SessionAuthenticatorCodeRequest {\n    readonly sessionId: SessionId;\n}',
+  },
+  {
+    name: 'SessionLockSetupConfirmValue',
+    declaration: 'export interface SessionLockSetupConfirmValue {\n    readonly configured: true;\n}',
+  },
+  {
+    name: 'SessionLockSetupValue',
+    declaration: 'export interface SessionLockSetupValue {\n    readonly uri: string;\n}',
+  },
+  {
+    name: 'SessionLockStatusValue',
+    declaration: 'export interface SessionLockStatusValue {\n    readonly configured: boolean;\n}',
+  },
+  {
+    name: 'SessionLockValue',
+    declaration: 'export interface SessionLockValue {\n    readonly locked: boolean;\n}',
   },
   {
     name: 'SessionLogOffset',
@@ -9292,6 +9421,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'WorkspaceInsertSessionBeforeRequest',
     declaration: 'export interface WorkspaceInsertSessionBeforeRequest {\n    readonly workspaceId: WorkspaceId;\n    readonly sessionId: SessionId;\n    readonly beforeSessionId?: SessionId;\n}',
+  },
+  {
+    name: 'WorkspaceMoveSessionRequest',
+    declaration: 'export interface WorkspaceMoveSessionRequest {\n    readonly workspaceId: WorkspaceId;\n    readonly sessionId: SessionId;\n}',
+  },
+  {
+    name: 'WorkspaceMoveSessionValue',
+    declaration: 'export interface WorkspaceMoveSessionValue {\n    readonly workspaceId: WorkspaceId;\n    readonly sessionId: SessionId;\n    readonly path: string;\n}',
   },
   {
     name: 'WorkspaceOrderValue',

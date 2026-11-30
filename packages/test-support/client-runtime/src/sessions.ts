@@ -17,6 +17,9 @@ import {
   shiftRetention,
 } from '@deepseek-ai/dsh-api-session-controller/src/client/sessions/facets.ts'
 import type { SessionRequestId } from '@deepseek-ai/dsh-api-session-controller/types'
+import type {
+  SessionLockSetupValue, SessionLockStatusValue, SessionSummary as HostSessionSummary,
+} from '@deepseek-ai/dsh-api-session-controller/types'
 import type { SubagentAddress } from '@deepseek-ai/dsh-subagent/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { ObservableSnapshot, SnapshotStore } from '@deepseek-ai/dsh-client-store'
@@ -653,6 +656,34 @@ export class TestSessions implements ISessions {
   refresh(): Promise<void> {
     this.calls.push({ method: 'refresh', args: [] })
     return Promise.resolve()
+  }
+
+  listLockedSessions(): Promise<readonly HostSessionSummary[]> {
+    return Promise.resolve([])
+  }
+
+  deleteSession(sessionId: SessionId): Promise<void> {
+    return this.remove(sessionId)
+  }
+
+  authenticatorStatus(): Promise<SessionLockStatusValue> {
+    return Promise.resolve({ configured: false })
+  }
+
+  beginAuthenticatorSetup(): Promise<SessionLockSetupValue> {
+    return Promise.reject(new Error('test Session Controller does not implement authenticator setup'))
+  }
+
+  confirmAuthenticatorSetup(): Promise<void> {
+    return Promise.reject(new Error('test Session Controller does not implement authenticator setup'))
+  }
+
+  lockSession(): Promise<void> {
+    return Promise.reject(new Error('test Session Controller does not implement authenticator setup'))
+  }
+
+  unlockSession(): Promise<void> {
+    return Promise.reject(new Error('test Session Controller does not implement authenticator setup'))
   }
 
   /**

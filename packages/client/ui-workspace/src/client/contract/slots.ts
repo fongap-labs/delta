@@ -51,6 +51,9 @@ import type { SessionSearchResultItem } from '@deepseek-ai/dsh-api-session-contr
 import type { RemoteHostFacts } from '@deepseek-ai/dsh-api-remotes/client'
 import type { SessionActivity, WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type {
+  SessionLockSetupValue, SessionLockStatusValue, SessionLockedSummary,
+} from '@deepseek-ai/dsh-api-session-controller/types'
 import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
 import type { WorkspaceShortcutState } from '../shortcuts.ts'
 import type { StartSessionOptions } from '../navigation.ts'
@@ -318,6 +321,8 @@ export type WorkspaceBrowserInjected = {
   ) => Promise<{ items: readonly SessionSearchResultItem[]; hasMore: boolean }>
   /** Maximum number of merged rows rendered for one search. */
   searchResultLimit: number
+  /** Open the dedicated list of locked chats without exposing their history. */
+  openLockedSessions: () => void
   /** Open the Session rename dialog (a row title double-click); the rename action entry raises the same request. */
   requestSessionRename: (sessionId: SessionId, currentTitle: string) => void
   /** Tell the user an archived row cannot be opened (a click on it). */
@@ -467,6 +472,25 @@ export interface SessionIdInjected {
   copySessionId: (sessionId: SessionId) => Promise<void>
 }
 
+/** One pending lock, permanent-delete, or locked-chats request. */
+export type SessionSecurityRequest =
+  | { readonly kind: 'lock'; readonly sessionId: SessionId; readonly title: string }
+  | { readonly kind: 'delete'; readonly sessionId: SessionId; readonly title: string }
+  | { readonly kind: 'locked-list' }
+
+/** Local session-security actions shared with the context menu and overlay. */
+export interface SessionSecurityInjected {
+  hooks: { request: HostObservable<SessionSecurityRequest | null> }
+  settle: () => void
+  listLockedSessions: () => Promise<readonly SessionLockedSummary[]>
+  deleteSession: (sessionId: SessionId) => Promise<void>
+  authenticatorStatus: () => Promise<SessionLockStatusValue>
+  beginAuthenticatorSetup: () => Promise<SessionLockSetupValue>
+  confirmAuthenticatorSetup: (code: string) => Promise<void>
+  lockSession: (sessionId: SessionId, code: string) => Promise<void>
+  unlockSession: (sessionId: SessionId, code: string) => Promise<void>
+}
+
 /** A Session rename the rename action asked for; the dialog entry opens on it. */
 export interface SessionRenameTarget {
   /** Session to rename. */
@@ -520,6 +544,13 @@ export type SessionArchiveConfirmProps =
   & PropsLocale<'workspace'>
   & Omit<SessionArchiveConfirmInjected, 'hooks'>
   & PropsHooks<SessionArchiveConfirmInjected['hooks']>
+
+/** Props of the lock, permanent-delete, and locked-chats overlay. */
+export type SessionSecurityDialogProps =
+  PropsRuntime<'shell.overlay'>
+  & PropsLocale<'workspace'>
+  & Omit<SessionSecurityInjected, 'hooks'>
+  & PropsHooks<SessionSecurityInjected['hooks']>
 
 /** Props of the existing overlay's keyed notice dispatcher. */
 export type RowToastProps =

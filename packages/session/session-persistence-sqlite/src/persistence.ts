@@ -176,6 +176,20 @@ export class SqliteSessionPersistence extends SessionPersistence {
     return snapshot === undefined ? this.jsonl.stat(id, options) : snapshot
   }
 
+  async delete(id: SessionId): Promise<void> {
+    const segmented = await this.sqlite.stat(id)
+    if (segmented === undefined) {
+      if (await this.jsonl.stat(id) === undefined) throw new SessionPersistenceNotFoundError(id)
+      await this.jsonl.delete(id)
+      return
+    }
+    const route = this.markerPath(id)
+    await this.sqlite.delete(id)
+    this.publishedRoutes.delete(id)
+    await rm(route, { force: true })
+    if (process.platform !== 'win32') await this.syncDirectory()
+  }
+
   async list(options?: SessionPersistenceListOptions) {
     options?.signal?.throwIfAborted()
     await this.sqlite.assertRoutingDatabase()

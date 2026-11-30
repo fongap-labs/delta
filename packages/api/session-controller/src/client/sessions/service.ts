@@ -379,6 +379,34 @@ export class ClientSessions implements ISessions {
     return this.manager.refreshList()
   }
 
+  listLockedSessions() {
+    return this.manager.listLockedSessions()
+  }
+
+  deleteSession(sessionId: SessionId): Promise<void> {
+    return this.manager.deleteSession(sessionId)
+  }
+
+  authenticatorStatus() {
+    return this.manager.authenticatorStatus()
+  }
+
+  beginAuthenticatorSetup() {
+    return this.manager.beginAuthenticatorSetup()
+  }
+
+  confirmAuthenticatorSetup(code: string): Promise<void> {
+    return this.manager.confirmAuthenticatorSetup(code)
+  }
+
+  lockSession(sessionId: SessionId, code: string): Promise<void> {
+    return this.manager.lockSession(sessionId, code)
+  }
+
+  unlockSession(sessionId: SessionId, code: string): Promise<void> {
+    return this.manager.unlockSession(sessionId, code)
+  }
+
   /**
    * Search the Host's visible message-content index. Results stay
    * request-local; the list snapshot remains the metadata authority.

@@ -188,6 +188,28 @@ describe('session.search', () => {
     expect(exec.signal).toBe(signal)
   })
 
+  it('excludes locked sessions before returning search results', async () => {
+    const ctx = await baseContext()
+    const locked = header('locked')
+    const visible = header('visible')
+    ctx.provide('sessionPersistence', testSessionPersistence(ctx, {
+      list: () => Promise.resolve([locked, visible]),
+    }) as never)
+    const searchSessions = vi.fn(() => Promise.resolve({ items: [hit('locked'), hit('visible', 1)] }))
+    await installSearchQuery(ctx, searchSessions)
+    const list = new ApiSessionList(ctx, 8)
+    await list.initialize()
+
+    const response = await list.search('match', new AbortController().signal, sessionId => sessionId !== locked.id)
+
+    expect(response).toEqual({
+      items: [{ sessionId: visible.id, seq: 1, snippet: 'match 1' }],
+      hasMore: false,
+    })
+    expect(searchSessions).toHaveBeenCalledOnce()
+    await ctx.fiber.dispose()
+  })
+
   it('rejects invalid wire queries before invoking the search provider', async () => {
     const ctx = await baseContext()
     ctx.sessions.create(sid('visible'), { meta: header('visible') })

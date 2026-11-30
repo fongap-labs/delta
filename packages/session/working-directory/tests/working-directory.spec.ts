@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
 import WorkingDirectory, { type Config as WorkingDirectoryConfig } from '@deepseek-ai/dsh-working-directory'
 import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@deepseek-ai/dsh-agent-loop-testkit'
+import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { renderContextSnapshot, renderPrompt } from '@deepseek-ai/dsh-system-prompt'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -17,6 +18,7 @@ async function fixture(config?: (root: string) => WorkingDirectoryConfig) {
   try {
     await mountAgentLoopTestDependencies(ctx, { systemPrompt: { includeRuntimeContext: false } })
     await ctx.plugin(LocalFileSystem, { cwd: root })
+    await ctx.plugin(JsonlSessionPersistence, { root: join(root, 'sessions'), compression: 'none' })
     const directoryFiber = ctx.plugin(WorkingDirectory, config?.(root) ?? {})
     await directoryFiber
     const harness = await mountAgentLoopTestHarness(ctx)
@@ -64,6 +66,26 @@ describe('Session working directories', () => {
       meta: { cwd: f.root }, seed: f.agent.session.snapshotEvents(),
     })
     expect(f.ctx.workingDirectory.get(restored)).toBe(child)
+  })
+
+  it('moves a cold stored Session without resuming its Agent', async () => {
+    await using f = await fixture()
+    const id = brandString<SessionId>('cold-directory-owner')
+    const created = await f.ctx.agents.create({ sessionId: id, meta: { cwd: f.root } })
+    await f.ctx.sessionPersistence.flush()
+    await created.dispose()
+    const child = join(f.root, 'child')
+    await mkdir(child)
+
+    await expect(f.ctx.workingDirectory.setSession(id, child)).resolves.toBe(child)
+    expect(f.ctx.agents.get(id)).toBeUndefined()
+    const handle = await f.ctx.sessionPersistence.open(id, 'read')
+    try {
+      const { events } = await handle.read()
+      expect(events.at(-1)).toMatchObject({ type: 'workspace-root/change', data: { cwd: child } })
+    } finally {
+      await handle.close()
+    }
   })
 
   it('exposes the current directory in wire observations after replay without an Agent', async () => {

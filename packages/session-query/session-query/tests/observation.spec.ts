@@ -505,6 +505,10 @@ describe('SessionObservationReader cold path', () => {
         return Promise.resolve(new SwapHandle(id, structuredClone(meta), access))
       }
 
+      delete(): Promise<void> {
+        return Promise.reject(new Error('not used'))
+      }
+
       stat(): Promise<SessionPersistenceSnapshot | undefined> {
         return Promise.resolve({
           header: structuredClone(meta),

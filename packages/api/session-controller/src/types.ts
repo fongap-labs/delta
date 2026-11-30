@@ -200,6 +200,10 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'session/title-invalid': { readonly sessionId: SessionId }
     'session/fork-unavailable': { readonly sessionId: SessionId }
     'session/migration-required': { readonly sessionId: SessionId }
+    'session/locked': { readonly sessionId: SessionId }
+    'session/active': { readonly sessionId: SessionId }
+    'session/authenticator-invalid': Record<string, never>
+    'session/authenticator-not-configured': Record<string, never>
     'subagent/not-found': {
       readonly parentSessionId: SessionId
       readonly childSessionId: SessionId
@@ -244,6 +248,58 @@ export interface SessionListRequest {
 /** Session list response value. */
 export interface SessionListValue {
   readonly items: readonly SessionSummary[]
+}
+
+/** Minimal label and recency shown for a locked chat without its other projections. */
+export interface SessionLockedSummary {
+  readonly sessionId: SessionId
+  readonly updatedAt: number
+  readonly title?: string
+}
+
+/** Locked-chat directory response. */
+export interface SessionLockedListValue {
+  readonly items: readonly SessionLockedSummary[]
+}
+
+/** Confirmation for permanent removal of one Session. */
+export interface SessionDeleteRequest {
+  readonly sessionId: SessionId
+}
+
+/** Receipt for permanent removal of one Session. */
+export interface SessionDeleteValue {
+  readonly deleted: true
+}
+
+/** One-time authenticator code supplied for Session lock operations. */
+export interface SessionAuthenticatorCodeRequest {
+  readonly code: string
+}
+
+/** One Session lock or unlock request. */
+export interface SessionLockRequest extends SessionAuthenticatorCodeRequest {
+  readonly sessionId: SessionId
+}
+
+/** Lock code provisioning output. */
+export interface SessionLockSetupValue {
+  readonly uri: string
+}
+
+/** Whether authenticator enrollment is complete. */
+export interface SessionLockStatusValue {
+  readonly configured: boolean
+}
+
+/** Confirmation after authenticator enrollment. */
+export interface SessionLockSetupConfirmValue {
+  readonly configured: true
+}
+
+/** Lock or unlock receipt. */
+export interface SessionLockValue {
+  readonly locked: boolean
 }
 
 /** Session search request. */

@@ -40,6 +40,14 @@ export type WorkspaceRecord = z.infer<typeof workspaceRecord>
 const workspacePendingMutation = z.discriminatedUnion('operation', [
   z.object({ operation: z.literal('create'), workspaceId }),
   z.object({ operation: z.literal('delete'), workspaceId }),
+  z.object({
+    operation: z.literal('move-session'),
+    sessionId,
+    fromWorkspaceId: workspaceId.optional(),
+    toWorkspaceId: workspaceId,
+    path: z.string(),
+    previousPath: z.string().optional(),
+  }),
 ])
 
 /**
@@ -61,6 +69,8 @@ export const workspaceDomainState = z.object({
   workspaceIds: z.array(workspaceId),
   archivedSessionIds: z.array(sessionId).default([]),
   pinnedSessionIds: z.array(sessionId).default([]),
+  lockedSessionIds: z.array(sessionId).default([]),
+  sessionPathOverrides: z.record(z.string(), z.string()).default({}),
   pendingMutation: workspacePendingMutation.optional(),
 })
 
@@ -78,7 +88,14 @@ export const workspaceDomainSpec = defineDomain({
   version: 2,
   global: {
     schema: workspaceDomainState,
-    initial: { initialized: false, workspaceIds: [], archivedSessionIds: [], pinnedSessionIds: [] },
+    initial: {
+      initialized: false,
+      workspaceIds: [],
+      archivedSessionIds: [],
+      pinnedSessionIds: [],
+      lockedSessionIds: [],
+      sessionPathOverrides: {},
+    },
   },
   tables: { workspaces: domainTable<WorkspaceId, WorkspaceRecord>(workspaceRecord) },
 })

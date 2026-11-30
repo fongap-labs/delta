@@ -5,14 +5,20 @@ import type { ShortcutCommandId } from '@deepseek-ai/dsh-client-shortcuts/client
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type { MenuContribution, ContextMenuTargetMap } from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type {
   ArchiveSessionInjected, ForkSessionInjected, PinSessionInjected, RenameSessionInjected, SessionIdInjected,
+  SessionSecurityRequest,
 } from '../contract/slots.ts'
 
 type Actions = Omit<PinSessionInjected & ArchiveSessionInjected, 'hooks'>
   & ForkSessionInjected & RenameSessionInjected & SessionIdInjected
-  & { readonly markSession: (sessionId: SessionId, unread: boolean) => void }
+  & {
+    readonly markSession: (sessionId: SessionId, unread: boolean) => void
+    readonly moveSession: (sessionId: SessionId, workspaceId: WorkspaceId) => Promise<void>
+    readonly requestSessionSecurity: (request: SessionSecurityRequest) => void
+  }
 
 /**
  * Register built-in actions while retaining the legacy Slot for external components.
@@ -26,13 +32,13 @@ export function registerSessionMenus(ctx: Context, actions: Actions): void {
     order: number,
     endpoints: readonly RemoteEndpoint[],
     resolve: MenuContribution<'session'>['resolve'],
-    sources: readonly ObservableSnapshot<unknown>[] = [],
+    sources: readonly ObservableSnapshot<unknown>[] | ((target: ContextMenuTargetMap['session']) => readonly ObservableSnapshot<unknown>[]) = [],
   ): void => {
     ctx.effect(() => ctx.contextMenus.register({
       id: `session.${id}`, target: 'session', order,
-      observe: ({ sessionId }) => [
-        ctx.workspaces.list, ctx.locale, ...sources,
-        ...endpoints.map(action => ctx.remoteAccess.source('session', sessionId, action)),
+      observe: target => [
+        ctx.workspaces.list, ctx.locale, ...(typeof sources === 'function' ? sources(target) : sources),
+        ...endpoints.map(action => ctx.remoteAccess.source('session', target.sessionId, action)),
       ],
       resolve,
     }), `ui-workspace: ${id} menu`)
@@ -69,6 +75,27 @@ export function registerSessionMenus(ctx: Context, actions: Actions): void {
     id: 'fork', label: t('menu.fork'), icon: { key: 'workspace.fork' }, commandId: 'session.fork' as ShortcutCommandId,
     run: () => { actions.forkSession(target.sessionId) },
   }] : [])
+  register('move', 350, ['workspace/moveSession'], (target) => {
+    if (archived(target) || !allowed(target, 'workspace/moveSession')) return []
+    const workspaces = ctx.workspaces.list.getSnapshot().items
+    const current = workspaces.find(workspace => workspace.sessionIds.includes(target.sessionId))
+    const destinations = workspaces.filter(workspace => workspace.workspaceId !== current?.workspaceId)
+      .filter(workspace => ctx.remoteAccess.source('workspace', workspace.workspaceId, 'workspace/moveSession').getSnapshot())
+    if (destinations.length === 0) return []
+    return [{
+      id: 'move', label: t('menu.moveSession'),
+      children: destinations.map(workspace => ({
+        id: `move:${workspace.workspaceId}`, label: workspace.title,
+        failureLabel: t('menu.moveFailed'),
+        run: () => actions.moveSession(target.sessionId, workspace.workspaceId),
+      })),
+    }]
+  }, () => ctx.workspaces.list.getSnapshot().items.map(workspace =>
+    ctx.remoteAccess.source('workspace', workspace.workspaceId, 'workspace/moveSession')))
+  register('lock', 500, ['session/lockSession'], target => allowed(target, 'session/lockSession') ? [{
+    id: 'lock', label: t('menu.lockSession'), icon: { key: 'workspace.lock' },
+    run: () => { actions.requestSessionSecurity({ kind: 'lock', sessionId: target.sessionId, title: target.displayTitle }) },
+  }] : [])
   register('id', 450, [], target => [{
     id: 'copy', label: t('menu.sessionId'), icon: { key: 'workspace.copy' }, separatorBefore: true,
     run: () => actions.copySessionId(target.sessionId),
@@ -83,4 +110,9 @@ export function registerSessionMenus(ctx: Context, actions: Actions): void {
       run: () => { (restoring ? actions.unarchiveSession : actions.archiveSession)(target.sessionId) },
     }]
   })
+  register('delete', 700, ['session/delete'], target => allowed(target, 'session/delete') ? [{
+    id: 'delete', label: t('menu.deleteSession'), icon: { key: 'workspace.delete' }, danger: true,
+    separatorBefore: true, afterContent: true,
+    run: () => { actions.requestSessionSecurity({ kind: 'delete', sessionId: target.sessionId, title: target.displayTitle }) },
+  }] : [])
 }

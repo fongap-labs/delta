@@ -113,6 +113,19 @@ export interface WorkspaceInsertSessionBeforeRequest {
   readonly beforeSessionId?: SessionId
 }
 
+/** Move one Session to a Workspace and use its directory for subsequent work. */
+export interface WorkspaceMoveSessionRequest {
+  readonly workspaceId: WorkspaceId
+  readonly sessionId: SessionId
+}
+
+/** Durable destination of a moved Session. */
+export interface WorkspaceMoveSessionValue {
+  readonly workspaceId: WorkspaceId
+  readonly sessionId: SessionId
+  readonly path: string
+}
+
 /** Session requested for archival from Workspace grouping surfaces. */
 export interface WorkspaceArchiveSessionRequest {
   readonly sessionId: SessionId

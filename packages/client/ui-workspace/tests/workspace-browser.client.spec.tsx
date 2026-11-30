@@ -140,6 +140,7 @@ function mount(overrides: Partial<WorkspaceBrowserProps> = {}) {
     useContextMenu: contextMenuHook(),
     useResource,
     useWorkspaces: hook(workspaceState([])),
+    openLockedSessions: vi.fn(),
     ...allowAllAccess,
     useStore: bindSnapshotSelector(store),
     actions: store.actions,

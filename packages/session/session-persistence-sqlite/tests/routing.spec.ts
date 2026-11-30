@@ -59,6 +59,7 @@ class Adapter extends SqliteSessionPersistence {
       async prepare() { throw new Error('legacy preparation') },
       async stat() { return undefined },
       async list() { return [] },
+      async delete() {},
       async hasStoredJsonl() { return false },
     })
   }

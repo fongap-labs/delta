@@ -6,7 +6,7 @@ Session 的当前目录由 [`dsh-working-directory`](../../packages/session/work
 
 ## 目录选择
 
-`ctx.workingDirectory.get(session)` 读取日志中的值。`ensure(agent)` 验证它，并在目录消失时恢复原始项目。`set(agent, path)` 验证并记录由 Host 操作选定的移动，例如创建工作树、forge 面板或 SDK 请求；模型没有可以移动目录的工具。header 没有目录的 Session 使用配置的运行时回退目录；回退目录不可用时返回错误。
+`ctx.workingDirectory.get(session)` 读取日志中的值。`ensure(agent)` 验证它，并在目录消失时恢复原始项目。`set(agent, path)` 验证并记录由 Host 操作选定的移动，例如创建工作树、forge 面板或 SDK 请求；模型没有可以移动目录的工具。`setSession(sessionId, path)` 可以在不恢复 Agent 的情况下，为冷态存储会话做同样的持久变更。header 没有目录的 Session 使用配置的运行时回退目录；回退目录不可用时返回错误。
 
 `get` 是读取 Session 目录的唯一接口：相对路径从它解析，跟随 Session 检出的一切也以它为工作区根。服务记录的每次变更都是 `workspace-root/change`。写于模型还能移动目录时期的日志含有 `working-directory/change` 事件，现在没有写入方。服务忽略它们：这样的 Session 在原始项目中恢复，或在最近一条 `workspace-root/change` 的目录中恢复，下一次请求的上下文会报告该目录。
 
@@ -67,9 +67,20 @@ ensure(agent: Agent, signal?: AbortSignal): Promise<string>
  *   `working-directory/access` listener.
  */
 set(agent: Agent, path: string, signal?: AbortSignal): Promise<string>
+
+/**
+ * Move a stored Session's directory without resuming its Agent. Per-session writes are serialized,
+ * validated through the configured filesystem, and committed as `workspace-root/change`.
+ * @param sessionId - Stored Session identity.
+ * @param path - Absolute path or a path relative to the current working directory.
+ * @param signal - Cancellation before the durable change.
+ * @returns The canonical absolute directory, committed before fulfillment.
+ * @throws {@link WorkingDirectoryError} when the Session is unavailable or the target directory is invalid.
+ */
+setSession(sessionId: SessionId, path: string, signal?: AbortSignal): Promise<string>
 ```
 
-Types: [Agent](core.zh.md) · [Session](session.zh.md)
+Types: [Agent](core.zh.md) · [Session](session.zh.md) · [SessionId](core.zh.md)
 
 Source: [`packages/session/working-directory/src/index.ts`](../../packages/session/working-directory/src/index.ts)
 
@@ -90,7 +101,7 @@ Coordinate directory validation and publication with a resource operation on the
  * wait awaits that operation, then calls `next()`; every other listener
  * calls `next()` at once. A rejection fails this access and leaves the
  * recorded directory unchanged; it is not a fallback.
- * @param request - owner, requested path (null validates the current directory), and the access's cancellation.
+ * @param request - live owner, requested path (null validates the current directory), and cancellation.
  * @param next - perform validation and commit.
  * @mode waterfall
  */
@@ -98,6 +109,26 @@ Coordinate directory validation and publication with a resource operation on the
 ```
 
 Types: [Agent](core.zh.md)
+
+Source: [`packages/session/working-directory/src/index.ts`](../../packages/session/working-directory/src/index.ts)
+
+<a id="working-directorysession-access--waterfall"></a>
+
+#### `working-directory/session-access` — waterfall
+
+Coordinate a durable directory change for a Session that has no live Agent.
+
+```ts cordis-catalog
+/**
+ * Coordinate a durable directory change for a Session that has no live Agent.
+ * @param request - stored Session, requested path, and cancellation.
+ * @param next - validate and commit the change.
+ * @mode waterfall
+ */
+'working-directory/session-access'( request: { sessionId: SessionId; path: string; signal: AbortSignal }, next: () => Promise<string>, ): Promise<string>
+```
+
+Types: [SessionId](core.zh.md)
 
 Source: [`packages/session/working-directory/src/index.ts`](../../packages/session/working-directory/src/index.ts)
 <!-- END GENERATED cordis-surface -->

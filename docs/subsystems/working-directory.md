@@ -6,7 +6,7 @@ A Session's active directory is owned by [`dsh-working-directory`](../../package
 
 ## Directory selection
 
-`ctx.workingDirectory.get(session)` reads the logged value. `ensure(agent)` validates it and restores the original project when the directory disappeared. `set(agent, path)` validates and records a move that a Host operation chose, such as worktree creation, the forge panel, or an SDK request; the model has no tool that moves the directory. Sessions without a header directory use the configured runtime fallback; an unavailable fallback produces an error.
+`ctx.workingDirectory.get(session)` reads the logged value. `ensure(agent)` validates it and restores the original project when the directory disappeared. `set(agent, path)` validates and records a move that a Host operation chose, such as worktree creation, the forge panel, or an SDK request; the model has no tool that moves the directory. `setSession(sessionId, path)` makes the same durable change for a cold stored Session without resuming its Agent. Sessions without a header directory use the configured runtime fallback; an unavailable fallback produces an error.
 
 `get` is the one read of a Session's directory: relative paths resolve from it, and it is the workspace root for everything that follows the Session's checkout. Every change the service records is a `workspace-root/change`. A log written while the model could move the directory holds `working-directory/change` events, which have no writer now. The service ignores them: such a Session resumes in its original project, or in the directory of its last `workspace-root/change`, and the next request's context reports the directory.
 
@@ -67,9 +67,20 @@ ensure(agent: Agent, signal?: AbortSignal): Promise<string>
  *   `working-directory/access` listener.
  */
 set(agent: Agent, path: string, signal?: AbortSignal): Promise<string>
+
+/**
+ * Move a stored Session's directory without resuming its Agent. Per-session writes are serialized,
+ * validated through the configured filesystem, and committed as `workspace-root/change`.
+ * @param sessionId - Stored Session identity.
+ * @param path - Absolute path or a path relative to the current working directory.
+ * @param signal - Cancellation before the durable change.
+ * @returns The canonical absolute directory, committed before fulfillment.
+ * @throws {@link WorkingDirectoryError} when the Session is unavailable or the target directory is invalid.
+ */
+setSession(sessionId: SessionId, path: string, signal?: AbortSignal): Promise<string>
 ```
 
-Types: [Agent](core.md) · [Session](session.md)
+Types: [Agent](core.md) · [Session](session.md) · [SessionId](core.md)
 
 Source: [`packages/session/working-directory/src/index.ts`](../../packages/session/working-directory/src/index.ts)
 
@@ -90,7 +101,7 @@ Coordinate directory validation and publication with a resource operation on the
  * wait awaits that operation, then calls `next()`; every other listener
  * calls `next()` at once. A rejection fails this access and leaves the
  * recorded directory unchanged; it is not a fallback.
- * @param request - owner, requested path (null validates the current directory), and the access's cancellation.
+ * @param request - live owner, requested path (null validates the current directory), and cancellation.
  * @param next - perform validation and commit.
  * @mode waterfall
  */
@@ -98,6 +109,26 @@ Coordinate directory validation and publication with a resource operation on the
 ```
 
 Types: [Agent](core.md)
+
+Source: [`packages/session/working-directory/src/index.ts`](../../packages/session/working-directory/src/index.ts)
+
+<a id="working-directorysession-access--waterfall"></a>
+
+#### `working-directory/session-access` — waterfall
+
+Coordinate a durable directory change for a Session that has no live Agent.
+
+```ts cordis-catalog
+/**
+ * Coordinate a durable directory change for a Session that has no live Agent.
+ * @param request - stored Session, requested path, and cancellation.
+ * @param next - validate and commit the change.
+ * @mode waterfall
+ */
+'working-directory/session-access'( request: { sessionId: SessionId; path: string; signal: AbortSignal }, next: () => Promise<string>, ): Promise<string>
+```
+
+Types: [SessionId](core.md)
 
 Source: [`packages/session/working-directory/src/index.ts`](../../packages/session/working-directory/src/index.ts)
 <!-- END GENERATED cordis-surface -->

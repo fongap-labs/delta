@@ -24,6 +24,7 @@ import {
   SessionPersistence, SessionFormatUnsupportedError,
   SessionPersistenceCorruptionError,
   SessionAlreadyExistsError, SessionPersistenceNotFoundError,
+  SessionAlreadyOwnedError,
   assertStoredId, materializeCreateHeader, sessionFormatVersionRefusal, validateStoredEvents,
   type SessionAccess, type SessionHandle,
   type SessionHandleReadResult,
@@ -33,7 +34,7 @@ import {
   type SessionPersistenceRevision as PersistenceRevision,
 } from '@deepseek-ai/dsh-session-persistence'
 import { JsonlBackendTracker, JsonlSessionHandle, type StorageHandleState } from './storage.ts'
-import { SessionWriteLease } from './lease.ts'
+import { LEASE_FILENAME, SessionWriteLease } from './lease.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { SESSION_FORMAT_VERSION, SessionLogOffset } from '@deepseek-ai/dsh-session'
 import type { SessionEvent, SessionId, SessionHeader, SessionLogOffset as SessionLogOffsetType } from '@deepseek-ai/dsh-session'
@@ -356,6 +357,8 @@ export class JsonlSessionPersistence extends SessionPersistence {
   private listedHeaders = new Map<string, ListedHeader>()
   /** One joinable decode/migration operation per selected historical Session file revision. */
   private readonly migrationPreparations = new Map<SessionId, MigrationPreparation>()
+  private readonly deletingSessions = new Set<SessionId>()
+  private readonly openingReads = new Map<SessionId, number>()
 
   /**
    * @param ctx - context used for scoped diagnostics and filesystem reads.
@@ -478,83 +481,141 @@ export class JsonlSessionPersistence extends SessionPersistence {
    */
   async open(id: SessionId, access: SessionAccess, options?: SessionPersistenceOpenOptions): Promise<SessionHandle> {
     options?.signal?.throwIfAborted()
-    await this.ensureRootEncoding()
-    options?.signal?.throwIfAborted()
-    if (access === 'read') await this.tracker.closeCompletion(id)
-    options?.signal?.throwIfAborted()
-    const pending = this.tracker.pendingOf(id)
-    if (access === 'read') {
-      if (pending !== undefined) {
-        return this.tracker.adopt(new JsonlSessionHandle(this, id, pending.header, 'read', { cursor: 0, materialized: false, inheritedEventCount: pending.inheritedEventCount }))
+    if (this.deletingSessions.has(id)) throw new SessionPersistenceNotFoundError(id)
+    if (access === 'read') this.claimReadOpen(id)
+    try {
+      await this.ensureRootEncoding()
+      options?.signal?.throwIfAborted()
+      if (this.deletingSessions.has(id)) throw new SessionPersistenceNotFoundError(id)
+      if (access === 'read') await this.tracker.closeCompletion(id)
+      options?.signal?.throwIfAborted()
+      const pending = this.tracker.pendingOf(id)
+      if (access === 'read') {
+        if (pending !== undefined) {
+          return this.tracker.adopt(new JsonlSessionHandle(this, id, pending.header, 'read', { cursor: 0, materialized: false, inheritedEventCount: pending.inheritedEventCount }))
+        }
+        let stored: StoredLog
+        try {
+          stored = await this.requireStoredLog(id, options?.signal)
+        } catch (error: unknown) {
+          if (!(error instanceof JsonlGenerationSourceChangedError)) throw error
+          stored = await this.requireStoredLog(id, options?.signal)
+        }
+        let state: StorageHandleState
+        if (stored.status === 'prepared') {
+          state = {
+            cursor: 0,
+            materialized: true,
+            inheritedEventCount: stored.inheritedEventCount,
+            primed: stored,
+          }
+        } else {
+          state = {
+            cursor: 0,
+            materialized: true,
+            inheritedEventCount: stored.inheritedEventCount,
+          }
+        }
+        return this.tracker.adopt(new JsonlSessionHandle(this, id, stored.meta, 'read', state))
       }
-      let stored: StoredLog
+      // A pending entry always belongs to an ACTIVE creator handle (close erases
+      // it), so the claim below rejects that case as already owned.
+      this.tracker.claimWrite(id)
+      let lease: SessionWriteLease | undefined
       try {
-        stored = await this.requireStoredLog(id, options?.signal)
-      } catch (error: unknown) {
-        if (!(error instanceof JsonlGenerationSourceChangedError)) throw error
-        stored = await this.requireStoredLog(id, options?.signal)
-      }
-      let state: StorageHandleState
-      if (stored.status === 'prepared') {
-        state = {
-          cursor: 0,
+        const resolved = await this.findLog(id, options?.signal)
+        if (resolved === undefined) throw new SessionPersistenceNotFoundError(id)
+        lease = await this.acquireLease(id, undefined, dirname(resolved.currentPath))
+        const prepared = await this.requireStoredLog(id, options?.signal)
+        options?.signal?.throwIfAborted()
+        let stored: CurrentStoredLog
+        if (prepared.status === 'prepared') {
+          stored = await this.publishStoredMigration(id, prepared)
+        } else {
+          stored = prepared
+        }
+        options?.signal?.throwIfAborted()
+        return this.tracker.adopt(new JsonlSessionHandle(this, id, stored.meta, 'write', {
+          cursor: stored.events.length,
           materialized: true,
+          tornTruncateTo: stored.tornTruncateTo,
+          recoveredTail: stored.recoveredTail,
           inheritedEventCount: stored.inheritedEventCount,
           primed: stored,
-        }
-      } else {
-        state = {
-          cursor: 0,
-          materialized: true,
-          inheritedEventCount: stored.inheritedEventCount,
-        }
-      }
-      return this.tracker.adopt(new JsonlSessionHandle(this, id, stored.meta, 'read', state))
-    }
-    // A pending entry always belongs to an ACTIVE creator handle (close erases
-    // it), so the claim below rejects that case as already owned.
-    this.tracker.claimWrite(id)
-    let lease: SessionWriteLease | undefined
-    try {
-      const resolved = await this.findLog(id, options?.signal)
-      if (resolved === undefined) throw new SessionPersistenceNotFoundError(id)
-      lease = await this.acquireLease(id, undefined, dirname(resolved.currentPath))
-      const prepared = await this.requireStoredLog(id, options?.signal)
-      options?.signal?.throwIfAborted()
-      let stored: CurrentStoredLog
-      if (prepared.status === 'prepared') {
-        stored = await this.publishStoredMigration(id, prepared)
-      } else {
-        stored = prepared
-      }
-      options?.signal?.throwIfAborted()
-      return this.tracker.adopt(new JsonlSessionHandle(this, id, stored.meta, 'write', {
-        cursor: stored.events.length,
-        materialized: true,
-        tornTruncateTo: stored.tornTruncateTo,
-        recoveredTail: stored.recoveredTail,
-        inheritedEventCount: stored.inheritedEventCount,
-        primed: stored,
-      }, lease))
-    } catch (error) {
+        }, lease))
+      } catch (error) {
       // Free the in-process claim no matter how the kernel-lock release
       // fares, and keep the original diagnostic: a release failure joins it
       // instead of replacing it.
       /* v8 ignore next -- typed backends and fs reject with Error */
-      const failure = error instanceof Error ? error : new Error(String(error))
-      let releaseFailure: Error | undefined
-      try {
-        await lease?.release()
-      } catch (raw: unknown) {
+        const failure = error instanceof Error ? error : new Error(String(error))
+        let releaseFailure: Error | undefined
+        try {
+          await lease?.release()
+        } catch (raw: unknown) {
         /* v8 ignore next -- lock releases reject with Error */
-        releaseFailure = raw instanceof Error ? raw : new Error(String(raw))
+          releaseFailure = raw instanceof Error ? raw : new Error(String(raw))
+        }
+        this.tracker.releaseClaim(id)
+        if (releaseFailure !== undefined) {
+          throw new AggregateError([failure, releaseFailure], `session "${id}": write open failed and its lock release failed`)
+        }
+        throw failure
       }
-      this.tracker.releaseClaim(id)
-      if (releaseFailure !== undefined) {
-        throw new AggregateError([failure, releaseFailure], `session "${id}": write open failed and its lock release failed`)
-      }
-      throw failure
+    } finally {
+      if (access === 'read') this.releaseReadOpen(id)
     }
+  }
+
+  /** Remove one stored identity while retaining the stable lock file used by future write claims. */
+  async delete(id: SessionId): Promise<void> {
+    if (this.deletingSessions.has(id)) throw new SessionAlreadyOwnedError(id)
+    this.deletingSessions.add(id)
+    let claimed = false
+    let lease: SessionWriteLease | undefined
+    try {
+      await this.ensureRootEncoding()
+      if (this.tracker.hasPending(id) || (this.openingReads.get(id) ?? 0) > 0
+        || [...this.tracker.openHandles].some(handle => handle.id === id)) {
+        throw new SessionAlreadyOwnedError(id)
+      }
+      this.tracker.claimWrite(id)
+      claimed = true
+      const selected = await this.findLog(id)
+      if (selected === undefined) throw new SessionPersistenceNotFoundError(id)
+      const directory = dirname(selected.currentPath)
+      lease = await this.acquireLease(id, undefined, directory)
+      const current = await this.findLog(id)
+      if (current === undefined) throw new SessionPersistenceNotFoundError(id)
+      if (dirname(current.currentPath) !== directory) throw new SessionAlreadyOwnedError(id)
+      for (const entry of await readdir(directory)) {
+        if (entry === LEASE_FILENAME) continue
+        await rm(join(directory, entry), { force: true, recursive: true })
+      }
+      if (process.platform !== 'win32') await this.syncDirPosix(directory)
+      this.coldLogMemo.delete(id)
+      this.migrationPreparations.get(id)?.controller.abort(new SessionPersistenceNotFoundError(id))
+      for (const path of this.listedHeaders.keys()) {
+        if (dirname(path) === directory) this.listedHeaders.delete(path)
+      }
+    } finally {
+      try { await lease?.release() }
+      finally {
+        if (claimed) this.tracker.releaseClaim(id)
+        this.deletingSessions.delete(id)
+      }
+    }
+  }
+
+  private claimReadOpen(id: SessionId): void {
+    if (this.deletingSessions.has(id)) throw new SessionPersistenceNotFoundError(id)
+    this.openingReads.set(id, (this.openingReads.get(id) ?? 0) + 1)
+  }
+
+  private releaseReadOpen(id: SessionId): void {
+    const count = this.openingReads.get(id) ?? 0
+    if (count <= 1) this.openingReads.delete(id)
+    else this.openingReads.set(id, count - 1)
   }
 
   /**
@@ -641,7 +702,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
       if (!listed.has(id)) snapshots.push({ header: entry.header, revision: entry.revision })
     }
     signal?.throwIfAborted()
-    return snapshots
+    return snapshots.filter(snapshot => !this.deletingSessions.has(snapshot.header.id))
   }
 
   // --- handle-facing storage internals (package-private via the handle class below) ---

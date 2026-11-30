@@ -117,6 +117,8 @@ export interface UiWorkspace {
    * @param options - `stopActivity` asks the Host to stop the Session's running work instead of refusing.
    */
   archiveSession(sessionId: SessionId, options?: { readonly stopActivity?: boolean }): Promise<void>
+  /** Clear the main view when it is showing the given Session. */
+  clearSession(sessionId: SessionId): void
   /**
    * Unarchive a Session, restoring it to its recorded Workspace position.
    * @param sessionId - Session to unarchive.
@@ -135,6 +137,8 @@ export interface UiWorkspace {
    * @param sessionId - Session to unpin.
    */
   unpinSession(sessionId: SessionId): Promise<void>
+  /** Move a Session to another Workspace and update its future working directory. */
+  moveSession(sessionId: SessionId, workspaceId: WorkspaceId): Promise<void>
   /**
    * Open the Host-native directory picker.
    * @returns the selected directory, or null when cancelled.
@@ -422,6 +426,10 @@ class UiWorkspaceService extends Service implements UiWorkspace {
 
   async archiveSession(sessionId: SessionId, options: { readonly stopActivity?: boolean } = {}): Promise<void> {
     await this.workspaces.archiveSession(sessionId, options)
+    this.clearSession(sessionId)
+  }
+
+  clearSession(sessionId: SessionId): void {
     if (this.mainReference?.sessionId === sessionId) this.clearMain()
   }
 
@@ -441,6 +449,10 @@ class UiWorkspaceService extends Service implements UiWorkspace {
 
   async unpinSession(sessionId: SessionId): Promise<void> {
     await this.workspaces.unpinSession(sessionId)
+  }
+
+  async moveSession(sessionId: SessionId, workspaceId: WorkspaceId): Promise<void> {
+    await this.workspaces.moveSession(workspaceId, sessionId)
   }
 
   async pickDirectory(): Promise<string | null> {
@@ -473,6 +485,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     let initial: 'waiting' | 'connecting' | 'done' = 'waiting'
     const reconcile = (): void => {
       if (this.lifetime.signal.aborted) return
+      if (this.clearUnavailableCurrent()) return
       if (this.clearArchivedCurrent()) return
       if (initial !== 'waiting' || this.restorationNavigation?.aborted === true) return
       const workspace = this.workspaces.list.getSnapshot()
@@ -501,6 +514,17 @@ class UiWorkspaceService extends Service implements UiWorkspace {
       disposeSessions()
       disposeWorkspaces()
     }
+  }
+
+  /** Drop a removed or locked Session from the selected Conversation immediately. */
+  private clearUnavailableCurrent(): boolean {
+    const current = this.mainReference?.sessionId
+    if (current === undefined) return false
+    const snapshot = this.sessions.list.getSnapshot()
+    if (snapshot.phase !== 'ready' || snapshot.byId[current] !== undefined
+      || this.sessions.subagentAddress(current) !== undefined) return false
+    this.clearMain()
+    return true
   }
 
   private async restoreSelection(workspaces: WorkspaceSnapshot, sessions: SessionListState): Promise<void> {

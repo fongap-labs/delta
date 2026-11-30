@@ -112,6 +112,8 @@ export interface IWorkspaces {
     sessionId: SessionId,
     beforeSessionId?: SessionId,
   ): Promise<WorkspaceView>
+  /** Move a Session to another Workspace and use its directory for subsequent work. */
+  moveSession(workspaceId: WorkspaceId, sessionId: SessionId): Promise<void>
 }
 
 /** Owns the bare Workspace snapshot and Workspace-only commands. */
@@ -183,6 +185,11 @@ export class WorkspaceController extends Service implements IWorkspaces {
     const result = await this.model.insertSessionBefore(workspaceId, sessionId, beforeSessionId)
     if (!result.ok) throw commandError('move', result.error)
     return result.value.workspace
+  }
+
+  async moveSession(workspaceId: WorkspaceId, sessionId: SessionId): Promise<void> {
+    const result = await this.model.moveSession(workspaceId, sessionId)
+    if (!result.ok) throw commandError('session move', result.error)
   }
 }
 
