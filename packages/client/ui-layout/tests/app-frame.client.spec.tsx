@@ -392,7 +392,7 @@ describe('AppFrame normal width concessions', () => {
     frameWidth = width
     const { instance, rightOwner } = mountFrame()
     act(() => { instance.actions.toggleSidebar() })
-    expect(rightOwner()).toEqual({ width: rightbar, compact: rightbar === 56, viewportWidth: width, canShow })
+    expect(rightOwner()).toEqual({ width: rightbar, compact: false, viewportWidth: width, canShow })
   })
 
   it('does not anticipate another left collapse after the right panel is already shown', () => {

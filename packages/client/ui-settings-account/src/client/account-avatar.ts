@@ -42,6 +42,11 @@ export class AccountAvatarLoader {
     this.update({ url: snapshot.url, status: 'failed' })
   }
 
+  retry(): void {
+    if (this.disposed || this.snapshot?.status !== 'failed') return
+    this.load(this.snapshot.url)
+  }
+
   /** Release the picture without publishing; the owner publishes an empty avatar with the replacement account frame. */
   reset(): void {
     this.detach()

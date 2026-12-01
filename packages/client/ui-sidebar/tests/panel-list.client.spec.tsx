@@ -47,6 +47,7 @@ async function bench(collapsed = false) {
     selectPanel: vi.fn((activePanelId: MainPanelId | null) => { runtime.panelInfo.set({ activePanelId }) }),
     openRightbar: vi.fn(),
     closeRightbar: vi.fn(),
+    expandRightbar: vi.fn(),
   } satisfies ILayout
   await runtime.mount({
     inject: ['slots'],

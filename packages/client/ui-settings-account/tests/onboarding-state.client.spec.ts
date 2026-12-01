@@ -71,7 +71,7 @@ async function harness(options: {
   const loaded = mirror.load()
   if (options.waitSettings === undefined) await loaded
   return {
-    controller, account, data, mutate, progress, chat, setDeveloperTools, loaded,
+    controller, account, data, mutate, progress, chat, mirror, setDeveloperTools, loaded,
     refuse(ns?: string) { refusal = ns },
     wait(promise?: Promise<void>, ns?: string) { waitWrite = promise; waitNamespace = ns },
     dispose() { controller.dispose(); progress.dispose(); chat.dispose(); developerScope.dispose() },
@@ -151,7 +151,7 @@ describe('desktop introduction', () => {
     const write = Promise.withResolvers<undefined>()
     h.wait(write.promise, 'ui-chat')
     const completion = h.controller.complete('completed')
-    await vi.waitFor(() => { expect(h.mutate).toHaveBeenCalledWith('ui-chat', expect.any(Array)) })
+    await vi.waitFor(() => { expect(h.mutate).toHaveBeenCalledWith('ui-chat', expect.any(Array), expect.any(Number)) })
     h.account.set(accountState('signed-out'))
     write.resolve(undefined)
     expect(await completion).toBe(false)

@@ -13,7 +13,7 @@ const SELF = '@deepseek-ai/dsh-client-ui-settings-account'
 const signedOut: AccountView = { status: 'signed-out', attempt: null }
 const signedIn: AccountView = { status: 'credential-stored', attempt: null }
 function operations(client: TestClient): AccountUiOperations {
-  return client.ctx.slots.entries('settings.launcher')[0]!.inject!() as AccountUiOperations
+  return client.ctx.slots.entries('settings.launcher')[0]!.inject!() as unknown as AccountUiOperations
 }
 
 beforeEach(() => {

@@ -16,6 +16,7 @@ import { DeepSeekAccount } from '../src/index.ts'
 import { browserUrl, platformHeaders, platformOrigin, loginOrigin } from '../src/protocol.ts'
 
 const cleanups: Array<() => Promise<unknown>> = []
+const PRIVATE_INFERENCE = 'http://inference.example.test:8094'
 afterEach(async () => {
   vi.useRealTimers()
   while (cleanups.length) await cleanups.pop()!()
@@ -23,6 +24,8 @@ afterEach(async () => {
 
 /** Client identity supplied with each account operation; the Host derives the Platform headers from it. */
 const clientMetadata = (locale = 'en'): AccountClientMetadata => ({ version: '1.2.3', locale, timezoneOffsetSeconds: 28_800 })
+const ZH_CLIENT = { version: '1.0.0', locale: 'zh-CN', timezoneOffsetSeconds: 28_800 }
+const EN_CLIENT = { version: '9.9.9', locale: 'en-US', timezoneOffsetSeconds: -18_000 }
 
 async function fixture(
   contact: { email: string; mobile?: string; mobile_number?: string; id?: string | null } = {
@@ -186,6 +189,23 @@ async function fixture(
     exchangeResponse: (value: Record<string, unknown>) => { exchangeOverride = value },
     fail: (value: number) => { businessCode = value },
     init: () => init, count: () => count, callback: (state = init.state) => `${init.redirect_uri}?code=test&state=${state}` }
+}
+
+async function storeAccount(f: Awaited<ReturnType<typeof fixture>>) {
+  await f.ctx.credentials.modifyRecord(credentialKey('deepseek-account-platform', 'default'), () => Promise.resolve({
+    kind: 'grant', payload: { version: 1, issuer: f.origin, token: 'test-platform-grant' },
+  }))
+}
+
+async function storedCredential(f: Awaited<ReturnType<typeof fixture>>) {
+  const credential = await f.account.resolveRequestCredential(`${PRIVATE_INFERENCE}/v1/messages`)
+  if (credential === undefined) throw new Error('missing stored credential')
+  return credential
+}
+
+async function readDetails(account: Pick<DeepSeekAccount, 'getProfile'>) {
+  const profile = await account.getProfile(clientMetadata())
+  return profile === null ? null : { profile }
 }
 
 it('accepts the cross-site OAuth return without relaxing other anonymous routes', async () => {

@@ -58,7 +58,7 @@ describe.skipIf(!existsSync(preload('preload-app')))('built sandboxed Desktop pr
       contextBridge: { exposeInMainWorld: (key: string, value: Record<string, unknown>) => { exposed.set(key, value) } },
       ipcRenderer: { invoke, send, on: vi.fn(), off: vi.fn() },
     }
-    runInNewContext(readFileSync(preload(name), 'utf8'), {
+    runInNewContext(readFileSync(preload('preload-app'), 'utf8'), {
       ...browser.globals,
       require: (id: string) => {
         if (id !== 'electron') throw new Error(`sandbox cannot load ${id}`)

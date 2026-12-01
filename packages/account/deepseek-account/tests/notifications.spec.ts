@@ -343,7 +343,7 @@ it('streams credential changes with current state and leaves profile reads silen
 it('keeps a queued credential change ahead of a later profile snapshot', async () => {
   const f = await fixture()
   const lifetime = new AbortController()
-  const iterator = f.account.watch(lifetime.signal, true)[Symbol.asyncIterator]()
+  const iterator = f.account.watch(lifetime.signal)[Symbol.asyncIterator]()
   try {
     expect(await iterator.next()).toMatchObject({ value: { type: 'snapshot' } })
     await f.grant('first-token')

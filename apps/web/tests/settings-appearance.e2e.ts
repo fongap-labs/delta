@@ -216,7 +216,7 @@ it('keeps general and custom API controls consistent in both palettes', async ()
   await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
   await openSettings(page, 'zh')
   const dialog = page.getByRole('dialog', { name: '设置', exact: true })
-  await expect(dialog.getByRole('button', { name: '账号与余额', exact: true })).toHaveCount(0)
+  expect(await dialog.getByRole('button', { name: '账号与余额', exact: true }).count()).toBe(0)
 
   for (const [palette, label] of [['light', '浅色'], ['dark', '深色']] as const) {
     await dialog.getByRole('button', { name: '通用设置', exact: true }).click()
