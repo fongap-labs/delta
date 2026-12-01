@@ -10,6 +10,7 @@
  */
 import type { SidebarRightTabDefinition } from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import { parseFileAddress } from '@deepseek-ai/dsh-util-workspace-path'
+import { IconCodeOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 
 /** The tab kind this package owns. */
 export const TEXTPREVIEW_KIND = 'text'
@@ -49,6 +50,7 @@ export function textDefinition(): SidebarRightTabDefinition {
     // A character-class repetition includes literal dot segments that globstar excludes.
     patterns: ['dsh-resource://file/[\\s\\S]+'],
     priority: 'fallback',
+    icon: IconCodeOutlineRegular,
     canOpen: address => parseFileAddress(address)?.scope === 'session',
     title: basenameOf,
   }

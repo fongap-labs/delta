@@ -76,10 +76,10 @@ function transition(property = 'transform') {
   }
 }
 
-async function mountSeat(viewportWidth = 1440, canShow = true, entryCount = 0, opener = false, keepMounted = false) {
+async function mountSeat(viewportWidth = 1440, canShow = true, entryCount = 0, opener = false, keepMounted = false, compact = false) {
   const runtime = await SlotTestRuntime.create()
   runtimes.push(runtime)
-  const frame = { openRightbar: vi.fn(), closeRightbar: vi.fn(), panelInfo: runtime.panelInfo }
+  const frame = { openRightbar: vi.fn(), closeRightbar: vi.fn(), expandRightbar: vi.fn(), panelInfo: runtime.panelInfo }
   const pin = vi.fn<(address: string, signal: AbortSignal) => void>()
   runtime.ctx.provide('layout', frame as never)
   runtime.ctx.provide('resources', { pin } as never)
@@ -154,7 +154,7 @@ async function mountSeat(viewportWidth = 1440, canShow = true, entryCount = 0, o
     runtime.slots.register({ name: 'sidebar.right.pane.tab', key: 'test/text' }, Body)
     runtime.slots.register({ name: 'sidebar.right.pane.tab.title', key: 'test/text' }, Title)
   })
-  const view = runtime.renderSlot('rightbar', { width: 420, viewportWidth, canShow })
+  const view = runtime.renderSlot('rightbar', { width: compact ? 56 : 420, compact, viewportWidth, canShow })
   const registerPage = (kind: string, multiple = false): void => {
     runtime.ctx.sidebarRightTabs.register({ id: `test/${kind}`, kind, multiple, title: () => kind })
     runtime.slots.register({ name: 'sidebar.right.pane.tab', key: `test/${kind}` }, Body)
@@ -649,6 +649,18 @@ describe('RightbarSeat presentation', () => {
     expect(h.frame.openRightbar).toHaveBeenLastCalledWith(true, false)
     await h.runtime.dispose()
     expect(h.frame.closeRightbar).toHaveBeenCalled()
+  })
+
+  it('shows a compact icon rail and expands the panel when a tab is selected', async () => {
+    const h = await mountSeat(1440, true, 0, false, false, true)
+    const tab = h.open('compact.txt')
+
+    const rail = element(h.view.container, 'nav[aria-label]')
+    expect(rail.querySelector('[aria-current="page"]')).not.toBeNull()
+    fireEvent.click(element(rail, '[aria-current="page"]'))
+
+    expect(h.frame.expandRightbar).toHaveBeenCalledOnce()
+    expect(h.controller.active()?.id).toBe(tab.id)
   })
 
   it('marks the panel as opening from the opening render until its slide ends', async () => {
@@ -1213,7 +1225,7 @@ describe('the reveal glow', () => {
     act(() => { h.runtime.panelInfo.set({ activePanelId: null }) })
     expect(marked()).toEqual([])
     // A second panel for the Session mounts after the request and leaves it unplayed.
-    const again = h.runtime.renderSlot('rightbar', { width: 420, viewportWidth: 1440, canShow: true })
+    const again = h.runtime.renderSlot('rightbar', { width: 420, compact: false, viewportWidth: 1440, canShow: true })
     expect(again.container.querySelector('[data-dockkit-pane]')).not.toBeNull()
     expect(marked()).toEqual([])
     // A new request still plays.

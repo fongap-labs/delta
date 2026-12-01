@@ -72,7 +72,7 @@ it('opens the default shell from the main button without querying a menu', () =>
   expect(h.view.container.querySelector('button button')).toBeNull()
 })
 
-it.each(['hover', 'focus'] as const)('keeps the terminal shortcut inline without a tooltip on %s after rebinding', (trigger) => {
+it.each(['hover', 'focus'] as const)('keeps the terminal shortcut under its icon without a tooltip on %s after rebinding', (trigger) => {
   vi.stubGlobal('matchMedia', vi.fn((query: string) => ({ matches: query === '(any-hover: hover)' })))
   const h = mount(en.description, { keys: ['Ctrl', '`'], aria: 'Control+`' })
   const button = h.view.getByRole('button', { name: /^New terminal/u })
@@ -84,6 +84,9 @@ it.each(['hover', 'focus'] as const)('keeps the terminal shortcut inline without
   }
   expect(h.view.queryByRole('tooltip', { hidden: true })).toBeNull()
   expect(Array.from(h.view.container.querySelectorAll('kbd'), key => key.textContent)).toEqual(['Ctrl', '`'])
+  const shortcut = h.view.container.querySelector('kbd')!
+  const icon = h.view.container.querySelector('svg')!
+  expect(Boolean(icon.compareDocumentPosition(shortcut) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
   expect(button.getAttribute('aria-keyshortcuts')).toBe('Control+`')
 
   h.setShortcut({ keys: ['Alt', 'T'], aria: 'Alt+t' })

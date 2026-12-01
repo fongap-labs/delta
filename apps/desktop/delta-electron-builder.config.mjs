@@ -39,9 +39,7 @@ export default {
   electronFuses: { runAsNode: true },
   files: [
     'portable-launcher.mjs',
-    'lib/main.js', 'lib/welcome/**/*',
-    'lib/preload-app.cjs', 'lib/preload-mandatory.cjs', 'lib/preload-platform-account.cjs',
-    'lib/preload-update-dialog.cjs', 'lib/preload-welcome.cjs',
+    'lib/main.js', 'lib/preload-app.cjs', 'lib/preload-mandatory.cjs', 'lib/preload-update-dialog.cjs',
     'renderer/**/*', 'package.json',
     '!node_modules/**/*.{js,cjs,mjs,ts,cts,mts,css}.map',
     '!node_modules/**/*.tsbuildinfo',

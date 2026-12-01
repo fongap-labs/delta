@@ -212,7 +212,7 @@ describe('AppFrame', () => {
     const { frame, rightOwner, sidebarOwner, slotCalls } = mountFrame()
     expect(tracks(frame)).toEqual([280, 0])
     expect(sidebarOwner()).toEqual({ collapsed: false, width: 280, drawer: false })
-    expect(rightOwner()).toEqual({ width: 864, viewportWidth: 1920, canShow: true })
+    expect(rightOwner()).toEqual({ width: 864, compact: false, viewportWidth: 1920, canShow: true })
     expect(slotCalls.find(c => c.key === 'main')).toEqual({ key: 'main', props: {}, options: { entryKey: 'conversation' } })
   })
 
@@ -233,37 +233,41 @@ describe('AppFrame', () => {
     expect(getByTestId('rightbar-content')).toBeTruthy()
   })
 
-  it.each([1920, 390])('keeps Windows caption controls mounted at %ipx with a zero-width collapsed column', (width) => {
+  it.each([1920, 390])('keeps Windows caption controls mounted at %ipx with a 56px icon rail', (width) => {
     document.documentElement.setAttribute('data-windows-titlebar', '')
     try {
       const { frame, instance, sidebarOwner, getByTestId, queryByTestId } = mountFrame()
       if (width < 1024) resize(width)
       else act(() => { instance.actions.toggleSidebar() })
-      expect(tracks(frame)[0]).toBe(0)
-      expect(sidebarOwner()).toMatchObject({ collapsed: true, width: 0, drawer: false })
+      const expectedWidth = width < 1024 ? 56 : 0
+      expect(tracks(frame)[0]).toBe(expectedWidth)
+      expect(sidebarOwner()).toMatchObject({ collapsed: true, width: expectedWidth, drawer: false })
       expect(getByTestId('sidebar-content')).toBeTruthy()
       expect(getByTestId('sidebar-content').closest('[inert]')).toBeNull()
-      // The caption row keeps the reopen controls; the darwin-only
-      // shell.leading seat must not mount a duplicate set.
+      expect(frame.querySelector('[data-sidebar-edge-toggle]')).not.toBeNull()
+      // The icon rail houses navigation controls; the shell.leading seat must
+      // not mount a duplicate set.
       expect(queryByTestId('shell.leading-content')).toBeNull()
     } finally {
       document.documentElement.removeAttribute('data-windows-titlebar')
     }
   })
 
-  it('keeps the closed sidebar mounted at its 56px rail without a handle', () => {
+  it('fully hides a manually collapsed wide sidebar and keeps an edge toggle', () => {
     const { frame, instance, sidebarOwner, getByTestId, queryByTestId } = mountFrame()
     act(() => { instance.actions.toggleSidebar() })
-    expect(tracks(frame)).toEqual([56, 0])
-    expect(sidebarOwner()).toEqual({ collapsed: true, width: 56, drawer: false })
+    expect(tracks(frame)).toEqual([0, 0])
+    expect(sidebarOwner()).toEqual({ collapsed: true, width: 0, drawer: false })
+    expect(frame.dataset.sidebarHidden).toBe('true')
     expect(getByTestId('sidebar-content')).toBeTruthy()
     expect(frame.querySelector('[data-side="sidebar"]')).toBeNull()
+    expect(frame.querySelector('[data-sidebar-edge-toggle]')).not.toBeNull()
     // The rail keeps the window chrome housed: no shell.leading seat.
     expect(queryByTestId('shell.leading-content')).toBeNull()
     expect(frame.querySelector('[data-shell-leading-band]')).toBeNull()
   })
 
-  it('mounts the shell.leading seat only while the darwin collapse hides the column', () => {
+  it('keeps the macOS icon rail and does not mount duplicate leading controls', () => {
     document.documentElement.dataset.platform = 'darwin'
     const { frame, instance, sidebarOwner, queryByTestId } = mountFrame()
     // The frame declares no window drag of its own: every chrome row owns its
@@ -273,10 +277,10 @@ describe('AppFrame', () => {
     act(() => { instance.actions.toggleSidebar() })
     expect(tracks(frame)).toEqual([0, 0])
     expect(sidebarOwner()).toEqual({ collapsed: true, width: 0, drawer: false })
-    expect(frame.querySelector('[data-shell-leading]')).not.toBeNull()
-    expect(queryByTestId('shell.leading-content')).toBeTruthy()
-    act(() => { instance.actions.toggleSidebar() })
+    expect(frame.querySelector('[data-shell-leading]')).toBeNull()
     expect(queryByTestId('shell.leading-content')).toBeNull()
+    act(() => { instance.actions.toggleSidebar() })
+    expect(sidebarOwner().collapsed).toBe(false)
   })
 
   it('switches only the keyed main outlet when the active panel changes', () => {
@@ -334,28 +338,37 @@ describe('AppFrame normal width concessions', () => {
     frameWidth = 1000
     const { instance, rightOwner } = mountFrame(1920)
     expect(instance.getSnapshot().layoutInfo.viewportWidth).toBe(1000)
-    expect(rightOwner()).toEqual({ width: 450, viewportWidth: 1000, canShow: true })
+    expect(rightOwner()).toEqual({ width: 450, compact: false, viewportWidth: 1000, canShow: true })
     act(() => { instance.actions.openRightbar(true, false) })
     expect(instance.getSnapshot().layoutInfo.rightbar).toBe(450)
     resize(1920)
     expect(rightOwner().width).toBe(450)
   })
 
-  it('shrinks the right panel to 300px, drops its track, and only then squeezes center', () => {
+  it('shrinks the right panel to its icon rail before dropping its track', () => {
     const { frame, instance, rightOwner } = mountFrame()
     act(() => { instance.actions.setSidebar(420); instance.actions.openRightbar(true, false) })
     resize(1200)
     // The template carries the ratio-clamped preference; the panel (rightOwner
     // width) reports the resolved squeeze.
     expect(tracks(frame)).toEqual([420, 840])
-    expect(rightOwner()).toEqual({ width: 380, viewportWidth: 1200, canShow: true })
+    expect(rightOwner()).toEqual({ width: 380, compact: false, viewportWidth: 1200, canShow: true })
     resize(1120)
     expect(tracks(frame)).toEqual([420, 784])
     resize(1119)
-    expect(tracks(frame)).toEqual([420, 0])
-    expect(rightOwner()).toEqual({ width: 0, viewportWidth: 1119, canShow: false })
-    expect(frame.querySelector('[data-side="rightbar"]')).toBeNull()
+    expect(tracks(frame)).toEqual([420, 783.3])
+    expect(rightOwner()).toEqual({ width: 299, compact: false, viewportWidth: 1119, canShow: true })
+    expect(frame.querySelector('[data-side="rightbar"]')).not.toBeNull()
     expect(instance.getSnapshot().layoutInfo).toMatchObject({ rightbarShown: true, rightbar: 864 })
+    resize(876)
+    expect(tracks(frame)[0]).toBe(56)
+    expect(tracks(frame)[1]).toBeCloseTo(876 * 0.7)
+    expect(rightOwner()).toEqual({ width: 420, compact: false, viewportWidth: 876, canShow: true })
+    resize(875)
+    expect(rightOwner()).toEqual({ width: 419, compact: false, viewportWidth: 875, canShow: true })
+    resize(455)
+    expect(rightOwner()).toEqual({ width: 0, compact: false, viewportWidth: 455, canShow: false })
+    expect(frame.querySelector('[data-side="rightbar"]')).toBeNull()
     act(() => { instance.actions.closeRightbar() })
     resize(455)
     expect(tracks(frame)).toEqual([0, 0])
@@ -368,25 +381,25 @@ describe('AppFrame normal width concessions', () => {
     const { frame, instance, rightOwner } = mountFrame()
     act(() => { instance.actions.toggleSidebar() })
     expect(tracks(frame)).toEqual([280, 0])
-    expect(rightOwner()).toEqual({ width: 344, viewportWidth: 800, canShow: true })
+    expect(rightOwner()).toEqual({ width: 344, compact: false, viewportWidth: 800, canShow: true })
     act(() => { instance.actions.openRightbar(true, false) })
     expect(tracks(frame)).toEqual([56, 360])
     expect(instance.getSnapshot().layoutInfo).toMatchObject({ narrowExpanded: false, rightbar: 360 })
     expect(rightOwner().canShow).toBe(true)
   })
 
-  it.each([[768, 312, true], [767, 345, true], [700, 300, true], [699, 0, false]] as const)('reports eligibility at %ipx', (width, rightbar, canShow) => {
+  it.each([[768, 312, true], [767, 345, true], [700, 300, true], [699, 299, true]] as const)('reports eligibility at %ipx', (width, rightbar, canShow) => {
     frameWidth = width
     const { instance, rightOwner } = mountFrame()
     act(() => { instance.actions.toggleSidebar() })
-    expect(rightOwner()).toEqual({ width: rightbar, viewportWidth: width, canShow })
+    expect(rightOwner()).toEqual({ width: rightbar, compact: rightbar === 56, viewportWidth: width, canShow })
   })
 
   it('does not anticipate another left collapse after the right panel is already shown', () => {
     frameWidth = 800
     const { instance, rightOwner } = mountFrame()
     act(() => { instance.actions.openRightbar(true, false); instance.actions.toggleSidebar() })
-    expect(rightOwner().canShow).toBe(false)
+    expect(rightOwner()).toEqual({ width: 120, compact: false, viewportWidth: 800, canShow: true })
   })
 
   it('auto-collapses only below 1024px and preserves the wide sidebar preference', () => {
@@ -412,7 +425,7 @@ describe('AppFrame normal width concessions', () => {
     resize(980)
     act(() => { instance.actions.toggleSidebar() })
     expect(tracks(frame)[0]).toBe(280)
-    expect(instance.getSnapshot().layoutInfo.sidebar).toBe(0)
+    expect(instance.getSnapshot().layoutInfo.sidebar).toBe(280)
   })
 })
 
@@ -573,7 +586,7 @@ describe('AppFrame right panel presentation', () => {
     const { frame, instance, rightOwner } = mountFrame()
     act(() => { instance.actions.openRightbar(false, true) })
     expect(tracks(frame)).toEqual([0, 0])
-    expect(rightOwner()).toEqual({ width: 0, viewportWidth: 699, canShow: false })
+    expect(rightOwner()).toEqual({ width: 299, compact: false, viewportWidth: 699, canShow: true })
     expect(instance.getSnapshot().layoutInfo.rightbarShown).toBe(true)
     expect(frame.querySelector('[data-side="rightbar"]')).toBeNull()
   })
@@ -626,7 +639,7 @@ describe('AppFrame pointer resizing', () => {
     expect(handle.style.left).toBe('690px')
   })
 
-  it('widens to the 70% limit and shrinks to 300px through pointer input', () => {
+  it('widens to the 70% limit and shrinks to its icon rail through pointer input', () => {
     frameWidth = 3000
     const { frame, instance, rightOwner } = mountFrame()
     act(() => { instance.actions.toggleSidebar(); instance.actions.openRightbar(true, false) })
@@ -634,8 +647,9 @@ describe('AppFrame pointer resizing', () => {
     expect(rightOwner().width).toBe(2100)
     expect(tracks(frame)[1]).toBe(2100)
     drag(handleFor(frame, 'rightbar'), 900, 3000)
-    expect(rightOwner().width).toBe(300)
-    expect(tracks(frame)[1]).toBe(300)
+    expect(rightOwner().width).toBe(56)
+    expect(rightOwner().compact).toBe(true)
+    expect(tracks(frame)[1]).toBe(56)
   })
 
   it('commits the pointerup coordinate and cancels its pending animation frame', () => {

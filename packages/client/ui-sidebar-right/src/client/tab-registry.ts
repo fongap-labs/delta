@@ -134,6 +134,8 @@ export interface SidebarRightTabDefinition {
    * @returns the title in the current language.
    */
   readonly title: (address: string) => string
+  /** Small symbol used when this tab type is shown in the compact rail. */
+  readonly icon?: ComponentType<IconProps>
   /** Entry boxes for the guide page. Omit to stay off it. */
   readonly guide?: readonly SidebarRightGuideEntry[]
 }

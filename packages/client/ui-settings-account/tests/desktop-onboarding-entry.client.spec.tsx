@@ -2,7 +2,7 @@
 import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { AccountSnapshot } from '../src/client/AccountSection.tsx'
+import type { AccountSnapshot } from '../src/client/account-contract.ts'
 import { DesktopOnboardingEntry } from '../src/client/DesktopOnboardingEntry.tsx'
 import type { DesktopOnboardingState } from '../src/client/onboarding-contract.ts'
 import { zh, type AccountKey } from '../src/client/locales.ts'
@@ -47,7 +47,7 @@ function mount(initiallyDone = false, initiallyLoading = false) {
       completion: initiallyDone ? 'completed' : null, usage: 'compact', developerTools: false },
   }
   let account: AccountSnapshot = {
-    view: { status: 'credential-stored', attempt: null, links: { usageUrl: 'https://example.com/usage', topUpUrl: 'https://example.com/top_up' } },
+    view: { status: 'credential-stored', attempt: null },
     failed: false, details: undefined, avatar: undefined,
   }
   // This entry consumes only its injected selectors; the shell owns the global hooks.

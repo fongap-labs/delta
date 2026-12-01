@@ -9,22 +9,22 @@ export interface Columns { sidebar: number; center: number; rightbar: number }
 
 /** Center width protected while the normal right column is open. */
 export const CENTER_MIN = 400
-/** Sidebar drag clamp floor. */
-export const SIDEBAR_MIN = 264
+/** Sidebar drag clamp floor: the icon rail. */
+export const SIDEBAR_MIN = 56
 /** Sidebar drag clamp ceiling. */
 export const SIDEBAR_MAX = 420
 /** Sidebar width before any user drag. */
 export const SIDEBAR_DEFAULT = 280
 /** Closed-sidebar rail: a 24px icon column between 16px horizontal paddings. */
 export const SIDEBAR_COLLAPSED = 56
-/** Frame width below which the sidebar overlays the main content without a rail. */
+/** Frame width below which the sidebar overlays the main content. */
 export const SIDEBAR_DRAWER_BREAKPOINT = 768
 /** Viewport width below which the sidebar auto-collapses to the rail (deepsuite
  * LG breakpoint); a manual toggle below it re-expands over the squeezed center
  * (stores.ts narrowExpanded). */
 export const SIDEBAR_AUTO_COLLAPSE = 1024
-/** Right column drag clamp floor. */
-export const RIGHTBAR_MIN = 300
+/** Right column drag clamp floor: its icon rail. */
+export const RIGHTBAR_MIN = 56
 /** Maximum normal right panel width as a fraction of the frame. */
 export const RIGHTBAR_MAX_RATIO = 0.7
 /** First-open right panel preference as a fraction of the frame. */

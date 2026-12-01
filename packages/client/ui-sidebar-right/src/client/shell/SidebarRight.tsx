@@ -32,13 +32,13 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { CSSProperties, ReactNode, RefObject } from 'react'
 import type { ContextMenuTarget } from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
-import { IconChevronRightOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular, IconLayersOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
 import type {
   HostObservable, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
 } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '../contract/slots.ts'
 import type { DockIntents, DockMode, DockSurfaceProps, FloatRect, TabId, TabRecord, TabRenderer } from '@deepseek-ai/dsh-client-ui-dockkit'
-import { canSplit, dockPaneIds, DockLayout, findPaneContentTab } from '@deepseek-ai/dsh-client-ui-dockkit'
+import { canSplit, dockPaneIds, DockLayout, findPaneContentTab, findTabPane } from '@deepseek-ai/dsh-client-ui-dockkit'
 import type { HalvesFit, LayoutState, PaneId } from '@deepseek-ai/dsh-client-ui-dockkit'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { GUIDE_KIND, isContentTab, pageAddress } from '../contract/seed.ts'
@@ -100,6 +100,7 @@ export interface SidebarRightInjected {
    * the guide opened by kind, through the same path as every other open.
    */
   readonly openTab: (kind: string, options?: SidebarRightOpenTabOptions) => void
+  readonly expandWidth: () => void
   /** Close through the resource owner's cleanup handler. */
   readonly closeTab: (tabId: TabId) => void
   /** Split through the same controller as keyboard commands. */
@@ -136,6 +137,7 @@ interface PanelProps {
   readonly t: RightbarSeatProps['t']
   readonly renderSlot: Children['renderSlot']
   readonly openTab: SidebarRightInjected['openTab']
+  readonly expandWidth: SidebarRightInjected['expandWidth']
   readonly closeTab: SidebarRightInjected['closeTab']
   readonly getTabTriggerProps: NonNullable<DockSurfaceProps['getTabTriggerProps']>
   readonly tabMenuOpen: boolean
@@ -148,6 +150,7 @@ interface PanelProps {
   readonly useFlash: RightbarSeatProps['useFlash']
   readonly occurrence: SidebarRightInjected['occurrence']
   readonly fullscreen: boolean
+  readonly compact: boolean
   readonly autoFullscreen: boolean
   readonly active: boolean
   readonly retainTab: RightbarSeatProps['retainTab']
@@ -300,9 +303,10 @@ function PanelChrome({ fullscreen, t, shortcuts, toggleFullscreen }: Pick<PanelP
  * anchored to the frame's right edge and slid off it while collapsed.
  */
 function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<HTMLDivElement> }): ReactNode {
-  const { sessionId, surface, actions, t, openTab, width, reportRoom, fullscreen, panelRef } = panel
+  const { sessionId, surface, actions, t, openTab, expandWidth, width, reportRoom, fullscreen, panelRef } = panel
   const { expanded } = surface.layout
   const types = panel.useTabTypes(value => value)
+  const compact = panel.compact && !fullscreen
   const flash = panel.useFlash(value => value)
   // Each request plays at most once, and only on screen: the request current
   // when the panel mounts, or one arriving while its Session is hidden, is
@@ -342,25 +346,48 @@ function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<H
       aria-hidden={(!expanded && surface.layout.floats.length === 0) || undefined}
     >
       <div className={css.panelBody}>
-        <DockLayout
-          state={surface.layout}
-          canSplit={canSplit(surface.layout) && dockPaneIds(surface.layout).length < 2}
-          dropZones="horizontal"
-          minPaneFraction={0.2}
-          canAddTab={paneId => guideIn(surface.layout, paneId) === undefined}
-          canCloseTab={tabId => canCloseTab(surface, tabId)}
-          intents={intentsFor(sessionId, actions, openTab, panel.closeTab, panel.splitPane)}
-          labels={dockLabels(t, panel.shortcuts.find(entry => entry.id === 'pane.split'), panel.shortcuts.find(entry => entry.id === 'page.close'))}
-          renderTab={bodiesFor(panel)}
-          renderTabTitle={titlesFor(panel)}
-          active={panel.active}
-          keepMounted={tab => retainsBody(tab, types.find(type => type.kind === tab.kind))}
-          getTabTriggerProps={panel.getTabTriggerProps} tabMenuOpen={panel.tabMenuOpen}
-          chrome={<PanelChrome
-            fullscreen={fullscreen} t={t} shortcuts={panel.shortcuts} toggleFullscreen={panel.toggleFullscreen}
-          />}
-          onRoom={reportRoom}
-        />
+        <div className={css.dockContent} aria-hidden={compact || undefined} {...{ inert: compact ? '' : undefined }}>
+          <DockLayout
+            state={surface.layout}
+            canSplit={canSplit(surface.layout) && dockPaneIds(surface.layout).length < 2}
+            dropZones="horizontal"
+            minPaneFraction={0.2}
+            canAddTab={paneId => guideIn(surface.layout, paneId) === undefined}
+            canCloseTab={tabId => canCloseTab(surface, tabId)}
+            intents={intentsFor(sessionId, actions, openTab, panel.closeTab, panel.splitPane)}
+            labels={dockLabels(t, panel.shortcuts.find(entry => entry.id === 'pane.split'), panel.shortcuts.find(entry => entry.id === 'page.close'))}
+            renderTab={bodiesFor(panel)}
+            renderTabTitle={titlesFor(panel)}
+            active={panel.active}
+            keepMounted={tab => retainsBody(tab, types.find(type => type.kind === tab.kind))}
+            getTabTriggerProps={panel.getTabTriggerProps} tabMenuOpen={panel.tabMenuOpen}
+            chrome={<PanelChrome
+              fullscreen={fullscreen} t={t} shortcuts={panel.shortcuts} toggleFullscreen={panel.toggleFullscreen}
+            />}
+            onRoom={reportRoom}
+          />
+        </div>
+        {compact && <nav className={css.compactRail} aria-label={t('chrome.panel')}>
+          <Tooltip label={t('chrome.expand')} side="left" delayMs={500}>
+            <button type="button" className={css.compactButton} aria-label={t('chrome.expandAria')}
+              onClick={expandWidth}>
+              <IconChevronLeftOutlineRegular />
+            </button>
+          </Tooltip>
+          {Object.values(surface.layout.tabs).map((tab) => {
+            const definition = types.find(type => type.kind === tab.kind)
+            const Glyph = definition?.icon ?? IconLayersOutlineRegular
+            const pane = findTabPane(surface.layout, tab.id)
+            const selected = pane?.activeTabId === tab.id
+            return <Tooltip key={tab.id} label={tab.title} side="left" delayMs={500}>
+              <button type="button" className={css.compactButton} aria-label={tab.title}
+                aria-current={selected ? 'page' : undefined} data-active={selected || undefined}
+                onClick={() => { actions.focusTab(sessionId, tab.id); actions.setExpanded(sessionId, true); expandWidth() }}>
+                <Glyph />
+              </button>
+            </Tooltip>
+          })}
+        </nav>}
       </div>
     </div>
   )
@@ -374,9 +401,9 @@ function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<H
  * measured and the automatic fullscreen rule of its frame width.
  */
 export function RightbarSeat({
-  sessionId, width, viewportWidth, canShow, useStore, actions, t, renderSlot, syncPresentation, measureRoom, reportAutoFullscreen,
+  sessionId, width, compact, viewportWidth, canShow, useStore, actions, t, renderSlot, syncPresentation, measureRoom, reportAutoFullscreen,
   openTab, closeTab, useContextMenu, useContextMenuTarget, useTabTypes, useTabNavigation, occurrence, retainTab,
-  active, useShortcuts, splitPane, toggleFullscreen, useFlash,
+  active, useShortcuts, splitPane, toggleFullscreen, useFlash, expandWidth,
 }: RightbarSeatProps): ReactNode {
   const { getTriggerProps } = useContextMenu()
   const getTabTriggerProps: PanelProps['getTabTriggerProps'] = (tab, paneId, handlers) =>
@@ -445,9 +472,10 @@ export function RightbarSeat({
 
   if (surface === undefined) return null
   const panel: PanelProps = {
-    sessionId, actions, t, renderSlot, surface, openTab, closeTab, getTabTriggerProps, tabMenuOpen, useTabTypes, useTabNavigation,
+    sessionId, actions, t, renderSlot, surface, openTab, expandWidth, closeTab, getTabTriggerProps,
+    tabMenuOpen, useTabTypes, useTabNavigation,
     useStore, useFlash, occurrence,
-    fullscreen, autoFullscreen, reportRoom, active, retainTab, shortcuts, splitPane, toggleFullscreen,
+    fullscreen, compact, autoFullscreen, reportRoom, active, retainTab, shortcuts, splitPane, toggleFullscreen,
   }
   const edgeShortcut = shortcuts.find(entry => entry.id === 'sidebar.right.toggle')
   return (

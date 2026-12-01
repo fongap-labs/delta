@@ -12,21 +12,20 @@ function dialogProps(attempt: AccountView['attempt'], copy: typeof en | typeof z
   const start = vi.fn(async () => {})
   const cancel = vi.fn(async () => {})
   const close = vi.fn()
-  const useApiKey = vi.fn()
-  return { start, cancel, close, useApiKey, colorScheme, t: (key: keyof typeof en) => copy[key],
-    account: { view: { status: 'signed-out' as const, attempt, links: { usageUrl: 'https://platform.deepseek.com/usage', topUpUrl: 'https://platform.deepseek.com/top_up' } }, details: undefined, avatar: undefined, failed: false } }
+  return { start, cancel, close, colorScheme, t: (key: keyof typeof en) => copy[key],
+    account: { view: { status: 'signed-out' as const, attempt }, details: undefined, avatar: undefined, failed: false } }
 }
 function mount(attempt: AccountView['attempt'], copy: typeof en | typeof zh = en, colorScheme: 'light' | 'dark' = 'dark') {
   const props = dialogProps(attempt, copy, colorScheme)
   render(<SignInDialog {...props} />)
   return props
 }
-it.each([en, zh])('offers sign in or the existing API key editor', async (copy) => {
+it.each([en, zh])('starts account sign-in from the dialog', async (copy) => {
   const props = mount(null, copy)
-  await expect(`${screen.getByRole('dialog').textContent}\n`).toMatchFileSnapshot(`./expected/login-${copy === en ? 'en' : 'zh'}.txt`)
-  fireEvent.click(screen.getByRole('button', { name: copy.addApiKey }))
-  expect(props.useApiKey).toHaveBeenCalledOnce()
-  expect(props.start).not.toHaveBeenCalled()
+  expect(screen.getByRole('dialog')).toBeTruthy()
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: copy.signIn })) })
+  expect(props.start).toHaveBeenCalledOnce()
+  expect(props.close).not.toHaveBeenCalled()
 })
 it.each([en, zh])('requires a user action after timeout', async (copy) => {
   const props = mount({ id, phase: 'expired', errorCode: 'expired' }, copy)

@@ -111,7 +111,7 @@ export async function requestPlatform(origin: string, method: string, body: unkn
  * @param headers - validated deployment headers for this origin.
  * @returns successful business payload.
  */
-export function requestAccount(origin: string, path: '/auth-api/v0/users/current' | '/api/v0/users/get_user_summary',
+export function requestAccount(origin: string, path: '/auth-api/v0/users/current',
   token: string,
   signal: AbortSignal, headers: Record<string, string>): Promise<unknown> {
   return platformRequest(`${origin}${path}`, { method: 'GET', headers: accountHeaders(headers, token) }, signal)

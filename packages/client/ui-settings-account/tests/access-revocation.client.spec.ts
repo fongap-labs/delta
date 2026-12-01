@@ -2,7 +2,7 @@
 /** Account surfaces follow `account/watch` access: a revocation withdraws them and a later grant restores them. */
 import { afterEach, expect, it, vi } from 'vitest'
 import type { AccountView } from '@deepseek-ai/dsh-deepseek-account/types'
-import { apply, type AccountSectionInjected } from '../src/client/index.ts'
+import { apply, type AccountUiOperations } from '../src/client/index.ts'
 
 afterEach(() => { vi.unstubAllEnvs() })
 
@@ -39,8 +39,7 @@ function revoke(guards: readonly Guard[]): void {
 
 it('withdraws every account surface and the account stream on revocation, and restores them on the next grant', async () => {
   vi.stubEnv('DSH_CLIENT_VERSION', '0.0.0-test')
-  const links = { usageUrl: 'https://example.test/usage', topUpUrl: 'https://example.test/top_up' }
-  const signedIn: AccountView = { status: 'credential-stored', links, attempt: null }
+  const signedIn: AccountView = { status: 'credential-stored', attempt: null }
   const guards: Guard[] = []
   const registered = new Map<string, number>()
   const streams: { readonly signal: AbortSignal; readonly accepted: Promise<undefined> }[] = []
@@ -73,7 +72,7 @@ it('withdraws every account surface and the account stream on revocation, and re
       $on: () => () => {},
       session: { initializeDefaultModel: async () => ({ ok: true, value: undefined }) },
       account: {
-        getProfile: async () => ({ ok: true, value: null }), getBalance: async () => ({ ok: true, value: null }),
+        getProfile: async () => ({ ok: true, value: null }),
         getNotifications: async () => ({ ok: true, value: null }),
       },
       $stream: () => {
@@ -92,22 +91,22 @@ it('withdraws every account surface and the account stream on revocation, and re
     },
   }
   const surfaces = (): Record<string, number | undefined> => Object.fromEntries(
-    ['settings.launcher', 'settings.notice', 'shell.quota-notice', 'settings.models.sign-in', 'settings.section'].map(name => [name, registered.get(name)]),
+    ['settings.launcher', 'settings.notice', 'settings.models.sign-in'].map(name => [name, registered.get(name)]),
   )
   try {
     apply(ctx as never)
     expect(new Set(guards.map(guard => guard.action))).toEqual(new Set(['account/watch']))
     grant(guards)
     await streams[0]!.accepted
-    expect(surfaces()).toEqual({ 'settings.launcher': 1, 'settings.notice': 1, 'shell.quota-notice': 1, 'settings.models.sign-in': 1, 'settings.section': 1 })
+    expect(surfaces()).toEqual({ 'settings.launcher': 1, 'settings.notice': 1, 'settings.models.sign-in': 1 })
 
     revoke(guards)
     expect(streams[0]!.signal.aborted).toBe(true)
-    expect(surfaces()).toEqual({ 'settings.launcher': 0, 'settings.notice': 0, 'shell.quota-notice': 0, 'settings.models.sign-in': 0, 'settings.section': 0 })
+    expect(surfaces()).toEqual({ 'settings.launcher': 0, 'settings.notice': 0, 'settings.models.sign-in': 0 })
 
     grant(guards)
     await streams[1]!.accepted
-    expect(surfaces()).toEqual({ 'settings.launcher': 1, 'settings.notice': 1, 'shell.quota-notice': 1, 'settings.models.sign-in': 1, 'settings.section': 1 })
+    expect(surfaces()).toEqual({ 'settings.launcher': 1, 'settings.notice': 1, 'settings.models.sign-in': 1 })
   } finally {
     revoke(guards)
     for (const dispose of lifetime.reverse()) dispose()
@@ -116,11 +115,10 @@ it('withdraws every account surface and the account stream on revocation, and re
 
 it('drops reads a revoked grant started, and the next grant shows no account section before its first frame', async () => {
   vi.stubEnv('DSH_CLIENT_VERSION', '0.0.0-test')
-  const links = { usageUrl: 'https://example.test/usage', topUpUrl: 'https://example.test/top_up' }
-  const signedIn: AccountView = { status: 'credential-stored', links, attempt: null }
+  const signedIn: AccountView = { status: 'credential-stored', attempt: null }
   const guards: Guard[] = []
   const registered = new Map<string, number>()
-  let operations: AccountSectionInjected | undefined
+  let operations: AccountUiOperations | undefined
   const profile = Promise.withResolvers<{ ok: true; value: { status: 'failed' } }>()
   const firstFrames: { release: () => void; accepted: Promise<undefined> }[] = []
   const lifetime: (() => void)[] = []
@@ -137,7 +135,7 @@ it('drops reads a revoked grant started, and the next grant shows no account sec
         const dispose = install()
         return () => { dispose?.() }
       },
-      register: (entry: { readonly name: string; readonly inject?: () => AccountSectionInjected }) => {
+      register: (entry: { readonly name: string; readonly inject?: () => AccountUiOperations }) => {
         if (entry.name === 'settings.launcher') operations = entry.inject?.()
         registered.set(entry.name, (registered.get(entry.name) ?? 0) + 1)
         return () => { registered.set(entry.name, registered.get(entry.name)! - 1) }
@@ -153,7 +151,7 @@ it('drops reads a revoked grant started, and the next grant shows no account sec
       $on: () => () => {},
       session: { initializeDefaultModel: async () => ({ ok: true, value: undefined }) },
       account: {
-        getProfile: async () => await profile.promise, getBalance: async () => ({ ok: true, value: null }),
+        getProfile: async () => await profile.promise,
         getNotifications: async () => ({ ok: true, value: null }),
       },
       $stream: () => {
@@ -178,7 +176,7 @@ it('drops reads a revoked grant started, and the next grant shows no account sec
     grant(guards)
     firstFrames[0]!.release()
     await firstFrames[0]!.accepted
-    expect(registered.get('settings.section')).toBe(1)
+    expect(registered.get('settings.models.sign-in')).toBe(1)
 
     // The profile read started under the first grant settles only after the revocation.
     revoke(guards)
@@ -188,10 +186,10 @@ it('drops reads a revoked grant started, and the next grant shows no account sec
     expect(operations!.hooks.account.getSnapshot().details).toBeUndefined()
 
     grant(guards)
-    expect(registered.get('settings.section')).toBe(0)
+    expect(registered.get('settings.models.sign-in')).toBe(0)
     firstFrames[1]!.release()
     await firstFrames[1]!.accepted
-    expect(registered.get('settings.section')).toBe(1)
+    expect(registered.get('settings.models.sign-in')).toBe(1)
   } finally {
     revoke(guards)
     for (const dispose of lifetime.reverse()) dispose()
@@ -207,13 +205,12 @@ type StreamScript = (yieldFrame: () => void) => void
  * @returns the plugin's access guards, Remote spies, slot counts, and teardown.
  */
 function revocationHarness(scripts: StreamScript[]) {
-  const links = { usageUrl: 'https://example.test/usage', topUpUrl: 'https://example.test/top_up' }
-  const signedIn: AccountView = { status: 'credential-stored', links, attempt: null }
+  const signedIn: AccountView = { status: 'credential-stored', attempt: null }
   const guards: Guard[] = []
   const registered = new Map<string, number>()
   const accepted: Promise<undefined>[] = []
   const lifetime: (() => void)[] = []
-  let operations: AccountSectionInjected | undefined
+  let operations: AccountUiOperations | undefined
   const getProfile = vi.fn(async () => ({ ok: true, value: null }))
   const getNotifications = vi.fn(async () => ({ ok: true, value: null }))
   const startSignIn = vi.fn<() => Promise<{ ok: false }>>()
@@ -231,7 +228,7 @@ function revocationHarness(scripts: StreamScript[]) {
         const dispose = install()
         return () => { dispose?.() }
       },
-      register: (entry: { readonly name: string; readonly inject?: () => AccountSectionInjected }) => {
+      register: (entry: { readonly name: string; readonly inject?: () => AccountUiOperations }) => {
         if (entry.name === 'settings.launcher') operations = entry.inject?.()
         registered.set(entry.name, (registered.get(entry.name) ?? 0) + 1)
         return () => { registered.set(entry.name, registered.get(entry.name)! - 1) }
@@ -247,7 +244,7 @@ function revocationHarness(scripts: StreamScript[]) {
       $on: () => () => {},
       session: { initializeDefaultModel: async () => ({ ok: true, value: undefined }) },
       account: {
-        getProfile, getBalance: async () => ({ ok: true, value: null }), getNotifications, startSignIn,
+        getProfile, getNotifications, startSignIn,
       },
       $stream: () => {
         const abort = new AbortController()
@@ -283,7 +280,7 @@ it('ignores a frame the stream delivered just before the revocation', async () =
     grant(b.guards)
     await new Promise(resolve => setTimeout(resolve, 0))
     expect(b.operations().hooks.account.getSnapshot().view).toBeUndefined()
-    expect(b.registered.get('settings.section') ?? 0).toBe(0)
+    expect(b.registered.get('settings.models.sign-in') ?? 0).toBe(0)
     expect(b.getProfile).not.toHaveBeenCalled()
     expect(b.getNotifications).not.toHaveBeenCalled()
   } finally {

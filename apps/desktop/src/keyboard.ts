@@ -53,7 +53,10 @@ export function installDesktopShortcuts(
   const guestInputs = new Map<WebContents, { window: BrowserWindow; reset(): void }>()
   const menuAccelerator = (binding: NormalizedBinding | null): string | undefined => presentBinding(binding, platform).aria
     ?.replace('Meta+', platform === 'macos' ? 'Command+' : 'Super+').replace(/Arrow(Up|Down|Left|Right)$/u, '$1')
-  const menuShortcutLabel = (binding: NormalizedBinding | null): string => presentBinding(binding, platform).keys.join(' ')
+  const menuShortcutLabel = (binding: NormalizedBinding | null): string => {
+    const label = presentBinding(binding, platform).keys.join(' ').replace(/\s*\+\s*/gu, '+')
+    return platform === 'macos' ? label : label.replace(/\s*,/u, '+,').replace(/\+\+/gu, '+')
+  }
   const sendMenuClose = (): void => {
     const window = getWindow()
     if (window === undefined || window.isDestroyed() || !window.isFocused() || !window.isEnabled()
@@ -282,7 +285,7 @@ export function installDesktopShortcuts(
       const shortcut = menuShortcutLabel(settingsBinding)
       return {
         id: 'dsh-settings-open',
-        label: shortcut === '' ? label : `${label}\t${shortcut}`,
+        label: shortcut === '' ? label : `${label}\u3000${shortcut}`,
         enabled: available && settingsEnabled,
         click: () => {
           if (!available || !settingsEnabled || revision === undefined || recording) return

@@ -3,8 +3,10 @@
 .identity { position: relative; display: flex; align-items: center; outline: none; }
 .avatarButton { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--delta-radius-md); background: transparent; color: inherit; cursor: pointer; }
 @media (hover: hover) { .avatarButton:hover { background: var(--delta-alias-interactive-bg-hover); } }
+.avatarButton[aria-expanded='true'], .avatarButton:active { background: var(--delta-alias-interactive-bg-hover); }
 .avatarButton:focus-visible { outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary)); outline-offset: -2px; }
 .avatar { display: flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; border-radius: 50%; overflow: hidden; corner-shape: round; background: var(--delta-alias-bg-skeleton); color: var(--delta-alias-label-tertiary); }
+.deltaMark { width: 22px; height: 22px; background: currentColor; mask: url('./assets/tray-template.png') center / contain no-repeat; }
 .card { position: absolute; left: 0; bottom: calc(100% + var(--delta-space-1)); z-index: var(--delta-layer-popover); display: flex; flex-direction: column; gap: var(--delta-space-2); min-width: 232px; max-width: min(320px, calc(100vw - 24px)); padding: var(--delta-space-2); border: 1px solid var(--delta-alias-border-l2); border-radius: var(--delta-radius-lg); background: var(--delta-alias-bg-primary); color: var(--delta-alias-label-primary); box-shadow: var(--delta-elevation-prominent); font-size: var(--delta-font-size-13); font-weight: var(--delta-font-weight-regular); line-height: var(--delta-line-height-20); }
 .cardSummary { display: flex; justify-content: space-between; gap: var(--delta-space-4); padding: var(--delta-space-1) var(--delta-space-2) var(--delta-space-2); border-bottom: 1px solid var(--delta-alias-border-l2); }
 .cardStatus { display: flex; flex-direction: column; gap: var(--delta-space-1); }

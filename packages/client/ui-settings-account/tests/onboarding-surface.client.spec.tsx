@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PlatformOverlay } from '../src/client/PlatformOverlay.tsx'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { acquireOverlayInert } from '../src/client/overlay-inert.ts'
 import { OnboardingSurface } from '../src/client/OnboardingSurface.tsx'
 
@@ -79,19 +78,6 @@ describe('OnboardingSurface', () => {
     expect(appRoot.style.opacity).toBe('')
     expect(appRoot.inert).toBe(false)
   })
-})
-
-it('restores interaction when onboarding and its recharge overlay unmount together', () => {
-  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
-  try {
-    const bridge = { open: async () => {}, close: async () => {}, setBounds: async () => {} }
-    const view = render(<><OnboardingSurface>onboarding</OnboardingSurface>
-      <PlatformOverlay bridge={bridge} page="top-up" backLabel="Back" loadingLabel="Loading" failureLabel="Failed" retryLabel="Retry" onClose={() => {}} /></>)
-    expect(appRoot.inert).toBe(true)
-    view.unmount()
-    expect(appRoot.inert).toBe(false)
-    expect(appRoot.style.opacity).toBe('')
-  } finally { vi.unstubAllGlobals() }
 })
 
 it('releasing one overlay twice cannot release a different active overlay', () => {

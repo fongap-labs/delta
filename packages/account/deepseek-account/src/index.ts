@@ -8,7 +8,7 @@ import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import Schema from '@deepseek-ai/schemastery'
 import { z } from 'zod'
 import { mergePlatformCookies, platformClientHeaders, platformWireLocale } from './client-metadata.ts'
-import { type AccountNotification, type AccountNotificationBatch, type AccountNotificationId, type AccountClientMetadata, type AccountDetails, type AccountRequestCredential, type AccountView, type AccountUpdate, type PlatformSession, type SignInAttemptId, type SignInAttemptView } from './types.ts'
+import { type AccountNotification, type AccountNotificationBatch, type AccountNotificationId, type AccountClientMetadata, type AccountDetails, type AccountRequestCredential, type AccountView, type AccountUpdate, type SignInAttemptId, type SignInAttemptView } from './types.ts'
 import { credentialKey } from '@deepseek-ai/dsh-credentials'
 import type { AuthorizationSession } from '@deepseek-ai/dsh-authorization'
 import { profile, readAccountDetail } from './details.ts'
@@ -40,10 +40,8 @@ export interface Config {
   platformOrigin?: string
   /** Harness API origin for account notifications. */
   harnessOrigin?: string
-  /** Native desktop identity for Host API and embedded Platform requests; null identifies the client as web. */
+  /** Native desktop identity for account requests; null identifies the client as web. */
   desktopPlatform?: 'darwin' | 'win32' | null
-  /** Optional frontend deployment selector for embedded Usage and Top-up pages. */
-  embeddedPageDist?: string
   /** Exact HTTP(S) origin allowed to receive account tokens for inference and files. */
   inferenceOrigin?: string
   /** Allow HTTP only on loopback for the development Mock. */
@@ -52,14 +50,12 @@ export interface Config {
   rewriteBrowserOrigin?: boolean
   /** Host-only headers for Platform and notification APIs; account authorization cannot be overridden. */
   requestHeaders?: Record<string, string>
-  /** Overrides for profile, balance, notification and embedded Platform requests;
+  /** Overrides for profile and notification requests;
    * Cookie pairs merge by name. Logout retains requestHeaders.
    */
   accountRequestHeaders?: Record<string, string>
   /** Deadline for each platform HTTP request. */
   requestTimeoutMs?: number
-  /** Deadline for recharge-wallet queries; timeout returns a failed balance outcome. */
-  balanceTimeoutMs?: number
   /** Additional logout attempts after the first request fails, at most five. */
   logoutMaxRetries?: number
   /** Delay before the first logout retry; each later delay doubles. */
@@ -72,14 +68,12 @@ const Config = Schema.object({
   platformOrigin: Schema.string().default('https://platform.deepseek.com'),
   harnessOrigin: Schema.string().default('https://harness.deepseek.com'),
   desktopPlatform: Schema.union([Schema.const('darwin'), Schema.const('win32'), Schema.const(null)]).default(null),
-  embeddedPageDist: Schema.string().default(''),
   inferenceOrigin: Schema.string().default('https://api.deepseek.com'),
   allowLoopbackHttp: Schema.boolean().default(false),
   rewriteBrowserOrigin: Schema.boolean().default(false),
   requestHeaders: Schema.dict(Schema.string().role('secret')).default({}),
   accountRequestHeaders: Schema.dict(Schema.string().role('secret')).default({}),
   requestTimeoutMs: Schema.number().min(1).max(120_000).default(30_000),
-  balanceTimeoutMs: Schema.number().min(1).max(120_000).default(30_000),
   logoutMaxRetries: Schema.number().min(0).max(5).step(1).default(5),
   logoutRetryDelayMs: Schema.number().min(1).max(60_000).default(1_000),
   attemptTimeoutMs: Schema.number().min(1).max(3_600_000).default(600_000),
@@ -106,20 +100,18 @@ export class DeepSeekAccount extends TypertRemoteService {
   static Config = Config
   private readonly origin: string
   private readonly harnessOrigin: string
-  private readonly embeddedPageDist: string
   private readonly inferenceOrigin: string
   private readonly rewriteBrowserOrigin: boolean
   private readonly platform: 'darwin' | 'win32' | null
   private readonly requestHeaders: Record<string, string>
   private readonly accountRequestHeaders: Record<string, string>
   private readonly requestTimeout: number
-  private readonly balanceTimeout: number
   private readonly attemptTimeout: number
   private readonly logoutPolicy: LogoutRetryPolicy
   private readonly logoutLifetime = new AbortController()
   private readonly revocations = new Set<Promise<void>>()
   private attempt: Attempt | undefined
-  private readonly listeners = new Set<(kind: 'snapshot' | 'credentials-changed' | 'identity') => void>()
+  private readonly listeners = new Set<(kind: 'snapshot' | 'credentials-changed') => void>()
   private readonly runningTaskReports = new Set<() => boolean>()
   /**
    * Latest ready profile read and the grant token it was read with. Binding the token keeps a
@@ -136,7 +128,6 @@ export class DeepSeekAccount extends TypertRemoteService {
   constructor(ctx: Context, config: Config = {}) {
     super(ctx, 'deepseekAccount', { namespace: 'account' })
     const resolved = Config(config)
-    this.embeddedPageDist = resolved.embeddedPageDist
     this.origin = platformOrigin(resolved.platformOrigin, resolved.allowLoopbackHttp, 'platformOrigin')
     this.harnessOrigin = platformOrigin(resolved.harnessOrigin, resolved.allowLoopbackHttp, 'harnessOrigin')
     const inference = new URL(resolved.inferenceOrigin)
@@ -154,7 +145,6 @@ export class DeepSeekAccount extends TypertRemoteService {
       this.accountRequestHeaders.cookie = mergePlatformCookies(this.requestHeaders.cookie ?? '', accountHeaders.cookie)
     }
     this.requestTimeout = resolved.requestTimeoutMs
-    this.balanceTimeout = resolved.balanceTimeoutMs
     this.attemptTimeout = resolved.attemptTimeoutMs
     this.logoutPolicy = {
       maxRetries: resolved.logoutMaxRetries, delayMs: resolved.logoutRetryDelayMs, requestTimeoutMs: this.requestTimeout,
@@ -213,14 +203,11 @@ export class DeepSeekAccount extends TypertRemoteService {
       status: record === undefined ? 'signed-out' : 'credential-stored',
       // Credential removal can notify watchers before sign-out finishes clearing the attempt.
       attempt: record === undefined && attempt?.phase === 'succeeded' ? null : attempt,
-      links: { usageUrl: new URL('/usage', this.origin).href, topUpUrl: new URL('/top_up', this.origin).href },
     }
   }
 
   /**
-   * Query Platform profile independently of wallet balances.
-   * A ready result whose stable profile ID first becomes available or changes notifies identity-enabled watch
-   * consumers, so they re-read getPlatformSession; repeated IDs stay silent.
+   * Query the Platform profile for the local account menu.
    * @param client - identity of the requesting UI for this call.
    * @returns profile outcome, or null if signed out or the grant changed during the query.
    */
@@ -236,16 +223,6 @@ export class DeepSeekAccount extends TypertRemoteService {
     // Only this same grant's last ready read may stand in for a failed refresh.
     const cached = this.lastProfile?.token === stored.token ? this.lastProfile.profile : undefined
     return cached ?? result
-  }
-
-  /**
-   * Query Platform recharge and bonus wallet balances independently of profile data.
-   * @param client - identity of the requesting UI for this call.
-   * @returns balance outcome, or null if signed out or the grant changed during the query.
-   */
-  @Remote
-  getBalance(client: AccountClientMetadata): Promise<AccountDetails['balance'] | null> {
-    return this.getDetail('balance', this.detailHeaders(client))
   }
 
   /**
@@ -303,17 +280,13 @@ export class DeepSeekAccount extends TypertRemoteService {
 
   /**
    * Cache one ready profile against the grant token it was read with, so identity reuse cannot cross
-   * a credential change. A stable ID that first appears or changes notifies identity-enabled watch consumers, so
-   * identity consumers re-read getPlatformSession; repeated IDs stay silent.
+   * a credential change.
    * @param token - grant the profile was read with.
    * @param profile - profile outcome to record when it carries account data.
    */
   private cacheProfile(token: string, profile: AccountDetails['profile']): void {
     if (profile.status !== 'ready') return
-    // Identity publishers re-read the session snapshot; wake them only when the stable ID changes.
-    const previous = this.lastProfile?.profile.value.id || null
     this.lastProfile = { token, profile }
-    if (previous !== (profile.value.id || null)) this.changed('identity')
   }
 
   private async getDetail<K extends keyof AccountDetails>(field: K, headers: Record<string, string>,
@@ -328,7 +301,7 @@ export class DeepSeekAccount extends TypertRemoteService {
     }
     try {
       const details = await readAccountDetail(field, this.origin, stored.token,
-        AbortSignal.any([lifetime.signal, AbortSignal.timeout(field === 'balance' ? this.balanceTimeout : this.requestTimeout)]), headers)
+        AbortSignal.any([lifetime.signal, AbortSignal.timeout(this.requestTimeout)]), headers)
       return this.detailsLifetime !== lifetime ? null : details
     } catch (_unauthorized) {
       // readAccountDetail exposes only authenticated credential rejection failures.
@@ -371,25 +344,6 @@ export class DeepSeekAccount extends TypertRemoteService {
     await this.removing
   }
 
-
-  /**
-   * Read credentials for the configured embedded-page origin, bound to their account environment, and
-   * pair them with the account ID from the last successful profile read; no profile request is made.
-   * @returns a Host-only snapshot, or null while signed out or when the credential changed during the read.
-   */
-  async getPlatformSession(): Promise<PlatformSession | null> {
-    const lifetime = this.detailsLifetime
-    const stored = await this.readCurrentGrant(lifetime)
-    if (stored === null || lifetime.signal.aborted) return null
-    // Deployment headers only; the consuming client adds the identity of its own UI.
-    const requestHeaders = { ...this.accountRequestHeaders }
-    // Identity comes from the profile read for this same grant; an unknown ID requires disposable
-    // browser storage. A replaced credential never publishes the account its predecessor named.
-    return { origin: this.origin, token: stored.token,
-      userId: this.lastProfile?.token === stored.token ? this.lastProfile.profile.value.id || null : null,
-      ...(this.embeddedPageDist ? { embeddedPageDist: this.embeddedPageDist } : {}),
-      requestHeaders }
-  }
 
   private async readCurrentGrant(lifetime: AbortController): Promise<z.infer<typeof grant> | null> {
     if (this.closed) return null
@@ -471,7 +425,6 @@ export class DeepSeekAccount extends TypertRemoteService {
     if (previous !== undefined) {
       await previous.done
       // Disposal can close the provider while the previous attempt settles.
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       if (this.closed) throw new PlatformAuthError('protocol')
       if (this.attempt !== previous) return this.getState()
     }
@@ -576,54 +529,28 @@ export class DeepSeekAccount extends TypertRemoteService {
   }
 
   /**
-   * Subscribe to live credential expiry without replay.
-   * @param signal - subscription lifetime; provider disposal also ends it.
-   * @returns expiry notifications emitted during the subscription.
-   */
-  @Remote({ mode: 'stream' })
-  async *watchExpiry(signal: AbortSignal): AsyncIterable<'session-expired'> {
-    const lifetime = AbortSignal.any([signal, this.logoutLifetime.signal])
-    let pending = 0
-    let wake: (() => void) | undefined
-    const stop = this.ctx.on('deepseek-account/session-expired', () => { pending++; wake?.() })
-    const abort = (): void => { wake?.() }
-    lifetime.addEventListener('abort', abort, { once: true })
-    try {
-      while (!lifetime.aborted) {
-        if (pending > 0) { pending--; yield 'session-expired'; continue }
-        await new Promise<void>((resolve) => { wake = resolve })
-      }
-    } finally {
-      stop()
-      lifetime.removeEventListener('abort', abort)
-    }
-  }
-
-  /**
    * Subscribe to ordered updates including a complete initial snapshot.
    * @param signal - subscription lifetime; ending it never cancels login.
-   * @param includeIdentityChanges - also notify when cached Platform identity changes; defaults to false.
    * @returns complete state with snapshot or credentials-changed event type; credential changes take priority when updates coalesce.
    */
-  watch(signal: AbortSignal, includeIdentityChanges: boolean = false): AsyncIterable<AccountUpdate> {
-    return this.observeUpdates(signal, includeIdentityChanges)
+  watch(signal: AbortSignal): AsyncIterable<AccountUpdate> {
+    return this.observeUpdates(signal)
   }
 
   /**
-   * Stream account state without the Host-only identity subscription option.
+   * Stream account state to renderer consumers.
    * @param signal - subscription lifetime.
    * @returns initial state, login progress, and credential-change updates.
    */
   @Remote({ name: 'watch', mode: 'stream' })
   watchState(signal: AbortSignal): AsyncIterable<AccountUpdate> {
-    return this.observeUpdates(signal, false)
+    return this.observeUpdates(signal)
   }
 
-  private async *observeUpdates(signal: AbortSignal, includeIdentityChanges: boolean): AsyncIterable<AccountUpdate> {
+  private async *observeUpdates(signal: AbortSignal): AsyncIterable<AccountUpdate> {
     let pending: AccountUpdate['type'] | undefined = 'snapshot'
     let wake: (() => void) | undefined
-    const changed = (kind: 'snapshot' | 'credentials-changed' | 'identity'): void => {
-      if (kind === 'identity' && !includeIdentityChanges) return
+    const changed = (kind: 'snapshot' | 'credentials-changed'): void => {
       if (kind === 'credentials-changed' || pending === undefined) {
         pending = kind === 'credentials-changed' ? kind : 'snapshot'
       }
@@ -640,7 +567,6 @@ export class DeepSeekAccount extends TypertRemoteService {
           const lifetime = this.detailsLifetime
           const state = await this.getState()
           // A credential write during the read owns the next event and its replacement state.
-          // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- Abort or disposal can occur during the state read.
           if (lifetime !== this.detailsLifetime || signal.aborted || this.closed) continue
           yield { type, state }
           continue
@@ -677,7 +603,7 @@ export class DeepSeekAccount extends TypertRemoteService {
     this.detailsLifetime = new AbortController()
   }
 
-  private changed(kind: 'snapshot' | 'credentials-changed' | 'identity'): void {
+  private changed(kind: 'snapshot' | 'credentials-changed'): void {
     for (const listener of this.listeners) listener(kind)
   }
 

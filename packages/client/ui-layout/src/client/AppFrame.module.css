@@ -160,35 +160,6 @@
   background: var(--delta-alias-bg-base);
 }
 
-/* The darwin closed sidebar has no rail: the centre reaches the window edge,
-   where a separator would draw a seam against nothing. */
-:global([data-platform='darwin']) [data-sidebar-collapsed] .centerCol {
-  border-left: none;
-}
-
-/* Published while the shell.leading seat is mounted (same condition as the
-   TSX mount: darwin with the sidebar collapsed — the collapse that hides the
-   column entirely): the inline band the window chrome occupies, measured from
-   the frame's left edge — traffic lights to x 68, controls at x 88
-   (28 + 8 + 28), then 8px of air. Main panels whose content reaches the
-   top-left corner pad by this. */
-:global([data-platform='darwin']) .frame[data-sidebar-collapsed] {
-  --delta-frame-leading-clearance: 160px;
-}
-
-/* Fullscreen hides the traffic lights (preload mirrors the window state onto
-   html[data-fullscreen]): the seat takes their band and the clearance keeps
-   only the controls (12 + 28 + 8 + 28 + 8). The 12px start matches the
-   expanded sidebar strip's inline padding (ui-sidebar .topStrip), so
-   collapsing never shifts the toggle. */
-:global([data-platform='darwin'][data-fullscreen]) .frame[data-sidebar-collapsed] {
-  --delta-frame-leading-clearance: 84px;
-}
-
-:global([data-platform='darwin'][data-fullscreen]) .leadingSeat {
-  left: 12px;
-}
-
 /* The frame declares no window drag of its own: every chrome row owns the drag
    over its own box (ui-web base.css holds the one rule; the ui-theme app-region
    gate lists the rows). The ordering rule that replaces the old "band first"
@@ -214,7 +185,7 @@
 .edgeToggle {
   position: absolute;
   top: 50%;
-  z-index: 12;
+  z-index: 70;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -228,10 +199,15 @@
   cursor: pointer;
   transform: translate(-50%, -50%);
   transition: background-color var(--delta-transition-duration-fast) var(--delta-ease-in-out);
+  -webkit-app-region: no-drag;
 }
 
 .edgeToggle:hover {
-  background: var(--delta-alias-button-floating-hover);
+  background: var(--delta-alias-interactive-bg-hover);
+}
+
+.frame[data-sidebar-hidden] .edgeToggle {
+  transform: translate(0, -50%);
 }
 
 .edgeToggle:focus-visible {

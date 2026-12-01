@@ -381,7 +381,7 @@ describe('Windows caption tooltips', () => {
   }
 
   it.each([false, true])(
-    'drops the sidebar toggle bubble below the caption (collapsed=%s)',
+    'does not show a tooltip for the Windows application menu (collapsed=%s)',
     (collapsed) => {
       vi.useFakeTimers()
       document.documentElement.setAttribute('data-windows-titlebar', '')
@@ -389,7 +389,7 @@ describe('Windows caption tooltips', () => {
       const menu = screen.getByRole('button', { name: 'Application menu' })
       expect(menu.getAttribute('aria-haspopup')).toBe('menu')
       hover(menu)
-      expect(screen.getByRole('tooltip').getAttribute('data-side')).toBe('bottom')
+      expect(screen.queryByRole('tooltip')).toBeNull()
     },
   )
 

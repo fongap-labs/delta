@@ -24,8 +24,6 @@ export interface AccountUi {
 export interface AccountNotificationsOwnerProps {
   /** Whether a signed-in account can display notifications outside onboarding. */
   active: boolean
-  /** Open the account section in the existing settings shell. */
-  openAccount: () => void
 }
 
 declare module '@deepseek-ai/cordis' {
@@ -36,8 +34,6 @@ declare module '@deepseek-ai/cordis' {
      * @param reset - whether account availability, credentials, or the connection lifetime changed.
      */
     'account-ui/change'(state: AccountUiState, reset: boolean): void
-    /** Explicit account refresh from Settings or a returned Platform page. @mode parallel */
-    'account-ui/refresh'(): Promise<void>
   }
 }
 

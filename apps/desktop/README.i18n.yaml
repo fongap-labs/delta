@@ -15,20 +15,20 @@
   en: 127ea90553cb6af7
   zh: 7b1c5aec8558c684
 /delta-desktop/application-overview:
-  en: 692c48e4c46183a1
-  zh: 7e22cdc1afc3f9fd
+  en: 4fbb387ca7cbbe01
+  zh: 9b112585e10355b9
 /delta-desktop/terminal-command:
   en: 988bf8bb84cf7c9a
   zh: 28cefc949c7f52ce
 /delta-desktop/closing-the-window-and-quitting:
-  en: 71859b06586bac44
-  zh: 0b5ad58d0db5e79f
+  en: 8a656419967d56fe
+  zh: 603b4ece3c16ba62
 /delta-desktop/key-technical-decisions:
   en: c4352414bfb711ae
   zh: 7ecdc0cf2a308505
 /delta-desktop/key-technical-decisions/bundled-workspace-dependencies:
   en: cdaf0a5950b1660b
-  zh: 99e5cf15adfdb0b2
+  zh: fe24ea0b864ebea7
 /delta-desktop/bundled-command-runtime:
   en: 372297005b57a08b
   zh: 074a635ac17e4362
@@ -44,12 +44,9 @@
 /delta-desktop/develop:
   en: 4e4b26cfaaa098ee
   zh: e0a2965606020041
-/delta-desktop/develop/startup-onboarding:
-  en: 67dc7ef3e293236a
-  zh: 1b224db684a2d1d7
-/delta-desktop/develop/welcome-window-appearance:
-  en: bb536db85c617a21
-  zh: b6683b4e9b3535eb
+/delta-desktop/develop/first-run-setup:
+  en: f8a86d0b0f73ec4f
+  zh: 730520ce216de9ea
 /delta-desktop/package:
   en: ac31ebdd9de54f34
   zh: 921e534d5c4b3a16
@@ -57,8 +54,8 @@
   en: 80f8f18b571864b6
   zh: 45af1d593b7e1b64
 /delta-desktop/updates:
-  en: 8b0b9efeb83727ef
-  zh: 5ee95de48ceab392
+  en: f3877d8e2b41ed52
+  zh: 96f911907d58491e
 /delta-desktop/updates/local-desktop-settings:
   en: 6b2dde676482e397
   zh: 11c1184a1c58faa8
@@ -72,8 +69,8 @@
   en: 8264b135871e8978
   zh: 0939aafb1b2961fc
 /delta-desktop/known-limitations:
-  en: b1eeadfefb338056
-  zh: 28683fbdf1e98685
+  en: 796a646501df2356
+  zh: 6d96c6a79c2bdc32
 /delta-desktop/dev-note:
   en: 44802bff68d36cfb
   zh: 57f93caf2cf4e0be

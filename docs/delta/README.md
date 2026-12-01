@@ -4,12 +4,13 @@
 
 ## 当前执行状态
 
-- 当前工作分支：`codex/delta-experience-refresh`，基于 Delta 远端 `dev`。当前修订未提交。
+- 当前工作分支：`codex/delta-experience-refresh`，基于 Delta 远端 `dev`，分支基线为 `9f00da04b18dc94e0ce626a8dafe3bb621718914`。
 - 源码基线：Harness `4b399c39a6d1479cd84ca591b4d7c88e24d38a96`；仓库外裁剪回放报告记录 334 个允许包、59 个 Harness 实验包排除，以及不应进入首版的其他包排除。
 - 源码复制统计：12,807 个候选文件、约 102.6 MB；未复制未处理 Harness 全量快照、Git 元数据、忽略的本地依赖和环境文件。确切候选范围以本分支提交为准。
 - 已导入 Delta 品牌资源、便携启动适配、语言适配、Worktree 与 Forge 自有模块，以及本目录中的治理资料。
-- Windows x64 Delta-v1 便携候选已生成，8 个构建关卡、Office 运行时与文档往返转换、CLI 离线插件安装/卸载、Office Skills 加载均通过。ZIP 的 `App/Data/Other` 布局、空 `Data/`、版本信息、校验和及 `delta --help` 通过；隔离数据目录后重跑桌面启动冒烟仍以 `0x80000003` (`STATUS_BREAKPOINT`) 退出。实际窗口可被系统辅助树读取，但 Windows 锁屏遮挡了界面，截图不作为验收证据。
-- 产品改动尚未提交，当前工作树没有 PR 或中央 Action Worker 验收记录。运行环境为 Node `26.13.0`、pnpm `11.28.5`；Node 比仓库要求的 `26.13.1` 低一个补丁版本。
+- Windows x64 便携候选 `Delta-dev-account-sidebar-20261201-r6` 已生成，8 个构建关卡、Office 运行时与文档往返转换、CLI 离线插件安装/卸载、Office Skills 加载均通过。`App/Data/Other` 目录、版本信息、校验和及 `delta --help` 检查通过；定向 UI 与启动菜单测试分别通过 199 项和 28 项。版本清单记录打包时源码仍有未提交改动（`sourceDirty: true`）。
+- 中央 hygiene 预检为 8 项通过、19 项失败；Node `26.13.0` 比仓库要求的 `26.13.1` 低一个补丁版本。隔离数据目录后的桌面启动冒烟仍以 `0x80000003` (`STATUS_BREAKPOINT`) 退出；Windows 锁屏遮挡界面，未取得有效桌面截图或 Electron 界面验收证据。
+- 便携包构建和 CLI 检查不等同于真实桌面验收、中央门禁通过或发行授权；相关失败和未验证项须在 PR 审查中明确处理。
 
 ## 文档索引
 

@@ -32,11 +32,6 @@ export class AccountAvatarLoader {
     else this.load(source)
   }
 
-  /** Retry a failed picture once; successful and pending loads remain shared. */
-  retry(): void {
-    if (!this.disposed && this.snapshot?.status === 'failed') this.load(this.snapshot.url)
-  }
-
   /**
    * Return both surfaces to fallback when a rendered picture fails.
    * @param snapshot - picture attempt rendered by the failing element; superseded attempts are ignored.

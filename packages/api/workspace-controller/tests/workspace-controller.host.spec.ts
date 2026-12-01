@@ -459,7 +459,6 @@ describe('WorkspaceController follow', () => {
 
   it('follows only the Workspaces and Sessions a non-owner may follow', async () => {
     const { controller, ctx, root } = await harness()
-    // oxlint-disable-next-line typescript/unbound-method -- the assertion inspects the spy and never calls it.
     expect(ctx.typert.resources.register).toHaveBeenCalledWith('workspace', { field: 'workspaceId' })
     const shown = await controller.create({ path: stageDir(root, 'shown') })
     const hiddenWorkspace = await controller.create({ path: stageDir(root, 'hidden') })
@@ -605,7 +604,7 @@ describe('first-use Remote', () => {
     const { controller, ctx, root } = await harness()
     const signal = new AbortController().signal
     const result = await controller.initializeDefault(signal)
-    expect(result!.workspace.path).toBe(join(root, 'deepseek-harness', DEFAULT_WORKSPACE_DIRECTORY))
+    expect(result!.workspace.path).toBe(join(root, DEFAULT_WORKSPACE_DIRECTORY))
     expect(result!.workspace.title).toBe(DEFAULT_WORKSPACE_DIRECTORY)
     expect(existsSync(result!.workspace.path)).toBe(true)
     expect(ctx.sessions.list()).toEqual([])

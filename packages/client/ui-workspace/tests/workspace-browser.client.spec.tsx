@@ -2497,7 +2497,7 @@ describe('WorkspaceBrowser', () => {
     const renameWorkspace = vi.fn(async () => {})
     const browser = mount({
       useWorkspaces: hook(workspaceState([
-        workspace('alpha', [], 'default-workspace'),
+        workspace('alpha', [], 'Delta'),
         workspace('beta', [], 'default-workspace backup'),
       ])),
       renameWorkspace,

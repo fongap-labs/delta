@@ -101,26 +101,6 @@
 :global(body[data-ds-dark-theme]) .lightIllustration { display: none; }
 :global(body[data-ds-dark-theme]) .darkIllustration { display: block; }
 
-.credit {
-  display: grid;
-  grid-template-columns: minmax(0, 594px) minmax(0, 400px);
-  justify-content: center;
-  align-items: center;
-  gap: clamp(32px, calc((100vw - 994px) / 3), 164px);
-  max-width: 1196px;
-  transform: translate(-50%, calc(-50% - 5px));
-}
-
-.creditIllustration { width: 100%; height: auto; aspect-ratio: 594 / 509; object-fit: contain; }
-.credit .copy { max-width: 400px; }
-.creditActions { display: flex; gap: var(--delta-space-6); margin-top: 60px; }
-.creditActions > button { flex: 1; max-width: 160px; }
-.creditActions .laterAction { background: var(--delta-alias-onboarding-secondary-fill); }
-@media (hover: hover) {
-  .creditActions .laterAction:hover:not(:disabled) {
-    background: linear-gradient(var(--delta-alias-interactive-bg-hover), var(--delta-alias-interactive-bg-hover)), var(--delta-alias-onboarding-secondary-fill);
-  }
-}
 .page button { transition: background-color var(--delta-transition-duration-120ms) ease, color var(--delta-transition-duration-120ms) ease, opacity var(--delta-transition-duration-120ms) ease; }
 
 .purpose, .process {
@@ -276,7 +256,6 @@
 
   .primaryAction { margin-top: var(--delta-space-10); }
 
-  .creditActions { margin-top: var(--delta-space-8); }
 }
 
 @media (max-width: 1200px) {

@@ -8,7 +8,7 @@ export interface Config {
   /** Onboarding progress format version. */
   version: Volatile<1>
   /** Last accepted onboarding page. */
-  step: Volatile<OnboardingStep>
+  step: Volatile<OnboardingStep | 'credit'>
   /** Selected work scenario. */
   purpose?: Volatile<OnboardingPurpose | null | undefined>
   /** Selected transcript detail. */

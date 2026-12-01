@@ -141,6 +141,8 @@ export interface SidebarOwnerProps {
 export interface RightbarOwnerProps {
   /** Resolved normal panel width in px, not the saved preference; zero if it cannot fit. */
   width: number
+  /** Whether the resolved width is the compact icon rail width. */
+  compact: boolean
   /** Current frame width in px. */
   viewportWidth: number
   /**

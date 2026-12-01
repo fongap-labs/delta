@@ -36,19 +36,27 @@ describe('createLayoutStore', () => {
     expect(write).not.toHaveBeenCalled()
   })
 
-  it('clamps the sidebar to 264–420px', () => {
+  it('clamps the sidebar to its icon rail and 420px', () => {
     const { store, actions } = createLayoutStore().create()
     actions.setSidebar(1)
-    expect(store.getSnapshot().layoutInfo.sidebar).toBe(264)
+    expect(store.getSnapshot().layoutInfo.sidebar).toBe(56)
     actions.setSidebar(9999)
     expect(store.getSnapshot().layoutInfo.sidebar).toBe(420)
   })
 
-  it('toggles the wide sidebar between closed and default width', () => {
+  it('toggles the wide sidebar between fully hidden and its default width', () => {
     const { store, actions } = createLayoutStore().create()
     actions.setSidebar(400)
     actions.toggleSidebar()
     expect(store.getSnapshot().layoutInfo.sidebar).toBe(0)
+    actions.toggleSidebar()
+    expect(store.getSnapshot().layoutInfo.sidebar).toBe(280)
+  })
+
+  it('keeps the manually resized icon rail distinct from a fully hidden sidebar', () => {
+    const { store, actions } = createLayoutStore().create()
+    actions.setSidebar(56)
+    expect(store.getSnapshot().layoutInfo.sidebar).toBe(56)
     actions.toggleSidebar()
     expect(store.getSnapshot().layoutInfo.sidebar).toBe(280)
   })
@@ -177,7 +185,7 @@ describe('right panel', () => {
     expect(store.getSnapshot().layoutInfo.rightbar).toBe(1100)
   })
 
-  it('clamps drag preferences to 300px and 70% of the current frame', () => {
+  it('clamps drag preferences to 56px and 70% of the current frame', () => {
     const { store, actions } = createLayoutStore().create()
     actions.setViewportWidth(1600)
     actions.setRightbar(9999)
@@ -186,14 +194,14 @@ describe('right panel', () => {
     actions.setRightbar(9999)
     expect(store.getSnapshot().layoutInfo.rightbar).toBe(700)
     actions.setRightbar(1)
-    expect(store.getSnapshot().layoutInfo.rightbar).toBe(300)
+    expect(store.getSnapshot().layoutInfo.rightbar).toBe(56)
   })
 
-  it('retains a minimum normal preference when first opened fullscreen on a phone', () => {
+  it('uses the responsive right-panel preference when first opened fullscreen on a phone', () => {
     const { store, actions } = createLayoutStore().create()
     actions.setViewportWidth(320)
     actions.openRightbar(false, true)
-    expect(store.getSnapshot().layoutInfo.rightbar).toBe(300)
+    expect(store.getSnapshot().layoutInfo.rightbar).toBe(144)
   })
 
   it('collapses a manually expanded narrow sidebar on opening, not presentation reports', () => {

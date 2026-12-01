@@ -1,8 +1,0 @@
-Delta
-Delta
-Add an API key to get started
-Add an API key for your model provider
-Enter API key [password]
-Save and continue [disabled]
-Set up later
-Back to sign in

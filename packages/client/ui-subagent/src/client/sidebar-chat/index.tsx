@@ -11,6 +11,7 @@ import type {
 } from '@deepseek-ai/dsh-client-ui-slots'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SubagentAddress } from '@deepseek-ai/dsh-subagent/client'
+import { IconUsersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import { NS } from '../locales.ts'
 import css from './SidebarChat.module.css'
 import {
@@ -284,6 +285,7 @@ export function registerSidebarChat(ctx: Context, t: TranslateNS<typeof NS>): vo
     kind: 'subagentchat',
     patterns: [`${SUBAGENT_CHAT_ADDRESS}**`],
     priority: 'builtin',
+    icon: IconUsersOutlineRegular,
     canOpen: address => parseSubagentChatAddress(address) !== undefined,
     title: (address) => {
       const target = parseSubagentChatAddress(address)

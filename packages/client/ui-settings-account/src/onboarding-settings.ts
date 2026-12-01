@@ -4,8 +4,9 @@ import z from '@deepseek-ai/schemastery'
 /** Account feature's durable onboarding namespace. */
 export const DESKTOP_ONBOARDING_NAMESPACE = 'ui-settings-account'
 
-/** Persisted steps; a native top-up page leaves the durable step at credit. */
-export type OnboardingStep = 'welcome' | 'credit' | 'purpose' | 'process' | 'done'
+export type OnboardingStep = 'welcome' | 'purpose' | 'process' | 'done'
+type StoredOnboardingStep = OnboardingStep | 'credit'
+type StoredOnboardingCompletion = 'completed' | 'skipped' | 'api-key' | null
 /** Work scenarios offered by the desktop introduction. */
 export type OnboardingPurpose = 'office' | 'development' | 'both'
 /** Work-detail mode applied to Chat when onboarding completes. */
@@ -16,16 +17,17 @@ export interface OnboardingProgress {
   step: OnboardingStep
   purpose: OnboardingPurpose | null
   process: OnboardingProcess | null
-  completion: 'completed' | 'skipped' | 'api-key' | null
+  completion: 'completed' | 'skipped' | null
   usage: 'compact' | 'detailed'
   developerTools: boolean
 }
 
 /** Host values may omit choices that have never been saved. */
-export interface OnboardingSettings extends Omit<OnboardingProgress, 'purpose' | 'process' | 'completion'> {
+export interface OnboardingSettings extends Omit<OnboardingProgress, 'step' | 'purpose' | 'process' | 'completion'> {
+  step: StoredOnboardingStep
   purpose?: OnboardingProgress['purpose']
   process?: OnboardingProgress['process']
-  completion?: OnboardingProgress['completion']
+  completion?: StoredOnboardingCompletion
 }
 
 /** Validated defaults for a fresh installation. */

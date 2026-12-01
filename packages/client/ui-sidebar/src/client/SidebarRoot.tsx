@@ -226,23 +226,26 @@ export function SidebarRoot({
   }
 
   const darwinDesktop = isDarwinDesktop()
-  const toggle = (
+  const toggleButton = (
+    <button
+      data-sidebar-toggle
+      data-modal-autofocus={drawer || undefined}
+      type="button"
+      className={clsx(css.iconButton, css.toggle)}
+      aria-label={toggleLabel}
+      aria-keyshortcuts={windowsTitlebar ? undefined : shortcut?.aria}
+      aria-haspopup={windowsTitlebar ? 'menu' : undefined}
+      onClick={() => { toggleSidebar() }}
+    >
+      {windowsTitlebar
+        ? <IconMenuOutlineRegular className={css.panelIcon} size={20} />
+        : <IconPanelLeftOutlineRegular className={css.panelIcon} size={wide ? 16 : 18} />}
+      {!wide && renderSlot('sidebar.toggle.badge', {})}
+    </button>
+  )
+  const toggle = windowsTitlebar ? toggleButton : (
     <Tooltip label={toggleLabel} shortcutKeys={shortcut?.keys} delayMs={500} side={captionTooltipSide} portal={drawer}>
-      <button
-        data-sidebar-toggle
-        data-modal-autofocus={drawer || undefined}
-        type="button"
-        className={clsx(css.iconButton, css.toggle)}
-        aria-label={toggleLabel}
-        aria-keyshortcuts={windowsTitlebar ? undefined : shortcut?.aria}
-        aria-haspopup={windowsTitlebar ? 'menu' : undefined}
-        onClick={() => { toggleSidebar() }}
-      >
-        {windowsTitlebar
-          ? <IconMenuOutlineRegular className={css.panelIcon} size={20} />
-          : <IconPanelLeftOutlineRegular className={css.panelIcon} size={wide ? 16 : 18} />}
-        {!wide && renderSlot('sidebar.toggle.badge', {})}
-      </button>
+      {toggleButton}
     </Tooltip>
   )
 

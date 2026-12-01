@@ -24,6 +24,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type { ConnectionHandle } from '@deepseek-ai/dsh-client-connection/client'
+import { IconNewChatOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import type {
   ChatFlowDataInjected, ChatFlowInjected, ChatNodeInjected, ChatScrollPosition, ChatViewInjected,
   QuotaNoticeInjected, QuotaNoticeState,
@@ -205,6 +206,7 @@ export function apply(ctx: Context): void {
       kind: 'side-chat',
       multiple: true,
       priority: 'builtin',
+      icon: IconNewChatOutlineRegular,
       title: () => sideChatT('title'),
     }), 'ui-chat: side chat tab type')
     scope.effect(() => scope.slots.inject('sidebar.right.pane.tab', () => scope.slots.register({

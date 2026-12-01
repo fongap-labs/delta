@@ -3,38 +3,31 @@ import {
   ShortcutKeys, Toast, IconSettingsOutlineRegular, IconUserOutlineRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
-import type { AccountSectionInjected } from './AccountSection.tsx'
+import type { AccountUiOperations } from './account-contract.ts'
 import { SignOutDialog } from './SignOutDialog.tsx'
 import { SignInDialog } from './SignInDialog.tsx'
 import { LogoutIcon } from './LogoutIcon.tsx'
 import { AccountAvatar } from './AccountAvatar.tsx'
-import { formatBalance } from './formatBalance.ts'
 import type {} from './account-ui.ts'
 import css from './AccountMenu.module.css'
 
-export type AccountMenuProps = PropsRuntime<'settings.launcher'> & PropsLocale<'settings.account'> & InjectFace<AccountSectionInjected>
+export type AccountMenuProps = PropsRuntime<'settings.launcher'> & PropsLocale<'settings.account'> & InjectFace<AccountUiOperations>
 
 /**
- * Foot row: 24px avatar or account icon on the left, with icon actions on the right.
- * Balance shows only in the hover card; nothing is persisted. No spend endpoint exists, so no spend row.
+ * Foot row: account avatar or the themed Delta mark.
  * @param props - sidebar geometry, settings navigation and account operations.
  * @returns account foot row.
  */
 export function AccountMenu({
-  subscribeSessionExpired, subscribeModelSignInRequired, wide, settingsShortcut, openSettings, openOnboarding, settingsOpen, leading,
-  useAccount, useTheme, signOut, hasRunningAccountTasks, refreshAccount,
+  subscribeSessionExpired, subscribeModelSignInRequired, wide, settingsShortcut, openSettings, leading,
+  useAccount, useTheme, signOut, hasRunningAccountTasks,
   showLogin, start, cancel, avatarFailed, t,
 }: AccountMenuProps) {
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
-  const suppressFocusOpen = useRef(false)
+  const shouldSuppressFocusOpen = useRef(false)
   const cardId = useId()
   const [isOpen, setIsOpen] = useState(false)
-  const settingsWasOpen = useRef(false)
-  useEffect(() => {
-    if (settingsOpen && !settingsWasOpen.current) void refreshAccount()
-    settingsWasOpen.current = settingsOpen
-  }, [refreshAccount, settingsOpen])
   const account = useAccount(state => state)
   const colorScheme = useTheme(snapshot => snapshot.active.colorScheme)
   const signedIn = account.view?.status === 'credential-stored'
@@ -55,9 +48,9 @@ export function AccountMenu({
     const dismissEscape = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape') return
       setIsOpen(false)
-      suppressFocusOpen.current = document.activeElement !== trigger.current
+      shouldSuppressFocusOpen.current = document.activeElement !== trigger.current
       trigger.current?.focus({ preventScroll: true })
-      suppressFocusOpen.current = false
+      shouldSuppressFocusOpen.current = false
     }
     document.addEventListener('pointerdown', dismissOutside)
     document.addEventListener('keydown', dismissEscape)
@@ -66,7 +59,6 @@ export function AccountMenu({
       document.removeEventListener('keydown', dismissEscape)
     }
   }, [isOpen])
-  const wallets = account.details?.balance?.status === 'ready' ? account.details.balance.value : undefined
   const action = signedIn ? t('signOut') : t('signIn')
   const closeAnd = (operation: () => void): void => {
     setIsOpen(false)
@@ -77,28 +69,24 @@ export function AccountMenu({
     {expiryNotice && <Toast text={t('sessionExpired')} onDone={() => { setExpiryNotice(false) }} />}
     <div ref={root} className={css.identity} onPointerEnter={() => { setIsOpen(true) }}
       onPointerLeave={(event) => {
-        if (root.current?.contains(document.activeElement) || root.current?.contains(event.relatedTarget as Node | null)) return
+        const nextTarget = event.relatedTarget
+        if (root.current?.contains(document.activeElement) || (nextTarget instanceof Node && root.current?.contains(nextTarget))) return
         setIsOpen(false)
       }} onFocusCapture={(event) => {
-        if ((event.target as EventTarget) === trigger.current && suppressFocusOpen.current) return
+        if ((event.target as EventTarget) === trigger.current && shouldSuppressFocusOpen.current) return
         setIsOpen(true)
       }} onBlurCapture={(event) => {
-        if (root.current?.contains(event.relatedTarget as Node | null)) return
+        const nextTarget = event.relatedTarget
+        if (nextTarget instanceof Node && root.current?.contains(nextTarget)) return
         setIsOpen(false)
       }}>
       <button ref={trigger} type="button" className={css.avatarButton} aria-label={t('menu')}
         aria-controls={cardId} aria-expanded={isOpen} onClick={() => { setIsOpen(true) }}>
         <span className={css.avatar} data-avatar-status={account.avatar?.status}>
-          {signedIn ? <AccountAvatar avatar={account.avatar} avatarFailed={avatarFailed} /> : <IconUserOutlineRegular size={24} />}
+          {signedIn ? <AccountAvatar avatar={account.avatar} avatarFailed={avatarFailed} /> : <span className={css.deltaMark} aria-hidden="true" />}
         </span>
       </button>
       {isOpen && <div id={cardId} className={css.card} role="group" aria-label={t('menu')}>
-        {signedIn && <div className={css.cardSummary}>
-          <span>{t('balance')}</span>
-          <span>{wallets !== undefined && wallets.length > 0
-            ? wallets.map(w => formatBalance(w.balance, w.currency === 'CNY' ? '¥' : '$')).join(' ')
-            : t('balanceUnavailable')}</span>
-        </div>}
         {leading && <div className={css.cardStatus}>{leading}</div>}
         <div className={css.actions}>
           <button type="button" className={css.action} onClick={() => { closeAnd(() => { openSettings() }) }}>
@@ -117,7 +105,7 @@ export function AccountMenu({
     </div>
     {account.loginVisible && !account.onboarding && <SignInDialog account={account} colorScheme={colorScheme}
       start={start} cancel={cancel} t={t}
-      close={() => { showLogin(false) }} useApiKey={() => { showLogin(false); openOnboarding('deepseek-official') }} />}
+      close={() => { showLogin(false) }} />}
     {signedIn && signOutImpact !== undefined && <SignOutDialog running={signOutImpact} signOut={signOut}
       close={() => { setSignOutImpact(undefined) }} t={t} />}
   </div>
