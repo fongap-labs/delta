@@ -35,8 +35,8 @@ try {
     run('tar.exe', ['-tf', archive], { stdio: 'ignore' })
     run('tar.exe', ['-xf', archive, '-C', directory], { stdio: 'ignore' })
   }
-  if (readdirSync(directory).sort().join(',') !== 'App,Data,Delta.exe,Other') throw new Error('Invalid portable directory layout')
-  for (const path of ['Delta.exe', 'App/Delta.exe', 'App/delta.cmd', 'App/resources/app.asar',
+  if (readdirSync(directory).sort().join(',') !== 'App,Data,Other') throw new Error('Invalid portable directory layout')
+  for (const path of ['App/Delta.exe', 'App/delta.cmd', 'App/resources/app.asar',
     'Other/VERSION.json', 'Other/LICENSE', 'Other/DEEPSEEK-HARNESS-MIT.txt', 'Other/THIRD_PARTY_NOTICES.md']) {
     if (!statSync(join(directory, path)).isFile() || statSync(join(directory, path)).size === 0) throw new Error('Missing release file: ' + path)
   }
@@ -49,7 +49,7 @@ try {
     || !/^[a-f0-9]{40}$/.test(metadata.sourceCommit) || typeof metadata.sourceDirty !== 'boolean') {
     throw new Error('Portable metadata does not match the release request')
   }
-  const expected = new Set(files(directory).filter(path => path === 'Delta.exe' || path.startsWith('App/')
+  const expected = new Set(files(directory).filter(path => path.startsWith('App/')
     || (path.startsWith('Other/') && path !== 'Other/SHA256SUMS.txt')))
   for (const line of readFileSync(join(directory, 'Other/SHA256SUMS.txt'), 'utf8').trimEnd().split(/\r?\n/)) {
     const match = /^([a-f0-9]{64})  (.+)$/.exec(line)
@@ -77,7 +77,7 @@ try {
   }
   delete desktopEnvironment.ELECTRON_RUN_AS_NODE
   delete desktopEnvironment.NODE_OPTIONS
-  run(join(directory, 'Delta.exe'), ['--delta-portable-smoke'], {
+  run(join(directory, 'App/Delta.exe'), ['--delta-portable-smoke'], {
     cwd: directory, env: desktopEnvironment, timeout: 180000,
   })
   const startup = JSON.parse(readFileSync(join(directory, 'Data', 'Temp', 'delta-startup-verified.json'), 'utf8'))

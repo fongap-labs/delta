@@ -199,13 +199,17 @@ it('builds portable artifacts without repeating primary runtime preparation', ()
   expect(runtime).toContain('preparePrimaryRuntime({ deferSmoke:')
 })
 
-it('retains the pinned package manager and frozen install in the release entrypoint', () => {
+it('retains pinned release tooling and the portable archive layout', () => {
   const release = readFileSync(new URL('../scripts/build-delta-release.ps1', import.meta.url), 'utf8')
   expect(release).toContain("$pnpmVersion -cne '11.28.5'")
   expect(release).toContain("(& pnpm.cmd --version | Out-String).Trim() -cne '11.28.5'")
   expect(release).toContain('& pnpm.cmd install --frozen-lockfile')
   expect(release).toContain('& pnpm.cmd run package:desktop:portable')
-  expect(release).toContain('& $sevenZip a -tzip -mx=5 $archive App Data Other Delta.exe')
+  expect(release).toContain('& $sevenZip a -tzip -mx=5 $archive App Data Other')
+  const verifier = readFileSync(new URL('../scripts/verify-delta-release.mjs', import.meta.url), 'utf8')
+  expect(verifier).toContain("!== 'App,Data,Other'")
+  expect(verifier).toContain("run(join(directory, 'App/Delta.exe')")
+  expect(verifier).not.toContain("path === 'Delta.exe'")
 })
 
 it('uses bounded family pack concurrency and retains both validation entrypoints', () => {
