@@ -1,12 +1,13 @@
 // An enclosing `[data-conversation-scroll]` owns scrolling when present;
 // otherwise this view owns it. Each row subscribes to one stable node key.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type {
   NodeKey, RenderEntry,
 } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { InboxState } from '@deepseek-ai/dsh-agent/types'
 import type { PendingSubmission } from '@deepseek-ai/dsh-api-session-controller/client'
+import { SessionSeq } from '@deepseek-ai/dsh-session/types'
 import {
   Button, FenceCodeBlock, IconChevronDownOutlineRegular, MarkdownDelegateProvider, Modal,
   type MarkdownDelegateFenceInfo, type MarkdownMenuTarget,
@@ -67,6 +68,7 @@ export function ChatView({
   sessionId, openFile, openExternalLink, resolveFilePath, useContextMenu,
   loadOlder, consumeOlder, loadThrough, loadImage, inspectCall, chatScroll, forkAt,
   usePresentation, useProjection, useInteractionIds, dispatchInteraction, t, fileDrag,
+  searchNavigation, clearSearchNavigation,
 }: ChatViewSlotProps) {
   const { getTriggerProps } = useContextMenu()
   const getMarkdownTriggerProps = useCallback((target: MarkdownMenuTarget) => getTriggerProps(() => {
@@ -216,6 +218,16 @@ export function ChatView({
   const latestSteering = pendingInputs.findLast(item => 'source' in item)
   const steeringId = latestSteering?.source.kind === 'user' && 'rpcId' in latestSteering.source
     ? latestSteering.source.rpcId : latestSteering?.id ?? null
+  const turnForSequence = useCallback((seq: number): number | undefined => {
+    let match: { seq: number; turn: number } | undefined
+    for (const item of turnNavigationItems) {
+      const anchorSeq = nodeStore.get(item.anchorKey)?.anchorSeq
+      if (anchorSeq !== undefined && anchorSeq <= seq && (match === undefined || anchorSeq > match.seq)) {
+        match = { seq: anchorSeq, turn: item.turn }
+      }
+    }
+    return match?.turn
+  }, [nodeStore, turnNavigationItems])
   const scroll = useChatScroll({
     isOpen: openState === 'open',
     order, firstSeq, lastKey, running, loadingOlder, historyLoadStatus, hasMore, chatScroll,
@@ -225,8 +237,31 @@ export function ChatView({
     submissionId: visibleSubmissions.at(-1)?.requestId ?? null,
     submissionSteers: visibleSubmissions.at(-1)?.placement === 'steering',
     loadedTurns: turnNavigationItems,
+    turnForSequence,
     transcriptView,
   })
+  const searchNavigationRequest = useSyncExternalStore(searchNavigation.subscribe, searchNavigation.getSnapshot)
+  const handledSearchNavigation = useRef<number | null>(null)
+  const revealSearchMatch = useCallback((seq: number): void => {
+    const target = document.querySelector<HTMLElement>(`[data-chat-node-seq="${String(seq)}"]`)
+    if (target !== null) {
+      target.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      target.dataset.chatSearchHit = ''
+      window.setTimeout(() => {
+        if (target.isConnected) delete target.dataset.chatSearchHit
+      }, 1800)
+    }
+  }, [])
+  useEffect(() => {
+    const request = searchNavigationRequest
+    if (openState !== 'open' || request?.sessionId !== sessionId
+      || handledSearchNavigation.current === request.requestId) return
+    handledSearchNavigation.current = request.requestId
+    scroll.navigateToSequence(SessionSeq(request.seq), () => {
+      revealSearchMatch(request.seq)
+      clearSearchNavigation(request.requestId)
+    })
+  }, [searchNavigationRequest, openState, sessionId, scroll.navigateToSequence, revealSearchMatch, clearSearchNavigation])
   const interactionSurfaceRef = useRef<HTMLDivElement>(null)
   const interactionIds = useInteractionIds(ids => ids)
   const textInteraction = useTextInteraction(scroll.columnRef, interactionSurfaceRef, dispatchInteraction, interactionIds)

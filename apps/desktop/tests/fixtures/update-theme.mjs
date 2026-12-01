@@ -69,8 +69,8 @@ async function main() {
             observer.observe(document.body, { attributes: true }); check();
           })`)
           const { boxShadow, ...palette } = colors
-          if (dark) assert.match(boxShadow, /0px 0px 0px 1px inset$/)
-          else assert.equal(boxShadow, 'none')
+          assert.notEqual(boxShadow, 'none')
+          assert.match(boxShadow, /3px 8px 0px/)
           assert.deepEqual(palette, { dark, surface: dark ? 'rgb(35, 35, 36)' : 'rgb(255, 255, 255)',
             label: dark ? 'rgb(249, 250, 251)' : 'rgb(15, 17, 21)',
             primary: dark ? 'rgb(249, 250, 251)' : 'rgb(15, 17, 21)',

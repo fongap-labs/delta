@@ -18,9 +18,6 @@
       "path": "../locale/tsconfig.client.json"
     },
     {
-      "path": "../store"
-    },
-    {
       "path": "../ui-settings/tsconfig.client.json"
     },
     {
@@ -39,22 +36,10 @@
       "path": "../../account/deepseek-account"
     },
     {
-      "path": "../ui-settings-models"
-    },
-    {
-      "path": "../../host/webserver"
-    },
-    {
-      "path": "../../../vendor/schemastery"
-    },
-    {
       "path": "../ui-chat/tsconfig.client.json"
     },
     {
       "path": "../ui-layout"
-    },
-    {
-      "path": "../../settings/settings"
     },
   ]
 }

@@ -41,7 +41,7 @@ export function WorkspaceId(id: string): WorkspaceId {
 }
 
 /**
- * An archiveSession or pinSession request named a session neither live nor in
+ * An archive, lock, move, or pin request named a session neither live nor in
  * session persistence — a definite miss only; storage faults propagate as
  * themselves.
  */
@@ -50,24 +50,28 @@ export class WorkspaceUnknownSessionError extends Error {
    * @param sessionId - The unknown session id.
    * @param verb - The registry operation that named the session.
    */
-  constructor(readonly sessionId: SessionId, verb: 'archive' | 'pin') {
+  constructor(readonly sessionId: SessionId, verb: 'archive' | 'lock' | 'move' | 'pin') {
     super(`cannot ${verb} session '${sessionId}': live sessions and session persistence hold no such session`)
     this.name = 'WorkspaceUnknownSessionError'
   }
 }
 
 /**
- * An archiveSession request named a session that at least one
+ * An archive or move request named a session that at least one
  * `workspace/session-activity` listener reported active. Nothing was written;
- * `activity` names what must stop before the session can be archived.
+ * `activity` names what must stop before the session can be changed.
  */
 export class WorkspaceActiveSessionError extends Error {
   /**
    * @param sessionId - The active session id.
    * @param activity - The reported activity, in listener order.
    */
-  constructor(readonly sessionId: SessionId, readonly activity: readonly SessionActivity[]) {
-    super(`cannot archive session '${sessionId}': the session is active (${activity.map(entry => entry.kind).join(', ')})`)
+  constructor(
+    readonly sessionId: SessionId,
+    readonly activity: readonly SessionActivity[],
+    verb: 'archive' | 'lock' | 'move' = 'archive',
+  ) {
+    super(`cannot ${verb} session '${sessionId}': the session is active (${activity.map(entry => entry.kind).join(', ')})`)
     this.name = 'WorkspaceActiveSessionError'
   }
 }
@@ -177,6 +181,22 @@ const sameIds = (left: readonly WorkspaceId[], right: readonly WorkspaceId[]): b
 const compareHeaders = (left: SessionHeader, right: SessionHeader): number =>
   right.createdAt - left.createdAt || String(left.id).localeCompare(String(right.id))
 
+function isWorkspaceRootChangeEvent(event: unknown): boolean {
+  if (typeof event !== 'object' || event === null) return false
+  const candidate = event as { readonly type?: unknown; readonly data?: unknown }
+  return candidate.type === 'workspace-root/change'
+}
+
+function workspaceRootChangePath(event: unknown): string {
+  if (typeof event !== 'object' || event === null) throw new Error('stored workspace root change is invalid')
+  const candidate = event as { readonly type?: unknown; readonly data?: unknown }
+  if (candidate.type !== 'workspace-root/change' || typeof candidate.data !== 'object' || candidate.data === null
+    || !('cwd' in candidate.data) || typeof candidate.data.cwd !== 'string') {
+    throw new Error('stored workspace root change is invalid')
+  }
+  return candidate.data.cwd
+}
+
 /**
  * Durable workspace registry. Startup waits for `sessionPersistence`, builds
  * one canonical-cwd header index, and completes the one-time history
@@ -193,6 +213,7 @@ export class WorkspaceRegistry extends Service {
   private readonly entities = new Map<WorkspaceId, WorkspaceEntity>()
   private readonly headers = new Map<SessionId, SessionHeader>()
   private readonly sessionPaths = new Map<SessionId, string>()
+  private readonly sessionPathOverrides = new Map<SessionId, string>()
   private readonly missingSessionPaths = new Set<SessionId>()
   private readonly invalidSessionPaths = new Map<SessionId, string>()
   private operationTail: Promise<void> = Promise.resolve()
@@ -214,6 +235,7 @@ export class WorkspaceRegistry extends Service {
       this.missingSessionPaths.delete(id)
       this.invalidSessionPaths.delete(id)
     },
+    sessionPath: id => this.sessionPaths.get(id),
   }
 
   constructor(ctx: Context) {
@@ -227,6 +249,9 @@ export class WorkspaceRegistry extends Service {
     this.table = domain.table('workspaces')
     this.global = domain.global
     this.state = domain.global.get()
+    for (const [sessionId, path] of Object.entries(this.state.sessionPathOverrides)) {
+      this.sessionPathOverrides.set(brandString<SessionId>(sessionId), path)
+    }
 
     await this.recoverPendingMutation()
     this.validateStoredState(this.state)
@@ -286,7 +311,7 @@ export class WorkspaceRegistry extends Service {
       if (state.defaultWorkspaceId !== undefined) return this.entities.get(state.defaultWorkspaceId)
       const sessions = this.ctx.get('sessions')
       if (sessions === undefined) throw new Error('default Workspace initialization requires the Session store')
-      if (state.workspaceIds.length > 0 || state.archivedSessionIds.length > 0
+      if (state.workspaceIds.length > 0 || state.archivedSessionIds.length > 0 || state.lockedSessionIds.length > 0
         || sessions.list().length > 0 || (await this.listStoredHeaders()).length > 0) return undefined
 
       const path = await resolveDirectory()
@@ -361,6 +386,66 @@ export class WorkspaceRegistry extends Service {
   }
 
   /**
+   * Move a Session to another Workspace and change its durable working directory.
+   * A pending marker lets startup finish or roll back the membership update after interruption.
+   * @param sessionId - Session being moved.
+   * @param targetWorkspaceId - Workspace whose existing directory becomes the Session directory.
+   * @param changeDirectory - Host operation that commits the Session directory and returns its canonical path.
+   */
+  moveSession(
+    sessionId: SessionId,
+    targetWorkspaceId: WorkspaceId,
+    changeDirectory: (path: string) => Promise<string>,
+  ): Promise<void> {
+    return this.enqueueOperation(async () => {
+      if (this.requireState().lockedSessionIds.includes(sessionId)) {
+        throw new Error(`cannot move locked session '${sessionId}'`)
+      }
+      if (!(await this.sessionKnown(sessionId))) throw new WorkspaceUnknownSessionError(sessionId, 'move')
+      const activity = await this.ctx.waterfall(
+        'workspace/session-activity', { sessionId }, () => Promise.resolve([]),
+      )
+      if (activity.length > 0) throw new WorkspaceActiveSessionError(sessionId, activity, 'move')
+      const target = this.entities.get(targetWorkspaceId)
+      if (target === undefined) throw new WorkspaceOrderInvalidError(targetWorkspaceId)
+      const source = [...this.entities.values()].find(workspace => workspace.sessionIds.includes(sessionId))
+      if (source?.id === targetWorkspaceId) return
+      if (await target.status() !== 'ok') {
+        throw new Error(`cannot move session '${sessionId}' into workspace '${targetWorkspaceId}': directory is unavailable`)
+      }
+      const pending = {
+        operation: 'move-session' as const,
+        sessionId,
+        ...(source === undefined ? {} : { fromWorkspaceId: source.id }),
+        toWorkspaceId: targetWorkspaceId,
+        path: target.path,
+        ...(this.sessionPaths.get(sessionId) === undefined ? {} : { previousPath: this.sessionPaths.get(sessionId) }),
+      }
+      const state = this.requireState()
+      await this.setState({ ...state, pendingMutation: pending })
+      try {
+        const path = await changeDirectory(target.path)
+        if (path !== target.path) {
+          throw new Error(`cannot move session '${sessionId}': committed directory '${path}' differs from workspace '${target.path}'`)
+        }
+        const overrides = { ...state.sessionPathOverrides, [sessionId]: path }
+        await this.setState({ ...state, sessionPathOverrides: overrides, pendingMutation: pending })
+        this.host.rememberSessionPath(sessionId, path)
+        await source?.detachSession(sessionId)
+        await target.attachSession(sessionId)
+        await this.setState({ ...state, sessionPathOverrides: overrides, pendingMutation: undefined })
+      } catch (error) {
+        try {
+          await this.recoverPendingMutation()
+        } catch (recoveryError) {
+          throw new AggregateError([error, recoveryError], `Session move '${sessionId}' failed and recovery did not complete`)
+        }
+        throw error
+      }
+    })
+  }
+
+  /**
    * The registry-global archive set: sessions hidden from every grouping
    * surface. Archiving never touches workspace accounting — an archived
    * session keeps its `sessionIds` slot so unarchiving restores its position.
@@ -368,6 +453,68 @@ export class WorkspaceRegistry extends Service {
    */
   get archivedSessionIds(): readonly SessionId[] {
     return this.requireState().archivedSessionIds
+  }
+
+  get lockedSessionIds(): readonly SessionId[] {
+    return this.requireState().lockedSessionIds
+  }
+
+  /**
+   * Hide one Session from ordinary recent and search surfaces until it is explicitly unlocked.
+   * @param sessionId - Session to lock.
+   */
+  lockSession(sessionId: SessionId): Promise<void> {
+    return this.enqueueOperation(async () => {
+      const state = this.requireState()
+      if (state.lockedSessionIds.includes(sessionId)) return
+      if (!(await this.sessionKnown(sessionId))) throw new WorkspaceUnknownSessionError(sessionId, 'lock')
+      const activity = await this.ctx.waterfall(
+        'workspace/session-activity', { sessionId }, () => Promise.resolve([]),
+      )
+      if (activity.length > 0) throw new WorkspaceActiveSessionError(sessionId, activity, 'lock')
+      await this.setState({ ...state, lockedSessionIds: [sessionId, ...state.lockedSessionIds] })
+    })
+  }
+
+  /**
+   * Return one Session to its normal workspace and recent-list surfaces.
+   * @param sessionId - Session to unlock.
+   */
+  unlockSession(sessionId: SessionId): Promise<void> {
+    return this.enqueueOperation(async () => {
+      const state = this.requireState()
+      if (!state.lockedSessionIds.includes(sessionId)) return
+      await this.setState({
+        ...state,
+        lockedSessionIds: state.lockedSessionIds.filter(id => id !== sessionId),
+      })
+    })
+  }
+
+  /**
+   * Remove stale workspace and ordering metadata after the persistence backend has deleted a Session.
+   * @param sessionId - deleted Session identity.
+   */
+  removeSession(sessionId: SessionId): Promise<void> {
+    return this.enqueueOperation(async () => {
+      for (const workspace of this.entities.values()) await workspace.detachSession(sessionId)
+      const state = this.requireState()
+      const overrides = Object.fromEntries(
+        Object.entries(state.sessionPathOverrides).filter(([id]) => id !== sessionId),
+      )
+      await this.setState({
+        ...state,
+        archivedSessionIds: state.archivedSessionIds.filter(id => id !== sessionId),
+        pinnedSessionIds: state.pinnedSessionIds.filter(id => id !== sessionId),
+        lockedSessionIds: state.lockedSessionIds.filter(id => id !== sessionId),
+        sessionPathOverrides: overrides,
+      })
+      this.headers.delete(sessionId)
+      this.sessionPaths.delete(sessionId)
+      this.missingSessionPaths.delete(sessionId)
+      this.invalidSessionPaths.delete(sessionId)
+      this.rebuildEntities()
+    })
   }
 
   /**
@@ -394,6 +541,9 @@ export class WorkspaceRegistry extends Service {
       if (this.requireState().archivedSessionIds.includes(sessionId)) return
       if (!(await this.sessionKnown(sessionId))) {
         throw new WorkspaceUnknownSessionError(sessionId, 'archive')
+      }
+      if (this.requireState().lockedSessionIds.includes(sessionId)) {
+        throw new Error(`cannot archive locked session '${sessionId}'`)
       }
       if (options.stopActivity !== true) {
         const activity = await this.ctx.waterfall(
@@ -464,6 +614,9 @@ export class WorkspaceRegistry extends Service {
       if (this.requireState().archivedSessionIds.includes(sessionId)) {
         throw new WorkspaceArchivedSessionPinError(sessionId)
       }
+      if (this.requireState().lockedSessionIds.includes(sessionId)) {
+        throw new Error(`cannot pin locked session '${sessionId}'`)
+      }
       if (!(await this.sessionKnown(sessionId))) {
         throw new WorkspaceUnknownSessionError(sessionId, 'pin')
       }
@@ -489,6 +642,7 @@ export class WorkspaceRegistry extends Service {
       // check-then-write pair cannot interleave with a concurrent pin.
       const state = this.requireState()
       if (!state.pinnedSessionIds.includes(sessionId)) return
+      if (state.lockedSessionIds.includes(sessionId)) throw new Error(`cannot unpin locked session '${sessionId}'`)
       await this.setState({
         ...state,
         pinnedSessionIds: state.pinnedSessionIds.filter(id => id !== sessionId),
@@ -668,6 +822,44 @@ export class WorkspaceRegistry extends Service {
     const state = this.requireState()
     const pending = state.pendingMutation
     if (pending === undefined) return
+    if (pending.operation === 'move-session') {
+      const path = await this.storedSessionDirectory(pending.sessionId)
+      const table = this.requireTable()
+      if (path === pending.path) {
+        const target = table.get(pending.toWorkspaceId)
+        if (target === undefined) {
+          throw new Error(`workspace move recovery cannot find destination '${pending.toWorkspaceId}'`)
+        }
+        if (pending.fromWorkspaceId !== undefined && pending.fromWorkspaceId !== pending.toWorkspaceId) {
+          await table.update(pending.fromWorkspaceId, record => ({
+            ...record,
+            sessionIds: record.sessionIds.filter(id => id !== pending.sessionId),
+            updatedAt: new Date().toISOString(),
+          }))
+        }
+        await table.update(pending.toWorkspaceId, record => ({
+          ...record,
+          sessionIds: [pending.sessionId, ...record.sessionIds.filter(id => id !== pending.sessionId)],
+          updatedAt: new Date().toISOString(),
+        }))
+        await this.setState({
+          ...state,
+          sessionPathOverrides: { ...state.sessionPathOverrides, [pending.sessionId]: pending.path },
+          pendingMutation: undefined,
+        })
+        this.host.rememberSessionPath(pending.sessionId, pending.path)
+      } else {
+        const originalPath = this.headers.get(pending.sessionId)?.cwd
+        const overrides = pending.previousPath === undefined || pending.previousPath === originalPath
+          ? Object.fromEntries(Object.entries(state.sessionPathOverrides).filter(([id]) => id !== pending.sessionId))
+          : { ...state.sessionPathOverrides, [pending.sessionId]: pending.previousPath }
+        await this.setState({ ...state, sessionPathOverrides: overrides, pendingMutation: undefined })
+        if (pending.previousPath !== undefined) this.host.rememberSessionPath(pending.sessionId, pending.previousPath)
+      }
+      await this.replaceHeaderIndex(await this.listStoredHeaders())
+      this.rebuildEntities()
+      return
+    }
     if (state.workspaceIds.includes(pending.workspaceId)) {
       throw new Error(
         `workspace domain is inconsistent: pending ${pending.operation} workspace `
@@ -676,6 +868,19 @@ export class WorkspaceRegistry extends Service {
     }
     await this.requireTable().delete(pending.workspaceId)
     await this.setState({ ...state, pendingMutation: undefined })
+  }
+
+  private async storedSessionDirectory(sessionId: SessionId): Promise<string | undefined> {
+    const persistence = this.ctx.get('sessionPersistence')
+    if (persistence === undefined) throw new Error('workspace move recovery requires session persistence')
+    const handle = await persistence.open(sessionId, 'read')
+    try {
+      const { events } = await handle.read()
+      const lastChange = events.findLast(isWorkspaceRootChangeEvent)
+      return lastChange === undefined ? handle.header.cwd : workspaceRootChangePath(lastChange)
+    } finally {
+      await handle.close()
+    }
   }
 
   private async bootstrap(headers: readonly SessionHeader[]): Promise<void> {
@@ -758,17 +963,15 @@ export class WorkspaceRegistry extends Service {
 
     if (!sameIds(state.workspaceIds, workspaceIds)) {
       await this.setState({
+        ...state,
         initialized: false,
         workspaceIds,
-        archivedSessionIds: state.archivedSessionIds,
-        pinnedSessionIds: state.pinnedSessionIds,
       })
     }
     await this.setState({
+      ...state,
       initialized: true,
       workspaceIds,
-      archivedSessionIds: state.archivedSessionIds,
-      pinnedSessionIds: state.pinnedSessionIds,
     })
   }
 
@@ -839,24 +1042,25 @@ export class WorkspaceRegistry extends Service {
     this.headers.set(header.id, header)
     this.sessionPaths.delete(header.id)
     this.missingSessionPaths.delete(header.id)
-    if (header.cwd === undefined) {
+    const directory = this.sessionPathOverrides.get(header.id) ?? header.cwd
+    if (directory === undefined) {
       this.invalidSessionPaths.set(header.id, 'header has no cwd')
       return
     }
     try {
-      const path = await realpathNormalize(header.cwd)
+      const path = await realpathNormalize(directory)
       if (!(await stat(path)).isDirectory()) {
-        this.invalidSessionPaths.set(header.id, `cwd '${header.cwd}' is not a directory`)
+        this.invalidSessionPaths.set(header.id, `cwd '${directory}' is not a directory`)
         return
       }
       this.sessionPaths.set(header.id, path)
       this.invalidSessionPaths.delete(header.id)
     } catch (error) {
-      if (fullyQualifiedWorkspacePath(header.cwd)
+      if (fullyQualifiedWorkspacePath(directory)
         && error instanceof Error && 'code' in error && error.code === 'ENOENT') {
         this.missingSessionPaths.add(header.id)
       }
-      this.invalidSessionPaths.set(header.id, `cwd '${header.cwd}' does not resolve`)
+      this.invalidSessionPaths.set(header.id, `cwd '${directory}' does not resolve`)
     }
   }
 
@@ -920,6 +1124,10 @@ export class WorkspaceRegistry extends Service {
   private async setState(state: WorkspaceDomainState): Promise<void> {
     await (this.global as DomainGlobal<WorkspaceDomainState>).set(state)
     this.state = state
+    this.sessionPathOverrides.clear()
+    for (const [sessionId, path] of Object.entries(state.sessionPathOverrides)) {
+      this.sessionPathOverrides.set(brandString<SessionId>(sessionId), path)
+    }
   }
 
   private enqueueOperation<T>(operation: () => Promise<T>): Promise<T> {

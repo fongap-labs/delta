@@ -22,6 +22,7 @@ async function fixture() {
   const jsonl: JsonlBackend = {
     hasStoredJsonl: async () => true, list: async () => [],
     stat: async () => ({ header, revision: SessionPersistenceRevision('legacy'), eventCount: 0 }),
+    delete: async () => {},
     prepare: async () => ({ header, inheritedEventCount: SessionLogOffset(0), events: [],
       commit: async publish => publish({ header, inheritedEventCount: SessionLogOffset(0), events: [] }) }),
   }

@@ -511,7 +511,6 @@ describe('web e2e: sidebar search alignment and row action targets', () => {
     const account = scaffold.ctx.deepseekAccount
     const state: AccountView = {
       status: 'credential-stored', attempt: null,
-      links: { usageUrl: 'https://platform.deepseek.com/usage', topUpUrl: 'https://platform.deepseek.com/top_up' },
     }
     // Only Platform identity is synthetic; the account provider's RPC and client renderer remain composed.
     const mocks = signedIn ? [
@@ -519,7 +518,6 @@ describe('web e2e: sidebar search alignment and row action targets', () => {
       vi.spyOn(account, 'getProfile').mockResolvedValue({
         status: 'ready', value: { id: null, name: 'Sidebar account', contact: null, avatarUrl: null },
       }),
-      vi.spyOn(account, 'getBalance').mockResolvedValue({ status: 'ready', value: [], bonusWallets: [] }),
       vi.spyOn(account, 'watch').mockImplementation(async function* (signal) {
         yield { type: 'snapshot', state }
         if (signal.aborted) return

@@ -34,6 +34,8 @@ export const en = {
   'expand': 'Expand',
   'back': 'Back',
   'brand.localBuild': 'Delta',
+  'sidebar.left.collapse': 'Collapse left sidebar',
+  'sidebar.left.expand': 'Expand left sidebar',
   'workspace.defaultName': 'Default workspace',
   'unknown': 'Unknown',
   'none': 'None',

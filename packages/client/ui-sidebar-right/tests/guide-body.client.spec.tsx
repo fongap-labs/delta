@@ -161,8 +161,11 @@ describe('GuideBody', () => {
       const entry: ShortcutCatalogEntry = { id: 'workspace.files' as never, label: 'Files', aliases: [],
         binding: null, keys, aria: keys.length ? 'Control+P' : undefined, modified: true, conflicts: [], issue: null }
       const { view } = mountGuide([{ ...box('files', 10), commandId: entry.id }], undefined, [entry])
-      expect(view.getByRole('button').getAttribute('aria-keyshortcuts')).toBe(entry.aria ?? null)
-      expect(view.getByRole('button').textContent).toBe(`files title${keys.join('')}`)
+      const button = view.getByRole('button')
+      expect(button.getAttribute('aria-keyshortcuts')).toBe(entry.aria ?? null)
+      expect(button.textContent).toBe(`${keys.join('')}files title`)
+      expect(button.querySelector(`.${css.entryLeading} kbd`)?.textContent).toBe(keys.at(-1))
+      expect(button.querySelector(`.${css.entryText}`)?.textContent).toBe('files title')
       cleanup()
     }
   })

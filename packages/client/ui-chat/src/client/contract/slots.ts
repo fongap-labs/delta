@@ -16,6 +16,7 @@ import type {
   PropsRenderFactories, PropsStore, SlotHookFactory, SnapshotSelectorHook,
 } from '@deepseek-ai/dsh-client-ui-slots'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
+import type { SearchNavigationRequest } from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type { ConnectionStateSource } from '@deepseek-ai/dsh-client-connection/client'
 import type { FileDragActions, MarkdownDelegateFenceInfo, MarkdownFileMentions, MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { ContextMenuTriggerProps } from '@deepseek-ai/dsh-client-ui-context-menu/client'
@@ -312,6 +313,11 @@ export interface ChatScrollPosition {
   readonly scrollTop: number
 }
 
+/** Session-bound actions offered from a selected transcript passage. */
+export interface TextSelectionActionsInjected {
+  readonly askInSideChat: (sessionId: SessionId, text: string) => Promise<void>
+}
+
 /** Shared settings source for the performance row, composer, and turn tail. */
 export interface PerformanceUsageInjected {
   hooks: {
@@ -334,6 +340,10 @@ export interface ChatViewInjected {
     /** Live presentation policy derived from the accepted work-details mode. */
     presentation: ObservableSnapshot<ChatPresentationPolicy>
   }
+  /** Full-text search navigation request shared with the Workspace browser. */
+  readonly searchNavigation: ObservableSnapshot<SearchNavigationRequest | null>
+  /** Clear a search request after the Chat view lands on its message. */
+  readonly clearSearchNavigation: (requestId: number) => void
   keyedHooks: {
     /** Resolve the stable source for one Chat Node key. */
     chatNode: (key: string) => ChatNodeSource
@@ -428,7 +438,12 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
 
   interface SlotMap {
     /** Area-local text gestures and surfaces; each consumer registers its own synchronous admission. */
-    'conversation.chat.text-interaction': { kind: 'keyed'; scope: 'session'; owner: TextInteractionSurface }
+    'conversation.chat.text-interaction': {
+      kind: 'keyed'
+      scope: 'session'
+      owner: TextInteractionSurface
+      inject: TextSelectionActionsInjected
+    }
     /** Language-keyed layers around one Markdown fence in the Chat flow; the content is the plain code block. */
     'conversation.chat.markdown.fence': { kind: 'hoc'; scope: 'session'; owner: MarkdownDelegateFenceInfo }
     /**

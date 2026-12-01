@@ -31,11 +31,11 @@ it('binds only client-safe operations to the existing account namespace', async 
   expect(account.typertRemote.serviceKey).toBe('deepseekAccount')
   expect(account.typertRemote.namespace).toBe('account')
   expect(remoteMethods(account).map(method => method.exportName ?? method.method).sort()).toEqual([
-    'cancelSignIn', 'getBalance', 'getNotificationContent', 'getNotifications', 'getProfile', 'getState',
-    'hasRunningAccountTasks', 'signOut', 'startSignIn', 'watch', 'watchExpiry',
+    'cancelSignIn', 'getNotificationContent', 'getNotifications', 'getProfile', 'getState',
+    'hasRunningAccountTasks', 'signOut', 'startSignIn', 'watch',
   ])
   expect(remoteMethods(account).filter(method => method.mode === 'stream').map(method => method.exportName ?? method.method).sort())
-    .toEqual(['watch', 'watchExpiry'])
+    .toEqual(['watch'])
 })
 
 it('streams initial state and credential changes and ends on cancellation', async () => {
@@ -51,22 +51,6 @@ it('streams initial state and credential changes and ends on cancellation', asyn
     expect(await next).toMatchObject({ done: false, value: { type: 'credentials-changed', state: { status: 'credential-stored' } } })
   } finally { lifetime.abort() }
   expect(await stream.next()).toEqual({ done: true, value: undefined })
-})
-
-it('delivers expiry only to current subscribers and stops on disconnect or provider disposal', async () => {
-  const { ctx, account, provider } = await fixture()
-  ctx.emit('deepseek-account/session-expired')
-  const lifetime = new AbortController()
-  const stream = account.watchExpiry(lifetime.signal)[Symbol.asyncIterator]()
-  const first = stream.next()
-  ctx.emit('deepseek-account/session-expired')
-  expect(await first).toEqual({ done: false, value: 'session-expired' })
-  const next = stream.next()
-  lifetime.abort()
-  expect(await next).toEqual({ done: true, value: undefined })
-  const reopened = account.watchExpiry(new AbortController().signal)[Symbol.asyncIterator]().next()
-  await provider.dispose()
-  expect(await reopened).toEqual({ done: true, value: undefined })
 })
 
 it('reports running account work through registered reports and forgets disposed ones', async () => {

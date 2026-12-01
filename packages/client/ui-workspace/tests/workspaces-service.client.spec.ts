@@ -143,6 +143,13 @@ class FakeSessions implements ISessions {
   readonly fork = vi.fn<ISessions['fork']>(async () => sid('forked'))
   readonly retained: RetainedSession[] = []
   readonly refreshProjections = vi.fn<ISessions['refreshProjections']>(() => Promise.resolve())
+  readonly listLockedSessions = vi.fn<ISessions['listLockedSessions']>(() => Promise.resolve([]))
+  readonly deleteSession = vi.fn<ISessions['deleteSession']>(() => Promise.resolve())
+  readonly authenticatorStatus = vi.fn<ISessions['authenticatorStatus']>(async () => ({ configured: false }))
+  readonly beginAuthenticatorSetup = vi.fn<ISessions['beginAuthenticatorSetup']>(() => Promise.reject(new Error('unused')))
+  readonly confirmAuthenticatorSetup = vi.fn<ISessions['confirmAuthenticatorSetup']>(() => Promise.reject(new Error('unused')))
+  readonly lockSession = vi.fn<ISessions['lockSession']>(() => Promise.reject(new Error('unused')))
+  readonly unlockSession = vi.fn<ISessions['unlockSession']>(() => Promise.reject(new Error('unused')))
   readonly retain = vi.fn<ISessions['retain']>((target) => {
     const release = vi.fn<() => void>()
     const sessionId = typeof target === 'string' ? target : target.childSessionId
@@ -179,6 +186,7 @@ class FakeSessions implements ISessions {
 
 class FakeWorkspaces implements IWorkspaces {
   readonly initializeDefault = vi.fn<IWorkspaces['initializeDefault']>(async () => undefined)
+  readonly moveSession = vi.fn<IWorkspaces['moveSession']>(async () => {})
   readonly list: MutableSource<WorkspaceSnapshot>
   readonly archiveCalls: SessionId[] = []
   readonly unarchiveCalls: SessionId[] = []
@@ -292,7 +300,7 @@ function bench(options: BenchOptions = {}) {
   const layout = new LayoutController({
     selectPanel: vi.fn(), retainMainPanels: vi.fn(),
     setSidebar: vi.fn(), toggleSidebar: vi.fn(), setViewportWidth: vi.fn(),
-    setRightbar: vi.fn(), openRightbar: vi.fn(), closeRightbar: vi.fn(),
+    setRightbar: vi.fn(), openRightbar: vi.fn(), closeRightbar: vi.fn(), expandRightbar: vi.fn(),
   }, () => true, createSnapshotStore({ activePanelId: null }))
   const selectPanel = vi.spyOn(layout, 'selectPanel')
   ctx.provide('layout', layout)
@@ -1609,6 +1617,26 @@ describe('UiWorkspaceService', () => {
 
     expect(b.sessions.retained[0]!.release).toHaveBeenCalledOnce()
     expect(b.selectPanel).toHaveBeenCalledTimes(2)
+  })
+
+  it('clears a selected Session after a security action without an intervening snapshot', () => {
+    const b = bench()
+    b.uiWorkspace.openSession(sid('current'))
+
+    b.uiWorkspace.clearSession(sid('current'))
+
+    expect(b.sessions.retained[0]!.release).toHaveBeenCalledOnce()
+    expect(b.selectPanel).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps the current Session open when clearing a different Session', () => {
+    const b = bench()
+    b.uiWorkspace.openSession(sid('current'))
+
+    b.uiWorkspace.clearSession(sid('other'))
+
+    expect(b.sessions.retained[0]!.release).not.toHaveBeenCalled()
+    expect(b.selectPanel).toHaveBeenCalledOnce()
   })
 
   it('forwards archive commands and preserves failures', async () => {

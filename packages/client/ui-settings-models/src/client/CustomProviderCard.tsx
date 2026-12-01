@@ -5,9 +5,7 @@
  * This is a create, not an edit, which is why it is its own form rather than
  * the provider editor with extra fields: the route id is being *chosen* here,
  * and the settings address does not exist until it is. It renders as the
- * custom-API panel of the section's add card; the card's mode switch names it
- * when both modes are offered, and with the custom mode alone the card shows
- * this form directly. One `settings.mutate` sets the whole profile at
+ * section's add card. One `settings.mutate` sets the whole profile at
  * `providers.<route>`; the key travels separately through `credentials/set`
  * under the reference the profile records, exactly as an existing provider's
  * key does.
@@ -24,15 +22,15 @@
  * offers each model those levels.
  */
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import { apiKeyFailure } from './apiKey.ts'
 import { ApiKeyInput } from './ApiKeyInput.tsx'
 import { EditorFooter } from './EditorFooter.tsx'
-import { validateDeepSeekModels } from './DeepSeekModelsEditor.tsx'
+import { validateModelDrafts } from './model-draft-validation.ts'
 import { ModelListEditor } from './ModelListEditor.tsx'
-import type { ModelDraft } from './ModelListEditor.tsx'
+import type { ModelDraft } from './model-draft-validation.ts'
 import { validateReasoningEfforts } from './ModelReasoningEfforts.tsx'
 import { deriveKeyRef } from './store.ts'
 import { protocolLabel } from './protocol-label.ts'
@@ -95,11 +93,6 @@ export interface CustomProviderCardProps {
   readOnly: boolean
   /** Close the card; `changed` reports whether a provider was created. */
   onClose: (changed: boolean) => void
-  /**
-   * Called once per change with whether the create or the list's endpoint
-   * interrogation is in flight, so the owner can hold its surface still.
-   */
-  onBusyChange?: (busy: boolean) => void
 }
 
 /**
@@ -108,7 +101,7 @@ export interface CustomProviderCardProps {
  * @returns the creation card.
  */
 export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
-  const { taken, protocols, reasoningLevels, operations, t, onBusyChange } = props
+  const { taken, protocols, reasoningLevels, operations, t } = props
   // The write is checked against the revision on which this draft was opened.
   const [openedAt] = useState(() => props.revision)
   const [route, setRoute] = useState('')
@@ -119,7 +112,6 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
   const [models, setModels] = useState<readonly ModelDraft[]>([])
   const [busy, setBusy] = useState(false)
   const [listBusy, setListBusy] = useState(false)
-  useEffect(() => { onBusyChange?.(busy || listBusy) }, [busy, listBusy, onBusyChange])
   const [failure, setFailure] = useState<string | undefined>(undefined)
   /**
    * The profile write landed. Only the key write can still be outstanding, so
@@ -127,7 +119,7 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
    * the credential alone.
    */
   const [committed, setCommitted] = useState(false)
-  const disabled = props.readOnly || busy
+  const disabled = props.readOnly || busy || listBusy
   /** Everything but the key stops being editable once the provider exists. */
   const profileDisabled = disabled || committed
 
@@ -140,7 +132,7 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
   // fallbacks; what a route cannot default is at least one model. Every row of
   // this hand-declared route edits its reasoning levels, so they are checked too.
   const reasoning = protocolReasoningLevels(protocol, reasoningLevels)
-  const modelFailure = validateDeepSeekModels(models)
+  const modelFailure = validateModelDrafts(models)
     ?? validateReasoningEfforts(models, reasoning.levelsOnly ? reasoning.levels : undefined)
   // A blank key is a legal choice only where the protocol can authenticate without one.
   const keyMissing = protocolNeedsKey(protocol) && keyDraft.trim().length === 0
@@ -295,9 +287,8 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
           disabled={disabled}
           onChange={(event) => { setKeyDraft(event.target.value) }}
         />
-        {/* A create card has no stored key to keep, so the blank case says
-            what a blank field means here instead: this route may authenticate
-            through the provider's own ambient discovery or OAuth. A key the
+        {/* A create card has no stored key to keep. A blank field means this
+            endpoint does not require a managed API key. A key the
             protocol requires is a requirement still to meet, not a fault. */}
         {keyFailure === undefined
           ? null

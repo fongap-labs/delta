@@ -14,7 +14,7 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 6px var(--delta-sidebar-inline-padding);
+  padding: 6px var(--delta-sidebar-inline-padding) var(--delta-space-1);
   box-sizing: border-box;
   background: var(--delta-specific-sidebar-fill);
   color: var(--delta-alias-label-primary);
@@ -35,46 +35,53 @@
   background: transparent;
 }
 
-/* Rail geometry (figma rail spec): 36x36 control boxes centered in the 56px
-   rail (10px side padding), 12px vertical rhythm, 18px from the rail top to
-   the whale's box (24px to the 24-wide whale glyph itself). */
+/* Rail geometry: 36px controls centered in the 56px rail. */
 .root.collapsed {
   padding: 18px var(--delta-space-2-5) var(--delta-space-1-5);
 }
 
-/* The brand stays in the sidebar; fixed caption controls survive zero-width collapse. */
-:global([data-windows-titlebar]) .root .logoRow {
-  height: 40px;
+:global([data-windows-titlebar]) .root .headerRow {
+  height: 0;
   margin: 0;
   padding: 0;
 }
 
 :global([data-windows-titlebar]) .toggle {
   position: fixed;
-  top: calc((var(--delta-windows-titlebar-height) - 28px) / 2);
+  top: calc((var(--delta-windows-titlebar-height) - 40px) / 2);
   left: 12px;
   z-index: 30;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--delta-radius-md);
   -webkit-app-region: no-drag;
 }
 
-:global([data-windows-titlebar]) .root.collapsed .logoRow {
+:global([data-windows-titlebar]) .historyButton {
+  position: fixed;
+  top: 0;
+  z-index: 30;
+  width: var(--delta-windows-titlebar-height);
+  height: var(--delta-windows-titlebar-height);
+  color: var(--delta-alias-label-tertiary);
+  cursor: default;
+  -webkit-app-region: no-drag;
+}
+
+:global([data-windows-titlebar]) .historyButton:disabled:hover {
+  background: transparent;
+}
+
+:global([data-windows-titlebar]) .historyBack {
+  left: calc(var(--delta-space-3) + var(--delta-windows-titlebar-height) + var(--delta-space-2));
+}
+
+:global([data-windows-titlebar]) .historyForward {
+  left: calc(var(--delta-space-3) + var(--delta-windows-titlebar-height) + var(--delta-space-2) + var(--delta-windows-titlebar-height) + var(--delta-space-2));
+}
+
+:global([data-windows-titlebar]) .root.collapsed .headerRow {
   height: 0;
-}
-
-:global([data-windows-titlebar]) .root:not(.collapsed) .brand {
-  padding-left: var(--delta-space-2);
-}
-
-:global([data-windows-titlebar]) .brandIdentity {
-  transform: translateY(1px);
-}
-
-:global([data-windows-titlebar]) .brandMark {
-  transform: translateX(1px);
-}
-
-:global([data-windows-titlebar]) .brandName {
-  font-weight: var(--delta-font-weight-regular);
 }
 
 :global([data-windows-titlebar]) .root.collapsed {
@@ -82,7 +89,7 @@
 }
 
 :global([data-windows-titlebar]) .root:not(.collapsed) .newSessionRow {
-  margin-top: var(--delta-space-1-5);
+  margin-top: var(--delta-space-1);
 }
 
 :global([data-windows-titlebar]) .collapsed .panelList,
@@ -91,31 +98,17 @@
   display: none;
 }
 
-:global(html[data-windows-titlebar]:has([data-sidebar-collapsed='true'])) {
-  --delta-windows-menu-start: 84px;
-}
-
-:global([data-windows-titlebar]) .collapsed .newSession {
-  position: fixed;
-  top: calc((var(--delta-windows-titlebar-height) - 28px) / 2);
-  left: 48px;
-  margin: 0;
-  padding: 0;
-  border: none;
-  z-index: 30;
-  -webkit-app-region: no-drag;
-}
+:global([data-windows-titlebar]) .collapsed .newSessionRow { display: none; }
 
 :global([data-windows-titlebar]) .railIn .iconButton,
 :global([data-windows-titlebar]) .railIn .newSession {
   animation: none;
 }
 
-:global([data-windows-titlebar]) .collapsed .toggle,
-:global([data-windows-titlebar]) .collapsed .newSession {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--delta-radius-sm);
+:global([data-windows-titlebar]) .collapsed .toggle {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--delta-radius-md);
   color: var(--delta-alias-label-secondary);
 }
 
@@ -222,27 +215,12 @@
   justify-content: flex-start;
 }
 
-/* The strip's full 52px foot leaves the wordmark too low; the content column
-   tucks 12px back under it, still clear of the toggle (28px control centered
-   in the strip ends at y 40). */
-.topStrip + .logoRow {
+/* The control row tucks under the strip while clearing its toggle. */
+.topStrip + .headerRow {
   margin-top: calc(-1 * var(--delta-space-3));
 }
 
-/* Logo row: 8px vertical and leading padding, with no trailing padding or
-   bottom margin. Expanded keeps the panel toggle at the
-   right edge; the rail gives every control the same base left anchor before
-   the shared entry translation is applied. macOS hiddenInset titlebar: the row
-   is marked `data-window-drag` in markup (SidebarRoot), so ui-web base.css's
-   single darwin rule carries the drag over its own box — below the top strip
-   (40–100px: the strip's 52px foot with the row's -12px tuck). The brand rides
-   that box (SidebarRoot renders the wordmark as a plain span there, so the
-   drag-row controls rule never subtracts it; only the local-build
-   fallbacks opt out through .copyVersion); the dedicated New
-   Session button below keeps the pointer and keyboard paths. Safe as a drag
-   source: it precedes the sidebar's overlay slots in document order, so their
-   no-drag still wins. */
-.logoRow {
+.headerRow {
   flex: none;
   display: flex;
   align-items: center;
@@ -255,7 +233,7 @@
   overflow: hidden;
 }
 
-.collapsed .logoRow {
+.collapsed .headerRow {
   height: 36px;
   padding: 0;
   margin-bottom: var(--delta-space-3);
@@ -263,89 +241,6 @@
   /* The settled rail's 36px toggle is wider than this 35px row; the base row's clip would cut
      the control's right edge, so the rail stops clipping once the slide has settled. */
   overflow: visible;
-}
-
-/* Brand group (figma I133:7632): the full wordmark rides the text ink
-   (figma flows: the main-screen instance is black; blue is brand
-   emphasis only). A button only in behavior (New Session shortcut): the
-   pointer cursor is the sole affordance — no hover chrome on the mark. */
-.brand {
-  flex: 1;
-  min-width: 0;
-  display: inline-flex;
-  align-items: center;
-  overflow: hidden;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-
-/* On macOS the brand is a window-drag surface, not a New Session button;
-   a pointer cursor would promise a click that drags the window instead. */
-:global([data-platform='darwin']) .brand {
-  cursor: default;
-}
-
-/* Mark and name are independent slots; the shell owns their shared baseline,
-   spacing, and height so either occupant can vary in width. */
-.brandIdentity {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 24px;
-  min-width: 0;
-}
-
-.brandMark {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.brandName {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--delta-space-1-5);
-  min-width: 0;
-  height: 24px;
-  font-size: var(--delta-font-size-18);
-  font-weight: var(--delta-font-weight-semibold);
-  line-height: var(--delta-line-height-24);
-  letter-spacing: 0.04em;
-}
-
-.fallbackBrandName {
-  font-size: 17px;
-  letter-spacing: 0px;
-  white-space: nowrap;
-}
-
-.localBuildBrand {
-  flex: none;
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 1px;
-  height: 24px;
-  white-space: nowrap;
-}
-
-/* Local-build fallbacks copy the version, also on macOS, where the
-   surrounding brand is a window-drag surface. */
-.copyVersion {
-  display: inline-flex;
-  cursor: pointer;
-  -webkit-app-region: no-drag;
-}
-
-.localBuildTitle {
-  font-size: var(--delta-font-size-12);
-  line-height: 13px;
-  letter-spacing: 0;
 }
 
 .iconButton {
@@ -370,7 +265,7 @@
   }
 }
 
-/* The toggle is flush with .logoRow, which clips its own overflow, so an outward ring loses
+/* The toggle is flush with .headerRow, which clips its own overflow, so an outward ring loses
    the pixels that leave the row. Draw this control's ring inside its own box instead. */
 .iconButton.toggle:focus-visible {
   outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
@@ -384,31 +279,6 @@
   border-radius: var(--delta-radius-md);
 }
 
-/* Rail logo swap: collapsed, the toggle rests as the whale mark (brand ink,
-   no hover circle) and hovering reveals the panel icon — the expand
-   affordance (figma sidebar-hover flow). Expanded it is a plain panel icon. */
-.collapsed .toggle .panelIcon {
-  display: none;
-}
-
-@media (hover: hover) {
-  .collapsed .toggle:hover .panelIcon {
-    display: inline;
-  }
-
-  .collapsed .toggle:hover .railMark {
-    display: none;
-  }
-}
-
-.railMark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* Rail icons ride the primary ink (figma rail spec); expanded keeps the
-   secondary icon-button ink. */
 .collapsed .iconButton {
   color: var(--delta-alias-label-primary);
 }
@@ -435,11 +305,9 @@
   display: flex;
   align-items: center;
   gap: var(--delta-space-1-5);
-  margin: 0 calc(var(--delta-sidebar-paint-inset) + 1px) var(--delta-space-1-5);
+  margin: 0 var(--delta-sidebar-paint-inset) var(--delta-space-1-5);
 }
 
-/* New Session: 38px bar, 12px radius (figma 133:7634 geometry, squared-off
-   corners); collapsed it renders as the rail's plain icon control. */
 .newSession {
   container-type: inline-size;
   position: relative;
@@ -447,18 +315,19 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0;
   height: 38px;
-  padding: var(--delta-space-2) var(--delta-space-3);
+  padding: 0 calc(var(--delta-sidebar-row-padding) - var(--delta-sidebar-paint-inset));
+  padding-left: var(--delta-sidebar-row-padding);
   margin: 0;
   box-sizing: border-box;
-  border: 0.5px solid var(--delta-alias-border-l3);
+  border: 0;
   border-radius: var(--delta-radius-md);
-  background: var(--delta-alias-button-elevated-fill);
+  background: transparent;
   color: var(--delta-alias-label-primary);
   font-size: var(--delta-font-size-14);
-  font-weight: var(--delta-font-weight-medium);
+  font-weight: var(--delta-font-weight-regular);
   line-height: var(--delta-line-height-22);
   cursor: pointer;
   overflow: hidden;
@@ -466,20 +335,17 @@
 
 @media (hover: hover) {
   .newSession:hover {
-    background: var(--delta-alias-button-floating-hover);
+    background: var(--delta-alias-interactive-bg-hover);
   }
 }
 
-/* macOS: the themed elevated fill reads as a foreign slab on the vibrancy
-   sidebar; a white wash sits in the glass like native macOS sidebar
-   controls; the glass tokens lower its alpha in dark mode. */
 :global([data-platform='darwin']) :where(.root:not([role='dialog'])) .newSession {
-  background: var(--delta-specific-sidebar-glass-fill);
+  background: transparent;
 }
 
 @media (hover: hover) {
   :global([data-platform='darwin']) :where(.root:not([role='dialog'])) .newSession:hover {
-    background: var(--delta-specific-sidebar-glass-hover);
+    background: var(--delta-alias-interactive-bg-hover);
   }
 }
 
@@ -541,7 +407,7 @@
     mask-image: linear-gradient(to right, black calc(100% - 16px), transparent);
   }
 }
-.newSessionContent { display: flex; width: 100cqw; align-items: center; justify-content: center; gap: var(--delta-space-1-5); }
+.newSessionContent { display: flex; width: 100cqw; align-items: center; justify-content: flex-start; gap: var(--delta-sidebar-label-gap); }
 .newSessionContent > svg { flex: none; }
 
 .newSessionShortcut {
@@ -741,7 +607,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--delta-space-0-5);
-  margin-bottom: var(--delta-space-2);
+  margin-bottom: var(--delta-space-0-5);
 }
 
 /* Panel entries use a 3px paint inset, the New Session bar's 12px radius,
@@ -751,8 +617,8 @@
   align-items: center;
   gap: var(--delta-sidebar-label-gap);
   margin: 0;
-  min-height: 32px;
-  padding: 5px calc(var(--delta-sidebar-row-padding) - var(--delta-sidebar-paint-inset));
+  min-height: 38px;
+  padding: 10px calc(var(--delta-sidebar-row-padding) - var(--delta-sidebar-paint-inset));
   box-sizing: border-box;
   border: none;
   border-inline: var(--delta-sidebar-paint-inset) solid transparent;
@@ -889,5 +755,5 @@
   }
 }
 
-.pinnedNav { flex: none; margin: 0 calc(var(--delta-sidebar-paint-inset) + 1px); }
-.pinnedNav .panelList { grid-column: auto; grid-row: auto; margin-bottom: var(--delta-space-1-5); }
+.pinnedNav { flex: none; margin: 0 var(--delta-sidebar-paint-inset); }
+.pinnedNav .panelList { grid-column: auto; grid-row: auto; margin-bottom: var(--delta-space-0-5); }

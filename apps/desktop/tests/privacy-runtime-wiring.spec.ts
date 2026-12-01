@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 
 const desktop = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8')
@@ -20,10 +20,11 @@ it('does not submit desktop product analytics or subscribe to analytics policy',
   expect(desktop).not.toContain('welcomeBackend.analyticsEnabled')
   expect(desktop).not.toContain('welcomeBackend?.report')
   expect(desktop).not.toContain('track(')
-  for (const path of ['welcome-api.ts', 'welcome-backend.ts', 'welcome-window.ts', 'preload-welcome.ts', 'client/WelcomePage.tsx', 'account-backend.ts']) {
-    const source = readFileSync(new URL('../src/' + path, import.meta.url), 'utf8')
-    expect(source).not.toMatch(/productAnalytics|product-analytics|analyticsEnabled|dsh-welcome:analytics|\.analytics\?\./u)
+  for (const path of ['welcome-api.ts', 'welcome-backend.ts', 'welcome-window.ts', 'preload-welcome.ts',
+    'client/WelcomePage.tsx', 'platform-session.ts', 'platform-view.ts', 'platform-ipc.ts', 'preload-platform-account.ts']) {
+    expect(existsSync(new URL('../src/' + path, import.meta.url))).toBe(false)
   }
+  expect(host).not.toContain('platform-session')
 })
 
 it('never retains raw Host stderr or operation diagnostics', () => {

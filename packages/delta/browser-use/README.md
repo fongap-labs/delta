@@ -7,3 +7,7 @@ Each Delta session gets a separate browser profile under Delta Data. The browser
 Every open, read, click, text entry, key press, screenshot, and close action asks for one-time user approval. Password fields are never filled by the Agent; the user enters credentials directly in the visible browser. Page text and screenshots are marked as untrusted. Downloads are disabled. Only HTTP and HTTPS navigation is accepted. Each page request and WebSocket destination is checked; local and private network addresses are blocked unless the profile is explicitly configured with `allowLocalNetwork: true`. This provider does not replace operating-system network isolation.
 
 The host must have Microsoft Edge or Google Chrome installed. Browser profiles and downloaded page state are user data and belong under Delta's portable `Data` directory.
+
+## Known Limitations and Deferred Work
+
+- The provider supports installed Microsoft Edge and Google Chrome only. It does not supply operating-system network isolation; enabling local or private network access still relies on the user's system controls. Browser profiles and site login state are not synchronized between devices.

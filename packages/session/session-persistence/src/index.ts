@@ -226,6 +226,15 @@ export abstract class SessionPersistence extends Service {
   abstract stat(id: SessionId, options?: SessionPersistenceStatOptions): Promise<SessionPersistenceSnapshot | undefined>
 
   /**
+   * Permanently remove one Session identity from this backend.
+   * Forked descendants retain their own readable history, including any shared immutable prefix.
+   * @param id - the stored Session to remove.
+   * @throws {SessionPersistenceNotFoundError} when the Session does not exist.
+   * @throws {SessionAlreadyOwnedError} while an active Session handle owns it.
+   */
+  abstract delete(id: SessionId): Promise<void>
+
+  /**
    * List every stored session visible to this process, in no promised order.
    * @param options - optional cancellation.
    * @returns one snapshot per stored session.

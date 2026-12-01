@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { DeepSeekModelDraft } from '../src/client/DeepSeekModelsEditor.tsx'
-import { validateDeepSeekModels } from '../src/client/DeepSeekModelsEditor.tsx'
+import type { ModelDraft } from '../src/client/model-draft-validation.ts'
+import { validateModelDrafts } from '../src/client/model-draft-validation.ts'
 import { ModelListEditor } from '../src/client/ModelListEditor.tsx'
 import { ModelReasoningEfforts, validateReasoningEfforts } from '../src/client/ModelReasoningEfforts.tsx'
 import type { ModelsOperations } from '../src/client/operations.ts'
@@ -18,8 +18,8 @@ const DEFAULTS = { off: null, low: 'low', medium: 'medium', high: 'high' }
 const LEVELS = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']
 
 /** Render the controlled group over local state, reporting every write. */
-function renderGroup(initial: DeepSeekModelDraft, options: { disabled?: boolean; levels?: readonly string[]; levelsOnly?: boolean } = {}) {
-  const writes: DeepSeekModelDraft[] = []
+function renderGroup(initial: ModelDraft, options: { disabled?: boolean; levels?: readonly string[]; levelsOnly?: boolean } = {}) {
+  const writes: ModelDraft[] = []
   function Harness() {
     const [model, setModel] = useState(initial)
     return (
@@ -272,8 +272,8 @@ describe('reasoning-level validation', () => {
     expect(validateReasoningEfforts(undefined)).toBeUndefined()
   })
 
-  it('stays out of the shared model checker that DeepSeek and catalog rows use', () => {
-    expect(validateDeepSeekModels([{ id: 'chat', reasoningEfforts: { off: null } }])).toBeUndefined()
+  it('keeps model identity validation separate from reasoning-level validation', () => {
+    expect(validateModelDrafts([{ id: 'chat', reasoningEfforts: { off: null } }])).toBeUndefined()
   })
 })
 
@@ -286,8 +286,8 @@ describe('reasoning levels in the model list', () => {
   }
 
   /** Render the list over local state, reporting every write. */
-  function renderList(initial: DeepSeekModelDraft[]) {
-    const writes: DeepSeekModelDraft[][] = []
+  function renderList(initial: ModelDraft[]) {
+    const writes: ModelDraft[][] = []
     function Harness() {
       const [models, setModels] = useState(initial)
       return (
@@ -325,16 +325,16 @@ describe('reasoning levels in the model list', () => {
     expect(writes.at(-1)).toEqual([{ id: 'b', reasoningEfforts: DEFAULTS }])
   })
 
-  it('edits a catalog route row', () => {
-    const writes: DeepSeekModelDraft[][] = []
+  it('edits a custom API row', () => {
+    const writes: ModelDraft[][] = []
     render(<ModelListEditor
-      models={[{ id: 'gpt-5' }]} onChange={(next) => { writes.push(next) }} catalogProvider="openai" reasoningLevels={LEVELS}
-      probe={{ settingsNs: 'llm-pi-ai', provider: 'openai' }}
+      models={[{ id: 'model-a' }]} onChange={(next) => { writes.push(next) }} reasoningLevels={LEVELS}
+      probe={{ settingsNs: 'llm-pi-ai', provider: 'custom-api' }}
       operations={operations} disabled={false} t={t} onBusyChange={() => {}}
     />)
     fireEvent.click(screen.getByRole('button', { name: `${en.modelAdvanced} 1` }))
     fireEvent.click(toggle())
-    expect(writes.at(-1)).toEqual([{ id: 'gpt-5', reasoningEfforts: DEFAULTS }])
+    expect(writes.at(-1)).toEqual([{ id: 'model-a', reasoningEfforts: DEFAULTS }])
   })
 
   it.each([
@@ -342,8 +342,8 @@ describe('reasoning levels in the model list', () => {
     ['with an empty level list', []],
   ])('shows no reasoning control %s', (_label, reasoningLevels) => {
     render(<ModelListEditor
-      models={[{ id: 'gpt-5' }]} onChange={vi.fn()} catalogProvider="openai" reasoningLevels={reasoningLevels}
-      probe={{ settingsNs: 'llm-pi-ai', provider: 'openai' }}
+      models={[{ id: 'model-a' }]} onChange={vi.fn()} reasoningLevels={reasoningLevels}
+      probe={{ settingsNs: 'llm-pi-ai', provider: 'custom-api' }}
       operations={operations} disabled={false} t={t} onBusyChange={() => {}}
     />)
     fireEvent.click(screen.getByRole('button', { name: `${en.modelAdvanced} 1` }))

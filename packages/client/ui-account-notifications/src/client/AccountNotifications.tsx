@@ -22,19 +22,14 @@ export type AccountNotificationsProps = PropsRuntime<'settings.launcher.notifica
   & InjectFace<AccountNotificationsInjected> & PropsLocale<'account.notifications'>
 
 /** @param props - account availability and notification content. @returns the notification stack. */
-export function AccountNotifications({ active, openAccount, useNotices, shown, dismiss, t }: AccountNotificationsProps) {
+export function AccountNotifications({ active, useNotices, shown, dismiss, t }: AccountNotificationsProps) {
   const notices = useNotices(value => value)
   return active && <AccountNoticeStack notices={notices} closeLabel={t('close')}
-    onOpenAccount={openAccount} onShown={shown} onDismiss={dismiss} />
+    onShown={shown} onDismiss={dismiss} />
 }
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface LocaleNamespaceMap { 'account.notifications': NotificationKey }
-}
-
-/* v8 ignore next 3 -- closed-union defaults only defend future source widening */
-function assertNever(_value: never): never {
-  throw new Error('unsupported account notification target')
 }
 
 /** @param displayUntil - server display deadline. @returns whether the notification remains eligible for display. */
@@ -73,11 +68,9 @@ function afterPaint(run: () => void): () => void {
 /** @param props - server-ordered notices, localized fallback copy, and display callbacks.
  * @returns a non-modal stack whose foreground card alone can notify the local controller of presentation or be closed.
  */
-export function AccountNoticeStack({ notices, closeLabel, onShown, onDismiss, onOpenAccount }: {
+export function AccountNoticeStack({ notices, closeLabel, onShown, onDismiss }: {
   notices: readonly AccountNotice[]
   closeLabel: string
-  /** Open the account settings route while retaining the notification. */
-  onOpenAccount: () => void
   /** Called after the foreground card has passed a visible presented frame. */
   onShown: (id: AccountNotice['id']) => void
   /** Called when the user closes the foreground card. */
@@ -87,16 +80,15 @@ export function AccountNoticeStack({ notices, closeLabel, onShown, onDismiss, on
   return <div className={css.stack}>
     {liveNotices.map((notice, depth) => <NoticeCard key={notice.id} notice={notice} depth={depth}
       closeLabel={closeLabel}
-      onShown={onShown} onDismiss={onDismiss} onOpenAccount={onOpenAccount} />)}
+      onShown={onShown} onDismiss={onDismiss} />)}
   </div>
 }
 
 /** One stable card node remains mounted as the cards before it are dismissed. */
-function NoticeCard({ notice, depth, closeLabel, onShown, onDismiss, onOpenAccount }: {
+function NoticeCard({ notice, depth, closeLabel, onShown, onDismiss }: {
   notice: AccountNotice
   depth: number
   closeLabel: string
-  onOpenAccount: () => void
   onShown: (id: AccountNotice['id']) => void
   onDismiss: (id: AccountNotice['id']) => void
 }) {
@@ -147,21 +139,16 @@ function NoticeCard({ notice, depth, closeLabel, onShown, onDismiss, onOpenAccou
       </span><span>{notice.title}</span></div>
       <p>{notice.body}</p>
     </div>
-    {notice.actions.length > 0 && <div className={css.actions}>
-      {notice.actions.map((action) => {
+    {notice.actions.some(action => action.target.type === 'dismiss') && <div className={css.actions}>
+      {notice.actions.filter(action => action.target.type === 'dismiss').map((action) => {
         const target = JSON.stringify(action.target)
         const occurrence = actionSlots.get(target) ?? 0
         actionSlots.set(target, occurrence + 1)
         return <Button key={`${target}:${occurrence}`} size="sm" className={css.action}
           variant={action.style === 'primary' ? 'primary' : 'outline'} tabIndex={foreground ? undefined : -1}
-          onClick={(event) => {
-            switch (action.target.type) {
-              case 'app_route': onOpenAccount(); break
-              case 'dismiss': dismissNotice(event.currentTarget.closest('aside') as HTMLElement, () => { onDismiss(notice.id) }); break
-              /* v8 ignore next -- the Host validates both supported target variants */
-              default: assertNever(action.target)
-            }
-          }}>{action.label}</Button>
+          onClick={(event) => { dismissNotice(event.currentTarget.closest('aside') as HTMLElement, () => { onDismiss(notice.id) }) }}>
+          {action.label}
+        </Button>
       })}
     </div>}
     <button type="button" tabIndex={foreground ? undefined : -1} className={css.close} aria-label={closeLabel} onClick={(event) => { dismissNotice(event.currentTarget.parentElement as HTMLElement, () => { onDismiss(notice.id) }) }}><IconCloseOutlineRegular size={10} /></button>

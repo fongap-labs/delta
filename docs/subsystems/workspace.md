@@ -125,11 +125,13 @@ interface Workspace {
 
 Ownership truth is the record's ordered `sessionIds`, never derived from session cwd. Membership validates the recorded header cwd against the workspace path; an existing candidate remains owned when its fully qualified cwd fails resolution or directory stat with `ENOENT`. This preserves missing-directory and dangling-symlink accounts without admitting new sessions. Failed writes reject (`insertSessionBefore` account errors as `WorkspaceMoveInvalidError`, storage failures as plain errors); every accepted mutation stamps `updatedAt` and durably prunes candidates that no longer pass the membership check.
 
+A session moved between workspaces keeps its immutable header. The registry stores its current directory override and validates membership against that directory; the working-directory service appends the change to the session log so resumed work uses the destination directory. The move is refused while the session reports active work. A persisted mutation marker lets startup finish membership updates interrupted after the directory change, or restore the previous membership when the directory did not change.
+
 ## The registry: `ctx.workspaceRegistry`
 
 `WorkspaceRegistry` ([signatures](#ctxworkspaceregistry--workspaceregistry)) owns registration and resolution. `create(path, title?)` requires a fully qualified path, canonicalizes it, rejects a nonexistent path (the original `ENOENT`) or a non-directory, returns the existing entity unchanged when the canonical path is already owned, and otherwise creates a record with `title ?? defaultWorkspaceTitle(path)` prepended to the durable registry order (different canonical paths may share a display title, and a path with no final segment uses its root spelling). `get(id)` and the ordered `list()` are synchronous cache reads; `resolveByPath(path)` applies the same fully qualified realpath canon without creating. `delete(id)` removes only the registration, order entry, and session account — the directory, user files, live sessions, and persisted logs are never touched, so those sessions become Ungrouped ([reference](../../packages/workspace/workspace/README.md)); unknown ids return `false`. Create and delete persist a pending-mutation marker before their two writes (record + order) can diverge; startup resolves exactly the marked mutation — by deleting the marked table row, which completes an interrupted delete and rolls back an interrupted create (the registration is re-creatable, so rollback is the safe direction) — and an unmarked order/table mismatch fails loud as corruption.
 
-Sessions get their cwd at create time from whoever creates them, not from this registry — the API gateway resolves a new session's cwd from the chosen workspace's `path` (falling back to an explicit or default cwd), creates the session so the cwd lands in its immutable [`SessionHeader`](persistence.md#sessionheader--metadata-beside-the-log), then calls `attachSession`, which re-validates that stored header cwd against the workspace path. On the first successful start, the registry bootstraps history from persisted headers alone (`id`, `cwd`, `createdAt` — never event bodies), grouping sessions with a valid canonical cwd into per-directory workspaces, newest first; the initialized marker is written last so an interrupted bootstrap resumes safely. The bootstrap is one-time: cwd-less legacy sessions stay Ungrouped, and sessions created afterwards join a workspace only through `attachSession`.
+Sessions get their original cwd at create time from whoever creates them, not from this registry — the API gateway resolves a new session's cwd from the chosen workspace's `path` (falling back to an explicit or default cwd), creates the session so the cwd lands in its immutable [`SessionHeader`](persistence.md#sessionheader--metadata-beside-the-log), then calls `attachSession`, which validates the current directory against the workspace path. On the first successful start, the registry bootstraps history from persisted headers alone (`id`, `cwd`, `createdAt` — never event bodies), grouping sessions with a valid canonical cwd into per-directory workspaces, newest first; the initialized marker is written last so an interrupted bootstrap resumes safely. The bootstrap is one-time: cwd-less legacy sessions stay Ungrouped, and sessions created afterwards join a workspace only through `attachSession`.
 
 ## Default Workspace initialization
 
@@ -403,6 +405,13 @@ Host service backing the generated `ctx.remote.workspace` namespace.
 @Remote('insertSessionBefore') insertSessionBefore(request: WorkspaceInsertSessionBeforeRequest): Promise<WorkspaceValue>
 
 /**
+ * Move a Session to a Workspace and use its directory for subsequent work.
+ * @param request - the Session and destination Workspace identities.
+ * @returns the resulting Workspace and working directory.
+ */
+@Remote('moveSession') moveSession(request: WorkspaceMoveSessionRequest): Promise<WorkspaceMoveSessionValue>
+
+/**
  * Hide one known Session from Workspace grouping surfaces.
  * @param request - Session identity to archive.
  * @returns the complete resulting archive set.
@@ -599,6 +608,33 @@ delete(id: WorkspaceId): Promise<boolean>
  * @returns the complete committed workspace order.
  */
 insertBefore(id: WorkspaceId, beforeId?: WorkspaceId): Promise<readonly WorkspaceId[]>
+
+/**
+ * Move a Session to another Workspace and change its durable working directory.
+ * A pending marker lets startup finish or roll back the membership update after interruption.
+ * @param sessionId - Session being moved.
+ * @param targetWorkspaceId - Workspace whose existing directory becomes the Session directory.
+ * @param changeDirectory - Host operation that commits the Session directory and returns its canonical path.
+ */
+moveSession( sessionId: SessionId, targetWorkspaceId: WorkspaceId, changeDirectory: (path: string) => Promise<string>, ): Promise<void>
+
+/**
+ * Hide one Session from ordinary recent and search surfaces until it is explicitly unlocked.
+ * @param sessionId - Session to lock.
+ */
+lockSession(sessionId: SessionId): Promise<void>
+
+/**
+ * Return one Session to its normal workspace and recent-list surfaces.
+ * @param sessionId - Session to unlock.
+ */
+unlockSession(sessionId: SessionId): Promise<void>
+
+/**
+ * Remove stale workspace and ordering metadata after the persistence backend has deleted a Session.
+ * @param sessionId - deleted Session identity.
+ */
+removeSession(sessionId: SessionId): Promise<void>
 
 /**
  * Archive one session durably. The session must exist (live or in session

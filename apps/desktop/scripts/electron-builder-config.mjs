@@ -142,12 +142,9 @@ export function createElectronBuilderConfig(
     },
     files: [
       'lib/main.js',
-      'lib/welcome/**/*',
       'lib/preload-app.cjs',
       'lib/preload-mandatory.cjs',
-      'lib/preload-platform-account.cjs',
       'lib/preload-update-dialog.cjs',
-      'lib/preload-welcome.cjs',
       'renderer/**/*',
       'package.json',
       '!node_modules/zod/src/v4/classic/tests/**',

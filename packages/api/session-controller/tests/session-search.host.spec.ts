@@ -165,7 +165,7 @@ describe('session.search', () => {
     expect(response).toEqual({
       ok: true,
       value: {
-        items: [{ sessionId: 'cold', snippet: 'the matching answer' }],
+        items: [{ sessionId: 'cold', seq: 4, snippet: 'the matching answer' }],
         hasMore: false,
       },
     })
@@ -186,6 +186,28 @@ describe('session.search', () => {
       limit: 20,
     })
     expect(exec.signal).toBe(signal)
+  })
+
+  it('excludes locked sessions before returning search results', async () => {
+    const ctx = await baseContext()
+    const locked = header('locked')
+    const visible = header('visible')
+    ctx.provide('sessionPersistence', testSessionPersistence(ctx, {
+      list: () => Promise.resolve([locked, visible]),
+    }) as never)
+    const searchSessions = vi.fn(() => Promise.resolve({ items: [hit('locked'), hit('visible', 1)] }))
+    await installSearchQuery(ctx, searchSessions)
+    const list = new ApiSessionList(ctx, 8)
+    await list.initialize()
+
+    const response = await list.search('match', new AbortController().signal, sessionId => sessionId !== locked.id)
+
+    expect(response).toEqual({
+      items: [{ sessionId: visible.id, seq: 1, snippet: 'match 1' }],
+      hasMore: false,
+    })
+    expect(searchSessions).toHaveBeenCalledOnce()
+    await ctx.fiber.dispose()
   })
 
   it('rejects invalid wire queries before invoking the search provider', async () => {
@@ -249,7 +271,7 @@ describe('session.search', () => {
     expect(response).toEqual({
       ok: true,
       value: {
-        items: [{ sessionId: 'visible', snippet: 'allowed snippet' }],
+        items: [{ sessionId: 'visible', seq: 3, snippet: 'allowed snippet' }],
         hasMore: false,
       },
     })
@@ -426,9 +448,9 @@ describe('session.search', () => {
       ok: true,
       value: {
         items: [
-          { sessionId: 'fresh-first', snippet: 'match 2' },
-          { sessionId: 'shared', snippet: 'match 1' },
-          { sessionId: 'fresh-last', snippet: 'match 3' },
+          { sessionId: 'fresh-first', seq: 2, snippet: 'match 2' },
+          { sessionId: 'shared', seq: 1, snippet: 'match 1' },
+          { sessionId: 'fresh-last', seq: 3, snippet: 'match 3' },
         ],
         hasMore: false,
       },
@@ -662,7 +684,7 @@ describe('session.search', () => {
     expect(response).toEqual({
       ok: true,
       value: {
-        items: [{ sessionId: 'visible', snippet: expected }],
+        items: [{ sessionId: 'visible', seq: 0, snippet: expected }],
         hasMore: false,
       },
     })
@@ -791,7 +813,7 @@ describe('session.search', () => {
     expect(response).toEqual({
       ok: true,
       value: {
-        items: [{ sessionId: 'cold-32750', snippet: 'match 0' }],
+        items: [{ sessionId: 'cold-32750', seq: 0, snippet: 'match 0' }],
         hasMore: false,
       },
     })

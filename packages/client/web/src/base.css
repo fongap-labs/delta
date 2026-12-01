@@ -94,8 +94,7 @@ html[data-platform='darwin'] [data-window-drag-exclude] {
 /* Controls subtract themselves only inside a chrome row. Scrollable content
    outside those rows needs no region, even when it is keyboard-focusable.
    Covering overlays own their no-drag box through the body rule above or an
-   explicit component declaration. A controls scope also covers the onboarding
-   stage whose window-wide drag band is a preceding sibling. */
+   explicit component declaration. */
 html[data-platform='darwin'] :where([data-window-drag], [data-window-drag-controls]) :is(
   button, a, input, select, textarea, summary, [contenteditable='true'], [tabindex],
   [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip'],

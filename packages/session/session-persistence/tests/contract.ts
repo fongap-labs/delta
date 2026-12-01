@@ -12,7 +12,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { SessionSeq, SESSION_FORMAT_VERSION, type SessionId } from '@deepseek-ai/dsh-session'
+import { SessionLogOffset, SessionSeq, SESSION_FORMAT_VERSION, type SessionId } from '@deepseek-ai/dsh-session'
 import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
 import { type MessageId, freezeMessage } from '@deepseek-ai/dsh-llm'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -180,6 +180,44 @@ export function runPersistenceContract(name: string, make: () => Promise<Contrac
         await expect(handle.read(1.5)).rejects.toThrow(/non-negative safe integer/)
         await expect(handle.read(0, -1)).rejects.toThrow(/non-negative safe integer/)
         await handle.close()
+      } finally {
+        await dispose()
+      }
+    })
+
+    it('permanently deletes a parent while preserving a fork child history', async () => {
+      const { persistence, dispose } = await make()
+      try {
+        const parent = meta('delete-parent', '/work')
+        const prefix = oneTurnLog()
+        const parentWriter = await persistence.create(parent)
+        await parentWriter.append(prefix)
+        await parentWriter.close()
+        const inherited = SessionLogOffset(prefix.length)
+        const marker: SessionEvent<'session/end-seed'> = {
+          type: 'session/end-seed', seq: SessionSeq(inherited), time: 10, data: { inherited: true },
+        }
+        const child = await persistence.create({
+          ...meta('delete-child', '/work'), parentSession: parent.id, isSeeded: true,
+        }, {
+          inheritedEventCount: inherited,
+          parentSource: { sessionId: parent.id, endSeq: inherited, events: [...prefix, marker] },
+        })
+        await child.close()
+
+        const parentReader = await persistence.open(parent.id, 'read')
+        await expect(persistence.delete(parent.id)).rejects.toBeInstanceOf(SessionAlreadyOwnedError)
+        await parentReader.close()
+        await persistence.delete(parent.id)
+
+        await expect(persistence.stat(parent.id)).resolves.toBeUndefined()
+        const childReader = await persistence.open(child.id, 'read')
+        try { expect((await childReader.read()).events).toEqual([...prefix, marker]) }
+        finally { await childReader.close() }
+        await expect(persistence.list()).resolves.toEqual([
+          expect.objectContaining({ header: expect.objectContaining({ id: child.id }) }),
+        ])
+        await expect(persistence.stat(parent.id)).resolves.toBeUndefined()
       } finally {
         await dispose()
       }

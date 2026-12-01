@@ -80,10 +80,6 @@ async function mockPlatform() {
       reply({ id: 'web-user', email: '', id_profile: { name: 'Web User', picture: `${origin}/avatar.svg` } })
       return
     }
-    if (url.pathname === '/api/v0/users/get_user_summary') {
-      reply({ normal_wallets: [{ currency: 'CNY', balance: '1.00' }], bonus_wallets: [] })
-      return
-    }
     if (url.pathname === '/api/v0/users/notifications/list') {
       notificationLists++
       reply({ next_poll_after: 600, notifications: [] }); return

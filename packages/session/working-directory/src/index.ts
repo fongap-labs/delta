@@ -10,7 +10,9 @@ import { z as zod } from 'zod'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-fs'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import type { Session } from '@deepseek-ai/dsh-session'
+import { SessionSeq } from '@deepseek-ai/dsh-session'
+import type { Session, SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
+import type {} from '@deepseek-ai/dsh-session-persistence'
 import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 import { WorkingDirectoryError } from './error.ts'
@@ -26,12 +28,22 @@ declare module '@deepseek-ai/cordis' {
      * wait awaits that operation, then calls `next()`; every other listener
      * calls `next()` at once. A rejection fails this access and leaves the
      * recorded directory unchanged; it is not a fallback.
-     * @param request - owner, requested path (null validates the current directory), and the access's cancellation.
+     * @param request - live owner, requested path (null validates the current directory), and cancellation.
      * @param next - perform validation and commit.
      * @mode waterfall
      */
     'working-directory/access'(
       request: { agent: Agent; path: string | null; signal: AbortSignal },
+      next: () => Promise<string>,
+    ): Promise<string>
+    /**
+     * Coordinate a durable directory change for a Session that has no live Agent.
+     * @param request - stored Session, requested path, and cancellation.
+     * @param next - validate and commit the change.
+     * @mode waterfall
+     */
+    'working-directory/session-access'(
+      request: { sessionId: SessionId; path: string; signal: AbortSignal },
       next: () => Promise<string>,
     ): Promise<string>
   }
@@ -95,6 +107,7 @@ export class WorkingDirectoryService extends Service {
   /** Absolute deployment fallback for Sessions with no recorded original directory. */
   readonly defaultDirectory: string
   private readonly pending = new WeakMap<Session, Promise<void>>()
+  private readonly pendingStored = new Map<SessionId, Promise<void>>()
   private readonly operations = new Set<Promise<unknown>>()
   private readonly lifecycle = new AbortController()
 
@@ -208,6 +221,64 @@ export class WorkingDirectoryService extends Service {
       this.commit(agent, directory, false, control)
       return directory
     }))
+  }
+
+  /**
+   * Move a stored Session's directory without resuming its Agent. Per-session writes are serialized,
+   * validated through the configured filesystem, and committed as `workspace-root/change`.
+   * @param sessionId - Stored Session identity.
+   * @param path - Absolute path or a path relative to the current working directory.
+   * @param signal - Cancellation before the durable change.
+   * @returns The canonical absolute directory, committed before fulfillment.
+   * @throws {@link WorkingDirectoryError} when the Session is unavailable or the target directory is invalid.
+   */
+  setSession(sessionId: SessionId, path: string, signal?: AbortSignal): Promise<string> {
+    const live = this.ctx.get('agents')?.get(sessionId)
+    if (live !== undefined) return this.set(live, path, signal)
+    if (path.length === 0) return Promise.reject(new WorkingDirectoryError(
+      'working-directory: path must not be empty', 'WORKING_DIRECTORY_INVALID',
+    ))
+    const persistence = this.ctx.get('sessionPersistence')
+    if (persistence === undefined) return Promise.reject(new WorkingDirectoryError(
+      'working-directory: session persistence is unavailable', 'WORKING_DIRECTORY_UNAVAILABLE',
+    ))
+    const previous = this.pendingStored.get(sessionId) ?? Promise.resolve()
+    const operation = previous.catch(() => undefined).then(async () => {
+      const currentAgent = this.ctx.get('agents')?.get(sessionId)
+      if (currentAgent !== undefined) return this.set(currentAgent, path, signal)
+      const control = signal === undefined ? this.lifecycle.signal : AbortSignal.any([this.lifecycle.signal, signal])
+      control.throwIfAborted()
+      const handle = await persistence.open(sessionId, 'write', { signal: control })
+      try {
+        const { events } = await handle.read(0, undefined, { signal: control })
+        const lastChange = events.findLast(event => event.type === 'workspace-root/change')
+        const current = lastChange?.data.cwd ?? handle.header.cwd ?? this.defaultDirectory
+        return await this.ctx.waterfall('working-directory/session-access', { sessionId, path, signal: control }, async () => {
+          if (path.length === 0) throw new WorkingDirectoryError('working-directory: path must not be empty', 'WORKING_DIRECTORY_INVALID')
+          const directory = await this.directory(path, current, control)
+          if (directory === current) return directory
+          const event = {
+            type: 'workspace-root/change',
+            seq: SessionSeq(events.length),
+            time: Date.now(),
+            data: { cwd: directory },
+          } satisfies SessionEvent
+          await handle.append([event], { signal: control })
+          await handle.flush({ signal: control })
+          return directory
+        })
+      } finally {
+        await handle.close()
+      }
+    })
+    const tracked = operation.finally(() => this.operations.delete(tracked))
+    this.operations.add(tracked)
+    const settled = tracked.then(() => undefined, () => undefined)
+    this.pendingStored.set(sessionId, settled)
+    void settled.then(() => {
+      if (this.pendingStored.get(sessionId) === settled) this.pendingStored.delete(sessionId)
+    })
+    return tracked
   }
 
   private contextText(session: Session): string {

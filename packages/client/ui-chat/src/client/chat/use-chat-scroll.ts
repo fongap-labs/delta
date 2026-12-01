@@ -31,6 +31,7 @@ interface ChatScrollState extends ChatReadingState {
   readonly columnRef: RefObject<HTMLDivElement>
   readonly busyTurn: number | null
   readonly navigateToTurn: ChatNavigation['navigateToTurn']
+  readonly navigateToSequence: ChatNavigation['navigateToSequence']
   readonly loadEarlier: ChatNavigation['loadEarlier']
   readonly historyInputHeld: boolean
   readonly historyProcessing: boolean
@@ -58,7 +59,8 @@ export function useChatScroll(input: ChatScrollInput): ChatScrollState {
   const { reading, state } = useChatReading(viewport, chatScroll, loadedTurns.at(-1)?.turn ?? null)
   const navigationInput = useMemo(() => ({
     firstSeq, loadingOlder, hasMore, historyLoadStatus, isOpen, loadOlder, consumeOlder, loadThrough,
-  }), [firstSeq, loadingOlder, hasMore, historyLoadStatus, isOpen, loadOlder, consumeOlder, loadThrough])
+    ...(input.turnForSequence === undefined ? {} : { turnForSequence: input.turnForSequence }),
+  }), [firstSeq, loadingOlder, hasMore, historyLoadStatus, isOpen, loadOlder, consumeOlder, loadThrough, input.turnForSequence])
   const { navigation, busyTurn, historyPending, historyProcessing } = useChatNavigation(viewport, reading, navigationInput)
   const content = useRef<{ input: ChatScrollInput; applied: ChatScrollInput | null; opened: boolean }>({
     input, applied: null, opened: false,
@@ -199,6 +201,7 @@ export function useChatScroll(input: ChatScrollInput): ChatScrollState {
   return {
     listRef, columnRef, ...state, busyTurn, motion: viewport.motion,
     navigateToTurn: navigation.navigateToTurn,
+    navigateToSequence: navigation.navigateToSequence,
     loadEarlier: navigation.loadEarlier,
     historyPending,
     historyProcessing,

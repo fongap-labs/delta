@@ -389,7 +389,7 @@
   cursor: default;
 }
 
-/* The send control keeps its semantic primary fill in both palettes. */
+/* The send control uses the product primary action in both palettes. */
 .primary {
   display: grid;
   place-items: center;
@@ -399,10 +399,8 @@
   border: none;
   border-radius: 999px;
   corner-shape: round;
-  background: var(--delta-alias-button-info-fill);
-  /* On-color ink, not the foreground token: the arrow stays white on the blue
-     fill in both themes (design 34:10465). */
-  color: var(--delta-alias-label-on-color);
+  background: var(--delta-alias-button-primary-fill);
+  color: var(--delta-alias-label-primary-foreground);
   cursor: pointer;
   transition: background-color var(--delta-transition-duration-fast) ease;
 }
@@ -414,7 +412,7 @@
 
 @media (hover: hover) {
   .primary:hover:not(:disabled) {
-    background: var(--delta-alias-button-info-hover);
+    background: var(--delta-alias-button-primary-hover);
   }
 }
 

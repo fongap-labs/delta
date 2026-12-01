@@ -906,9 +906,59 @@ resolveAgent(sessionId: SessionId): Promise<ApiSessionAgentResult>
 @Remote('list') async list(_request: SessionListRequest, signal: AbortSignal): Promise<SessionListValue>
 
 /**
+ * List locked Sessions with only their title and activity time.
+ * @param _request - reserved empty list request.
+ * @param signal - cancellation for list and projection reads.
+ * @returns the locked Sessions visible to the caller.
+ */
+@Remote('lockedList') async lockedList(_request: SessionListRequest, signal: AbortSignal): Promise<SessionLockedListValue>
+
+/**
+ * Report whether an authenticator has been enrolled.
+ * @param _request - reserved empty request.
+ * @returns whether authenticator verification is ready.
+ */
+@Remote('lockStatus') async lockStatus(_request: Record<string, never>): Promise<SessionLockStatusValue>
+
+/**
+ * Begin first-time authenticator enrollment and return its provisioning URI for a QR code.
+ * @param _request - reserved empty request.
+ * @returns the provisioning URI for a QR renderer.
+ */
+@Remote('beginLockSetup') async beginLockSetup(_request: Record<string, never>): Promise<SessionLockSetupValue>
+
+/**
+ * Confirm enrollment with a six-digit code from the authenticator.
+ * @param request - the current authenticator code.
+ * @returns whether enrollment is complete.
+ */
+@Remote('confirmLockSetup') async confirmLockSetup(request: SessionAuthenticatorCodeRequest): Promise<SessionLockSetupConfirmValue>
+
+/**
+ * Lock one idle Session after accepting a fresh authenticator code.
+ * @param request - Session identity and current authenticator code.
+ * @returns whether the Session is locked.
+ */
+@Remote('lockSession') async lockSession(request: SessionLockRequest): Promise<SessionLockValue>
+
+/**
+ * Restore one locked Session after accepting a fresh authenticator code.
+ * @param request - Session identity and current authenticator code.
+ * @returns whether the Session is locked.
+ */
+@Remote('unlockSession') async unlockSession(request: SessionLockRequest): Promise<SessionLockValue>
+
+/**
+ * Permanently delete one Session while preserving all forked descendants.
+ * @param request - the Session identity to remove.
+ * @returns whether the Session was deleted.
+ */
+@Remote('delete') async delete(request: SessionDeleteRequest): Promise<SessionDeleteValue>
+
+/**
  * Search visible Session content without resuming an Agent. A non-owner
- * receives only the hits whose Session `allows()` admits; `hasMore`
- * describes the bounded result before that filtering.
+ * receives only the hits whose Session `allows()` admits. Locked Sessions
+ * are excluded before search pagination and result-bound calculation.
  * @param request - literal message-content query.
  * @param signal - cancellation for list and search reads.
  * @returns authorized bounded Session search results.
@@ -1030,7 +1080,7 @@ workspaceDesktop(): { name: string; available: boolean; fileManager: 'finder' | 
  * @param signal - subscription cancellation.
  * @returns readiness and subsequent events, without a snapshot.
  */
-@Remote({ mode: 'stream' }) observeEvent(request: SessionObserveEventRequest, signal: AbortSignal): AsyncIterable<SessionEventFrame>
+@Remote({ mode: 'stream' }) async *observeEvent(request: SessionObserveEventRequest, signal: AbortSignal): AsyncIterable<SessionEventFrame>
 
 /**
  * Subscribe to Session projection changes.
@@ -1038,7 +1088,7 @@ workspaceDesktop(): { name: string; available: boolean; fileManager: 'finder' | 
  * @param signal - subscription cancellation.
  * @returns readiness followed by one projection change frame per committed event.
  */
-@Remote({ mode: 'stream' }) observeProjections(request: SessionProjectionsRequest, signal: AbortSignal): AsyncIterable<SessionProjectionFrame>
+@Remote({ mode: 'stream' }) async *observeProjections(request: SessionProjectionsRequest, signal: AbortSignal): AsyncIterable<SessionProjectionFrame>
 
 /**
  * Read passive Session state.
@@ -1054,7 +1104,7 @@ workspaceDesktop(): { name: string; available: boolean; fileManager: 'finder' | 
  * @param signal - subscription cancellation.
  * @returns complete passive state replacements.
  */
-@Remote({ mode: 'stream' }) observeState(request: SessionStateRequest, signal: AbortSignal): AsyncIterable<SessionState>
+@Remote({ mode: 'stream' }) async *observeState(request: SessionStateRequest, signal: AbortSignal): AsyncIterable<SessionState>
 
 /**
  * Wait for Session quiescence or pending input with bounded assistant output.
@@ -1071,7 +1121,7 @@ workspaceDesktop(): { name: string; available: boolean; fileManager: 'finder' | 
  * @returns a complete opening snapshot followed by gap-free durable event
  *   frames and optional cursorless assistant-stream frames.
  */
-@Remote({ mode: 'stream' }) follow(request: SessionFollowRequest, signal: AbortSignal): AsyncIterable<SessionFollowFrame>
+@Remote({ mode: 'stream' }) async *follow(request: SessionFollowRequest, signal: AbortSignal): AsyncIterable<SessionFollowFrame>
 
 /**
  * Read exact projections, returning cached hints only when migration is required.
@@ -1092,26 +1142,6 @@ workspaceDesktop(): { name: string; available: boolean; fileManager: 'finder' | 
 Types: [SessionId](core.zh.md) · [SessionSearchRequest](session-query.zh.md)
 
 Source: [`packages/api/session-controller/src/index.ts`](../../packages/api/session-controller/src/index.ts)
-
-<a id="ctxsessionlogdeepseek--sessionlogdeepseekservice"></a>
-
-### `ctx.sessionLogDeepSeek` — `SessionLogDeepSeekService`
-
-Incremental Session-log contributor with caller-owned upload exclusions.
-
-```ts cordis-catalog
-/**
- * Exclude matching requests before reading or preparing their log contribution.
- * Any matching rule suppresses both the field and its acceptance callback. With
- * no matching rules, normal upload eligibility applies. A throwing rule fails
- * this contribution; the request-extension registry omits it and reports the error.
- * @param exclude - synchronous, side-effect-free predicate; `true` skips this upload.
- * @returns effect disposer that removes this registration when called or when the caller unloads.
- */
-registerExclusion(exclude: SessionLogUploadExclusion): () => Promise<void>
-```
-
-Source: [`packages/session/session-log-deepseek/src/index.ts`](../../packages/session/session-log-deepseek/src/index.ts)
 
 <a id="ctxsessions--sessionstore"></a>
 
@@ -1462,25 +1492,4 @@ Awaited parallel durability checkpoint: every listener runs and the caller await
 Types: [Scoped](scope.zh.md)
 
 Source: [`packages/core/session/src/index.ts`](../../packages/core/session/src/index.ts)
-
-<a id="timeline-events"></a>
-
-### `timeline/*` events
-
-<a id="timelinepriority--emit"></a>
-
-#### `timeline/priority` — emit
-
-A saved user edit entered or left P0. Model task patches do not emit it.
-
-```ts cordis-catalog
-/**
- * A saved user edit entered or left P0. Model task patches do not emit it.
- * @mode emit
- * @param session - the session that owns the task.
- */
-'timeline/priority'(session: Session): void
-```
-
-Source: [`packages/experimental/timeline/src/storage.ts`](../../packages/experimental/timeline/src/storage.ts)
 <!-- END GENERATED cordis-surface -->

@@ -4,9 +4,9 @@ Delta 是一款可本地运行、可扩展的智能体应用。它源于 DeepSee
 
 ## 项目状态
 
-当前分支是 Delta 首版源码导入与适配分支，目标发行形态为 Windows x64 便携版。它不是已验收的发行版：按用户要求，本轮不生成本地发行包；Delta 自有 CUA 和浏览器操作实现已加入源码，但未完成 Windows 实机和真实浏览器验收；LiveShare Relay、Host 和客户端实现及 12 项回归检查已完成，真实 Windows Desktop 与自托管 Relay 端到端验收仍未完成。不要把此分支当作可供最终用户使用的发行包。
+当前工作分支为 `codex/delta-experience-refresh`，基于 Delta 远端 `dev`。已有 Windows x64 便携候选 `Delta-dev-account-sidebar-20261201-r7` 对应旧源码提交 `5e6903e94fd9ae9eb8c60fb27f5bcfb04b96ec8b`，不包含本轮改动。此前该候选的 8 个构建关卡、Office 运行时与文档转换、CLI 离线插件安装/卸载、Office Skills 加载、`App/Data/Other` 目录、Delta 版本信息及校验和检查通过；当时的定向回归通过 320 项，Host/UI typecheck 通过 5 个关卡。本轮 UI 定向回归通过 319 项；Host typecheck 被未修改的 `electron-updater` 类型集成阻断（9 个 `AppUpdater`/`ElectronHttpExecutor` 类型错误），因此客户端关卡跳过，本轮尚未重新打包。中央 hygiene 预检此前为 8 项通过、19 项失败，不能据此认定仓库中央门禁通过。此前隔离数据目录后的桌面启动冒烟以 `0x80000003` (`STATUS_BREAKPOINT`) 退出；本轮尚未取得真实桌面界面验收证据，因此现有便携候选不可视为包含本轮修复、完成桌面验收或可发布的发行版。
 
-首版计划保留智能体、模型、会话、工作区、文件与终端工具、工具权限、插件、MCP、Skills、CUA、浏览器操作、Forge、Worktree 和 LiveShare。排除 Harness 标为实验性的实现不等于删除相应产品能力；未完成 Delta 自有或其他非实验实现和验证前，不宣称这些能力可用。DeepSeek 官方账号登录是可选项，登录失败不阻断不依赖该账号的使用。
+首版计划保留智能体、模型、会话、工作区、文件与终端工具、工具权限、插件、MCP、Skills、CUA、浏览器操作、Forge 和 Worktree。排除 Harness 标为实验性的实现不等于删除相应产品能力；未完成 Delta 自有或其他非实验实现和验证前，不宣称这些能力可用。DeepSeek 官方账号登录是可选项，登录失败不阻断不依赖该账号的使用。
 
 ## 目标便携目录
 
@@ -17,7 +17,7 @@ Delta/
 └── Other/     版本、校验值及随包说明
 ```
 
-这是发行布局目标，不代表当前分支已生成便携包。实施及验收要求见 [首版开发计划](docs/delta/DELTA_V1_DEVELOPMENT_PLAN.md) 和 [架构治理](docs/delta/DELTA_ARCHITECTURE_GOVERNANCE.md)。
+这是发行布局。当前本地候选包已采用此结构；ZIP 中 `Data/` 为空，版本文件标记了源码提交及未提交改动状态。完整验收要求见 [首版开发计划](docs/delta/DELTA_V1_DEVELOPMENT_PLAN.md) 和 [架构治理](docs/delta/DELTA_ARCHITECTURE_GOVERNANCE.md)。
 
 ## 语言
 

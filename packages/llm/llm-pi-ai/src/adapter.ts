@@ -65,6 +65,7 @@ import { conversationUpdates, createModels, getSupportedThinkingLevels } from '.
 import { toStreamChunks } from './stream.ts'
 import { bindThinkingToPrefix } from './prefix-binding.ts'
 import type { PrefixDigests } from './prefix-binding.ts'
+import { createRetryAfterCapture } from './retry-after.ts'
 import type { PiAiRequestHeaderContext } from './types.ts'
 
 /**
@@ -470,6 +471,7 @@ export class PiAiAdapter extends LlmAdapter {
       const { context, digest } = bindThinkingToPrefix(converted, model.api, prefixDigests, manualThinking, (count) => {
         this.config.onThinkingOmitted?.({ provider: options.provider, model: options.model, count })
       })
+      const retryAfter = model.api === 'openai-completions' ? createRetryAfterCapture() : undefined
       const events = snapshot.models.streamSimple(model, context, {
         ...profileOptions(profile, reasoning, apiKey),
         ...options.temperature === undefined ? {} : { temperature: options.temperature },
@@ -477,6 +479,7 @@ export class PiAiAdapter extends LlmAdapter {
         ...options.sessionId === undefined ? {} : { sessionId: String(options.sessionId) },
         signal: watchdog.signal,
         headers: requestHeaders(profile.headers, options, model.baseUrl, this.config.prepareHeaders),
+        ...(retryAfter === undefined ? {} : { fetch: retryAfter.fetch }),
       })
       const iterator = toStreamChunks(events, model.contextWindow, options.signal, model.id, digest)[Symbol.asyncIterator]()
       let exhausted = false
@@ -487,7 +490,10 @@ export class PiAiAdapter extends LlmAdapter {
             exhausted = true
             return
           }
-          yield result.value
+          const chunk = result.value
+          yield chunk.type === 'finish' && retryAfter !== undefined && chunk.reason.kind === 'error'
+            ? { ...chunk, reason: retryAfter.apply(chunk.reason) }
+            : chunk
         }
       } finally {
         if (!exhausted) {

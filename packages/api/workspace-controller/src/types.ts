@@ -35,6 +35,8 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'workspace/invalid-path': { readonly path: string }
     /** Another Workspace already uses the requested name. */
     'workspace/name-conflict': { readonly name: string }
+    /** The last registered Workspace cannot be deleted. */
+    'workspace/last': { readonly workspaceId: WorkspaceId }
     /**
      * The Session still has running work — its own turn, a subagent, a
      * background job, or an active schedule — so archiving was refused
@@ -109,6 +111,19 @@ export interface WorkspaceInsertSessionBeforeRequest {
   readonly workspaceId: WorkspaceId
   readonly sessionId: SessionId
   readonly beforeSessionId?: SessionId
+}
+
+/** Move one Session to a Workspace and use its directory for subsequent work. */
+export interface WorkspaceMoveSessionRequest {
+  readonly workspaceId: WorkspaceId
+  readonly sessionId: SessionId
+}
+
+/** Durable destination of a moved Session. */
+export interface WorkspaceMoveSessionValue {
+  readonly workspaceId: WorkspaceId
+  readonly sessionId: SessionId
+  readonly path: string
 }
 
 /** Session requested for archival from Workspace grouping surfaces. */

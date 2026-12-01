@@ -49,15 +49,15 @@ const ROW_CONTENT = `.railIn .newSessionRow > ${SLOT_ANCHOR} > *`
 const ROW_CONTENT_SELECTOR = ROW_CONTENT.replace(SLOT_ANCHOR, "[data-slot='sidebar.session.action']")
 
 describe('SidebarRoot.module.css', () => {
-  it('uses a compact expanded navigation gap without shrinking the collapsed rail spacing', () => {
+  it('keeps expanded navigation rows readable without shrinking the collapsed rail spacing', () => {
     expect(declarations('.panelList')?.get('gap')).toBe('var(--delta-space-0-5)')
     expect(declarations('.collapsed .panelList')?.get('gap')).toBe('var(--delta-space-3)')
   })
 
-  it('fits expanded navigation into 32px rows while retaining 36px rail controls', () => {
+  it('fits expanded navigation into 40px rows while retaining 36px rail controls', () => {
     const row = declarations('.panelRow')
-    expect(row?.get('min-height')).toBe('32px')
-    expect(row?.get('padding')).toBe('5px calc(var(--delta-sidebar-row-padding) - var(--delta-sidebar-paint-inset))')
+    expect(row?.get('min-height')).toBe('38px')
+    expect(row?.get('padding')).toBe('10px calc(var(--delta-sidebar-row-padding) - var(--delta-sidebar-paint-inset))')
     expect(row?.get('line-height')).toBe('var(--delta-line-height-22)')
     expect(row?.get('box-sizing')).toBe('border-box')
     expect(row?.get('border')).toBe('none')
@@ -109,15 +109,20 @@ describe('SidebarRoot.module.css', () => {
   })
 
   it('keeps the reviewed expanded spacing separate from rail and caption controls', () => {
-    expect(declarations('.logoRow')?.get('padding')).toBe('var(--delta-space-2) 0 var(--delta-space-2) var(--delta-space-2)')
-    expect(declarations('.logoRow')?.get('margin-bottom')).toBe('0')
-    expect(declarations('.newSessionRow')?.get('margin')).toBe('0 calc(var(--delta-sidebar-paint-inset) + 1px) var(--delta-space-1-5)')
+    expect(declarations('.headerRow')?.get('padding')).toBe('var(--delta-space-2) 0 var(--delta-space-2) var(--delta-space-2)')
+    expect(declarations('.headerRow')?.get('margin-bottom')).toBe('0')
+    expect(declarations('.newSessionRow')?.get('margin')).toBe('0 var(--delta-sidebar-paint-inset) var(--delta-space-1-5)')
     expect(declarations('.newSession')?.get('margin')).toBe('0')
-    expect(declarations('.newSessionContent')?.get('justify-content')).toBe('center')
+    expect(declarations('.newSessionContent')?.get('justify-content')).toBe('flex-start')
     expect(declarations(":global(html[data-platform='darwin']:not([data-fullscreen])) .root:not(.collapsed) > .topStrip > .toggle")?.get('transform')).toBe('translateX(4px)')
     expect(css).not.toContain(':not(.fading)')
-    expect(declarations(':global([data-windows-titlebar]) .root:not(.collapsed) .newSessionRow')?.get('margin-top')).toBe('var(--delta-space-1-5)')
+    expect(declarations(':global([data-windows-titlebar]) .pinnedNav')?.get('margin-top')).toBe('var(--delta-space-8)')
+    expect(declarations(':global([data-windows-titlebar]) .root:not(.collapsed) .newSessionRow')?.get('margin-top')).toBe('var(--delta-space-1)')
     expect(declarations(':global([data-windows-titlebar]) .root:not(.collapsed) .newSessionRow')?.has('margin-left')).toBe(false)
+    expect(declarations(':global([data-windows-titlebar]) .historyButton')?.get('width')).toBe('var(--delta-windows-titlebar-height)')
+    expect(declarations(':global([data-windows-titlebar]) .historyBack')?.get('left')).toBe('calc(var(--delta-space-3) + var(--delta-windows-titlebar-height) + var(--delta-space-2))')
+    expect(declarations(':global([data-windows-titlebar]) .historyForward')?.get('left')).toBe('calc(var(--delta-space-3) + var(--delta-windows-titlebar-height) + var(--delta-space-2) + var(--delta-windows-titlebar-height) + var(--delta-space-2))')
+    expect(declarations(':global([data-windows-titlebar]) .collapsed .newSessionRow')?.get('display')).toBe('none')
     expect(declarations('.topStrip')?.get('height')).toBe('52px')
     expect(declarations('.root.collapsed')?.get('padding')).toBe('18px var(--delta-space-2-5) var(--delta-space-1-5)')
   })
@@ -180,19 +185,9 @@ describe('SidebarRoot.module.css', () => {
   })
 
   it('gives shell rail controls the same base anchor for their shared translation', () => {
-    expect(declarations('.collapsed .logoRow')?.get('justify-content')).toBe('flex-start')
+    expect(declarations('.collapsed .headerRow')?.get('justify-content')).toBe('flex-start')
     expect(declarations('.collapsed .newSessionRow')?.get('align-items')).toBe('flex-start')
     expect(declarations('.collapsed .newSession')?.get('width')).toBe('36px')
-  })
-
-  it('keeps full-size brand artwork with a compact mark-to-name gap', () => {
-    expect(declarations('.brandIdentity')?.get('gap')).toBe('5px')
-    expect(declarations('.brandIdentity')?.get('height')).toBe('24px')
-    expect(declarations('.brandName')?.get('height')).toBe('24px')
-    expect(declarations('.brandName')?.get('line-height')).toBe('var(--delta-line-height-24)')
-    expect(declarations('.brandName')?.get('font-size')).toBe('var(--delta-font-size-18)')
-    expect(declarations('.fallbackBrandName')?.get('font-size')).toBe('17px')
-    expect(declarations('.fallbackBrandName')?.get('white-space')).toBe('nowrap')
   })
 
   it('lays panel trailing content out after the title like a Session row, reserving no room without content', () => {

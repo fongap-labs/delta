@@ -31,6 +31,11 @@ function sessionSeqCursor(value: number): SessionSeqCursor {
   return value === -1 ? -1 : SessionSeq(value)
 }
 
+function remoteValue<T>(result: RemoteResult<T>): T {
+  if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`)
+  return result.value
+}
+
 /**
  * List arrival lifecycle, orthogonal to the pull-activity `state` axis:
  * `pending` (no successful pull yet — an empty items array means "nothing
@@ -44,6 +49,7 @@ export type SessionListPhase = 'pending' | 'ready'
 /** Request-local content hit returned to sidebar search consumers. */
 export interface SessionSearchResultItem {
   sessionId: SessionId
+  seq?: number
   snippet: string
 }
 
@@ -478,6 +484,34 @@ export class SessionManager {
         hasMore: result.value.hasMore,
       },
     }
+  }
+
+  async listLockedSessions() {
+    return remoteValue(await this.remote.session.lockedList({})).items
+  }
+
+  async deleteSession(sessionId: SessionId): Promise<void> {
+    remoteValue(await this.remote.session.delete({ sessionId }))
+  }
+
+  async authenticatorStatus() {
+    return remoteValue(await this.remote.session.lockStatus({}))
+  }
+
+  async beginAuthenticatorSetup() {
+    return remoteValue(await this.remote.session.beginLockSetup({}))
+  }
+
+  async confirmAuthenticatorSetup(code: string): Promise<void> {
+    remoteValue(await this.remote.session.confirmLockSetup({ code }))
+  }
+
+  async lockSession(sessionId: SessionId, code: string): Promise<void> {
+    remoteValue(await this.remote.session.lockSession({ sessionId, code }))
+  }
+
+  async unlockSession(sessionId: SessionId, code: string): Promise<void> {
+    remoteValue(await this.remote.session.unlockSession({ sessionId, code }))
   }
 
   /**

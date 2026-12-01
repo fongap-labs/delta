@@ -1,6 +1,7 @@
 /** Workspace command implementation and stable Remote failure mapping. */
 
 import type { Context } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-working-directory'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import type { Workspace } from '@deepseek-ai/dsh-workspace'
@@ -22,6 +23,8 @@ import type {
   WorkspaceDeleteValue,
   WorkspaceInsertBeforeRequest,
   WorkspaceInsertSessionBeforeRequest,
+  WorkspaceMoveSessionRequest,
+  WorkspaceMoveSessionValue,
   WorkspaceOrderValue,
   WorkspacePinSessionRequest,
   WorkspacePinValue,
@@ -98,9 +101,12 @@ export class WorkspaceCommands {
    */
   delete(request: WorkspaceDeleteRequest): Promise<WorkspaceDeleteValue> {
     return this.enqueue(async () => {
-      if (!await this.ctx.workspaceRegistry.delete(brandString<WorkspaceId>(request.workspaceId))) {
-        throw workspaceNotFound(request.workspaceId)
+      const workspaceId = brandString<WorkspaceId>(request.workspaceId)
+      if (this.ctx.workspaceRegistry.get(workspaceId) === undefined) throw workspaceNotFound(request.workspaceId)
+      if (this.ctx.workspaceRegistry.list().length <= 1) {
+        throw new RemoteError('workspace/last', 'Cannot delete the last Workspace', { workspaceId })
       }
+      if (!await this.ctx.workspaceRegistry.delete(workspaceId)) throw workspaceNotFound(request.workspaceId)
       return { deleted: true }
     })
   }
@@ -150,6 +156,37 @@ export class WorkspaceCommands {
       )
     }
     return { workspace: workspaceView(workspace) }
+  }
+
+  /** Move a Session's durable directory and Workspace membership as one recoverable operation. */
+  async moveSession(request: WorkspaceMoveSessionRequest): Promise<WorkspaceMoveSessionValue> {
+    const sessionId = request.sessionId
+    const target = this.ctx.workspaceRegistry.get(brandString<WorkspaceId>(request.workspaceId))
+    if (target === undefined) throw workspaceNotFound(request.workspaceId)
+    try {
+      await this.ctx.workspaceRegistry.moveSession(sessionId, target.id, async (path) => {
+        return await this.ctx.workingDirectory.setSession(sessionId, path)
+      })
+    } catch (error) {
+      if (error instanceof WorkspaceUnknownSessionError) {
+        throw new RemoteError('session/not-found', error.message, { sessionId }, { cause: error })
+      }
+      if (error instanceof WorkspaceActiveSessionError) {
+        throw new RemoteError(
+          'workspace/session-active', error.message, { sessionId, activity: error.activity }, { cause: error },
+        )
+      }
+      if (error instanceof WorkspaceOrderInvalidError) throw workspaceNotFound(error.workspaceId)
+      if (error instanceof WorkspaceMoveInvalidError) {
+        throw new RemoteError(
+          'workspace/move-invalid', error.message,
+          { workspaceId: request.workspaceId, sessionId },
+          { cause: error },
+        )
+      }
+      throw error
+    }
+    return { workspaceId: target.id, sessionId, path: target.path }
   }
 
   /**

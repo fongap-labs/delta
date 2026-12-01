@@ -105,7 +105,6 @@
     "@deepseek-ai/dsh-client-ui-trajectory": "workspace:*",
     "@deepseek-ai/dsh-web": "workspace:*",
     "@deepseek-ai/dsh-action-cards": "workspace:*",
-    "@deepseek-ai/dsh-plugin-recommendations": "workspace:*",
-    "@delta/liveshare": "workspace:*"
+    "@deepseek-ai/dsh-plugin-recommendations": "workspace:*"
   }
 }

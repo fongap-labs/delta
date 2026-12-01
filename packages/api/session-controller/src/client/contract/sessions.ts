@@ -9,6 +9,9 @@ import type { SubagentAddress } from '@deepseek-ai/dsh-subagent/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
+import type {
+  SessionLockSetupValue, SessionLockStatusValue, SessionLockedSummary,
+} from '../../types.ts'
 import type { AgentContext } from '../scope.ts'
 import type { SessionSearchResultItem } from '../sessions/manager.ts'
 import type { SessionBinding, SessionListState } from '../sessions/service.ts'
@@ -128,6 +131,20 @@ export interface ISessions {
    * @returns completion of the current or newly started Session-list refresh.
    */
   refresh(): Promise<void>
+  /** Read locked Session labels for the dedicated locked-chats view. */
+  listLockedSessions(): Promise<readonly SessionLockedSummary[]>
+  /** Permanently remove an unlocked Session; fork descendants keep their current content. */
+  deleteSession(sessionId: SessionId): Promise<void>
+  /** Read whether this local installation has an authenticator enrolled. */
+  authenticatorStatus(): Promise<SessionLockStatusValue>
+  /** Begin local authenticator enrollment and return its QR provisioning URI. */
+  beginAuthenticatorSetup(): Promise<SessionLockSetupValue>
+  /** Confirm authenticator enrollment with one current six-digit code. */
+  confirmAuthenticatorSetup(code: string): Promise<void>
+  /** Hide an idle Session from ordinary lists after a current authenticator code. */
+  lockSession(sessionId: SessionId, code: string): Promise<void>
+  /** Restore a locked Session to ordinary lists after a current authenticator code. */
+  unlockSession(sessionId: SessionId, code: string): Promise<void>
   /**
    * Search the Host's visible message-content index. Results stay
    * request-local; the list snapshot remains the metadata authority.

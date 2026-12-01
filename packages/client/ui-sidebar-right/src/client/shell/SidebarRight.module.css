@@ -177,15 +177,102 @@
   }
 }
 
-/* The expand button's glyph, so collapse and expand share one affordance. */
-.collapseGlyph {
-  transform: scaleX(-1);
+.edgeToggle {
+  position: fixed;
+  top: 50%;
+  left: calc(100vw - var(--delta-sidebar-right-panel-width));
+  z-index: 70;
+  pointer-events: auto;
+  width: 20px;
+  height: 56px;
+  padding: 0;
+  background: var(--delta-alias-button-floating-fill);
+  border: 1px solid var(--delta-alias-border-l2);
+  border-radius: var(--delta-radius-lg);
+  transform: translate(-50%, -50%);
+  color: var(--delta-alias-label-secondary);
+  cursor: pointer;
+  transition: background-color var(--delta-transition-duration-fast) var(--delta-ease-in-out);
+}
+
+.edgeToggle:hover {
+  background: var(--delta-alias-interactive-bg-hover);
+}
+
+.edgeToggle:focus-visible {
+  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  outline-offset: 2px;
+}
+
+.edgeToggle svg {
+  width: 14px;
+  height: 14px;
+}
+
+.edgeToggleFullscreen {
+  left: 10px;
+  transform: translateY(-50%);
+}
+
+:global([data-windows-titlebar]) .edgeToggleFullscreen {
+  left: var(--delta-windows-sidebar-width);
 }
 
 .panelBody {
   display: flex;
   flex: 1 1 auto;
   min-height: 0;
+}
+
+.dockContent {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.dockContent[aria-hidden='true'] {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.compactRail {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--delta-space-1);
+  overflow-y: auto;
+  padding: var(--delta-space-2) 0;
+  border-inline-start: 1px solid var(--delta-alias-border-l1);
+  background: var(--delta-alias-bg-layer-1);
+  pointer-events: auto;
+}
+
+.compactButton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  color: var(--delta-alias-label-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: var(--delta-radius-md);
+  cursor: pointer;
+}
+
+.compactButton svg {
+  width: 18px;
+  height: 18px;
+}
+
+.compactButton:hover,
+.compactButton[data-active] {
+  color: var(--delta-alias-label-primary);
+  background: var(--delta-alias-interactive-bg-hover);
 }
 
 @media (pointer: coarse) {

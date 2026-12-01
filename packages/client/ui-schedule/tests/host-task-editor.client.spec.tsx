@@ -44,7 +44,7 @@ function workspace(path: string, title: string): WorkspaceSnapshot['items'][numb
   }
 }
 const registered: WorkspaceSnapshot = {
-  ...workspaces, items: [workspace('/work/docs', 'docs'), workspace('/work/default-workspace', 'default-workspace')],
+  ...workspaces, items: [workspace('/work/docs', 'docs'), workspace('/work/Delta', 'Delta')],
 }
 
 const t = makeTranslate(en)
@@ -403,8 +403,8 @@ describe('Host task editor on the existing manager', () => {
     // Each workspace states its directory, so the Default workspace title names a folder.
     const items = screen.getAllByRole('menuitem')
     expect(items.map(item => item.textContent))
-      .toEqual(['docs/work/docs', `${dictionary['host.defaultProject']}/work/default-workspace`])
-    expect(within(items[1]!).getByTitle('/work/default-workspace').textContent).toBe('/work/default-workspace')
+      .toEqual(['docs/work/docs', `${dictionary['host.defaultProject']}/work/Delta`])
+    expect(within(items[1]!).getByTitle('/work/Delta').textContent).toBe('/work/Delta')
     fireEvent.click(screen.getByRole('menuitem', { name: new RegExp(`^${dictionary['host.defaultProject']}`) }))
     fireEvent.click(within(modal).getByRole('button', { name: new RegExp('^' + dictionary['host.target'] + ' ') }))
     expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual([
@@ -544,7 +544,7 @@ describe('Host task editor on the existing manager', () => {
   })
 
   it.each([
-    { name: 'the default workspace', items: registered.items, cwd: '/work/default-workspace' },
+    { name: 'the default workspace', items: registered.items, cwd: '/work/Delta' },
     { name: 'the first listed workspace without a default one', cwd: '/work/docs',
       items: [workspace('/work/docs', 'docs'), workspace('/work/notes', 'notes')] },
   ])('creates a manual task in $name', async ({ items, cwd }) => {
@@ -581,7 +581,7 @@ describe('Host task editor on the existing manager', () => {
     expect(within(detail).getByRole('button', { name: new RegExp('^' + en['host.project'] + ' ') }).textContent).toContain(en['host.defaultProject'])
     await act(async () => { fireEvent.click(within(detail).getByRole('button', { name: en['rule.save'] })) })
     expect(h.props.hostActions.edit).toHaveBeenCalledExactlyOnceWith({ id: task.id, action: 'update', expectedUpdatedAt: task.updatedAt,
-      patch: { target: { kind: 'new_once', create: { cwd: '/work/default-workspace' } } } })
+      patch: { target: { kind: 'new_once', create: { cwd: '/work/Delta' } } } })
   })
 
   it.each([
@@ -595,7 +595,7 @@ describe('Host task editor on the existing manager', () => {
     expect(project.textContent).toContain(label)
     fireEvent.click(project)
     expect(screen.getAllByRole('menuitem').map(item => item.textContent))
-      .toEqual(['docs/work/docs', `${en['host.defaultProject']}/work/default-workspace`])
+      .toEqual(['docs/work/docs', `${en['host.defaultProject']}/work/Delta`])
     fireEvent.click(screen.getByRole('menuitem', { name: /^docs/ }))
     await act(async () => { fireEvent.click(within(detail).getByRole('button', { name: en['rule.save'] })) })
     expect(h.props.hostActions.edit).toHaveBeenCalledExactlyOnceWith({ id: task.id, action: 'update', expectedUpdatedAt: task.updatedAt,

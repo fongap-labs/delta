@@ -305,6 +305,15 @@ async function installControllers(
   }
   await installSessionReadTestServices(ctx)
   if (ctx.get('remoteAccess') === undefined) new RemoteAccessService(ctx)
+  if (ctx.get('workspaceRegistry') === undefined) {
+    const lockedSessions = new Set<SessionId>()
+    ctx.provide('workspaceRegistry', {
+      get lockedSessionIds() { return [...lockedSessions] },
+      lockSession: async (sessionId: SessionId) => { lockedSessions.add(sessionId) },
+      unlockSession: async (sessionId: SessionId) => { lockedSessions.delete(sessionId) },
+      removeSession: async (sessionId: SessionId) => { lockedSessions.delete(sessionId) },
+    } as never)
+  }
   const cwd = vi.spyOn(process, 'cwd').mockReturnValue(defaults.cwd)
   class TestController extends SessionController {
     initialize(): Promise<void> {

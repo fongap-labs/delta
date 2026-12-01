@@ -97,12 +97,15 @@ async function bench(initialSettings?: ChatSettings, withBrowserRegistry = true,
   }))
   runtime.remote.provideNamespaces({ session: { openWorkspacePath, events } })
   const openSession = vi.fn<(id: SessionId) => void>()
+  const searchNavigation = createSnapshotStore<null>(null)
   runtime.ctx.provide('uiWorkspace', {
     openWorkspace: vi.fn(async (_workspaceId: WorkspaceId, beforeOpen: (id: SessionId) => void) => {
       beforeOpen(ROOT)
       openSession(ROOT)
     }),
     openSession,
+    searchNavigation,
+    clearSearchNavigation: vi.fn(),
   } as never)
   const session = sessionFakeFor()
   await runtime.sessions.add({
@@ -179,12 +182,12 @@ describe('Chat inject API', () => {
           request.open()
         },
       })
-      expect(first.hooks.interactionIds.getSnapshot()).toEqual(['selection-menu'])
-      expect(second.hooks.interactionIds.getSnapshot()).toEqual(['selection-menu'])
+      expect(first.hooks.interactionIds.getSnapshot()).toEqual(['delta-side-chat-actions', 'selection-menu'])
+      expect(second.hooks.interactionIds.getSnapshot()).toEqual(['delta-side-chat-actions', 'selection-menu'])
       const nativeMenu = vi.fn()
       expect(first.dispatchInteraction({
         trigger: 'selection', hasSelection: true, readText: () => 'first selection', preventDefault: nativeMenu,
-      })).toBeNull()
+      })).toBe('delta-side-chat-actions')
       expect(nativeMenu).not.toHaveBeenCalled()
       const contextMenu = {
         trigger: 'contextmenu' as const, hasSelection: true,
@@ -193,11 +196,10 @@ describe('Chat inject API', () => {
       expect(second.dispatchInteraction(contextMenu)).toBe('selection-menu')
       expect(nativeMenu).toHaveBeenCalledOnce()
       expect(received).toEqual([
-        { sessionId: ROOT, text: 'first selection' },
         { sessionId: secondId, text: 'second selection' },
       ])
       dispose()
-      expect(first.hooks.interactionIds.getSnapshot()).toEqual([])
+      expect(first.hooks.interactionIds.getSnapshot()).toEqual(['delta-side-chat-actions'])
       expect(second.dispatchInteraction(contextMenu)).toBeNull()
       expect(nativeMenu).toHaveBeenCalledOnce()
     } finally {

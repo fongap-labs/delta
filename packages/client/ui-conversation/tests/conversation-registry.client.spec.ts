@@ -98,6 +98,13 @@ function fakeSessions(ctx: Context): {
   const sessions: ISessions = {
     list,
     searchResultLimit: 50,
+    listLockedSessions: () => Promise.resolve([]),
+    deleteSession: () => Promise.resolve(),
+    authenticatorStatus: () => Promise.resolve({ configured: false }),
+    beginAuthenticatorSetup: () => Promise.reject(new Error('unused fake Sessions operation')),
+    confirmAuthenticatorSetup: () => Promise.reject(new Error('unused fake Sessions operation')),
+    lockSession: () => Promise.reject(new Error('unused fake Sessions operation')),
+    unlockSession: () => Promise.reject(new Error('unused fake Sessions operation')),
     create: () => Promise.reject(new Error('unused fake Sessions operation')),
     retain: () => reference,
     using: async (_target, _options, operation) => await operation(reference),

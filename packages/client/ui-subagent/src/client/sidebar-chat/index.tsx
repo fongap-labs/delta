@@ -4,13 +4,14 @@ import type {
   ISessions, SessionReference, SessionTarget,
 } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { ResourceProvider } from '@deepseek-ai/dsh-client-resources/client'
-import type { ConversationViewsProps, WorkspaceSelectedHandler } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { ConversationViewsProps, SidebarChatConversationInjected } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { PaneId, SidebarRightTabDefinition } from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type {
   HostObservable, PropsRenderFactories, PropsRenderSlots, PropsRuntime, TranslateNS,
 } from '@deepseek-ai/dsh-client-ui-slots'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SubagentAddress } from '@deepseek-ai/dsh-subagent/client'
+import { IconUsersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import { NS } from '../locales.ts'
 import css from './SidebarChat.module.css'
 import {
@@ -41,8 +42,6 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
   }
 
   interface SlotMap {
-    /** Session-scoped Conversation occurrence hosted by one Sidebar chat tab. */
-    'sidebar.chat.conversation': { kind: 'single'; scope: 'session'; inject: SidebarChatInjected }
   }
 }
 
@@ -223,12 +222,6 @@ export function trackSessionDrags(doc: Document, mounted: () => SessionId | unde
   }
 }
 
-/** Navigation injected into the child-Session Conversation host. */
-export interface SidebarChatInjected {
-  /** Open the Workspace's blank Session as the main Session. */
-  readonly openWorkspace: WorkspaceSelectedHandler
-}
-
 /** Fixed Chat selection used by an embedded Conversation occurrence. */
 export function FixedChatConversationView(props: ConversationViewsProps) {
   return <>{props.renderSlot('conversation.session', { view: 'chat' })}</>
@@ -292,6 +285,7 @@ export function registerSidebarChat(ctx: Context, t: TranslateNS<typeof NS>): vo
     kind: 'subagentchat',
     patterns: [`${SUBAGENT_CHAT_ADDRESS}**`],
     priority: 'builtin',
+    icon: IconUsersOutlineRegular,
     canOpen: address => parseSubagentChatAddress(address) !== undefined,
     title: (address) => {
       const target = parseSubagentChatAddress(address)
@@ -301,7 +295,7 @@ export function registerSidebarChat(ctx: Context, t: TranslateNS<typeof NS>): vo
       return summary?.projectionValues?.subagent?.label ?? summary?.displayTitle ?? id
     },
   } satisfies SidebarRightTabDefinition), 'ui-subagent: Sidebar chat type')
-  const chatInjected: SidebarChatInjected = {
+  const chatInjected: SidebarChatConversationInjected = {
     openWorkspace: (workspaceId, adopt) => ctx.uiWorkspace.openWorkspace(workspaceId, adopt),
   }
   ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({

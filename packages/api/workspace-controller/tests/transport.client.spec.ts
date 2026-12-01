@@ -370,6 +370,7 @@ describe('WorkspaceController', () => {
     await expect(controller.insertSessionBefore(wid('one'), sid('session'))).resolves.toMatchObject({
       sessionIds: ['session'],
     })
+    await expect(controller.moveSession(wid('one'), sid('session'))).resolves.toBeUndefined()
     await expect(controller.archiveSession(sid('session'))).resolves.toBeUndefined()
     await expect(controller.unarchiveSession(sid('session'))).resolves.toBeUndefined()
     await expect(controller.pinSession(sid('session'))).resolves.toBeUndefined()
@@ -380,6 +381,7 @@ describe('WorkspaceController', () => {
     expect(mock.log.requests('workspace/rename')).toEqual([{ workspaceId: 'one', title: 'renamed' }])
     expect(mock.log.requests('workspace/insertBefore')).toEqual([{ workspaceId: 'one' }])
     expect(mock.log.requests('workspace/insertSessionBefore')).toEqual([{ workspaceId: 'one', sessionId: 'session' }])
+    expect(mock.log.requests('workspace/moveSession')).toEqual([{ workspaceId: 'one', sessionId: 'session' }])
     await expect(controller.archiveSession(sid('session'), { stopActivity: true })).resolves.toBeUndefined()
     expect(mock.log.requests('workspace/archiveSession')).toEqual([{ sessionId: 'session' }, { sessionId: 'session', stopActivity: true }])
     expect(mock.log.requests('workspace/unarchiveSession')).toEqual([{ sessionId: 'session' }])
@@ -436,6 +438,11 @@ describe('WorkspaceController', () => {
     )))
     await expect(controller.insertSessionBefore(wid('missing'), sid('session')))
       .rejects.toThrow('workspace move failed: workspace/move-invalid: invalid move')
+    mock.remote.workspace.moveSession.mockResolvedValueOnce(err(new RemoteError(
+      'workspace/session-active', 'session is active', { sessionId: sid('session'), activity: [{ kind: 'turn' }] },
+    )))
+    await expect(controller.moveSession(wid('one'), sid('session')))
+      .rejects.toThrow('workspace session move failed: workspace/session-active: session is active')
   })
 
   it('receives a carrier throw as the client\'s gateway/internal fold, never as a rejection', async ({ mock, start }) => {

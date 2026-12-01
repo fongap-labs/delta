@@ -174,11 +174,11 @@ body[data-ds-dark-theme] {
 }
 
 body {
-  --delta-alias-bg-base: var(--delta-static-neutral-bluish-00);
+  --delta-alias-bg-base: var(--delta-static-neutral-bluish-55);
   --delta-alias-bg-document-preview: var(--delta-static-neutral-bluish-100);
   --delta-alias-bg-document-selection: color-mix(in srgb, var(--delta-static-blue-500) 40%, transparent);
   --delta-alias-label-document-preview: var(--delta-static-neutral-bluish-700);
-  --delta-alias-bg-layer-1: var(--delta-static-neutral-bluish-00);
+  --delta-alias-bg-layer-1: var(--delta-static-neutral-bluish-50);
   --delta-alias-bg-layer-2: var(--delta-static-neutral-bluish-00);
   --delta-alias-bg-layer-3: var(--delta-static-neutral-bluish-00);
   --delta-alias-bg-mask-1: rgba(0, 0, 0, 0.24);
@@ -199,8 +199,8 @@ body {
   --delta-alias-border-l4: rgba(0, 0, 0, 0.16);
   --delta-alias-border-selected: var(--delta-static-neutral-bluish-400);
   --delta-alias-brand-primary-invert: var(--delta-static-neutral-bluish-1000);
-  --delta-alias-brand-primary-new-colorprimary-new-color: rgb(65, 118, 230);
-  --delta-alias-brand-primary: var(--delta-static-neutral-bluish-1000);
+  --delta-alias-brand-primary-new-colorprimary-new-color: #286f78;
+  --delta-alias-brand-primary: #286f78;
   --delta-alias-brand-text: var(--delta-static-neutral-bluish-1000);
   --delta-alias-button-contrast-fill: var(--delta-static-neutral-bluish-700);
   --delta-alias-button-elevated-fill: var(--delta-static-neutral-bluish-00);
@@ -213,7 +213,7 @@ body {
   --delta-alias-button-info-hover: var(--delta-static-deepseek-400);
   --delta-alias-button-primary-dimmed: var(--delta-static-neutral-bluish-100);
   --delta-alias-button-primary-fill: var(--delta-alias-brand-primary);
-  --delta-alias-button-primary-hover: var(--delta-static-neutral-bluish-750);
+  --delta-alias-button-primary-hover: #205c63;
   --delta-alias-button-tool-bar-fill-invisible: rgba(31, 31, 31, 0.36);
   --delta-alias-button-tool-bar-fill: rgba(84, 85, 87, 0.5);
   --delta-alias-button-tool-bar-hover: rgba(84, 85, 87, 0.6);
@@ -261,7 +261,7 @@ body {
   --delta-alias-label-shimmer: color-mix(in srgb, var(--delta-static-neutral-1000) 30%, transparent);
   --delta-alias-label-tertiary: var(--delta-static-neutral-bluish-600);
   --delta-alias-menu-icon: var(--delta-static-neutral-bluish-800);
-  --delta-alias-link: var(--delta-static-deepseek-500);
+  --delta-alias-link: var(--delta-alias-brand-primary);
   --delta-alias-markdown-citation: var(--delta-static-neutral-bluish-100);
   --delta-alias-markdown-code-block-banner: var(--delta-static-neutral-bluish-50);
   --delta-alias-markdown-code-block: var(--delta-static-neutral-bluish-50);
@@ -274,8 +274,8 @@ body {
   --delta-alias-scrollbar-bg-l2: var(--delta-static-neutral-200);
   --delta-alias-scrollbar-hover-l1: var(--delta-static-neutral-300);
   --delta-alias-scrollbar-hover-l2: var(--delta-static-neutral-300);
-  --delta-alias-state-business-primary: var(--delta-static-deepseek-500);
-  --delta-alias-state-business-tertiary: var(--delta-static-deepseek-100);
+  --delta-alias-state-business-primary: var(--delta-alias-brand-primary);
+  --delta-alias-state-business-tertiary: color-mix(in srgb, var(--delta-alias-brand-primary) 10%, var(--delta-alias-bg-base));
   --delta-alias-code-diff-added: var(--delta-static-green-500-a08);
   --delta-alias-code-diff-deleted: var(--delta-static-red-600-a08);
   --delta-alias-file-diff-added-bg: rgb(230, 244, 231);
@@ -296,7 +296,7 @@ body {
   --delta-alias-state-warn-secondary: var(--delta-static-amber-400);
   --delta-alias-state-warn-tertiary: var(--delta-static-amber-100);
   --delta-alias-switch-thumb: var(--delta-static-neutral-bluish-00);
-  --delta-alias-toast-action: var(--delta-static-deepseek-400);
+  --delta-alias-toast-action: var(--delta-alias-brand-primary);
   --delta-alias-toast-bg: var(--delta-static-neutral-bluish-800);
   --delta-alias-toast-label: var(--delta-static-neutral-bluish-00);
   --delta-alias-tooltip-bg: var(--delta-static-neutral-bluish-850);
@@ -305,8 +305,8 @@ body {
   --delta-alias-trajectory-accent: var(--delta-static-blue-500);
   --delta-alias-turn-trigger-bg: var(--delta-alias-markdown-code-block);
   --delta-alias-turn-trigger-bg-hover: var(--delta-alias-interactive-bg-hover);
-  --delta-specific-bubble-highlight: var(--delta-static-deepseek-200);
-  --delta-specific-bubble: var(--delta-static-deepseek-50);
+  --delta-specific-bubble-highlight: color-mix(in srgb, var(--delta-alias-brand-primary) 20%, var(--delta-alias-bg-base));
+  --delta-specific-bubble: color-mix(in srgb, var(--delta-alias-brand-primary) 9%, var(--delta-alias-bg-base));
   /* Black 8% in both palettes: the upload card keeps its original track value. */
   --delta-specific-file-upload-track: rgba(0, 0, 0, 0.08);
   --delta-specific-guide-hero: var(--delta-static-neutral-200);
@@ -318,7 +318,7 @@ body {
   --delta-specific-menu: var(--delta-menu-surface-fill);
   --delta-specific-selector: var(--delta-static-neutral-bluish-60);
   --delta-specific-sidebar-fill: var(--delta-static-neutral-bluish-50);
-  --delta-specific-sidebar-nav-item-active-accent: var(--delta-static-deepseek-100);
+  --delta-specific-sidebar-nav-item-active-accent: color-mix(in srgb, var(--delta-alias-brand-primary) 14%, transparent);
   --delta-specific-sidebar-nav-item-active: var(--delta-static-neutral-bluish-100);
   --delta-specific-tip: var(--delta-static-neutral-bluish-60);
 
@@ -326,7 +326,7 @@ body {
 }
 
 body[data-ds-dark-theme] {
-  --delta-alias-bg-base: var(--delta-static-neutral-bluish-950);
+  --delta-alias-bg-base: var(--delta-static-neutral-bluish-900);
   --delta-alias-bg-document-preview: var(--delta-static-neutral-bluish-950);
   --delta-alias-bg-document-selection: color-mix(in srgb, var(--delta-static-blue-500) 40%, transparent);
   --delta-alias-label-document-preview: var(--delta-static-neutral-bluish-300);
@@ -351,8 +351,8 @@ body[data-ds-dark-theme] {
   --delta-alias-border-l4: rgba(255, 255, 255, 0.2);
   --delta-alias-border-selected: var(--delta-static-neutral-bluish-400);
   --delta-alias-brand-primary-invert: var(--delta-static-neutral-bluish-50);
-  --delta-alias-brand-primary-new-colorprimary-new-color: var(--delta-static-deepseek-450);
-  --delta-alias-brand-primary: var(--delta-static-neutral-bluish-50);
+  --delta-alias-brand-primary-new-colorprimary-new-color: #60b4bf;
+  --delta-alias-brand-primary: #60b4bf;
   --delta-alias-brand-text: var(--delta-static-neutral-bluish-50);
   --delta-alias-button-contrast-fill: var(--delta-static-neutral-bluish-50);
   --delta-alias-button-elevated-fill: var(--delta-static-neutral-bluish-750);
@@ -365,7 +365,7 @@ body[data-ds-dark-theme] {
   --delta-alias-button-info-hover: var(--delta-static-deepseek-500);
   --delta-alias-button-primary-dimmed: var(--delta-static-neutral-bluish-750);
   --delta-alias-button-primary-fill: var(--delta-alias-brand-primary);
-  --delta-alias-button-primary-hover: var(--delta-static-neutral-bluish-100);
+  --delta-alias-button-primary-hover: #79c2ca;
   --delta-alias-button-tool-bar-fill-invisible: rgba(31, 31, 31, 0.36);
   --delta-alias-button-tool-bar-fill: rgba(84, 85, 87, 0.5);
   --delta-alias-button-tool-bar-hover: rgba(84, 85, 87, 0.6);
@@ -413,7 +413,7 @@ body[data-ds-dark-theme] {
   --delta-alias-label-shimmer: color-mix(in srgb, var(--delta-static-neutral-00) 45%, transparent);
   --delta-alias-label-tertiary: var(--delta-static-neutral-bluish-400);
   --delta-alias-menu-icon: var(--delta-alias-label-primary-dimmed);
-  --delta-alias-link: var(--delta-static-deepseek-400);
+  --delta-alias-link: var(--delta-alias-brand-primary);
   --delta-alias-markdown-citation: var(--delta-static-neutral-bluish-800);
   --delta-alias-markdown-code-block-banner: var(--delta-static-neutral-bluish-850);
   --delta-alias-markdown-code-block: var(--delta-static-neutral-bluish-900);
@@ -426,8 +426,8 @@ body[data-ds-dark-theme] {
   --delta-alias-scrollbar-bg-l2: var(--delta-static-neutral-600);
   --delta-alias-scrollbar-hover-l1: var(--delta-static-neutral-600);
   --delta-alias-scrollbar-hover-l2: var(--delta-static-neutral-550);
-  --delta-alias-state-business-primary: var(--delta-static-deepseek-400);
-  --delta-alias-state-business-tertiary: var(--delta-static-deepseek-800);
+  --delta-alias-state-business-primary: var(--delta-alias-brand-primary);
+  --delta-alias-state-business-tertiary: color-mix(in srgb, var(--delta-alias-brand-primary) 18%, var(--delta-alias-bg-base));
   --delta-alias-code-diff-added: var(--delta-static-green-500-a12);
   --delta-alias-code-diff-deleted: var(--delta-static-red-400-a12);
   --delta-alias-file-diff-added-bg: rgb(31, 49, 36);
@@ -448,7 +448,7 @@ body[data-ds-dark-theme] {
   --delta-alias-state-warn-secondary: var(--delta-static-amber-400);
   --delta-alias-state-warn-tertiary: var(--delta-static-amber-900);
   --delta-alias-switch-thumb: var(--delta-static-neutral-bluish-400);
-  --delta-alias-toast-action: var(--delta-static-deepseek-400);
+  --delta-alias-toast-action: var(--delta-alias-brand-primary);
   --delta-alias-toast-bg: var(--delta-static-neutral-bluish-750);
   --delta-alias-toast-label: var(--delta-static-neutral-bluish-00);
   --delta-alias-turn-trigger-bg: var(--delta-alias-interactive-bg-hover);
@@ -457,8 +457,8 @@ body[data-ds-dark-theme] {
   --delta-alias-tooltip-key-bg: color-mix(in srgb, var(--delta-alias-tooltip-bg), white 18%);
   --delta-alias-tooltip-label: var(--delta-static-neutral-bluish-00);
   --delta-alias-trajectory-accent: var(--delta-static-blue-500);
-  --delta-specific-bubble-highlight: var(--delta-static-neutral-bluish-750);
-  --delta-specific-bubble: var(--delta-static-neutral-bluish-850);
+  --delta-specific-bubble-highlight: color-mix(in srgb, var(--delta-alias-brand-primary) 28%, var(--delta-alias-bg-base));
+  --delta-specific-bubble: color-mix(in srgb, var(--delta-alias-brand-primary) 16%, var(--delta-alias-bg-base));
   --delta-specific-file-upload-track: rgba(0, 0, 0, 0.08);
   --delta-specific-guide-hero: var(--delta-static-neutral-700);
   --delta-specific-sidebar-right-flash: var(--delta-static-neutral-00);
@@ -469,7 +469,7 @@ body[data-ds-dark-theme] {
   --delta-specific-menu: var(--delta-menu-surface-fill);
   --delta-specific-selector: var(--delta-static-neutral-bluish-800);
   --delta-specific-sidebar-fill: var(--delta-static-neutral-bluish-900);
-  --delta-specific-sidebar-nav-item-active-accent: var(--delta-static-neutral-bluish-800);
+  --delta-specific-sidebar-nav-item-active-accent: color-mix(in srgb, var(--delta-alias-brand-primary) 20%, transparent);
   --delta-specific-sidebar-nav-item-active: var(--delta-static-neutral-bluish-750);
   --delta-specific-tip: var(--delta-static-neutral-bluish-800);
 }

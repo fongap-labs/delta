@@ -62,11 +62,13 @@ export async function qualifyUpdateDialogs(root, fixture) {
         buttons: [...document.querySelectorAll('#actions button')].map(button => button.textContent),
         width: document.querySelector('main').getBoundingClientRect().width,
         radius: getComputedStyle(document.querySelector('main')).borderRadius,
+        shadow: getComputedStyle(document.querySelector('main')).boxShadow,
         primary: getComputedStyle(document.querySelector('.primary')).backgroundColor,
         focused: document.activeElement.id, isolated: typeof window.require === 'undefined',
       })`)
-      assert.deepEqual(view, { title: options.message, detail: options.detail, buttons: options.buttons,
-        width: 380, radius: '24px', primary: 'rgb(15, 17, 21)', focused: 'dialog', isolated: true })
+      assert.deepEqual({ ...view, shadow: undefined }, { title: options.message, detail: options.detail, buttons: options.buttons,
+        width: 380, radius: '24px', shadow: undefined, primary: 'rgb(15, 17, 21)', focused: 'dialog', isolated: true })
+      assert.match(view.shadow, /3px 8px 0px/)
       assert.equal(await parent.webContents.executeJavaScript('getComputedStyle(document.body).filter'), 'none')
       assert.equal(f.installations.length, 0)
       assert.equal(await window.webContents.executeJavaScript(`

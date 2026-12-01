@@ -103,6 +103,12 @@
   min-width: 0;
 }
 
+.column :global([data-chat-search-hit]) {
+  outline: 2px solid color-mix(in srgb, var(--delta-alias-state-business-primary) 55%, transparent);
+  outline-offset: 2px;
+  border-radius: var(--delta-radius-sm);
+}
+
 /* Bottom room: sized by the viewport owner while rows above the reader close,
    given back only as later content grows into it. */
 .turnSpacer {

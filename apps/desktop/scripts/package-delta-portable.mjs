@@ -1,6 +1,6 @@
 /** Build and stage the Windows x64 App/Data/Other portable directory. */
 import { createHash } from 'node:crypto'
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { availableParallelism } from 'node:os'
@@ -17,7 +17,7 @@ const appOutput = join(outputRoot, 'App')
 const dataOutput = join(outputRoot, 'Data')
 const otherOutput = join(outputRoot, 'Other')
 const packageJson = JSON.parse(readFileSync(join(appRoot, 'package.json'), 'utf8'))
-const releaseVersion = process.env.DELTA_RELEASE_VERSION
+const releaseVersion = process.env.DELTA_RELEASE_VERSION ?? packageJson.deltaReleaseVersion
 if (releaseVersion !== undefined && !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-beta\.[1-9]\d*)?$/.test(releaseVersion)) {
   throw new Error('Invalid Delta release version')
 }
@@ -76,6 +76,14 @@ function portableThirdPartyNotices(source) {
 }
 
 if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('delta portable packaging requires Windows x64')
+const sourceCommit = process.env.DELTA_SOURCE_COMMIT ?? spawnSync('git', ['rev-parse', 'HEAD'], {
+  cwd: repositoryRoot, encoding: 'utf8', windowsHide: true,
+}).stdout?.trim()
+const harnessSourceCommit = JSON.parse(readFileSync(join(repositoryRoot, 'upstream.lock.json'), 'utf8')).upstream.commit
+const sourceStatus = spawnSync('git', ['status', '--porcelain'], {
+  cwd: repositoryRoot, encoding: 'utf8', windowsHide: true,
+})
+if (!sourceCommit || sourceStatus.status !== 0) throw new Error('delta portable: source revision is unavailable')
 const outputRelative = relative(outputsRoot, outputRoot)
 if (!outputRelative || outputRelative.startsWith('..') || isAbsolute(outputRelative)) {
   throw new Error(`delta portable: output must stay under outputs/: ${outputRoot}`)
@@ -148,13 +156,23 @@ writeFileSync(join(otherOutput, 'THIRD_PARTY_NOTICES.md'), portableThirdPartyNot
 ))
 writeFileSync(join(otherOutput, 'VERSION.json'), `${JSON.stringify({
   product: 'Delta',
-  version: releaseVersion ?? packageJson.version,
-  harnessSource: process.env.DELTA_HARNESS_SHA ?? '4b399c39a6d1479cd84ca591b4d7c88e24d38a96',
+  version: releaseVersion,
+  harnessSource: harnessSourceCommit,
+  sourceCommit,
+  sourceDirty: Boolean(sourceStatus.stdout?.trim()),
   platform: 'win32-x64',
   electron: JSON.parse(readFileSync(join(appRoot, 'node_modules', 'electron', 'package.json'), 'utf8')).version,
   runtime: JSON.parse(readFileSync(join(paths.runtime, 'versions.json'), 'utf8')),
 }, null, 2)}\n`)
-writeFileSync(join(otherOutput, 'README.md'), `# Delta Windows x64 便携版\n\n- 启动桌面应用：运行上级目录中的 \`App\\Delta.exe\`。\n- 启动命令行：在 \`App\` 目录运行 \`delta.cmd --help\`；把 \`App\` 加入 PATH 后也可直接输入 \`delta\`。\n- 用户数据、会话、日志、缓存与 Harness Home 位于同级 \`Data\` 目录。移动整个 Delta 目录时数据随目录移动。\n- \`Other\\VERSION.json\` 记录 Delta 版本、Harness 来源提交与目标平台。\n\n这是便携目录构建，当前没有配置 Delta 自动更新源或代码签名证书。\n`)
+writeFileSync(join(otherOutput, 'README.md'), `# Delta Windows x64 便携版\n\n- 启动桌面应用：运行 \`App/Delta.exe\`。\n- 启动命令行：在 \`App\` 目录运行 \`delta.cmd --help\`；把 \`App\` 加入 PATH 后也可直接输入 \`delta\`。\n- 用户数据、会话、日志、缓存及本地运行数据位于同级 \`Data\` 目录。移动整个 Delta 目录时数据随目录移动。\n- \`Other\\VERSION.json\` 记录 Delta 版本、源码提交与目标平台。\n\n这是便携目录构建，当前没有配置 Delta 自动更新源或代码签名证书。\n`)
+renameSync(join(appOutput, 'Delta.exe'), join(appOutput, 'DeltaApp.exe'))
+const compiler = join(process.env.SystemRoot ?? 'C:\\Windows', 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe')
+const launcher = spawnSync(compiler, ['/nologo', '/target:winexe', '/reference:System.Windows.Forms.dll', `/win32icon:${join(appRoot, 'resources', 'delta-brand', 'delta.ico')}`,
+  `/out:${join(appOutput, 'Delta.exe')}`, join(appRoot, 'scripts', 'windows-portable-launcher.cs')], {
+  cwd: repositoryRoot, stdio: 'inherit', windowsHide: true,
+})
+if (launcher.error) throw launcher.error
+if (launcher.status !== 0) throw new Error(`delta portable: launcher compilation failed (${String(launcher.status)})`)
 writeFileSync(join(appOutput, 'delta.cmd'), [
   '@echo off',
   'setlocal',
@@ -163,7 +181,7 @@ writeFileSync(join(appOutput, 'delta.cmd'), [
   'set "DSH_HOME=%~dp0..\\Data\\Home"',
   'set "DSH_DESKTOP_USER_DATA_DIR=%~dp0..\\Data\\UserData"',
   'set "ELECTRON_RUN_AS_NODE=1"',
-  '"%~dp0Delta.exe" --expose-internals "%~dp0resources\\app.asar\\dsh\\node_modules\\@deepseek-ai\\dsh-desktop-host\\lib\\cli.js" %*',
+  '"%~dp0DeltaApp.exe" --expose-internals "%~dp0resources\\app.asar\\dsh\\node_modules\\@deepseek-ai\\dsh-desktop-host\\lib\\cli.js" %*',
   'endlocal',
   '',
 ].join('\r\n'))

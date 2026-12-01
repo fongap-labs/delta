@@ -168,7 +168,7 @@ it('plans all missing Delta runtime plugins and the private Desktop Host from th
   const plan = planMissingDesktopPacks(new Map(), { platform: 'win32', arch: 'x64' })
   const names = plan.map(entry => entry.manifest.name)
   for (const name of ['@deepseek-ai/dsh-desktop-host', '@delta/browser-use', '@delta/computer-use',
-    '@delta/forge', '@delta/liveshare', '@delta/worktree']) expect(names).toContain(name)
+    '@delta/forge', '@delta/worktree']) expect(names).toContain(name)
   expect(names).not.toContain('@deepseek-ai/node-addon-system-darwin-arm64')
   expect(names).not.toContain('@deepseek-ai/node-addon-system-linux-x64')
 })
@@ -190,6 +190,8 @@ it('automatically discovers a new transitive private package and aggregates miss
 
 it('builds portable artifacts without repeating primary runtime preparation', () => {
   const portable = readFileSync(new URL('../scripts/package-delta-portable.mjs', import.meta.url), 'utf8')
+  expect(portable).toContain("JSON.parse(readFileSync(join(repositoryRoot, 'upstream.lock.json'), 'utf8')).upstream.commit")
+  expect(portable).toContain('harnessSource: harnessSourceCommit')
   const runtime = readFileSync(new URL('../scripts/prepare-runtime.ts', import.meta.url), 'utf8')
   expect(portable).toContain("['scripts/build.ts', '--profile', 'local', '--scope', 'artifacts']")
   expect(portable).not.toContain("'apps/desktop/scripts/prepare-primary-runtime.ts'")
@@ -199,12 +201,23 @@ it('builds portable artifacts without repeating primary runtime preparation', ()
   expect(runtime).toContain('preparePrimaryRuntime({ deferSmoke:')
 })
 
-it('retains the pinned package manager and frozen install in the release entrypoint', () => {
+it('retains pinned release tooling and the portable archive layout', () => {
   const release = readFileSync(new URL('../scripts/build-delta-release.ps1', import.meta.url), 'utf8')
   expect(release).toContain("$pnpmVersion -cne '11.28.5'")
   expect(release).toContain("(& pnpm.cmd --version | Out-String).Trim() -cne '11.28.5'")
   expect(release).toContain('& pnpm.cmd install --frozen-lockfile')
   expect(release).toContain('& pnpm.cmd run package:desktop:portable')
+  expect(release).toContain('& $sevenZip a -tzip -mx=5 $archive App Data Other')
+  const portable = readFileSync(new URL('../scripts/package-delta-portable.mjs', import.meta.url), 'utf8')
+  expect(portable).toContain("renameSync(join(appOutput, 'Delta.exe'), join(appOutput, 'DeltaApp.exe'))")
+  expect(portable).toContain("join(appOutput, 'Delta.exe')")
+  expect(portable).toContain('windows-portable-launcher.cs')
+  expect(portable).toContain('\"%~dp0DeltaApp.exe\" --expose-internals')
+  expect(portable).not.toContain("  'Delta.exe',\n  'Other/README.md'")
+  const verifier = readFileSync(new URL('../scripts/verify-delta-release.mjs', import.meta.url), 'utf8')
+  expect(verifier).toContain("!== 'App,Data,Other'")
+  expect(verifier).toContain("run(join(directory, 'App/Delta.exe')")
+  expect(verifier).not.toContain("path === 'Delta.exe'")
 })
 
 it('uses bounded family pack concurrency and retains both validation entrypoints', () => {

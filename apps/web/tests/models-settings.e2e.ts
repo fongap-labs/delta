@@ -29,8 +29,6 @@ import {
 import { expectTooltipOnTop, openSettings, ZH_BROWSER_LOCALE, saveFailureShot } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/models-settings', import.meta.url))
-const EMPTY_EXPECTED = join(SNAPSHOT_DIR, 'empty.expected.md')
-const NATIVE_KEYLESS_EXPECTED = join(SNAPSHOT_DIR, 'native-keyless.expected.md')
 const CONFIGURED_EXPECTED = join(SNAPSHOT_DIR, 'configured.expected.md')
 const DECLARED_EXPECTED = join(SNAPSHOT_DIR, 'declared.expected.md')
 const DECLARED_EDIT_EXPECTED = join(SNAPSHOT_DIR, 'declared-edit.expected.md')
@@ -88,6 +86,50 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
     await scaffold?.close()
   })
 
+  it('keeps the account menu compact and opens custom model settings without writing credentials', async () => {
+    const credentialPath = join(scaffold.harnessHome, '.credentials.yaml')
+    const credentials = await readFile(credentialPath, 'utf8')
+    const accountMenu = page.getByRole('button', { name: '账号菜单', exact: true })
+    await accountMenu.waitFor()
+    expect(await accountMenu.textContent()).toBe('更多')
+    const triggerBox = (await accountMenu.boundingBox())!
+    expect(Math.abs(triggerBox.height - 32)).toBeLessThan(1)
+    await accountMenu.click()
+    const menu = page.getByRole('menu')
+    await menu.waitFor()
+    expect(await menu.getByRole('menuitem').count()).toBe(3)
+    for (const name of ['设置', '意见反馈', '登录']) {
+      expect(await menu.getByRole('menuitem', { name, exact: true }).count()).toBe(1)
+    }
+    const menuBox = (await menu.boundingBox())!
+    expect(Math.abs(menuBox.width - 124)).toBeLessThan(1)
+    expect(Math.abs(menuBox.height - 128)).toBeLessThan(1)
+    expect(Math.abs(triggerBox.y - (menuBox.y + menuBox.height) - 4)).toBeLessThan(1)
+    for (const row of await menu.getByRole('menuitem').all()) {
+      const rowBox = (await row.boundingBox())!
+      expect(Math.abs(rowBox.height - 40)).toBeLessThan(1)
+      expect(Math.abs(menuBox.width - rowBox.width - 8)).toBeLessThan(1)
+      const glyph = (await row.locator('svg').first().boundingBox())!
+      expect(Math.abs(glyph.width - 14)).toBeLessThan(1)
+      expect(Math.abs(glyph.height - 14)).toBeLessThan(1)
+    }
+    await page.keyboard.press('Escape')
+    await menu.waitFor({ state: 'detached' })
+    expect(await page.getByRole('dialog', { name: '开始使用', exact: true }).count()).toBe(0)
+    await openSettings(page, 'zh')
+    const settings = page.getByRole('dialog', { name: '设置', exact: true })
+    await settings.getByRole('button', { name: '模型配置', exact: true }).click()
+    await settings.getByText('配置自定义模型 API。').waitFor()
+    expect(await settings.getByRole('button', { name: '远程连接', exact: true }).count()).toBe(1)
+    expect(await page.getByRole('dialog', { name: '添加一个 API Key 开始使用' }).count()).toBe(0)
+    const addApi = settings.getByRole('button', { name: '添加 API', exact: true })
+    await addApi.click()
+    await settings.getByRole('textbox', { name: 'API 标识', exact: true }).waitFor()
+    expect(await settings.getByLabel('提供商', { exact: true }).count()).toBe(0)
+    await settings.getByRole('button', { name: '取消', exact: true }).click()
+    await page.keyboard.press('Escape')
+    expect(await readFile(credentialPath, 'utf8')).toBe(credentials)
+  }, 60_000)
   it('rejects layout checks without an explicit viewport before resizing the page', async () => {
     const context = await browser.newContext({ viewport: null })
     try {
@@ -100,47 +142,31 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
     }
   })
 
-  it('opens the add card over the dormant directory vocabulary', async () => {
+  it('opens the custom API form without a provider catalog picker', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-models-empty'))
     await openSettings(page, 'zh')
     const dialog = page.getByRole('dialog', { name: '设置' })
     await dialog.waitFor({ timeout: 10_000 })
-    await dialog.getByRole('button', { name: '模型', exact: true }).click()
-    await dialog.getByText('填入各提供商的 API 密钥即可使用其模型。').waitFor({ timeout: 10_000 })
-    // The dormant pi-ai adapter contributes its whole installed catalog; no
-    // provider is configured yet, so the page is one add button.
-    const add = dialog.getByRole('button', { name: '添加模型提供商' })
+    await dialog.getByRole('button', { name: '模型配置', exact: true }).click()
+    await dialog.getByText('配置自定义模型 API。').waitFor({ timeout: 10_000 })
+    const add = dialog.getByRole('button', { name: '添加 API', exact: true })
     await add.waitFor({ timeout: 10_000 })
-    // The button enables once the dormant catalog lands in the join.
     await expect.poll(async () => add.isEnabled(), { timeout: 10_000 }).toBe(true)
     await add.click()
-    // The card opens on the third-party mode, whose panel carries the select.
-    const modes = dialog.getByRole('tablist', { name: '添加方式' })
-    await modes.waitFor({ timeout: 10_000 })
-    expect(await modes.getByRole('tab', { name: '第三方模型提供商' }).getAttribute('aria-selected')).toBe('true')
-    const pick = dialog.getByLabel('提供商', { exact: true })
-    await pick.waitFor({ timeout: 10_000 })
-    await expect.poll(async () => pick.locator('option').count(), { timeout: 10_000 }).toBeGreaterThan(30)
-    const options = await pick.locator('option').allTextContents()
-    expect(options).toContain('anthropic')
-    expect(options).toContain('minimax-cn')
-    await pick.selectOption('openai-codex')
-    await expect.poll(async () => dialog.getByRole('textbox', { name: 'API 密钥', exact: true }).count(), { timeout: 10_000 }).toBe(0)
-    expect(await dialog.getByRole('button', { name: '认证说明', exact: true }).count()).toBe(0)
-    expect(await dialog.textContent()).not.toMatch(/oauth/i)
-    const nativeSnapshot = await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd)
-    await compareOrRefreshGolden(NATIVE_KEYLESS_EXPECTED, nativeSnapshot, MODE)
-    await pick.selectOption('minimax-cn')
-    await dialog.getByRole('textbox', { name: 'API 密钥', exact: true }).waitFor({ timeout: 10_000 })
-    const snapshot = await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd)
-    await compareOrRefreshGolden(EMPTY_EXPECTED, snapshot, MODE)
+    expect(await dialog.getByRole('tablist').count()).toBe(0)
+    expect(await dialog.getByLabel('提供商', { exact: true }).count()).toBe(0)
+    await dialog.getByRole('textbox', { name: 'API 标识', exact: true }).fill('minimax-cn')
+    await dialog.getByRole('textbox', { name: 'API 地址', exact: true }).fill('https://gateway.minimax.example/v1')
+    await dialog.getByLabel('API 协议', { exact: true }).selectOption('openai-completions')
+    await dialog.getByRole('button', { name: '添加模型', exact: true }).click()
+    await dialog.getByRole('textbox', { name: '模型 ID 1', exact: true }).fill('minimax-text-01')
   }, 60_000)
 
   it('refuses a key no HTTP header can carry before anything is written', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-models-illegal-key'))
     const dialog = page.getByRole('dialog', { name: '设置' })
     const key = dialog.getByLabel('API 密钥')
-    const save = dialog.getByRole('button', { name: '保存', exact: true })
+    const save = dialog.getByRole('button', { name: '添加 API', exact: true })
 
     // A key no HTTP header can carry would save cleanly and fail the first
     // turn with a ByteString TypeError; the form names the offending field
@@ -161,7 +187,7 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
     expect(await dialog.getByText('该 API 密钥格式错误，请检查。').count()).toBe(0)
   }, 60_000)
 
-  it('saves a blank key as a reference-free provider-native profile', async () => {
+  it('creates a custom API route without storing a blank key', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-models-native-auth'))
     const dialog = page.getByRole('dialog', { name: '设置' })
     await dialog.getByRole('button', { name: '保存', exact: true }).click()
@@ -171,7 +197,9 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
     expect(await dialog.getByRole('img', { name: 'API 密钥已配置' }).count()).toBe(0)
     expect(await dialog.getByRole('img', { name: 'API 密钥缺失' }).count()).toBe(0)
     const document = await readFile(join(scaffold.harnessHome, 'profiles', 'scaffold', 'cordis.patch.yml'), 'utf8')
-    expect(document).toContain('minimax-cn: {}')
+    expect(document).toContain('minimax-cn:')
+    expect(document).toContain('baseURL: https://gateway.minimax.example/v1')
+    expect(document).toContain('minimax-text-01')
     expect(document).not.toContain('MINIMAX_CN_API_KEY')
   }, 60_000)
 
@@ -896,8 +924,8 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
   it.skipIf(MODE === 'record')('keeps the fixture inventory closed', async () => {
     await assertFixtureInventory(SNAPSHOT_DIR, [
       'configured.expected.md', 'declared-edit.expected.md', 'declared.expected.md',
-      'delete.expected.md', 'empty.expected.md', 'model-picker.expected.md',
-      'native-delete.expected.md', 'native-keyless.expected.md', 'catalog-inputs.expected.md',
+      'delete.expected.md', 'model-picker.expected.md',
+      'native-delete.expected.md', 'catalog-inputs.expected.md',
       'mobile-collapsed.expected.md', 'mobile-expanded.expected.md',
       'refreshing.expected.md', 'image-only.expected.md',
     ])

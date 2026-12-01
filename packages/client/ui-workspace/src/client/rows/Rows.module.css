@@ -108,6 +108,12 @@
   color: var(--delta-alias-label-secondary);
 }
 
+.searchHit {
+  color: var(--delta-alias-state-business-primary);
+  background: color-mix(in srgb, var(--delta-alias-state-business-primary) 18%, transparent);
+  border-radius: var(--delta-radius-xs);
+}
+
 /* Compact one-line Workspace row after removing the session-count subtitle. */
 .projectRow {
   height: 32px;

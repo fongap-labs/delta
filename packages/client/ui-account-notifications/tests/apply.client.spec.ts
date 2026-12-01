@@ -4,8 +4,7 @@ import { afterEach, beforeEach, expect, onTestFinished, vi } from 'vitest'
 import { ok } from '@deepseek-ai/dsh-remote-mock'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import { createClientTest, type TestClient, webApp } from '@deepseek-ai/dsh-client-test-runtime/src/assembly/index.ts'
-import type { AccountNotificationBatch, AccountNotificationId, AccountDetails, AccountView, SignInAttemptId } from '@deepseek-ai/dsh-deepseek-account/types'
-import type { AccountSectionInjected } from '@deepseek-ai/dsh-client-ui-settings-account/client'
+import type { AccountNotificationBatch, AccountNotificationId, AccountView, SignInAttemptId } from '@deepseek-ai/dsh-deepseek-account/types'
 import type { AccountNotificationsInjected } from '../src/client/AccountNotifications.tsx'
 import type { Context } from '@deepseek-ai/cordis'
 import { syncedConfig } from '@deepseek-ai/dsh-client-test-runtime'
@@ -21,15 +20,10 @@ const itWithInterval = createClientTest({ roster: webApp, provide: {
   } },
 } })
 const SELF = '@deepseek-ai/dsh-client-ui-settings-account'
-const view: AccountView = { status: 'signed-out', attempt: null,
-  links: { usageUrl: 'https://platform.deepseek.com/usage', topUpUrl: 'https://platform.deepseek.com/top_up' } }
+const view: AccountView = { status: 'signed-out', attempt: null }
 const stored: AccountView = { ...view, status: 'credential-stored' }
 function bonus(orderId: string, message = 'Awarded 5.00'): AccountNotificationBatch {
   return { nextPollAfterSeconds: 300, notifications: [notification(orderId, { body: message, displayUntil: '2099-01-01T00:00:00Z' })] }
-}
-function operations(c: TestClient): AccountSectionInjected {
-  const injected: object = c.ctx.slots.entries('settings.launcher')[0]!.inject!()
-  return injected as AccountSectionInjected
 }
 function notificationOperations(c: TestClient): AccountNotificationsInjected {
   const injected: object = c.ctx.slots.entries('settings.launcher.notifications')[0]!.inject!()
@@ -133,36 +127,39 @@ it('keeps the notice without sending events across repeated signed-in frames', a
   } finally { vi.useRealTimers() }
 }, 60_000)
 
-it('keeps the notice absent when the bonus read is refused, then shows the next read', async ({ start }) => {
+itWithInterval('retries notifications after a refused read', async ({ start }) => {
   vi.stubGlobal('dshDesktop', {})
   const c = await start()
-  const actions = operations(c)
   const orderId = '4c1b0000-0000-4000-8000-000000000000'
-  c.mock.remote.account.getNotifications.mockResolvedValueOnce({
-    ok: false, error: new RemoteError('gateway/internal', 'offline', {}),
-  })
-  c.mock.streams.push('account/watch', { type: 'snapshot', state: stored })
-  await vi.waitFor(() => { expect(c.mock.remote.account.getNotifications).toHaveBeenCalledOnce() })
-  expect(notificationOperations(c).hooks.notices.getSnapshot()?.[0]).toBeUndefined()
-  expect(notificationOperations(c)).not.toHaveProperty('ctaClicked')
-  c.mock.remote.account.getNotifications.mockResolvedValue(ok(bonus(orderId)))
-  await actions.refreshAccount()
-  await vi.waitFor(() => {
-    expect(notificationOperations(c).hooks.notices.getSnapshot()?.[0]).toMatchObject({ id: orderId, body: 'Awarded 5.00' })
-  })
+  vi.useFakeTimers()
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    c.mock.remote.account.getNotifications.mockResolvedValueOnce({
+      ok: false, error: new RemoteError('gateway/internal', 'offline', {}),
+    })
+    c.mock.streams.push('account/watch', { type: 'snapshot', state: stored })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(notificationOperations(c).hooks.notices.getSnapshot()?.[0]).toBeUndefined()
+    expect(notificationOperations(c)).not.toHaveProperty('ctaClicked')
+    c.mock.remote.account.getNotifications.mockResolvedValue(ok(bonus(orderId)))
+    await vi.advanceTimersByTimeAsync(1_000)
+    await vi.waitFor(() => {
+      expect(notificationOperations(c).hooks.notices.getSnapshot()?.[0]).toMatchObject({ id: orderId, body: 'Awarded 5.00' })
+    })
+    expect(log).toHaveBeenCalledWith('[deepseek-account] notification read failed; retaining cards and retrying on the next poll')
+  } finally { vi.useRealTimers() }
 }, 60_000)
 
 it('drops the previous account notice and stops reading after sign-out', async ({ start }) => {
   vi.stubGlobal('dshDesktop', {})
   const c = await start()
-  const actions = operations(c)
   c.mock.remote.account.getNotifications.mockResolvedValue(ok(bonus('4c1b0000-0000-4000-8000-000000000001')))
   c.mock.streams.push('account/watch', { type: 'snapshot', state: stored })
   await vi.waitFor(() => {
     expect(notificationOperations(c).hooks.notices.getSnapshot()?.[0]?.body).toBe('Awarded 5.00')
   })
   c.mock.streams.push('account/watch', { type: 'snapshot', state: view })
-  await vi.waitFor(() => { expect(actions.hooks.account.getSnapshot().view).toEqual(view) })
+  await c.flush()
   expect(notificationOperations(c).hooks.notices.getSnapshot()?.[0]).toBeUndefined()
   // Signing out ends the lifecycle, so no further read follows.
   const reads = c.mock.remote.account.getNotifications.mock.calls.length
@@ -170,75 +167,28 @@ it('drops the previous account notice and stops reading after sign-out', async (
   expect(c.mock.remote.account.getNotifications.mock.calls.length).toBe(reads)
 }, 60_000)
 
-it('refreshes balances and notifications immediately on Settings entry', async ({ start }) => {
-  vi.stubGlobal('dshDesktop', {})
-  const c = await start()
-  const actions = operations(c)
-  const balance: AccountDetails['balance'] = {
-    status: 'ready', value: [{ currency: 'CNY', balance: '12.34' }], bonusWallets: [{ currency: 'CNY', balance: '5.00' }],
-  }
-  c.mock.remote.account.getBalance.mockResolvedValue(ok(balance))
-  c.mock.remote.account.getNotifications.mockResolvedValue(ok(null))
-  c.mock.streams.push('account/watch', { type: 'snapshot', state: stored })
-  // Account activation starts with an immediate read.
-  await vi.waitFor(() => { expect(c.mock.remote.account.getNotifications).toHaveBeenCalledTimes(1) })
-  // Signing in already read the wallet once through the details refresh.
-  const balances = c.mock.remote.account.getBalance.mock.calls.length
-  await actions.refreshAccount()
-  expect(c.mock.remote.account.getBalance).toHaveBeenCalledTimes(balances + 1)
-  expect(c.mock.remote.account.getNotifications).toHaveBeenCalledTimes(2)
-  // The bonus read carries the active UI language.
-  expect(c.mock.remote.account.getNotifications).toHaveBeenLastCalledWith(expect.objectContaining({ locale: 'en' }))
-}, 60_000)
-
-itWithInterval('replaces polling on startup, sign-in and Settings entry and stops on sign-out or unload', async ({ start }) => {
-  const c = await start()
-  c.mock.remote.account.getNotifications.mockResolvedValue(ok(null))
-  c.mock.streams.push('account/watch', { type: 'snapshot', state: stored })
-  await c.flush()
+itWithInterval('replaces polling on account updates and stops on sign-out or unload', async ({ start }) => {
   vi.useFakeTimers()
   try {
-    await c.reload(SELF)
-    await c.flush()
-    const actions = operations(c)
+    const c = await start()
+    c.mock.remote.account.getNotifications.mockResolvedValue(ok(null))
     const reads = c.mock.remote.account.getNotifications
-    reads.mockClear()
-    // Startup receives the stored account in its initial stream snapshot.
     c.mock.streams.push('account/watch', { type: 'snapshot', state: stored })
-    await c.flush()
+    await vi.advanceTimersByTimeAsync(0)
     expect(reads).toHaveBeenCalledTimes(1)
-    await vi.advanceTimersByTimeAsync(500)
-    await actions.refreshAccount()
+    await vi.advanceTimersByTimeAsync(1_000)
     expect(reads).toHaveBeenCalledTimes(2)
-    await vi.advanceTimersByTimeAsync(500)
-    expect(reads).toHaveBeenCalledTimes(2)
-    await vi.advanceTimersByTimeAsync(500)
-    expect(reads).toHaveBeenCalledTimes(3)
     c.mock.streams.push('account/watch', { type: 'snapshot', state: view })
     await c.flush()
     await vi.advanceTimersByTimeAsync(2_000)
-    expect(reads).toHaveBeenCalledTimes(3)
+    expect(reads).toHaveBeenCalledTimes(2)
     c.mock.streams.push('account/watch', { type: 'snapshot', state: stored })
     await c.flush()
-    expect(reads).toHaveBeenCalledTimes(4)
+    expect(reads).toHaveBeenCalledTimes(3)
     await c.unload(SELF)
     await vi.advanceTimersByTimeAsync(2_000)
-    expect(reads).toHaveBeenCalledTimes(4)
+    expect(reads).toHaveBeenCalledTimes(3)
   } finally { vi.useRealTimers() }
-}, 60_000)
-
-it('publishes a failed balance from a Settings entry without dropping the bonus read', async ({ start }) => {
-  vi.stubGlobal('dshDesktop', {})
-  const c = await start()
-  const actions = operations(c)
-  c.mock.remote.account.getBalance.mockResolvedValueOnce({ ok: false, error: new RemoteError('gateway/internal', 'offline', {}) })
-  c.mock.remote.account.getNotifications.mockResolvedValue(ok(null))
-  c.mock.streams.push('account/watch', { type: 'snapshot', state: stored })
-  await vi.waitFor(() => { expect(c.mock.remote.account.getNotifications).toHaveBeenCalledTimes(1) })
-  await actions.refreshAccount()
-  expect(actions.hooks.account.getSnapshot().details?.balance).toEqual({ status: 'failed' })
-  // The bonus read still ran: a failed wallet read does not cancel it.
-  expect(c.mock.remote.account.getNotifications).toHaveBeenCalledTimes(2)
 }, 60_000)
 
 it('refreshes consumed notification content on a locale change without reading the unconsumed list again', async ({ start }) => {

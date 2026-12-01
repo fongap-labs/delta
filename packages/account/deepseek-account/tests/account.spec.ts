@@ -11,11 +11,12 @@ import * as Connection from '@deepseek-ai/dsh-client-connection'
 import AuthorizationService from '@deepseek-ai/dsh-authorization'
 import type { AccountClientMetadata } from '@deepseek-ai/dsh-deepseek-account'
 import { LocalCredentialProvider } from '@deepseek-ai/dsh-credentials-local'
-import { credentialKey, credentialRef } from '@deepseek-ai/dsh-credentials'
+import { credentialKey } from '@deepseek-ai/dsh-credentials'
 import { DeepSeekAccount } from '../src/index.ts'
 import { browserUrl, platformHeaders, platformOrigin, loginOrigin } from '../src/protocol.ts'
 
 const cleanups: Array<() => Promise<unknown>> = []
+const PRIVATE_INFERENCE = 'http://inference.example.test:8094'
 afterEach(async () => {
   vi.useRealTimers()
   while (cleanups.length) await cleanups.pop()!()
@@ -23,6 +24,8 @@ afterEach(async () => {
 
 /** Client identity supplied with each account operation; the Host derives the Platform headers from it. */
 const clientMetadata = (locale = 'en'): AccountClientMetadata => ({ version: '1.2.3', locale, timezoneOffsetSeconds: 28_800 })
+const ZH_CLIENT = { version: '1.0.0', locale: 'zh-CN', timezoneOffsetSeconds: 28_800 }
+const EN_CLIENT = { version: '9.9.9', locale: 'en-US', timezoneOffsetSeconds: -18_000 }
 
 async function fixture(
   contact: { email: string; mobile?: string; mobile_number?: string; id?: string | null } = {
@@ -33,9 +36,7 @@ async function fixture(
   accountRequestHeaders: Record<string, string> = {},
   inferenceOrigin = 'https://api.deepseek.com',
   beforeAccount?: (ctx: Context, origin: string) => Promise<void>,
-  embeddedPageDist = '',
   desktopPlatform: 'darwin' | 'win32' | null = null,
-  balanceTimeoutMs = 30_000,
 ) {
   const home = await mkdtemp(join(tmpdir(), 'dsh-account-'))
   cleanups.push(() => rm(home, { recursive: true, force: true }))
@@ -54,19 +55,14 @@ async function fixture(
   let onInit = () => {}
   let origin = ''
   let detailsHold = false
-  let balanceHold = false
   let detailCode = 0
   let detailStatus = 200
   let profileFailed = false
 
-  let summaryFailed = false
   let logoutFailed = false
   let logoutHold = false
   let logoutCount = 0
   const logoutHeaders: Array<string | undefined> = []
-  let normalWallets: unknown = [{ currency: 'CNY', balance: '123.45', token_estimation: '0' },
-    { currency: 'USD', balance: '6.78', token_estimation: '0' }]
-  let bonusWallets: unknown = [{ currency: 'CNY', balance: '10.00' }]
   const detailsStarted = Promise.withResolvers<undefined>()
   const detailRequests: Array<{ path: string; authorization: string | undefined }> = []
   const receivedHeaders: Array<{
@@ -100,17 +96,14 @@ async function fixture(
       detailRequests.push({ path: req.url!, authorization: req.headers['x-dsh-auth-token'] as string | undefined })
       const status = detailStatus
       detailsStarted.resolve(undefined)
-      if (detailsHold || (balanceHold && req.url === '/api/v0/users/get_user_summary')) await release.promise
+      if (detailsHold) await release.promise
       if (status !== 200) { res.writeHead(status).end(); return }
       if (detailCode !== 0) { res.end(JSON.stringify({ code: detailCode, data: null })); return }
-      const value = req.url === '/auth-api/v0/users/current'
-        ? { id: 'test-user', token: 'never-copy-response-token', ...contact,
-          id_profile: { name: 'Test Account', picture: null } }
-        : { normal_wallets: normalWallets, bonus_wallets: bonusWallets }
+      const value = { id: 'test-user', token: 'never-copy-response-token', ...contact,
+        id_profile: { name: 'Test Account', picture: null } }
       res.setHeader('content-type', 'application/json')
       res.end(JSON.stringify({ code: 0, data: {
-        biz_code: (profileFailed && req.url === '/auth-api/v0/users/current')
-          || (summaryFailed && req.url === '/api/v0/users/get_user_summary') ? 17 : 0, biz_data: value,
+        biz_code: profileFailed ? 17 : 0, biz_data: value,
       } }))
       return
     }
@@ -159,9 +152,9 @@ async function fixture(
   await authorization
   await beforeAccount?.(ctx, origin)
   const accountConfig = {
-    platformOrigin: origin, inferenceOrigin, embeddedPageDist, desktopPlatform,
+    platformOrigin: origin, inferenceOrigin, desktopPlatform,
     allowLoopbackHttp: true, requestHeaders, accountRequestHeaders,
-    rewriteBrowserOrigin, logoutRetryDelayMs: 1, balanceTimeoutMs,
+    rewriteBrowserOrigin, logoutRetryDelayMs: 1,
   }
   let provider = ctx.plugin(DeepSeekAccount, accountConfig)
   await provider
@@ -180,11 +173,7 @@ async function fixture(
     detailCode: (code: number) => { detailCode = code },
     detailStatus: (status: number) => { detailStatus = status },
     failProfile: (failed: boolean) => { profileFailed = failed },
-    holdBalance: () => { balanceHold = true },
-    setBalance: (value: string) => { normalWallets = [{ currency: 'CNY', balance: value }, { currency: 'USD', balance: '6.78' }] },
-    holdDetails: () => { detailsHold = true }, failSummary: () => { summaryFailed = true },
-    invalidateSummary: () => { normalWallets = [{ currency: 'CNY', balance: 'not-a-decimal' }] },
-    normalWallets: (value: unknown) => { normalWallets = value },
+    holdDetails: () => { detailsHold = true },
     dispose: () => provider.dispose(), exchanged, release,
     /** Replace the account service as a settings reload does; the stored grant and the other services stay. */
     remount: async () => {
@@ -197,10 +186,26 @@ async function fixture(
     hold: () => { hold = true },
     initResponse: (value: Record<string, unknown>) => { initOverride = value },
     onInit: (callback: () => void) => { onInit = callback },
-    bonusWallets: (value: unknown) => { bonusWallets = value },
     exchangeResponse: (value: Record<string, unknown>) => { exchangeOverride = value },
     fail: (value: number) => { businessCode = value },
     init: () => init, count: () => count, callback: (state = init.state) => `${init.redirect_uri}?code=test&state=${state}` }
+}
+
+async function storeAccount(f: Awaited<ReturnType<typeof fixture>>) {
+  await f.ctx.credentials.modifyRecord(credentialKey('deepseek-account-platform', 'default'), () => Promise.resolve({
+    kind: 'grant', payload: { version: 1, issuer: f.origin, token: 'test-platform-grant' },
+  }))
+}
+
+async function storedCredential(f: Awaited<ReturnType<typeof fixture>>) {
+  const credential = await f.account.resolveRequestCredential(`${PRIVATE_INFERENCE}/v1/messages`)
+  if (credential === undefined) throw new Error('missing stored credential')
+  return credential
+}
+
+async function readDetails(account: Pick<DeepSeekAccount, 'getProfile'>) {
+  const profile = await account.getProfile(clientMetadata())
+  return profile === null ? null : { profile }
 }
 
 it('accepts the cross-site OAuth return without relaxing other anonymous routes', async () => {
@@ -298,49 +303,6 @@ it('rejects initialization that completes after the total sign-in deadline', asy
     await f.cancellationReceived.promise
     expect(f.cancellations).toHaveLength(1)
   } finally { vi.useRealTimers() }
-})
-
-it('does not store an exchange result received after the sign-in deadline', async () => {
-  const f = await fixture()
-  const startedAt = 1_000_000
-  f.hold()
-  vi.useFakeTimers({ toFake: ['Date'] })
-  try {
-    vi.setSystemTime(startedAt)
-    await f.account.startSignIn(clientMetadata(), f.callbackOrigin, 'desktop')
-    await f.wait('waiting-browser')
-    const callback = fetch(f.callback(), { redirect: 'manual' })
-    await f.exchanged.promise
-    vi.setSystemTime(startedAt + 600_000)
-    f.release.resolve(undefined)
-    await callback
-    const state = await f.wait('expired')
-    expect(state.status).toBe('signed-out')
-    expect(await f.account.getPlatformSession()).toBeNull()
-  } finally { vi.useRealTimers() }
-})
-
-it('stores a grant before redirecting, restores account presence, and signs out without deleting device identity', async () => {
-  const f = await fixture()
-  await f.account.startSignIn(clientMetadata(), f.callbackOrigin, 'desktop')
-  await f.wait('waiting-browser')
-  expect((await fetch(f.callback('wrong'))).status).toBe(400)
-  const response = await fetch(f.callback(), { redirect: 'manual' })
-  expect(response.status).toBe(302)
-  expect(f.init().login_source).toBe('desktop')
-  expect(f.init()).not.toHaveProperty('client_type')
-  expect(response.headers.get('location')).toBe(`${f.origin}/dsh/authorized?result=test&locale=zh_CN&login_source=desktop`)
-  expect((await f.account.getState()).status).toBe('credential-stored')
-  expect(await readFile(join(f.home, 'credentials.yaml'), 'utf8')).toContain('dsh_mock_test')
-  // The Host publishes identity from a separate profile read; the snapshot only reuses it.
-  await f.account.getProfile(clientMetadata())
-  expect(await f.account.getPlatformSession()).toEqual({ origin: f.origin, userId: 'test-user', token: 'dsh_mock_test',
-    requestHeaders: {} })
-  expect(await f.account.resolveRequestCredential('https://api.deepseek.com')).toBeUndefined()
-  await f.account.signOut(clientMetadata())
-  expect((await f.account.getState()).status).toBe('signed-out')
-  expect(await f.account.getPlatformSession()).toBeNull()
-  expect((await f.ctx.credentials.describeRecord(credentialKey('deepseek-account-platform', 'device'))).configured).toBe(true)
 })
 
 it('does not persist a delayed exchange after cancellation or replace the next attempt', async () => {
@@ -506,53 +468,6 @@ it('removes its callback route without closing the shared server on disposal', a
 })
 
 
-it('derives every portal link from the private platform origin', async () => {
-  const f = await fixture()
-  expect((await f.account.getState()).links).toEqual({ usageUrl: `${f.origin}/usage`, topUpUrl: `${f.origin}/top_up` })
-  await f.account.startSignIn(clientMetadata(), f.callbackOrigin, 'desktop')
-  expect((await f.wait('waiting-browser')).attempt?.authorizeUrl).toBe(`${f.origin}/dsh/authorize?authorize_id=test`)
-})
-
-async function storeAccount(f: Awaited<ReturnType<typeof fixture>>) {
-  await f.ctx.credentials.modifyRecord(credentialKey('deepseek-account-platform', 'default'), () => Promise.resolve({
-    kind: 'grant', payload: { version: 1, issuer: f.origin, token: 'test-platform-grant' },
-  }))
-}
-
-/** Inference origin a fixture allows a grant `storeAccount` wrote, which official inference refuses as development-issued. */
-const PRIVATE_INFERENCE = 'http://inference.example.test:8094'
-
-/** The request credential of the stored grant, released for the private inference origin. */
-async function storedCredential(f: Awaited<ReturnType<typeof fixture>>) {
-  const credential = await f.account.resolveRequestCredential(`${PRIVATE_INFERENCE}/v1/messages`)
-  if (credential === undefined) throw new Error('missing stored credential')
-  return credential
-}
-
-it('queries Platform Web endpoints with the stored grant and projects only masked profile and separate recharge and bonus balances', async () => {
-  const f = await fixture()
-  expect(await readDetails(f.account)).toBeNull()
-  await storeAccount(f)
-  expect(await readDetails(f.account)).toEqual({
-    profile: { status: 'ready', value: { id: 'test-user', name: 'Test Account', avatarUrl: null, contact: '138****5678' } },
-    balance: { status: 'ready', bonusWallets: [{ currency: 'CNY', balance: '10.00' }], value: [{ currency: 'CNY', balance: '123.45' }, { currency: 'USD', balance: '6.78' }] },
-  })
-  expect(f.detailRequests).toEqual(expect.arrayContaining([
-    { path: '/auth-api/v0/users/current', authorization: 'test-platform-grant' },
-    { path: '/api/v0/users/get_user_summary', authorization: 'test-platform-grant' },
-  ]))
-  expect(await f.ctx.credentials.readRecord(credentialKey('deepseek-account-platform', 'default'))).toMatchObject({
-    payload: { token: 'test-platform-grant' },
-  })
-})
-
-it('retains profile data when balance fails instead of reporting a zero balance', async () => {
-  const f = await fixture()
-  await storeAccount(f)
-  f.failSummary()
-  expect(await readDetails(f.account)).toMatchObject({ profile: { status: 'ready' }, balance: { status: 'failed' } })
-})
-
 it('publishes sign-out only after local grant removal and refuses token resolution while removing', async () => {
   const f = await fixture()
   await storeAccount(f)
@@ -647,53 +562,6 @@ it('does not send an account grant to a different configured Platform environmen
   expect(f.detailRequests).toEqual([])
 })
 
-it('accepts Platform exponent and full-precision balances that big.js parses', async () => {
-  const f = await fixture()
-  await storeAccount(f)
-  // The reported production value: a zero recharge wallet in exponent form beside a bonus wallet
-  // carrying more fractional digits than the old provider regex allowed.
-  f.normalWallets([{ currency: 'CNY', balance: '0E-16' }])
-  f.bonusWallets([{ currency: 'CNY', balance: '5.0000000000000000' }])
-  expect(await readDetails(f.account)).toMatchObject({
-    balance: {
-      status: 'ready',
-      value: [{ currency: 'CNY', balance: '0E-16' }],
-      bonusWallets: [{ currency: 'CNY', balance: '5.0000000000000000' }],
-    },
-  })
-})
-
-it.each([
-  ['1e+3', '1e+3'],
-  ['1E-3', '1E-3'],
-  ['.5', '.5'],
-  ['1.', '1.'],
-  ['-0.00', '-0.00'],
-])('keeps the original balance string %s readable when big.js accepts it', async (balance, preserved) => {
-  const f = await fixture()
-  await storeAccount(f)
-  f.normalWallets([{ currency: 'CNY', balance }])
-  expect(await readDetails(f.account)).toMatchObject({
-    balance: { status: 'ready', value: [{ currency: 'CNY', balance: preserved }] },
-  })
-})
-
-it.each(['NaN', 'Infinity', '-Infinity', '1e', 'e5', '1.2.3', '', ' 1', '+1', '0x10', '1,5'])(
-  'still rejects the malformed balance %s', async (balance) => {
-    const f = await fixture()
-    await storeAccount(f)
-    f.normalWallets([{ currency: 'CNY', balance }])
-    expect(await readDetails(f.account)).toMatchObject({ profile: { status: 'ready' }, balance: { status: 'failed' } })
-  },
-)
-
-it('rejects malformed wallet data independently of the profile response', async () => {
-  const f = await fixture()
-  await storeAccount(f)
-  f.invalidateSummary()
-  expect(await readDetails(f.account)).toMatchObject({ profile: { status: 'ready' }, balance: { status: 'failed' } })
-})
-
 it.each([
   { input: { email: '', mobile: '138***78' }, expected: '138***78' },
   { input: { email: '', mobile_number: '+86 138••••5678' }, expected: '+86 138••••5678' },
@@ -759,12 +627,11 @@ it('adds private deployment cookies to every Platform request without exposing t
   await expect.poll(f.logoutCount).toBe(1)
   const headers = f.receivedHeaders
   const paths = headers.map(item => item.path)
-  // The profile and wallet queries are independent requests, so their arrival order is scheduler-dependent.
   expect(paths.slice(0, 2)).toEqual(['/auth-api/v0/dsh/auth_init', '/auth-api/v0/dsh/auth_exchange'])
-  expect(paths.slice(2, -1).sort()).toEqual(['/api/v0/users/get_user_summary', '/auth-api/v0/users/current'])
+  expect(paths.slice(2, -1)).toEqual(['/auth-api/v0/users/current'])
   expect(paths.at(-1)).toBe('/auth-api/v0/users/logout')
   expect(headers.every(item => item.cookie === 'test_gate=synthetic')).toBe(true)
-  const grantedPaths = new Set(['/auth-api/v0/users/current', '/api/v0/users/get_user_summary', '/auth-api/v0/users/logout'])
+  const grantedPaths = new Set(['/auth-api/v0/users/current', '/auth-api/v0/users/logout'])
   expect(headers.filter(item => grantedPaths.has(item.path ?? '')).every(item => item.authorization === 'dsh_mock_test')).toBe(true)
   expect(headers.filter(item => !grantedPaths.has(item.path ?? '')).every(item => item.authorization === undefined)).toBe(true)
 })
@@ -906,44 +773,6 @@ it('preserves localhost and the browser-visible port in authorization initializa
   await f.account.cancelSignIn(state.attempt!.id)
 })
 
-it('never exports an embedded Platform token to a different configured issuer', async () => {
-  const f = await fixture()
-  await f.ctx.credentials.modifyRecord(credentialKey('deepseek-account-platform', 'default'), () => Promise.resolve({
-    kind: 'grant', payload: { version: 1, token: 'fixture-secret', issuer: 'https://platform.deepseek.com' },
-  }))
-  await expect(f.account.getPlatformSession()).rejects.toThrow()
-})
-
-async function readDetails(account: Pick<DeepSeekAccount, 'getProfile' | 'getBalance'>) {
-  const [profile, balance] = await Promise.all([account.getProfile(clientMetadata()), account.getBalance(clientMetadata())])
-  return profile === null || balance === null ? null : { profile, balance }
-}
-
-it('fails a balance query after its configured deadline while profile queries remain available', async () => {
-  const f = await fixture(undefined, {}, false, {}, undefined, undefined, '', null, 50)
-  await storeAccount(f)
-  f.holdBalance()
-  try {
-    expect(await f.account.getBalance(clientMetadata())).toEqual({ status: 'failed' })
-    expect(await f.account.getProfile(clientMetadata())).toMatchObject({ status: 'ready' })
-  } finally { f.release.resolve(undefined) }
-})
-
-it('returns the profile while the balance request is still pending', async () => {
-  const f = await fixture()
-  await storeAccount(f)
-  f.holdBalance()
-  let balanceSettled = false
-  const balance = f.account.getBalance(clientMetadata()).then((value) => { balanceSettled = true; return value })
-  try {
-    await f.detailsStarted.promise
-    expect(await f.account.getProfile(clientMetadata())).toMatchObject({ status: 'ready', value: { name: 'Test Account' } })
-    expect(balanceSettled).toBe(false)
-  } finally { f.release.resolve(undefined) }
-  expect(await balance).toMatchObject({ status: 'ready' })
-})
-
-
 it('uses exchange user for the first profile read and fetches current on refresh', async () => {
   const f = await fixture()
   f.exchangeResponse({ user: { id: 'exchange-user', email: 'e***@example.invalid', id_profile: { name: 'Exchange User' }, token: 'discard-me' } })
@@ -997,23 +826,6 @@ it.each([undefined, '', 123])('rejects an invalid initialization authorize_id: %
 })
 
 
-it('overlays account cookies without changing authorization or logout routing', async () => {
-  const f = await fixture(undefined, { Cookie: 'gate=private; route=auth', 'x-private': 'keep' }, false, { Cookie: 'route=account' })
-  await f.account.startSignIn(clientMetadata(), f.callbackOrigin, 'desktop')
-  await f.wait('waiting-browser')
-  await fetch(f.callback(), { redirect: 'manual' })
-  await readDetails(f.account)
-  expect(await f.account.getPlatformSession()).toMatchObject({ requestHeaders: { cookie: 'gate=private; route=account', 'x-private': 'keep' } })
-  await f.account.signOut(clientMetadata())
-  await expect.poll(f.logoutCount).toBe(1)
-  for (const row of f.receivedHeaders) {
-    const detail = ['/auth-api/v0/users/current', '/api/v0/users/get_user_summary'].includes(row.path ?? '')
-    expect(row.cookie).toBe(detail ? 'gate=private; route=account' : 'gate=private; route=auth')
-  }
-  expect(JSON.stringify(await f.account.getState())).not.toContain('private')
-})
-
-
 it('sends a development grant only to its configured inference origin', async () => {
   const f = await fixture(undefined, {}, false, {}, 'http://inference.example.test:8094')
   f.exchangeResponse({ token: 'test-account-token' })
@@ -1029,91 +841,6 @@ it('sends a development grant only to its configured inference origin', async ()
   }
 })
 
-
-it('starts signed out after discarding another Platform issuer without remote logout or unrelated credential loss', async () => {
-  const accountKey = credentialKey('deepseek-account-platform', 'default')
-  const deviceKey = credentialKey('deepseek-account-platform', 'device')
-  const apiKey = credentialRef('TEST_PLATFORM_SWITCH_API_KEY')
-  const f = await fixture(undefined, {}, false, {}, undefined, async (ctx) => {
-    await ctx.credentials.modifyRecord(accountKey, () => Promise.resolve({
-      kind: 'grant', payload: { version: 1, issuer: 'https://old-platform.example.test', token: 'old-token' },
-    }))
-    await ctx.credentials.modifyRecord(deviceKey, () => Promise.resolve({ kind: 'grant', payload: { id: 'stable-device' } }))
-    await ctx.credentials.set(apiKey, 'retained-api-key')
-  })
-  expect((await f.account.getState()).status).toBe('signed-out')
-  expect(await f.account.getPlatformSession()).toBeNull()
-  expect(await f.account.getProfile(clientMetadata())).toBeNull()
-  expect(await f.account.getBalance(clientMetadata())).toBeNull()
-  expect(await f.ctx.credentials.readRecord(accountKey)).toBeUndefined()
-  expect(await f.ctx.credentials.readRecord(deviceKey)).toEqual({ kind: 'grant', payload: { id: 'stable-device' } })
-  expect((await f.ctx.credentials.resolve(apiKey))?.value).toBe('retained-api-key')
-  expect(f.receivedHeaders).toEqual([])
-})
-
-it('preserves a matching issuer and its grant when a balance request fails', async () => {
-  const accountKey = credentialKey('deepseek-account-platform', 'default')
-  const f = await fixture(undefined, {}, false, {}, undefined, async (ctx, issuer) => {
-    await ctx.credentials.modifyRecord(accountKey, () => Promise.resolve({
-      kind: 'grant', payload: { version: 1, issuer, token: 'retained-token' },
-    }))
-  })
-  f.failSummary()
-  expect(await f.account.getBalance(clientMetadata())).toEqual({ status: 'failed' })
-  expect((await f.account.getState()).status).toBe('credential-stored')
-  expect(await f.ctx.credentials.readRecord(accountKey)).toMatchObject({ kind: 'grant', payload: { token: 'retained-token' } })
-  expect(f.logoutCount()).toBe(0)
-})
-
-it('carries the configured embedded frontend selector in the private Platform session', async () => {
-  const f = await fixture(undefined, {}, false, {}, undefined, undefined, 'feat/test')
-  await f.account.startSignIn(clientMetadata(), f.callbackOrigin, 'desktop')
-  await f.wait('waiting-browser')
-  await fetch(f.callback(), { redirect: 'manual' })
-  await f.account.getProfile(clientMetadata())
-  expect(await f.account.getPlatformSession()).toEqual({ origin: f.origin, userId: 'test-user', token: 'dsh_mock_test', embeddedPageDist: 'feat/test',
-    requestHeaders: {} })
-})
-
-it.each([
-  ['darwin', 'desktop-mac'], ['win32', 'desktop-win'], [null, 'web'],
-] as const)('identifies %s Host API requests over deployment header overrides', async (desktopPlatform, expected) => {
-  // Deployment configuration may name the client identity headers, but the caller's metadata always
-  // wins for every Host API request. The embedded session keeps the deployment values, and its
-  // consuming client composes the same five headers on top.
-  const overrides = { 'x-client-bundle-id': 'deployment', 'x-client-platform': 'deployment',
-    'x-client-version': 'deployment', 'x-client-locale': 'deployment', 'x-client-timezone-offset': 'deployment' }
-  const f = await fixture(undefined, { Cookie: 'test_gate=synthetic', ...overrides }, false, overrides,
-    undefined, undefined, '', desktopPlatform)
-  await f.account.startSignIn(clientMetadata(), f.callbackOrigin, 'desktop')
-  await f.wait('waiting-browser')
-  const attempt = (await f.account.getState()).attempt!
-  await f.account.cancelSignIn(attempt.id)
-  await f.cancellationReceived.promise
-  await f.account.startSignIn(clientMetadata(), f.callbackOrigin, 'desktop')
-  await f.wait('waiting-browser')
-  await fetch(f.callback(), { redirect: 'manual' })
-  await readDetails(f.account)
-  expect(await f.account.getPlatformSession()).toEqual({ origin: f.origin, userId: 'test-user', token: 'dsh_mock_test',
-    requestHeaders: { cookie: 'test_gate=synthetic', ...overrides } })
-  await f.account.signOut(clientMetadata())
-  await expect.poll(f.logoutCount).toBe(1)
-  const paths = f.receivedHeaders.map(item => item.path)
-  expect(paths.slice(0, 4)).toEqual([
-    '/auth-api/v0/dsh/auth_init', '/auth-api/v0/dsh/auth_cancel',
-    '/auth-api/v0/dsh/auth_init', '/auth-api/v0/dsh/auth_exchange',
-  ])
-  // Profile and balance requests run concurrently.
-  expect(paths.slice(4, -1).sort()).toEqual(['/api/v0/users/get_user_summary', '/auth-api/v0/users/current'])
-  expect(paths.slice(-1)).toEqual(['/auth-api/v0/users/logout'])
-  expect(f.receivedHeaders.map(item => item.clientPlatform)).toEqual(f.receivedHeaders.map(() => expected))
-  for (const header of f.receivedHeaders) {
-    expect(header).toMatchObject({ bundleId: '', version: '1.2.3', locale: 'en_US', timezoneOffset: '0' })
-  }
-})
-
-const ZH_CLIENT = { version: '1.0.0', locale: 'zh-CN', timezoneOffsetSeconds: 28_800 }
-const EN_CLIENT = { version: '9.9.9', locale: 'en-US', timezoneOffsetSeconds: -18_000 }
 
 it('keeps one login attempt on the identity captured by its own initiating call', async () => {
   const f = await fixture()
@@ -1133,22 +860,6 @@ it('keeps one login attempt on the identity captured by its own initiating call'
     ['/auth-api/v0/dsh/auth_cancel', '', 'web', '1.0.0', 'zh_CN', '0'],
     ['/auth-api/v0/dsh/auth_init', '', 'web', '9.9.9', 'en_US', '0'],
     ['/auth-api/v0/dsh/auth_exchange', '', 'web', '9.9.9', 'en_US', '0'],
-  ])
-})
-
-it('derives the client headers independently for profile, balance, and logout calls', async () => {
-  const f = await fixture()
-  await storeAccount(f)
-  await f.account.getProfile(EN_CLIENT)
-  await f.account.getBalance(ZH_CLIENT)
-  await f.account.signOut({ version: '2.0.0', locale: 'fr', timezoneOffsetSeconds: 3_600 })
-  await expect.poll(f.logoutCount).toBe(1)
-  expect(f.receivedHeaders.map(header => [
-    header.path, header.bundleId, header.clientPlatform, header.version, header.locale, header.timezoneOffset,
-  ])).toEqual([
-    ['/auth-api/v0/users/current', '', 'web', '9.9.9', 'en_US', '0'],
-    ['/api/v0/users/get_user_summary', '', 'web', '1.0.0', 'zh_CN', '0'],
-    ['/auth-api/v0/users/logout', '', 'web', '2.0.0', 'en_US', '0'],
   ])
 })
 
@@ -1181,126 +892,6 @@ it('retains successful profile data on current failure only for the same credent
   expect(await f.account.getProfile(clientMetadata())).toBeNull()
 })
 
-it.each([[], [{ currency: 'CNY', balance: '0.00' }]].map(wallets => ({ wallets })))('preserves empty or zero bonus wallets', async ({ wallets }) => {
-  const f = await fixture()
-  await storeAccount(f)
-  f.bonusWallets(wallets)
-  expect(await f.account.getBalance(clientMetadata())).toMatchObject({ status: 'ready', bonusWallets: wallets })
-})
-
-it.each([undefined, [{ currency: 'EUR', balance: '1' }], [{ currency: 'CNY', balance: 'invalid' }]].map(wallets => ({ wallets })))(
-  'rejects malformed bonus wallets without reporting zero credit', async ({ wallets }) => {
-    const f = await fixture()
-    await storeAccount(f)
-    f.bonusWallets(wallets)
-    expect(await f.account.getBalance(clientMetadata())).toEqual({ status: 'failed' })
-  },
-)
-
-it.each(['profile', 'balance'] as const)('clears the rejected account grant after a %s HTTP 401', async (field) => {
-  const f = await fixture()
-  await storeAccount(f)
-  let signedOut = 0
-  f.ctx.on('deepseek-account/signed-out', () => { signedOut++ })
-  const expired = vi.fn()
-  f.ctx.on('deepseek-account/session-expired', expired)
-  f.detailStatus(401)
-  expect(await (field === 'profile' ? f.account.getProfile(clientMetadata()) : f.account.getBalance(clientMetadata()))).toBeNull()
-  expect(await f.account.getState()).toMatchObject({ status: 'signed-out', attempt: null })
-  expect(await f.ctx.credentials.readRecord(credentialKey('deepseek-account-platform', 'default'))).toBeUndefined()
-  expect(signedOut).toBe(1)
-  expect(expired).toHaveBeenCalledOnce()
-})
-
-it.each(['profile', 'balance'] as const)('clears the rejected account grant after a %s HTTP 200 with code 40003', async (field) => {
-  const f = await fixture()
-  await storeAccount(f)
-  let signedOut = 0
-  f.ctx.on('deepseek-account/signed-out', () => { signedOut++ })
-  const expired = vi.fn()
-  f.ctx.on('deepseek-account/session-expired', expired)
-  f.detailCode(40003)
-  expect(await (field === 'profile' ? f.account.getProfile(clientMetadata()) : f.account.getBalance(clientMetadata()))).toBeNull()
-  expect(await f.account.getState()).toMatchObject({ status: 'signed-out', attempt: null })
-  expect(await f.ctx.credentials.readRecord(credentialKey('deepseek-account-platform', 'default'))).toBeUndefined()
-  expect(signedOut).toBe(1)
-  expect(expired).toHaveBeenCalledOnce()
-})
-
-it('coalesces simultaneous unauthorized profile and balance responses', async () => {
-  const f = await fixture()
-  await storeAccount(f)
-  let signedOut = 0
-  f.ctx.on('deepseek-account/signed-out', () => { signedOut++ })
-  const expired = vi.fn()
-  f.ctx.on('deepseek-account/session-expired', expired)
-  f.detailStatus(401)
-  await Promise.all([f.account.getProfile(clientMetadata()), f.account.getBalance(clientMetadata())])
-  expect(signedOut).toBe(1)
-  expect(expired).toHaveBeenCalledOnce()
-  expect(await f.account.getState()).toMatchObject({ status: 'signed-out' })
-})
-
-it.each([403, 500])('retains the account grant after HTTP %s', async (status) => {
-  const f = await fixture()
-  await storeAccount(f)
-  f.detailStatus(status)
-  expect(await f.account.getBalance(clientMetadata())).toEqual({ status: 'failed' })
-  expect(await f.account.getState()).toMatchObject({ status: 'credential-stored' })
-})
-
-it('does not remove a replacement grant when an older request is rejected', async () => {
-  const f = await fixture()
-  await storeAccount(f)
-  f.detailStatus(401)
-  f.holdDetails()
-  const pending = f.account.getBalance(clientMetadata())
-  try {
-    await f.detailsStarted.promise
-    await f.ctx.credentials.modifyRecord(credentialKey('deepseek-account-platform', 'default'), () => Promise.resolve({
-      kind: 'grant', payload: { version: 1, issuer: f.origin, token: 'replacement-grant' },
-    }))
-  } finally {
-    f.release.resolve(undefined)
-  }
-  expect(await pending).toBeNull()
-  expect(await f.account.getState()).toMatchObject({ status: 'credential-stored' })
-  expect(await f.ctx.credentials.readRecord(credentialKey('deepseek-account-platform', 'default')))
-    .toMatchObject({ kind: 'grant', payload: { token: 'replacement-grant' } })
-})
-
-it.each(['0E-16', '1.25e+2', '-3E-4'])('preserves scientific-notation wallet balance %s', async (balance) => {
-  const f = await fixture()
-  await storeAccount(f)
-  f.setBalance(balance)
-  expect(await f.account.getBalance(clientMetadata())).toMatchObject({ status: 'ready', value: [{ currency: 'CNY', balance }, { currency: 'USD', balance: '6.78' }] })
-})
-
-it.each([{ kind: 'api-key' as const, key: 'wrong-kind' }, { kind: 'grant' as const, payload: { version: 0 } }])(
-  'rejects invalid stored account records across account consumers: $kind', async (record) => {
-    const f = await fixture()
-    const key = credentialKey('deepseek-account-platform', 'default')
-    await f.ctx.credentials.modifyRecord(key, () => Promise.resolve(record))
-    await expect(f.account.getState()).rejects.toThrow('account: storage')
-    await expect(f.account.getProfile(clientMetadata())).rejects.toThrow('account: storage')
-    await expect(f.account.getPlatformSession()).rejects.toThrow('account: storage')
-    await expect(f.account.resolveRequestCredential('https://api.deepseek.com')).rejects.toThrow('account: storage')
-    await expect(f.account.signOut(clientMetadata())).rejects.toThrow('account: storage')
-  },
-)
-
-it('returns no credentials when signed out or disposed', async () => {
-  const f = await fixture()
-  expect(await f.account.resolveRequestCredential('https://api.deepseek.com')).toBeUndefined()
-  expect(await f.account.getPlatformSession()).toBeNull()
-  await f.account.cancelSignIn('missing' as import('@deepseek-ai/dsh-deepseek-account').SignInAttemptId)
-  await f.dispose()
-  expect(await f.account.getProfile(clientMetadata())).toBeNull()
-  expect(await f.account.getPlatformSession()).toBeNull()
-  await expect(f.account.startSignIn(clientMetadata(), f.callbackOrigin, 'web')).rejects.toThrow('account: protocol')
-  await expect(f.account.signOut(clientMetadata())).rejects.toThrow('account: protocol')
-})
-
 it('rejects sign-out and inference grants issued by another environment', async () => {
   const f = await fixture(undefined, {}, false, {}, 'https://private.example')
   await f.ctx.credentials.modifyRecord(credentialKey('deepseek-account-platform', 'default'), () => Promise.resolve({
@@ -1316,12 +907,6 @@ it('never sends a development issuer grant to official inference', async () => {
     kind: 'grant', payload: { version: 1, token: 'real-token', issuer: f.origin },
   }))
   expect(await f.account.resolveRequestCredential('https://api.deepseek.com')).toBeUndefined()
-})
-
-it('merges account cookies when there are no base cookies', async () => {
-  const f = await fixture(undefined, {}, false, { cookie: 'account=value' })
-  await storeAccount(f)
-  expect(await f.account.getPlatformSession()).toMatchObject({ requestHeaders: { cookie: 'account=value' } })
 })
 
 it.each([null, []])('rejects invalid initialization and exchange payload fields: %j', async (value) => {
@@ -1601,208 +1186,6 @@ it('settles an attempt after its browser callback connection closes during excha
     await f.wait('succeeded')
     expect((await f.account.signOut(clientMetadata())).status).toBe('signed-out')
   } finally { socket.destroy(); f.release.resolve(undefined); await closed; remove() }
-})
-
-it('invalidates account reads before the shared grant lookup returns to its caller', async () => {
-  const f = await fixture()
-  await storeAccount(f)
-  const key = credentialKey('deepseek-account-platform', 'default')
-  const original = f.ctx.credentials.readRecord.bind(f.ctx.credentials)
-  const read = vi.spyOn(f.ctx.credentials, 'readRecord').mockImplementation(async (requested) => {
-    const record = await original(requested)
-    // The first checkpoint lets grant validation finish; the second invalidates its consumer.
-    queueMicrotask(() => { queueMicrotask(() => { f.ctx.emit('credentials/record-updated', key) }) })
-    return record
-  })
-  try {
-    expect(await f.account.getPlatformSession()).toBeNull()
-    expect(await f.account.getProfile(clientMetadata())).toBeNull()
-    expect(f.detailRequests).toEqual([])
-  } finally { read.mockRestore() }
-})
-
-it('publishes a credential snapshot without querying the profile', async () => {
-  const f = await fixture()
-  await storeAccount(f)
-  expect(await f.account.getPlatformSession()).toMatchObject({ userId: null, token: 'test-platform-grant' })
-  expect(f.detailRequests).toEqual([])
-})
-
-it.each([null, '', 'stable-user'])('exports the stable profile ID for native storage after a profile read: %s', async (id) => {
-  const f = await fixture({ email: 'test@example.invalid', id })
-  await storeAccount(f)
-  await f.account.getProfile(clientMetadata())
-  expect(await f.account.getPlatformSession()).toMatchObject({ userId: id || null, token: 'test-platform-grant' })
-})
-
-it('publishes a snapshot while the profile read is still pending', async () => {
-  const f = await fixture()
-  await storeAccount(f)
-  f.holdDetails()
-  const profile = f.account.getProfile(clientMetadata())
-  await f.detailsStarted.promise
-  try {
-    expect(await f.account.getPlatformSession()).toMatchObject({ userId: null, token: 'test-platform-grant' })
-  } finally { f.release.resolve(undefined) }
-  await expect(profile).resolves.toMatchObject({ status: 'ready' })
-  expect(await f.account.getPlatformSession()).toMatchObject({ userId: 'test-user' })
-})
-
-it.each([false, true])('notifies only identity-enabled watchers on profile identity changes (enabled: %s)', async (includeIdentityChanges) => {
-  const f = await fixture()
-  f.failProfile(true)
-  await storeAccount(f)
-  expect(await f.account.getProfile(clientMetadata())).toEqual({ status: 'failed' })
-  const lifetime = new AbortController()
-  const states: Awaited<ReturnType<DeepSeekAccount['getState']>>[] = []
-  const watching = (async () => {
-    for await (const { state } of f.account.watch(lifetime.signal, includeIdentityChanges)) states.push(state)
-  })()
-  try {
-    await expect.poll(() => states.length).toBe(1)
-    f.failProfile(false)
-    await expect(f.account.getProfile(clientMetadata())).resolves.toMatchObject({ status: 'ready', value: { id: 'test-user' } })
-    if (includeIdentityChanges) await expect.poll(() => states.length).toBe(2)
-    expect(await f.account.getPlatformSession()).toMatchObject({ userId: 'test-user' })
-    // A later refresh with the same stable ID must not wake publishers again.
-    await f.account.getProfile(clientMetadata())
-    await new Promise<void>((resolve) => { setTimeout(resolve, 0) })
-    expect(states).toHaveLength(includeIdentityChanges ? 2 : 1)
-    await f.ctx.credentials.modifyRecord(credentialKey('deepseek-account-platform', 'default'), () => Promise.resolve({
-      kind: 'grant', payload: { version: 1, issuer: f.origin, token: 'replacement-token' },
-    }))
-    await expect.poll(() => states.length).toBe(includeIdentityChanges ? 3 : 2)
-  } finally {
-    lifetime.abort()
-    await watching
-  }
-})
-
-it('never publishes a profile identity read from a replaced credential', async () => {
-  const f = await fixture()
-  await storeAccount(f)
-  f.holdDetails()
-  const pending = f.account.getProfile(clientMetadata())
-  await f.detailsStarted.promise
-  await f.ctx.credentials.modifyRecord(credentialKey('deepseek-account-platform', 'default'), () => Promise.resolve({
-    kind: 'grant', payload: { version: 1, issuer: f.origin, token: 'replacement-token' },
-  }))
-  f.release.resolve(undefined)
-  expect(await pending).toBeNull()
-  expect(await f.account.getPlatformSession()).toMatchObject({ userId: null, token: 'replacement-token' })
-})
-
-it('discards a pending profile read when sign-out removes the credential', async () => {
-  const f = await fixture()
-  await storeAccount(f)
-  f.holdDetails()
-  const pending = f.account.getProfile(clientMetadata())
-  await f.detailsStarted.promise
-  await f.account.signOut(clientMetadata())
-  expect(await f.account.getPlatformSession()).toBeNull()
-  f.release.resolve(undefined)
-  expect(await pending).toBeNull()
-})
-
-it('withholds a cached profile identity from a grant it was not read with', async () => {
-  const f = await fixture()
-  await storeAccount(f)
-  await f.account.getProfile(clientMetadata())
-  const key = credentialKey('deepseek-account-platform', 'default')
-  const original = f.ctx.credentials.readRecord.bind(f.ctx.credentials)
-  // Another process may replace the credential document between this provider's reads, so the
-  // account ID is only published beside the grant it was read with.
-  const read = vi.spyOn(f.ctx.credentials, 'readRecord').mockImplementation(async requested =>
-    requested === key
-      ? { kind: 'grant', payload: { version: 1, issuer: f.origin, token: 'rotated-token' } }
-      : original(requested))
-  try {
-    expect(await f.account.getPlatformSession()).toMatchObject({ token: 'rotated-token', userId: null })
-  } finally { read.mockRestore() }
-})
-
-it('reuses the last profile identity without querying again', async () => {
-  const f = await fixture()
-  await storeAccount(f)
-  await f.account.getProfile(clientMetadata())
-  f.failProfile(true)
-  expect(await f.account.getPlatformSession()).toMatchObject({ userId: 'test-user' })
-  expect(f.detailRequests).toHaveLength(1)
-})
-
-it('cancels a pending sign-in when the current stored grant expires', async () => {
-  const f = await fixture()
-  await storeAccount(f)
-  await f.account.startSignIn(clientMetadata('en'), f.callbackOrigin, 'desktop')
-  await f.wait('waiting-browser')
-  f.detailStatus(401)
-  expect(await f.account.getBalance(clientMetadata())).toBeNull()
-  expect(await f.account.getState()).toMatchObject({ status: 'signed-out', attempt: null })
-})
-
-it('retains the grant when local expiry removal fails and permits a later retry', async () => {
-  const f = await fixture()
-  await storeAccount(f)
-  f.detailStatus(401)
-  const remove = vi.spyOn(f.ctx.credentials, 'deleteRecord').mockRejectedValueOnce(new Error('storage failed'))
-  try {
-    await expect(f.account.getBalance(clientMetadata())).rejects.toThrow('storage failed')
-    expect(await f.account.getState()).toMatchObject({ status: 'credential-stored' })
-    expect(await f.account.getState()).not.toHaveProperty('signOutReason')
-    expect(await f.account.getBalance(clientMetadata())).toBeNull()
-    expect(await f.account.getState()).toMatchObject({ status: 'signed-out' })
-  } finally { remove.mockRestore() }
-})
-
-it.each([
-  ['balance', 'invalidated'], ['balance', 'missing'], ['balance', 'other-kind'],
-  ['balance', 'token'], ['balance', 'issuer'], ['profile', 'missing'],
-] as const)(
-  'rechecks the stored grant before %s expiry removal: %s', async (field, change) => {
-    const f = await fixture()
-    await storeAccount(f)
-    f.detailStatus(401)
-    const key = credentialKey('deepseek-account-platform', 'default')
-    const original = f.ctx.credentials.readRecord.bind(f.ctx.credentials)
-    let reads = 0
-    const read = vi.spyOn(f.ctx.credentials, 'readRecord').mockImplementation(async (requested) => {
-      const record = await original(requested)
-      if (++reads !== 2) return record
-      if (change === 'invalidated') f.ctx.emit('credentials/record-updated', key)
-      if (change === 'missing') return undefined
-      if (change === 'other-kind') return { kind: 'api-key', key: 'another-kind' }
-      if (change === 'token' || change === 'issuer') return {
-        kind: 'grant', payload: { version: 1, issuer: change === 'issuer' ? 'https://another.example' : f.origin, token: change === 'issuer' ? 'test-platform-grant' : 'replacement-token' },
-      }
-      return record
-    })
-    const remove = vi.spyOn(f.ctx.credentials, 'deleteRecord')
-    try {
-      expect(await (field === 'profile' ? f.account.getProfile(clientMetadata()) : f.account.getBalance(clientMetadata()))).toBeNull()
-      expect(remove).not.toHaveBeenCalled()
-      expect(await f.account.getState()).toMatchObject({ status: 'credential-stored' })
-    } finally { read.mockRestore(); remove.mockRestore() }
-  },
-)
-
-it('ignores a 401 whose response cleanup overlaps a credential replacement', async () => {
-  const f = await fixture()
-  await storeAccount(f)
-  const response = new Response('', { status: 401 })
-  const cancel = response.body!.cancel.bind(response.body)
-  const cleanup = vi.spyOn(response.body!, 'cancel').mockImplementation(async () => {
-    await f.ctx.credentials.modifyRecord(credentialKey('deepseek-account-platform', 'default'), () => Promise.resolve({
-      kind: 'grant', payload: { version: 1, issuer: f.origin, token: 'new-login' },
-    }))
-    await cancel()
-  })
-  const fetchResponse = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(response)
-  try {
-    expect(await f.account.getBalance(clientMetadata())).toBeNull()
-    expect(await f.account.getState()).toMatchObject({ status: 'credential-stored' })
-    expect(await f.ctx.credentials.readRecord(credentialKey('deepseek-account-platform', 'default')))
-      .toMatchObject({ kind: 'grant', payload: { token: 'new-login' } })
-  } finally { cleanup.mockRestore(); fetchResponse.mockRestore() }
 })
 
 it('expires an inference-rejected token without another Platform request', async () => {

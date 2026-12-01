@@ -38,13 +38,33 @@ export interface StartSessionOptions extends DraftInitializationOptions {
   readonly agentPreset?: string
 }
 
+/** One pending jump from full-text search into a Session conversation. */
+export interface SearchNavigationRequest {
+  readonly requestId: number
+  readonly sessionId: SessionId
+  readonly seq: number
+}
+
 /** Workspace archive and directory operations consumed by Client UI domains. */
 export interface UiWorkspace {
+  /** Current search-result navigation request, consumed by the Chat view. */
+  readonly searchNavigation: ObservableSnapshot<SearchNavigationRequest | null>
   /**
    * Select a Session and show its Conversation as one UI navigation action.
    * @param target - known Session identity or durable direct-parent subagent address to display.
    */
   openSession(target: SessionTarget): void
+  /**
+   * Open one Session at the message matched by full-text search.
+   * @param sessionId - matched Session.
+   * @param seq - matching message sequence.
+   */
+  openSearchMatch(sessionId: SessionId, seq: number): void
+  /**
+   * Clear one completed search navigation request.
+   * @param requestId - request being acknowledged.
+   */
+  clearSearchNavigation(requestId: number): void
   /**
    * Connect a Workspace and open its Session unless a later navigation supersedes it.
    * @param workspaceId - target Workspace.
@@ -97,6 +117,8 @@ export interface UiWorkspace {
    * @param options - `stopActivity` asks the Host to stop the Session's running work instead of refusing.
    */
   archiveSession(sessionId: SessionId, options?: { readonly stopActivity?: boolean }): Promise<void>
+  /** Clear the main view when it is showing the given Session. */
+  clearSession(sessionId: SessionId): void
   /**
    * Unarchive a Session, restoring it to its recorded Workspace position.
    * @param sessionId - Session to unarchive.
@@ -115,6 +137,8 @@ export interface UiWorkspace {
    * @param sessionId - Session to unpin.
    */
   unpinSession(sessionId: SessionId): Promise<void>
+  /** Move a Session to another Workspace and update its future working directory. */
+  moveSession(sessionId: SessionId, workspaceId: WorkspaceId): Promise<void>
   /**
    * Open the Host-native directory picker.
    * @returns the selected directory, or null when cancelled.
@@ -172,6 +196,8 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     readonly attempt: Promise<SessionId>
   }>()
   private readonly lifetime = new AbortController()
+  readonly searchNavigation = createSnapshotStore<SearchNavigationRequest | null>(null)
+  private searchNavigationRequestId = 0
   private readonly selection = createSnapshotStore<MainSelection>(
     {}, { persist: { name: 'dsh.sessions.current' } },
   )
@@ -303,6 +329,16 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     this.replaceMain(target, this.lifetime.signal, 'reveal')
   }
 
+  openSearchMatch(sessionId: SessionId, seq: number): void {
+    if (!Number.isSafeInteger(seq) || seq < 0) throw new Error('uiWorkspace.openSearchMatch: invalid sequence')
+    this.openSession(sessionId)
+    this.searchNavigation.set({ requestId: ++this.searchNavigationRequestId, sessionId, seq })
+  }
+
+  clearSearchNavigation(requestId: number): void {
+    if (this.searchNavigation.getSnapshot()?.requestId === requestId) this.searchNavigation.set(null)
+  }
+
   openWorkspace(
     workspaceId: WorkspaceId,
     beforeOpen?: (sessionId: SessionId) => void,
@@ -390,6 +426,10 @@ class UiWorkspaceService extends Service implements UiWorkspace {
 
   async archiveSession(sessionId: SessionId, options: { readonly stopActivity?: boolean } = {}): Promise<void> {
     await this.workspaces.archiveSession(sessionId, options)
+    this.clearSession(sessionId)
+  }
+
+  clearSession(sessionId: SessionId): void {
     if (this.mainReference?.sessionId === sessionId) this.clearMain()
   }
 
@@ -409,6 +449,10 @@ class UiWorkspaceService extends Service implements UiWorkspace {
 
   async unpinSession(sessionId: SessionId): Promise<void> {
     await this.workspaces.unpinSession(sessionId)
+  }
+
+  async moveSession(sessionId: SessionId, workspaceId: WorkspaceId): Promise<void> {
+    await this.workspaces.moveSession(workspaceId, sessionId)
   }
 
   async pickDirectory(): Promise<string | null> {
@@ -441,6 +485,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     let initial: 'waiting' | 'connecting' | 'done' = 'waiting'
     const reconcile = (): void => {
       if (this.lifetime.signal.aborted) return
+      if (this.clearUnavailableCurrent()) return
       if (this.clearArchivedCurrent()) return
       if (initial !== 'waiting' || this.restorationNavigation?.aborted === true) return
       const workspace = this.workspaces.list.getSnapshot()
@@ -469,6 +514,17 @@ class UiWorkspaceService extends Service implements UiWorkspace {
       disposeSessions()
       disposeWorkspaces()
     }
+  }
+
+  /** Drop a removed or locked Session from the selected Conversation immediately. */
+  private clearUnavailableCurrent(): boolean {
+    const current = this.mainReference?.sessionId
+    if (current === undefined) return false
+    const snapshot = this.sessions.list.getSnapshot()
+    if (snapshot.phase !== 'ready' || snapshot.byId[current] !== undefined
+      || this.sessions.subagentAddress(current) !== undefined) return false
+    this.clearMain()
+    return true
   }
 
   private async restoreSelection(workspaces: WorkspaceSnapshot, sessions: SessionListState): Promise<void> {

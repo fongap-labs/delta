@@ -41,7 +41,6 @@ export function syncWindowsAppearance(): void {
       const current = JSON.stringify(values)
       if (current === previous) return
       previous = current
-      menu.update()
       ipcRenderer.send(DESKTOP_IPC.windowsAppearance, ...values)
     }
     const observer = new MutationObserver(send)
