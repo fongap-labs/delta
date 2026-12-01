@@ -190,6 +190,8 @@ it('automatically discovers a new transitive private package and aggregates miss
 
 it('builds portable artifacts without repeating primary runtime preparation', () => {
   const portable = readFileSync(new URL('../scripts/package-delta-portable.mjs', import.meta.url), 'utf8')
+  expect(portable).toContain("JSON.parse(readFileSync(join(repositoryRoot, 'upstream.lock.json'), 'utf8')).upstream.commit")
+  expect(portable).toContain('harnessSource: harnessSourceCommit')
   const runtime = readFileSync(new URL('../scripts/prepare-runtime.ts', import.meta.url), 'utf8')
   expect(portable).toContain("['scripts/build.ts', '--profile', 'local', '--scope', 'artifacts']")
   expect(portable).not.toContain("'apps/desktop/scripts/prepare-primary-runtime.ts'")

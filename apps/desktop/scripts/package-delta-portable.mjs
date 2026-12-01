@@ -79,6 +79,7 @@ if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('del
 const sourceCommit = process.env.DELTA_SOURCE_COMMIT ?? spawnSync('git', ['rev-parse', 'HEAD'], {
   cwd: repositoryRoot, encoding: 'utf8', windowsHide: true,
 }).stdout?.trim()
+const harnessSourceCommit = JSON.parse(readFileSync(join(repositoryRoot, 'upstream.lock.json'), 'utf8')).upstream.commit
 const sourceStatus = spawnSync('git', ['status', '--porcelain'], {
   cwd: repositoryRoot, encoding: 'utf8', windowsHide: true,
 })
@@ -156,6 +157,7 @@ writeFileSync(join(otherOutput, 'THIRD_PARTY_NOTICES.md'), portableThirdPartyNot
 writeFileSync(join(otherOutput, 'VERSION.json'), `${JSON.stringify({
   product: 'Delta',
   version: releaseVersion,
+  harnessSource: harnessSourceCommit,
   sourceCommit,
   sourceDirty: Boolean(sourceStatus.stdout?.trim()),
   platform: 'win32-x64',
