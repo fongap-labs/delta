@@ -24,9 +24,8 @@ import {
   parseDesktopCorePackageSet,
   type DesktopCorePackageRecord,
 } from '../src/core-package-set.ts'
-import { capture } from '../../../scripts/release/process.ts'
 import { pnpmInvocation } from '../../../scripts/pnpm-invocation.ts'
-import { tarballFiles } from '../../../scripts/release/tarball.ts'
+import { packedManifest, tarballFiles } from '../../../scripts/release/tarball.ts'
 import { desktopTargetPlatform, resolveDesktopBuildTarget, resolveDesktopTargetBuildPaths } from './desktop-build-paths.mjs'
 
 const DSH_PACKAGE = '@deepseek-ai/dsh'
@@ -142,9 +141,10 @@ export function planMissingDesktopPacks(
 /** Pack every missing local runtime package from this checkout, without publishing it. */
 function packMissingDesktopPackages(
   inputs: readonly string[], destination: string, target: ReturnType<typeof desktopTargetPlatform>,
-): void {
+): PackedDesktopPackage[] {
   const workspace = readWorkspacePackages()
-  const plan = planMissingDesktopPacks(packedPackages(inputs), target, workspace)
+  const available = packedPackages(inputs)
+  const plan = planMissingDesktopPacks(available, target, workspace)
   console.log(`desktop package set: local pack plan (${plan.length}): ${plan.map(entry => entry.manifest.name).join(', ')}`)
   for (const entry of plan) {
     const invocation = pnpmInvocation(['--dir', entry.directory, 'pack', '--pack-destination', destination])
@@ -152,7 +152,7 @@ function packMissingDesktopPackages(
     if (result.error) throw result.error
     if (result.status !== 0) throw new Error(`desktop package set: pack failed for ${String(entry.manifest.name)} (${String(result.status)})`)
   }
-  const actual = packedPackages(inputs)
+  const actual = plan.length === 0 ? available : packedPackages(inputs)
   const selected = selectDesktopPackageClosure(actual, target, workspace)
   for (const source of plan) {
     const name = String(source.manifest.name)
@@ -170,14 +170,7 @@ function packMissingDesktopPackages(
       throw new Error(`desktop package set: ${name} omits runtime entry ${main}`)
     }
   }
-}
-
-function packedManifest(tarball: string): Record<string, unknown> {
-  const value: unknown = JSON.parse(capture('tar', ['-xOzf', tarball, 'package/package.json']))
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-    throw new Error(`desktop package set: ${tarball} has no package manifest`)
-  }
-  return value as Record<string, unknown>
+  return selected
 }
 
 function packedPackages(inputs: readonly string[]): Map<string, PackedDesktopPackage> {
@@ -221,7 +214,10 @@ export function assertDesktopHostPackageFiles(files: readonly string[]): void {
 export function prepareDesktopPackageSet(
   inputs: readonly string[], output: string, target: ReturnType<typeof desktopTargetPlatform>,
 ): void {
-  const selected = selectDesktopPackageClosure(packedPackages(inputs), target)
+  writeDesktopPackageSet(selectDesktopPackageClosure(packedPackages(inputs), target), output)
+}
+
+function writeDesktopPackageSet(selected: readonly PackedDesktopPackage[], output: string): void {
   const host = selected.find(packed => packed.manifest.name === DESKTOP_HOST_PACKAGE)
   if (host === undefined) throw new Error(`desktop package set: selected closure omits ${DESKTOP_HOST_PACKAGE}`)
   assertDesktopHostPackageFiles(tarballFiles(host.tarball))
@@ -266,9 +262,10 @@ function main(): void {
   const target = desktopTargetPlatform(resolveDesktopBuildTarget())
   if (values['pack-missing']) {
     if (values.from !== undefined) throw new Error('desktop package set: --pack-missing requires default input directories')
-    packMissingDesktopPackages(inputs, buildPaths.packedDsh, target)
+    writeDesktopPackageSet(packMissingDesktopPackages(inputs, buildPaths.packedDsh, target), output)
+  } else {
+    prepareDesktopPackageSet(inputs, output, target)
   }
-  prepareDesktopPackageSet(inputs, output, target)
   console.log(`desktop package set: prepared ${output}`)
 }
 
