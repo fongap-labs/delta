@@ -11,7 +11,8 @@ internal static class DeltaPortableLauncher
     private static int Main(string[] args)
     {
         string appDirectory = AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        string root = Directory.GetParent(appDirectory)?.FullName ?? appDirectory;
+        DirectoryInfo parent = Directory.GetParent(appDirectory);
+        string root = parent == null ? appDirectory : parent.FullName;
         string data = Path.Combine(root, "Data");
         bool smoke = args.Length == 1 && args[0] == "--delta-portable-smoke";
         try
