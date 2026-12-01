@@ -205,6 +205,7 @@ it('retains the pinned package manager and frozen install in the release entrypo
   expect(release).toContain("(& pnpm.cmd --version | Out-String).Trim() -cne '11.28.5'")
   expect(release).toContain('& pnpm.cmd install --frozen-lockfile')
   expect(release).toContain('& pnpm.cmd run package:desktop:portable')
+  expect(release).toContain('& $sevenZip a -tzip -mx=5 $archive App Data Other Delta.exe')
 })
 
 it('uses bounded family pack concurrency and retains both validation entrypoints', () => {

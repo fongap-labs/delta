@@ -43,7 +43,7 @@ try {
   & pnpm.cmd run package:desktop:portable
   Push-Location $stage
   try {
-    & $sevenZip a -tzip -mx=5 $archive App Data Other
+    & $sevenZip a -tzip -mx=5 $archive App Data Other Delta.exe
   } finally { Pop-Location }
 } finally {
   Pop-Location
