@@ -4,7 +4,7 @@
  * environment-variable name — a typed key stores through `credentials/set`
  * under the profile's reference, deriving `<ROUTE>_API_KEY` when the profile
  * has none and recording that reference as `apiKeyEnv` when the key is saved.
- * the collapsed 自定义设置 area carries the endpoint, retry policy, model
+ * The collapsed custom settings area carries the endpoint, retry policy, model
  * list, display name and wire protocol.
  * Reasoning effort is deliberately absent: it is a per-MODEL capability, and
  * the models under one provider disagree about it, so a provider-scoped

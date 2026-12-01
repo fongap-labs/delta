@@ -83,7 +83,11 @@ describe('Session security dialog', () => {
     const dialog = createDialog({ deleteSession })
     dialog.open({ kind: 'delete', sessionId: sid('parent'), title: 'Parent chat' })
 
-    expect(await screen.findByText(/子会话及其现有内容会保留/)).toBeTruthy()
+    expect(
+      await screen.findByText((_, element) =>
+        element?.tagName === 'P' && element.textContent?.includes('子会话及其现有内容会保留') === true
+      )
+    ).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '永久删除' }))
     expect((await screen.findByRole('alert')).textContent).toBe('此会话仍有任务运行。结束任务后再试。')
     fireEvent.click(screen.getByRole('button', { name: '永久删除' }))
