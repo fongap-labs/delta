@@ -4,9 +4,9 @@ import { defaultWorkspaceDirectory, validateDocumentsDirectory } from '../src/de
 
 describe('system Documents directory', () => {
   it.each([
-    ['darwin', '/Users/a/文档/\n', '/Users/a/文档/Delta', 'osascript'],
+    ['darwin', '/test-user/文档/\n', '/test-user/文档/Delta', 'osascript'],
     ['win32', 'D:\\Redirected Documents\r\n', 'D:\\Redirected Documents\\Delta', 'powershell.exe'],
-    ['linux', '/home/a/My Documents\n', '/home/a/My Documents/Delta', 'xdg-user-dir'],
+    ['linux', '/test-user/My Documents\n', '/test-user/My Documents/Delta', 'xdg-user-dir'],
   ] as const)('uses the %s account directory and preserves spaces and Unicode', async (platform, stdout, path, command) => {
     const run = vi.fn<NativeCommandRunner>(async () => ({ stdout, stderr: '' }))
     const signal = new AbortController().signal
