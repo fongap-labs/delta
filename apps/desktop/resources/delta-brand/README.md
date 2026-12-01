@@ -6,6 +6,8 @@
 
 - `delta-logo-512x512.png`：Logo 主资源。
 - `delta-logo-256x256.png`：同一 Logo 的小尺寸副本。
+- `32x32.png`、`64x64.png`、`128x128.png`：桌面应用图标的 PNG 尺寸资源。
+- `tray-template.png`：系统托盘模板图标。
 - `delta.ico`：该仓库同版本已经生成的 Windows 图标，用于应用、窗口和托盘图标。
 
 本目录不包含启动画面素材；应用启动使用静态引导页，不播放启动动画或过渡。

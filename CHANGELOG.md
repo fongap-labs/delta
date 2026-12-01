@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 维护: 恢复桌面应用图标与系统托盘模板品牌资源。
+
 - 修复: 在 Windows 便携包版本清单中记录锁定的 Harness 源码提交，满足中央布局验收要求。
 
 - 修复: 将 Windows 便携启动器收纳到 App/Delta.exe，将 Electron 二进制重命名为 App/DeltaApp.exe；归档继续使用 App/Data/Other 根目录，且启动与命令行入口各自正确运行。
