@@ -87,10 +87,10 @@ function cancellableDelay(delayMs: number, signal: AbortSignal): Promise<boolean
   return new Promise((resolve) => {
     const deadline = performance.now() + delayMs
     let timer: ReturnType<typeof setTimeout> | undefined
-    const finish = (elapsed: boolean): void => {
+    const finish = (hasElapsed: boolean): void => {
       if (timer !== undefined) clearTimeout(timer)
       signal.removeEventListener('abort', onAbort)
-      resolve(elapsed)
+      resolve(hasElapsed)
     }
     const schedule = (): void => {
       const remaining = deadline - performance.now()

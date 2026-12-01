@@ -571,7 +571,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
   async delete(id: SessionId): Promise<void> {
     if (this.deletingSessions.has(id)) throw new SessionAlreadyOwnedError(id)
     this.deletingSessions.add(id)
-    let claimed = false
+    let isClaimed = false
     let lease: SessionWriteLease | undefined
     try {
       await this.ensureRootEncoding()
@@ -580,7 +580,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
         throw new SessionAlreadyOwnedError(id)
       }
       this.tracker.claimWrite(id)
-      claimed = true
+      isClaimed = true
       const selected = await this.findLog(id)
       if (selected === undefined) throw new SessionPersistenceNotFoundError(id)
       const directory = dirname(selected.currentPath)
@@ -601,7 +601,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
     } finally {
       try { await lease?.release() }
       finally {
-        if (claimed) this.tracker.releaseClaim(id)
+        if (isClaimed) this.tracker.releaseClaim(id)
         this.deletingSessions.delete(id)
       }
     }

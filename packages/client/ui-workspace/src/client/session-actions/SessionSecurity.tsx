@@ -168,12 +168,12 @@ function LockedSessionsDialog({ close, listLockedSessions, unlockSession, t }: {
   const [code, setCode] = useState('')
   const [isPending, setPending] = useState(false)
   const [error, setError] = useState('')
-  const [loading, setLoading] = useState(true)
+  const [isLoading, setIsLoading] = useState(true)
   useEffect(() => {
     let isCurrent = true
     void listLockedSessions().then((value) => { if (isCurrent) setItems(value) })
       .catch((reason: unknown) => { if (isCurrent) setError(errorMessage(reason, t)) })
-      .finally(() => { if (isCurrent) setLoading(false) })
+      .finally(() => { if (isCurrent) setIsLoading(false) })
     return () => { isCurrent = false }
   }, [listLockedSessions, t])
   const unlock = async (sessionId: SessionId): Promise<void> => {
@@ -190,8 +190,8 @@ function LockedSessionsDialog({ close, listLockedSessions, unlockSession, t }: {
   }
   return (
     <Modal open onClose={() => { if (!isPending) close() }} closeLabel={t('close')} title={t('locked.title')}>
-      {loading && <div className={css.status} role="status">{t('security.loading')}</div>}
-      {!loading && items.length === 0 && error === '' && <div className={css.status}>{t('locked.empty')}</div>}
+      {isLoading && <div className={css.status} role="status">{t('security.loading')}</div>}
+      {!isLoading && items.length === 0 && error === '' && <div className={css.status}>{t('locked.empty')}</div>}
       <div className={css.lockedList}>
         {items.map((item) => {
           return (
