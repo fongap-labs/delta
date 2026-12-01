@@ -4,7 +4,7 @@ Delta 是一款可本地运行、可扩展的智能体应用。它源于 DeepSee
 
 ## 项目状态
 
-当前工作分支为 `codex/delta-experience-refresh`，基于 Delta 远端 `dev`。Windows x64 便携候选 `Delta-dev-account-sidebar-20261201-r6` 已生成，8 个构建关卡、Office 运行时与文档转换、CLI 离线插件安装/卸载、Office Skills 加载、`App/Data/Other` 目录、版本信息、校验和及 `delta --help` 检查通过。定向 UI 与启动菜单测试分别通过 199 项和 28 项。中央 hygiene 预检为 8 项通过、19 项失败，不能据此认定仓库门禁通过。隔离数据目录后的桌面启动冒烟仍以 `0x80000003` (`STATUS_BREAKPOINT`) 退出；Windows 锁屏阻断了最终界面截图检查，因此该包尚未完成真实桌面验收，也不可视为已验收或可发布的发行版。打包时源码包含未提交改动，版本清单据此标记 `sourceDirty: true`。
+当前工作分支为 `codex/delta-experience-refresh`，基于 Delta 远端 `dev`。Windows x64 便携候选 `Delta-dev-account-sidebar-20261201-r7` 已生成，源码提交为 `5e6903e94fd9ae9eb8c60fb27f5bcfb04b96ec8b`，版本清单标记 `sourceDirty: false`。8 个构建关卡、Office 运行时与文档转换、CLI 离线插件安装/卸载、Office Skills 加载、`App/Data/Other` 目录、Delta 版本信息及校验和检查通过；定向客户端与账号回归共通过 320 项，Host/UI typecheck 通过 5 个关卡。中央 hygiene 预检为 8 项通过、19 项失败，不能据此认定仓库中央门禁通过。此前隔离数据目录后的桌面启动冒烟以 `0x80000003` (`STATUS_BREAKPOINT`) 退出；本轮尚未取得真实桌面界面验收证据，因此便携候选不可视为已完成桌面验收或可发布的发行版。
 
 首版计划保留智能体、模型、会话、工作区、文件与终端工具、工具权限、插件、MCP、Skills、CUA、浏览器操作、Forge 和 Worktree。排除 Harness 标为实验性的实现不等于删除相应产品能力；未完成 Delta 自有或其他非实验实现和验证前，不宣称这些能力可用。DeepSeek 官方账号登录是可选项，登录失败不阻断不依赖该账号的使用。
 
