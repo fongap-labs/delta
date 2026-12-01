@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- 修复: 删除 Windows 便携包中多余的根目录启动器及其校验项，统一使用 App/Delta.exe 和中央门禁要求的 App/Data/Other 结构。
+- 修复: 将 Windows 便携启动器收纳到 App/Delta.exe，将 Electron 二进制重命名为 App/DeltaApp.exe；归档继续使用 App/Data/Other 根目录，且启动与命令行入口各自正确运行。
 
 - 维护: 修复中央 PR 治理门禁问题，统一注释和布尔状态命名，并用虚构目录测试系统文档路径，避免测试数据暴露真实用户目录格式；并将回归用例并入既有测试套件，满足中央测试归属规则。
 

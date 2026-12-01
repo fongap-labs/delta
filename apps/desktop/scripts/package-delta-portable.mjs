@@ -1,6 +1,6 @@
 /** Build and stage the Windows x64 App/Data/Other portable directory. */
 import { createHash } from 'node:crypto'
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { availableParallelism } from 'node:os'
@@ -163,6 +163,14 @@ writeFileSync(join(otherOutput, 'VERSION.json'), `${JSON.stringify({
   runtime: JSON.parse(readFileSync(join(paths.runtime, 'versions.json'), 'utf8')),
 }, null, 2)}\n`)
 writeFileSync(join(otherOutput, 'README.md'), `# Delta Windows x64 便携版\n\n- 启动桌面应用：运行 \`App/Delta.exe\`。\n- 启动命令行：在 \`App\` 目录运行 \`delta.cmd --help\`；把 \`App\` 加入 PATH 后也可直接输入 \`delta\`。\n- 用户数据、会话、日志、缓存及本地运行数据位于同级 \`Data\` 目录。移动整个 Delta 目录时数据随目录移动。\n- \`Other\\VERSION.json\` 记录 Delta 版本、源码提交与目标平台。\n\n这是便携目录构建，当前没有配置 Delta 自动更新源或代码签名证书。\n`)
+renameSync(join(appOutput, 'Delta.exe'), join(appOutput, 'DeltaApp.exe'))
+const compiler = join(process.env.SystemRoot ?? 'C:\\Windows', 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe')
+const launcher = spawnSync(compiler, ['/nologo', '/target:winexe', '/reference:System.Windows.Forms.dll', `/win32icon:${join(appRoot, 'resources', 'delta-brand', 'delta.ico')}`,
+  `/out:${join(appOutput, 'Delta.exe')}`, join(appRoot, 'scripts', 'windows-portable-launcher.cs')], {
+  cwd: repositoryRoot, stdio: 'inherit', windowsHide: true,
+})
+if (launcher.error) throw launcher.error
+if (launcher.status !== 0) throw new Error(`delta portable: launcher compilation failed (${String(launcher.status)})`)
 writeFileSync(join(appOutput, 'delta.cmd'), [
   '@echo off',
   'setlocal',
@@ -171,7 +179,7 @@ writeFileSync(join(appOutput, 'delta.cmd'), [
   'set "DSH_HOME=%~dp0..\\Data\\Home"',
   'set "DSH_DESKTOP_USER_DATA_DIR=%~dp0..\\Data\\UserData"',
   'set "ELECTRON_RUN_AS_NODE=1"',
-  '"%~dp0Delta.exe" --expose-internals "%~dp0resources\\app.asar\\dsh\\node_modules\\@deepseek-ai\\dsh-desktop-host\\lib\\cli.js" %*',
+  '"%~dp0DeltaApp.exe" --expose-internals "%~dp0resources\\app.asar\\dsh\\node_modules\\@deepseek-ai\\dsh-desktop-host\\lib\\cli.js" %*',
   'endlocal',
   '',
 ].join('\r\n'))
