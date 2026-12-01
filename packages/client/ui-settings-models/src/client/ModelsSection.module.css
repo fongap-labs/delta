@@ -344,10 +344,6 @@
   gap: var(--delta-space-2);
 }
 
-.addBlock > .editorActions {
-  margin-top: var(--delta-space-3);
-}
-
 .addBlock {
   display: flex;
   flex-direction: column;

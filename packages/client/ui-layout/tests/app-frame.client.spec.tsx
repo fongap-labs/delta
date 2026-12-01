@@ -147,6 +147,7 @@ function drag(handle: Element, fromX: number, toX: number): void {
 
 beforeEach(() => {
   originalTitle = document.title
+  document.documentElement.removeAttribute('data-windows-titlebar')
   frameWidth = 1920
   selectedSession = 's-test' as SessionId
   selectedSessionTitle = undefined
@@ -180,6 +181,7 @@ afterEach(() => {
   try {
     cleanup()
   } finally {
+    document.documentElement.removeAttribute('data-windows-titlebar')
     delete document.documentElement.dataset.platform
     for (const restore of restoreProperties.splice(0).reverse()) restore()
     document.title = originalTitle
@@ -233,15 +235,15 @@ describe('AppFrame', () => {
     expect(getByTestId('rightbar-content')).toBeTruthy()
   })
 
-  it.each([1920, 390])('keeps Windows caption controls mounted at %ipx with a 56px icon rail', (width) => {
+  it.each([1920, 390])('keeps Windows caption controls mounted and fully hides the collapsed sidebar at %ipx', (width) => {
     document.documentElement.setAttribute('data-windows-titlebar', '')
     try {
       const { frame, instance, sidebarOwner, getByTestId, queryByTestId } = mountFrame()
       if (width < 1024) resize(width)
       else act(() => { instance.actions.toggleSidebar() })
-      const expectedWidth = width < 1024 ? 56 : 0
-      expect(tracks(frame)[0]).toBe(expectedWidth)
-      expect(sidebarOwner()).toMatchObject({ collapsed: true, width: expectedWidth, drawer: false })
+      expect(tracks(frame)[0]).toBe(0)
+      expect(sidebarOwner()).toMatchObject({ collapsed: true, width: 0, drawer: false })
+      expect(frame.dataset.sidebarHidden).toBe('true')
       expect(getByTestId('sidebar-content')).toBeTruthy()
       expect(getByTestId('sidebar-content').closest('[inert]')).toBeNull()
       expect(frame.querySelector('[data-sidebar-edge-toggle]')).not.toBeNull()
@@ -251,6 +253,16 @@ describe('AppFrame', () => {
     } finally {
       document.documentElement.removeAttribute('data-windows-titlebar')
     }
+  })
+
+  it('keeps a manually resized icon rail visible when a narrow viewport auto-collapses', () => {
+    document.documentElement.setAttribute('data-windows-titlebar', '')
+    const { frame, instance, sidebarOwner } = mountFrame()
+    act(() => { instance.actions.setSidebar(56) })
+    resize(390)
+    expect(tracks(frame)[0]).toBe(56)
+    expect(sidebarOwner()).toMatchObject({ collapsed: true, width: 56, drawer: false })
+    expect(frame.hasAttribute('data-sidebar-hidden')).toBe(false)
   })
 
   it('fully hides a manually collapsed wide sidebar and keeps an edge toggle', () => {

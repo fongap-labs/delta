@@ -213,9 +213,6 @@ Web 侧的对应命令是 `pnpm run dev:web` 与 `pnpm run start:web`，见[开�
 
 安装工作区依赖不会自动运行锁定版本 Electron 提供的独立二进制安装程序。直接运行 [Windows 控制台信号测试](tests/windows-cli-signals.spec.ts)前，在仓库根目录执行 `pnpm --filter @deepseek-ai/dsh-desktop exec install-electron`，准备锁定版本的 Electron 二进制。通过代理下载时，为该安装进程启用 `ELECTRON_GET_USE_PROXY=1`。Windows 覆盖率检查要求安装成功后，才启动带覆盖率插桩的单元测试集。
 
-### 首次使用设置
-
-首次使用引导以应用内浮层展示可选的工作目的和回复详细程度偏好，将进度保存在本地 Host 设置中，并可在重启后继续。它不收集 API Key、账号或支付信息；完成或跳过后都会进入同一个工作区。登录入口位于账号菜单中，并在系统浏览器打开授权流程。
 <a id="package"></a>
 
 ## 打包

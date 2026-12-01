@@ -1,5 +1,5 @@
 ---
-description: "Sidebar account menu, DeepSeek browser sign-in, sign-out, and the in-app first-run setup."
+description: "Sidebar account menu, DeepSeek browser sign-in, and sign-out."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-This package owns the sidebar account menu, browser authorization, sign-out, account expiry feedback, and the in-app first-run setup. The menu opens Settings and offers sign-in or sign-out. It does not expose DeepSeek account, balance, usage, recharge, or embedded Platform pages.
+This package owns the sidebar account menu, browser authorization, sign-out, and account expiry feedback. The menu opens Settings and offers sign-in or sign-out. It does not expose DeepSeek account, balance, usage, recharge, or embedded Platform pages.
 
 The sign-in dialog shows a focused retry action. Network troubleshooting appears only when no response is received. Model sign-in-required and expired-session notices use the active application language and do not change the conversation language.
 
@@ -22,12 +22,6 @@ The sidebar launcher shares one avatar load across its signed-in states. When si
 Sign-out checks whether account-token tasks are running. The confirmation explains when those tasks will be interrupted; local credentials are removed before remote revocation proceeds. Failed revocation does not restore the local sign-in.
 
 Account notifications are rendered by [ui-account-notifications](../ui-account-notifications/README.md). Dismiss actions remain available; the obsolete account-page route is not shown because Delta no longer provides that page.
-
-## Desktop onboarding
-
-The Desktop first-run setup is an in-app overlay, not a separate welcome window. It collects optional work purpose and response-detail preferences, saves progress in the local Host settings document, and can resume after restart. It never asks for API keys, account credit, or payment. Completing or skipping setup reveals the existing workspace without creating a demonstration session.
-
-Purpose and process choices update the shared Chat preferences. Setup copy follows the application language; generated content continues to follow the conversation language. The completion marker prevents the overlay from appearing again on that installation.
 
 ## Access and privacy
 

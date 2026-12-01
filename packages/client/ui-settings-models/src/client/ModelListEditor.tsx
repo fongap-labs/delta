@@ -99,12 +99,7 @@ export interface ModelListEditorProps {
   t: (key: keyof typeof en) => string
   /** Disable every control (read-only deployment or a pending write). */
   disabled: boolean
-  /**
-   * Called once per change with whether an endpoint interrogation is in
-   * flight. The owning card folds it into its own busy state so the surface
-   * around the card — a mode switch, say — can refuse to move while the
-   * answer, and the picker it opens, is still bound for this list.
-   */
+  /** Let the owning card disable its profile fields while this endpoint query is active. */
   onBusyChange: (busy: boolean) => void
 }
 

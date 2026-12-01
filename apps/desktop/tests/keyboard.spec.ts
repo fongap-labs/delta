@@ -851,6 +851,9 @@ it.each([
   expect(f.keyboard.settingsMenuItem('Settings')).toMatchObject({
     id: 'dsh-settings-open', label: `Settings\u3000${expectedShortcutLabel}`, enabled: true,
   })
+  if (platform === 'windows') {
+    expect(f.keyboard.settingsMenuItem('设置').label).toBe('设置\u3000Ctrl+,')
+  }
   expect(f.keyboard.settingsMenuItem('Settings')).not.toHaveProperty('accelerator')
 
   const meta = platform === 'macos'

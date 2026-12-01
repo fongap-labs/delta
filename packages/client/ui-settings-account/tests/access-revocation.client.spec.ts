@@ -91,22 +91,22 @@ it('withdraws every account surface and the account stream on revocation, and re
     },
   }
   const surfaces = (): Record<string, number | undefined> => Object.fromEntries(
-    ['settings.launcher', 'settings.notice', 'settings.models.sign-in'].map(name => [name, registered.get(name)]),
+    ['settings.launcher', 'settings.notice'].map(name => [name, registered.get(name)]),
   )
   try {
     apply(ctx as never)
     expect(new Set(guards.map(guard => guard.action))).toEqual(new Set(['account/watch']))
     grant(guards)
     await streams[0]!.accepted
-    expect(surfaces()).toEqual({ 'settings.launcher': 1, 'settings.notice': 1, 'settings.models.sign-in': 1 })
+    expect(surfaces()).toEqual({ 'settings.launcher': 1, 'settings.notice': 1 })
 
     revoke(guards)
     expect(streams[0]!.signal.aborted).toBe(true)
-    expect(surfaces()).toEqual({ 'settings.launcher': 0, 'settings.notice': 0, 'settings.models.sign-in': 0 })
+    expect(surfaces()).toEqual({ 'settings.launcher': 0, 'settings.notice': 0 })
 
     grant(guards)
     await streams[1]!.accepted
-    expect(surfaces()).toEqual({ 'settings.launcher': 1, 'settings.notice': 1, 'settings.models.sign-in': 1 })
+    expect(surfaces()).toEqual({ 'settings.launcher': 1, 'settings.notice': 1 })
   } finally {
     revoke(guards)
     for (const dispose of lifetime.reverse()) dispose()
@@ -176,7 +176,7 @@ it('drops reads a revoked grant started, and the next grant shows no account sec
     grant(guards)
     firstFrames[0]!.release()
     await firstFrames[0]!.accepted
-    expect(registered.get('settings.models.sign-in')).toBe(1)
+    expect(registered.get('settings.launcher')).toBe(1)
 
     // The profile read started under the first grant settles only after the revocation.
     revoke(guards)
@@ -186,10 +186,10 @@ it('drops reads a revoked grant started, and the next grant shows no account sec
     expect(operations!.hooks.account.getSnapshot().details).toBeUndefined()
 
     grant(guards)
-    expect(registered.get('settings.models.sign-in')).toBe(0)
+    expect(registered.get('settings.launcher')).toBe(0)
     firstFrames[1]!.release()
     await firstFrames[1]!.accepted
-    expect(registered.get('settings.models.sign-in')).toBe(1)
+    expect(registered.get('settings.launcher')).toBe(1)
   } finally {
     revoke(guards)
     for (const dispose of lifetime.reverse()) dispose()
@@ -280,7 +280,7 @@ it('ignores a frame the stream delivered just before the revocation', async () =
     grant(b.guards)
     await new Promise(resolve => setTimeout(resolve, 0))
     expect(b.operations().hooks.account.getSnapshot().view).toBeUndefined()
-    expect(b.registered.get('settings.models.sign-in') ?? 0).toBe(0)
+    expect(b.registered.get('settings.launcher') ?? 0).toBe(0)
     expect(b.getProfile).not.toHaveBeenCalled()
     expect(b.getNotifications).not.toHaveBeenCalled()
   } finally {

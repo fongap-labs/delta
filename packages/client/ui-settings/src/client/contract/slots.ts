@@ -88,17 +88,6 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
      */
     'settings.section.icon': { kind: 'list'; scope: 'root'; inline: true; owner: SettingsSectionIconOwnerProps }
     /**
-     * Root-scoped onboarding steps contributed by settings features. The
-     * shell mounts one ordered step at a time; the active registrant either
-     * completes itself or keeps ownership until the user completes its sole
-     * path. Registrants own readiness, copy, dialog behavior, AND visible
-     * chrome: a step wraps its visible content in its modal surface (including
-     * `#root` inert ownership) and renders null while private facts are still
-     * loading. The shell paints no chrome of its own, so a mounted-but-deciding
-     * step shows and blocks nothing.
-     */
-    'settings.onboarding': { kind: 'list'; scope: 'root'; owner: SettingsOnboardingOwnerProps }
-    /**
      * One preference row inside the General section — the additive seat for a
      * single setting that needs no page of its own (a whole page is
      * `settings.section`), contributed by the feature plugin that owns the
@@ -145,8 +134,7 @@ export interface SettingsHeaderOwnerProps {
  * Owner share of a settings section entry. The shell owns modal visibility
  * and navigation; a section's data arrives through its own inject faces and
  * stores. `close` is the one shell affordance a section receives, for flows
- * that leave settings altogether (starting a session from a section) — the
- * onboarding coordinator's `openSection`/`complete` precedent, inverted.
+ * that leave settings altogether (starting a session from a section).
  */
 export interface SettingsSectionOwnerProps {
   /** Leave the page by closing Settings or returning from the owning plugin detail. */
@@ -159,18 +147,6 @@ export interface SettingsSectionIconOwnerProps {
   size: number
   /** Whether this section is selected. */
   active: boolean
-}
-
-/** Owner share of the currently active settings-backed onboarding step. */
-export interface SettingsOnboardingOwnerProps {
-  /** Stable id of the step currently selected by the coordinator. */
-  stepId: string
-  /** User explicitly reopened this step outside first-run onboarding. */
-  explicit?: boolean
-  /** Complete or skip this step and transfer ownership to the next entry. */
-  complete: () => void
-  /** Open the settings panel directly on one registered section. */
-  openSection: (id: string) => void
 }
 
 /** Settings navigation for the row above the launcher row. */
@@ -189,8 +165,6 @@ export interface SettingsLauncherOwnerProps {
   settingsShortcut?: { readonly keys: readonly string[]; readonly aria?: string | undefined }
   /** @param sectionId - section to open; absent uses the shell's default section. */
   openSettings: (sectionId?: string) => void
-  /** @param id - registered onboarding editor to open explicitly. */
-  openOnboarding: (id: string) => void
   /** Optional node rendered at the left edge of the launcher's action group (e.g. the new-version notice). */
   leading?: ReactNode
 }

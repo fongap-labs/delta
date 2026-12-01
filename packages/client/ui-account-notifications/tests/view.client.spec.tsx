@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** The menu extension preserves notifications while onboarding hides their presentation. */
+/** The menu extension preserves notifications while account controls hide their presentation. */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots'

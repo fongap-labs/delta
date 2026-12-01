@@ -37,7 +37,6 @@ afterEach(() => {
 })
 
 type Row = { id: string; order: number; label: string }
-type Step = { id: string; order: number }
 
 /** Slot-content stand-ins: the shell renders whatever the seats contribute. */
 const SEAT_CONTENT: Record<string, string> = {
@@ -59,16 +58,10 @@ function mount({
   dictionary = en,
   connectionState = 'connected',
   desktopUpdate = { failed: false, opening: false },
-  onboardingActive = true,
-  mainView = true,
   rows = [
     { id: 'general', order: 0, label: 'General' },
     { id: 'models', order: 10, label: 'Models' },
     { id: 'agent-presets', order: 20, label: 'Agent presets' },
-  ],
-  steps = [
-    { id: 'welcome', order: -100 },
-    { id: 'credential', order: 0 },
   ],
 }: {
   shortcuts?: readonly ShortcutCatalogEntry[]
@@ -76,10 +69,7 @@ function mount({
   dictionary?: typeof en | typeof zh
   connectionState?: ConnectionSnapshot
   desktopUpdate?: DesktopUpdateView
-  onboardingActive?: boolean
-  mainView?: boolean
   rows?: Row[]
-  steps?: Step[]
 } = {}) {
   // Mutable row source standing in for the bound useSections hook; bump()
   // plays a ledger change through the same observable contract.
@@ -103,9 +93,9 @@ function mount({
       [activeId]: {
         id: activeId,
         displayTitle: 'Active',
-        blank: onboardingActive,
+        blank: false,
         running: false,
-        retainedBy: mainView ? { mainView: 1 } : {},
+        retainedBy: { mainView: 1 },
         updatedAt: 0,
       },
     },
@@ -136,7 +126,6 @@ function mount({
       }, [])
       return select(currentConnectionState)
     },
-    useOnboardingSteps: select => select(steps),
     useSections: (select) => {
       const [, force] = useState(0)
       useEffect(() => {
@@ -171,16 +160,9 @@ function mount({
     shortcuts = next
     view.rerender(<SettingsRoot {...props} />)
   }
-  /** Turn the mounted Session blank, which is what makes an onboarding step appear. */
-  const setOnboardingActive = (next: boolean) => {
-    const session = sessions.byId[activeId]
-    if (session === undefined) throw new Error('expected the mounted Session')
-    act(() => { sessions.byId[activeId] = { ...session, blank: next } })
-    view.rerender(<SettingsRoot {...props} />)
-  }
   return {
     view, renderSlot, renderFactorySlot, bump, listeners, reconnect,
-    setConnectionState, setDesktopUpdate, setShortcuts, setOnboardingActive, setWide,
+    setConnectionState, setDesktopUpdate, setShortcuts, setWide,
   }
 }
 
@@ -425,67 +407,6 @@ describe('SettingsPanel navigation', () => {
     expect(screen.queryByTestId('section-general')).toBeNull()
   })
 
-  it('mounts onboarding steps in order and transfers ownership only on completion', () => {
-    const { renderSlot } = mount()
-    const first = renderSlot.mock.calls.find(call => call[0] === 'settings.onboarding')
-    expect(first?.[1]).toMatchObject({ stepId: 'welcome' })
-    expect(first?.[2]).toEqual({ only: 'welcome' })
-    act(() => {
-      (first?.[1] as { complete: () => void }).complete()
-      ;(first?.[1] as { complete: () => void }).complete()
-    })
-    const onboardingCalls = renderSlot.mock.calls.filter(call => call[0] === 'settings.onboarding')
-    const second = onboardingCalls.at(-1)
-    expect(second?.[1]).toMatchObject({ stepId: 'credential' })
-    expect(second?.[2]).toEqual({ only: 'credential' })
-
-    act(() => {
-      (second?.[1] as { openSection: (id: string) => void }).openSection('models')
-    })
-    expect(screen.getByRole('dialog')).toBeTruthy()
-    expect(screen.getByTestId('section-models')).toBeTruthy()
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Models' }))
-    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'nearest', inline: 'nearest' })
-    expect(scrollIntoView.mock.instances.at(-1)).toBe(document.activeElement)
-
-    cleanup()
-    const inactive = mount({ onboardingActive: false }).renderSlot.mock.calls
-      .filter(call => call[0] === 'settings.onboarding')
-    expect(inactive).toHaveLength(0)
-  })
-
-  it('takes the panel down when an onboarding step appears beneath it', () => {
-    const { setOnboardingActive } = mount({ onboardingActive: false })
-    openPanel()
-    expect(screen.getByRole('dialog')).toBeDefined()
-
-    // The step's overlay marks only #root inert, and the panel is portalled beside it.
-    setOnboardingActive(true)
-    expect(screen.queryByRole('dialog')).toBeNull()
-  })
-
-  it('keeps onboarding active before a main Session is retained', () => {
-    const { renderSlot } = mount({ mainView: false })
-
-    expect(renderSlot.mock.calls.some(call => call[0] === 'settings.onboarding')).toBe(true)
-  })
-
-  it('paints no takeover chrome of its own around the mounted step', () => {
-    // The chrome (mask, opaque stage, #root inert) belongs to the step via
-    // the step-owned dialog surface — a mounted-but-deciding step that
-    // renders null must show and block nothing (the reload white-flash fix;
-    // onboarding-surface.spec.tsx pins the primitive's half).
-    const appRoot = document.createElement('div')
-    appRoot.id = 'root'
-    document.body.append(appRoot)
-    const { view } = mount()
-    expect(view.container.querySelector('[class*="onboarding"]')).toBeNull()
-    expect(document.body.querySelector('[class*="onboarding"]')).toBeNull()
-    expect(appRoot.inert).not.toBe(true)
-    view.unmount()
-    appRoot.remove()
-  })
-
   it('falls back to the first row when the active entry unregisters', () => {
     const { bump } = mount()
     openPanel()
@@ -509,17 +430,6 @@ describe('SettingsPanel navigation', () => {
     view.unmount()
     expect(listeners.size).toBe(0)
   })
-})
-
-it('explicitly reopens one onboarding editor during an existing session', () => {
-  const { renderSlot } = mount({ onboardingActive: false })
-  const launcher = renderSlot.mock.calls.find(call => call[0] === 'settings.launcher')
-  act(() => { (launcher?.[1] as { openOnboarding: (id: string) => void }).openOnboarding('credential') })
-  const call = renderSlot.mock.calls.filter(call => call[0] === 'settings.onboarding').at(-1)
-  expect(call?.[1]).toMatchObject({ stepId: 'credential', explicit: true })
-  act(() => { (call?.[1] as { complete: () => void }).complete() })
-  renderSlot.mockClear()
-  expect(screen.queryByTestId('onboarding')).toBeNull()
 })
 
 it('opens Account from the contributed sidebar launcher', () => {
@@ -563,23 +473,25 @@ it('passes current Settings key labels to the launcher and removes them when unb
   expect(launcher()).not.toHaveProperty('settingsShortcut')
 })
 
-it('renders the notice row before the launcher row and opens the requested section', () => {
+it('passes account notices through the launcher and opens the requested section', () => {
   const { renderSlot } = mount({ rows: [{ id: 'general', order: 0, label: 'General' }, { id: 'account', order: 1, label: 'Account' }] })
-  const notice = screen.getByText('Account notice').parentElement!
-  expect(notice.nextElementSibling?.contains(screen.getByRole('button', { name: 'Settings' }))).toBe(true)
+  expect(screen.getByText('Account notice')).toBeTruthy()
+  const launcher = renderSlot.mock.calls.find(call => call[0] === 'settings.launcher')!
+  expect((launcher[1] as { leading?: unknown }).leading).toBeDefined()
   const owner = renderSlot.mock.calls.find(call => call[0] === 'settings.notice')!
   act(() => { (owner[1] as { openSettings: (sectionId?: string) => void }).openSettings('account') })
   expect(screen.getByTestId('section-account')).toBeTruthy()
 })
 
-it('hides the notice row in the collapsed rail and keeps the same node', () => {
-  const { setWide } = mount()
-  const notice = screen.getByText('Account notice').parentElement!
-  expect(notice.hidden).toBe(false)
+it('preserves account notices when the launcher switches to the collapsed rail', () => {
+  const { setWide, renderSlot } = mount()
+  const launcherProps = () => renderSlot.mock.calls.filter(call => call[0] === 'settings.launcher').at(-1)?.[1]
+  const notice = screen.getByText('Account notice')
+  expect((launcherProps() as { wide?: boolean }).wide).toBe(true)
   setWide(false)
-  expect(screen.getByText('Account notice').parentElement).toBe(notice)
-  expect(notice.hidden).toBe(true)
+  expect(screen.getByText('Account notice')).toBe(notice)
+  expect((launcherProps() as { wide?: boolean }).wide).toBe(false)
   setWide(true)
-  expect(screen.getByText('Account notice').parentElement).toBe(notice)
-  expect(notice.hidden).toBe(false)
+  expect(screen.getByText('Account notice')).toBe(notice)
+  expect((launcherProps() as { wide?: boolean }).wide).toBe(true)
 })

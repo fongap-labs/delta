@@ -2,16 +2,13 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { chromium, type Browser, type Page } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import {
-  captureStableAria, compareOrRefreshGolden, launchWebScaffold,
-  watchConsole, webSnapshotMode, type WebScaffold,
+  launchWebScaffold, watchConsole, type WebScaffold,
 } from './scaffold.ts'
 import { openSettings, saveFailureShot, ZH_BROWSER_LOCALE } from './support.ts'
 
-const EXPECTED = fileURLToPath(new URL('./expected/models-settings-recovery/stored-error.expected.md', import.meta.url))
 const FAILURE = 'llm-pi-ai: provider "openrouter" model "111" needs an api; '
   + 'the installed catalog does not describe it, so set the route\'s api to the wire protocol its endpoint speaks'
 const CUSTOM_FAILURE = 'llm-pi-ai: provider "acme-gateway" model "custom-model" needs an api; '
@@ -39,7 +36,7 @@ describe('web e2e: repairs a stored provider after catalog drift', () => {
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await openSettings(page, 'zh')
     const dialog = page.getByRole('dialog', { name: '设置' })
-    await dialog.getByRole('button', { name: '模型', exact: true }).click()
+    await dialog.getByRole('button', { name: '模型配置', exact: true }).click()
     await dialog.getByText(FAILURE, { exact: true }).waitFor()
   }, 120_000)
 
@@ -62,17 +59,17 @@ describe('web e2e: repairs a stored provider after catalog drift', () => {
     expect(await dialog.getByRole('button', { name: '编辑 zai', exact: true }).count()).toBe(1)
     expect(await dialog.getByRole('button', { name: '编辑 acme-gateway', exact: true }).count()).toBe(1)
     expect(await dialog.getByText(CUSTOM_FAILURE, { exact: true }).count()).toBe(1)
-    expect(await dialog.getByRole('button', { name: '添加模型提供商', exact: true }).isEnabled()).toBe(true)
-    await compareOrRefreshGolden(EXPECTED, await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd), webSnapshotMode())
-
-    await dialog.getByRole('button', { name: '添加模型提供商', exact: true }).click()
-    // Both modes stay offered beside a failed route: the card opens on the
-    // third-party mode with the custom-API segment enabled.
-    expect(await dialog.getByRole('tab', { name: '自定义模型 API' }).isEnabled()).toBe(true)
-    await dialog.getByLabel('提供商', { exact: true }).selectOption('minimax-cn')
-    await dialog.getByRole('button', { name: '保存', exact: true }).click()
-    await dialog.getByText('已保存 minimax-cn。', { exact: true }).waitFor()
-    expect(await readFile(join(home, 'profiles', 'scaffold', 'cordis.patch.yml'), 'utf8')).toContain('minimax-cn: {}')
+    const add = dialog.getByRole('button', { name: '添加 API', exact: true })
+    expect(await add.isEnabled()).toBe(true)
+    await add.click()
+    await dialog.getByRole('textbox', { name: 'API 标识', exact: true }).fill('repair-api')
+    await dialog.getByRole('textbox', { name: 'API 地址', exact: true }).fill('https://gateway.example/v1')
+    await dialog.getByLabel('API 协议', { exact: true }).selectOption('openai-completions')
+    await dialog.getByRole('button', { name: '添加模型', exact: true }).click()
+    await dialog.getByRole('textbox', { name: '模型 ID 1', exact: true }).fill('repair-model')
+    await dialog.getByRole('button', { name: '取消', exact: true }).click()
+    expect(await dialog.getByRole('textbox', { name: 'API 标识', exact: true }).count()).toBe(0)
+    expect(await readFile(join(home, 'profiles', 'scaffold', 'cordis.patch.yml'), 'utf8')).not.toContain('repair-api:')
     expect(await dialog.getByText(FAILURE, { exact: true }).count()).toBe(1)
   })
 

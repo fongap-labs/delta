@@ -1,10 +1,8 @@
-/** Account and first-run copy in the supported application languages. */
-import { onboardingZh, onboardingEn } from './locales/onboarding.ts'
+/** Account copy in the supported application languages. */
 
 export const en = {
   modelSignInRequired: 'This model needs an account sign-in. Sign in and try again.',
   sessionExpired: 'Your account sign-in expired. Please sign in again.',
-  ...onboardingEn,
   close: 'Close', retry: 'Sign in again',
   loginTitle: 'Sign in to DeepSeek',
   loginDescription: 'Sign in with your DeepSeek account to use its models. Your projects and files stay on this device.',
@@ -25,7 +23,6 @@ export type AccountKey = keyof typeof en
 export const zh: Record<AccountKey, string> = {
   modelSignInRequired: '当前模型需要账号登录，请登录后重试。',
   sessionExpired: '账号登录已失效，请重新登录。',
-  ...onboardingZh,
   close: '关闭', retry: '重新登录',
   loginTitle: '登录 DeepSeek',
   loginDescription: '登录 DeepSeek 账号以使用其模型。项目和文件保存在本机。',

@@ -3,35 +3,32 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/client/ui-settings-general/README.md
 /:
-  en: b12def981d836df5
-  zh: 9d813c1937f22c61
+  en: 75fb47b2a416d93e
+  zh: e822edad744fe547
 /deepseek-ai-dsh-client-ui-settings-general:
   en: 1017c980d55e1945
   zh: d3febd2062fce20f
 /deepseek-ai-dsh-client-ui-settings-general/summary:
-  en: cd94b4a8dae32670
-  zh: 333b8603e77f92d7
+  en: 6c722a18087afbae
+  zh: 9d969baf5317875e
 /deepseek-ai-dsh-client-ui-settings-general/table-of-contents:
   en: c70d04baca0434f1
   zh: e0361f83e76dd846
 /deepseek-ai-dsh-client-ui-settings-general/use-this-package:
-  en: 3f25debd8877c4bd
-  zh: 51f0c1d6924550f1
+  en: 39bc5f366f17679e
+  zh: 7067daf1ac74419e
 /deepseek-ai-dsh-client-ui-settings-general/use-this-package/the-general-section:
   en: 8b8a7c6287bb303b
   zh: 19535112531aedd5
 /deepseek-ai-dsh-client-ui-settings-general/use-this-package/opening-the-configuration-file:
-  en: 597df68b5913e8d7
-  zh: bc9114f3e877679a
-/deepseek-ai-dsh-client-ui-settings-general/use-this-package/onboarding-steps:
-  en: 7600861d064dbc99
-  zh: a52ba446016e3a21
+  en: aef3ad72f048de1f
+  zh: 7f55bc185898fc78
 /deepseek-ai-dsh-client-ui-settings-general/understand-the-implementation:
   en: a198fa9a0f731395
   zh: d4c7529e199aa3fe
 /deepseek-ai-dsh-client-ui-settings-general/understand-the-implementation/ledger-projections:
-  en: fd99444278ab8530
-  zh: 2efc5831c7e19be1
+  en: 01b4c44dc27af83f
+  zh: a736b4c1d1c677a6
 /deepseek-ai-dsh-client-ui-settings-general/understand-the-implementation/connection-recovery:
   en: e37fb7df883ea356
   zh: c972524e56c6d6c2
@@ -39,14 +36,11 @@
   en: d464f726b026c39a
   zh: c949e5f4d65a639f
 /deepseek-ai-dsh-client-ui-settings-general/understand-the-implementation/document-availability:
-  en: ff1aec9eb1a87a79
-  zh: eb91ab8bef59742d
-/deepseek-ai-dsh-client-ui-settings-general/understand-the-implementation/host-half:
-  en: 5d722d055516f905
-  zh: e7a236f0ff84f7ff
+  en: 1f202bf55be726d2
+  zh: b4291ea4cd2cd9e9
 /deepseek-ai-dsh-client-ui-settings-general/further-exploration:
-  en: 41abcce8e2f5581f
-  zh: 6b00e63f8e67a60c
+  en: 43ef4f6e0bbf0cc4
+  zh: 6d8d4a0e53279794
 /deepseek-ai-dsh-client-ui-settings-general/model-experience:
   en: 3120df665299c634
   zh: 1d9f365d091d0d2a

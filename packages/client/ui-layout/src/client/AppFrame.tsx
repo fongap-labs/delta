@@ -181,7 +181,8 @@ export function AppFrame({
   }
   const sidebarPreference = sidebarCollapsed ? 0 : layoutInfo.sidebar
   const rightbarPreference = layoutInfo.rightbar ?? viewport * RIGHTBAR_DEFAULT_RATIO
-  const collapsedWidth = drawer ? 0 : narrow || layoutInfo.sidebar > 0 ? SIDEBAR_COLLAPSED : 0
+  const collapsedWidth = drawer ? 0 : windowsTitlebar && narrow && layoutInfo.sidebar > SIDEBAR_COLLAPSED ? 0
+    : narrow || layoutInfo.sidebar > 0 ? SIDEBAR_COLLAPSED : 0
   // Opening on a narrow frame collapses the left sidebar. Eligibility must
   // include that space before the occupant's first shown report arrives.
   const normal = computeColumns(
@@ -292,7 +293,7 @@ export function AppFrame({
           `${cols.sidebar}px minmax(${cols.rightbar === 0 ? 0 : CENTER_MIN}px, 1fr) minmax(0px, ${rightbarMax}px)`,
       }}
       data-sidebar-collapsed={sidebarCollapsed || undefined}
-      data-sidebar-hidden={(!narrow && layoutInfo.sidebar === 0) || undefined}
+      data-sidebar-hidden={cols.sidebar === 0 || undefined}
       data-sidebar-drawer={drawer || undefined}
       data-sidebar-instant={drawer && sidebarCollapsed && sidebarTransition.instant || undefined}
       data-rightbar-collapsed={cols.rightbar === 0 || undefined}

@@ -10,11 +10,11 @@ export type AccountNoticesProps = PropsRuntime<'settings.notice'>
 
 /**
  * @param props - settings navigation and account state.
- * @returns the account notification extension, active only when signed in outside onboarding.
+ * @returns the account notification extension, active only when signed in.
  */
 export function AccountNotices({ useAccount, renderSlot }: AccountNoticesProps) {
   const account = useAccount(state => state)
-  const active = account.view?.status === 'credential-stored' && !account.desktopOnboardingVisible && !account.onboarding
+  const active = account.view?.status === 'credential-stored'
   return <div className={css.root}>{renderSlot('settings.launcher.notifications', {
     active,
   })}</div>

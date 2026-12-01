@@ -58,7 +58,6 @@ function setup(options: {
   render(<ProviderEditor
     provider={provider}
     displayName="Custom API"
-    declared
     namespace={view}
     schema={settingsSchema}
     settingsPath={settingsPath}

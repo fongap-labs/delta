@@ -23,13 +23,12 @@ beforeEach(() => {
 })
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.restoreAllMocks() })
 
-it('registers sign-in surfaces without a Platform settings page, including after reload', async ({ start }) => {
+it('registers the account launcher without a Platform settings page, including after reload', async ({ start }) => {
   const client = await start()
   for (const reload of [false, true]) {
     if (reload) await client.reload(SELF)
     await client.mock.streams.opened('account/watch', reload ? 2 : 1)
     expect(client.ctx.slots.entries('settings.launcher')).toHaveLength(1)
-    expect(client.ctx.slots.entries('settings.models.sign-in')).toHaveLength(1)
     expect(client.ctx.slots.entries('settings.section').some(entry => entry.options.id === 'account')).toBe(false)
     expect(client.ctx.slots.entries('shell.overlay').some(entry => entry.options.id === 'account-platform')).toBe(false)
   }
@@ -39,14 +38,11 @@ withoutAccountAccess('registers no account surface when the current Peer may not
   const client = await start()
   expect(client.mock.streams.end('account/watch')).toBe(0)
   expect(client.ctx.slots.entries('settings.launcher')).toHaveLength(0)
-  expect(client.ctx.slots.entries('settings.models.sign-in')).toHaveLength(0)
 }, 60_000)
 
-it('shares account actions and theme state across the launcher and sign-in surfaces', async ({ start }) => {
+it('shares account actions and theme state with the launcher', async ({ start }) => {
   const client = await start()
   const actions = operations(client)
-  expect(client.ctx.slots.entries('settings.models.sign-in')[0]!.inject!()).toBe(actions)
-
   const theme = client.ctx.get('theme') as ThemeRuntime
   const onTheme = vi.fn()
   const offTheme = actions.hooks.theme.subscribe(onTheme)
@@ -60,9 +56,8 @@ it('shares account actions and theme state across the launcher and sign-in surfa
   const onAccount = vi.fn()
   const offAccount = actions.hooks.account.subscribe(onAccount)
   actions.showLogin(true)
-  actions.setOnboarding(true)
-  expect(actions.hooks.account.getSnapshot()).toMatchObject({ loginVisible: true, onboarding: true })
-  expect(onAccount).toHaveBeenCalledTimes(2)
+  expect(actions.hooks.account.getSnapshot()).toMatchObject({ loginVisible: true })
+  expect(onAccount).toHaveBeenCalledOnce()
   offAccount()
 }, 60_000)
 

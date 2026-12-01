@@ -19,9 +19,8 @@ export const SIDEBAR_DEFAULT = 280
 export const SIDEBAR_COLLAPSED = 56
 /** Frame width below which the sidebar overlays the main content. */
 export const SIDEBAR_DRAWER_BREAKPOINT = 768
-/** Viewport width below which the sidebar auto-collapses to the rail (deepsuite
- * LG breakpoint); a manual toggle below it re-expands over the squeezed center
- * (stores.ts narrowExpanded). */
+/** Viewport width below which the sidebar auto-collapses; a manual toggle below
+ * it re-expands over the squeezed center (stores.ts narrowExpanded). */
 export const SIDEBAR_AUTO_COLLAPSE = 1024
 /** Right column drag clamp floor: its icon rail. */
 export const RIGHTBAR_MIN = 56
@@ -46,8 +45,7 @@ export function clampWidth(px: number, min: number, max: number): number {
  * @param viewport - available frame width in px.
  * @param sidebar - sidebar width preference in px (0 = closed).
  * @param rightbar - requested right panel width in px (0 = no track).
- * @param collapsedWidth - track width of the closed sidebar; the default keeps
- *   the icon rail, 0 hides the column entirely (macOS desktop).
+ * @param collapsedWidth - track width of the closed sidebar; 0 hides the column.
  * @param centeredSidebar - place an expanded sidebar's edge at the frame midpoint.
  * @returns actual widths after shrinking or removing the right track; only
  *   without that track may the center fall below its minimum, down to zero.

@@ -25,7 +25,7 @@ function mount(status: 'signed-out' | 'credential-stored' = 'signed-out') {
       account: { getSnapshot: () => account, subscribe: () => () => {} },
       theme: { getSnapshot: () => theme, subscribe: () => () => {} },
     },
-    showLogin: vi.fn(), setOnboarding: vi.fn(), start, cancel: vi.fn(async () => {}),
+    showLogin: vi.fn(), start, cancel: vi.fn(async () => {}),
     hasRunningAccountTasks: vi.fn(async () => false), signOut: vi.fn(async () => {}),
   }
   const props = {

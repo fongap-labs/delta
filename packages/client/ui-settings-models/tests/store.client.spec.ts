@@ -126,7 +126,7 @@ function api(overrides: {
       describe: (refs: readonly string[]) => {
         seenRefs.push([...refs])
         return (overrides.describeCredentials ?? (asked => Promise.resolve(remoteOk(
-          Object.fromEntries(asked.map(ref => [ref, { configured: ref === 'OPENAI_API_KEY', writable: true }])),
+          Object.fromEntries(asked.map(ref => [ref, { configured: ref === 'CUSTOM_API_KEY', writable: true }])),
         ))))(refs)
       },
       set: () => Promise.resolve(remoteOk(undefined)),
@@ -139,7 +139,7 @@ function api(overrides: {
 }
 
 describe('ModelsSettingsStore', () => {
-  it('describes native variables without exposing secret values and respects the 64-reference limit', async () => {
+  it('describes API-key references in batches of 64', async () => {
     const providers = Array.from({ length: 65 }, (_, index) => ({
       provider: `fixture-${index}`, displayName: 'fixture', settingsNs: 'llm-pi-ai', settingsPath: ['providers', `fixture-${index}`], active: false,
       declared: true,
@@ -148,10 +148,9 @@ describe('ModelsSettingsStore', () => {
     const { ctx, mirror, seenRefs } = api({ providers: () => Promise.resolve(ok({ providers })) })
     const store = new ModelsSettingsStore(ctx, settingsSchema, mirror)
     await store.load()
-    expect(seenRefs.map(refs => refs.length)).toEqual([64, 64, 2])
-    expect(seenRefs.flat()).toContain('NATIVE_64')
-    expect(store.store.getSnapshot().rows[64]!.credentialChecks)
-      .toEqual({ NATIVE_64: { configured: false, writable: true } })
+    expect(seenRefs.map(refs => refs.length)).toEqual([64, 1])
+    expect(seenRefs.flat()).toContain('FIXTURE_64_API_KEY')
+    expect(seenRefs.flat()).not.toContain('NATIVE_64')
   })
 
   it('joins rows with configured, removable, and credential state', async () => {
@@ -405,7 +404,7 @@ describe('edge joins', () => {
       })),
       providers: () => Promise.resolve(ok({
         providers: [
-          { provider: 'weird', displayName: 'weird', settingsNs: 'llm-pi-ai', settingsPath: ['providers', 'weird'], active: false },
+          { provider: 'weird', displayName: 'weird', settingsNs: 'llm-pi-ai', settingsPath: ['providers', 'weird'], active: false, declared: true },
         ] as never,
       })),
     })

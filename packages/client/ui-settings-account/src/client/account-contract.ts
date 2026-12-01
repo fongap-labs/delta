@@ -13,8 +13,6 @@ export interface AccountSnapshot {
   failed: boolean
   loginVisible?: boolean
   loginFailed?: boolean
-  onboarding?: boolean
-  desktopOnboardingVisible?: boolean
 }
 
 /** Host actions shared by account UI components. */
@@ -27,7 +25,6 @@ export interface AccountUiOperations {
     theme: HostObservable<ThemeSnapshot>
   }
   showLogin: (visible: boolean) => void
-  setOnboarding: (active: boolean) => void
   start: () => Promise<void>
   cancel: (id: SignInAttemptId) => Promise<void>
   hasRunningAccountTasks: () => Promise<boolean>

@@ -22,7 +22,7 @@ export interface AccountUi {
 
 /** Account presentation facts supplied to its notification extension. */
 export interface AccountNotificationsOwnerProps {
-  /** Whether a signed-in account can display notifications outside onboarding. */
+  /** Whether a signed-in account can display notifications. */
   active: boolean
 }
 

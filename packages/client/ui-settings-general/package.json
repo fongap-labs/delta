@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-client-ui-settings-general",
-  "description": "Settings ownerless-copy and product onboarding plugin: the General section, shell trigger/header chrome content, settings dictionaries, and the versioned welcome notice",
+  "description": "Settings shell, General section, desktop status and settings dictionaries",
   "version": "0.2.3-alpha.2",
   "publishConfig": {
     "access": "public"
@@ -49,9 +49,6 @@
     "watch": "tsdown --watch"
   },
   "license": "MIT",
-  "dependencies": {
-    "@deepseek-ai/schemastery": "workspace:~"
-  },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~"
   },
@@ -75,7 +72,6 @@
     "@deepseek-ai/dsh-remote-mock": "workspace:*",
     "clsx": "^2.0.0",
     "react": "^18.2.0",
-    "@deepseek-ai/dsh-settings": "workspace:*",
     "react-dom": "^18.2.0",
     "@deepseek-ai/dsh-client-shortcuts": "workspace:*"
   },

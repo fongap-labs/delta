@@ -21,7 +21,6 @@ export const DESKTOP_IPC = {
   shortcutsChanged: 'dsh-desktop:shortcuts-changed',
   shortcutsRecording: 'dsh-desktop:shortcuts-recording',
   boot: 'dsh-desktop:boot',
-  onboardingActive: 'dsh-desktop:onboarding-active',
   bootFailed: 'dsh-desktop:boot-failed',
   bootMounted: 'dsh-desktop:boot-mounted',
   browserAcquire: 'dsh-desktop:browser-acquire',

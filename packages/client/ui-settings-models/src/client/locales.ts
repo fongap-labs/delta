@@ -157,14 +157,6 @@ export const en = {
   settingsPathUnresolvable: 'unresolvable settings path',
   create: 'Add API',
   creating: 'Creating\u2026',
-  welcomeTitle: 'Preview Notice',
-  welcomeBody: 'Delta 0.2 is still in preview, and many areas need continued improvement and refinement. We welcome feedback and suggestions from all developers and users. The new desktop app now targets a broad range of users, while developer-related advanced features can be enabled in the settings. Delta’s product features and plugin APIs are expected to continue rapid iteration and evolution, and will gradually stabilize over time.\n\nWe look forward to exploring the limits of intelligence together with users and developers around the world, building on open-source, reusable, and composable infrastructure. We welcome everyone to bring their ideas to life with Delta and participate in the community to enrich the plugin ecosystem.',
-  welcomeContinue: 'Continue',
-  welcomeError: 'The acknowledgement could not be saved. Please try again.',
-  onboardingTitle: 'Add an API key to get started',
-  onboardingLater: 'Configure later',
-  onboardingSave: 'Save and continue',
-  onboardingSaving: 'Saving…',
   keyRequired: 'Enter an API key to continue.',
 }
 
@@ -328,14 +320,6 @@ export const zh: { [Key in keyof typeof en]: string } = {
   settingsPathUnresolvable: '无法解析设置路径',
   create: '添加 API',
   creating: '创建中\u2026',
-  welcomeTitle: '预览版说明',
-  welcomeBody: 'Delta 目前的 0.2 版本仍处于预览阶段，还有许多地方需要持续改进和打磨，希望听取广大开发者和用户的反馈建议。现在，新的桌面端面向广泛用户，开发者相关的进阶功能可在配置中开启使用。预计 Delta 的产品功能以及插件 API 都会继续快速迭代、持续演化，并逐渐趋于稳定。\n\n我们期待与全球用户和开发者一起，在开源、可复用、可组合的基础设施之上，共同探索智能上限。欢迎大家用 Delta 将想法变成现实，与社区一起丰富插件生态。',
-  welcomeContinue: '继续',
-  welcomeError: '暂时无法保存确认状态，请重试。',
-  onboardingTitle: '添加一个 API Key 开始使用',
-  onboardingLater: '稍后配置',
-  onboardingSave: '保存并继续',
-  onboardingSaving: '保存中…',
   keyRequired: '请输入 API 密钥后继续。',
 }
 
@@ -496,22 +480,14 @@ export const ja = {
   'settingsPathUnresolvable': '解決できない設定パス',
   'create': 'プロバイダーを作成',
   'creating': '作成中…',
-  'welcomeTitle': 'プレビューに関するお知らせ',
-  'welcomeBody': 'Delta 0.2はまだプレビュー版であり、多くの領域で継続的な改善と洗練が必要です。開発者とユーザーの皆さまからのフィードバックとご提案を歓迎します。新しいデスクトップアプリは幅広いユーザーを対象としていますが、開発者向けの高度な機能は設定で有効にできます。Deltaの製品機能とプラグインAPIは今後も急速な反復と進化を続け、徐々に安定していく見込みです。\n\nオープンソースで再利用可能かつ組み合わせ可能なインフラストラクチャを基盤に、世界中のユーザーと開発者と共に知能の限界を探求していくことを楽しみにしています。皆さまがDeltaでアイデアを形にし、コミュニティに参加してプラグインエコシステムを豊かにしてくださることを歓迎します。',
-  'welcomeContinue': '続ける',
-  'welcomeError': '確認を保存できませんでした。もう一度お試しください。',
-  'onboardingTitle': 'APIキーを追加して始める',
-  'onboardingLater': '後で設定',
-  'onboardingSave': '保存して続ける',
-  'onboardingSaving': '保存中…',
-  'keyRequired': '続けるにはAPIキーを入力してください。',
+  'keyRequired': '続行するには API キーを入力してください。',
 } satisfies Record<keyof typeof en, string>
 
 /** Spanish dictionary, checked against the English keys. */
 export const es = {
   nav: 'Modelos',
   title: 'Modelos',
-  intro: 'Ingrese sus claves API para usar modelos de los siguientes proveedores.',
+  intro: 'Agregue o configure una API de modelo personalizada.',
   edit: 'Editar',
   editProvider: 'Editar {provider}',
   remove: 'Eliminar',
@@ -664,14 +640,6 @@ export const es = {
   settingsPathUnresolvable: 'ruta de configuración irresoluble',
   create: 'Crear proveedor',
   creating: 'Creando…',
-  welcomeTitle: 'Aviso previo',
-  welcomeBody: 'Delta 0.2 aún está en versión preliminar y muchas áreas necesitan mejoras y refinamientos continuos. Agradecemos los comentarios y sugerencias de todos los desarrolladores y usuarios. La nueva aplicación de escritorio ahora está dirigida a una amplia gama de usuarios, mientras que las funciones avanzadas relacionadas con los desarrolladores se pueden habilitar en la configuración. Se espera que las características del producto y las API de complementos de Delta continúen con una rápida iteración y evolución, y se estabilicen gradualmente con el tiempo.\n\nEsperamos explorar los límites de la inteligencia junto con usuarios y desarrolladores de todo el mundo, basándose en una infraestructura de código abierto, reutilizable y componible. Invitamos a todos a dar vida a sus ideas con Delta y participar en la comunidad para enriquecer el ecosistema de complementos.',
-  welcomeContinue: 'Continuar',
-  welcomeError: 'El reconocimiento no se pudo guardar. Por favor inténtalo de nuevo.',
-  onboardingTitle: 'Agregue una clave API para comenzar',
-  onboardingLater: 'Configurar más tarde',
-  onboardingSave: 'Guardar y continuar',
-  onboardingSaving: 'Guardando…',
   keyRequired: 'Ingrese una clave API para continuar.',
 } satisfies Record<keyof typeof en, string>
 
@@ -679,7 +647,7 @@ export const es = {
 export const fr = {
   nav: 'Modèles',
   title: 'Modèles',
-  intro: 'Entrez vos clés API pour utiliser les modèles des fournisseurs suivants.',
+  intro: 'Ajoutez ou configurez une API de modèle personnalisée.',
   edit: 'Modifier',
   editProvider: 'Modifier {provider}',
   remove: 'Supprimer',
@@ -832,14 +800,6 @@ export const fr = {
   settingsPathUnresolvable: 'chemin des paramètres insolubles',
   create: 'Créer un fournisseur',
   creating: 'Création…',
-  welcomeTitle: "Avis d'aperçu",
-  welcomeBody: "Delta 0.2 est toujours en version préliminaire et de nombreux domaines nécessitent une amélioration et un perfectionnement continus. Nous apprécions les commentaires et suggestions de tous les développeurs et utilisateurs. La nouvelle application de bureau cible désormais un large éventail d'utilisateurs, tandis que les fonctionnalités avancées liées aux développeurs peuvent être activées dans les paramètres. Les fonctionnalités du produit et les API de plug-in de Delta devraient poursuivre leurs itérations et leur évolution rapides, et se stabiliseront progressivement au fil du temps. \n\nNous sommes impatients d'explorer les limites de l'intelligence avec les utilisateurs et les développeurs du monde entier, en nous appuyant sur une infrastructure open source, réutilisable et composable. Nous invitons chacun à donner vie à ses idées avec Delta et à participer à la communauté pour enrichir l'écosystème des plugins.",
-  welcomeContinue: 'Continuer',
-  welcomeError: "L'accusé de réception n'a pas pu être enregistré. Veuillez réessayer.",
-  onboardingTitle: 'Ajoutez une clé API pour commencer',
-  onboardingLater: 'Configurer plus tard',
-  onboardingSave: 'Enregistrer et continuer',
-  onboardingSaving: 'Sauvegarde…',
   keyRequired: 'Entrez une clé API pour continuer.',
 } satisfies Record<keyof typeof en, string>
 
@@ -847,7 +807,7 @@ export const fr = {
 export const de = {
   nav: 'Modelle',
   title: 'Modelle',
-  intro: 'Geben Sie Ihre API-Schlüssel ein, um Modelle der folgenden Anbieter zu verwenden.',
+  intro: 'Fügen Sie eine benutzerdefinierte Modell-API hinzu oder konfigurieren Sie sie.',
   edit: 'Bearbeiten',
   editProvider: 'Bearbeiten Sie {provider}',
   remove: 'Löschen',
@@ -1000,14 +960,6 @@ export const de = {
   settingsPathUnresolvable: 'Unauflösbarer Einstellungspfad',
   create: 'Anbieter erstellen',
   creating: 'Erstellen…',
-  welcomeTitle: 'Vorschauhinweis',
-  welcomeBody: 'Delta 0.2 befindet sich noch in der Vorschau und viele Bereiche müssen weiter verbessert und verfeinert werden. Wir freuen uns über Feedback und Vorschläge aller Entwickler und Benutzer. Die neue Desktop-App richtet sich nun an ein breites Nutzerspektrum, während entwicklerbezogene erweiterte Funktionen in den Einstellungen aktiviert werden können. Es wird erwartet, dass die Produktfunktionen und Plugin-APIs von Delta ihre schnelle Iteration und Weiterentwicklung fortsetzen und sich im Laufe der Zeit allmählich stabilisieren. Wir heißen jeden willkommen, seine Ideen mit Delta zum Leben zu erwecken und sich an der Community zu beteiligen, um das Plugin-Ökosystem zu bereichern.',
-  welcomeContinue: 'Weiter',
-  welcomeError: 'Die Bestätigung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.',
-  onboardingTitle: 'Fügen Sie einen API-Schlüssel hinzu, um loszulegen',
-  onboardingLater: 'Später konfigurieren',
-  onboardingSave: 'Speichern und fortfahren',
-  onboardingSaving: 'Speichern…',
   keyRequired: 'Geben Sie einen API-Schlüssel ein, um fortzufahren.',
 } satisfies Record<keyof typeof en, string>
 
@@ -1015,7 +967,7 @@ export const de = {
 export const ru = {
   nav: 'Модели',
   title: 'Модели',
-  intro: 'Введите ключи API, чтобы использовать модели следующих поставщиков.',
+  intro: 'Добавьте или настройте пользовательский API модели.',
   edit: 'Редактировать',
   editProvider: 'Редактировать {provider}',
   remove: 'Удалить',
@@ -1168,14 +1120,6 @@ export const ru = {
   settingsPathUnresolvable: 'неразрешимый путь настроек',
   create: 'Создать поставщика',
   creating: 'Создание…',
-  welcomeTitle: 'Уведомление о предварительном просмотре',
-  welcomeBody: 'Delta 0.2 все еще находится в предварительной версии, и многие области нуждаются в дальнейшем улучшении и доработке. Мы приветствуем отзывы и предложения от всех разработчиков и пользователей. Новое настольное приложение теперь ориентировано на широкий круг пользователей, а расширенные функции, связанные с разработчиком, можно включить в настройках. Ожидается, что функции продукта Delta и API-интерфейсы плагинов будут продолжать быстро меняться и развиваться и со временем будут постепенно стабилизироваться. \n\nМы надеемся изучить пределы интеллекта вместе с пользователями и разработчиками по всему миру, опираясь на многоразовую и компонуемую инфраструктуру с открытым исходным кодом. Мы приглашаем всех воплотить свои идеи в жизнь с помощью Delta и принять участие в сообществе, чтобы обогатить экосистему плагинов.',
-  welcomeContinue: 'Продолжить',
-  welcomeError: 'Не удалось сохранить подтверждение. Пожалуйста, попробуйте еще раз.',
-  onboardingTitle: 'Добавьте ключ API, чтобы начать работу.',
-  onboardingLater: 'Настроить позже',
-  onboardingSave: 'Сохранить и продолжить',
-  onboardingSaving: 'Сохранение…',
   keyRequired: 'Введите ключ API, чтобы продолжить.',
 } satisfies Record<keyof typeof en, string>
 
@@ -1183,7 +1127,7 @@ export const ru = {
 export const pt = {
   nav: 'Modelos',
   title: 'Modelos',
-  intro: 'Insira suas chaves API para usar modelos dos seguintes fornecedores.',
+  intro: 'Adicione ou configure uma API de modelo personalizada.',
   edit: 'Editar',
   editProvider: 'Editar {provider}',
   remove: 'Excluir',
@@ -1336,13 +1280,5 @@ export const pt = {
   settingsPathUnresolvable: 'caminho de configurações insolúveis',
   create: 'Criar provedor',
   creating: 'Criando…',
-  welcomeTitle: 'Aviso de visualização',
-  welcomeBody: 'Delta 0.2 ainda está em versão prévia e muitas áreas precisam de melhorias e refinamentos contínuos. Agradecemos comentários e sugestões de todos os desenvolvedores e usuários. O novo aplicativo de desktop agora é direcionado a uma ampla gama de usuários, enquanto recursos avançados relacionados ao desenvolvedor podem ser habilitados nas configurações. Espera-se que os recursos do produto e as APIs de plug-in do Delta continuem com rápida iteração e evolução e se estabilizem gradualmente ao longo do tempo.\n\nEsperamos explorar os limites da inteligência junto com usuários e desenvolvedores em todo o mundo, desenvolvendo uma infraestrutura de código aberto, reutilizável e combinável. Convidamos todos a dar vida às suas ideias com Delta e participar da comunidade para enriquecer o ecossistema de plug-ins.',
-  welcomeContinue: 'Continuar',
-  welcomeError: 'A confirmação não pôde ser salva. Por favor, tente novamente.',
-  onboardingTitle: 'Adicione uma chave API para começar',
-  onboardingLater: 'Configurar mais tarde',
-  onboardingSave: 'Salvar e continuar',
-  onboardingSaving: 'Salvando…',
   keyRequired: 'Insira uma chave de API para continuar.',
 } satisfies Record<keyof typeof en, string>

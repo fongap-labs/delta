@@ -22,7 +22,7 @@ it.skipIf(webSnapshotMode() === 'record')('persists the upload switch and omits 
     { id: 'session-log-deepseek', config: { enabled: true } },
     { id: 'agent-default-model', config: { provider: 'deepseek-official', model: 'deepseek-v4-flash' } },
   ]))
-  const scaffold = await launchWebScaffold({ deepSeekMissingCredential: true, extraOverlayPath: overlay })
+  const scaffold = await launchWebScaffold({ isDeepSeekCredentialMissing: true, extraOverlayPath: overlay })
   onTestFinished(() => scaffold.close())
   await scaffold.ctx.credentials.set(key, 'upload-browser-test-key')
   const browser = await chromium.launch()
