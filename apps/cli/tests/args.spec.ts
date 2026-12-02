@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { getDshRuntimeVersion } from '@deepseek-ai/dsh-app-boot'
+import { runCli } from '../src/bin.ts'
 import { parseDshArgs } from '../src/args.ts'
 
 const parse = (argv: string[], manageDesktopProfile = false, commandName: 'dsh' | 'delta' = 'dsh') =>
@@ -266,4 +268,32 @@ describe('parseDshArgs', () => {
     expect(help).not.toContain('dsh web')
     expect(help).not.toContain('see: dsh --profile')
   })
+})
+
+it('uses the Delta release version for the packaged Delta CLI', async () => {
+  const originalArgv = process.argv
+  const output = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+  vi.spyOn(process, 'exit').mockImplementation(() => { throw new Error('exit') })
+  process.argv = [process.execPath, 'delta', '--version']
+  try {
+    await expect(runCli({ commandName: 'delta', deltaReleaseVersion: '0.0.0-beta.1' })).rejects.toThrow('exit')
+    expect(output.mock.calls.map(([chunk]) => String(chunk)).join('')).toContain('0.0.0-beta.1')
+  } finally {
+    process.argv = originalArgv
+    vi.restoreAllMocks()
+  }
+})
+
+it('keeps the DSH runtime version for the DSH command', async () => {
+  const originalArgv = process.argv
+  const output = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+  vi.spyOn(process, 'exit').mockImplementation(() => { throw new Error('exit') })
+  process.argv = [process.execPath, 'dsh', '--version']
+  try {
+    await expect(runCli({ commandName: 'dsh' })).rejects.toThrow('exit')
+    expect(output.mock.calls.map(([chunk]) => String(chunk)).join('')).toContain(getDshRuntimeVersion())
+  } finally {
+    process.argv = originalArgv
+    vi.restoreAllMocks()
+  }
 })

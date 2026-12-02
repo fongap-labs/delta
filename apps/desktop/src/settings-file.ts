@@ -3,12 +3,19 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { withFileLock, writeFileAtomic } from '@deepseek-ai/dsh-atomic-write'
 import { z } from 'zod'
+import { isValidUserProxyUrl } from '@deepseek-ai/dsh-http-proxy'
+import type { DesktopNetworkPreference } from '@deepseek-ai/dsh-client-ui-settings-general/types'
 
 const preferencesSchema = z.object({
   allowTestAuthPopupWindow: z.boolean(),
   channel: z.enum(['nightly', 'stable']),
 })
-const documentSchema = z.looseObject({ updates: z.looseObject({}).optional() })
+const networkPreferenceSchema: z.ZodType<DesktopNetworkPreference> = z.discriminatedUnion('mode', [
+  z.object({ mode: z.literal('system') }),
+  z.object({ mode: z.literal('direct') }),
+  z.object({ mode: z.literal('proxy'), proxyUrl: z.string().refine(isValidUserProxyUrl) }),
+])
+const documentSchema = z.looseObject({ updates: z.looseObject({}).optional(), network: z.unknown().optional() })
 
 /** Known field values before consumers supply defaults for absent fields. */
 export type DesktopUpdatePreferences = z.infer<typeof preferencesSchema>
@@ -18,7 +25,7 @@ export type DesktopSettingsDocument = z.infer<typeof documentSchema>
 export type DesktopSettingsProblem =
   | { kind: 'read' }
   | { kind: 'invalid'; reason: 'json' | 'structure' }
-  | { kind: 'invalid'; reason: 'field'; field: keyof DesktopUpdatePreferences }
+  | { kind: 'invalid'; reason: 'field'; field: keyof DesktopUpdatePreferences | 'network' }
   | { kind: 'write'; operation: 'initialize' | 'save'; effect: 'unchanged' | 'unknown' | 'written' }
 
 /** A storage or validation failure; business consumers decide fallback or suspension. */
@@ -45,9 +52,10 @@ export type DesktopSettingsRead =
     kind: 'ready'
     document: DesktopSettingsDocument
     fields: { [K in keyof DesktopUpdatePreferences]: DesktopSettingsField<DesktopUpdatePreferences[K]> }
+      & { network: DesktopSettingsField<DesktopNetworkPreference> }
   }
 
-function field<T>(schema: z.ZodType<T>, value: unknown, name: keyof DesktopUpdatePreferences, path: string): DesktopSettingsField<T> {
+function field<T>(schema: z.ZodType<T>, value: unknown, name: keyof DesktopUpdatePreferences | 'network', path: string): DesktopSettingsField<T> {
   if (value === undefined) return { kind: 'absent' }
   const result = schema.safeParse(value)
   return result.success ? { kind: 'valid', value: result.data }
@@ -98,6 +106,7 @@ export class DesktopSettingsFile {
       allowTestAuthPopupWindow: field(preferencesSchema.shape.allowTestAuthPopupWindow,
         document.updates?.allowTestAuthPopupWindow, 'allowTestAuthPopupWindow', this.path),
       channel: field(preferencesSchema.shape.channel, document.updates?.channel, 'channel', this.path),
+      network: field(networkPreferenceSchema, document.network, 'network', this.path),
     } }
   }
 
@@ -126,7 +135,17 @@ export class DesktopSettingsFile {
     if (result.kind === 'error') throw result.error
   }
 
-  private async mutate(request: { kind: 'initialize' } | { kind: 'save'; updates: Partial<DesktopUpdatePreferences> }): Promise<DesktopSettingsRead> {
+  /** Persist one validated network choice while preserving update settings and unknown document fields. */
+  async saveNetwork(network: DesktopNetworkPreference): Promise<void> {
+    const result = await this.mutate({ kind: 'save', network })
+    if (result.kind === 'error') throw result.error
+  }
+
+  private async mutate(request: { kind: 'initialize' } | {
+    kind: 'save'
+    updates?: Partial<DesktopUpdatePreferences>
+    network?: DesktopNetworkPreference
+  }): Promise<DesktopSettingsRead> {
     let effect: 'unchanged' | 'unknown' | 'written' = 'unchanged'
     try {
       await mkdir(dirname(this.path), { recursive: true, mode: 0o700 })
@@ -136,7 +155,11 @@ export class DesktopSettingsFile {
         if (request.kind === 'initialize' && current.kind !== 'missing') return current
         const document = current.kind === 'ready' ? current.document : {}
         const updates = request.kind === 'initialize' ? { allowTestAuthPopupWindow: false } : request.updates
-        const next = { ...document, updates: { ...document.updates, ...updates } }
+        const next = {
+          ...document,
+          ...(updates === undefined ? {} : { updates: { ...document.updates, ...updates } }),
+          ...(request.kind === 'save' && request.network !== undefined ? { network: request.network } : {}),
+        }
         const raw = `${JSON.stringify(next, null, 2)}\n`
         effect = 'unknown'
         if (request.kind === 'initialize') {

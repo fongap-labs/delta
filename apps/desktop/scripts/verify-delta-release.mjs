@@ -49,6 +49,13 @@ try {
     || !/^[a-f0-9]{40}$/.test(metadata.sourceCommit) || typeof metadata.sourceDirty !== 'boolean') {
     throw new Error('Portable metadata does not match the release request')
   }
+  const cliVersion = spawnSync('cmd.exe', ['/d', '/c', 'delta.cmd', '--version'], {
+    cwd: join(directory, 'App'), encoding: 'utf8', timeout: 120000, windowsHide: true,
+  })
+  if (cliVersion.error) throw cliVersion.error
+  if (cliVersion.status !== 0 || cliVersion.stdout.trim() !== metadata.version) {
+    throw new Error('Portable CLI version does not match Other/VERSION.json')
+  }
   const expected = new Set(files(directory).filter(path => path.startsWith('App/')
     || (path.startsWith('Other/') && path !== 'Other/SHA256SUMS.txt')))
   for (const line of readFileSync(join(directory, 'Other/SHA256SUMS.txt'), 'utf8').trimEnd().split(/\r?\n/)) {

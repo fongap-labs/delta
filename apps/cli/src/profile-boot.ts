@@ -31,7 +31,7 @@ import {
 } from '@deepseek-ai/dsh-app-boot'
 import { PROFILE_TEMPLATES } from '@deepseek-ai/dsh-official-bundles'
 import { resolveDshHome } from '@deepseek-ai/dsh-home-paths'
-import { installProxyFromEnvironment } from '@deepseek-ai/dsh-http-proxy'
+import { installProxyFromEnvironment, installProxyWithResolver } from '@deepseek-ai/dsh-http-proxy'
 import { DSH_LAUNCH_ENVIRONMENT_KEY, type LaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
 import { provideCmdline, type AppReady } from '@deepseek-ai/dsh-cmdline'
 import { createProcessShutdown, type ProcessShutdown } from './process-shutdown.ts'
@@ -256,6 +256,8 @@ export interface RunProfileOptions {
   args: readonly string[]
   /** Application-owned package runtime, scoped to plugin package operations. */
   packageManager?: ProfileContext['packageManager']
+  /** Optional Electron-owned per-URL proxy resolver for desktop Host requests. */
+  proxyResolver?: (url: URL) => Promise<string | undefined>
 }
 
 /**
@@ -283,10 +285,24 @@ export async function runProfile(options: RunProfileOptions): Promise<{ ctx: Con
   // proxy environment on its own, so every profile would otherwise connect directly. Resolving from
   // the launcher's snapshot — not `process.env` — is what lets a proxy declared in a `.env` layer
   // work, which the NODE_USE_ENV_PROXY flag cannot do because Node samples the environment at start.
-  const disposeProxy = await installProxyFromEnvironment(
+  const disposeEnvironmentProxy = await installProxyFromEnvironment(
     options.environment,
     (message) => { process.stderr.write(`${NAME}: ${message}\n`) },
   )
+  let disposeProxyResolver: (() => Promise<void>) | undefined
+  try {
+    if (options.proxyResolver !== undefined) disposeProxyResolver = await installProxyWithResolver(options.proxyResolver)
+  } catch (error) {
+    await disposeEnvironmentProxy()
+    throw error
+  }
+  const disposeProxy = async (): Promise<void> => {
+    const errors: unknown[] = []
+    try { await disposeProxyResolver?.() } catch (error) { errors.push(error) }
+    try { await disposeEnvironmentProxy() } catch (error) { errors.push(error) }
+    if (errors.length === 1) throw errors[0]
+    if (errors.length > 1) throw new AggregateError(errors, 'Proxy cleanup failed')
+  }
 
   const app: { current?: Context } = {}
   let disposal: Promise<void> | undefined

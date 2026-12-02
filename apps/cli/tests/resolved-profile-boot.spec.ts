@@ -9,7 +9,7 @@ import {
   boot, composeEntries, createRuntimeResolution,
   PluginPackages, type Profile,
 } from '@deepseek-ai/dsh-app-boot'
-import { installProxyFromEnvironment } from '@deepseek-ai/dsh-http-proxy'
+import { installProxyFromEnvironment, installProxyWithResolver } from '@deepseek-ai/dsh-http-proxy'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { runProfile, userAgentProfile } from '../src/profile-boot.ts'
 
@@ -22,7 +22,10 @@ vi.mock('@deepseek-ai/dsh-app-boot', async (importOriginal) => {
     installFailLoud: vi.fn(),
   }
 })
-vi.mock('@deepseek-ai/dsh-http-proxy', () => ({ installProxyFromEnvironment: vi.fn() }))
+vi.mock('@deepseek-ai/dsh-http-proxy', () => ({
+  installProxyFromEnvironment: vi.fn(),
+  installProxyWithResolver: vi.fn(),
+}))
 
 const homes: string[] = []
 // runProfile writes the suffix into process.env; stubbing first lets afterEach restore it.
@@ -174,6 +177,42 @@ describe('runProfile with an application-owned profile', () => {
     } finally {
       await ctx.fiber.dispose()
       process.exitCode = oldExitCode
+    }
+  })
+
+  it('uses the Desktop proxy resolver and preserves child environment policy', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'dsh-desktop-proxy-resolver-'))
+    homes.push(home)
+    mkdirSync(join(home, 'runtime'))
+    writeFileSync(join(home, 'runtime/package.json'), '{"name":"test-runtime","version":"1.0.0"}')
+    writeFileSync(join(home, 'package.json'), '{"name":"test-bundle","version":"1.0.0"}')
+    vi.stubEnv('DSH_HOME', home)
+    vi.spyOn(process, 'on').mockReturnValue(process)
+    const ctx = new Context()
+    ctx.provide('loader', { create: vi.fn() })
+    ctx.provide('hmr', {})
+    vi.mocked(boot).mockResolvedValue(ctx)
+    const disposeProxy = vi.fn().mockResolvedValue(undefined)
+    vi.mocked(installProxyWithResolver).mockResolvedValue(disposeProxy)
+    const profile: Profile = { skippedBundles: [],
+      name: 'desktop', dir: home, patchPath: join(home, 'profile.patch.yml'), patches: [], layers: [],
+    }
+    const resolver = vi.fn(async () => undefined)
+    const disposeEnvironmentProxy = vi.fn().mockResolvedValue(undefined)
+    vi.mocked(installProxyFromEnvironment).mockResolvedValue(disposeEnvironmentProxy)
+    try {
+      const { shutdown } = await runProfile({
+        environment: createLaunchEnvironmentSnapshot([]), profile: 'desktop', patchFiles: [], args: [],
+        resolvedProfile: { profile, installAnchor: join(home, 'runtime/package.json') },
+        proxyResolver: resolver,
+      })
+      expect(installProxyWithResolver).toHaveBeenCalledWith(resolver)
+      expect(installProxyFromEnvironment).toHaveBeenCalledOnce()
+      await shutdown.shutdown(0)
+      expect(disposeProxy).toHaveBeenCalledOnce()
+      expect(disposeEnvironmentProxy).toHaveBeenCalledOnce()
+    } finally {
+      await ctx.fiber.dispose()
     }
   })
 })

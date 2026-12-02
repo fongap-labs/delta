@@ -173,20 +173,18 @@ export function apply(ctx: Context): void {
     const sessionId = await ctx.sessions.create(workspace !== undefined
       ? { workspaceId: workspace.workspaceId }
       : cwd === undefined ? {} : { cwd })
-    ctx.sidebarRight.openTab('side-chat', { params: { sessionId } })
     const reference = ctx.sessions.retain(sessionId, {
       source: 'uiChatSideChat', facets: { conversation: true },
     })
     try {
       await reference.ready
-    } catch (error) {
+      ctx.sidebarRight.openTab('side-chat', { params: { sessionId } })
+      const quote = selectedText.replace(/\r\n?/gu, '\n').split('\n').map(line => `> ${line}`).join('\n')
+      const prompt = `${sideChatT('prompt.selection')}\n\n${quote}`
+      await submitSideChatText(reference.binding.session, prompt)
+    } finally {
       reference.release()
-      throw error
     }
-    const quote = selectedText.replace(/\r\n?/gu, '\n').split('\n').map(line => `> ${line}`).join('\n')
-    const prompt = `${sideChatT('prompt.selection')}\n\n${quote}`
-    void submitSideChatText(reference.binding.session, prompt)
-      .then(() => { reference.release() }, () => { reference.release() })
   }
   ctx.effect(() => ctx.uiConversation.interactions.register({
     id: 'delta-side-chat-actions',

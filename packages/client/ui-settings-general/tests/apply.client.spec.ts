@@ -18,7 +18,8 @@ import type { DeveloperToolsRowInjected } from '../src/client/DeveloperToolsRow.
 import { HostReleasePrompt, type HostReleasePromptInjected } from '../src/client/HostReleasePrompt.tsx'
 import { CloseLabel, HeaderContent, TriggerContent } from '../src/client/chrome.tsx'
 import type { DesktopChannelRowInjected, DesktopChannelToastInjected } from '../src/client/DesktopChannelRow.tsx'
-import type { DesktopChannelBridge } from '../src/types.ts'
+import type { DesktopNetworkRowInjected } from '../src/client/DesktopNetworkRow.tsx'
+import type { DesktopChannelBridge, DesktopNetworkBridge, DesktopNetworkPreference } from '../src/types.ts'
 import { GeneralSection } from '../src/client/GeneralSection.tsx'
 import { SettingsDocumentAction } from '../src/client/SettingsDocumentAction.tsx'
 import type { SettingsDocumentActionInjected } from '../src/client/SettingsDocumentAction.tsx'
@@ -227,6 +228,32 @@ describe('ui-settings-general apply', () => {
     await c.flush()
     expect(unsubscribe).toHaveBeenCalledOnce()
     expect(c.ctx.slots.entries('shell.overlay').some(entry => entry.options.id === 'desktop-channel-toast')).toBe(false)
+  })
+
+  it('shows the Desktop network preference, applies choices and unsubscribes on unload', async ({ mock, start }) => {
+    const unsubscribe = vi.fn()
+    let preference: DesktopNetworkPreference = { mode: 'system' }
+    const set = vi.fn(async (next: DesktopNetworkPreference) => {
+      preference = next
+      return next
+    })
+    const network: DesktopNetworkBridge = {
+      get: async () => preference,
+      set,
+      subscribe: () => unsubscribe,
+    }
+    vi.stubGlobal('dshDesktop', { protocolVersion: 1, network })
+    onTestFinished(() => { vi.unstubAllGlobals() })
+    const { c } = await client(mock, start)
+    const row = c.ctx.slots.entries('settings.general.item').find(entry => entry.options.id === 'desktop-network')!
+    const injected = row.inject!() as unknown as DesktopNetworkRowInjected
+    await vi.waitFor(() => { expect(injected.hooks.network.getSnapshot().preference).toEqual({ mode: 'system' }) })
+    expect(await injected.select({ mode: 'direct' })).toBe(true)
+    expect(set).toHaveBeenCalledWith({ mode: 'direct' })
+    expect(injected.hooks.network.getSnapshot().preference).toEqual({ mode: 'direct' })
+    await c.unload(SELF)
+    await c.flush()
+    expect(unsubscribe).toHaveBeenCalledOnce()
   })
 
   it('the nav label thunk follows the active locale without re-registration', async ({ mock, start }) => {
