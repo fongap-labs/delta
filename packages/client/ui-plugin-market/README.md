@@ -25,7 +25,7 @@ kind: "package-reference"
 
 打开**插件**并选择**发现**。没有索引源时，该标签页显示空状态，其中的**添加索引源**按钮打开**索引源**对话框。对话框按插件索引标题列出每个索引源（首次读取前按主机名），并显示其 URL、最近一次读取失败的错误和删除按钮。对话框还会提醒你只添加信任的索引源。新添加的索引源成为所选插件索引。
 
-粘贴 JSON 地址或 Git 仓库地址，例如 `https://github.com/acme/plugins` 或 `git@github.com:acme/plugins.git`。对话框会识别 Git 仓库地址，其余地址按直接返回 JSON 的索引源读取。自托管仓库的 HTTPS 地址如果没有 `.git` 后缀，可以使用 `git+https://`。将**索引文件路径**和 **Git 引用**留空即可读取默认分支上根目录的 `index.json`。要使用私有仓库，请先配置 [Host 上的 Git 访问权限](../../boot/plugin-market/README.md#use-this-package)。无法保存索引源时，对话框会保留已填写的内容并显示原因。
+粘贴 JSON 地址或 Git 仓库地址，例如 `https://github.com/acme/plugins` 或 `git@host:acme/plugins.git`。对话框会识别 Git 仓库地址，其余地址按直接返回 JSON 的索引源读取。自托管仓库的 HTTPS 地址如果没有 `.git` 后缀，可以使用 `git+https://`。将**索引文件路径**和 **Git 引用**留空即可读取默认分支上根目录的 `index.json`。要使用私有仓库，请先配置 [Host 上的 Git 访问权限](../../boot/plugin-market/README.md#use-this-package)。无法保存索引源时，对话框会保留已填写的内容并显示原因。
 
 工具栏包含：插件索引菜单，用于切换插件索引，最后一项为**管理索引源…**；搜索框；插件索引声明了标签时显示的**标签**菜单，以勾选标记支持多选；**排序**菜单；以及刷新按钮。GitHub 仓库和 Raw 源在索引按钮及其菜单项中显示为 `github:owner/repo`。Raw 索引有标题时，标题显示在仓库名前。GitHub 标签重复时，索引按钮和菜单项还会显示 Git 引用和索引文件路径，或 Raw 地址中仓库名之后的路径。空间不足时，控件自动换行，确保手机端仍可使用搜索、筛选、排序和刷新。插件索引声明了分类时，其后显示分类按钮，**全部**排在第一位。
 

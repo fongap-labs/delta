@@ -40,7 +40,7 @@ kind: "package-reference"
 | `detailNpmFileSources` | `['jsdelivr', 'unpkg', 'npmmirror']` | 按顺序读取的 npm 文件 CDN；一次读取的 `npmFileSources` 把其中列出的 CDN 移到最前，本列表未列出的 CDN 不会被请求。 |
 | `detailGitlabHosts` | `['gitlab.com']` | 通过 GitLab 仓库文件 API 提供公开仓库的主机，比较时不区分大小写。 |
 
-索引源可以是直接返回 JSON 的地址，例如 `https://example.com/index.json`，也可以是 Git 仓库，例如 `git+https://github.com/acme/plugins.git` 或 `git+ssh://git@git.example.com/platform/plugins.git`。直接返回 JSON 的地址使用 HTTP 或 HTTPS，且不含凭据或片段。Git 源读取默认分支上仓库根目录的 `index.json`。添加 `?path=market%2Findex.json&ref=main` 可指定相对于仓库根目录的其他路径或引用。引用可以是分支名或完整的小写 SHA-1 提交 ID。
+索引源可以是直接返回 JSON 的地址，例如 `https://example.com/index.json`，也可以是 Git 仓库，例如 `git+https://github.com/acme/plugins.git` 或 `git+ssh://git@host/platform/plugins.git`。直接返回 JSON 的地址使用 HTTP 或 HTTPS，且不含凭据或片段。Git 源读取默认分支上仓库根目录的 `index.json`。添加 `?path=market%2Findex.json&ref=main` 可指定相对于仓库根目录的其他路径或引用。引用可以是分支名或完整的小写 SHA-1 提交 ID。
 
 通过 HTTPS 读取时，Git 使用运行 DSH Host 的用户配置的 Git 凭据助手。通过 SSH 读取时，Git 使用该用户的 SSH 配置和密钥。添加私有索引前，请先在运行 Host 的机器上配置访问权限。Git 的 `url.<base>.insteadOf` 规则可将仓库地址改写为另一个 HTTPS 或 SSH 地址。如果所选地址连接失败，Host 会报告错误，你可以修正索引源或 Host 的 Git 访问设置。
 
