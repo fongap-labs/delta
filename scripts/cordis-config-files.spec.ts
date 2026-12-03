@@ -11,7 +11,7 @@ afterEach(() => {
 })
 
 describe('cordisConfigFiles', () => {
-  it('finds repository Cordis Loader YAML files', () => {
+  it('finds the Cordis Loader YAML files in the repository', () => {
     const root = mkdtempSync(join(tmpdir(), 'dsh-cordis-config-files-'))
     roots.push(root)
     for (const directory of ['.claude', 'apps/cli/config/examples', 'docs', 'node_modules/pkg', 'vendor/pkg']) {
