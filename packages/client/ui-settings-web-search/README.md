@@ -1,89 +1,88 @@
 ---
-description: "The web search and fetch settings page on the dsh web client's Plugins page: the Search and Fetch provider menus, the DeepSeek Search API result count, DeepSeek Search and Fetch API billing, and legacy Messages search settings."
+description: "dsh Web 客户端插件页上的网页搜索与获取设置页：Search 与 Fetch 提供方下拉框、DeepSeek Search API 的结果数、DeepSeek Search 与 Fetch API 的计费方式，以及旧版 Messages 搜索的设置。"
 kind: "package-reference"
 ---
 
 # @deepseek-ai/dsh-client-ui-settings-web-search
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-Open **Plugins** in the sidebar and select **Web search and fetch** in the Official group to choose the providers web search and web fetch use, set the Search API result count, or configure legacy Messages search. The DeepSeek Search and Fetch APIs each take a **Billing** choice instead of a key: automatic, the signed-in DeepSeek account, or the DeepSeek API key. The page writes only on save; a legacy key goes through the credentials domain. The page exists while the Host serves the `web` namespace; each official provider's controls appear only while the Host serves that provider's namespace.
+在侧栏打开**插件**，在官方分组里选择**网页搜索与获取**，即可选择网页搜索和网页获取使用的提供方、设置 Search API 的结果数，或配置旧版 Messages 搜索。DeepSeek Search 与 Fetch API 不填写密钥，而是各选一种**计费方式**：自动、已登录的 DeepSeek 账号或 DeepSeek API Key。页面只在保存时写入；旧版搜索的密钥经凭据域写入。页面在 Host 服务 `web` 命名空间期间存在；各官方提供方的控件只在 Host 服务该提供方命名空间时显示。
 
-## Table of Contents
+## 目录
 
-- [Use this package](#use-this-package)
-- [Understand the implementation](#understand-the-implementation)
-- [Further Exploration](#further-exploration)
-- [Model Experience](#model-experience)
-- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
-- [Dev Note](#dev-note)
+- [使用本包](#use-this-package)
+- [理解实现](#understand-the-implementation)
+- [进一步探索](#further-exploration)
+- [模型体验](#model-experience)
+- [已知限制与延期工作](#known-limitations-and-deferred-work)
+- [开发备注](#dev-note)
 
 -----
 
 <a id="use-this-package"></a>
-## Use this package
+## 使用本包
 
-The **Web search and fetch** card in the Official group opens the page. It has a **Web search provider** section and a **Web fetch provider** section, each with a provider menu directly under its title. A menu lists every provider the Host registers, including providers that plugins register, so a newly installed provider needs no change to this page; [Add another provider](../../web/web/README.md#adding-a-provider) shows how to mount one in a profile. The official ones come first while registered: the Search menu lists **DeepSeek Search API** (`deepseek-search-api`) followed by **DeepSeek server-side search** (`deepseek-official`), and the Fetch menu lists **Direct fetch** (`http`) and then **DeepSeek Fetch API** (`deepseek-fetch-api`); every other provider follows in registration order and shows its registered title or id. The shipped composition selects no Search provider and Direct fetch for Fetch, and a selection stored in settings or composed by the deployment still applies; opening the page writes nothing. Each menu has no label of its own; its accessible name is its section title followed by the selected provider, such as **Web search provider Automatic**. A selected id the Host does not register appears as an extra **(not loaded)** entry and stays selected. While the deployment composes no provider for a capability, its menu starts with **Automatic**, which clears the stored selection so the Host chooses again. Under automatic Search selection the section states the Host's choice: DeepSeek server-side search, which has no per-search charge, for a conversation on a DeepSeek model and DeepSeek Search API for other models ([provider selection](../../web/web/README.md#provider-selection)), followed by the DeepSeek Search & Fetch guide link, which states the Search API's charges; it shows no provider panel, so the settings of either provider are edited after selecting it. Selecting the deployment's composed provider clears the stored selection instead of writing a copy. When the provider list cannot be read, each section says its menu may be incomplete and offers **Retry**; the menus keep the last list read, or only the selected ids before any list arrives. Under each menu, the section shows the `description` the selected provider registered, in the active language, as plain text; a provider that registers none, or a selected id the Host does not register, shows no description. The official providers' descriptions state each one's credentials, charges, model calls, reachable addresses, and content limits, and Direct fetch's ends by suggesting DeepSeek Fetch API as plain text. A plugin provider's section adds, after its description, that it is configured in that plugin's own settings.
+官方分组里的**网页搜索与获取**卡片打开这一页。页面分为**网页搜索提供方**与**网页获取提供方**两节，每节标题下方紧接一个提供方下拉框。下拉框列出 Host 注册的全部提供方，包括插件注册的提供方，因此新安装的提供方无需修改本页；在 profile 中挂载提供方的方法见[添加其他提供方](../../web/web/README.md#adding-a-provider)。已注册的官方提供方排在最前：搜索下拉框依次为 **DeepSeek Search API**（`deepseek-search-api`）与 **DeepSeek 服务端搜索**（`deepseek-official`），获取下拉框依次为**本机直接获取**（`http`）和 **DeepSeek Fetch API**（`deepseek-fetch-api`）；其他提供方按注册顺序排在其后，显示其注册的标题或 id。随附组合不为搜索选择提供方、获取选择本机直接获取，设置中已存的选择或部署组合的选择仍然生效；打开页面不会写入任何内容。下拉框没有单独的标签，其无障碍名称由所在节的标题和当前选中的提供方组成，例如**网页搜索提供方 自动选择**。Host 未注册的已选 id 额外显示为一项**（未加载）**，并保持选中。部署没有为某项能力组合提供方时，其下拉框首项为**自动选择**，选中它会清除已存的选择，由 Host 重新选择。搜索为自动选择时，该节说明 Host 的选择：会话使用 DeepSeek 模型时用不按次收费的 DeepSeek 服务端搜索，使用其他模型时用 DeepSeek Search API（[提供方选择](../../web/web/README.md#provider-selection)），其后是说明 Search API 收费方式的 DeepSeek 网页搜索与获取指南链接；此时不显示提供方面板，因此两个提供方的设置都要在选中它之后编辑。选择部署组合的提供方时清除已存的选择，而不写入一份副本。提供方列表读取失败时，每节提示其下拉框可能不完整并提供**重试**；下拉框保留上一次读到的列表，尚未读到任何列表时只包含已选 id。每节在下拉框下方以纯文本显示所选提供方注册的 `description`（按当前语言）；未注册说明的提供方或 Host 未注册的已选 id 不显示说明。官方提供方的说明写明各自的凭据、计费、模型调用、可访问的地址和内容限制，本机直接获取的说明末尾以纯文本建议改用 DeepSeek Fetch API。插件提供方所在的节在其说明之后提示到该插件自己的设置中配置。
 
-Under **Web search provider**, DeepSeek Search API adds a link to the DeepSeek search and fetch guide after its description, and a gray panel below the menu holds **Results per search** (an integer from 1 through 50, default 10; invalid counts block saving). The DeepSeek Fetch API section shows its provider menu and description. Each API's panel holds a **Billing** menu, writing `web-deepseek-api.searchBilling` or `fetchBilling`, with the selected billing's explanation below it: **Automatic** (`auto`, the default) uses the conversation's DeepSeek account or API key when it chats on DeepSeek, and otherwise the DeepSeek API key, then the signed-in DeepSeek account; **Signed-in DeepSeek account** (`account`) and **DeepSeek API key** (`api-key`) use only that credential. Selecting the deployment's composed billing, `auto` when it composes none, clears the stored billing. The page does not show whether the selected credential is available. The APIs' own endpoint fields are YAML-only and take precedence over billing ([web-deepseek-api authentication](../../web/web-deepseek-api/README.md#authentication)); while a capability has a non-empty `*BaseURL` or `*ApiKeyEnv`, its **Billing** label carries an **Overridden by** tag naming the set fields, and its menu is disabled. The page reads these fields and never writes or clears them. A provider with no settings on this page, such as Direct fetch or a plugin provider, shows no panel. Every control sits directly in its section; nothing is collapsed.
+**网页搜索提供方**一节中，DeepSeek Search API 在说明之后显示 DeepSeek 网页搜索与获取指南链接，下拉框下方的灰色面板中是**每次搜索结果数**（1–50 的整数，默认 10；无效值阻止保存）。DeepSeek Fetch API 所在节显示提供方下拉框及说明。每个 API 的面板中有一个**计费方式**下拉框，写入 `web-deepseek-api.searchBilling` 或 `fetchBilling`，下方显示所选计费方式的说明：**自动**（`auto`，默认）在会话使用 DeepSeek 模型时沿用其账号或 API Key，否则依次使用 DeepSeek API Key、已登录的 DeepSeek 账号；**已登录的 DeepSeek 账号**（`account`）和 **DeepSeek API Key**（`api-key`）只使用该凭据。选择部署组合的计费方式（未组合时为 `auto`）会清除已存的计费方式。页面不显示所选凭据当前是否可用。两个 API 单独配置的端点字段只能在 YAML 中设置，并优先于计费方式（[web-deepseek-api 鉴权](../../web/web-deepseek-api/README.md#authentication)）；某一能力的 `*BaseURL` 或 `*ApiKeyEnv` 非空时，其**计费方式**标题旁显示**已被…覆盖**标签并列出已设置的字段，下拉框不可用。页面只读取这些字段，从不写入或清除。在本页没有设置项的提供方（例如本机直接获取或插件提供方）不显示面板。所有控件直接位于所在节中，没有折叠区。
 
-**DeepSeek server-side search** shows its API key, independent Messages Base URL, and **Maximum searches per request** (`maxUses`, a positive integer, default 5) in the same panel layout. The key writes the `web-search-deepseek.apiKeyEnv` reference (`DEEPSEEK_API_KEY` by default); endpoint and limit writes stay in `web-search-deepseek`, separate from API settings. Switching away drops an unsaved key but preserves endpoint and limit settings.
+**DeepSeek 服务端搜索**在同样的面板布局中显示 API Key、独立的 Messages Base URL 与**单次请求最多搜索次数**（`maxUses`，正整数，默认 5）。密钥写入 `web-search-deepseek.apiKeyEnv` 指向的引用（默认 `DEEPSEEK_API_KEY`）；端点和次数上限写入 `web-search-deepseek`，与 API 设置分开。切换其他提供方会丢弃未保存的密钥，但保留端点和次数设置。
 
-Value fields render the effective value, carry an **Overridden** badge with **Reset to default** once overridden, and save as a reset when emptied; a value equal to the deployment default saves as an override. The provider menus are disabled while an invalid edit or a failed save is staged, so a field the change would hide stays visible.
+数值字段显示生效值，一旦被覆盖就带**已覆盖**标签和**恢复默认**，清空后保存等于重置；填写部署默认值则作为覆盖值保存。暂存了无效编辑或保存失败时提供方下拉框不可用，以免切换后隐藏的字段不再可见。
 
-A staged edit to a hidden provider's field is kept and saved. One save writes the provider settings before the selection, so a refused section leaves the selection unsaved. Nothing is written until **Save**; leaving the page drops the drafts. See [web-deepseek-api](../../web/web-deepseek-api/README.md#use-this-package) for API behavior.
+对已隐藏提供方字段的暂存编辑会被保留并保存。一次保存先写入提供方设置再写入选择，因此某一节被拒绝时选择不会保存。点击**保存**之前不会写入任何内容；离开页面即丢弃草稿。API 行为见 [web-deepseek-api](../../web/web-deepseek-api/README.md#use-this-package)。
 
 -----
 
 <a id="understand-the-implementation"></a>
-## Understand the implementation
+## 理解实现
 
 <details>
-<summary>Implementation internals — click to expand</summary>
+<summary>实现细节——点击展开</summary>
 
-The Host half is an empty `apply`, present only so the package holds a Loader row the client module system serves the browser half for. The browser half binds the `web`, `web-search-deepseek`, and `web-deepseek-api` namespaces through `ctx.configForms.get` and keeps one shared `SettingsFormModel` of `ui-primitives` per namespace in `WebSearchCardController`. The menus stage `searchProvider` and `fetchProvider` in `web`; a target equal to the composed value stages a reset instead, and so does the **Automatic** entry, which the menu offers while the composed `base` has no value for that field. The provider list comes from `remote.web.listProviders`, which keeps registration order; the controller moves the registered official providers to the front in its fixed order and keeps the rest in Host order. The list is read at construction, on each `web/providers-changed` event, on `connection/reset`, and when the `web` namespace becomes served; only the latest read publishes, a failed read keeps the previous list and sets the snapshot's `providersFailed` until a later read succeeds, and before the first successful answer a menu holds only the selected id. The face's `retryProviders` re-reads through the same sequence and disposal checks. The `web-deepseek-api` form stages `count`, `searchBilling`, and `fetchBilling`; the snapshot carries each billing only while its API is selected, reads an unset billing as `auto`, lists the capability's non-empty `*BaseURL` and `*ApiKeyEnv` from the served section as `advancedOverride` without staging them, and `selectBilling` stages a reset when the target equals the composed `base` billing, or `auto` without one. The selection form's secret control is `legacyApiKey`, which addresses `web-search-deepseek.apiKeyEnv`. Its draft records the reference the control addressed when it was typed; on every republish the draft is dropped when the page no longer shows the control or the reference changed. A save fixes the draft reference when the selection form plans its writes, so a key write planned before its provider disappears still writes under that reference. A write goes to `remote.credentials.set`, and success is read back from `remote.credentials.describe`, which one read asks for the current reference and the written one. The controller combines synchronous scope publications and reference switches into one credential read in the next microtask; scope refreshes also resynchronize credentials after a connection reset. A reference change clears the credential state immediately. Host `credentials/reference-updated` events for the watched reference and writes trigger independent reads, including while an earlier read is pending. Only the latest read updates the card, and only while its reference is unchanged; a save uses its own readback result. Disposal stops queued reads and suppresses late answers. `WebSearchCard` renders the provider menus with one local menu button over the `Menu` primitive the billing menus with the same local menu button, and the legacy fields with `SettingsSecretField` and `SettingsValueField`. The page registers `WebSearchCard` into the Plugins page's `plugins.item` slot through `ctx.configForms.whileServed([web])`.
+宿主半侧是一个空的 `apply`，只为让本包占一条 Loader 行，客户端模块系统据此送出浏览器半侧。浏览器半侧通过 `ctx.configForms.get` 绑定 `web`、`web-search-deepseek` 和 `web-deepseek-api` 命名空间，在 `WebSearchCardController` 里为每个命名空间维护一个 `ui-primitives` 共享的 `SettingsFormModel`。下拉框在 `web` 中暂存 `searchProvider` 和 `fetchProvider`；目标值等于组合值时改为暂存重置；组合的 `base` 对该字段没有值时，下拉框提供**自动选择**项，选中它同样暂存重置。提供方列表来自 `remote.web.listProviders`，该列表保持注册顺序；控制器把已注册的官方提供方按固定顺序移到最前，其余保持 Host 顺序。列表在构造时、每次 `web/providers-changed` 事件、`connection/reset` 以及 `web` 命名空间开始被服务时读取；只有最新一次读取会发布，读取失败时保留上一份列表，并在快照中设置 `providersFailed`，直到之后某次读取成功；首次成功应答前下拉框只包含已选 id。面上的 `retryProviders` 沿用同一套序号与释放检查重新读取。`web-deepseek-api` 表单暂存 `count`、`searchBilling` 和 `fetchBilling`；快照只在对应 API 被选中时携带其计费方式，未设置的计费方式读作 `auto`，并把所服务配置段中该能力非空的 `*BaseURL` 与 `*ApiKeyEnv` 列为 `advancedOverride`（不暂存这些字段）；目标等于组合 `base` 的计费方式（没有时为 `auto`）时，`selectBilling` 暂存重置。选择表单的密文控件为 `legacyApiKey`，使用 `web-search-deepseek.apiKeyEnv` 引用。草稿记录输入时控件所使用的引用；每次重新发布时，页面不再显示该控件或引用已变化时丢弃草稿。保存在选择表单规划写入时固定草稿的引用，因此在提供方消失前已规划的密钥写入仍写到该引用。写入走 `remote.credentials.set`，是否成功由 `remote.credentials.describe` 回读判定，一次读取同时询问当前引用和刚写入的引用。控制器把同步发布的 scope 更新和引用切换合并成下一个微任务中的一次凭据读取；连接重置后的 scope 刷新也会重新同步凭据。引用变化会立即清除旧凭据状态。Host 对所监视引用发出 `credentials/reference-updated` 事件以及写入时，都会独立触发读取，即使此前的读取仍未完成。只有最新一次读取会更新卡片，且只在其引用未变时更新；保存使用自身的回读结果。释放控制器后不再执行排队的读取，也不再发布迟到的响应。`WebSearchCard` 用基于 `Menu` 基础组件的同一个本地下拉按钮渲染提供方下拉框，用同一个本地下拉按钮渲染计费方式下拉框，用 `SettingsSecretField` 和 `SettingsValueField` 渲染旧版搜索的字段。页面通过 `ctx.configForms.whileServed([web])` 把 `WebSearchCard` 注册进插件页的 `plugins.item` slot。
 
 </details>
 
 -----
 
 <a id="further-exploration"></a>
-## Further Exploration
+## 进一步探索
 
-- [ui-plugin-manager](../ui-plugin-manager/README.md) — the Plugins page and the `plugins.item` slot the page registers into.
-- [ui-settings](../ui-settings/README.md) — the settings scope and the served-namespace watch the page rides.
-- [ui-primitives](../ui-primitives/README.md) — the settings form model and fields the page renders.
-- [credentials](../../credentials/README.md) — the credential-reference seam the legacy key writes through.
-- [web-deepseek-api](../../web/web-deepseek-api/README.md) — the Search and Fetch API providers whose result count and billing the page edits.
-- [web](../../web/web/README.md) — the provider selection and provider list the menus use.
+- [ui-plugin-manager](../ui-plugin-manager/README.md)——插件页以及本页注册进去的 `plugins.item` slot。
+- [ui-settings](../ui-settings/README.md)——本页依赖的设置 scope 与"命名空间被服务期间"的监视。
+- [ui-primitives](../ui-primitives/README.md)——本页渲染的设置表单模型与字段。
+- [credentials](../../credentials/README.md)——旧版搜索密钥写入所经的凭据引用 seam。
+- [web-deepseek-api](../../web/web-deepseek-api/README.md)——本页编辑其结果数与计费方式的 Search 与 Fetch API 提供方。
+- [web](../../web/web/README.md)——下拉框使用的提供方选择与提供方列表。
 
 -----
 
 <a id="model-experience"></a>
-## Model Experience
+## 模型体验
 
-None, as the package is a browser-side settings surface that registers no model surface.
+无，本包是浏览器侧的设置界面，不注册任何模型面。
 
-#### KV Cache effect
+#### KV 缓存影响
 
-None; this package neither assembles nor sends a provider request.
+无；本包既不组装也不发送提供方请求。
 
-## Known Limitations and Deferred Work
+## 已知限制与延期工作
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **Automatic selection reads only the deployment composition** — a menu offers it when the composition layer sets no provider for that capability. While automatic selection applies, the Host's `DSH_WEB_SEARCH_PROVIDER` or `DSH_WEB_FETCH_PROVIDER` environment variable picks the provider instead, and the page does not show that choice. Without either, automatic Fetch selection with more than one usable registered provider makes each operation fail with `WEB_PROVIDER_AMBIGUOUS`, and so does automatic Search selection when the Host does not register the DeepSeek provider it prefers for the conversation's model. The line under automatic Search selection is fixed copy that describes the Host with both DeepSeek search providers registered.
+- **自动选择只看部署组合层**——组合层没有为该能力设置提供方时，下拉框才提供自动选择。自动选择生效时，Host 的 `DSH_WEB_SEARCH_PROVIDER` 或 `DSH_WEB_FETCH_PROVIDER` 环境变量会改为由它指定提供方，而页面不会显示这一选择。两者都没有时，如果注册了多个可用提供方，获取的自动选择会让每次操作以 `WEB_PROVIDER_AMBIGUOUS` 失败；Host 没有注册它为会话模型优先选用的 DeepSeek 提供方时，搜索的自动选择同样如此。搜索自动选择下方的说明是固定文案，描述的是两个 DeepSeek 搜索提供方都已注册的 Host。
 
-- **Billing availability is not shown** — the page does not report that the selected billing has no signed-in account or no configured key; reading sign-in state needs the account remote, and the key reference of the DeepSeek API-key model provider is not visible to this page. An unavailable billing withholds the web tool from the model.
+- **不显示计费方式是否可用**——所选计费方式没有已登录账号或没有配置密钥时，页面不会提示；读取登录状态需要账号 remote，而本页看不到 DeepSeek API Key 模型提供方实际使用的密钥引用。不可用的计费方式会让模型看不到对应的网页工具。
 
 <a id="dev-note"></a>
-### Dev Note
+### 开发备注
 
 <details>
-<summary>Working context for maintainers — click to expand</summary>
+<summary>维护者工作上下文——点击展开</summary>
 
-None.
+无。
 
 </details>

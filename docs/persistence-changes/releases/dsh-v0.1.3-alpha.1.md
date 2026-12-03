@@ -1,47 +1,46 @@
 ---
-description: "Retrospective Session persistence types and adjacent-release changes for dsh-v0.1.3-alpha.1."
+description: "回溯 dsh-v0.1.3-alpha.1 的已声明 Session 持久化类型及相邻版本变化。"
 kind: persistence-release
 ---
 
-# Persistence release: dsh-v0.1.3-alpha.1
+# 持久化版本回溯: dsh-v0.1.3-alpha.1
 
-English | [中文](dsh-v0.1.3-alpha.1.zh.md)
 
-## Summary
+## 概述
 
-The writer format advances from 0 to 2 across these tags: the JSONL header replaces seedLength with required isSeeded, and session/end-seed gains optional inherited. assistant/chunk is removed, assistant/attempt is added, and assistant/message gains a required stream array. Team event payload versions advance from 1 to 2, alongside changes to shared content types and optional capturedFormatVersion/sessionFormatVersion metadata.
+在这些标签之间，写入格式从 0 升至 2：JSONL 头以必需字段 isSeeded 替代 seedLength，session/end-seed 新增可选字段 inherited。删除 assistant/chunk，新增 assistant/attempt，assistant/message 新增必需的 stream 数组。Team 事件载荷版本从 1 升至 2，共享内容类型及可选的 capturedFormatVersion/sessionFormatVersion 元数据也发生变化。
 
-## Table of Contents
+## 目录
 
-- [Release evidence](#evidence)
-- [Declaration](#declaration)
-- [Structural changes](#changes)
-- [Verification](#verification)
-- [Dev Note](#dev-note)
+- [发行来源](#evidence)
+- [声明](#declaration)
+- [结构变化](#changes)
+- [校验](#verification)
+- [开发备注](#dev-note)
 
 -----
 
 <a id="evidence"></a>
-## Release evidence
+## 发行来源
 
-This approximate backfill supports reading and format validation; it is not a contemporaneous compatibility acknowledgement. See the [archive reference](README.md) for extraction and coverage limits.
+这是供阅读和格式校验的近似回填，不是当时的兼容性确认。提取方法和覆盖限制见[归档说明](README.md)。
 
-| Item | Recorded value |
+| 项目 | 记录值 |
 |---|---|
-| Source tag | `dsh-v0.1.3-alpha.1` |
-| Source date | 2026-09-04T09:16:23.000Z |
-| Release record | Release object present. |
-| Previous release | [dsh-v0.1.2-rc.1](dsh-v0.1.2-rc.1.md) |
-| Session writer version | 2 |
-| Reconstructed inventory | <!-- persistence-release-inventory:start -->54 roots / 425 types<!-- persistence-release-inventory:end --> |
-| This snapshot | [dsh-v0.1.3-alpha.1.schema.json](dsh-v0.1.3-alpha.1.schema.json) |
+| 源码 tag | `dsh-v0.1.3-alpha.1` |
+| 源码日期 | 2026-09-04T09:16:23.000Z |
+| 发行记录 | 有 release 对象。 |
+| 前一版本 | [dsh-v0.1.2-rc.1](dsh-v0.1.2-rc.1.md) |
+| Session 写入版本 | 2 |
+| 完整重建清单 | <!-- persistence-release-inventory:start -->54 个根类型 / 425 个种类型<!-- persistence-release-inventory:end --> |
+| 本条快照 | [dsh-v0.1.3-alpha.1.schema.json](dsh-v0.1.3-alpha.1.schema.json) |
 
-Source evidence for the writer version constant at this tag:
+写入版本常量在该 tag 中的源码证据：
 
 - `packages/core/session/src/types.ts`: `export const SESSION_FORMAT_VERSION = 2`
 
 <a id="declaration"></a>
-## Declaration
+## 声明
 
 ```yaml persistence-release
 schemaVersion: 1
@@ -103,13 +102,13 @@ changes:
 ```
 
 <a id="changes"></a>
-## Structural changes
+## 结构变化
 
 <!-- persistence-release-changes:start -->
 
-Detected 17 changed roots and 25 structural differences. The review requirement below is calculated using current rules for comparison only; it does not assert historical compliance, migration correctness, or runtime compatibility.
+检测到 17 个根类型变化、25 项结构差异。下表的审查要求按当前规则计算，只用于比较；不表示旧版本曾遵守这些规则，也不证明迁移或运行时兼容性。
 
-| Path | Change | Review requirement |
+| 路径 | 变化 | 审查要求 |
 |---|---|---|
 | `JsonlHeaderLine.seedLength` | `property-removed` | `review-required` |
 | `JsonlHeaderLine.isSeeded` | `required-property-added` | `review-required` |
@@ -140,15 +139,15 @@ Detected 17 changed roots and 25 structural differences. The review requirement 
 <!-- persistence-release-changes:end -->
 
 <a id="verification"></a>
-## Verification
+## 校验
 
-Extraction passed canonical-graph, root-digest, and reachable-type-digest validation, permitting the original optional `surfaceOp` only for historical surface events. The in-tree check reconstructs each tag from its predecessor and verifies before/after values, snapshot coverage, and bilingual machine declarations.
+提取结果已通过规范图、根摘要和全部可达类型摘要校验；仅对历史 surface 事件允许源码原有的可选 `surfaceOp`。仓库内检查从前驱重建每个 tag，核对 before/after、快照覆盖和机器声明。
 
 ```sh
 pnpm run verify-persistence-releases
 ```
 
 <a id="dev-note"></a>
-## Dev Note
+## 开发备注
 
-None.
+无。

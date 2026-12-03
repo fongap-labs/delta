@@ -1,44 +1,43 @@
 ---
-description: "This group declares Agent capabilities through ordinary Cordis configuration and manages selection and runtime revisions. The Host shares the Agent loop; each Agent sees the tools, prompts and skills of its selected revision."
+description: "本组通过普通 Cordis 声明定义 Agent 能力，并管理会话选择和运行时代际。Host 共享 Agent loop；各 Agent 使用自己选定代际的工具、提示词和技能。"
 kind: "package-group"
 ---
 
 # packages/preset
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-This group declares Agent capabilities through ordinary Cordis configuration and manages selection and runtime revisions. The Host shares the Agent loop; each Agent sees the tools, prompts and skills of its selected revision.
+本组通过普通 Cordis 声明定义 Agent 能力，并管理会话选择和运行时代际。Host 共享 Agent loop；各 Agent 使用自己选定代际的工具、提示词和技能。
 
-## Table of Contents
+## 目录
 
-- [Packages](#packages)
-- [Related documentation](#related-documentation)
-- [Dev Note](#dev-note)
+- [包](#packages)
+- [相关文档](#related-documentation)
+- [开发笔记](#dev-note)
 
 <a id="packages"></a>
-## Packages
+## 包
 
 | Package | Role | ctx key |
 |---|---|---|
-| [agent-preset-registry](agent-preset-registry/README.md) | Selection, revision retention and profile editing | `ctx.agentPresets` |
-| [agent-preset](agent-preset/README.md) | Declarative child plugins and metadata | — |
-| [persona](persona/README.md) | Composable Agent persona | — |
+| [agent-preset-registry](agent-preset-registry/README.md) | 选择、代际保留和 profile 编辑 | `ctx.agentPresets` |
+| [agent-preset](agent-preset/README.md) | 声明式子插件和元数据 | — |
+| [persona](persona/README.md) | 可组装的 Agent 人设 | — |
 
 <a id="related-documentation"></a>
-## Related documentation
+## 相关文档
 
 - [Scope](../../docs/subsystems/scope.md)
 - [Cordis](../../docs/cordis-primer.md)
-- [Agent preset](../../.agents/notes/implemented/architecture/2026-09-18-declarative-agent-presets.md)
+- Agent preset
 
 <a id="dev-note"></a>
-## Dev Note
+## 开发笔记
 
 <details>
-<summary>Working context for maintainers — click to expand</summary>
+<summary>维护者工作上下文 — 点击展开</summary>
 
-None.
+无。
 
 </details>

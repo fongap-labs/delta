@@ -66,6 +66,19 @@ it('rejects loadable plugins without an English locale directory', () => {
   expect(localeMetadataProblems(root).join('\n')).toContain('new-plugin/locale')
 })
 
+it('checks locale resources under a package source directory', () => {
+  const root = fixture()
+  const packageDirectory = join(root, 'packages/demo/plugin')
+  const sourceDirectory = join(packageDirectory, 'src/locale')
+  mkdirSync(sourceDirectory, { recursive: true })
+  writeFileSync(join(packageDirectory, 'package.json'), JSON.stringify({ name: '@delta/demo' }))
+  writeFileSync(join(packageDirectory, 'src/index.ts'), 'export function apply() {}')
+  writeFileSync(join(sourceDirectory, 'en.json'), readFileSync(join(packageDirectory, 'locale/en.json'), 'utf8'))
+  writeFileSync(join(sourceDirectory, 'zh.json'), readFileSync(join(packageDirectory, 'locale/zh.json'), 'utf8'))
+  rmSync(join(packageDirectory, 'locale'), { recursive: true, force: true })
+  expect(localeMetadataProblems(root)).toEqual([])
+})
+
 it('checks nested locale resources and package-relative detail files', () => {
   const root = fixture()
   const directory = join(root, 'packages/demo/plugin/locale/tools')

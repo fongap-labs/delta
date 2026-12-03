@@ -1,1 +1,1 @@
-![The connected Tencent Docs account on the plugin page and a conversation that creates a doc in Tencent Docs](preview.svg)
+![插件页上已连接的腾讯文档账号，以及在对话中创建一份腾讯文档](preview.zh.svg)

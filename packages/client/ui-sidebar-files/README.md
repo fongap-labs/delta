@@ -1,133 +1,132 @@
 ---
-description: "The right Sidebar's workspace file browser for the dsh web client: the files page and one workspace tree per pane beside docked and floating file previews, listed one level at a time over the wire."
+description: "dsh Web 客户端右侧 Sidebar 的工作区文件浏览器：文件页，以及停靠与浮动文件预览旁每个分栏一棵的工作区目录树，通过网络逐层列出。"
 kind: "package-reference"
 ---
 
 # @deepseek-ai/dsh-client-ui-sidebar-files
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-Browse a Session's workspace tree beside the files you preview. Each pane keeps one tree that every file tab in it shows with its width, expansion, and scroll, marking the current file. Its search bar searches the whole workspace through the Host. A preview's tree opens a file in place of that preview; the `files` page opens it in a new tab where the right Sidebar places it by default. The root and expanded directories refresh from direct-entry watches or on reload. The `files` page is reached from the guide and claims no resource address.
+在预览文件的同时浏览 Session 的工作区目录树。每个分栏保留一棵树，分栏内的每个文件 tab 都显示它，并保留其宽度、展开状态与滚动位置，标出当前文件。搜索栏经 Host 搜索整个工作区。预览旁的目录树在该预览的位置打开文件；`files` 页则在右侧 Sidebar 默认落位的新 tab 中打开文件。根目录与已展开目录通过直接子项监听或重新读取刷新。`files` 页从引导页进入，不认领资源地址。
 
-## Table of Contents
+## 目录
 
-- [What it registers](#what-it-registers)
-- [The navigator](#the-navigator)
-- [The tree](#the-tree)
-- [Search](#search)
-- [Reusable tree Factory](#tree-factory)
-- [Model Experience](#model-experience)
-- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
-- [Dev Note](#dev-note)
+- [注册了什么](#what-it-registers)
+- [导航栏](#the-navigator)
+- [树](#the-tree)
+- [搜索](#search)
+- [复用目录树 Factory](#tree-factory)
+- [模型体验](#model-experience)
+- [已知限制与暂缓事项](#known-limitations-and-deferred-work)
+- [开发备注](#dev-note)
 
 -----
 
 <a id="what-it-registers"></a>
-## What it registers
+## 注册了什么
 
-The `workspace.files` command shows the navigator beside a docked preview or expands the search bar on an existing docked files page, and moves keyboard focus to its search field, keeping the tab; from the conversation it uses the current Session's active dock pane. Elsewhere — a tab without the navigator, a Session without a working directory, a floating tab — it opens or focuses the files page, whose tree always shows. A guide gives way to the files page, and repeated opens retain one files page per pane. Desktop defaults to Mod+P. The guide entry displays the effective shortcut; Windows and macOS Web use the [shortcut service’s platform defaults](../shortcuts/README.md); Linux Web leaves this command unbound by default.
+命令 `workspace.files` 在焦点分栏内显示停靠预览旁的导航栏，或展开已有停靠文件页的搜索栏，并把键盘焦点移到其搜索框，保留该 tab；从聊天区触发时使用当前会话的活动停靠分栏。其他情况下（不带导航栏的 tab、没有工作目录的会话、浮动 tab）打开或聚焦文件页，文件页的目录树始终显示。文件页替换开始页，同一分栏内重复打开仍保留一个文件页。桌面默认键为 Mod+P。开始页入口显示有效快捷键；Windows 和 macOS Web 使用[快捷键服务的平台默认值](../shortcuts/README.md)；Linux Web 默认不绑定此命令。
 
-- **The type** — `ctx.sidebarRightTabs.register(...)` with kind `files`, id `@deepseek-ai/dsh-client-ui-sidebar-files`, band `builtin`, no patterns, and one guide entry (order 10, its title and description from the `sidebarFiles` namespace, its glyph a yellow folder) that opens the type.
-- **The page body** — the keyed `sidebar.right.pane.tab` seat under that id. Its header row spans the page and shows the root through the shared [`PathLabel`](../ui-primitives/README.md#component-catalog) with subdued directories and a primary final segment; a clipped path retains its trailing characters with a left-edge fade, and hovering reveals the full path. The tree's reload control and search-bar toggle precede the Session-scoped `sidebar.right.tab.files.actions` list, which the page's registration declares, with the displayed root passed as `absolutePath`; [`ui-open-in-app`](../ui-open-in-app/README.md) contributes the workspace directory opener. The trailing opener frame aligns with the visible right edge of the upper collapse glyph, inside its hit target. A split opener keeps Search centered under Split. A single-application control keeps its intrinsic width and the ordinary 4px gap, without reserving an alignment column. Without rendered directory actions, this column and its gap disappear, and Search aligns under Collapse. The pane's navigator fills the page below the header, docked or floating, and has no navigator toggle there.
-- **The rows** — the root-scoped Component Factory `sidebar.files.tree`, with caller-owned entries and a local `accessory` slot; see [Reusable tree Factory](#tree-factory).
-- **The navigator** — the Session-scoped Component Factory `sidebar.files.navigator`, rendered directly by the page body and [`ui-sidebar-documentpreview`](../ui-sidebar-documentpreview/README.md) beside every preview, docked or floating. It draws the [search bar](#search), the tree, and its resize edge without a header of its own: beside a preview the preview's header is the only one, and the tree's reload and directory actions stay on the `files` page.
-- **The toggle** — the Session-scoped Factory `sidebar.files.navigator.toggle`, rendered directly at the end of the preview header with `useTabInfo`. The folder artwork uses 16px inside the shared 28px hit target to balance its landscape silhouette against the adjacent toolbar glyphs. Both Factories share the page's store handle and inject face, retaining one open choice per pane; the page body has no navigator toggle.
-- **The chip title** — the keyed `sidebar.right.pane.tab.title` seat under that id: a shared `FileTypeIcon` folder glyph at 16px before the type's label. The tree's own rows never draw this sheet.
+- **类型**：`ctx.sidebarRightTabs.register(...)`，kind 为 `files`，id 为 `@deepseek-ai/dsh-client-ui-sidebar-files`，档位 `builtin`，没有 patterns，另有一个打开该类型的引导页入口（order 10，标题与描述取自 `sidebarFiles` 命名空间，图标为黄色文件夹）。
+- **文件页正文**：以该 id 为键的 `sidebar.right.pane.tab` slot。其标题行横跨页面，通过共享的 [`PathLabel`](../ui-primitives/README.md#component-catalog) 显示根路径，目录使用弱化颜色，最后一段使用主色；路径过长时保留尾部字符并在左侧渐隐，悬停显示完整路径。目录树的重新读取控件和搜索栏开关位于由文件页注册声明的 Session 作用域 `sidebar.right.tab.files.actions` 列表之前（通过 `absolutePath` 传入当前显示的根目录）；[`ui-open-in-app`](../ui-open-in-app/README.md) 在此提供工作区目录打开按钮。末端打开控件的边框与上排折叠图标的可见右边缘对齐，位于其热区内侧。双按钮打开控件使搜索与上排分屏图标中心对齐。单应用控件按实际宽度自然靠右，保留普通的 4px 间距，不预留对齐列。目录操作没有渲染内容时，该列及其间距消失，搜索与上排折叠图标对齐。标题行下方由该分栏的导航栏铺满整页，停靠与浮动时都一样，这里没有导航栏开关。
+- **各行**：root 作用域的 Component Factory `sidebar.files.tree`，接收调用方的条目和局部 `accessory` slot；见[复用目录树 Factory](#tree-factory)。
+- **导航栏**：Session 作用域的 Component Factory `sidebar.files.navigator`。文件页正文和 [`ui-sidebar-documentpreview`](../ui-sidebar-documentpreview/README.md) 直接渲染它，显示在每个预览旁，无论停靠还是浮动。它绘制[搜索栏](#search)、目录树及其调整宽度的边缘，没有自己的标题行：预览旁只有预览自己的标题行，目录树的重新读取与目录操作留在 `files` 页上。
+- **开关**：Session 作用域的 Factory `sidebar.files.navigator.toggle`，在预览头部末端直接渲染，传入 `useTabInfo`。文件夹图形使用 16px，在共用的 28px 热区内补足横向轮廓的视觉尺寸，与相邻工具栏图标保持平衡。两个 Factory 共用文件页的 store handle 和 inject face，每个分栏保留一份开关状态；文件页正文没有导航栏开关。
+- **标签页标题**：以该 id 为键的 `sidebar.right.pane.tab.title` slot：类型标签前的一枚 16px 共享 `FileTypeIcon` 文件夹图标。树本身的行不画这枚图标。
 
-The [registration](src/client/index.ts) assembles the page, navigator, toggle, and tree Factories over the shared [files face](src/client/face.ts) and [pane store](src/client/store.ts).
+[注册入口](src/client/index.ts) 在共享 [files face](src/client/face.ts) 与[分栏 store](src/client/store.ts) 上组装文件页、导航栏、开关和目录树 Factory。
 
 <a id="the-navigator"></a>
-## The navigator
+## 导航栏
 
-Render `sidebar.files.navigator` with `FileNavigatorInput`: `{ useTabInfo, page, onOpen }`. The required `onOpen: (address: string) => void` callback belongs to the containing plugin; the navigator builds the file address without choosing placement. `page` controls presentation only: `true` always fills the files page, while `false` follows the preview's pane preference and available width. Render the Factory as a direct child of the row it shares with the body, and mark that row with `data-files-navigator-row`: the layout that fills the row hides the row's other children only under that attribute, so a host without it leaves the covered body reachable by keyboard.
+用 `FileNavigatorInput` 渲染 `sidebar.files.navigator`：`{ useTabInfo, page, onOpen }`。必填的 `onOpen: (address: string) => void` 回调由容纳它的插件提供；导航栏构造文件地址，不决定落位。`page` 只控制呈现：`true` 时始终铺满文件页，`false` 时遵循预览所在分栏的偏好与可用宽度。Factory 要作为它与正文共用的那一行的直接子元素渲染，并给该行加上 `data-files-navigator-row`：铺满整行的布局只在带这个属性的行里隐藏其他子元素，宿主不加时，被盖住的正文仍可用键盘访问。
 
-The navigator is drawn below the preview's header, which spans the pane, at the right of the row it shares with the body. Beside a preview, its pane's record decides whether it shows: a pane starts with it hidden, and the choice holds for every file tab of the pane until the toggle, Escape, the workspace command, or navigation to a covered preview changes it. A pane without a record of its own, such as a floating panel a tab was dragged out into, starts hidden at the default width. A click outside the tree does not hide it, and opening content in another pane does not hide it either. On the files page the tree fills the page below the header, docked or floating, without a separator, and always shows: the page draws no navigator toggle and Escape leaves it. A file the page opens starts with the destination pane's own choice, hidden for a pane that has made none.
+导航栏画在横跨分栏的预览标题行下方，位于它与正文共用的那一行的右侧。在预览旁，是否显示由其分栏的记录决定：分栏默认隐藏，这一选择对分栏内的每个文件 tab 都有效，直到开关、Escape、工作区命令，或导航到被目录树遮住的预览改变它。自身没有记录的分栏（例如 tab 拖出后所在的浮窗）从隐藏、默认宽度开始。点击目录树以外的地方不会隐藏它；在另一分栏打开内容也不会隐藏它。在文件页上，目录树铺满标题行下方的整页，停靠与浮动时都一样，不显示分隔条，且始终显示：文件页不画导航栏开关，Escape 也不关闭它。文件页打开的文件沿用落定分栏自己的选择，尚未做过选择的分栏为隐藏。
 
-Its width is the pane's preference, 260px until the reader drags the separator on its left edge with the primary button or moves it with the arrow keys, Home (narrowest), or End (widest), clamped to the row: at least 180px when the row allows it, and at most the row's width less 336px where the navigator sits beside the body and less 120px where it floats. Beside a preview in a viewport at least 768px wide, the row's width, measured by the face, picks one of three layouts. From 560px on, the navigator is a raised panel beside the body, 8px inside the row's top, right, and bottom edges and 8px clear of the body, which narrows by the panel and its margins but keeps at least 320px. From 400px up to 560px, the same panel floats over the body's right part, so the body keeps its full width and the part the panel leaves uncovered stays scrollable and interactive; the panel covers the body's scrollbar and a renderer's sticky toolbar where they run beneath it. Both panels have rounded corners, the first raised background layer, and the shared elevation shadow with a hairline that is lighter in dark mode. The 560px threshold depends on the row alone, so resizing the tree never moves it between the two layouts. In a row narrower than 400px, or a viewport narrower than 768px, where the right Sidebar presents its panel fullscreen, the navigator fills the row below the header without the separator, and navigation to that preview hides the tree so the file shows. While filled, the covered body is hidden from keyboard navigation, including embedded frames. If the body holds focus when the row or viewport enters this layout, including the tree's first drawing, focus moves into the tree without changing the pane's open choice. The browser may blur the hidden body before the new width is reported; that focus also moves into the tree unless the reader moves the keyboard or the pointer, or the window loses focus, before the report. Docked and floating panes follow the same rules; the floating pane's resize handle remains reachable with the tree open in every layout. Beside a preview, an unmodified Escape that reaches the page's document from the body or the tree in the row closes the navigator at any row width and moves keyboard focus to the toggle; a key pressed while an embedded frame's document holds focus does not bubble to the page's document, so it leaves the navigator open. Escape is heard on the document after the row's own handlers, so a handler in the row that prevents it keeps it.
+其宽度是分栏的偏好，在读者用主键拖动左缘分隔条，或用方向键、Home（最窄）、End（最宽）调整之前为 260px，并限制在这一行内：行宽允许时至少 180px；与正文并排时至多为行宽减去 336px，悬浮时至多为行宽减去 120px。在预览旁、视口至少 768px 时，face 测得的行宽决定三种布局之一。行宽至少 560px 时，导航栏是正文旁的浮起面板，距行的上、右、下边缘各 8px，与正文相隔 8px；正文让出面板及其外边距的宽度而变窄，但至少保留 320px。行宽在 400px 到 560px 之间时，同样的面板悬浮在正文右侧之上，因此正文保持完整宽度，面板未覆盖的部分仍可滚动、可交互；正文的滚动条和渲染器的吸顶工具栏在面板下方的部分会被它遮住。两种面板都带圆角，使用第一级抬高背景层，使用共享的浮起阴影，发丝描边在深色模式下改为浅色。560px 这一界限只取决于行宽，因此调整目录树宽度不会让它在两种布局之间切换。在窄于 400px 的行中，或窄于 768px、右侧 Sidebar 以全屏呈现面板的视口中，导航栏铺满标题行下方的整行，不显示分隔条，导航到该预览后会隐藏目录树，让文件显示出来。铺满时，被覆盖的正文及其内嵌框架会隐藏，不能通过键盘进入。若行宽或视口进入此布局时正文持有焦点（包括目录树首次绘制时），焦点移到目录树内，不改变分栏的开关选择。浏览器可能在新宽度报告之前就让被隐藏的正文失焦；除非读者在报告之前移动了键盘焦点或指针，或窗口失去焦点，这一焦点同样移到目录树内。停靠与浮动分栏遵循相同规则；目录树开启时，在每种布局下浮窗的缩放手柄都仍可操作。在预览旁，从这一行内的正文或目录树传到页面 document 的不带修饰键的 Escape，在任何行宽下都会关闭导航栏，并把键盘焦点移到开关上；内嵌框架的 document 持有焦点时，按键不会冒泡到页面 document，因此导航栏保持打开。Escape 在 document 上接收，晚于这一行自己的处理器，因此行内处理器若阻止了默认行为，这次按键就留给它。
 
-The preview's `onOpen` passes [`replaceTab: true`](../ui-sidebar-right/README.md#ctxsidebarright); the files page passes `{ paneId: panel.id }` when docked and omits placement when floating. The right Sidebar owns replacement, default docked placement, and reveal. A replacement retains the pane's tree. When the tree holds keyboard focus and an open replaces or switches the tab in the same pane, the next drawing focuses the current file's row; revealing another pane leaves the initiating tree and its focus unchanged.
+预览的 `onOpen` 传入 [`replaceTab: true`](../ui-sidebar-right/README.md#ctxsidebarright)；文件页在停靠时传入 `{ paneId: panel.id }`，浮动时省略落位。右侧 Sidebar 负责原位替换、默认停靠落位与揭示。原位替换保留分栏的目录树。目录树持有键盘焦点时，若打开操作在同一分栏内替换或切换 tab，下次绘制会聚焦当前文件所在行；揭示其他分栏时，发起侧的目录树与焦点保持不变。
 
-A new `tab.navigation.revision` closes only the destination preview's tree, and only when it covers the content row at the destination's current width. The rule applies to every navigation source, including an open from that floating preview's own tree. Hidden trees consume navigation too, so manually showing one does not replay an old close. Ordinary tab switches, floating or docking, and revision `0` restored by reload or undo do not close the tree. The files face retains consumption records for the tab lifetime; navigation subscriptions end on tab closure or plugin disposal. The page's always-visible tree is not closed by navigation.
+新的 `tab.navigation.revision` 只关闭目标预览的目录树，而且仅在它按目标当前宽度铺满内容行时关闭。该规则适用于任何导航来源，包括从浮动预览自己的目录树发起的打开。隐藏的目录树也消费导航，因此手动显示它不会重放旧的关闭操作。普通 tab 切换、浮出或停靠，以及刷新或 undo 恢复的 revision `0` 都不关闭目录树。files face 的消费记录按 tab 生命周期保存；导航订阅在 tab 关闭或插件卸载时释放。文件页始终可见的目录树不因导航而关闭。
 
-The tree marks the row of the current file with `aria-current`. While the tree is drawn, a file not yet revealed in the pane has its ancestors expanded one listed level at a time and its row scrolled into view; a kept level that is being listed again, as when a hidden tree shows or a collapsed directory reopens, is waited for before a name missing from it ends the reveal; the pane remembers the file it revealed last, so a remount of the same tab changes neither expansion nor scroll. A directory the reader collapses during a reveal ends it, and the pane counts the file as revealed. A file outside the workspace root, or one of another Session, is not located; under a Windows drive or UNC root, containment ignores case and separator spelling, and under a POSIX root it is case-sensitive.
+树用 `aria-current` 标出当前文件所在行。目录树绘制期间，分栏内尚未定位过的文件会逐层展开其已列出的祖先目录，并把该行滚动到可见区域；保留的某一层正在重新列出时（例如隐藏的目录树重新显示，或收起的目录重新展开），定位会等它列完，再认定其中缺少的名称不存在；分栏记住上次定位的文件，因此同一 tab 重新挂载时既不改变展开状态，也不改变滚动位置。定位期间读者收起某个目录会结束这次定位，分栏把该文件记为已定位。工作区根目录之外的文件或其他 Session 的文件不会被定位；在 Windows 盘符或 UNC 根目录下，判断是否位于根目录内时不区分大小写和斜杠方向，在 POSIX 根目录下区分大小写。
 
 <a id="the-tree"></a>
-## The tree
+## 树
 
-The root is the session's working directory, selected with `selectSessionDirectory` from the list snapshot: the projected `workingDirectory`, else the header directory. Filesystem roots such as `/` and Windows drive roots are valid tree roots. Every level is keyed by absolute path; a child's path is its parent's joined with the entry name by `/`. A level is listed when it is first expanded, through `remote.workspaceFiles.list(sessionId, absolutePath)` on the `@deepseek-ai/dsh-api-workspace-files` namespace. The rows are drawn by the [tree Factory](#tree-factory), which orders them; `workspace-tree.ts` passes every listed entry with its listing's name and type as `meta.kind`, the root key without trailing separators, and localized failure lines. The Factory reads its own copy from the files locale. Entries whose name starts with `.` are left out until the reader [shows hidden entries](#search).
+根是会话的工作目录，用 `selectSessionDirectory` 从列表快照选出：投影的 `workingDirectory`，否则为 header 目录。`/` 和 Windows 盘根等文件系统根路径均可作为树的根。每一层以绝对路径为键；子路径是父路径以 `/` 拼上条目名。一层在首次展开时经 `@deepseek-ai/dsh-api-workspace-files` 命名空间的 `remote.workspaceFiles.list(sessionId, absolutePath)` 列出。各行由[目录树 Factory](#tree-factory) 绘制并排序；`workspace-tree.ts` 传入每个已列出的条目，名字取目录列表中的拼写，类型作为 `meta.kind`，根的键去掉末尾分隔符，并传入已本地化的失败行。Factory 自行从 files locale 读取文案。名称以 `.` 开头的条目，在读者[显示隐藏条目](#search)之前不显示。
 
-| Entry type | Row |
+| 条目类型 | 行 |
 |---|---|
-| `directory` | Toggles; reopening lists again and restores still-present expanded descendants. Displayed entries remain cached while collapsed. |
-| `file` | Opens `dsh-resource://file/session/<sessionId>/<encoded absolute path>`, built by `fileAddressFor` from `@deepseek-ai/dsh-util-workspace-path` from the entry's absolute path, as [the navigator](#the-navigator) describes. While no registered tab type can open that address, for example without `ui-sidebar-documentpreview`, the row is shown greyed and not clickable with a line saying so, and it becomes clickable as soon as a type that opens it registers. |
-| `other` | Shown greyed and not clickable, so the directory is reported whole. |
+| `directory` | 切换展开与折叠；再次打开时重新列举，并恢复仍存在的已展开后代。折叠期间保留已显示条目的缓存。 |
+| `file` | 按[导航栏](#the-navigator)所述打开 `dsh-resource://file/session/<sessionId>/<encoded absolute path>`，地址由 `@deepseek-ai/dsh-util-workspace-path` 的 `fileAddressFor` 从条目的绝对路径生成。没有已注册的 tab 类型能打开该地址时（例如未启用 `ui-sidebar-documentpreview`），该行灰显、不可点击并说明原因；一旦有能打开它的类型注册，就变为可点击。 |
+| `other` | 灰显且不可点击，从而完整呈现目录内容。 |
 
-A level cut by the endpoint's entry cap ends with a marker; an empty level says so, and a level whose every entry is hidden says that its hidden entries are not shown; a level that failed shows one line per code — `workspace-file/not-found`, `outside-workspace`, `not-directory` — and the transport's own message otherwise. Reload refreshes the root and expanded levels in place, retaining displayed entries during reads instead of resetting the whole tree; collapsed levels are fetched again when they next open. A session without a working directory shows a single line instead of a tree.
+被端点条目上限截断的层以一条标记收尾；空层如实说明，所有条目都是隐藏条目的层说明隐藏项未显示；失败的层按错误码各显示一行（`workspace-file/not-found`、`outside-workspace`、`not-directory`），其他情况显示传输层自己的消息。重新读取就地刷新根与展开中的层，读取期间保留显示条目，不重置整棵树；折叠的层在下次打开时重新拉取。没有工作目录的会话只显示一行说明，而不是树。
 
-State lives outside the drawing, keyed by the pane id that `useTabInfo().panel` reports. The type's own store holds, per pane, the navigator's `open` choice and `width`, and its `tree` once first shown: `root`, `levels` (loading / ready / failed per absolute path, a ready level marked `refreshing` while it is listed again), `expanded`, and `autoRefresh`; its `query` holds the search field's text, and while that text is not blank `search` holds whether a search is pending and the last settled result: its matches as a tree, or the failure. The search results keep a scroll offset of their own. Every file tab of a pane reads the same record, so switching, opening, or closing tabs redraws the navigator with its levels, expansion, width, and scroll intact; a tab switch lists nothing again. Hiding the tree, or showing only tabs without it, closes its directory watches; showing it again lists the root and the expanded directories again in place while their kept rows stay drawn. A tree rooted at a directory other than the Session's current working directory is replaced, and its scroll position and revealed file are reset. A pane keeps its tree while it shows the navigator or holds an open tab that last drew the navigator there: a file tab moved to another pane shows that pane's tree, a tab replaced in place, as a picked file replaces a preview, keeps it, and floating or docking a tab never ends it by itself. Once the last such tab closes or draws the navigator elsewhere, the pane's tree is forgotten. The page and every preview's navigator share one face per Session.
+状态保存在绘制之外，以 `useTabInfo().panel` 报告的分栏 id 为键。类型自己的存储按分栏保存导航栏的 `open` 选择与 `width`，以及首次显示后的 `tree`：`root`、`levels`（每个绝对路径的 loading / ready / failed，ready 层重新列出期间标记 `refreshing`）、`expanded` 与 `autoRefresh`；其 `query` 保存搜索框的文字；该文字非空时，`search` 保存是否有搜索正在进行，以及上一次已结束的结果：匹配项构成的树，或失败原因。搜索结果有自己的滚动偏移。分栏内的每个文件 tab 读取同一份记录，因此切换、打开或关闭 tab 时导航栏重新绘制，已加载的层、展开状态、宽度与滚动位置保持不变；切换 tab 不会重新列目录。隐藏目录树，或只显示不带目录树的 tab，会关闭其目录监听；再次显示时就地重新列出根目录与已展开的目录，期间保留的行照常显示。根目录不是 Session 当前工作目录的树会被替换，其滚动位置与已定位文件随之重置。分栏在显示导航栏、或仍有打开的 tab 最近一次在该分栏绘制导航栏时保留其目录树：移到另一分栏的文件 tab 显示那个分栏的目录树；原位替换的 tab（如选中的文件替换预览）保留它；浮动或停靠 tab 本身从不终结它。最后一个这样的 tab 关闭或在别处绘制导航栏后，分栏的目录树即被忘掉。文件页与每个预览的导航栏在同一 Session 中共用一个 face。
 
-Each open `DirectoryNode` owns its target watch while the tree is drawn; collapse closes that node and its hidden descendants. Expansion changes during ancestor restoration update the store and pending nodes, so restored descendants follow the latest expansion preferences. Automatic refresh defaults to enabled; its separate toggle is hidden while state, labels, styles, and toggle logic remain. Changes received during a directory read or its completion remain pending for another refresh.
+每个打开的 `DirectoryNode` 在目录树绘制期间持有自己的目标监听；折叠关闭该节点及其不可见后代。祖先恢复期间的展开状态变化会更新存储和待恢复节点，后代恢复时遵循最新展开偏好。自动刷新默认开启；独立开关暂时隐藏，状态、文案、样式与切换逻辑保留。目录读取期间或收尾时收到的变化仍会留待下一次刷新。
 
-File rows expose the shared [context menu](../ui-context-menu/README.md) without invoking ordinary click navigation. Directory rows and the root path use the `directory` target for native reveal and path copying without expanding the tree.
+文件行提供共享[右键菜单](../ui-context-menu/README.md)，不会同时触发普通点击导航。文件夹行和根路径使用 `directory` 操作对象，提供本机显示位置和复制路径操作，不会展开目录。
 
 <a id="search"></a>
-## Search
+## 搜索
 
-The files page starts with its search bar collapsed. The header's magnifier, between reload and the directory opener, expands the bar and focuses its field; pressing it again hides only the bar, retaining the query, results, and any running search. The pane keeps this display choice across tab switches and remounts, without persisting it. Reopening the bar does not search again. Beside a preview the bar stays shown. From left to right the bar holds the magnifier, which opens the search settings, the search field, the eye, which shows or hides hidden entries, and, while the field holds text, the clear control. The field's text is kept per pane in the type's store and is not persisted; ordinary tab switches or hiding the navigator retain it and the workspace preferences.
+文件页的搜索栏默认收起。标题行中位于重新读取与目录打开按钮之间的放大镜展开搜索栏并聚焦输入框；再次点击只隐藏搜索栏，保留关键词、结果和进行中的搜索。分栏在切换 tab 和重新挂载时保留这一显示选择，不会持久化。重新展开不会再次搜索。预览旁的搜索栏保持显示。搜索栏内从左到右依次是打开搜索设置的放大镜、搜索框、显示或隐藏隐藏条目的眼睛，以及搜索框有文字时出现的清空按钮。搜索框的文字按分栏保存在类型的存储中，不会持久化；正常切换 tab 或隐藏导航栏会保留它和工作区偏好。
 
-Text with more than whitespace calls the face's `SearchWorkspace` at once with the Session, the trimmed query, the enabled rules' paths, whether hidden entries may match, and whether ignore files are respected, and calls it again whenever the workspace's preferences change. The plugin installs `createSearch(ctx.remote)`, which calls `remote.workspaceFiles.search` on the `@deepseek-ai/dsh-api-workspace-files` namespace; the Host walks the whole workspace, directories the tree never opened included, and applies the query and the preferences: a query without `/` matches names and one with `/` matches workspace-relative paths, both ignoring case; a rule without `/` excludes every file or directory of that name, a rule with `/` that one path, and an excluded, hidden, or ignored directory is not entered. Each pane runs one search at a time: a new query or a preference change aborts the running search and drops its answer when it arrives, and clearing the text or forgetting the pane aborts it too. While a search runs, a spinner follows the count line and the results area is marked busy; the last results stay drawn until the new answer replaces them, and before the pane's first answer the area stays empty. The tree's scroll container then draws the matches as a tree pruned to them: every directory level stays, all start expanded, each name highlights where the query occurs inside it, ignoring case, and a line above reports the number of results. The results keep their own expansion and scroll offset, and new results start at their top, so clearing the text draws the tree again with its expansion, scroll, and current file as they were. The line is a polite live region that stays mounted, empty and without height while the field is blank, so a screen reader announces each new result. A matched directory without matched descendants draws no empty-directory line. An empty result says so; when a filter was on, an information button beside the line opens a tooltip, on hover after a short delay or pinned by a click, that names which of the three filters left entries out: hidden entries, excluded files and directories, and files and directories that ignore files such as `.gitignore` ignore, in whichever combination applies. Below any result, one line says when more entries matched than the Host returns, so only the first ones are drawn and the query should be narrowed, and another says when the result may be incomplete, because the search passed its file limit or a directory could not be read. A search the Host could not run draws why, with the classified failures worded as the tree words them, and a Retry control in the results' place, never an empty result. Starting that retry, a new query, or a preference change drops a drawn failure instead of keeping it beside the spinner. Reload, by its control or the page's refresh shortcut, also runs the pane's search again while the field holds text, since the results are a snapshot of one search.
+文字除空白外还有内容时，face 立即调用 `SearchWorkspace`，传入 Session、去掉首尾空白的查询、已启用规则的路径、隐藏条目能否匹配，以及是否尊重忽略文件；工作区偏好变化时再次调用。插件装入 `createSearch(ctx.remote)`，它调用 `@deepseek-ai/dsh-api-workspace-files` 命名空间的 `remote.workspaceFiles.search`；Host 遍历整个工作区，包括目录树从未展开过的目录，并应用查询与偏好：不含 `/` 的查询匹配名称，含 `/` 的查询匹配工作区相对路径，都不区分大小写；不含 `/` 的规则排除所有同名文件或目录，含 `/` 的规则排除那一个路径，被排除、隐藏或被忽略的目录不会进入。每个分栏同一时间只运行一次搜索：新的查询或偏好变化会中止正在运行的搜索，并在其答复到达时丢弃它；清空文字或忘掉该分栏也会中止它。搜索运行期间，结果数这一行后面显示一个转圈图标，结果区标记为忙碌；上一次的结果保持显示，直到新答复替换它们，分栏的第一次答复到达之前结果区保持为空。随后目录树的滚动容器改为绘制剪枝到匹配项的树：保留每一层目录，全部默认展开，每个名称高亮其中出现查询的位置（不区分大小写），上方一行报告结果数。搜索结果有自己的展开状态与滚动偏移，新结果从顶部开始，因此清空文字后目录树按原来的展开状态、滚动位置与当前文件重新绘制。这一行是常驻的 polite live region，搜索框为空时内容为空且不占高度，因此读屏软件会播报每次的新结果。匹配但没有匹配后代的目录不显示空目录提示。结果为空时如实说明；开启了过滤时，这一行旁有一个信息按钮，悬停片刻或点击固定后弹出提示，说明三种过滤中哪些略去了条目：隐藏条目、排除的文件和目录、被忽略文件（如 `.gitignore`）忽略的文件和目录，按实际开启的组合给出。无论有无结果，匹配数超过 Host 返回的上限时，结果下方有一行说明只显示了前面的结果、应缩小查询范围；结果可能不完整时（文件数超过搜索上限，或某个目录读取失败），另有一行说明。Host 无法执行的搜索在结果区显示原因和「重试」按钮，其中已分类的失败按目录树同一套文案给出，从不显示为空结果。点「重试」、输入新查询或改动偏好时，已显示的失败会被清掉，不会和转圈并存。搜索框有文字时，重新读取（控件或页面刷新快捷键）也会重新执行该分栏的搜索，因为结果只是某一次搜索的快照。
 
-The eye starts closed. Closed, the tree leaves out every entry whose name starts with `.`, and the search is asked to leave them out; open, both show them. It reports its state through `aria-pressed` under the fixed name "Show hidden entries".
+眼睛默认闭上。闭眼时，目录树不显示名称以 `.` 开头的条目，搜索也被要求略过它们；睁眼时两者都显示。它通过 `aria-pressed` 报告状态，名称固定为「显示隐藏项」（Show hidden entries）。
 
-The settings panel floats over the navigator below the search bar and lists the excluded files and directories, newest first: each rule has a checkbox that turns it on or off, its path, and a remove control. A rule without `/` names every file or directory of that name at any depth, and a rule with `/` names one workspace-relative path; an excluded directory takes its contents with it. The field that adds a rule stays above the list, which alone scrolls; Enter adds the typed name or path at the top, or names why it is refused below the field. The default list holds version-control, package-manager, and build output directories (`.git`, `.hg`, `.next`, `.pnpm-store`, `.svn`, `.turbo`, `.yarn`, `build`, `coverage`, `dist`, `node_modules`), then the metadata macOS and Windows write (`.DS_Store`, `.Spotlight-V100`, `.Trashes`, `.fseventsd`, `Thumbs.db`, `desktop.ini`, `$RECYCLE.BIN`, `System Volume Information`). The header ends with the restore control, shown while the list differs from the default list in any way, order included, which replaces the list with the default list, and the close control. Above the list, the "Respect ignore files (.gitignore, etc.)" checkbox, checked by default, leaves out entries that ripgrep's ignore rules ignore: `.gitignore` files inside a git repository, including those above the workspace root, `.ignore` files, and the global Git excludes; outside a git repository `.gitignore` does not apply; like the eye, it is saved as soon as it changes. Rule edits stay in the panel until it closes, by the magnifier, by its close control, by Escape, or by keyboard focus leaving it, as a press outside it does; closing saves them. Exclusion rules narrow only the search, never the tree.
+设置面板浮在导航栏中搜索栏的下方，列出排除的文件和目录，最新的在最前：每条规则有开关它的复选框、路径和删除按钮。不含 `/` 的规则指任意深度上所有同名的文件或目录，含 `/` 的规则指一个相对于工作区的路径；排除一个目录时其内容也一并排除。添加规则的输入框固定在列表上方，只有列表本身滚动；Enter 把输入的名称或路径添加到最上方，或在输入框下方说明拒绝的原因。默认列表先是版本控制、包管理器和构建输出目录（`.git`、`.hg`、`.next`、`.pnpm-store`、`.svn`、`.turbo`、`.yarn`、`build`、`coverage`、`dist`、`node_modules`），然后是 macOS 和 Windows 写入的元数据（`.DS_Store`、`.Spotlight-V100`、`.Trashes`、`.fseventsd`、`Thumbs.db`、`desktop.ini`、`$RECYCLE.BIN`、`System Volume Information`）。标题行末端是还原按钮和关闭按钮；列表与默认列表有任何不同（包括顺序不同）时显示还原按钮，点击后把列表重置为默认列表。列表上方的「尊重忽略文件（.gitignore 等）」（Respect ignore files (.gitignore, etc.)）复选框默认勾选，此时略过 ripgrep 忽略规则忽略的条目：git 仓库内的 `.gitignore`（包括工作区根以上的）、`.ignore` 文件和全局 Git excludes；不在 git 仓库内时 `.gitignore` 不生效；它和眼睛一样，一改变就保存。规则的编辑留在面板内，直到面板通过放大镜、关闭按钮、Escape 或键盘焦点离开它（在面板外按下也是如此）而关闭；关闭即保存。排除规则只缩小搜索范围，从不影响目录树。
 
-The rules, the eye, and the `.gitignore` choice are kept per workspace root, with trailing separators removed except the one a filesystem root needs, so every Session and pane rooted there shares them and other roots do not. They live in browser storage under `dsh.sidebar-files.workspace-search.v1`, one entry per root the reader changed, holding only the fields that differ from the defaults, so a later build's default list reaches a root whose rules the reader left alone; a root changed back to the defaults loses its entry, and a missing or malformed field reads as its default. A change while a pane's search text is not blank searches again at once, and a Session that enters another checkout while its text is not blank searches that checkout with its own preferences.
+规则、眼睛与 `.gitignore` 选择按工作区根保存，即去掉尾随分隔符的工作区根（文件系统根需要的那一个除外），因此根在同一目录的每个 Session 与分栏共享它们，其他根互不影响。它们保存在浏览器存储的 `dsh.sidebar-files.workspace-search.v1` 下，读者改过的每个根各占一项，只保存与默认值不同的字段，因此读者没改过规则的根能用上后续版本的默认列表；改回默认值的根删除其条目，缺失或格式不对的字段按默认值读取。分栏的搜索文字非空时发生的变化会立即重新搜索；Session 在搜索文字非空时进入另一个检出目录，会用该检出目录自己的偏好在那里重新搜索。
 
-↓ in the search field moves keyboard focus to the first row, ↑ and ↓ move between rows of the tree or the results, and ↑ on the first row returns to the field while the bar is shown; Enter on a row acts as a click does. Escape closes the settings panel first, then clears the search text even while the bar is collapsed, and only then reaches the overlaying navigator's close; clearing a hidden query keeps focus in the tree. On an existing docked files page or beside a docked preview, `workspace.files` shows the search field and gives it keyboard focus; other targets follow the [command's page-opening behavior](#what-it-registers).
+在搜索框中按 ↓ 把键盘焦点移到第一行，↑ 与 ↓ 在目录树或搜索结果的行之间移动，搜索栏显示时在第一行按 ↑ 回到搜索框；在行上按 Enter 与单击效果相同。Escape 先关闭设置面板，再清空搜索文字（搜索栏收起时也一样），之后才交给覆盖式导航栏的关闭行为；清空隐藏的查询时，焦点留在目录树内。在已有停靠文件页或停靠预览旁，`workspace.files` 显示搜索框并把键盘焦点移给它；其他位置遵循[命令的文件页打开行为](#what-it-registers)。
 
 <a id="tree-factory"></a>
-## Reusable tree Factory
+## 复用目录树 Factory
 
-To draw workspace listings, changed files, or local diffs, declare `const TREE_OPTIONS = { slots: { accessory: ModuleLevelComponent }, fallback: null }` at module scope, then call `renderFactorySlot('sidebar.files.tree', input, TREE_OPTIONS)`. Keep the options and its `slots` object stable; recreating the local selection makes the whole tree redraw on parent renders. The root-scoped Factory is available only while the files plugin is loaded; without it, `renderFactorySlot` renders the supplied `fallback`, or nothing when omitted. Import declarations and `FileTreeInput`, `TreeEntry`, `TreeEntryMeta`, `TreeEntryKind`, and `TreeDirectoryState` type-only from `@deepseek-ai/dsh-client-ui-sidebar-files/client`; no component value is exported.
+要绘制工作区列表、变更文件或本地 diff，在模块级声明 `const TREE_OPTIONS = { slots: { accessory: ModuleLevelComponent }, fallback: null }`，再调用 `renderFactorySlot('sidebar.files.tree', input, TREE_OPTIONS)`。保持 options 及其 `slots` 对象稳定；重新创建局部选择会让整棵树随父组件渲染而重画。该 root 作用域 Factory 仅在 files 插件加载时可用；未加载时，`renderFactorySlot` 绘制传入的 `fallback`，省略时不绘制内容。从 `@deepseek-ai/dsh-client-ui-sidebar-files/client` 仅以类型方式导入声明以及 `FileTreeInput`、`TreeEntry`、`TreeEntryMeta`、`TreeEntryKind`、`TreeDirectoryState`；不导出组件值。
 
-`FileTreeInput` carries `root`, flat `entries`, `expanded`, `onToggle(entry, expanded)`, and `onOpen(entry)`. Optional `directories` supplies loading, localized failure, and truncation states by key, and through `omitted` what a directory without drawn entries says: `hidden` says that its hidden entries are not shown, and `unmatched`, for a selection such as search matches, says nothing. Optional `highlight` marks each occurrence of its text inside a name, ignoring case; `current` and `currentRef` mark and expose the current file button. `canOpen(entry)` can refuse a file without disabling its accessory. `rowTriggerProps(entry, kind)` supplies context menu handlers for directory rows and openable file rows. The Factory owns loading, empty, truncated, and unavailable copy through the files locale; callers own data access, expansion, opening, ancestor reveal, and scrolling.
+`FileTreeInput` 携带 `root`、扁平 `entries`、`expanded`、`onToggle(entry, expanded)` 和 `onOpen(entry)`。可选的 `directories` 按键提供加载、本地化失败和截断状态，并通过 `omitted` 决定没有绘制条目的目录显示什么：`hidden` 说明其隐藏条目未显示，`unmatched` 用于搜索匹配这类选取结果，什么也不显示。可选的 `highlight` 在名称中标出其文字的每次出现，不区分大小写；`current` 与 `currentRef` 标记并提供当前文件按钮。`canOpen(entry)` 可以拒绝打开文件而不禁用其附件。`rowTriggerProps(entry, kind)` 为文件夹行和可打开的文件行提供右键菜单处理器。Factory 通过 files locale 拥有加载、空目录、截断与不可用文案；调用方负责数据访问、展开、打开、祖先定位和滚动。
 
-A `TreeEntry` is `{ path, name, meta?: { kind?, hidden?, size? } }`. Only `/` separates levels; the parent is the prefix before the last `/`, or `root` when there is none. Names remain caller-supplied; repeated paths keep the first entry. Root-key entries are ignored, including the empty root. Missing intermediate directories are added once, with explicit entries taking precedence. An omitted kind means directory when entries lie below that path, otherwise file. Hidden rows use subdued ink without filtering; size is not drawn. Only visible levels sort, directories first and then by natural case-insensitive name order; each level keeps its sorting cache until its names or directory kinds change.
+`TreeEntry` 为 `{ path, name, meta?: { kind?, hidden?, size? } }`。只有 `/` 分隔层级；父级是最后一个 `/` 前的部分，没有 `/` 时为 `root`。名字保持调用方传入的值；重复路径保留首个条目。根键条目被忽略，包括空根。缺少的中间目录只补一次，显式条目优先。省略 kind 时，路径下有条目则为目录，否则为文件。隐藏行用弱化文字颜色显示，不过滤；大小不显示。只有可见层排序，目录优先，再按名字的自然顺序、不区分大小写排列；各层保留排序缓存，直到名字或目录类型变化。
 
-The local `accessory` slot has root scope and owner props `{ entry: TreeEntry }`; its Component may also use the derived `FactoryLocalComponentPropsOf<'sidebar.files.tree', 'accessory'>` seats. It receives only `entry` and the Factory's own seats, not the caller's store or inject face. Supply a module-level Component to preserve its identity. Its content sits beside the main button, never inside its action or disabled scope. The default Component renders nothing. The accessory wrapper always exists in the DOM; CSS hides it without taking row space when the slot is absent or its Component returns empty content.
+局部 `accessory` slot 使用 root 作用域，owner props 为 `{ entry: TreeEntry }`；其组件还可使用派生的 `FactoryLocalComponentPropsOf<'sidebar.files.tree', 'accessory'>` 席位。它只收到 `entry` 和 Factory 自己的席位，拿不到调用方的 store 或 inject face。传入模块级组件以保持身份稳定。附件位于主按钮旁，不在其操作或禁用范围内。默认组件不渲染内容。附件包装容器始终存在于 DOM 中；未提供 slot 或其组件返回空内容时，CSS 将其隐藏且不占用行空间。
 
 <a id="model-experience"></a>
-## Model Experience
+## 模型体验
 
-None, as this package draws a workspace file tree in the browser and registers nothing model-facing.
+无，因为本包在浏览器里绘制工作区文件树，不注册任何面向模型的内容。
 
-#### KV Cache effect
+#### KV Cache 影响
 
-None; directory listings and searches travel over the Remote and assemble no model request.
+无；目录列表与搜索经 Remote 传输，不会组装模型请求。
 
-## Known Limitations and Deferred Work
+## 已知限制与暂缓事项
 
 <a id="known-limitations-and-deferred-work"></a>
-- **Listing only.** No content search, artifact filter, drag-and-drop, or rename.
-- **A hidden current file is not located while hidden entries are hidden.** The tree leaves it out, so its row cannot be marked or scrolled into view until the eye is opened.
-- **Windows hides more in the search than in the tree.** The tree treats only names starting with `.` as hidden, while the Host's search on Windows also leaves out entries with the hidden file attribute, so such an entry is drawn in the tree but not found while the eye is closed.
-- **A query with `/` highlights nothing across names.** Each name is highlighted on its own, so a query that spans a `/` marks no row.
-- **Names with glob characters cannot be excluded.** A rule may not contain `* ? [ ] { } !`, so a literal path such as Next.js `app/[slug]` cannot be named.
-- **Preferences do not follow other browser tabs.** Each tab reads browser storage once when the plugin loads and writes the preferences of every root back as one value, so a tab that writes overwrites the changes other tabs made since it loaded to any workspace's preferences, until it reloads.
-- **One root.** The tree is rooted at the session's workspace root; there is no way to browse above it, and the Host refuses paths outside the workspace root anyway.
+- **只有列目录。**没有内容搜索、产物过滤、拖拽或重命名。
+- **隐藏条目不显示时，隐藏的当前文件定位不到。**目录树不显示它，因此在睁开眼睛之前无法标出该行或把它滚动到可见区域。
+- **Windows 上搜索比目录树隐藏得更多。**目录树只把 `.` 开头的名称当作隐藏项，而 Windows 上 Host 的搜索还会略去带隐藏文件属性的条目，因此眼睛关闭时，这类条目在树中可见，却搜索不到。
+- **含 `/` 的查询不会跨名称高亮。**每个名称单独高亮，因此跨越 `/` 的查询不会在任何行上标出。
+- **含通配符的名称无法排除。**规则不能包含 `* ? [ ] { } !`，因此无法写出 Next.js `app/[slug]` 这类字面路径。
+- **偏好不会同步到其他浏览器标签页。**每个标签页只在插件加载时读取一次浏览器存储，并把所有根的偏好作为一个整体写回，因此一个标签页写入时，会覆盖其他标签页在它加载之后对任何工作区偏好所做的修改，直到它重新加载。
+- **只有一个根。**树以会话工作区根为根；没有办法浏览到它之上，而 Host 本来也拒绝工作区根之外的路径。
 
 <a id="dev-note"></a>
-### Dev Note
+### 开发备注
 
 <details>
-<summary>Working context for maintainers — click to expand</summary>
+<summary>维护者工作上下文——点击展开</summary>
 
-Each nested icon box starts on the parent label column; indentation includes the parent icon box and its text gap, retaining the icon’s internal whitespace.
+每层子级图标框承接父级文字列；缩进包含父级图标框及图文间距，并保留图标内部留白。
 
-None.
+无。
 
-The page refresh shortcut refreshes the files page's tree through its ordinary directory reader while the tree shows; on a preview it reloads the preview. The page's reload control displays the effective binding on hover and keyboard focus.
+页面刷新快捷键在文件页上、目录树显示期间通过常规目录读取器刷新其树，在预览中重新载入预览。文件页的重新读取控件在悬停和键盘聚焦时显示有效绑定。
 
 </details>

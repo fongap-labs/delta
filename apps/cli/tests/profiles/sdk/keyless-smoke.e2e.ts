@@ -272,8 +272,9 @@ describe('Python SDK dsh profile keyless smoke', () => {
       await writeFile(editorPatch, yaml!)
     }
     if (optOut) {
-      const guide = await readFile(join(repoRoot, 'docs/upgrade-guide/v0.2.1-alpha.2/sdk-minimal-image-compaction/guide.md'), 'utf8')
-      const yaml = guide.match(/```yaml\n([\s\S]*?)```/)?.[1]
+      const guide = await readFile(join(repoRoot, 'docs/upgrade-guide/CHANGELOG.md'), 'utf8')
+      const entry = guide.split('<a id="upgrade-v0-2-1-alpha-2-sdk-minimal-image-compaction"></a>')[1]?.split('\n<a id=')[0]
+      const yaml = entry?.match(/```yaml\n([\s\S]*?)```/)?.[1]
       expect(yaml).toBeDefined()
       await writeFile(editorPatch, yaml!)
     }

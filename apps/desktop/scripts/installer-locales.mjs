@@ -10,7 +10,11 @@ const defaultDirectory = fileURLToPath(new URL('../installer/locales/', import.m
  * @returns {{id: string, nsisLanguage: string, strings: Record<string, string>, uninstaller: Record<string, string>}[]} Complete language resources.
  */
 export function readInstallerLocales(directory = defaultDirectory) {
-  const locales = readdirSync(directory).filter(name => name.endsWith('.json')).sort((a, b) =>
+  const filenames = readdirSync(directory).filter(name => name.endsWith('.json'))
+  for (const name of filenames) {
+    if (name !== 'en_US.json' && name !== 'zh_CN.json') throw new Error(`${name}: unsupported installer language`)
+  }
+  const locales = filenames.sort((a, b) =>
     a === 'en_US.json' ? -1 : b === 'en_US.json' ? 1 : a.localeCompare(b)).map(name => {
     if (!/^[a-z]{2}_[A-Z]{2}\.json$/u.test(name)) throw new Error(`${name}: invalid installer language filename`)
     /** @type {unknown} */

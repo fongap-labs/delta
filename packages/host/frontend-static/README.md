@@ -1,33 +1,32 @@
 ---
-description: "SPA dist server for the Web shell: claims the webserver fallback seat and serves the built frontend with traversal rejection and SPA index fallback."
+description: "Web 壳的 SPA dist 服务器：占据 webserver 回退席位，以遍历拒绝与 SPA index 回退服务已构建的前端。"
 kind: "package-reference"
 ---
 
 # @deepseek-ai/dsh-host-frontend-static
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-Serve the built Web shell from its configured distribution directory. Root and configured-index entries require an authenticated Peer and render its startup data; other assets need no credentials but still pass active Connection source checks. Missing or non-file paths return 404, traversal returns 403, and admitted requests with unsupported methods return 405. Only one instance can own unmatched requests; a second activation fails, and unloading it leaves unmatched requests at 404.
+从配置的发布目录提供已构建的 Web 壳。根路径与配置的 index 入口要求认证 Peer，并渲染其启动数据；其他资源无需凭据，但仍经过活动 Connection 的来源检查。缺失或非文件路径返回404、遍历返回403，已准入但方法不受支持的请求返回405。同一时间只能有一个实例拥有未匹配请求；第二次激活失败，卸载后未匹配请求返回404。
 
-## Table of Contents
+## 目录
 
-- [Use this package](#use-this-package)
-- [Understand the implementation](#understand-the-implementation)
-- [Further Exploration](#further-exploration)
-- [Model Experience](#model-experience)
-- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
-- [Dev Note](#dev-note)
+- [使用本包](#use-this-package)
+- [理解实现](#understand-the-implementation)
+- [进一步探索](#further-exploration)
+- [模型体验](#model-experience)
+- [已知限制与延期工作](#known-limitations-and-deferred-work)
+- [开发备注](#dev-note)
 
 -----
 
 <a id="use-this-package"></a>
-## Use this package
+## 使用本包
 
-Compose this plugin in a browser-facing host that serves the built Web shell: it claims the webserver's fallback seat and answers every request no named route matches. It needs one config value — where the built frontend's `index.html` lives.
+在服务已构建 Web 壳的浏览器宿主中组合本插件：它占据 webserver 的回退席位，并应答所有未被具名路由命中的请求。它只需要一个配置值——已构建前端的 `index.html` 位于何处。
 
-### Minimal configuration
+### 最小配置
 
 ```yaml
 - name: '@deepseek-ai/dsh-host-frontend-static'
@@ -35,85 +34,85 @@ Compose this plugin in a browser-facing host that serves the built Web shell: it
     distIndex: /absolute/path/to/dist/index.html
 ```
 
-`distIndex` is an assembly fact of the composing application: [`dsh-web-app`](../../bundle/web-app/README.md) resolves it through the frontend package's exports and mounts this plugin; a deployment never hardcodes it.
+`distIndex` 是组合应用的组装事实：[`dsh-web-app`](../../bundle/web-app/README.md) 通过前端包的 exports 解析它并挂载本插件；部署绝不硬编码它。
 
-### What the server enforces
+### 服务器实施的约束
 
-Requests are served from the dist root (the directory containing `distIndex`). The root and configured index render `index.html` with 200; other existing files use their MIME type, or `application/octet-stream` for unknown extensions. Paths outside the root return 403; missing or non-file targets return empty 404 responses. After admission, non-GET/HEAD requests return 405. The fallback resource renders each index through `webServer.renderIndex` with the Peer WebServer admitted, or the explicit Peer supplied to trusted `webServer.readResource(request, peer)`. The boot manifest and that Peer's access snapshot reach both index entry paths.
+请求从 dist 根目录（包含 `distIndex` 的目录）提供。根路径与配置 index 以200渲染 `index.html`；其他已有文件使用其 MIME 类型，未知扩展名使用 `application/octet-stream`。根目录外路径返回403，缺失或非文件目标返回空404。准入后，非 GET/HEAD 请求返回405。回退 resource 通过 `webServer.renderIndex` 渲染各 index，使用 WebServer 准入的 Peer，或可信 `webServer.readResource(request, peer)` 显式传入的 Peer。启动 manifest（元数据清单）与该 Peer 的访问快照会送达两个 index 入口。
 
-The served HTML carries one document base, `<base href="./">`, ahead of every injected resource row, so it freezes the entry directory the page was loaded from: the shell's own app-directory-relative references and the Host's plugin-resource rows both resolve under the mount that served the page. The same index therefore serves the origin root and whatever mount a prefix-stripping proxy owns; this plugin renders it only for the dist root and the configured index path.
+所服务的 HTML 携带唯一的文档 base `<base href="./">`，位于每一条注入资源行之前，因此它冻结页面加载时所处的入口目录：shell 自身的应用目录相对引用与宿主的插件资源行都在服务该页面的挂载下解析。同一份 index 因而既服务源站根目录，也服务剥离前缀的代理所拥有的任一挂载；本插件只为 dist 根目录与配置的 index 路径渲染它。
 
-The fallback's synchronous `auth` selector requires `required` for root and configured-index requests and declares other files `anonymous`. WebServer centralizes admission through Connection before file serving; anonymous assets skip credential verification, not Connection's source policy. The resource receives the admitted Peer directly and captures it for index rendering without another authentication call. Token middleware handles the root Cookie exchange before routing. After reading index bytes, rendering checks that both request and Peer remain live.
+回退的同步 `auth` 选择器对根路径与配置 index 请求要求 `required`，其余文件声明 `anonymous`。WebServer 在文件服务前通过 Connection 集中准入；匿名资源免凭据验证，但仍执行 Connection 来源策略。resource 直接接收准入 Peer 并供 index 渲染闭包使用，不重复认证。Token 中间件在路由前处理根路径 Cookie 交换。读取 index 内容后，渲染检查请求与 Peer 均仍存活。
 
-Browsers revalidate every served file except the index. Such a response carries `cache-control: no-cache` and a weak ETag built from a SHA-1 of the file's bytes, so a file whose content changes gets a new ETag even when its name stays the same; a request whose `If-None-Match` equals the current ETag receives an empty 304. The rendered index carries no cache headers.
+除 index 外，所有提供的文件都由浏览器重新验证。这类响应携带 `cache-control: no-cache` 和由文件内容 SHA-1 生成的弱 ETag，因此文件内容变化后即使名字不变也会得到新的 ETag；`If-None-Match` 等于当前 ETag 的请求得到空的 304。渲染出的 index 不带缓存头。
 
-### Observable failures
+### 可观察的失败
 
-Traversal returns 403 rather than an error page. An absent or non-file target inside the dist root returns an empty 404, so a stale link or a mistyped pathname is an explicit failure rather than a silent SPA fallback. Claiming the seat twice throws, and while the seat is unclaimed the webserver answers 404 — which is what a browser sees if this plugin's fiber is disposed.
+遍历返回 403 而不是错误页。dist 根目录内不存在或不是文件的目标返回空 404，因此失效链接或拼错的 pathname 是显式失败，而不是静默的 SPA 回退。第二次占据席位会抛错，而席位无人占据时 webserver 返回 404——本插件的 fiber 被 dispose（资源释放）后，浏览器看到的就是该响应。
 
 -----
 
 <a id="understand-the-implementation"></a>
-## Understand the implementation
+## 理解实现
 
 <details>
-<summary>Implementation internals — click to expand</summary>
+<summary>实现细节——点击展开</summary>
 
-### Design concept
+### 设计理念
 
-The function plugin wraps `serveStatic`, which maps a Fetch `Request` to a `Response`. Its fallback declares route auth and consumes the Peer WebServer supplies; in-process reads use the caller's explicit Peer. The renderer runs index transforms and inserts the document base before resource references. The plugin scope owns the fallback registration and releases its single-owner seat on disposal.
+函数插件包装 `serveStatic`，将 Fetch `Request` 映射为 `Response`。回退声明路由 auth，使用 WebServer 提供的 Peer；进程内读取使用调用方的显式 Peer。renderer 执行 index 转换，并在资源引用前插入文档 base。插件作用域拥有回退注册，并在 dispose 时释放唯一席位。
 
-### The traversal fence
+### 遍历栅栏
 
-`serveStatic` normalizes the requested pathname and joins it to the dist root, then requires the target to be the root itself or stay under it. The check uses `sep` rather than `/` because `resolve()` emits backslash paths on Windows, where a `/` suffix would reject every legitimate subpath as traversal.
+`serveStatic` 规范化请求的 pathname 并拼接到 dist 根目录，然后要求目标就是根目录本身或保持在它之下。检查使用 `sep` 而非 `/`，因为 `resolve()` 在 Windows 上输出反斜杠路径，此时 `/` 后缀会把每个合法子路径都当作遍历拒绝。
 
-### Source map
+### 源码地图
 
-| File | Role |
+| 文件 | 职责 |
 |---|---|
-| [`src/index.ts`](src/index.ts) | `serveStatic` and `apply`: fallback resource, traversal rejection, index authorization and rendering, revalidation, MIME table |
+| [`src/index.ts`](src/index.ts) | `serveStatic` 与 `apply`：回退 resource、遍历拒绝、index 鉴权与渲染、重新验证、MIME 表 |
 
 </details>
 
 -----
 
 <a id="further-exploration"></a>
-## Further Exploration
+## 进一步探索
 
-Read these when the serving contract is not enough: the seat owner's contract, then the composition that resolves the dist and the subsystem reference.
+当服务约定不够用时阅读以下内容：先看席位所有者的约定，再看解析 dist 的组合与子系统参考。
 
-- [Webserver](../webserver/README.md) — the fallback seat this plugin claims and the index taps it runs.
-- [dsh-web-app bundle](../../bundle/web-app/README.md) — the application that resolves `distIndex` and mounts this plugin.
-- [HTTP server subsystem](../../../docs/subsystems/web-server.md) — how the fallback seat fits the route tables.
-- [Generated configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-host-frontend-static) — every accepted config field and its source declaration.
+- [Webserver](../webserver/README.md)——本插件占据的回退席位与它运行的 index 转换器。
+- [dsh-web-app 组合包](../../bundle/web-app/README.md)——解析 `distIndex` 并挂载本插件的应用。
+- [HTTP 服务器子系统](../../../docs/subsystems/web-server.md)——回退席位如何融入路由表。
+- [生成配置目录](../../../docs/config-catalog.md#deepseek-aidsh-host-frontend-static)——每个受支持配置字段及其源声明。
 
 -----
 
 <a id="model-experience"></a>
-## Model Experience
+## 模型体验
 
-None, as the SPA dist server answers browser asset requests and registers nothing model-facing.
+无。该 SPA dist 服务器只应答浏览器资产请求，不注册任何面向模型的内容。
 
-#### KV Cache effect
+#### KV Cache 影响
 
-None; this package neither assembles nor sends a provider request.
+无；该包既不组装也不发送提供方请求。
 
-## Known Limitations and Deferred Work
+## 已知限制与延期工作
 
 <a id="known-limitations-and-deferred-work"></a>
 
 
-These limits define when a served asset class is not yet covered. They are current package constraints, not a task backlog.
+这些限制说明某个资产类别何时尚未被覆盖。它们是当前包约束，不是任务积压。
 
-- **The starter MIME table is minimal** — it covers the Vite-emitted asset set plus the shipped PWA manifest; other extensions fall back to `application/octet-stream` until an asset class ships.
-- **Pathname routing is explicit** — the current client enters through the root or configured index path and has no History API pathname routes. Adding one requires an explicit server rule and real-composition coverage rather than a broad fallback for every miss.
+- **初始 MIME 表很精简**：它覆盖 Vite 输出的资产集合及实际交付的 PWA manifest；其他扩展名在相应资产类别发布前都会回退到 `application/octet-stream`。
+- **Pathname 路由是显式声明**——当前客户端从根目录或配置的 index 路径进入，没有 History API pathname 路由。新增一条需要显式服务器规则与真实组合覆盖，而不是对每次未命中做宽泛回退。
 
 <a id="dev-note"></a>
-### Dev Note
+### 开发备注
 
 <details>
-<summary>Working context for maintainers — click to expand</summary>
+<summary>维护者的工作上下文——点击展开</summary>
 
-None.
+无。
 
 </details>

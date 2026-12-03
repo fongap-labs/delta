@@ -1,38 +1,53 @@
 ---
-description: "Sidebar account menu, DeepSeek browser sign-in, and sign-out."
+description: "侧边栏账号菜单、DeepSeek 浏览器登录与退出登录。"
 kind: "package-reference"
 ---
 
 # @deepseek-ai/dsh-client-ui-settings-account
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-This package owns the sidebar account menu, browser authorization, sign-out, and account expiry feedback. The menu opens Settings and offers sign-in or sign-out. It does not expose DeepSeek account, balance, usage, recharge, or embedded Platform pages.
+本包负责侧边栏账号菜单、浏览器授权、退出登录和账号失效反馈。菜单可打开通用设置，并提供登录或退出登录操作。这里不再提供 DeepSeek 账号、余额、用量、充值或内嵌 Platform 页面。
 
-The sign-in dialog shows a focused retry action. Network troubleshooting appears only when no response is received. Model sign-in-required and expired-session notices use the active application language and do not change the conversation language.
+登录对话框提供明确的重试操作；仅在未收到响应时显示网络排查建议。模型登录提醒和会话失效提示跟随应用语言，不改变对话语言。
 
-## Use this package
+## 目录
 
-Desktop opens the authorization URL in the system browser and handles the PKCE callback in the Host. A plain Web client preopens a tab from the sign-in gesture, then navigates it when the Host publishes the authorization attempt; cancellation and failures close the tab when possible and retain a copy-link recovery path.
+- [使用此包](#使用此包)
+- [访问控制与隐私](#访问控制与隐私)
+- [开发备注](#开发备注)
+- [模型体验](#模型体验)
+- [已知限制](#已知限制)
 
-The sidebar launcher shares one avatar load across its signed-in states. When signed out, it renders the Delta tray mark as a mask using the active text color, so both light and dark themes tint it automatically. Hover, keyboard focus, and click open the same account menu. Escape, outside interaction, and action selection close it.
+## 使用此包
 
-Sign-out checks whether account-token tasks are running. The confirmation explains when those tasks will be interrupted; local credentials are removed before remote revocation proceeds. Failed revocation does not restore the local sign-in.
+桌面端通过系统浏览器打开授权页面，并由 Host 处理 PKCE 回调。普通 Web 客户端在用户点击登录时预先打开标签页，收到 Host 发布的授权请求后再导航；取消或失败时会尽可能关闭标签页，并保留复制链接的恢复方式。
 
-Account notifications are rendered by [ui-account-notifications](../ui-account-notifications/README.md). Dismiss actions remain available; the obsolete account-page route is not shown because Delta no longer provides that page.
+侧边栏入口复用一次头像加载。退出登录时使用 Delta 托盘标记作为遮罩，并以当前文字颜色着色，因此会自动适配浅色和深色主题。悬停、键盘聚焦和单击会打开同一个账号菜单；按 Escape、点击外部区域或选择操作会关闭菜单。
 
-## Access and privacy
+退出登录前会检查是否有正在运行的账号令牌任务。确认提示会说明中断影响；本地凭据先删除，再后台撤销远端凭据。远端撤销失败不会恢复本地登录状态。
 
-The account stream and sign-in UI mount only while the current Peer may call `account/watch`. Losing access cancels pending account reads, closes an outstanding authorization tab when possible, and clears account and avatar state. A later grant starts from a fresh account snapshot.
+账号通知由 [ui-account-notifications](../ui-account-notifications/README.md) 渲染。通知仍可关闭；由于 Delta 已删除账号页面，不再显示跳转到该页面的旧操作。
 
-Credentials stay in the Host credential provider. Renderer account state contains only the sign-in status, safe profile projection, and attempt progress. Account tokens, API keys, and raw authorization responses do not enter prompts, sessions, or client logs.
+## 访问控制与隐私
 
-## Model experience
+只有当前 Peer 可以调用 `account/watch` 时，账号订阅和登录界面才会挂载。失去权限后，未完成的账号读取会取消；待处理的授权标签页会尽可能关闭，并清除账号与头像状态。权限恢复后从新的账号快照重新开始。
 
-Account credentials are used only for DeepSeek authorization and account API requests. They do not change model request prefixes or enter conversation history.
+凭据保存在 Host 凭据存储中。渲染层账号状态只包含登录状态、安全的资料投影和授权进度。账号令牌、API 密钥及原始授权响应不会进入提示词、会话或客户端日志。
 
-## Known limitations
+## 开发备注
 
-Browser sign-in requires the Host web server and a browser-accessible callback origin. Non-loopback reverse proxies are not supported by the local callback flow. Account tokens have no refresh flow; users can sign in again after an expired-session notice.
+账号操作依赖 Host 权限和凭据服务；浏览器界面只呈现安全的账号状态。
+
+## 模型体验
+
+无，账号凭据只用于 DeepSeek 授权和账号 API 请求，不改变模型请求前缀，也不会进入对话历史。
+
+#### KV Cache 影响
+
+账号操作不构造模型请求，因此不会改变请求前缀。
+
+## 已知限制
+
+- 浏览器登录依赖 Host Web 服务器及浏览器可访问的回调地址；本地回调流程不支持非环回反向代理。账号令牌没有刷新流程，失效后需要重新登录。

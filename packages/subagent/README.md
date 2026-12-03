@@ -1,50 +1,49 @@
 ---
-description: "The subagent package group: the delegation seam, its in-process and out-of-process backends, and the model-facing delegation tools."
+description: "subagent 包组：委派 seam、其进程内与进程外后端，以及面向模型的委派工具。"
 kind: "package-group"
 ---
 
-# subagent/ — subagent capability family
+# subagent/：subagent 能力家族
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-The subagent package family lets an agent delegate a task to a child, continue the child's work, and discover every child it created. Choose a fresh in-process child for isolated work, a history-seeded in-process child when prior conversation matters, or an out-of-process child backed by ACP, Codex, Claude Code, or another Harness runtime. Model-facing tools also let agents message adjacent agents, interrupt work, and list child status. Each child remains visible to its parent whether it is running or stored; the package READMEs document provider-specific setup and limits.
+subagent 包家族让 agent（智能体）将任务委派给子 agent、继续其工作，并发现自己创建的每个子级。隔离工作可选择全新的进程内子级；需要既有对话时可选择带父级历史的进程内子级；也可选择由 ACP（Agent Client Protocol）、Codex、Claude Code 或另一 Harness 运行时支持的进程外子级。面向模型的工具还让 agent 能够向相邻 agent 发送消息、中断工作并列出子级状态。无论子级正在运行还是已存储，父级都能看到它；各包 README 说明各提供方特定的设置与限制。
 
-## Table of Contents
+## 目录
 
-- [Packages](#packages)
-- [Related documentation](#related-documentation)
-- [Dev Note](#dev-note)
+- [包](#packages)
+- [相关文档](#related-documentation)
+- [开发备注](#dev-note)
 
 -----
 
 <a id="packages"></a>
-## Packages
+## 包
 
-| Package | Role | ctx key |
+| 包 | 职责 | ctx 键 |
 |---|---|---|
-| [`subagent/`](subagent/README.md) | Defines the delegation service: provider registry, one-shot runs, continuable children, and discovery | `ctx.subagents` |
-| [`subagent-spawn-in-process/`](subagent-spawn-in-process/README.md) | Runs a fresh in-process child | registers on `ctx.subagents` |
-| [`subagent-fork-in-process/`](subagent-fork-in-process/README.md) | Runs an in-process child seeded from the parent's completed history | registers on `ctx.subagents` |
-| [`subagent-acp/`](subagent-acp/README.md) | Runs an out-of-process child over the Agent Client Protocol | registers on `ctx.subagents` |
-| [`subagent-codex/`](subagent-codex/README.md) | Runs a real Codex child through the official app-server protocol | registers on `ctx.subagents` |
-| [`subagent-claude-code/`](subagent-claude-code/README.md) | Runs a real Claude Code child through the official Agent SDK | registers on `ctx.subagents` |
-| [`subagent-dsh-sdk/`](subagent-dsh-sdk/README.md) | Runs an out-of-process Harness child through the TypeScript SDK | registers on `ctx.subagents` |
-| [`tool-subagent/`](tool-subagent/README.md) | Exposes delegation to the model | registers on `ctx.tools` |
-| [`tool-subagent-control/`](tool-subagent-control/README.md) | Exposes adjacent-agent messaging, interrupt, and listing to the model | registers on `ctx.tools` |
+| [`subagent/`](subagent/README.md) | 定义委派服务：提供方注册表、一次性运行、可继续子级与发现 | `ctx.subagents` |
+| [`subagent-spawn-in-process/`](subagent-spawn-in-process/README.md) | 运行全新的进程内子 agent | 注册到 `ctx.subagents` |
+| [`subagent-fork-in-process/`](subagent-fork-in-process/README.md) | 运行从父级已完成历史派生的进程内子 agent | 注册到 `ctx.subagents` |
+| `subagent-acp/` | 经 Agent Client Protocol 运行进程外子 agent | 注册到 `ctx.subagents` |
+| `subagent-codex/` | 经官方 app-server 协议运行真实 Codex 子 agent | 注册到 `ctx.subagents` |
+| `subagent-claude-code/` | 经官方 Agent SDK 运行真实 Claude Code 子 agent | 注册到 `ctx.subagents` |
+| [`subagent-dsh-sdk/`](subagent-dsh-sdk/README.md) | 经 TypeScript SDK 运行进程外 Harness 子 agent | 注册到 `ctx.subagents` |
+| [`tool-subagent/`](tool-subagent/README.md) | 向模型公开委派 | 注册到 `ctx.tools` |
+| [`tool-subagent-control/`](tool-subagent-control/README.md) | 向模型提供向相邻 agent 发送消息、中断工作和列出子级状态的操作 | 注册到 `ctx.tools` |
 
 -----
 
 <a id="related-documentation"></a>
-## Related documentation
+## 相关文档
 
-- [Subagent subsystem](../../docs/subsystems/subagent.md) — the service contract, provider contract, and terminal result semantics.
-- [historical Subagent capability seam](../../.agents/notes/archived/feature/2026-06-21-subagent-capability-seam.md) — the design record for the delegation capability family.
-- [Continuable subagents](../../.agents/notes/implemented/feature/2026-07-28-continuable-subagent-conversations.md) — durable children that accept follow-up turns.
-- [tool-subagent-control README](tool-subagent-control/README.md) — the follow-up, interrupt, and listing surface.
+- [Subagent 子系统](../../docs/subsystems/subagent.md)——服务约定、提供方约定与终态结果语义。
+- 历史Subagent 能力 seam——委派能力家族的设计记录。
+- 可继续的 subagent——接受后续轮次的持久子级。
+- [tool-subagent-control README](tool-subagent-control/README.md)——后续消息、中断与列举接口。
 
 <a id="dev-note"></a>
-## Dev Note
+## 开发备注
 
-None.
+无。

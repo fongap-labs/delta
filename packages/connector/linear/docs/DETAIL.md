@@ -1,1 +1,1 @@
-![The connected Linear account on the plugin page and a conversation that lists Linear issues](preview.svg)
+![插件页上已连接的 Linear 账号，以及在对话中列出 Linear 议题](preview.zh.svg)

@@ -1,59 +1,58 @@
 ---
-description: "The filesystem package group: the ctx.fs provider contract, local and sandbox-enforcing backends, the read-before-edit policy plugin, and the model-facing file and search tools."
+description: "文件系统包组：`ctx.fs` 提供方约定、本地与沙箱强制后端、编辑前读取策略插件，以及面向模型的文件与搜索工具。"
 kind: "package-group"
 ---
 
 # packages/fs
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-The `fs/` group gives agents durable, policy-governed access to files: the `ctx.fs` service contract in `fs/`, the host-filesystem and sandbox-enforcing backends in `fs-local/` and `fs-sandbox/`, the read-before-edit policy in `fs-observation-policy/`, and the model-facing tools in `tool-fs/` (`read`, `read_image`, `write`, `edit`, `apply_patch`) and `tool-fs-search/` (`glob`, `grep`). A deployment mounts one backend, optionally loads the policy for freshness-guarded mutations, and registers the tool packages the model should see; backends swap without touching the tools or the policy. File I/O takes no timeout by design: a deadline would kill work the OS still finishes, so cancellation is a best-effort signal at syscall boundaries.
+`fs/` 组为 agent（智能体）提供持久、受策略约束的文件访问：`fs/` 定义 `ctx.fs` 服务约定，`fs-local/` 与 `fs-sandbox/` 提供宿主文件系统与沙箱强制后端，`fs-observation-policy/` 提供编辑前读取策略，`tool-fs/`（`read`、`read_image`、`write`、`edit`、`apply_patch`）与 `tool-fs-search/`（`glob`、`grep`）提供面向模型的工具。部署挂载一个后端，可选地加载策略以获得新鲜度防护的变更，并注册模型应看到的工具包；后端可以更换，无需改动工具或策略。文件 I/O 有意不设超时：deadline 只会杀掉操作系统仍会完成的工作，因此取消只是系统调用边界的尽力而为信号。
 
-## Table of Contents
+## 目录
 
-- [Packages](#packages)
-- [Related documentation](#related-documentation)
-- [Dev Note](#dev-note)
+- [包](#packages)
+- [相关文档](#related-documentation)
+- [开发备注](#dev-note)
 
 -----
 
 <a id="packages"></a>
-## Packages
+## 包
 
-The packages below provide filesystem access and patch parsing; the subsystem reference owns the exhaustive contracts and the error taxonomy.
+以下包提供文件系统访问与补丁解析；子系统参考文档完整收录各项约定与错误分类体系。
 
-| Package | Role | ctx key |
+| 包 | 职责 | ctx 键 |
 |---|---|---|
-| [`fs/`](fs/README.md) | `ctx.fs` service contract: execution-world paths, bounded text I/O, and atomic mutations with an optional version guard | `ctx.fs` |
-| [`fs-patch/`](fs-patch/README.md) | Pure Codex-style patch parsing and hunk application | none |
-| [`fs-local/`](fs-local/README.md) | Host-filesystem backend: reads, writes, edits, patches, deletes, and moves real files on the local machine | registers on `ctx.fs` |
-| [`fs-sandbox/`](fs-sandbox/README.md) | Sandbox-enforcing backend: fences every mutation by the per-call sandbox mode while reads pass through | registers on `ctx.fs` |
-| [`fs-observation-policy/`](fs-observation-policy/README.md) | Read-before-edit policy: records observed presence or absence and guards mutations through the `fs/*` events | `fs/*` listeners |
-| [`tool-fs/`](tool-fs/README.md) | Model-facing `read`, `read_image`, `write`, `edit`, and `apply_patch` tools plus their executor | registers on `ctx.tools` |
-| [`tool-fs-search/`](tool-fs-search/README.md) | Model-facing `glob` and `grep` discovery tools backed by the packaged ripgrep binary | registers on `ctx.tools` |
-| [`tool-str-replace-editor/`](tool-str-replace-editor/README.md) | Standalone `str_replace_editor` tool: `view`, `create`, `str_replace`, and `insert` over `ctx.fs` | registers on `ctx.tools` |
+| [`fs/`](fs/README.md) | `ctx.fs` 服务约定：执行世界路径、有界文本 I/O，以及带可选版本防护的原子变更 | `ctx.fs` |
+| [`fs-patch/`](fs-patch/README.md) | Codex 风格补丁的纯解析与 hunk 应用 | 无 |
+| [`fs-local/`](fs-local/README.md) | 宿主文件系统后端：读取、写入、编辑、打补丁、删除并移动本机上的真实文件 | 注册到 `ctx.fs` |
+| [`fs-sandbox/`](fs-sandbox/README.md) | 沙箱强制后端：按每次调用的沙箱模式约束全部变更，读取直接通过 | 注册到 `ctx.fs` |
+| [`fs-observation-policy/`](fs-observation-policy/README.md) | 编辑前读取策略：记录观测到的存在或缺失，并通过 `fs/*` 事件防护变更 | `fs/*` 监听器 |
+| [`tool-fs/`](tool-fs/README.md) | 面向模型的 `read`、`read_image`、`write`、`edit` 与 `apply_patch` 工具及其执行器 | 注册到 `ctx.tools` |
+| [`tool-fs-search/`](tool-fs-search/README.md) | 由打包 ripgrep 二进制支持的面向模型 `glob` 与 `grep` 发现工具 | 注册到 `ctx.tools` |
+| [`tool-str-replace-editor/`](tool-str-replace-editor/README.md) | 独立的 `str_replace_editor` 工具：基于 `ctx.fs` 的 `view`、`create`、`str_replace` 与 `insert` | 注册到 `ctx.tools` |
 
-The policy is a plugin, not a service the tools inject: removing it leaves the bare provider's unconditional mutation behavior instead of breaking the tools. The mode fence in `fs-sandbox` and the read-before-edit gate compose. `tool-fs-search` deliberately does not extend the provider contract — search is a process-backed ripgrep workflow, so filesystem backends stay free of a universal search API.
+策略是插件，不是工具注入的服务：移除它会留下裸提供方的无条件变更行为，而不会破坏工具。`fs-sandbox` 的模式围栏与编辑前读取门禁可以组合。`tool-fs-search` 有意不扩展提供方约定——搜索是由进程支持的 ripgrep 工作流，因此文件系统后端无需承担通用搜索 API。
 
 -----
 
 <a id="related-documentation"></a>
-## Related documentation
+## 相关文档
 
-Start with the subsystem reference for the shared vocabulary and error taxonomy, then the decisions that shaped the family.
+先从子系统参考文档了解共享词汇与错误分类体系，再看塑造该家族的设计决策。
 
-- [Filesystem subsystem](../../docs/subsystems/filesystem.md) — targets, outcomes, guards, policy events, and the error taxonomy.
-- [Cross-family fs sandbox reference](../sandbox/sandbox-policy/README.md) — the shared sandbox mode fence over the filesystem seam.
-- [Portable execution world consumers decision](../../.agents/notes/implemented/architecture/2026-07-28-portable-execution-world-consumers.md) — why filesystem and subprocess providers share one execution world.
+- [文件系统子系统](../../docs/subsystems/filesystem.md)——目标、结果、防护、策略事件与错误分类体系。
+- [跨能力族 fs 沙箱参考](../sandbox/sandbox-policy/README.md)——文件系统 seam 上共享的沙箱模式围栏。
+- 可移植执行世界消费方决策——文件系统与子进程提供方为何共享一个执行世界。
 
 <a id="dev-note"></a>
-## Dev Note
+## 开发备注
 
 <details>
-<summary>Working context for maintainers — click to expand</summary>
+<summary>维护者的工作上下文——点击展开</summary>
 
-None.
+无。
 
 </details>

@@ -27,4 +27,4 @@ Run `pnpm build:ts`, `pnpm build:native`, `pnpm build:test-oracle`, `pnpm typech
 - Platform prepack rejects missing, undeclared, wrong-format, wrong-architecture, and non-Node-API addon payloads. Launcher executability is checked separately.
 - Platform tarballs use npm pack to preserve executable permissions. The entry uses pnpm pack for workspace version conversion.
 - Packed-install verification checks manifests, installs local tarballs without a registry, byte-pins payloads, and exercises both the installed flock binding and Landlock's functional probe.
-- Build outputs stay ignored. Source/consumer changes and necessary behavior verification land together; preserve bilingual READMEs and approved native publication.
+- Build outputs stay ignored. Source/consumer changes and necessary behavior verification land together; maintain one canonical Simplified Chinese README and use the approved native publication path.

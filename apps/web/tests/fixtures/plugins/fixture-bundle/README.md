@@ -1,5 +1,4 @@
-# Fixture bundle
+# 测试组合包
 
-English | [中文](README.zh.md)
 
-Registry fixture for the Web plugin-manager tests. It declares no `meta.detail`, so its page shows this README.
+Web 插件管理测试用的 registry 测试组合包。它没有声明 `meta.detail`，所以它的页面显示这份 README。

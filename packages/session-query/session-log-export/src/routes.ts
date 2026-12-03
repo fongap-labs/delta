@@ -1,7 +1,6 @@
 /**
  * The absolute pathnames the Host registers the export routes under and the
- * document-relative forms the browser addresses; see
- * .agents/notes/implemented/architecture/2026-09-14-web-document-relative-app-routes.md.
+ * document-relative forms the browser addresses.
  */
 
 /** Absolute registration path for the ZIP download route. */

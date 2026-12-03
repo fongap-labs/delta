@@ -1,12 +1,14 @@
-/** Enforce the English package README Summary entry-length limit. */
+/** Enforce the package README overview entry-length limit. */
 
 import { globSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const root = resolve(import.meta.dirname, '..')
 
-/** Maximum `wc -w`-style length of an English package README Summary. */
+/** Maximum whitespace-delimited length of a package README overview. */
 export const MAX_PACKAGE_README_SUMMARY_WORDS = 100
+
+const SUMMARY_HEADINGS = ['概述', '概要', '摘要'] as const
 
 const PACKAGE_README_PATTERNS = [
   'packages/README.md',
@@ -38,18 +40,18 @@ function readKind(source: string): string | undefined {
  * @returns Diagnostics for a missing or oversized Summary.
  */
 export function packageReadmeSummaryErrors(file: string, source: string): string[] {
-  const summary = h2Body(source, 'Summary')
-  if (summary === undefined) return [`${file}: missing \`## Summary\``]
+  const summary = SUMMARY_HEADINGS.map(heading => h2Body(source, heading)).find(body => body !== undefined)
+  if (summary === undefined) return [`${file}: missing a Chinese overview heading (## 概述)`]
 
   const words = countWords(summary)
   if (words <= MAX_PACKAGE_README_SUMMARY_WORDS) return []
 
   const kind = readKind(source)
   const template = kind === undefined
-    ? '.agents/skills/dsh-doc-writing/templates/'
-    : `.agents/skills/dsh-doc-writing/templates/${kind}.md`
+    ? 'the package README overview guidance'
+    : `the ${kind} package README guidance`
   return [
-    `${file}: Summary has ${String(words)} words; the limit is ${String(MAX_PACKAGE_README_SUMMARY_WORDS)}. Read .agents/skills/dsh-doc-writing/SKILL.md and ${template} before rewriting it.`,
+    `${file}: overview has ${String(words)} whitespace-delimited words; the limit is ${String(MAX_PACKAGE_README_SUMMARY_WORDS)}. Review ${template} before rewriting it.`,
   ]
 }
 
@@ -64,7 +66,7 @@ function packageReadmes(): string[] {
 if (import.meta.main) {
   const files = packageReadmes()
   const failures = files.length === 0
-    ? ['no English package READMEs found; the scan is empty or narrowed']
+    ? ['no package READMEs found; the scan is empty or narrowed']
     : files.flatMap(file => packageReadmeSummaryErrors(file, readFileSync(resolve(root, file), 'utf8')))
 
   if (failures.length > 0) {
@@ -72,6 +74,6 @@ if (import.meta.main) {
     for (const failure of failures) console.error(`  ${failure}`)
     process.exitCode = 1
   } else {
-    console.log(`verify-package-readme-summaries: ${String(files.length)} English package README Summaries are within ${String(MAX_PACKAGE_README_SUMMARY_WORDS)} words.`)
+    console.log(`verify-package-readme-summaries: ${String(files.length)} package README overviews are within ${String(MAX_PACKAGE_README_SUMMARY_WORDS)} words.`)
   }
 }

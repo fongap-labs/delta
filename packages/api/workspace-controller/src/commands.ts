@@ -158,7 +158,10 @@ export class WorkspaceCommands {
     return { workspace: workspaceView(workspace) }
   }
 
-  /** Move a Session's durable directory and Workspace membership as one recoverable operation. */
+  /** Move a Session's durable directory and Workspace membership as one recoverable operation.
+   * @param request - destination Workspace and Session identity.
+   * @returns the destination Workspace state.
+   */
   async moveSession(request: WorkspaceMoveSessionRequest): Promise<WorkspaceMoveSessionValue> {
     const sessionId = request.sessionId
     const target = this.ctx.workspaceRegistry.get(brandString<WorkspaceId>(request.workspaceId))

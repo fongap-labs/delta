@@ -1,45 +1,44 @@
 ---
-description: "The boot package group: how dsh app bins start — environment loading, profile and patch layers, clear startup failures, and app-owned command lines."
+description: "boot 包组：dsh app bin 如何启动——环境加载、profile 与 patch 层、清晰的启动失败信息，以及由应用持有的命令行。"
 kind: "package-group"
 ---
 
-# boot/ — shared app-bin boot glue
+# boot/：共享的 app bin 启动粘合层
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-The boot group launches profile applications and manages their installed composition. `app-boot` resolves configuration and starts the Loader, `cmdline` supplies application arguments, and `plugin-manager` exposes current-profile operations shared with the CLI. Each package README owns its details.
+boot 组负责启动 profile 应用并管理其已安装组合。`app-boot` 解析配置并启动 Loader，`cmdline` 提供应用参数，`plugin-manager` 提供与 CLI 共享的当前 profile 操作。各包 README 负责各自的细节。
 
-## Table of Contents
+## 目录
 
-- [Packages](#packages)
-- [Related documentation](#related-documentation)
-- [Dev Note](#dev-note)
+- [包](#packages)
+- [相关文档](#related-documentation)
+- [开发备注](#dev-note)
 
 <a id="packages"></a>
-## Packages
+## 包
 
-| Package | Role | ctx key |
+| 包 | 职责 | ctx 键 |
 |---|---|---|
-| [`app-boot`](app-boot/README.md) | Boots a dsh app from a `cordis.yml`: loads `.env`, applies profile and patch layers, and reports startup failures clearly | (library for the bins) |
-| [`cmdline`](cmdline/README.md) | Lets the app own its flags, `--help`, and exit code; passes everything after the launcher's flags through verbatim | `cmdlineArgs`, `appExit` |
-| [`hmr`](hmr/README.md) | Coordinates module and configuration reloads with package mutations | `hmr` |
-| [`config-editor`](config-editor/README.md) | Persists active profile configuration through Loader reconciliation | `configEditor` |
-| [`plugin-manager`](plugin-manager/README.md) | Manages current-profile plugins and bundle packages through shared CLI operations | `pluginManager` |
-| [`plugin-market`](plugin-market/README.md) | Reads the plugin indexes the user configures for Discover and the `plugin_market` tool | `pluginMarket` |
+| [`app-boot`](app-boot/README.md) | 从 `cordis.yml` 启动 dsh 应用：加载 `.env`、应用 profile 与 patch 层，并清晰报告启动失败 | （供各 bin 使用的库） |
+| [`cmdline`](cmdline/README.md) | 让应用持有自己的 flag、`--help` 与退出码；启动器自身 flag 之后的一切原样传入 | `cmdlineArgs`、`appExit` |
+| [`hmr`](hmr/README.md) | 协调模块与配置重载，并与包修改互斥执行 | `hmr` |
+| [`config-editor`](config-editor/README.md) | 通过 Loader 应用并持久化当前 profile 配置 | `configEditor` |
+| [`plugin-manager`](plugin-manager/README.md) | 通过共享 CLI 操作管理当前 profile 插件与组合包 | `pluginManager` |
+| [`plugin-market`](plugin-market/README.md) | 读取用户配置的插件索引，供发现页和 `plugin_market` 工具使用 | `pluginMarket` |
 
 <a id="related-documentation"></a>
-## Related documentation
+## 相关文档
 
-- [dsh app](../../apps/cli/README.md) — the `dsh` bin that consumes these helpers for its boot sequence.
-- [Profile bundles](../bundle/README.md) — installable patch layers that `dsh --profile` compositions mount.
-- [dsh-home-paths](../util/home-paths/README.md) — the harness-home resolver both packages build on.
-- [dsh-cmdline](cmdline/README.md) — how an app owns its flag family instead of the launcher.
+- [dsh 应用](../../apps/cli/README.md)——在其启动序列中使用这些 helper 的 `dsh` bin。
+- [Profile 组合包](../bundle/README.md)——可由 `dsh --profile` 组合挂载的可安装 patch 层。
+- [dsh-home-paths](../util/home-paths/README.md)——两个包都依赖的 harness home 解析器。
+- [dsh-cmdline](cmdline/README.md)——flag 家族如何由应用持有而非启动器。
 
-- [Profile management](../../docs/subsystems/boot.md) — service methods and result records.
+- [Profile 管理](../../docs/subsystems/boot.md)——服务方法与结果记录。
 
 <a id="dev-note"></a>
-## Dev Note
+## 开发备注
 
-None.
+无。

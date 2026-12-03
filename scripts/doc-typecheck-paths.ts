@@ -1,4 +1,5 @@
 import { lt, valid } from 'semver'
+import { parseMarkdown, visitMarkdown } from './markdown.ts'
 
 /**
  * Identify frozen upgrade guides whose examples target an earlier release.
@@ -6,8 +7,20 @@ import { lt, valid } from 'semver'
  * @param currentVersion - Current root package version.
  * @returns Whether the guide predates the current upgrade-guide directory.
  */
-export function isFrozenUpgradeGuidePath(file: string, currentVersion: string): boolean {
-  const version = /^docs\/upgrade-guide\/v([^/]+)\/[^/]+\/guide(?:\.zh)?\.md$/.exec(file)?.[1]
+export function isFrozenUpgradeGuidePath(file: string, currentVersion: string, source?: string, line?: number): boolean {
+  const normalizedFile = file.replaceAll('\\', '/')
+  let version = /^docs\/upgrade-guide\/v([^/]+)\/[^/]+\/guide\.md$/u.exec(normalizedFile)?.[1]
+  if (normalizedFile === 'docs/upgrade-guide/CHANGELOG.md' && source !== undefined && line !== undefined) {
+    version = undefined
+    visitMarkdown(parseMarkdown(source), (node) => {
+      const start = node.position?.start
+      const end = node.position?.end
+      if (node.type !== 'heading' || node.depth !== 2 || start === undefined || end === undefined || start.line > line) return
+      const heading = source.slice(start.offset, end.offset)
+      const match = /^## v(.+)$/u.exec(heading)
+      version = match !== null && valid(match[1] as string) !== null ? match[1] as string : undefined
+    })
+  }
   return version !== undefined && valid(version) !== null && lt(version, currentVersion)
 }
 

@@ -3,8 +3,7 @@
  * run comes from the family's tag and its members are publishable.
  *
  * Publication happens only from GitHub Actions. Publishability is mandatory;
- * tag validation may be explicitly bypassed with `--skip-tag-check`
- * ([rationale](../../.agents/notes/implemented/process/2026-08-10-npm-release-sequences.md)).
+ * tag validation may be explicitly bypassed with `--skip-tag-check`.
  */
 
 import { parseArgs } from 'node:util'

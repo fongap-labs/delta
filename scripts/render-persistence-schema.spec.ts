@@ -54,7 +54,7 @@ describe('persistence schema catalog', () => {
     const after = fixture(false)
     const definitions = renderPersistenceSchemaDefinitions(after)
     expect(definitions.match(/### `ErrorInfo`/gu)).toHaveLength(1)
-    expect(definitions).toContain('| `reason` | required | `string` |')
+    expect(definitions).toContain('| `reason` | 必需 | `string` |')
     expect(definitions).toContain('[`ErrorInfo`](#persistence-type-errorinfo)')
     const index = renderPersistenceSchemaIndex(after)
     for (const [position, root] of after.roots.entries()) {
@@ -74,15 +74,15 @@ describe('persistence schema catalog', () => {
   it('renders historical source paths and nested headings within their reference section', () => {
     const current = fixture()
     const inventory = { ...current, types: current.types.map(type => ({ ...type, sources: type.sources.map(source => source.replace(/:\d+$/u, '')) })) }
-    const definitions = renderPersistenceSchemaDefinitions(inventory, 'en', () => undefined, 3)
-    expect(definitions).toContain('Sources: `packages/core/example/src/types.ts`')
+    const definitions = renderPersistenceSchemaDefinitions(inventory, () => undefined, 3)
+    expect(definitions).toContain('来源：`packages/core/example/src/types.ts`')
     expect(definitions).not.toContain('types.ts:8')
     expect(definitions).not.toContain('(../packages/')
-    expect(definitions).toContain('### Resolved persistence types')
+    expect(definitions).toContain('### 已解析的持久化类型')
     expect(definitions).toContain('#### `ErrorInfo`')
-    const index = renderPersistenceSchemaIndex(inventory, 'en', ['[Historical schema](v0.schema.json)'], 3)
+    const index = renderPersistenceSchemaIndex(inventory, ['[Historical schema](v0.schema.json)'], 3)
     expect(index).toContain('[Historical schema](v0.schema.json)')
-    expect(index).toContain('### Persistence type fingerprints')
+    expect(index).toContain('### 持久化类型指纹')
     expect(index).not.toContain('(persistence-schema.json)')
     expect(renderPersistenceSchemaDefinitions(current)).toContain('[`packages/core/example/src/types.ts:8`](../packages/core/example/src/types.ts)')
   })
@@ -95,7 +95,7 @@ describe('persistence schema catalog', () => {
 
   it('renders a recursive definition through a finite self-reference', () => {
     const inventory = recursiveFixture()
-    expect(renderPersistenceSchemaDefinitions(inventory)).toContain('| `next` | optional | [`Recursive`](#persistence-type-recursive) |')
+    expect(renderPersistenceSchemaDefinitions(inventory)).toContain('| `next` | 可选 | [`Recursive`](#persistence-type-recursive) |')
   })
 
   it('uses intrinsic scalar labels even when an alias or reference supplied a name', () => {
@@ -133,7 +133,7 @@ function producerFixture(kinds: readonly string[], events: readonly string[]): P
 }
 
 function currentDefinitions(inventory: PersistenceSchemaInventory): string {
-  return renderPersistenceSchemaDefinitions(inventory, 'en', undefined, 2, 'current')
+  return renderPersistenceSchemaDefinitions(inventory, undefined, 2, 'current')
 }
 
 function assertLinkedOnce(markdown: string): void {
@@ -180,10 +180,10 @@ describe('current persistence schema anchors', () => {
     const root = eventRoot('source/event', nodes, types, () => ({ names: [], sources: [] }))
     const inventory: PersistenceSchemaInventory = { formatVersion: 1, roots: [root], types: [...types.values()] }
     const rendered = currentDefinitions(inventory)
-    expect(rendered).toContain('| `hook\\|"quoted` | not declared | none |')
-    expect(rendered).toContain('| `hook\\|"quoted` | `string` (optional) | none |')
+    expect(rendered).toContain('| `hook\\|"quoted` | 未声明 | 无 |')
+    expect(rendered).toContain('| `hook\\|"quoted` | `string` (可选) | 无 |')
     expect(rendered.match(/\| `hook\\\|"quoted` \|/gu)).toHaveLength(5)
-    expect(rendered).toContain('index signature')
+    expect(rendered).toContain('索引签名')
     expect(rendered).toContain('other }`')
     expect(rendered).toContain('summary }`')
     assertLinkedOnce(rendered)
@@ -203,7 +203,7 @@ describe('current persistence schema anchors', () => {
       const types = new Map<string, PersistenceType>()
       const root = eventRoot('broad/event', nodes, types, () => ({ names: [], sources: [] }))
       const rendered = currentDefinitions({ formatVersion: 1, roots: [root], types: [...types.values()] })
-      expect(rendered).toContain('One of:')
+      expect(rendered).toContain('以下类型之一：')
       expect(rendered).not.toContain('| kind | Form property |')
       assertLinkedOnce(rendered)
     }
@@ -237,7 +237,7 @@ describe('current persistence schema anchors', () => {
     assertLinkedOnce(current)
     const historical = renderPersistenceSchemaDefinitions(inventory)
     expect(historical).toContain('### `event:empty/event.data.item`')
-    expect(historical).toContain('Array of [`event:empty/event.data.item`](#persistence-type-eventemptyeventdataitem).')
+    expect(historical).toContain('[`event:empty/event.data.item`](#persistence-type-eventemptyeventdataitem) 的数组。')
     expect(JSON.stringify(inventory)).toBe(saved)
     expect(schemaDigest(root.schema)).toBe(root.digest)
   })
@@ -320,30 +320,30 @@ describe('current persistence schema anchors', () => {
     })
     const inventory: PersistenceSchemaInventory = { formatVersion: 2, roots: [], types }
     const saved = JSON.stringify(inventory)
-    expect(currentDefinitions(inventory)).toContain('Source compatibility: `source` — `session-source-attribution` v1; `session.user-message.source`; `kind`; `preserve`.')
-    expect(currentDefinitions(inventory)).toContain('Attribution-only additions: `build-context`.')
-    expect(renderPersistenceSchemaDefinitions(inventory, 'zh', undefined, 2, 'current')).toContain('仅表示归属的新增 kind：`build-context`.')
-    expect(renderPersistenceSchemaDefinitions(inventory)).not.toContain('Source compatibility:')
+    expect(currentDefinitions(inventory)).toContain('消息源兼容策略：`source` — `session-source-attribution` v1; `session.user-message.source`; `kind`; `preserve`.')
+    expect(currentDefinitions(inventory)).toContain('仅表示归属的新增 kind：`build-context`.')
+    expect(renderPersistenceSchemaDefinitions(inventory, undefined, 2, 'current')).toContain('仅表示归属的新增 kind：`build-context`.')
+    expect(renderPersistenceSchemaDefinitions(inventory)).not.toContain('消息源兼容策略：')
     expect(JSON.stringify(inventory)).toBe(saved)
   })
 
   it('keeps the captured historical Markdown byte-for-byte in both historical call forms', () => {
     const inventory = recursiveFixture(['packages/core/example/src/types.ts'])
     const expected = [
-      '### Persistence type fingerprints', '', 'Frozen reference.', '',
-      '| Root | Kind | SHA-256 | Resolved type |', '|---|---|---|---|',
+      '### 持久化类型指纹', '', 'Frozen reference.', '',
+      '| 根类型 | 类别 | SHA-256 | 已解析类型 |', '|---|---|---|---|',
       '| `SessionHeader` | header | `c900da63847d1d27572277817e727f3a471d08f0abaf0b61b4984c32ffc6a332` | [`Recursive`](#persistence-type-recursive) |', '',
-      '### Resolved persistence types', '',
-      'Each definition appears once. References preserve sharing and recursion; the digest beside a definition includes its complete reachable structure. Source names and locations identify its declarations but are excluded from its digest.', '',
+      '### 已解析的持久化类型', '',
+      '每个类型定义仅列出一次。引用保留共享和递归关系；定义旁的摘要涵盖其完整可达结构。源码名称和位置标识声明来源，但不参与摘要计算。', '',
       '<a id="persistence-type-recursive"></a>', '', '#### `Recursive`', '',
       'SHA-256: `c900da63847d1d27572277817e727f3a471d08f0abaf0b61b4984c32ffc6a332`', '',
-      'Sources: `packages/core/example/src/types.ts`', '',
-      '| Property | Presence | Type |', '|---|---|---|',
-      '| `next` | optional | [`Recursive`](#persistence-type-recursive) |', '',
+      '来源：`packages/core/example/src/types.ts`', '',
+      '| 属性 | 存在性 | 类型 |', '|---|---|---|',
+      '| `next` | 可选 | [`Recursive`](#persistence-type-recursive) |', '',
     ].join('\n')
-    const index = renderPersistenceSchemaIndex(inventory, 'en', ['Frozen reference.'], 3)
-    expect(index + '\n' + renderPersistenceSchemaDefinitions(inventory, 'en', () => undefined, 3)).toBe(expected)
-    expect(renderPersistenceSchemaIndex(inventory, 'en', ['Frozen reference.'], 3, 'historical') + '\n'
-      + renderPersistenceSchemaDefinitions(inventory, 'en', () => undefined, 3, 'historical')).toBe(expected)
+    const index = renderPersistenceSchemaIndex(inventory, ['Frozen reference.'], 3)
+    expect(index + '\n' + renderPersistenceSchemaDefinitions(inventory, () => undefined, 3)).toBe(expected)
+    expect(renderPersistenceSchemaIndex(inventory, ['Frozen reference.'], 3, 'historical') + '\n'
+      + renderPersistenceSchemaDefinitions(inventory, () => undefined, 3, 'historical')).toBe(expected)
   })
 })

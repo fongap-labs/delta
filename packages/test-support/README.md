@@ -1,54 +1,53 @@
 ---
-description: "The test-support group map: keyless test harnesses, LLM mock and replay servers, and Loader smoke helpers for developers writing and running repository tests."
+description: "test-support 组地图：面向编写与运行仓库测试的开发者，提供无密钥测试 harness、LLM（大语言模型） mock 与回放服务器以及 Loader 冒烟测试辅助。"
 kind: "package-group"
 ---
 
 # packages/test-support
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-The test-support group gives repository tests deterministic, keyless ways to exercise the real product. It includes Loader application harnesses, session-log snapshot adapters, a replay LLM plugin, and a scriptable OpenAI-compatible fault server. Each package is support-tier infrastructure; a package moves out of this group when it gains a product contract and product consumers.
+test-support 组为仓库测试提供确定且无须密钥的真实产品测试方式。它包含 Loader 应用 harness、session-log 快照适配器、回放 LLM 插件和可通过脚本控制的 OpenAI 兼容故障服务器。每个包都是支持层基础设施；当某个包获得产品约定与产品消费方时，它就会移出本组。
 
-## Table of Contents
+## 目录
 
-- [Packages](#packages)
-- [Related documentation](#related-documentation)
-- [Dev Note](#dev-note)
+- [包](#packages)
+- [相关文档](#related-documentation)
+- [开发备注](#dev-note)
 
 -----
 
 <a id="packages"></a>
-## Packages
+## 包
 
-| Package | Role |
+| 包 | 职责 |
 |---|---|
-| [`session-snapshot`](session-snapshot/README.md) | Provides session-log snapshot support and protocol adapters for profile-driven tests |
-| [`agent-loop-testkit`](agent-loop-testkit/README.md) | Provides the shared prerequisite services for tests that exercise the concrete AgentLoop |
-| [`tool-testkit`](tool-testkit/README.md) | Defines tool fixtures and exercises invocation or executor behavior in tests |
-| [`client-runtime`](client-runtime/README.md) | Provides the jsdom slot test bench for browser feature specs |
-| [`remote-mock`](remote-mock/README.md) | Provides the endpoint-named Typert Remote mock and the Connection carrier face whole-client specs install |
-| [`loader-smoke`](loader-smoke/README.md) | Boots Loader-composed applications and drives fixture turns for smoke tests |
-| [`llm-mock-server`](llm-mock-server/README.md) | Provides a scriptable OpenAI-compatible fault server for recovery tests |
-| [`llm-replay`](llm-replay/README.md) | Replays recorded model streams for keyless tests and demos |
+| [`session-snapshot`](session-snapshot/README.md) | 为 profile 驱动的测试提供 session-log 快照支持与协议适配器 |
+| [`agent-loop-testkit`](agent-loop-testkit/README.md) | 为运行具体 AgentLoop 的测试提供共享先决服务 |
+| [`tool-testkit`](tool-testkit/README.md) | 定义工具 fixture，并在测试中执行工具调用或执行器行为 |
+| [`client-runtime`](client-runtime/README.md) | 为浏览器功能测试提供 jsdom slot 测试台 |
+| [`remote-mock`](remote-mock/README.md) | 为整体客户端测试提供端点具名的 Typert Remote mock 与它们安装的 Connection 载体面 |
+| [`loader-smoke`](loader-smoke/README.md) | 启动由 Loader 组合的应用并驱动 fixture（测试前置数据）轮次以执行冒烟测试 |
+| [`llm-mock-server`](llm-mock-server/README.md) | 为恢复测试提供可通过脚本控制的 OpenAI 兼容故障服务器 |
+| [`llm-replay`](llm-replay/README.md) | 为无密钥测试与演示回放已记录的模型流 |
 
 -----
 
 <a id="related-documentation"></a>
-## Related documentation
+## 相关文档
 
-- [Testing policy](../../docs/testing.md) — the keyless snapshot tier these harnesses serve and when it is required.
-- [Package groups](../README.md) — how support groups relate to the product groups.
+- [测试策略](../../docs/testing.md)——这些 harness 所服务的无密钥快照层，以及何时必须使用该层。
+- 包组——支持组与产品组的关系。
 
 -----
 
 <a id="dev-note"></a>
-## Dev Note
+## 开发备注
 
 <details>
-<summary>Working context for maintainers — click to expand</summary>
+<summary>维护者的工作上下文——点击展开</summary>
 
-None.
+无。
 
 </details>

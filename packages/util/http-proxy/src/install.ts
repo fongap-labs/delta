@@ -90,7 +90,10 @@ export function proxyRouteFor(url: URL): ProxyRoute {
   return proxy === undefined ? DIRECT_ROUTE : { proxied: true, proxy, dispatcher }
 }
 
-/** Resolve a route through the active dynamic resolver, or the static environment policy. */
+/** Resolve a route through the active dynamic resolver, or the static environment policy.
+ * @param url - request URL whose origin needs a route.
+ * @returns the proxy route selected for the URL.
+ */
 export async function proxyRouteForAsync(url: URL): Promise<ProxyRoute> {
   const resolver = activeResolver
   const dispatcher = installed
@@ -419,6 +422,9 @@ export async function installProxyFromEnvironment(
 /**
  * Install a dynamic per-origin proxy resolver without publishing proxy URLs to the process environment.
  * Desktop uses this for OS and PAC settings resolved by Electron's default session.
+ * @param resolveProxy - resolver for the request URL's proxy route.
+ * @param options - dispatcher options for the resolved route.
+ * @returns a function that restores the prior dispatcher and closes this dispatcher.
  */
 export async function installProxyWithResolver(
   resolveProxy: (url: URL) => Promise<string | undefined>,

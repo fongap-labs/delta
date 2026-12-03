@@ -1,53 +1,52 @@
 ---
-description: "Package map for the persistent terminal service and the shell backend that starts interactive bash or pwsh."
+description: "持久终端服务与启动交互式 bash 或 pwsh 的 shell 后端的包映射。"
 kind: "package-group"
 ---
 
-# terminal/ — persistent PTY capability family
+# terminal/：持久 PTY 能力家族
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-The `terminal/` family lets agents keep interactive shell and REPL sessions alive across tool calls, including the working directory, environment variables, and running child processes. Use `terminal/` for owner-isolated session management, `terminal-bash/` for sandboxed interactive bash or pwsh sessions. Choose this family when a task needs interactive input or state that a one-shot bash command cannot retain. Sessions remain local to one harness process and do not survive a restart.
+`terminal/` 家族让 agent（智能体）的交互式 shell 和 REPL 会话跨工具调用持续存在，包括工作目录、环境变量和运行中的子进程。使用 `terminal/` 管理所有者隔离的会话，使用 `terminal-bash/` 启动受沙箱约束的交互式 bash 或 pwsh 会话。任务需要交互式输入或需要保留单次 bash 命令无法保存的状态时，选择这个家族。会话仅存在于一个 harness 进程中，重启后不会恢复。
 
-## Table of Contents
+## 目录
 
-- [Packages](#packages)
-- [Related documentation](#related-documentation)
-- [Dev Note](#dev-note)
+- [包](#packages)
+- [相关文档](#related-documentation)
+- [开发备注](#dev-note)
 
 -----
 
 <a id="packages"></a>
-## Packages
+## 包
 
-This group contains one session service and one shell backend. Each child README owns the full contract; the subsystem reference owns the shared vocabulary and the generated service surface.
+本组包含一个会话服务与一个 shell 后端。完整约定由各子级 README 负责；共享词汇与生成的服务接口面由子系统参考负责。
 
-| Package | Role | ctx key |
+| 包 | 角色 | ctx 键 |
 |---|---|---|
-| [`terminal/`](terminal/README.md) | Session service: owner-scoped sessions with opaque ids, exact-owner fencing, and awaited cleanup | `ctx.terminals` |
-| [`terminal-bash/`](terminal-bash/README.md) | Shell backend: interactive bash or pwsh under the shared sandbox policy, with readiness detection and bounded output | registers a backend on `ctx.terminals` |
+| [`terminal/`](terminal/README.md) | 会话服务：限定所有者范围的会话、不透明 id、精确到所有者的限制与等待完成的清理 | `ctx.terminals` |
+| [`terminal-bash/`](terminal-bash/README.md) | shell 后端：在共享沙箱策略下启动交互式 bash 或 pwsh，带就绪检测与有界输出 | 注册后端到 `ctx.terminals` |
 
 -----
 
 <a id="related-documentation"></a>
-## Related documentation
+## 相关文档
 
-Start with the subsystem reference for the shared types and the service surface, then the Agent Note for the design rationale and deferred boundaries.
+先从子系统参考了解共享类型与服务接口面，再从 Agent Note 了解设计理由与暂缓边界。
 
-- [Terminal subsystem reference](../../docs/subsystems/terminal.md) — ids, backend and session contracts, send readiness, bounded reads, and the generated `ctx.terminals` API.
-- [Persistent PTY Agent Note](../../.agents/notes/implemented/feature/2026-07-16-persistent-pty-sessions.md) — the design decision, alternatives, and deferred work.
-- [Capability seams](../../docs/capability-seams.md) — the Service Definition / Service Provider / Consumer split this family follows.
+- [终端子系统参考](../../docs/subsystems/terminal.md)——id、后端与会话约定、发送就绪、有界读取，以及生成的 `ctx.terminals` API。
+- 持久 PTY Agent Note——设计决策、备选方案与延期工作。
+- [能力 seam](../../docs/capability-seams.md)——本家族遵循的 Service Definition / Service Provider / Consumer 拆分。
 
-See [`tool-terminal`](../experimental/tool-terminal/README.md) for the experimental optional capability.
+实验性可选能力见 `tool-terminal`。
 
 <a id="dev-note"></a>
-## Dev Note
+## 开发备注
 
 <details>
-<summary>Working context for maintainers — click to expand</summary>
+<summary>维护者的工作上下文——点击展开</summary>
 
-None.
+无。
 
 </details>

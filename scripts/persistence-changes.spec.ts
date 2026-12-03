@@ -1,7 +1,7 @@
 /** Current-tree persistence history rejects uncovered and incorrectly acknowledged type changes. */
 
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, posix, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -34,8 +34,9 @@ function jsonResult(source: string): { ok: boolean; files: readonly string[] } {
 }
 
 const AUTHORED_PROSE = {
-  en: { summary: 'Adds optional metadata.', compatibility: 'Readers may omit the metadata.', verification: 'The focused tests passed.' },
-  zh: { summary: '添加可选元数据。', compatibility: '读取方可省略元数据。', verification: '定向测试通过。' },
+  summary: '添加可选元数据。',
+  compatibility: '读取方可省略元数据。',
+  verification: '定向测试通过。',
 }
 
 function proseFile(root: string): string {
@@ -52,6 +53,46 @@ function fixture(): string {
   roots.push(root)
   mkdirSync(join(root, 'docs/persistence-changes'), { recursive: true })
   return root
+}
+
+const PERSISTENCE_CHANGELOG = 'docs/persistence-changes/CHANGELOG.md'
+
+function persistenceDocumentFrom(source: string, id: string): string {
+  const lines = source.split('\n')
+  const start = lines.indexOf(`## ${id}`)
+  if (start < 0) throw new Error(`missing persistence changelog entry ${id}`)
+  const next = lines.findIndex((line, index) => index > start && /^## /u.test(line))
+  return lines.slice(start, next < 0 ? lines.length : next).join('\n').trimEnd() + '\n'
+}
+
+function persistenceDocument(root: string, id: string): string {
+  return persistenceDocumentFrom(readFileSync(join(root, PERSISTENCE_CHANGELOG), 'utf8'), id)
+}
+
+function expectExistingPersistenceHistoryUnchanged(root: string, before: Record<string, string>): void {
+  const previousChangelog = before[PERSISTENCE_CHANGELOG]
+  if (previousChangelog === undefined) throw new Error('missing persistence changelog before update')
+  const previousIds = [...previousChangelog.matchAll(/^## (\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]*)$/gmu)]
+    .map(match => match[1] as string)
+  for (const id of previousIds) {
+    expect(persistenceDocument(root, id)).toBe(persistenceDocumentFrom(previousChangelog, id))
+  }
+  for (const [path, value] of Object.entries(before).filter(([path]) =>
+    path.startsWith('docs/persistence-changes/') && path !== PERSISTENCE_CHANGELOG)) {
+    expect(readFileSync(join(root, path), 'utf8')).toBe(value)
+  }
+}
+
+function editPersistenceDocument(root: string, id: string, edit: (source: string) => string): void {
+  const path = join(root, PERSISTENCE_CHANGELOG)
+  const lines = readFileSync(path, 'utf8').split('\n')
+  const start = lines.indexOf(`## ${id}`)
+  if (start < 0) throw new Error(`missing persistence changelog entry ${id}`)
+  const next = lines.findIndex((line, index) => index > start && /^## /u.test(line))
+  const end = next < 0 ? lines.length : next
+  const replacement = edit(lines.slice(start, end).join('\n').trimEnd() + '\n').trimEnd().split('\n')
+  lines.splice(start, end - start, ...replacement, ...(next < 0 ? [] : ['']))
+  writeFileSync(path, lines.join('\n'))
 }
 
 type Shape = 'string' | 'number' | 'boolean' | { readonly [property: string]: Shape }
@@ -191,9 +232,7 @@ function finalize(root: string, current = inventory({ value: 'number' }, 4)): vo
   const checkpoint = createPersistenceFinalizationCheckpoint(loadPersistenceHistory(root), current)
   mkdirSync(join(root, 'docs/persistence-changes/finalized'))
   writeFileSync(join(root, 'docs/persistence-changes/finalized/v4.json'), JSON.stringify(checkpoint))
-  for (const suffix of ['.md', '.zh.md']) {
-    writeFileSync(join(root, `docs/session-format-status${suffix}`), '```yaml session-format-finalization\nlatestFinalizedVersion: 4\n```\n')
-  }
+  writeFileSync(join(root, 'docs/session-format-status.md'), '```yaml session-format-finalization\nlatestFinalizedVersion: 4\n```\n')
 }
 
 function contents(root: string): Record<string, string> {
@@ -240,9 +279,7 @@ describe('accepted persistence baseline', () => {
     expect(history.entries.find(entry => entry.record.id === COMPATIBLE_ID)?.record.changes)
       .toEqual([expect.objectContaining({ decision: 'same-version' })])
     expect(loadPersistenceFinalization(root, history)?.acceptedRecords.has(COMPATIBLE_ID)).toBe(false)
-    for (const [path, value] of Object.entries(before).filter(([path]) => path.startsWith('docs/persistence-changes/'))) {
-      expect(readFileSync(join(root, path), 'utf8')).toBe(value)
-    }
+    expectExistingPersistenceHistoryUnchanged(root, before)
   })
 
   it.each(['required field', 'changed type'] as const)('requires an explicit decision for V4 %s before rendering or writing', (kind) => {
@@ -278,9 +315,7 @@ describe('accepted persistence baseline', () => {
     expect(runPersistenceChanges(['--check'], root, () => after)).toContain('roots match')
     expect(loadPersistenceHistory(root).entries.find(entry => entry.record.id === COMPATIBLE_ID)?.record.changes)
       .toEqual([expect.objectContaining({ decision: 'same-version' })])
-    for (const [path, value] of Object.entries(before).filter(([path]) => path.startsWith('docs/persistence-changes/'))) {
-      expect(readFileSync(join(root, path), 'utf8')).toBe(value)
-    }
+    expectExistingPersistenceHistoryUnchanged(root, before)
   })
 
   it('keeps later unaccepted records editable and requires an explicit decision for a changed optional field', () => {
@@ -318,9 +353,7 @@ describe('accepted persistence baseline', () => {
     const after = inventory({ value: 'boolean' }, 5)
     runPersistenceChanges(['--record', FUTURE_ID, '--prose', proseFile(root)], root, () => after)
     expect(runPersistenceChanges(['--check'], root, () => after)).toContain('roots match')
-    for (const [path, value] of Object.entries(before).filter(([path]) => path.startsWith('docs/persistence-changes/'))) {
-      expect(readFileSync(join(root, path), 'utf8')).toBe(value)
-    }
+    expectExistingPersistenceHistoryUnchanged(root, before)
     expect(() => runPersistenceChanges(['--update', FINALIZED_ID], root, () => after)).toThrow('cannot update finalized acknowledgement')
     const later = inventory({ value: 'string' }, 5)
     expect(() => runPersistenceChanges(['--record', '2026-09-20-without-version', '--prose', proseFile(root)], root, () => later))
@@ -338,10 +371,7 @@ describe('accepted persistence baseline', () => {
     const original = snapshot.roots.find(root => root.key === replacement.key)!
     writeFileSync(snapshotPath, encodePersistenceSnapshot({ ...snapshot,
       roots: snapshot.roots.map(root => root.key === replacement.key ? replacement : root) }))
-    for (const suffix of ['.md', '.zh.md']) {
-      const path = join(root, `docs/persistence-changes/${FINALIZED_ID}${suffix}`)
-      writeFileSync(path, readFileSync(path, 'utf8').replace(original.digest, replacement.digest))
-    }
+    editPersistenceDocument(root, FINALIZED_ID, source => source.replace(original.digest, replacement.digest))
     expect(() => loadPersistenceHistory(root)).not.toThrow()
     expect(() => verifyPersistenceChanges(root, current)).toThrow(`finalized acknowledgement ${FINALIZED_ID} was removed or changed`)
     const before = contents(root)
@@ -350,17 +380,14 @@ describe('accepted persistence baseline', () => {
     expect(contents(root)).toEqual(before)
   })
 
-  it.each(['missing checkpoint', 'missing status', 'unpaired status', 'duplicate status', 'invalid checkpoint', 'incomplete roots', 'future checkpoint'] as const)
+  it.each(['missing checkpoint', 'missing status', 'duplicate status', 'invalid checkpoint', 'incomplete roots', 'future checkpoint'] as const)
   ('rejects %s instead of silently disabling finalization', (kind) => {
     const root = fixture()
     finalize(root)
     const checkpoint = join(root, 'docs/persistence-changes/finalized/v4.json')
     const status = join(root, 'docs/session-format-status.md')
     if (kind === 'missing checkpoint') rmSync(checkpoint)
-    else if (kind === 'missing status') {
-      rmSync(status)
-      rmSync(join(root, 'docs/session-format-status.zh.md'))
-    } else if (kind === 'unpaired status') writeFileSync(status, readFileSync(status, 'utf8').replace(': 4', ': 5'))
+    else if (kind === 'missing status') rmSync(status)
     else if (kind === 'duplicate status') writeFileSync(status, readFileSync(status, 'utf8').repeat(2))
     else if (kind === 'future checkpoint') writeFileSync(join(root, 'docs/persistence-changes/finalized/v5.json'), readFileSync(checkpoint))
     else {
@@ -388,11 +415,8 @@ function onlyEvent(schema: PersistenceSchemaInventory): PersistenceSchemaInvento
 }
 
 function finishDocuments(root: string, id: string): void {
-  for (const suffix of ['.md', '.zh.md']) {
-    const path = join(root, 'docs/persistence-changes', id + suffix)
-    writeFileSync(path, readFileSync(path, 'utf8').replaceAll('TODO: explain this change.', 'Optional payload metadata preserves the recorded value.')
-      .replaceAll('TODO: record validation evidence.', 'The focused persistence-history tests passed.'))
-  }
+  editPersistenceDocument(root, id, source => source.replaceAll('待补充：说明本次变更。', '可选载荷元数据保留记录的值。')
+    .replaceAll('待补充：记录验证证据。', '持久化历史的定向检查通过。'))
 }
 
 function commitCurrent(root: string, schema: PersistenceSchemaInventory): void {
@@ -677,14 +701,13 @@ describe('persistence changes current-tree commands', () => {
     expect(() => runPersistenceChanges(['--record', '2026-09-11-empty', '--decision', 'same-version'], root, () => after)).toThrow('no persistence type changes')
   })
 
-  it('rejects changed bilingual machine declarations and unreferenced snapshots', () => {
+  it('rejects invalid machine declarations and unreferenced snapshots', () => {
     const root = fixture()
     baseline(root)
-    const chinese = join(root, 'docs/persistence-changes', `${BASE_ID}.zh.md`)
-    const original = readFileSync(chinese, 'utf8')
-    writeFileSync(chinese, original.replace('baseline: true', 'baseline: false'))
-    expect(() => loadPersistenceHistory(root)).toThrow('bilingual machine records differ')
-    writeFileSync(chinese, original)
+    const original = persistenceDocument(root, BASE_ID)
+    editPersistenceDocument(root, BASE_ID, source => source.replace('baseline: true', 'baseline: false'))
+    expect(() => loadPersistenceHistory(root)).toThrow('requires exactly one baseline')
+    editPersistenceDocument(root, BASE_ID, () => original)
     writeFileSync(join(root, 'docs/persistence-changes/2026-09-11-orphan.schema.json'), '{}\n')
     expect(() => loadPersistenceHistory(root)).toThrow('unreferenced')
   })
@@ -742,7 +765,7 @@ describe('persistence changes current-tree commands', () => {
       () => inventory({ value: 'number' }))).ok).toBe(true)
   })
 
-  it('authors a complete pair from explicit prose and reports source changes even when generated artifacts are stale', () => {
+  it('authors a complete record from explicit Chinese prose and reports source changes when generated artifacts are stale', () => {
     const root = fixture()
     baseline(root)
     const after = inventory({ value: 'string', 'label?': 'string' })
@@ -754,12 +777,12 @@ describe('persistence changes current-tree commands', () => {
     const written = jsonResult(runPersistenceChanges(['--record', NEXT_ID, '--decision', 'same-version', '--prose', proseFile(root), '--json'], root, () => after))
     expect(written).toMatchObject({ ok: true, operation: 'record', recordId: NEXT_ID })
     expect(written.files).toEqual([
-      'docs/persistence-schema.json', `docs/persistence-changes/${NEXT_ID}.md`, `docs/persistence-changes/${NEXT_ID}.zh.md`,
-      `docs/persistence-changes/${NEXT_ID}.i18n.yaml`, `docs/persistence-changes/${NEXT_ID}.schema.json`,
+      'docs/persistence-schema.json', PERSISTENCE_CHANGELOG,
+      `docs/persistence-changes/${NEXT_ID}.schema.json`,
     ])
     expect(written).toMatchObject({ roots: [{ root: 'event:example/value', kind: 'event',
       before: inventory().roots[2]?.digest, after: after.roots[2]?.digest }] })
-    expect(readFileSync(join(root, `docs/persistence-changes/${NEXT_ID}.md`), 'utf8')).toContain(AUTHORED_PROSE.en.compatibility)
+    expect(persistenceDocument(root, NEXT_ID)).toContain(AUTHORED_PROSE.compatibility)
     expect(jsonResult(runPersistenceChanges(['--check', '--json'], root, () => after)).ok).toBe(true)
   })
 
@@ -769,12 +792,11 @@ describe('persistence changes current-tree commands', () => {
     const after = inventory({ value: 'string', 'label?': 'string' })
     const prose = proseFile(root)
     runPersistenceChanges(['--record', NEXT_ID, '--decision', 'same-version', '--prose', prose], root, () => after)
-    const path = join(root, `docs/persistence-changes/${NEXT_ID}.md`)
-    const beforeText = readFileSync(path, 'utf8')
+    const beforeText = persistenceDocument(root, NEXT_ID)
     const refreshed = inventory({ value: 'string', 'label?': 'string', 'extra?': 'number' })
     runPersistenceChanges(['--update', NEXT_ID], root, () => refreshed)
     const stripRecord = (value: string): string => value.replace(/```yaml persistence-change[\s\S]*?```/u, '')
-    expect(stripRecord(readFileSync(path, 'utf8'))).toBe(stripRecord(beforeText))
+    expect(stripRecord(persistenceDocument(root, NEXT_ID))).toBe(stripRecord(beforeText))
     expect(loadPersistenceHistory(root).tips.get('event:example/value')?.id).toBe(NEXT_ID)
     expect(loadPersistenceHistory(root).entries.find(entry => entry.record.id === NEXT_ID)?.record.changes[0]?.previous).toBe(BASE_ID)
     expect(jsonResult(runPersistenceChanges(['--check', '--json'], root, () => refreshed)).ok).toBe(true)
@@ -793,12 +815,12 @@ describe('persistence changes current-tree commands', () => {
     const prose = proseFile(root)
     runPersistenceChanges(['--update', NEXT_ID, '--decision', 'same-version', '--prose', prose], root, () => after)
     expect(runPersistenceChanges(['--check'], root, () => after)).toContain('roots match')
-    expect(readFileSync(join(root, `docs/persistence-changes/${NEXT_ID}.md`), 'utf8')).not.toContain('TODO:')
-    const pairedPaths = ['.md', '.zh.md', '.i18n.yaml'].map(suffix => join(root, `docs/persistence-changes/${NEXT_ID}${suffix}`))
-    const completed = pairedPaths.map(path => readFileSync(path, 'utf8'))
+    expect(persistenceDocument(root, NEXT_ID)).not.toContain('待补充：')
+    const documentPath = join(root, PERSISTENCE_CHANGELOG)
+    const completed = readFileSync(documentPath, 'utf8')
     runPersistenceChanges(['--update', NEXT_ID, '--decision', 'same-version', '--prose', prose], root, () => after)
-    expect(pairedPaths.map(path => readFileSync(path, 'utf8'))).toEqual(completed)
-    const path = join(root, `docs/persistence-changes/${NEXT_ID}.md`)
+    expect(readFileSync(documentPath, 'utf8')).toBe(completed)
+    const path = join(root, PERSISTENCE_CHANGELOG)
     const before = readFileSync(path, 'utf8')
     const invalid = inventory({ value: 'boolean' })
     const result = jsonResult(runPersistenceChanges(['--update', NEXT_ID, '--json'], root, () => invalid))
@@ -806,9 +828,9 @@ describe('persistence changes current-tree commands', () => {
     expect(readFileSync(path, 'utf8')).toBe(before)
     for (const value of [
       { ...AUTHORED_PROSE, extra: 'unsupported' },
-      { ...AUTHORED_PROSE, en: { ...AUTHORED_PROSE.en, compatibility: '   ' } },
-      { ...AUTHORED_PROSE, zh: { ...AUTHORED_PROSE.zh, verification: 'TODO: record validation evidence.' } },
-      { ...AUTHORED_PROSE, zh: { ...AUTHORED_PROSE.zh, verification: '```text\nUnpaired code.\n```' } },
+      { ...AUTHORED_PROSE, compatibility: '   ' },
+      { ...AUTHORED_PROSE, verification: '待补充：记录验证证据。' },
+      { ...AUTHORED_PROSE, verification: 42 },
     ]) {
       writeFileSync(prose, JSON.stringify(value))
       expect(() => runPersistenceChanges(['--update', NEXT_ID, '--decision', 'same-version', '--prose', prose], root, () => after)).toThrow()
@@ -819,6 +841,7 @@ describe('persistence changes current-tree commands', () => {
   // Real CLI processes and TypeScript extraction share the Windows coverage test budget.
   it('executes the real CLI against a source-only temporary checkout without Git history', { timeout: 90_000 }, () => {
     const root = fixture()
+    cpSync(join(import.meta.dirname, '../docs/persistence-changes/releases'), join(root, 'docs/persistence-changes/releases'), { recursive: true })
     const physical = join(root, 'packages/session/session-persistence-jsonl/src')
     mkdirSync(physical, { recursive: true })
     writeFileSync(join(physical, 'format.ts'), "interface HeaderLine { type: 'session'; version: number; id: string; delegationDepth: number }; export {}\n")
@@ -861,7 +884,7 @@ describe('persistence changes current-tree commands', () => {
     expect(authored.status, String(authored.stderr)).toBe(0)
     const authoredResult: unknown = JSON.parse(String(authored.stdout))
     expect(authoredResult).toMatchObject({ ok: true, operation: 'record' })
-    const beforeUpdate = readFileSync(join(root, `docs/persistence-changes/${NEXT_ID}.md`), 'utf8')
+    const beforeUpdate = persistenceDocument(root, NEXT_ID)
     writeFileSync(join(session, 'types.ts'), optional.replace('label?: string', 'label?: string; extra?: number'))
     const updated = cli('--update', NEXT_ID, '--json')
     expect(updated.error).toBeUndefined()
@@ -869,7 +892,7 @@ describe('persistence changes current-tree commands', () => {
     expect(updated.status, String(updated.stderr)).toBe(0)
     const updatedResult: unknown = JSON.parse(String(updated.stdout))
     expect(updatedResult).toMatchObject({ ok: true, operation: 'update' })
-    expect(readFileSync(join(root, `docs/persistence-changes/${NEXT_ID}.md`), 'utf8').replace(/```yaml persistence-change[\s\S]*?```/u, ''))
+    expect(persistenceDocument(root, NEXT_ID).replace(/```yaml persistence-change[\s\S]*?```/u, ''))
       .toBe(beforeUpdate.replace(/```yaml persistence-change[\s\S]*?```/u, ''))
     const generated = extractPersistenceSchema(root)
     for (const file of persistenceCatalogArtifacts(root, generated)) expect(readFileSync(join(root, file.path), 'utf8')).toBe(file.content)
@@ -1084,9 +1107,7 @@ describe('explicit same-version decisions', () => {
     const saved = loadPersistenceHistory(root).entries.find(entry => entry.record.id === NEXT_ID)!
     expect(saved.record.changes.every(change => change.decision === 'same-version')).toBe(true)
     expect(runPersistenceChanges(['--check'], root, () => after)).toContain('roots match')
-    for (const [path, content] of Object.entries(previous).filter(([path]) => path.startsWith('docs/persistence-changes/'))) {
-      expect(readFileSync(join(root, path), 'utf8')).toBe(content)
-    }
+    expectExistingPersistenceHistoryUnchanged(root, previous)
   })
 
   it('cannot waive an actual version transition with a same-version decision', () => {

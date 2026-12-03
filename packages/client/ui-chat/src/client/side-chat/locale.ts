@@ -1,8 +1,10 @@
 /** Copy for the independent side-chat view and selection actions. */
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 
+/** Locale namespace for the independent side-chat view. */
 export const SIDE_CHAT_NS = 'chatSide'
 
+/** Simplified Chinese copy for side-chat controls and prompts. */
 export const zh = {
   'selection.label': '选中文本操作',
   'selection.add': '添加到对话',
@@ -15,6 +17,7 @@ export const zh = {
   'loadFailed': '无法打开侧聊。',
 } as const
 
+/** English copy matching every key in the Simplified Chinese dictionary. */
 export const en: Record<keyof typeof zh, string> = {
   'selection.label': 'Selected text actions',
   'selection.add': 'Add to conversation',
@@ -27,6 +30,7 @@ export const en: Record<keyof typeof zh, string> = {
   'loadFailed': 'Could not open this side chat.',
 }
 
+/** User-visible copy keys owned by the side-chat locale namespace. */
 export type SideChatKey = keyof typeof zh
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {

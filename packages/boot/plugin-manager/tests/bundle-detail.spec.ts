@@ -48,10 +48,10 @@ async function fixture(config: Config = {}) {
   }
   bundle('core', { 'cordis.patch.yml': JSON.stringify([{ insert: [{ id: 'manager', name: 'cordis:manager', config }, { id: 'connection', name: 'cordis:connection' }] }]) })
   bundle('documented', {
-    'locale/en.json': JSON.stringify({ meta: { detail: 'guide/DETAIL.md' } }),
-    'locale/zh.json': JSON.stringify({ meta: { detail: 'guide/DETAIL.zh.md' } }),
-    'guide/DETAIL.md': '---\ntitle: x\n---\n# Documented\n\n![shot](img/shot.svg)\n',
-    'guide/DETAIL.zh.md': '# 有说明\n',
+    'locale/en.json': JSON.stringify({ meta: { detail: 'guide/DETAIL.en.md' } }),
+    'locale/zh.json': JSON.stringify({ meta: { detail: 'guide/DETAIL.md' } }),
+    'guide/DETAIL.en.md': '---\ntitle: x\n---\n# Documented\n\n![shot](img/shot.svg)\n',
+    'guide/DETAIL.md': '# 有说明\n',
     'guide/img/shot.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>',
   })
   bundle('plain', { 'readme.md': '# Plain' })
@@ -85,7 +85,7 @@ it('reads an installed bundle\'s localized meta.detail file or README from its d
   vi.stubGlobal('fetch', fetch)
   const { manager } = await fixture()
   expect(await manager.readBundleDetail('documented', 'en-US')).toEqual({
-    status: 'found', origin: 'locale', path: 'guide/DETAIL.md', markdown: '# Documented\n\n![shot](img/shot.svg)\n',
+    status: 'found', origin: 'locale', path: 'guide/DETAIL.en.md', markdown: '# Documented\n\n![shot](img/shot.svg)\n',
   })
   expect(await manager.readBundleDetail('documented', 'zh-CN')).toMatchObject({ origin: 'locale', markdown: '# 有说明\n' })
   expect(await manager.readBundleDetail('plain', 'en')).toEqual({ status: 'found', origin: 'readme', path: 'readme.md', markdown: '# Plain' })

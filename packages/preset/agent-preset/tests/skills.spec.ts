@@ -205,18 +205,21 @@ describe('the shipped dsh-doc skill', () => {
     expect(JSON.parse(readFileSync(join(root, 'apps/cli/package.json'), 'utf8'))).toMatchObject({ name: '@deepseek-ai/dsh' })
     expect(statSync(join(root, 'pnpm-workspace.yaml')).isFile()).toBe(true)
     expect(statSync(join(root, 'docs/user/index.md')).isFile()).toBe(true)
-    expect(statSync(join(root, 'packages/README.md')).isFile()).toBe(true)
+    expect(statSync(join(root, 'docs/upgrade-guide/CHANGELOG.md')).isFile()).toBe(true)
+    const locator = readFileSync(join(skill, 'references/locate-docs.md'), 'utf8')
+    expect(locator).toContain('exact `name` in the workspace `package.json` files')
+    expect(locator).not.toContain('packages/README.md')
   })
 
   // The POSIX example runs through bash; the PowerShell form has its own test below.
-  it.skipIf(process.platform === 'win32')('documents shell commands that locate a package and list upgrade index sections', (test) => {
+  it.skipIf(process.platform === 'win32')('documents shell commands that locate a package and list upgrade changelog versions', (test) => {
     const install = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-doc-commands-')))
     test.onTestFinished(() => { rmSync(install, { recursive: true, force: true }) })
     const pkg = join(install, 'node_modules', '@deepseek-ai', 'dsh-tool-bash')
     mkdirSync(pkg, { recursive: true })
     writeFileSync(join(pkg, 'package.json'), '{"name":"@deepseek-ai/dsh-tool-bash"}\n')
     mkdirSync(join(install, 'docs', 'upgrade-guide'), { recursive: true })
-    writeFileSync(join(install, 'docs', 'upgrade-guide', 'README.md'), '# Upgrade guides\r\n\r\n## v2.0.0\r\n\r\n| row |\n## v1.0.0\n')
+    writeFileSync(join(install, 'docs', 'upgrade-guide', 'CHANGELOG.md'), '# 升级指南\r\n\r\n## v2.0.0\r\n\r\n### 功能变更\n\n## v1.0.0\n')
     const cwd = join(install, 'unrelated-workspace')
     const decoy = join(cwd, 'node_modules', '@deepseek-ai', 'dsh-tool-bash')
     mkdirSync(decoy, { recursive: true })
