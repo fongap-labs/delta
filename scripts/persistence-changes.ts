@@ -619,10 +619,10 @@ function parsePersistenceChangelog(source: string, allowIncompleteId?: string): 
   return { header, entries }
 }
 
-function readPersistenceChangelog(root: string, allowMissing = false, allowIncompleteId?: string): PersistenceChangelog {
+function readPersistenceChangelog(root: string, canBeMissing = false, allowIncompleteId?: string): PersistenceChangelog {
   const path = join(root, HISTORY_DIRECTORY, CHANGELOG_FILE)
   if (!existsSync(path)) {
-    if (allowMissing) return { header: persistenceChangelogHeader(), entries: [] }
+    if (canBeMissing) return { header: persistenceChangelogHeader(), entries: [] }
     throw new Error(`${HISTORY_DIRECTORY}/${CHANGELOG_FILE} is missing`)
   }
   return parsePersistenceChangelog(readFileSync(path, 'utf8'), allowIncompleteId)
