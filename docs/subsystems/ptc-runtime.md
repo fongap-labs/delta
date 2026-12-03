@@ -268,9 +268,15 @@ interface PtcRunFailure {
 
 ### `ctx.ptcRuntime` — `PtcRuntime` (abstract seam)
 
-Registers one `ctx.ptcRuntime` implementation. Program, budget, abort, and substrate failures resolve in PtcRunResult; only Service Definition contract misuse rejects, with PtcRuntimeError. Implementations bridge structured-cloneable bindings, materialize each declared namespace rejection class, treat programs as hostile peers, isolate distinct state owners, and terminate and await in-flight runs during disposal.
-
 ```ts cordis-catalog
+/**
+ * Registers one `ctx.ptcRuntime` implementation. Program, budget, abort, and substrate
+ * failures resolve in {@link PtcRunResult}; only Service Definition contract misuse rejects, with
+ * {@link PtcRuntimeError}. Implementations bridge structured-cloneable bindings, materialize each declared namespace rejection
+ * class, treat programs as hostile peers, isolate distinct state owners, and
+ * terminate and await in-flight runs during disposal.
+ */
+
 /**
  * Release an owner's retained environment and await its execution resources.
  * Stateless providers have no retained resources to release.

@@ -90,6 +90,8 @@ export interface ServiceEntry {
   type: string
   /** Whether the service class is abstract (a seam interface). */
   abstract: boolean
+  /** Original declaration JSDoc, dedented from the service class or interface. */
+  jsDoc?: string
   /** Class-level JSDoc prose, one line per paragraph. */
   doc: string
   /** Public methods (bodies stripped), in source order. */
@@ -319,6 +321,7 @@ export class CordisCatalogProjector {
         key: service.key,
         type: declaration.name,
         abstract: declaration.abstract,
+        ...(declaration.jsDoc === undefined ? {} : { jsDoc: declaration.jsDoc }),
         doc,
         methods,
         source,
@@ -935,7 +938,7 @@ function typeLinks(signature: string, onPage: string, linkedTypePages: Readonly<
     .filter(name => linkedTypePages[name] !== onPage)
     .map(name => `[${name}](${linkedTypePages[name]})`)
   if (links.length === 0) return ''
-  return `Types: ${links.join(' · ')}`
+  return `类型：${links.join(' · ')}`
 }
 
 /**
@@ -964,7 +967,6 @@ function sourceLink(source: string): string {
 /** Render one harness event entry onto its owning page, nested under its scope heading. */
 function renderEvent(e: EventEntry, onPage: string, linkedTypePages: Readonly<Record<string, string>>): string[] {
   const out = [...anchorFor(`${e.name} — ${e.mode}`), `#### \`${e.name}\` — ${e.mode}`, '']
-  if (e.doc) out.push(e.doc, '')
   out.push('```' + FENCE, e.jsDoc, e.signature, '```', '')
   const links = typeLinks(e.signature, onPage, linkedTypePages)
   if (links) out.push(links, '')
@@ -976,14 +978,16 @@ function renderEvent(e: EventEntry, onPage: string, linkedTypePages: Readonly<Re
 function renderService(s: ServiceEntry, onPage: string, linkedTypePages: Readonly<Record<string, string>>): string[] {
   const kind = s.abstract ? ' (abstract seam)' : ''
   const out = [...anchorFor(`ctx.${s.key} — ${s.type}${kind}`), `### \`ctx.${s.key}\` — \`${s.type}\`${kind}`, '']
-  if (s.doc) out.push(s.doc, '')
   const methods = s.methods.filter(member => member.kind !== 'property')
-  if (methods.length) {
-    const declarations = methods.flatMap((method, index) => [
+  const declarations = [
+    ...(s.jsDoc ? [s.jsDoc, ...(methods.length ? [''] : [])] : []),
+    ...methods.flatMap((method, index) => [
       ...(index > 0 ? [''] : []),
       method.jsDoc,
       method.signature,
-    ])
+    ]),
+  ]
+  if (declarations.length) {
     out.push('```' + FENCE, ...declarations, '```', '')
     const links = typeLinks(methods.map(method => method.signature).join('\n'), onPage, linkedTypePages)
     if (links) out.push(links, '')

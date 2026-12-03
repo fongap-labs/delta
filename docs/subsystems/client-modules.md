@@ -136,9 +136,15 @@ interface ClientArtifactBaseline {
 
 ### `ctx.clientModules` — `ClientModuleRegistry`
 
-The web plugin table service: incremental `dsh.client` scan + wire composition + bundle and package-asset route + index injection rows. Construction runs the activation scan synchronously — a malformed declaration or missing bundle among the already-loaded entries aggregates into one loud throw (FAILED fiber; the boot activation audit reports it).
-
 ```ts cordis-catalog
+/**
+ * The web plugin table service: incremental `dsh.client` scan + wire composition
+ * + bundle and package-asset route + index injection rows. Construction runs
+ * the activation scan synchronously — a malformed declaration or missing bundle among the
+ * already-loaded entries aggregates into one loud throw (FAILED fiber; the
+ * boot activation audit reports it).
+ */
+
 /**
  * Current composed entry graph (stable object between changes), carrying the configured synced values.
  * @returns the graph served as the owner's `window.__DSH_BOOT__`.
@@ -213,7 +219,7 @@ onRebuilt(listener: (id: string, rev: string) => void): () => void
 onGraphChanged(listener: () => void): () => void
 ```
 
-Types: [Principal](typert.md)
+类型：[Principal](typert.md)
 
 源码：[`packages/client/modules/src/index.ts`](../../packages/client/modules/src/index.ts)
 
@@ -221,9 +227,9 @@ Types: [Principal](typert.md)
 
 ### `ctx.config` — `SyncedConfigService`
 
-Read-only access to other packages' synced Config; a plugin receives its own through `apply`.
-
 ```ts cordis-catalog
+/** Read-only access to other packages' synced Config; a plugin receives its own through `apply`. */
+
 /**
  * The synced Config object of a package's current plugin activation, as that activation's `apply` received it. Each
  * activation receives a new object, so the result changes when the plugin is replaced. The caller states the

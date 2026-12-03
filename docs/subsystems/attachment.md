@@ -188,9 +188,9 @@ interface RequestImageAttachment {
 
 ### `ctx.attachments` — `AttachmentStore` (abstract seam)
 
-Immutable binary attachment service. Implementations validate bytes before publishing a reference.
-
 ```ts cordis-catalog
+/** Immutable binary attachment service. Implementations validate bytes before publishing a reference. */
+
 /**
  * Validate one image without persisting it.
  * Batch callers validate every member before saving any member.
@@ -313,9 +313,9 @@ readImageRequest( ref: ImageAttachmentRef, target: ImageRequestTarget, signal?: 
 
 ### `ctx.fileUploads` — `FileUploads`
 
-Host service owning upload storage and receipts keyed by each receiving Agent's exact Session.
-
 ```ts cordis-catalog
+/** Host service owning upload storage and receipts keyed by each receiving Agent's exact Session. */
+
 /**
  * Register the ordinary-Session resolver used when a raw upload addresses a cold Session.
  * @param resolve - resolver that returns the exact live Agent or throws a Remote error.
@@ -379,7 +379,7 @@ bindPrompt( agent: Agent, receiptIds: readonly FileUploadReceiptId[], requestId:
 retirePrompt(agent: Agent, requestId: string): void
 ```
 
-Types: [Agent](core.md) · [SessionId](core.md)
+类型：[Agent](core.md) · [SessionId](core.md)
 
 源码：[`packages/client/file-upload/src/index.ts`](../../packages/client/file-upload/src/index.ts)
 <!-- END GENERATED cordis-surface -->

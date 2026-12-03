@@ -189,9 +189,15 @@ interface SessionActivity {
 
 ### `ctx.directoryPicker` — `DirectoryPicker` (abstract seam)
 
-Abstract directory-picking service. Subclass, implement `capability()`, and load the subclass as a plugin — it registers as `ctx.directoryPicker` (one implementation per context; loading a second throws, cordis' standard duplicate-service behavior). The capability object must be stable for the service lifetime: consumers may capture it across calls.
-
 ```ts cordis-catalog
+/**
+ * Abstract directory-picking service. Subclass, implement `capability()`, and
+ * load the subclass as a plugin — it registers as `ctx.directoryPicker` (one
+ * implementation per context; loading a second throws, cordis' standard
+ * duplicate-service behavior). The capability object must be stable for the
+ * service lifetime: consumers may capture it across calls.
+ */
+
 /**
  * The backend's interaction capability.
  * @returns the discriminated capability consumers switch on.
@@ -205,9 +211,15 @@ abstract capability(): DirectoryPickerCapability
 
 ### `ctx.directoryPickerController` — `DirectoryPickerController`
 
-Host service backing the generated `ctx.remote.directoryPicker` namespace. The seam it exports is abstract and therefore never a Loader entry of its own, so this controller carries the wire verbs: one composed backend serves either the native chooser or the browse primitives, and a verb the composition cannot serve is refused rather than approximated.
-
 ```ts cordis-catalog
+/**
+ * Host service backing the generated `ctx.remote.directoryPicker` namespace. The
+ * seam it exports is abstract and therefore never a Loader entry of its own, so
+ * this controller carries the wire verbs: one composed backend serves either the
+ * native chooser or the browse primitives, and a verb the composition cannot
+ * serve is refused rather than approximated.
+ */
+
 /**
  * Open the host's OS chooser for a Remote caller.
  * @param signal - caller lifetime; abort terminates the chooser.
@@ -239,9 +251,9 @@ Host service backing the generated `ctx.remote.directoryPicker` namespace. The s
 
 ### `ctx.terminalController` — `TerminalController`
 
-Typed Remote control of transient Session-owned terminal processes.
-
 ```ts cordis-catalog
+/** Typed Remote control of transient Session-owned terminal processes. */
+
 /**
  * Read the Session's current directory and terminal limits without filesystem validation or shell lookup.
  * @param agent - Session owner supplied by the Gateway.
@@ -347,7 +359,7 @@ inspectActivity(agent: Agent, id: WebTerminalId): Promise<'idle' | 'busy' | 'unk
 @Remote async close(agent: Agent, id: WebTerminalId): Promise<void>
 ```
 
-Types: [Agent](core.md) · [RemoteStream](typert.md) · [SessionId](core.md)
+类型：[Agent](core.md) · [RemoteStream](typert.md) · [SessionId](core.md)
 
 源码：[`packages/api/terminal-controller/src/index.ts`](../../packages/api/terminal-controller/src/index.ts)
 
@@ -355,9 +367,9 @@ Types: [Agent](core.md) · [RemoteStream](typert.md) · [SessionId](core.md)
 
 ### `ctx.workspaceController` — `WorkspaceController`
 
-Host service backing the generated `ctx.remote.workspace` namespace.
-
 ```ts cordis-catalog
+/** Host service backing the generated `ctx.remote.workspace` namespace. */
+
 /**
  * Create or idempotently resolve one Workspace over an existing directory.
  * @param request - directory path to register.
@@ -458,9 +470,9 @@ Host service backing the generated `ctx.remote.workspace` namespace.
 
 ### `ctx.workspaceFiles` — `WorkspaceFiles`
 
-Host Remote file reads and workspace directory observations over the composed filesystem.
-
 ```ts cordis-catalog
+/** Host Remote file reads and workspace directory observations over the composed filesystem. */
+
 /**
  * Resolve the scope other Host services use to open the same `session/<id>/<path>` addresses:
  * a live Session's sandbox workspace root, else a stored Session's cached directory, else its header directory.
@@ -536,7 +548,7 @@ scopeOf(sessionId: SessionId, signal?: AbortSignal): Promise<WorkspaceFileScope 
 @Remote({ mode: 'stream' }) changes(workspaceFileScope: WorkspaceFileScope, path: string, signal: AbortSignal): AsyncIterable<WorkspaceFileWatchFrame>
 ```
 
-Types: [SessionId](core.md)
+类型：[SessionId](core.md)
 
 源码：[`packages/api/workspace-files/src/index.ts`](../../packages/api/workspace-files/src/index.ts)
 
@@ -544,9 +556,15 @@ Types: [SessionId](core.md)
 
 ### `ctx.workspaceRegistry` — `WorkspaceRegistry`
 
-Durable workspace registry. Startup waits for `sessionPersistence`, builds one canonical-cwd header index, and completes the one-time history bootstrap before the service becomes active. The persistence dependency is mandatory so an unavailable peer can never be mistaken for an empty history and commit the initialized marker.
-
 ```ts cordis-catalog
+/**
+ * Durable workspace registry. Startup waits for `sessionPersistence`, builds
+ * one canonical-cwd header index, and completes the one-time history
+ * bootstrap before the service becomes active. The persistence dependency is
+ * mandatory so an unavailable peer can never be mistaken for an empty
+ * history and commit the initialized marker.
+ */
+
 /**
  * Create or reuse a workspace for an existing directory. The fully qualified
  * path is canonicalized through `fs.realpath`; a relative, nonexistent, or
@@ -695,7 +713,7 @@ unpinSession(sessionId: SessionId): Promise<void>
 async resolveByPath(path: string): Promise<Workspace | undefined>
 ```
 
-Types: [SessionId](core.md)
+类型：[SessionId](core.md)
 
 源码：[`packages/workspace/workspace/src/index.ts`](../../packages/workspace/workspace/src/index.ts)
 
@@ -706,8 +724,6 @@ Types: [SessionId](core.md)
 <a id="workspacesession-activity--waterfall"></a>
 
 #### `workspace/session-activity` — waterfall
-
-Ask the composed providers what still runs for a session before it is archived. A listener prepends its own SessionActivity entries to the result of `next()`; the registry's innermost callback returns an empty list, so a composition without providers archives freely. Any non-empty result refuses the archive without a write.
 
 ```ts cordis-catalog
 /**
@@ -729,8 +745,6 @@ Ask the composed providers what still runs for a session before it is archived. 
 
 #### `workspace/session-archived` — parallel
 
-Admit optional follow-up work after durable archival and any stop requests. Dispatched inside the registry's write queue: a listener registers its work and returns, and runs the work and any unbounded I/O afterwards. Listener failures are logged without undoing archival. Listeners own and drain their background work.
-
 ```ts cordis-catalog
 /**
  * Admit optional follow-up work after durable archival and any stop requests.
@@ -748,8 +762,6 @@ Admit optional follow-up work after durable archival and any stop requests. Disp
 <a id="workspacesession-stop--parallel"></a>
 
 #### `workspace/session-stop` — parallel
-
-Stop a session's running work because the caller archived it with `stopActivity`; the archive set is durable when this dispatches. Each provider stops its own families — cancelling a turn, its subagent descendants, owned jobs, or active schedules — through the same cancel paths the user's own stop actions use, so the session log ends every open turn regularly and a later unarchive can continue the conversation. Listeners issue their stop requests without waiting for running work to settle; a listener may await its own durability barrier. A rejection is logged by the registry and does not undo the archive.
 
 ```ts cordis-catalog
 /**
@@ -774,8 +786,6 @@ Stop a session's running work because the caller archived it with `stopActivity`
 <a id="workspacesession-unarchiving--parallel"></a>
 
 #### `workspace/session-unarchiving` — parallel
-
-Cancel or settle archive follow-up work before making a Session available again. A rejection retains the archived state.
 
 ```ts cordis-catalog
 /**

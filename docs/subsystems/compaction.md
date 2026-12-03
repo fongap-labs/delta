@@ -143,9 +143,17 @@ interface PruneResult {
 
 ### `ctx.compaction` — `CompactionEngine` (abstract seam)
 
-Abstract compaction service. Implementations own trigger policy, retention, and summarization, and may consume a separate measurement service. A successful run replaces the selected surface span with one summary node and prevents concurrent compaction of the same session. The replacement user message uses compactCheckpointSource with the transaction identity so consumers recognize and correlate it independently of the backend. Load one implementation per context as `ctx.compaction`.
-
 ```ts cordis-catalog
+/**
+ * Abstract compaction service. Implementations own trigger policy, retention,
+ * and summarization, and may consume a separate measurement service. A
+ * successful run replaces the selected surface span with one summary node and
+ * prevents concurrent compaction of the same session. The replacement user
+ * message uses {@link compactCheckpointSource} with the transaction identity
+ * so consumers recognize and correlate it independently of the backend. Load
+ * one implementation per context as `ctx.compaction`.
+ */
+
 /**
  * Consider automatic compaction for one explicit trigger. Pressure policy
  * uses the latest durable routed request, while context-overflow policy may
@@ -205,7 +213,7 @@ abstract compactNow( agent: ManualCompactAgentContext, signal: AbortSignal, sour
 abstract compactRegion( start: SessionSeq, end: SessionSeq, agent: CompactionAgentContext, signal?: AbortSignal, ): Promise<CompactionResult>
 ```
 
-Types: [CommandId](commands.md) · [SessionSeq](session.md)
+类型：[CommandId](commands.md) · [SessionSeq](session.md)
 
 源码：[`packages/compaction/compaction/src/index.ts`](../../packages/compaction/compaction/src/index.ts)
 
@@ -213,9 +221,9 @@ Types: [CommandId](commands.md) · [SessionSeq](session.md)
 
 ### `ctx.toolResultPruner` — `ToolResultPruner`
 
-Deterministic head/middle/tail pruning for current tool-result surface nodes.
-
 ```ts cordis-catalog
+/** Deterministic head/middle/tail pruning for current tool-result surface nodes. */
+
 /**
  * Measure text content in Unicode code points; non-text blocks cost zero.
  * @param blocks - tool-result content to measure.
@@ -247,7 +255,7 @@ pruneContent(blocks: readonly ContentBlock[]): ContentBlock[] | null
 pruneSession(session: Session): PruneResult
 ```
 
-Types: [ContentBlock](llm-streaming.md) · [Session](session.md)
+类型：[ContentBlock](llm-streaming.md) · [Session](session.md)
 
 源码：[`packages/compaction/compaction-tool-result-pruner/src/index.ts`](../../packages/compaction/compaction-tool-result-pruner/src/index.ts)
 
@@ -258,8 +266,6 @@ Types: [ContentBlock](llm-streaming.md) · [Session](session.md)
 <a id="compactionsummary-error--waterfall"></a>
 
 #### `compaction/summary-error` — waterfall
-
-Recover a failed summary request by synchronously recording a durable change to its selected input. Return true only after making progress; the provider re-derives and re-prices the selection before retrying. Call next() when the failure cannot be recovered. Decisions survive a later summary failure or cancellation.
 
 ```ts cordis-catalog
 /**
@@ -278,7 +284,7 @@ Recover a failed summary request by synchronously recording a durable change to 
 'compaction/summary-error'(payload: { session: Session; sourceEventSeqs: readonly SessionSeq[]; error: unknown; signal?: AbortSignal }, next: () => boolean): boolean
 ```
 
-Types: [Session](session.md) · [SessionSeq](session.md)
+类型：[Session](session.md) · [SessionSeq](session.md)
 
 源码：[`packages/compaction/compaction/src/index.ts`](../../packages/compaction/compaction/src/index.ts)
 <!-- END GENERATED cordis-surface -->

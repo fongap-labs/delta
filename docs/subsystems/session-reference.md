@@ -133,9 +133,9 @@ type SessionReferenceErrorCode =
 
 ### `ctx.fileReferences` — `FileReferenceService` (abstract seam)
 
-Host capability for cancellable file-reference discovery.
-
 ```ts cordis-catalog
+/** Host capability for cancellable file-reference discovery. */
+
 /**
  * List file and directory candidates for one agent's working directory.
  * @param agent - target agent whose session cwd bounds discovery.
@@ -146,7 +146,7 @@ Host capability for cancellable file-reference discovery.
 abstract list( agent: Agent, query: string, signal: AbortSignal, ): Promise<FileReferenceCandidate[]>
 ```
 
-Types: [Agent](core.md)
+类型：[Agent](core.md)
 
 源码：[`packages/context/file-reference/src/index.ts`](../../packages/context/file-reference/src/index.ts)
 
@@ -154,9 +154,9 @@ Types: [Agent](core.md)
 
 ### `ctx.sessionFileReferences` — `SessionFileReferences`
 
-Host Remote adapter over the composed file-reference provider.
-
 ```ts cordis-catalog
+/** Host Remote adapter over the composed file-reference provider. */
+
 /**
  * List file and directory candidates for one Agent's working directory.
  * @param agent - target Agent resolved from the Session identity on the wire.
@@ -167,7 +167,7 @@ Host Remote adapter over the composed file-reference provider.
 @Remote list( agent: Agent, query: string, signal: AbortSignal, ): Promise<FileReferenceCandidate[]>
 ```
 
-Types: [Agent](core.md)
+类型：[Agent](core.md)
 
 源码：[`packages/api/session-controller/src/file-references.ts`](../../packages/api/session-controller/src/file-references.ts)
 
@@ -175,9 +175,9 @@ Types: [Agent](core.md)
 
 ### `ctx.sessionReferenceResolver` — `SessionReferenceResolver`
 
-Exact-read consumer that prepares immutable cross-session message context.
-
 ```ts cordis-catalog
+/** Exact-read consumer that prepares immutable cross-session message context. */
+
 /**
  * List reference candidates, ranked by working-directory affinity.
  *
@@ -226,7 +226,7 @@ async listCandidates( agent: Agent, query: string = '', limit: number = this.con
 async prepare( agent: Agent, content: ContentBlock[], references: SessionReferenceInput[], route: Readonly<Pick<LlmCallConfig, 'provider' | 'model'>>, signal?: AbortSignal, ): Promise<PreparedReferencedMessage>
 ```
 
-Types: [Agent](core.md) · [ContentBlock](llm-streaming.md) · [LlmCallConfig](llm-streaming.md)
+类型：[Agent](core.md) · [ContentBlock](llm-streaming.md) · [LlmCallConfig](llm-streaming.md)
 
 源码：[`packages/context/session-reference/src/index.ts`](../../packages/context/session-reference/src/index.ts)
 <!-- END GENERATED cordis-surface -->

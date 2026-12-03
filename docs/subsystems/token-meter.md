@@ -102,9 +102,9 @@ interface ContextPressureProjection {
 
 ### `ctx.tokenMeter` — `TokenMeter`
 
-Replay owner for one service-wide estimator and isolated per-session folds.
-
 ```ts cordis-catalog
+/** Replay owner for one service-wide estimator and isolated per-session folds. */
+
 /**
  * Read the latest logged provider prompt size and route capacity.
  * @param session - Session whose committed usage and request capacity are read.
@@ -144,7 +144,7 @@ measure(session: Session, requestHeader?: EpochHeader): TokenMeasurement
 estimateMessage(message: Message): number
 ```
 
-Types: [EpochHeader](session.md) · [Message](llm-streaming.md) · [Session](session.md)
+类型：[EpochHeader](session.md) · [Message](llm-streaming.md) · [Session](session.md)
 
 源码：[`packages/llm/token-meter/src/index.ts`](../../packages/llm/token-meter/src/index.ts)
 <!-- END GENERATED cordis-surface -->

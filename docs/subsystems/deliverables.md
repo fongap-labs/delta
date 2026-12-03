@@ -150,9 +150,9 @@ interface WorkspaceChanges {
 
 ### `ctx.workspaceChanges` — `WorkspaceChanges`
 
-Serves the summaries and file comparisons the recorder keeps for live Sessions.
-
 ```ts cordis-catalog
+/** Serves the summaries and file comparisons the recorder keeps for live Sessions. */
+
 /**
  * The summary announced by one `workspace/changes` event.
  * @param sessionId - the Session that appended the event.
@@ -173,7 +173,7 @@ summary(sessionId: SessionId, seq: number): WorkspaceChangesSummary | undefined
 diff(sessionId: SessionId, seq: number, index: number, signal: AbortSignal): Promise<WorkspaceFileDiff | undefined>
 ```
 
-Types: [SessionId](core.md)
+类型：[SessionId](core.md)
 
 源码：[`packages/deliverables/workspace-changes/src/types.ts`](../../packages/deliverables/workspace-changes/src/types.ts)
 <!-- END GENERATED cordis-surface -->

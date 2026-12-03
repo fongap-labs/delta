@@ -522,9 +522,12 @@ interface TurnBoundaryProjection {
 
 ### `ctx.agentDefaultModel` — `AgentDefaultModelConfig`
 
-Owns the default model selection independently of any Host or transport. Each operation reads the owning Config references.
-
 ```ts cordis-catalog
+/**
+ * Owns the default model selection independently of any Host or transport.
+ * Each operation reads the owning Config references.
+ */
+
 /**
  * Read the current default model selection.
  * @returns a detached provider, model, and optional reasoning selection.
@@ -547,9 +550,9 @@ async saveSelection(next: ModelSelection): Promise<void>
 
 ### `ctx.agentLoop` — `AgentLoop`
 
-Concrete agent factory and driver service.
-
 ```ts cordis-catalog
+/** Concrete agent factory and driver service. */
+
 /**
  * Create an agent and session under one caller-supplied identity, owned by
  * the accessing fiber. Constructor-driven config calls mint a fresh combined
@@ -579,7 +582,7 @@ async createAgent(ownerCtx: Context, options: CreateAgentOptions): Promise<Agent
 async resume(ownerCtx: Context, options: ResumeAgentOptions): Promise<AgentHandle>
 ```
 
-Types: [SessionHeader](persistence.md)
+类型：[SessionHeader](persistence.md)
 
 源码：[`packages/core/agent-loop/src/index.ts`](../../packages/core/agent-loop/src/index.ts)
 
@@ -587,9 +590,9 @@ Types: [SessionHeader](persistence.md)
 
 ### `ctx.agentPresets` — `AgentPresetRegistry`
 
-Registry of YAML-declared presets and the revisions live Agents retain.
-
 ```ts cordis-catalog
+/** Registry of YAML-declared presets and the revisions live Agents retain. */
+
 /**
  * Read the preset recorded for a Session, including selections no longer in the roster.
  * @param session - Session whose committed preset selection is read.
@@ -686,7 +689,7 @@ async acquireScope(id?: string): Promise<{ key: ScopeKey } & AsyncDisposable>
 compositionInventory(): Promise<AgentPresetComposition[]>
 ```
 
-Types: [ScopeKey](scope.md) · [Session](session.md)
+类型：[ScopeKey](scope.md) · [Session](session.md)
 
 源码：[`packages/preset/agent-preset-registry/src/index.ts`](../../packages/preset/agent-preset-registry/src/index.ts)
 
@@ -694,11 +697,20 @@ Types: [ScopeKey](scope.md) · [Session](session.md)
 
 ### `ctx.agents` — `AgentRegistry`
 
-Agent service (`ctx.agents`): tracks live agents and carries the initiating Agent through one process-local asynchronous driver chain. Agent *creation* is provided by whichever plugin implements the AgentFactory (`@deepseek-ai/dsh-agent-loop`), registered via setFactory.
-
-Initiator methods provide same-process causal attribution only. Ambient presence is neither liveness proof nor authorization; subjects and owners remain explicit, as does identity at worker, process, persistence, and wire boundaries. Returned Promise boundaries drain during teardown, except a nested lineage that starts an owning-fiber unload is excluded from its own drain.
-
 ```ts cordis-catalog
+/**
+ * Agent service (`ctx.agents`): tracks live agents and carries the initiating
+ * Agent through one process-local asynchronous driver chain. Agent *creation*
+ * is provided by whichever plugin implements the {@link AgentFactory}
+ * (`@deepseek-ai/dsh-agent-loop`), registered via {@link setFactory}.
+ *
+ * Initiator methods provide same-process causal attribution only. Ambient
+ * presence is neither liveness proof nor authorization; subjects and owners
+ * remain explicit, as does identity at worker, process, persistence, and wire
+ * boundaries. Returned Promise boundaries drain during teardown, except a
+ * nested lineage that starts an owning-fiber unload is excluded from its own drain.
+ */
+
 /**
  * Read the turn and step positions recorded in a Session.
  * @param session - Session whose committed events are read.
@@ -850,7 +862,7 @@ get(id: SessionId): Agent | undefined
 list(): Agent[]
 ```
 
-Types: [Session](session.md)
+类型：[Session](session.md)
 
 源码：[`packages/core/agent/src/index.ts`](../../packages/core/agent/src/index.ts)
 
@@ -861,8 +873,6 @@ Types: [Session](session.md)
 <a id="agentassistant-stream--emit"></a>
 
 #### `agent/assistant-stream` — emit
-
-Process-local assistant-stream publication. Chunk frames are transient; the loop appends one final v2 `assistant/message` or `assistant/attempt` with the same stream before a committed end frame.
 
 ```ts cordis-catalog
 /**
@@ -877,15 +887,13 @@ Process-local assistant-stream publication. Chunk frames are transient; the loop
 'agent/assistant-stream'(this: Scoped<Agent>, payload: { agent: Agent; frame: AssistantStreamFrame }): void
 ```
 
-Types: [Scoped](scope.md)
+类型：[Scoped](scope.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
 <a id="agentcreated--serial"></a>
 
 #### `agent/created` — serial
-
-An entered agent is ready for per-agent initialization after factory setup. Listeners run in order and are awaited before creation resolves. AgentLoop holds queued input until all listeners finish. A throw or rejection fails creation and skips later listeners. Disposal retains the scope and session until dispatch settles; listeners must not await agent.whenIdle() or their own owner's disposal.
 
 ```ts cordis-catalog
 /**
@@ -904,15 +912,13 @@ An entered agent is ready for per-agent initialization after factory setup. List
 'agent/created'(this: Scoped<Agent>, payload: { agent: Agent; source: SessionStartSource; signal?: AbortSignal }): undefined | Promise<undefined>
 ```
 
-Types: [Scoped](scope.md)
+类型：[Scoped](scope.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
 <a id="agentdisposed--emit"></a>
 
 #### `agent/disposed` — emit
-
-An agent left the registry; AgentLoop emits this after driver quiescence and scoped-registration unwind, but before session detachment. Custom registry users own their driver-ordering contract.
 
 ```ts cordis-catalog
 /**
@@ -926,15 +932,13 @@ An agent left the registry; AgentLoop emits this after driver quiescence and sco
 'agent/disposed'(this: Scoped<Agent>, payload: { agent: Agent }): void
 ```
 
-Types: [Scoped](scope.md)
+类型：[Scoped](scope.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
 <a id="agenterror--emit"></a>
 
 #### `agent/error` — emit
-
-A step or turn errored. The machine reports a failure here even when the error has no in-turn position for a durable record.
 
 ```ts cordis-catalog
 /**
@@ -950,15 +954,13 @@ A step or turn errored. The machine reports a failure here even when the error h
 'agent/error'(this: Scoped<Agent>, payload: { agent: Agent; turn: number; step: number; error: unknown }): void
 ```
 
-Types: [Scoped](scope.md)
+类型：[Scoped](scope.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
 <a id="agentinboxclaimed--emit"></a>
 
 #### `agent/inbox/claimed` — emit
-
-One message left the inbox inside its open turn. If the proposed step is rejected, the claimed message ends here: it is neither discarded nor re-emitted as a user/message, and the turn closes without a step.
 
 ```ts cordis-catalog
 /**
@@ -974,15 +976,13 @@ One message left the inbox inside its open turn. If the proposed step is rejecte
 'agent/inbox/claimed'(this: Scoped<Agent>, payload: { agent: Agent; message: UserMessage; turn: number }): void
 ```
 
-Types: [Scoped](scope.md) · [UserMessage](session.md)
+类型：[Scoped](scope.md) · [UserMessage](session.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
 <a id="agentinboxdiscarded--emit"></a>
 
 #### `agent/inbox/discarded` — emit
-
-One message was discarded from the live inbox.
 
 ```ts cordis-catalog
 /**
@@ -995,15 +995,13 @@ One message was discarded from the live inbox.
 'agent/inbox/discarded'(this: Scoped<Agent>, payload: { agent: Agent; message: UserMessage }): void
 ```
 
-Types: [Scoped](scope.md) · [UserMessage](session.md)
+类型：[Scoped](scope.md) · [UserMessage](session.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
 <a id="agentinboxinserted--emit"></a>
 
 #### `agent/inbox/inserted` — emit
-
-One message entered the live inbox.
 
 ```ts cordis-catalog
 /**
@@ -1016,15 +1014,13 @@ One message entered the live inbox.
 'agent/inbox/inserted'(this: Scoped<Agent>, payload: { agent: Agent; message: UserMessage }): void
 ```
 
-Types: [Scoped](scope.md) · [UserMessage](session.md)
+类型：[Scoped](scope.md) · [UserMessage](session.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
 <a id="agentpre-step--waterfall"></a>
 
 #### `agent/pre-step` — waterfall
-
-Reject a proposed step or replace the messages that enter it. Calling `next()` preserves the current messages.
 
 ```ts cordis-catalog
 /**
@@ -1042,15 +1038,13 @@ Reject a proposed step or replace the messages that enter it. Calling `next()` p
 'agent/pre-step'(this: Scoped<Agent>, payload: { agent: Agent; messages: UserMessage[]; turn: number; step: number; signal: AbortSignal; modelSelection: Readonly<ModelSelection> }, next: () => Promise<PreStepDecision>): Promise<PreStepDecision>
 ```
 
-Types: [Scoped](scope.md) · [UserMessage](session.md)
+类型：[Scoped](scope.md) · [UserMessage](session.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
 <a id="agentrequest-error--waterfall"></a>
 
 #### `agent/request-error` — waterfall
-
-Handle one failed model-request attempt before the loop retries or closes its step. A listener returns `{ kind: 'retry' }` without calling `next()` when it owns recovery, or calls `next()` to delegate. The default `undefined` leaves the failure terminal.
 
 ```ts cordis-catalog
 /**
@@ -1071,15 +1065,13 @@ Handle one failed model-request attempt before the loop retries or closes its st
 'agent/request-error'(this: Scoped<Agent>, payload: { agent: Agent; turn: number; step: number; provider: string; failure: LlmFailure; retryPolicy: ResolvedRetryPolicy | undefined; signal: AbortSignal }, next: () => Promise<RequestErrorAction>): Promise<RequestErrorAction>
 ```
 
-Types: [LlmFailure](llm-streaming.md) · [ResolvedRetryPolicy](llm-streaming.md) · [Scoped](scope.md)
+类型：[LlmFailure](llm-streaming.md) · [ResolvedRetryPolicy](llm-streaming.md) · [Scoped](scope.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
 <a id="agentstatus--emit"></a>
 
 #### `agent/status` — emit
-
-Agent status changed (`idle` ⇄ `running`). A waking delivery enters `running` synchronously after reserving cancellation; `idle` means no driver remains scheduled or active.
 
 ```ts cordis-catalog
 /**
@@ -1094,15 +1086,13 @@ Agent status changed (`idle` ⇄ `running`). A waking delivery enters `running` 
 'agent/status'(this: Scoped<Agent>, payload: { agent: Agent; status: AgentStatus }): void
 ```
 
-Types: [Scoped](scope.md)
+类型：[Scoped](scope.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
 <a id="agentturn-stopping--serial"></a>
 
 #### `agent/turn-stopping` — serial
-
-The turn is about to close: the model owes no response (no live tool calls, no fresh steering). Awaited before the boundary commits — a listener that objects steers (`agent.steer(...)`) and the machine re-reads its inbox: fresh steering runs another step, none closes the turn. Data decides, so listener order cannot change the outcome. The inverse control (stop a tool loop early) is data too: a tool result carrying `concludesTurn` ends the turn at its step. The conclusion never short-circuits already-submitted next-step work: same-step `additionalContexts` or racing steering still runs, and the turn closes only when that inbox drains.
 
 ```ts cordis-catalog
 /**
@@ -1125,7 +1115,7 @@ The turn is about to close: the model owes no response (no live tool calls, no f
 'agent/turn-stopping'(this: Scoped<Agent>, payload: { agent: Agent; turn: number; signal: AbortSignal }): Promise<void> | void
 ```
 
-Types: [Scoped](scope.md)
+类型：[Scoped](scope.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
@@ -1136,8 +1126,6 @@ Types: [Scoped](scope.md)
 <a id="agent-loopconfig-start-failed--emit"></a>
 
 #### `agent-loop/config-start-failed` — emit
-
-A declarative agent entry failed before it could publish a live agent. Consumers that buffer work for the configured identity use this transient signal to reject that work instead of waiting forever. Normal factory teardown suppresses failures from the cancelled startup attempt.
 
 ```ts cordis-catalog
 /**
@@ -1161,8 +1149,6 @@ A declarative agent entry failed before it could publish a live agent. Consumers
 <a id="agent-presetselected--emit"></a>
 
 #### `agent-preset/selected` — emit
-
-One session committed a different agent preset to its durable log. Consumers invalidate only state derived from that session's composition.
 
 ```ts cordis-catalog
 /**

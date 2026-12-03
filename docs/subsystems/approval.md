@@ -98,9 +98,13 @@ interface ApprovalRequest extends ApprovalRequestEvent {
 
 ### `ctx.approval` — `ApprovalService`
 
-Approval service that applies session policy before answerers and logs every ask/outcome pair to the requesting session. It exposes deterministic policy changes to the model through the runtime-context snapshot and switch notices.
-
 ```ts cordis-catalog
+/**
+ * Approval service that applies session policy before answerers and logs every
+ * ask/outcome pair to the requesting session. It exposes deterministic policy
+ * changes to the model through the runtime-context snapshot and switch notices.
+ */
+
 /**
  * Switch one live agent's policy and queue the transition for its next model
  * step. Session initialization uses {@link setApprovalPolicy} directly
@@ -138,7 +142,7 @@ async request(req: ApprovalRequest): Promise<ApprovalOutcome>
 overrideOf(session: Session): ApprovalPolicy | undefined
 ```
 
-Types: [Agent](core.md) · [Session](session.md)
+类型：[Agent](core.md) · [Session](session.md)
 
 源码：[`packages/interaction/user-approval/src/index.ts`](../../packages/interaction/user-approval/src/index.ts)
 
@@ -149,8 +153,6 @@ Types: [Agent](core.md) · [Session](session.md)
 <a id="approvalrequest--waterfall"></a>
 
 #### `approval/request` — waterfall
-
-Ask composed answerers for one decision. Return an outcome to claim the request or call `next()` to delegate. Scope-filtered dispatch (`@deepseek-ai/dsh-scope`): agent-scoped listeners receive only that agent.
 
 ```ts cordis-catalog
 /**
@@ -163,7 +165,7 @@ Ask composed answerers for one decision. Return an outcome to claim the request 
 'approval/request'( this: Scoped<Agent>, req: ApprovalRequestEvent, next: () => Promise<ApprovalOutcome>, ): Promise<ApprovalOutcome>
 ```
 
-Types: [Agent](core.md) · [Scoped](scope.md)
+类型：[Agent](core.md) · [Scoped](scope.md)
 
 源码：[`packages/interaction/user-approval/src/types.ts`](../../packages/interaction/user-approval/src/types.ts)
 <!-- END GENERATED cordis-surface -->

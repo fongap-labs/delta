@@ -123,4 +123,4 @@
 | `theme/change` | `ui-theme` (`emit`) | `ui-layout`, `ui-theme` |
 <!-- END GENERATED event-producer-consumer:undeclared -->
 
-Maintenance mode: generated: Cordis event declarations and producer/listener edges are resolved from the repository TypeScript Program.
+维护说明：Cordis 事件声明及生产方／监听方关系由仓库 TypeScript Program 解析生成。

@@ -1519,8 +1519,8 @@ function renderLifecycle(): string {
 function renderToolPipeline(): string {
   const maintenance = '人工维护 Mermaid 流程图；准确工具 schema 和事件签名见生成目录'
   return [
-    ...generatedHeader('Tool Execution Pipeline'),
-    'Built-in executors own raw batch parsing, scheduling, cancellation, and Session call/result logging. This graph shows where their shared invocation pipeline applies policy, hooks, sandboxing, filesystem guards, result rewriting, final-outcome observation, and UI rendering without changing the loop. The `tools/pre-execute` waterfall runs first, monotonic guards run next, and the `tools/execute` and `tools/post-execute` waterfalls follow; the three waterfalls may transform a call. Definition-owned `projectContent` installs prepared content before post-execute; `finalizeContent` and `tools/result` run afterward.',
+    ...generatedHeader('工具执行流水线'),
+    '内置执行器负责批次解析、调度、取消，以及 Session 调用和结果日志。本图展示共用调用流水线如何在不改变循环的情况下应用策略、钩子、沙箱、文件系统守卫、结果改写、最终结果观察和 UI 渲染。`tools/pre-execute` 流水线先运行，随后执行单调守卫，再依次运行 `tools/execute` 和 `tools/post-execute` 流水线；三条流水线都可以转换调用。工具定义拥有的 `projectContent` 会在 post-execute 前安装准备好的内容，之后运行 `finalizeContent` 和 `tools/result`。',
     '',
     '```mermaid',
     'flowchart TD',
@@ -1578,7 +1578,7 @@ function renderToolPipeline(): string {
     '  allResults --> context',
     '```',
     '',
-    'Filesystem read-before-edit checks stay below `tool-fs` on `fs/*` events. Generic pre/post waterfalls host hooks and approval policy; `ctx.approval` resolves asks before monotonic guards, and owner policy that must not be reordered remains a registered guard. Around-dispatch concerns such as timeouts wrap `tools/execute`. The pipeline losslessly snapshots the candidate result and normalizes a snapshot failure before the visible definition\'s snapshotted `finalizeContent` callback enforces its synchronous content-only invariant. `tools/result` then observes the immutable, lossless-JSON outcome. This lets hooks span tool families without coupling the tools to one policy service. PTC mode sends both the reserved `run_code` transport and its ordered sub-calls through the pipeline; sub-calls carry the parent token, log `tool/ptc-dispatch`, return denials as binding rejections, and omit `additionalContexts` to preserve call/result adjacency.',
+    '`tool-fs` 在 `fs/*` 事件上执行读取后再编辑检查。通用的 pre/post 流水线承载钩子和审批策略；`ctx.approval` 会在单调守卫前处理审批请求，不能重排的所有方策略则保留为已注册守卫。超时等分发外围逻辑包裹 `tools/execute`。流水线会无损快照候选结果，并在可见定义的 `finalizeContent` 回调执行前规范化快照失败；该回调只允许同步修改内容。之后 `tools/result` 观察不可变的无损 JSON 结果。这样钩子可跨工具族工作，同时不让工具依赖单一策略服务。PTC 模式会将保留的 `run_code` 传输及其有序子调用都送入流水线；子调用携带父 token、记录 `tool/ptc-dispatch`、通过绑定拒绝返回阻止结果，并省略 `additionalContexts` 以维持调用和结果相邻。',
     '',
     ...maintenanceFooter(maintenance),
   ].join('\n')

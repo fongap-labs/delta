@@ -1,10 +1,10 @@
-# 文档维护指南
+# AGENTS — Documentation
 
-- 遵守根目录 AGENTS.md。本指南仅约束文档，不授权中央工程治理例外。
-- 在职责所属位置记录当前行为：架构归 architecture.md，子系统类型与语义归 subsystems/，包合同归包 README，设计规则归 core-guidelines/，防御规则归 defensive-patterns/，操作流程归 cookbook/，事故归 postmortem/，用户指南归 user/，Delta 专属决策归 docs/delta/。引用权威文档，不重复内容，不恢复已退役的上游 Agent Notes 或技能。
-- 教程按前置条件至明确结果的顺序编写；参考文档明确查阅范围和当前行为。内容较多时分开维护；上层文档只说明下层职责，不重复实现细节。
-- 每段正文使用一个物理行，保留代码、表格与列表结构。明确术语、责任主体和合同。不重复生成目录、JSDoc、测试过程、已否决方案或实现状态公告。注释遵循根目录必要性规则。
-- 类型变更同步更新所属子系统参考，保留可编译的 TypeScript 示例及已注册的 type-equiv/public-api 围栏；生成区域通过原生成器更新。
-- 人类阅读内容仅维护一份简体中文文档，不新增语言后缀副本。技术标识符与代码示例保留英文。
-- 当前文件使用相对链接，历史引用使用标签或 PR 编号。使用现有检查验证链接与仓库引用，历史事故与持久化记录保留原有证据范围。
-- 非 AGENTS 文档预算见 scripts/doc-budgets.manifest.json。优先迁移或压缩内容，必要时说明预算增加理由；不得为控制篇幅削弱必要覆盖。
+- Follow the root AGENTS.md. These rules apply only to documentation; they do not authorize exceptions to central engineering governance.
+- Document current behavior at its owning location. Architecture belongs in architecture.md, subsystem types and semantics in subsystems/, package contracts in package READMEs, design rules in core-guidelines/, defensive rules in defensive-patterns/, procedures in cookbook/, incidents in postmortem/, and user guides in user/. Delta-specific decisions belong in docs/delta/. Link to the owning document instead of duplicating its contents. Do not resurrect retired upstream Agent Notes or skills.
+- A tutorial follows an ordered path from prerequisites to a concrete result. A reference defines a lookup scope and current behavior. Separate the two when substantial. Keep detail at the owning level; higher-level documents describe child responsibilities, not their implementation.
+- Use one physical line per prose paragraph. Preserve code, tables and list structure. Use direct terminology, concrete actors and contracts. Do not repeat generated catalogs, JSDoc, test walkthroughs, rejected alternatives or implementation-status announcements. Comments and JSDoc follow the root necessity rule.
+- Update the owning subsystem reference with documented type changes. Maintain compilable TypeScript examples and registered type-equiv/public-api fences; regenerate generated references rather than editing generated regions by hand.
+- Maintain one canonical Simplified Chinese document for human-readable content. Do not create language-suffixed duplicates or repeated translations. Keep technical identifiers and code examples in English.
+- Use relative links for current files and tags or PR numbers for historical references. Verify links and repository references using existing checks. Historical incident and persistence records retain their evidence scope.
+- Existing non-AGENTS documentation budgets remain defined in scripts/doc-budgets.manifest.json. Relocate or condense content first; justify a budget increase if necessary. AGENTS.md has no size limit. Do not lower required coverage to meet a length target.

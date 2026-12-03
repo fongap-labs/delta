@@ -863,9 +863,9 @@ interface PluginRecord {
 
 ### `ctx.sessionController` — `SessionController`
 
-Host service backing the generated `ctx.remote.session` namespace.
-
 ```ts cordis-catalog
+/** Host service backing the generated `ctx.remote.session` namespace. */
+
 /**
  * Resolve or resume one ordinary Session for another Host API domain.
  * @param sessionId - Session identity whose Agent owns the operation.
@@ -1115,7 +1115,7 @@ workspaceDesktop(): { name: string; available: boolean; fileManager: 'finder' | 
 @Remote({ mode: 'stream' }) async *control(signal: AbortSignal): AsyncIterable<SessionControlFrame>
 ```
 
-Types: [SessionId](core.md) · [SessionSearchRequest](session-query.md)
+类型：[SessionId](core.md) · [SessionSearchRequest](session-query.md)
 
 源码：[`packages/api/session-controller/src/index.ts`](../../packages/api/session-controller/src/index.ts)
 
@@ -1123,11 +1123,15 @@ Types: [SessionId](core.md) · [SessionSearchRequest](session-query.md)
 
 ### `ctx.sessions` — `SessionStore`
 
-In-memory session store (`ctx.sessions`).
-
-Persistence is intentionally not implemented here — the agent lifecycle attaches a session-log writer to each published session's write handle; a session published outside that lifecycle persists nothing.
-
 ```ts cordis-catalog
+/**
+ * In-memory session store (`ctx.sessions`).
+ *
+ * Persistence is intentionally not implemented here — the agent lifecycle
+ * attaches a session-log writer to each published session's write handle;
+ * a session published outside that lifecycle persists nothing.
+ */
+
 /**
  * Register one event interpreter for live creation, restore, and fork.
  * Disposing the contribution makes sessions that used it refuse further derivation.
@@ -1264,7 +1268,7 @@ list(): Session[]
 fork(source: SessionForkSource, boundary?: SessionSeq, childSessionId?: SessionId): Session
 ```
 
-Types: [CreateSessionOptions](persistence.md) · [PrepareSessionOptions](persistence.md) · [SessionId](core.md)
+类型：[CreateSessionOptions](persistence.md) · [PrepareSessionOptions](persistence.md) · [SessionId](core.md)
 
 源码：[`packages/core/session/src/index.ts`](../../packages/core/session/src/index.ts)
 
@@ -1276,8 +1280,6 @@ Types: [CreateSessionOptions](persistence.md) · [PrepareSessionOptions](persist
 
 #### `api-session/activity` — emit
 
-One user-authored durable message advanced Session list activity.
-
 ```ts cordis-catalog
 /**
  * One user-authored durable message advanced Session list activity.
@@ -1288,15 +1290,13 @@ One user-authored durable message advanced Session list activity.
 'api-session/activity'(sessionId: SessionId, updatedAt: number): void
 ```
 
-Types: [SessionId](core.md)
+类型：[SessionId](core.md)
 
 源码：[`packages/api/session-controller/src/types.ts`](../../packages/api/session-controller/src/types.ts)
 
 <a id="api-sessionadded--emit"></a>
 
 #### `api-session/added` — emit
-
-A Session became visible or its Agent was created or disposed. Consumers upsert the summary and replace its current running and availability state.
 
 ```ts cordis-catalog
 /**
@@ -1314,8 +1314,6 @@ A Session became visible or its Agent was created or disposed. Consumers upsert 
 
 #### `api-session/error` — emit
 
-One Agent failed outside a durable turn position.
-
 ```ts cordis-catalog
 /**
  * One Agent failed outside a durable turn position.
@@ -1326,15 +1324,13 @@ One Agent failed outside a durable turn position.
 'api-session/error'(sessionId: SessionId, message: string): void
 ```
 
-Types: [SessionId](core.md)
+类型：[SessionId](core.md)
 
 源码：[`packages/api/session-controller/src/types.ts`](../../packages/api/session-controller/src/types.ts)
 
 <a id="api-sessionremoved--emit"></a>
 
 #### `api-session/removed` — emit
-
-A Session left the live Host registry.
 
 ```ts cordis-catalog
 /**
@@ -1345,15 +1341,13 @@ A Session left the live Host registry.
 'api-session/removed'(sessionId: SessionId): void
 ```
 
-Types: [SessionId](core.md)
+类型：[SessionId](core.md)
 
 源码：[`packages/api/session-controller/src/types.ts`](../../packages/api/session-controller/src/types.ts)
 
 <a id="api-sessionstatus--emit"></a>
 
 #### `api-session/status` — emit
-
-One Agent changed running state.
 
 ```ts cordis-catalog
 /**
@@ -1365,7 +1359,7 @@ One Agent changed running state.
 'api-session/status'(sessionId: SessionId, running: boolean): void
 ```
 
-Types: [SessionId](core.md)
+类型：[SessionId](core.md)
 
 源码：[`packages/api/session-controller/src/types.ts`](../../packages/api/session-controller/src/types.ts)
 
@@ -1376,8 +1370,6 @@ Types: [SessionId](core.md)
 <a id="sessioncreated--emit"></a>
 
 #### `session/created` — emit
-
-Read-only creation announcement after store entry. New events reject until every synchronous listener has returned successfully. A synchronous throw vetoes creation and rolls back with a paired disposal; detach requested during dispatch is deferred. A returned-promise rejection is logged but cannot retroactively veto this synchronous boundary. Scope-filtered dispatch (`@deepseek-ai/dsh-scope`): agent-scoped listeners receive only sessions entered through that agent's context.
 
 ```ts cordis-catalog
 /**
@@ -1395,15 +1387,13 @@ Read-only creation announcement after store entry. New events reject until every
 'session/created'(this: Scoped<Session>, session: Session): void
 ```
 
-Types: [Scoped](scope.md)
+类型：[Scoped](scope.md)
 
 源码：[`packages/core/session/src/index.ts`](../../packages/core/session/src/index.ts)
 
 <a id="sessiondisposed--emit"></a>
 
 #### `session/disposed` — emit
-
-Emitted once when an announced session leaves the store, including publication rollback, but never for an entry whose creation announcement did not begin. Listener failures are logged and contained. Scope-filtered dispatch (`@deepseek-ai/dsh-scope`) reuses the owner scope.
 
 ```ts cordis-catalog
 /**
@@ -1417,15 +1407,13 @@ Emitted once when an announced session leaves the store, including publication r
 'session/disposed'(this: Scoped<Session>, session: Session): void
 ```
 
-Types: [Scoped](scope.md)
+类型：[Scoped](scope.md)
 
 源码：[`packages/core/session/src/index.ts`](../../packages/core/session/src/index.ts)
 
 <a id="sessionevent--emit"></a>
 
 #### `session/event` — emit
-
-Post-commit, fire-and-forget append feed. The listener snapshot resolves before the log push, but callbacks run after it; observer failures are logged and contained without making the committed append fail. Array append commits every member before publishing them in order; `session.seq` and `session.surface` already include the complete batch. `session.currentBatchPublication` identifies the member being delivered. Scope-filtered dispatch (`@deepseek-ai/dsh-scope`): agent-scoped listeners receive only events from sessions entered through that agent's context.
 
 ```ts cordis-catalog
 /**
@@ -1444,15 +1432,13 @@ Post-commit, fire-and-forget append feed. The listener snapshot resolves before 
 'session/event'(this: Scoped<Session>, session: Session, event: SessionEvent): void
 ```
 
-Types: [Scoped](scope.md)
+类型：[Scoped](scope.md)
 
 源码：[`packages/core/session/src/index.ts`](../../packages/core/session/src/index.ts)
 
 <a id="sessionflush--parallel"></a>
 
 #### `session/flush` — parallel
-
-Awaited parallel durability checkpoint: every listener runs and the caller awaits all of them, with no waterfall veto. Scope-filtered dispatch (`@deepseek-ai/dsh-scope`) reuses the session's owner scope.
 
 ```ts cordis-catalog
 /**
@@ -1465,7 +1451,7 @@ Awaited parallel durability checkpoint: every listener runs and the caller await
 'session/flush'(this: Scoped<Session>, session: Session): Promise<void> | void
 ```
 
-Types: [Scoped](scope.md)
+类型：[Scoped](scope.md)
 
 源码：[`packages/core/session/src/index.ts`](../../packages/core/session/src/index.ts)
 <!-- END GENERATED cordis-surface -->

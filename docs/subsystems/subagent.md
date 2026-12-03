@@ -442,9 +442,9 @@ type SubagentDescendantListEntry = SubagentListEntry & {
 
 ### `ctx.subagentModelSelection` — `SubagentModelSelectionConfig`
 
-Host settings owner whose current value authorizes explicit child routes in every Session.
-
 ```ts cordis-catalog
+/** Host settings owner whose current value authorizes explicit child routes in every Session. */
+
 /**
  * Read the routes the setting currently authorizes. Each call samples the
  * live setting, so an edit applies to the next delegation in every Session.
@@ -461,9 +461,9 @@ allowedRoutes(): AllowedModelRoute[] | undefined
 
 ### `ctx.subagents` — `SubagentRuntime`
 
-Named provider registry with managed activations, durable discovery, and local child messaging.
-
 ```ts cordis-catalog
+/** Named provider registry with managed activations, durable discovery, and local child messaging. */
+
 /**
  * Resolve a delegation tool's depth policy against the current user setting.
  * @param configured - Explicit tool limit, or provider-managed for external delegation.
@@ -645,7 +645,7 @@ registerProvider(provider: SubagentProvider): () => void
 getProvider(name: string): SubagentProvider | undefined
 ```
 
-Types: [Agent](core.md) · [ContentBlock](llm-streaming.md) · [MessageId](llm-streaming.md) · [SessionId](core.md)
+类型：[Agent](core.md) · [ContentBlock](llm-streaming.md) · [MessageId](llm-streaming.md) · [SessionId](core.md)
 
 源码：[`packages/subagent/subagent/src/index.ts`](../../packages/subagent/subagent/src/index.ts)
 
@@ -656,8 +656,6 @@ Types: [Agent](core.md) · [ContentBlock](llm-streaming.md) · [MessageId](llm-s
 <a id="subagentend--emit"></a>
 
 #### `subagent/end` — emit
-
-A published child settled. Scope-filtered dispatch uses the same subagent tree-root carrier as `subagent/start`, so the lifecycle pair reaches the same scoped audience.
 
 ```ts cordis-catalog
 /**
@@ -670,15 +668,13 @@ A published child settled. Scope-filtered dispatch uses the same subagent tree-r
 'subagent/end'(this: Scoped<SubagentRuntime>, info: SubagentRunEndInfo): void
 ```
 
-Types: [Scoped](scope.md)
+类型：[Scoped](scope.md)
 
 源码：[`packages/subagent/subagent/src/index.ts`](../../packages/subagent/subagent/src/index.ts)
 
 <a id="subagentprovider-added--emit"></a>
 
 #### `subagent/provider-added` — emit
-
-A provider became resolvable in the registry.
 
 ```ts cordis-catalog
 /**
@@ -695,8 +691,6 @@ A provider became resolvable in the registry.
 
 #### `subagent/provider-removed` — emit
 
-A provider left the registry. Accepted runs remain holder-owned.
-
 ```ts cordis-catalog
 /**
  * A provider left the registry. Accepted runs remain holder-owned.
@@ -712,8 +706,6 @@ A provider left the registry. Accepted runs remain holder-owned.
 
 #### `subagent/start` — emit
 
-A provider established a published child. For in-process providers, `ctx.agents.get(info.id)` resolves during this notification. Scope-filtered dispatch keys the carrier by the subagent tree root, so a root-scoped listener observes all subagent tree activations. Paired with `subagent/end`.
-
 ```ts cordis-catalog
 /**
  * A provider established a published child. For in-process providers,
@@ -727,7 +719,7 @@ A provider established a published child. For in-process providers, `ctx.agents.
 'subagent/start'(this: Scoped<SubagentRuntime>, info: SubagentRunInfo): void
 ```
 
-Types: [Scoped](scope.md)
+类型：[Scoped](scope.md)
 
 源码：[`packages/subagent/subagent/src/index.ts`](../../packages/subagent/subagent/src/index.ts)
 <!-- END GENERATED cordis-surface -->

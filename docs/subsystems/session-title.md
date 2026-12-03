@@ -164,9 +164,9 @@ interface SessionTitleProvider {
 
 ### `ctx.sessionTitle` — `SessionTitleService`
 
-Log-backed title fold plus asynchronous fallback generation.
-
 ```ts cordis-catalog
+/** Log-backed title fold plus asynchronous fallback generation. */
+
 /**
  * Read the latest folded title from one live or replayed session.
  * @param session - session whose log is the title source of truth.
@@ -206,7 +206,7 @@ async refresh(session: Session, signal?: AbortSignal): Promise<SessionTitleSnaps
 register(provider: SessionTitleProvider): () => Promise<void>
 ```
 
-Types: [Session](session.md)
+类型：[Session](session.md)
 
 源码：[`packages/session/session-title/src/index.ts`](../../packages/session/session-title/src/index.ts)
 <!-- END GENERATED cordis-surface -->

@@ -245,19 +245,36 @@ interface ShellProcessRead {
 
 ### `ctx.shell` — `ShellExecutor` (abstract seam)
 
-Abstract bash execution service. Subclass, implement the abstract methods, and load the subclass as a plugin — it registers as `ctx.shell` (one implementation per context; loading a second throws, which is cordis' standard duplicate-service behavior).
-
-execute resolves with the process handle after preparation. "Foreground" is a property of what the caller awaits, not of the spawn — a caller that awaits ShellExecution.result ran the command in the foreground; one that keeps the handle ran it in the background. A caller that waits only for a while runs the command under `onExpiry: 'none'` and bounds its own wait; the handle stays valid after the caller stops waiting.
-
-Implementations must honor these semantics:
-
-- ShellExecution.result rejects only for infrastructure failures. Nonzero exits, timeout kills, and abort kills resolve with a descriptive result: first-cause `timedOut`/`aborted`, the spec's `timeoutMs` echoed.
-- The handle is published after preparation. `done` settles at process close and never rejects; spawn failures settle as `killed` with the error on the read path, while `result()` carries the same failure as its rejection.
-- `onExpiry: 'none'` arms no deadline; `'kill'` kills at expiry. Expiry during preparation returns a settled timed-out handle without output.
-- ShellProcess.readOutput is incremental: consecutive reads never repeat output. Lossy reads report truncation and available spill files.
-- A still-running process is stopped and awaited when its owning composition tears down. With the subprocess seam that boundary is `ctx.subprocess` disposal, so a process survives an executor-only reload.
-
 ```ts cordis-catalog
+/**
+ * Abstract bash execution service. Subclass, implement the abstract methods,
+ * and load the subclass as a plugin — it registers as `ctx.shell` (one
+ * implementation per context; loading a second throws, which is cordis'
+ * standard duplicate-service behavior).
+ *
+ * {@link execute} resolves with the process handle after preparation. "Foreground" is a property of what the caller awaits, not
+ * of the spawn — a caller that awaits {@link ShellExecution.result} ran the
+ * command in the foreground; one that keeps the handle ran it in the
+ * background. A caller that waits only for a while runs the command under
+ * `onExpiry: 'none'` and bounds its own wait; the handle stays valid after
+ * the caller stops waiting.
+ *
+ * Implementations must honor these semantics:
+ * - {@link ShellExecution.result} rejects only for infrastructure failures.
+ *   Nonzero exits, timeout kills, and abort kills resolve with a descriptive
+ *   result: first-cause `timedOut`/`aborted`, the spec's `timeoutMs` echoed.
+ * - The handle is published after preparation. `done` settles at process close
+ *   and never rejects; spawn failures settle as `killed` with the error on the read
+ *   path, while `result()` carries the same failure as its rejection.
+ * - `onExpiry: 'none'` arms no deadline; `'kill'` kills at expiry. Expiry
+ *   during preparation returns a settled timed-out handle without output.
+ * - {@link ShellProcess.readOutput} is incremental: consecutive reads never
+ *   repeat output. Lossy reads report truncation and available spill files.
+ * - A still-running process is stopped and awaited when its owning
+ *   composition tears down. With the subprocess seam that boundary is
+ *   `ctx.subprocess` disposal, so a process survives an executor-only reload.
+ */
+
 /**
  * Apply implementation-owned defaults and caps to a request before execution.
  * @param request - the caller's request; omitted fields get this
@@ -282,9 +299,16 @@ abstract execute(spec: ShellExecSpec): Promise<ShellExecution>
 
 ### `ctx.shellEnv` — `ShellEnvRegistry`
 
-Registry (`ctx.shellEnv`) for trusted, per-execution `DSH_*` variables. The namespace is rebuilt for every model shell call: ambient `DSH_*` values are discarded by the executor, then the registry's current snapshot is injected. Built-in shell facts remain owned by the registry itself while plugins can register additional, enumerable facts with effect-scoped disposal.
-
 ```ts cordis-catalog
+/**
+ * Registry (`ctx.shellEnv`) for trusted, per-execution `DSH_*` variables.
+ * The namespace is rebuilt for every model shell call: ambient `DSH_*` values
+ * are discarded by the executor, then the registry's current snapshot is
+ * injected. Built-in shell facts remain owned by the registry itself while
+ * plugins can register additional, enumerable facts with effect-scoped
+ * disposal.
+ */
+
 /**
  * Register one environment contributor. Names and keys are unique; built-in
  * keys are reserved. Registration is disposed with the calling plugin fiber.
@@ -307,7 +331,7 @@ collect(execution: ToolExecution): DshEnvironment
 list(): BashEnvVariableInfo[]
 ```
 
-Types: [DshEnvironment](subprocess.md) · [ToolExecution](tools.md)
+类型：[DshEnvironment](subprocess.md) · [ToolExecution](tools.md)
 
 源码：[`packages/shell/shell-env/src/index.ts`](../../packages/shell/shell-env/src/index.ts)
 <!-- END GENERATED cordis-surface -->

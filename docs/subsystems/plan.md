@@ -49,9 +49,15 @@ interface PlanModeConfig {
 
 ### `ctx.planMode` — `PlanModeController`
 
-`ctx.planMode`: owns logged plan state, applies and narrates selected state at step start, the `plan:policy` section, the `/plan` command, and the conditional exit tool. Client carriers expose the projection's cropped `{ active, pending }` view. Agent prompt assembly fails while the projection reader is not ready; callers must await plugin activation before running an agent.
-
 ```ts cordis-catalog
+/**
+ * `ctx.planMode`: owns logged plan state, applies and narrates selected state at step start,
+ * the `plan:policy` section, the `/plan` command, and the conditional exit tool.
+ * Client carriers expose the projection's cropped `{ active, pending }` view.
+ * Agent prompt assembly fails while the projection reader is not ready;
+ * callers must await plugin activation before running an agent.
+ */
+
 /**
  * Read the logged plan state and any selected state awaiting the next
  * accepted in-turn pre-step.
@@ -81,7 +87,7 @@ get(agent: Agent): { active: boolean; pending?: boolean }
 set(agent: Agent, active: boolean): 'committed' | 'queued' | 'cancelled' | 'noop'
 ```
 
-Types: [Agent](core.md)
+类型：[Agent](core.md)
 
 源码：[`packages/plan/plan-mode/src/index.ts`](../../packages/plan/plan-mode/src/index.ts)
 <!-- END GENERATED cordis-surface -->

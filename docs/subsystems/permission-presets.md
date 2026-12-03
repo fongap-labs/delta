@@ -87,9 +87,14 @@ interface PresetOption {
 
 ### `ctx.permissionPresets` — `PermissionPresetService`
 
-Owns the deployment's configured permission presets, the fixed Auto integration hook, and their write path. Requires a confining `ctx.shell` executor and `ctx.approval`; unmatched knob values are reported as CUSTOM_PRESET, not an error.
-
 ```ts cordis-catalog
+/**
+ * Owns the deployment's configured permission presets, the fixed Auto
+ * integration hook, and their write path. Requires a confining `ctx.shell` executor and
+ * `ctx.approval`; unmatched knob values are reported as
+ * {@link CUSTOM_PRESET}, not an error.
+ */
+
 /**
  * Read the complete process-level catalog exposed to current-session UI.
  * @returns every currently selectable preset in contribution order.
@@ -160,7 +165,7 @@ optionOf(name: string): PresetOption
 set(session: Session, name: string): void
 ```
 
-Types: [Session](session.md)
+类型：[Session](session.md)
 
 源码：[`packages/interaction/permission-presets/src/index.ts`](../../packages/interaction/permission-presets/src/index.ts)
 
@@ -171,8 +176,6 @@ Types: [Session](session.md)
 <a id="permission-presetscatalog-changed--emit"></a>
 
 #### `permission-presets/catalog-changed` — emit
-
-The selectable process catalog changed. Payload-free by design: consumers subscribe first, then re-read the complete catalog.
 
 ```ts cordis-catalog
 /**

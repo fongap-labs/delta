@@ -15,9 +15,9 @@ extensions 子系统允许 agent（智能体）定义带版本的 Cordis 包、�
 
 ### `ctx.cordisInspect` — `CordisInspectRegistryService`
 
-Registry and cross-page router behind the model-facing inspection tool.
-
 ```ts cordis-catalog
+/** Registry and cross-page router behind the model-facing inspection tool. */
+
 /**
  * Register one Host provider.
  * @param registration - manifest and local query handler.
@@ -63,7 +63,7 @@ async query( platform: CordisInspectPlatform, providerId: string, methodName: st
 resolveClientQuery( sessionId: SessionId, requestId: CordisInspectRequestId, resolution: CordisInspectQueryResolution, ): CordisInspectResolveAck
 ```
 
-Types: [Agent](core.md) · [SessionId](core.md)
+类型：[Agent](core.md) · [SessionId](core.md)
 
 源码：[`packages/extensions/cordis-host-runner/src/inspect-registry.ts`](../../packages/extensions/cordis-host-runner/src/inspect-registry.ts)
 
@@ -71,9 +71,9 @@ Types: [Agent](core.md) · [SessionId](core.md)
 
 ### `ctx.dynamicCordisRunner` — `DynamicCordisRunnerService`
 
-Dynamic Plugin registry and Host-half lifecycle.
-
 ```ts cordis-catalog
+/** Dynamic Plugin registry and Host-half lifecycle. */
+
 /**
  * Define a new Plugin's first Package or append a Package to an existing Plugin.
  * @param request - Session ownership, Plugin selection, metadata, and source code.
@@ -256,7 +256,7 @@ inspectPackage( agent: Agent, pluginId: CordisDynamicPluginId, packageId: Cordis
 @Remote('invoke') async invoke( pluginId: CordisDynamicPluginId, pluginRunId: CordisDynamicPluginRunId, method: string, args: JsonValue, ): Promise<DynamicCordisInvokeResult>
 ```
 
-Types: [Agent](core.md) · [SessionId](core.md)
+类型：[Agent](core.md) · [SessionId](core.md)
 
 源码：[`packages/extensions/cordis-host-runner/src/index.ts`](../../packages/extensions/cordis-host-runner/src/index.ts)
 
@@ -267,8 +267,6 @@ Types: [Agent](core.md) · [SessionId](core.md)
 <a id="cordisdynamic-package--emit"></a>
 
 #### `cordis/dynamic-package` — emit
-
-One exact Plugin/Package activation is now live in the Host.
 
 ```ts cordis-catalog
 /**
@@ -285,8 +283,6 @@ One exact Plugin/Package activation is now live in the Host.
 
 #### `cordis/dynamic-retract` — emit
 
-One exact activation was withdrawn.
-
 ```ts cordis-catalog
 /**
  * One exact activation was withdrawn.
@@ -301,8 +297,6 @@ One exact activation was withdrawn.
 <a id="cordisinspect-query--emit"></a>
 
 #### `cordis/inspect-query` — emit
-
-Request a live read-only query from the Client inspect registry.
 
 ```ts cordis-catalog
 /**
@@ -319,8 +313,6 @@ Request a live read-only query from the Client inspect registry.
 
 #### `cordis/inspect-query-resolved` — emit
 
-Notify every Client that an inspect query has settled or been cancelled.
-
 ```ts cordis-catalog
 /**
  * Notify every Client that an inspect query has settled or been cancelled.
@@ -336,8 +328,6 @@ Notify every Client that an inspect query has settled or been cancelled.
 
 #### `cordis/request-run` — emit
 
-A Client-bearing activation needs a browser page, and may require a user decision.
-
 ```ts cordis-catalog
 /**
  * A Client-bearing activation needs a browser page, and may require a user decision.
@@ -352,8 +342,6 @@ A Client-bearing activation needs a browser page, and may require a user decisio
 <a id="cordisrequest-run-resolved--emit"></a>
 
 #### `cordis/request-run-resolved` — emit
-
-A pending Client activation request left the answerable state.
 
 ```ts cordis-catalog
 /**

@@ -28,9 +28,9 @@
 
 ### `ctx.deepseekAccount` — `DeepSeekAccount`
 
-Account login, credentials, and client-safe Remote operations.
-
 ```ts cordis-catalog
+/** Account login, credentials, and client-safe Remote operations. */
+
 /**
  * Read stored-account presence and the latest login attempt.
  * @returns a snapshot without credentials or PKCE secrets.
@@ -128,9 +128,9 @@ watch(signal: AbortSignal): AsyncIterable<AccountUpdate>
 
 ### `ctx.deepseekAuth` — `DeepSeekAuth`
 
-`ctx.deepseekAuth`: the two DeepSeek credential kinds behind one request-authorization operation.
-
 ```ts cordis-catalog
+/** `ctx.deepseekAuth`: the two DeepSeek credential kinds behind one request-authorization operation. */
+
 /**
  * Connect the deployment a model route plugin's settings name for one kind. Call it from within `ctx.effect()`.
  * @param kind - the kind the plugin's route bills.
@@ -179,8 +179,6 @@ async authorize(request: DeepSeekAuthRequest, signal?: AbortSignal): Promise<Dee
 
 #### `deepseek-account/model-sign-in-required` — emit
 
-An account model request requires the user to sign in.
-
 ```ts cordis-catalog
 /** An account model request requires the user to sign in.
  * @mode emit
@@ -194,8 +192,6 @@ An account model request requires the user to sign in.
 
 #### `deepseek-account/session-expired` — emit
 
-Server rejection removed the current account credential; this notification is not replayed.
-
 ```ts cordis-catalog
 /** Server rejection removed the current account credential; this notification is not replayed.
  * @mode emit
@@ -208,8 +204,6 @@ Server rejection removed the current account credential; this notification is no
 <a id="deepseek-accountsigned-out--emit"></a>
 
 #### `deepseek-account/signed-out` — emit
-
-Local grant removal has completed. After the listeners return, the `revoked` signal of that grant's request credentials aborts.
 
 ```ts cordis-catalog
 /** Local grant removal has completed. After the listeners return, the `revoked` signal of that grant's request credentials aborts.

@@ -180,9 +180,12 @@ type DomainChanged = DomainChangedPut | DomainChangedDeleted
 
 ### `ctx.storage` — `Storage`
 
-The storage hub service. Backends register under `backend`; data forms mount under their `StorageForms` key and are reached as `ctx.storage.<form>`.
-
 ```ts cordis-catalog
+/**
+ * The storage hub service. Backends register under `backend`; data forms
+ * mount under their `StorageForms` key and are reached as `ctx.storage.<form>`.
+ */
+
 /**
  * Mount a data-form facility on the hub. Mounting is an effect: the
  * returned disposer unmounts the form.
@@ -206,9 +209,13 @@ form<K extends keyof StorageForms>(form: K): StorageForms[K]
 
 ### `ctx.storageDomain` — `DomainFacility`
 
-The mounted domain facility. Opens declared domains over routed backends; one facility instance owns the open-domain table and enforces single-open per domain name.
-
 ```ts cordis-catalog
+/**
+ * The mounted domain facility. Opens declared domains over routed backends;
+ * one facility instance owns the open-domain table and enforces single-open
+ * per domain name.
+ */
+
 /**
  * Open one declared domain. Steps, each failing the whole call: reject a
  * name that is already open (`already-open`); resolve the backend route
@@ -256,8 +263,6 @@ async closeAll(): Promise<void>
 <a id="domainchanged--emit"></a>
 
 #### `domain/changed` — emit
-
-A domain record or the global singleton changed, emitted once per write strictly after the backend acknowledged durability. Events of one domain arrive in its write-chain order.
 
 ```ts cordis-catalog
 /**

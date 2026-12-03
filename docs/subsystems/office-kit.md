@@ -53,9 +53,9 @@
 
 ### `ctx.officeKit` — `OfficeKit`
 
-A provider lifetime owns all converters, queued calls, and temporary files.
-
 ```ts cordis-catalog
+/** A provider lifetime owns all converters, queued calls, and temporary files. */
+
 /**
  * Convert Office bytes to PDF without modifying the source or writing Session events.
  * @param request - authorized metadata and deferred bounded source read.

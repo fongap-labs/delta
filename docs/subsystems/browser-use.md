@@ -49,9 +49,9 @@ MCP 提供方为其加载后创建的每个活动 Agent 初始化一个客户端
 
 ### `ctx.browserUse` — `BrowserUseRegistry`
 
-Owns one optional provider registration in the shared browser-use service.
-
 ```ts cordis-catalog
+/** Owns one optional provider registration in the shared browser-use service. */
+
 /**
  * Reserve the sole provider slot until the contribution is disposed.
  * A second registration fails even when it repeats the current name. Providers

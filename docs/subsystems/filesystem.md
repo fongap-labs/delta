@@ -396,9 +396,15 @@ type FsErrorCode = typeof FS_ERROR_CODES[number]
 
 ### `ctx.fs` — `FileSystem` (abstract seam)
 
-Abstract filesystem provider. Targets must preserve identity across aliases; reads expose regular UTF-8 text or typed errors, listings are stable and content-free, and single-file publication is atomic. Moves can retain their source after publishing the destination. Optional guards add stale protection without changing the unguarded provider contract.
-
 ```ts cordis-catalog
+/**
+ * Abstract filesystem provider. Targets must preserve identity across aliases;
+ * reads expose regular UTF-8 text or typed errors, listings are stable and
+ * content-free, and single-file publication is atomic. Moves can retain their
+ * source after publishing the destination. Optional guards add stale protection
+ * without changing the unguarded provider contract.
+ */
+
 /**
  * Observe one file or a directory's direct entries in this provider's execution world.
  * @param target - resolved file or directory, including an absent path to observe for creation.
@@ -614,7 +620,7 @@ abstract deleteFile( target: FsTarget, expected?: { version: FsVersion }, signal
 abstract moveFile( source: FsTarget, destination: FsTarget, options: { hunks?: readonly PatchHunk[] expectedSource?: { version: FsVersion } expectedDestination?: FsWriteIntent }, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy, ): Promise<FsMoveOutcome>
 ```
 
-Types: [SandboxExecutionPolicy](sandbox.md)
+类型：[SandboxExecutionPolicy](sandbox.md)
 
 源码：[`packages/fs/fs/src/index.ts`](../../packages/fs/fs/src/index.ts)
 
@@ -625,8 +631,6 @@ Types: [SandboxExecutionPolicy](sandbox.md)
 <a id="fsdelete-intent--waterfall"></a>
 
 #### `fs/delete-intent` — waterfall
-
-Single-slot decision for FileSystem.deleteFile; the first returned guard wins. Calling next() delegates to an unconditional deletion.
 
 ```ts cordis-catalog
 /**
@@ -645,8 +649,6 @@ Single-slot decision for FileSystem.deleteFile; the first returned guard wins. C
 
 #### `fs/edit-intent` — waterfall
 
-Single-slot decision for the next FileSystem.editText. Calling `next()` yields an unconditional edit; the first returned guard wins.
-
 ```ts cordis-catalog
 /**
  * Single-slot decision for the next {@link FileSystem.editText}. Calling
@@ -663,8 +665,6 @@ Single-slot decision for the next FileSystem.editText. Calling `next()` yields a
 <a id="fsobserved--emit"></a>
 
 #### `fs/observed` — emit
-
-Record an authoritative positive or negative observation. Listeners must be synchronous recorders: throws fail the tool call and returned promises are not awaited.
 
 ```ts cordis-catalog
 /**
@@ -684,8 +684,6 @@ Record an authoritative positive or negative observation. Listeners must be sync
 <a id="fswrite-intent--waterfall"></a>
 
 #### `fs/write-intent` — waterfall
-
-Single-slot decision for the next FileSystem.writeText. Calling `next()` yields the bare provider's unconditional write; the first listener that returns an intent owns the decision rather than composing with peers.
 
 ```ts cordis-catalog
 /**

@@ -25,9 +25,9 @@
 
 ### `ctx.settings` — `SettingsForms`
 
-Project Config schemas into forms and own optional instance-level UI policy.
-
 ```ts cordis-catalog
+/** Project Config schemas into forms and own optional instance-level UI policy. */
+
 /** Register the calling plugin instance's page policy without changing its Config.
  * @param presentation Automatic-page policy for this instance; `auto` defaults to true.
  * @param owner Plugin instance the policy belongs to; defaults to the calling fiber.
@@ -75,9 +75,15 @@ async mutate(ns: string, ops: readonly SettingsPathOp[], expectedRevision?: numb
 
 ### `ctx.settingsController` — `SettingsController`
 
-Host service backing the generated `ctx.remote.settings` namespace. Every remote read uses `redactSecrets: true`, so a `role('secret')` field cannot ride a response. Writes expose the settings service's merge, replacement, and path-addressed operations, and classify every provider refusal as `settings/conflict` or `settings/rejected` with the service's message.
-
 ```ts cordis-catalog
+/**
+ * Host service backing the generated `ctx.remote.settings` namespace. Every
+ * remote read uses `redactSecrets: true`, so a `role('secret')` field cannot
+ * ride a response. Writes expose the settings service's merge, replacement,
+ * and path-addressed operations, and classify every provider refusal as
+ * `settings/conflict` or `settings/rejected` with the service's message.
+ */
+
 /**
  * Describe every registered namespace for a configuration page: redacted
  * layered values plus the serialized schema the page renders its form from.
@@ -136,8 +142,6 @@ Host service backing the generated `ctx.remote.settings` namespace. Every remote
 <a id="settingsdocument-updated--emit"></a>
 
 #### `settings/document-updated` — emit
-
-One profile entry's form values, availability, or page policy changed. Form clients re-read its schema, resolved values, and revision.
 
 ```ts cordis-catalog
 /**

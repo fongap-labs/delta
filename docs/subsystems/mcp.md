@@ -128,9 +128,9 @@ interface McpResourceProvider {
 
 ### `ctx.mcpAccounts` — `McpAccounts`
 
-Shows each connector's MCP server account in the connector account registry.
-
 ```ts cordis-catalog
+/** Shows each connector's MCP server account in the connector account registry. */
+
 /**
  * Show one connector's server account on its bundle page for as long as the returned disposer has not run. The
  * account's key is `mcp:<server>`.
@@ -147,9 +147,9 @@ register(registration: McpAccountRegistration): () => void
 
 ### `ctx.mcpClientHost` — `McpClientHost`
 
-Validates, mounts, probes, and authorizes MCP servers for the plugin that manages them.
-
 ```ts cordis-catalog
+/** Validates, mounts, probes, and authorizes MCP servers for the plugin that manages them. */
+
 /**
  * Resolve a server configuration and refuse what an instance would refuse when it starts.
  * @param input - server configuration before defaults.
@@ -191,9 +191,13 @@ authorization(config: StreamableHttpConfig & { oauth: McpOAuthConfig }, changed:
 
 ### `ctx.mcpManager` — `McpServerManager`
 
-The manager service. Reconciliation and `restart` serialize instance replacement. Probes run independently and are cancelled before replacement or disposal waits for their cleanup.
-
 ```ts cordis-catalog
+/**
+ * The manager service. Reconciliation and `restart` serialize instance
+ * replacement. Probes run independently and are cancelled before replacement
+ * or disposal waits for their cleanup.
+ */
+
 /**
  * Read configured and registered servers and retained runtime records without mounting or probing.
  * @returns configured entries in document order, then registered entries, then retained records for removed entries.
@@ -277,9 +281,9 @@ async signOut(name: string): Promise<void>
 
 ### `ctx.mcpResources` — `McpResourceRuntime`
 
-Scoped resource access plus three tools shared by configured MCP servers.
-
 ```ts cordis-catalog
+/** Scoped resource access plus three tools shared by configured MCP servers. */
+
 /**
  * Register one server and expose resource tools while that scope has providers.
  * @param server - configured server name, unique in this scope.
@@ -298,8 +302,6 @@ register(server: string, provider: McpResourceProvider): () => void
 <a id="mcp-managerstatus--parallel"></a>
 
 #### `mcp-manager/status` — parallel
-
-A managed server's connection status or authorization view changed; read `list()` for the current authorization view. Emitted while the manager is live and either the entry is configured or registered, or a runtime record remains. Removed entries may emit cleanup failures; `watch` and `list()` report removals. Lifecycle operations do not wait for listeners. Synchronous throws and returned promise rejections are logged without skipping other listeners.
 
 ```ts cordis-catalog
 /**

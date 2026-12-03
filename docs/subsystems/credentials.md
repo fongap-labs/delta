@@ -68,9 +68,12 @@ interface CredentialInfo {
 
 ### `ctx.authorization` — `AuthorizationService`
 
-`ctx.authorization`: a registry of credential-obtaining flows, one attempt at a time per key.
-
 ```ts cordis-catalog
+/**
+ * `ctx.authorization`: a registry of credential-obtaining flows, one attempt at
+ * a time per key.
+ */
+
 /**
  * Offer a way to obtain one credential. One flow per key: two plugins
  * claiming the same key would each write a record in their own format, and
@@ -129,13 +132,25 @@ async begin(request: AuthorizationRequest): Promise<AuthorizationOutcome>
 
 ### `ctx.credentials` — `CredentialProvider` (abstract seam)
 
-Abstract credential service over two key spaces that answer two questions.
-
-A CredentialRef answers "what is behind this environment-variable name": the provider-managed store first, then ambient fallbacks such as the process environment and `.env` files. One seam-wide rule binds that half: an empty stored value is absent everywhere — `resolve` skips it, `describe` reports it unconfigured — so a blank never masquerades as a configured secret.
-
-A CredentialKey answers "what credential does this plugin hold for this id". Nothing can layer here — an authorization grant has no environment to be read from — so presence of the record is the whole fact, and modifyRecord is the only write path because a correct write depends on the current value (a token refresh is read-decide-replace under one lock).
-
 ```ts cordis-catalog
+/**
+ * Abstract credential service over two key spaces that answer two questions.
+ *
+ * A {@link CredentialRef} answers "what is behind this environment-variable
+ * name": the provider-managed store first, then ambient fallbacks such as the
+ * process environment and `.env` files. One seam-wide rule binds that half: an
+ * empty stored value is absent everywhere — `resolve` skips it, `describe`
+ * reports it unconfigured — so a blank never masquerades as a configured
+ * secret.
+ *
+ * A {@link CredentialKey} answers "what credential does this plugin hold for
+ * this id". Nothing can layer here — an authorization grant has no
+ * environment to be read from — so presence of the record is the whole fact,
+ * and {@link modifyRecord} is the only write path because a correct write
+ * depends on the current value (a token refresh is read-decide-replace under
+ * one lock).
+ */
+
 /**
  * Resolve one reference to its current value. Resolution is per call:
  * consumers re-resolve at each operation and must not cache across
@@ -222,9 +237,15 @@ abstract deleteRecord(key: CredentialKey): Promise<void>
 
 ### `ctx.credentialsController` — `CredentialsController`
 
-Host service backing the generated `ctx.remote.credentials` namespace. It carries every wire obligation the credential seam itself does not: the batch fan-out bound, the field-by-field view projection, the reference-grammar guard, and the refusal mapping. Full secret values cross in one direction only — no method here returns one.
-
 ```ts cordis-catalog
+/**
+ * Host service backing the generated `ctx.remote.credentials` namespace. It
+ * carries every wire obligation the credential seam itself does not: the batch
+ * fan-out bound, the field-by-field view projection, the reference-grammar
+ * guard, and the refusal mapping. Full secret values cross in one direction only —
+ * no method here returns one.
+ */
+
 /**
  * Describe several references for one configuration surface. Batched because
  * a settings page describes every reference its rows name at once, and one
@@ -263,8 +284,6 @@ Host service backing the generated `ctx.remote.credentials` namespace. It carrie
 
 #### `authorization/settled` — emit
 
-One authorization attempt has finished and released its key. Fires for every terminal outcome, failures included, so a surface watching a key it did not start (a second browser tab) learns the attempt is over.
-
 ```ts cordis-catalog
 /**
  * One authorization attempt has finished and released its key. Fires for
@@ -287,8 +306,6 @@ One authorization attempt has finished and released its key. Fires for every ter
 
 #### `credentials/record-updated` — emit
 
-Committed change to a stored credential record: a `modifyRecord` that wrote, a `deleteRecord` that removed, or an external edit observed in storage. Separate from `credentials/reference-updated` because the two key grammars are disjoint — a listener that received both on one event could not tell which space a subject belongs to. Listener failures are contained on the same terms as `credentials/reference-updated`.
-
 ```ts cordis-catalog
 /**
  * Committed change to a stored credential record: a `modifyRecord` that
@@ -308,8 +325,6 @@ Committed change to a stored credential record: a `modifyRecord` that wrote, a `
 <a id="credentialsreference-updated--emit"></a>
 
 #### `credentials/reference-updated` — emit
-
-Committed change to a provider-managed credential source: a `set`, an `unset`, or an external edit observed in storage. Ambient process-environment changes are not observable and never emit. Listener failures are contained and logged — a sync throw and an async rejection alike — without changing the committed operation's outcome.
 
 ```ts cordis-catalog
 /**

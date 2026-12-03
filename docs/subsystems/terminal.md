@@ -101,9 +101,9 @@ interface TerminalSendResult {
 
 ### `ctx.terminals` — `TerminalSessionService`
 
-In-process registry for replaceable PTY backends and exact-Agent sessions.
-
 ```ts cordis-catalog
+/** In-process registry for replaceable PTY backends and exact-Agent sessions. */
+
 /**
  * Register one backend type for this effect scope.
  * @param backend - provider with a non-empty unique type.
@@ -177,7 +177,7 @@ async kill(owner: Agent, id: TerminalSessionId, reason: string = 'model request'
 list(owner: Agent): TerminalSessionSnapshot[]
 ```
 
-Types: [Agent](core.md)
+类型：[Agent](core.md)
 
 源码：[`packages/terminal/terminal/src/index.ts`](../../packages/terminal/terminal/src/index.ts)
 <!-- END GENERATED cordis-surface -->

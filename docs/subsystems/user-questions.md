@@ -232,9 +232,9 @@ class UserQuestionError extends HarnessError {
 
 ### `ctx.userQuestions` — `UserQuestionService`
 
-`ctx.userQuestions`: validation plus the scoped answerer waterfall.
-
 ```ts cordis-catalog
+/** `ctx.userQuestions`: validation plus the scoped answerer waterfall. */
+
 /**
  * Answer a continued question. The reply is steered into the agent as a
  * user message whose source names the call; that message is also the
@@ -312,7 +312,7 @@ async askTimed( request: AskUserQuestionRequest & { agent: Agent }, callId: Tool
 async ask(request: AskUserQuestionRequest): Promise<AskUserQuestionAnswer>
 ```
 
-Types: [Agent](core.md) · [ToolCallId](core.md)
+类型：[Agent](core.md) · [ToolCallId](core.md)
 
 源码：[`packages/interaction/user-questions/src/index.ts`](../../packages/interaction/user-questions/src/index.ts)
 
@@ -323,8 +323,6 @@ Types: [Agent](core.md) · [ToolCallId](core.md)
 <a id="user-questionsrequest--waterfall"></a>
 
 #### `user-questions/request` — waterfall
-
-Ask composed answerers for structured user input. Return an answer to claim the request or call `next()` to delegate. Scope-filtered dispatch (`@deepseek-ai/dsh-scope`): agent-scoped listeners receive only that agent.
 
 ```ts cordis-catalog
 /**
@@ -337,7 +335,7 @@ Ask composed answerers for structured user input. Return an answer to claim the 
 'user-questions/request'( this: Scoped<Agent>, request: AskUserQuestionRequestEvent, next: () => Promise<AskUserQuestionAnswer>, ): Promise<AskUserQuestionAnswer>
 ```
 
-Types: [Agent](core.md) · [Scoped](scope.md)
+类型：[Agent](core.md) · [Scoped](scope.md)
 
 源码：[`packages/interaction/user-questions/src/types.ts`](../../packages/interaction/user-questions/src/types.ts)
 <!-- END GENERATED cordis-surface -->

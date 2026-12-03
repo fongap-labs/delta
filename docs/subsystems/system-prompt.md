@@ -132,9 +132,9 @@ interface AssembledContext {
 
 ### `ctx.systemPrompt` — `SystemPrompt`
 
-Registry service for the prompt inputs assembled before each model step.
-
 ```ts cordis-catalog
+/** Registry service for the prompt inputs assembled before each model step. */
+
 /**
  * Register a section; the nearest scope wins, then the latest registration
  * within that scope. Disposal reveals the next live definition. Retirement
@@ -228,8 +228,6 @@ async assemble(context: AssembleContext = {}): Promise<PromptAssembly>
 
 #### `system-prompt/assemble` — waterfall
 
-Presentation waterfall over assembled sections, contexts, and variables. Scope-filtered dispatch (`@deepseek-ai/dsh-scope`): scoped listeners receive only that scope's assemblies. Returned section text determines updates; omitting a previously admitted section leaves its instructions unchanged. Empty text withdraws its instructions; registration disposal retires it. Tool declarations remain provider-owned. A supplied signal controls only this explicit assembly request and must not be retained to control later turns. A registered complete section is restored after this waterfall, so listeners cannot add to or replace that scope's system prompt.
-
 ```ts cordis-catalog
 /**
  * Presentation waterfall over assembled sections, contexts, and variables.
@@ -249,15 +247,13 @@ Presentation waterfall over assembled sections, contexts, and variables. Scope-f
 'system-prompt/assemble'(this: Scoped<SystemPrompt>, assembly: PromptPresentation, context: AssembleContext, next: () => Promise<PromptPresentation>): Promise<PromptPresentation>
 ```
 
-Types: [Scoped](scope.md)
+类型：[Scoped](scope.md)
 
 源码：[`packages/core/system-prompt/src/index.ts`](../../packages/core/system-prompt/src/index.ts)
 
 <a id="system-promptchange--emit"></a>
 
 #### `system-prompt/change` — emit
-
-Emitted when any prompt provider changes. This registry notification is unfiltered because a global change affects every scope.
 
 ```ts cordis-catalog
 /**

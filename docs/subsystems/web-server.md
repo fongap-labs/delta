@@ -132,9 +132,9 @@ interface TlsConfig {
 
 ### `ctx.connection` — `HostConnectionHandle`
 
-Host `ctx.connection` members consumed by transport-independent adapters.
-
 ```ts cordis-catalog
+/** Host `ctx.connection` members consumed by transport-independent adapters. */
+
 /**
  * Compose exact Fetch routes and the shared-channel RPC interceptor.
  * @param channel - shared channel mounted by Connection.
@@ -157,7 +157,7 @@ admit(request: ConnectionTrustRequest): PeerAdmission
 createPeer(options: { readonly principal: Principal; readonly interactions?: 'answer' | 'none' }): PeerScope
 ```
 
-Types: [Principal](typert.md)
+类型：[Principal](typert.md)
 
 源码：[`packages/client/connection/src/rpc.ts`](../../packages/client/connection/src/rpc.ts)
 
@@ -165,9 +165,9 @@ Types: [Principal](typert.md)
 
 ### `ctx.connection.authentication` — `ConnectionAuthentication`
 
-Credential verifier registry whose registrations belong to the calling plugin.
-
 ```ts cordis-catalog
+/** Credential verifier registry whose registrations belong to the calling plugin. */
+
 /**
  * Add a credential verifier after the existing registrations.
  * @param provider - verifier owning its credential and Peer selection.
@@ -183,7 +183,7 @@ register(provider: AuthenticationProvider): () => Promise<void>
 authenticate(request: ConnectionTrustRequest): PeerAdmission
 ```
 
-Types: [AuthenticationProvider](../../packages/client/connection/README.md#browser-authentication-and-request-trust)
+类型：[AuthenticationProvider](../../packages/client/connection/README.md#browser-authentication-and-request-trust)
 
 源码：[`packages/client/connection/src/authentication.ts`](../../packages/client/connection/src/authentication.ts)
 
@@ -191,9 +191,9 @@ Types: [AuthenticationProvider](../../packages/client/connection/README.md#brows
 
 ### `ctx.remoteConnection` — `RemoteConnection`
 
-Owner-authorized browser login through QR codes, private links, or pairing requests.
-
 ```ts cordis-catalog
+/** Owner-authorized browser login through QR codes, private links, or pairing requests. */
+
 /**
  * Read prerequisites and the state of one invitation without disclosing its credential.
  * @param id - invitation to inspect, or null to inspect only deployment prerequisites.
@@ -243,9 +243,9 @@ Owner-authorized browser login through QR codes, private links, or pairing reque
 
 ### `ctx.webApp` — `WebApp`
 
-The Web GUI this process serves, provided by the `web-runtime` row.
-
 ```ts cordis-catalog
+/** The Web GUI this process serves, provided by the `web-runtime` row. */
+
 /**
  * The URL this GUI advertises, also used for `DSH_WEB_URL` and the startup URL line.
  * @returns the configured `publicUrl`, otherwise the listener origin.
@@ -259,9 +259,17 @@ getAdvertisedUrl(): string
 
 ### `ctx.webServer` — `WebServer`
 
-The browser HTTP carrier service. Activation loads any configured TLS material, then listens immediately; a material or listen failure rejects initialization, and the boot process reports the failed fiber. Route registration order does not affect requests because configured named routes must be distinct, and a request no named route matches is answered 404 until the fallback owner registers. HTTP and upgrade admission refusals carry `Cache-Control: no-store`.
-
 ```ts cordis-catalog
+/**
+ * The browser HTTP carrier service. Activation loads any configured TLS
+ * material, then listens immediately; a material or listen failure rejects
+ * initialization, and the boot process reports the failed fiber. Route
+ * registration order does not affect requests because configured named routes
+ * must be distinct, and a request no named route matches is answered 404
+ * until the fallback owner registers. HTTP and upgrade admission refusals
+ * carry `Cache-Control: no-store`.
+ */
+
 /**
  * The root URL local clients use to reach the bound listener: the protocol,
  * the {@link bindUrlHost} form of the bind address, and the listening port.
@@ -362,8 +370,6 @@ renderIndex(html: string, peer: PeerScope): string
 
 #### `connection/request` — waterfall
 
-Admit or wrap an authenticated shared API request, including body transfer. Existing requests continue when a listener refuses subsequent requests.
-
 ```ts cordis-catalog
 /**
  * Admit or wrap an authenticated shared API request, including body transfer.
@@ -386,8 +392,6 @@ Admit or wrap an authenticated shared API request, including body transfer. Exis
 
 #### `webserver/authorize` — bail
 
-Admit a matched request synchronously; the first decision wins.
-
 ```ts cordis-catalog
 /**
  * Admit a matched request synchronously; the first decision wins.
@@ -404,8 +408,6 @@ Admit a matched request synchronously; the first decision wins.
 
 #### `webserver/entry-url` — emit
 
-Collect complete entry URLs for an advertised server address.
-
 ```ts cordis-catalog
 /**
  * Collect complete entry URLs for an advertised server address.
@@ -421,8 +423,6 @@ Collect complete entry URLs for an advertised server address.
 <a id="webserverindex-inject--emit"></a>
 
 #### `webserver/index-inject` — emit
-
-Collect the structured index injection table for the page `peer` speaks for. Emitted on every index render and every worker boot-payload request; listeners push their current rows, so a row's data is read fresh at emit time.
 
 ```ts cordis-catalog
 /**
@@ -443,8 +443,6 @@ Collect the structured index injection table for the page `peer` speaks for. Emi
 
 #### `webserver/request` — waterfall
 
-Handle an HTTP request before named-route and fallback dispatch.
-
 ```ts cordis-catalog
 /**
  * Handle an HTTP request before named-route and fallback dispatch.
@@ -461,8 +459,6 @@ Handle an HTTP request before named-route and fallback dispatch.
 <a id="webserverupgrade--waterfall"></a>
 
 #### `webserver/upgrade` — waterfall
-
-Handle an admitted upgrade before its registered protocol handler.
 
 ```ts cordis-catalog
 /**

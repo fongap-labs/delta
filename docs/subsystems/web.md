@@ -160,19 +160,25 @@ HTTP 提供方不限制目的地址：`web_fetch` 会像访问其他主机一样
 
 ### `ctx.web` — `WebRuntime`
 
-The web access service. Registered as `ctx.web` (one instance per context) and exposed to Clients as the `web` Remote namespace (`listProviders`).
-
-Selection semantics (resolved at execution time, never order-dependent):
-
-- A configured id that is registered and `available()` → that provider.
-- A configured id not registered → `WEB_PROVIDER_CONFIGURED_MISSING`.
-- A configured id registered but unavailable → `WEB_PROVIDER_CONFIGURED_UNAVAILABLE`.
-- No search id configured, and the provider assigned to the route of the model request the search serves is usable → that provider: `deepseek-official` (Messages search) on the `deepseek-official` and `deepseek-account` routes, `deepseek-search-api` on every other route and outside a model request.
-- No id configured, exactly one registered usable provider → that provider.
-- No id configured, multiple usable providers → `WEB_PROVIDER_AMBIGUOUS`.
-- No id configured, no usable provider → `WEB_PROVIDER_UNAVAILABLE`.
-
 ```ts cordis-catalog
+/**
+ * The web access service. Registered as `ctx.web` (one instance per context)
+ * and exposed to Clients as the `web` Remote namespace (`listProviders`).
+ *
+ * Selection semantics (resolved at execution time, never order-dependent):
+ * - A configured id that is registered and `available()` → that provider.
+ * - A configured id not registered → `WEB_PROVIDER_CONFIGURED_MISSING`.
+ * - A configured id registered but unavailable →
+ *   `WEB_PROVIDER_CONFIGURED_UNAVAILABLE`.
+ * - No search id configured, and the provider assigned to the route of the model request
+ *   the search serves is usable → that provider: `deepseek-official` (Messages search) on the
+ *   `deepseek-official` and `deepseek-account` routes, `deepseek-search-api` on every other
+ *   route and outside a model request.
+ * - No id configured, exactly one registered usable provider → that provider.
+ * - No id configured, multiple usable providers → `WEB_PROVIDER_AMBIGUOUS`.
+ * - No id configured, no usable provider → `WEB_PROVIDER_UNAVAILABLE`.
+ */
+
 /**
  * Register a search provider. `listProviders()` lists it until the
  * registration is disposed, which happens with the calling fiber or through
@@ -251,8 +257,6 @@ async fetchReady(llmProvider?: string): Promise<boolean>
 <a id="webproviders-changed--emit"></a>
 
 #### `web/providers-changed` — emit
-
-The set of registered search or fetch providers changed: one provider registered, or its registration was disposed. Payload-free; consumers re-read `ctx.web.listProviders()` (Remote `web/listProviders`) for the new list. Fires after each committed registry mutation. Observer failures are contained and cannot veto the mutation.
 
 ```ts cordis-catalog
 /**

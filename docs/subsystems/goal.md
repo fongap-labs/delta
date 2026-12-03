@@ -174,9 +174,9 @@ interface GoalChanged {
 
 ### `ctx.goals` — `GoalService`
 
-Goal service (`ctx.goals`) backed exclusively by the owning session log.
-
 ```ts cordis-catalog
+/** Goal service (`ctx.goals`) backed exclusively by the owning session log. */
+
 /**
  * Read the current goal for one exact live agent.
  * @param agent - owning live agent.
@@ -263,7 +263,7 @@ block(agent: Agent, ref: GoalRef, reason: GoalBlockReason): GoalView
 @Remote('create') remoteExportCreate(agent: Agent, request: CreateGoalRequest): CreateGoalResult
 ```
 
-Types: [Agent](core.md)
+类型：[Agent](core.md)
 
 源码：[`packages/goal/goal/src/index.ts`](../../packages/goal/goal/src/index.ts)
 
@@ -274,8 +274,6 @@ Types: [Agent](core.md)
 <a id="goalactivation-changed--emit"></a>
 
 #### `goal/activation-changed` — emit
-
-Process-local goal activation changed for one session.
 
 ```ts cordis-catalog
 /**
@@ -292,8 +290,6 @@ Process-local goal activation changed for one session.
 
 #### `goal/changed` — emit
 
-Goal mutation accepted by one live agent. The matching `goal/change` session event has already committed. Listener failures are contained. Scope-filtered dispatch (`@deepseek-ai/dsh-scope`): agent-scoped listeners receive only that agent.
-
 ```ts cordis-catalog
 /**
  * Goal mutation accepted by one live agent. The matching `goal/change`
@@ -306,7 +302,7 @@ Goal mutation accepted by one live agent. The matching `goal/change` session eve
 'goal/changed'(this: import('@deepseek-ai/dsh-scope').Scoped<Agent>, payload: { agent: Agent; change: GoalChanged }): void
 ```
 
-Types: [Agent](core.md) · [Scoped](scope.md)
+类型：[Agent](core.md) · [Scoped](scope.md)
 
 源码：[`packages/goal/goal/src/domain.ts`](../../packages/goal/goal/src/domain.ts)
 <!-- END GENERATED cordis-surface -->

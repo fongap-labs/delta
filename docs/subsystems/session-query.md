@@ -375,11 +375,15 @@ type SessionQueryErrorCode =
 
 ### `ctx.sessionQuery` — `SessionQueryEngine` (abstract seam)
 
-Unified live-preferred session query service.
-
-Exact reads, filters, and traces are backend-independent concrete behavior. A backend implements full-text observation, reconciliation, ranking, cursor generations, and query execution on the same `ctx.sessionQuery` service.
-
 ```ts cordis-catalog
+/**
+ * Unified live-preferred session query service.
+ *
+ * Exact reads, filters, and traces are backend-independent concrete behavior.
+ * A backend implements full-text observation, reconciliation, ranking, cursor
+ * generations, and query execution on the same `ctx.sessionQuery` service.
+ */
+
 /**
  * Read the metadata that summarizes one live or prepared Session in a Session list.
  * @param session - live or prepared Session to summarize.
@@ -511,7 +515,7 @@ async traceEvent(request: SessionEventTraceRequest, signal?: AbortSignal): Promi
 async readEvent(request: SessionEventReadRequest, signal?: AbortSignal): Promise<SessionEventWindow>
 ```
 
-Types: [Session](session.md) · [SessionId](core.md) · [SessionTitleSnapshot](session-title.md)
+类型：[Session](session.md) · [SessionId](core.md) · [SessionTitleSnapshot](session-title.md)
 
 源码：[`packages/session-query/session-query/src/index.ts`](../../packages/session-query/session-query/src/index.ts)
 <!-- END GENERATED cordis-surface -->

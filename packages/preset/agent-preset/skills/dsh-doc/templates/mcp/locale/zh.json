@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "MCP 连接示例",
+    "description": "连接远程 MCP 服务器，并向 Agent 提供其工具。",
+    "detail": "docs/DETAIL.md"
+  }
+}

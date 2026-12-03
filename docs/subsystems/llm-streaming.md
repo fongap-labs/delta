@@ -1002,9 +1002,9 @@ declare abstract class LlmAdapter {
 
 ### `ctx.deepseekLlmApiExtensions` — `DeepSeekLlmApiExtensionRegistry`
 
-Registry of independently owned top-level fields for official DeepSeek requests.
-
 ```ts cordis-catalog
+/** Registry of independently owned top-level fields for official DeepSeek requests. */
+
 /**
  * Register the sole provider of one top-level request field. Registration is effect-scoped.
  * @param field - declaration-merged field owned by the provider.
@@ -1030,9 +1030,12 @@ async prepare(request: DeepSeekLlmApiExtensionRequest): Promise<PreparedDeepSeek
 
 ### `ctx.llm` — `LlmRuntime`
 
-The abstract `llm` service: an adapter registry plus a streaming model-call API, interceptable via the `llm/stream` waterfall.
-
 ```ts cordis-catalog
+/**
+ * The abstract `llm` service: an adapter registry plus a streaming model-call
+ * API, interceptable via the `llm/stream` waterfall.
+ */
+
 /**
  * Register an adapter for the given provider routes. Throws `LlmError` with code
  * `DUPLICATE_ADAPTER` if any provider already has an adapter (all-or-nothing).
@@ -1194,7 +1197,7 @@ async prepareCall( config: LlmCallConfig, signal?: AbortSignal, configure?: Conf
 stream(options: GenerateOptions): AsyncIterable<StreamChunk>
 ```
 
-Types: [FileAttachmentRef](attachment.md) · [ImageAttachmentRef](attachment.md) · [ImageRequestTarget](attachment.md)
+类型：[FileAttachmentRef](attachment.md) · [ImageAttachmentRef](attachment.md) · [ImageRequestTarget](attachment.md)
 
 源码：[`packages/llm/llm/src/index.ts`](../../packages/llm/llm/src/index.ts)
 
@@ -1205,8 +1208,6 @@ Types: [FileAttachmentRef](attachment.md) · [ImageAttachmentRef](attachment.md)
 <a id="llmadapters-updated--emit"></a>
 
 #### `llm/adapters-updated` — emit
-
-The provider topology changed: an adapter registered or unregistered routes, or the configurable-provider directory gained or lost entries. This payload-free registry notification fires at each commit point (including registration disposal); consumers re-read `listProviders()`, `listModels()`, or `listConfigurableProviders()` for the new state. Observer failures are contained and cannot veto the registry mutation.
 
 ```ts cordis-catalog
 /**
@@ -1227,8 +1228,6 @@ The provider topology changed: an adapter registered or unregistered routes, or 
 
 #### `llm/models-updated` — emit
 
-A provider's advertised models or display metadata changed; consumers reload `listModels()`.
-
 ```ts cordis-catalog
 /**
  * A provider's advertised models or display metadata changed; consumers reload `listModels()`.
@@ -1243,8 +1242,6 @@ A provider's advertised models or display metadata changed; consumers reload `li
 <a id="llmstream--waterfall"></a>
 
 #### `llm/stream` — waterfall
-
-Waterfall around every streaming model call (retry, replay, routing). Bound to the LlmRuntime; call `next()` to reach the resolved adapter's stream, or yield your own chunks to short-circuit.
 
 ```ts cordis-catalog
 /**
@@ -1271,8 +1268,6 @@ Waterfall around every streaming model call (retry, replay, routing). Bound to t
 <a id="llm-pi-airequest-headers--waterfall"></a>
 
 #### `llm-pi-ai/request-headers` — waterfall
-
-Prepare headers for one pi-ai inference call, excluding model discovery. Listeners run synchronously and must call next(); they may edit only the request-owned headers and must not retain them. Throws fail the call with REQUEST_HEADERS before inference I/O. Harness attribution wins afterward. Non-TypeError messages are user-visible and must exclude secrets. TypeError details and non-Error values are replaced with safe guidance.
 
 ```ts cordis-catalog
 /**

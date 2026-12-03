@@ -148,11 +148,15 @@ Session 收件箱持久化先于任务回执写入，因此两份存储之间崩
 
 ### `ctx.schedule` — `ScheduleService`
 
-Shared management service; reads and management writes never activate a Session, and only delivery creates or resumes one.
-
-`sessionPersistence` supplies header-only target validation and the `session/flush` listener that acknowledges durable inbox delivery through `ctx.sessions.flush()`.
-
 ```ts cordis-catalog
+/**
+ * Shared management service; reads and management writes never activate a Session, and only delivery creates or
+ * resumes one.
+ *
+ * `sessionPersistence` supplies header-only target validation and the `session/flush`
+ * listener that acknowledges durable inbox delivery through `ctx.sessions.flush()`.
+ */
+
 /** Read effective delivery limits without loading or activating a task.
  * @returns The configured minimum spacing between deliveries that each create a Session, in seconds.
  */
@@ -268,7 +272,7 @@ async history(request: ScheduleDeliveryHistoryRequest): Promise<ScheduleDelivery
 async edit( request: ScheduleEditRequest, actorSessionId?: SessionId, signal?: AbortSignal, ): Promise<ScheduleEditResult>
 ```
 
-Types: [SessionId](core.md)
+类型：[SessionId](core.md)
 
 源码：[`packages/schedule/schedule/src/index.ts`](../../packages/schedule/schedule/src/index.ts)
 
@@ -279,8 +283,6 @@ Types: [SessionId](core.md)
 <a id="schedulechanged--emit"></a>
 
 #### `schedule/changed` — emit
-
-Durable task set changed; clients refetch global task and Session-active catalogs.
 
 ```ts cordis-catalog
 /** Durable task set changed; clients refetch global task and Session-active catalogs.
@@ -295,8 +297,6 @@ Durable task set changed; clients refetch global task and Session-active catalog
 
 #### `schedule/resolve-agent` — waterfall
 
-Restore a reminder's Session through its embedding's owning controller. Call next() to use the Web Session controller.
-
 ```ts cordis-catalog
 /**
  * Restore a reminder's Session through its embedding's owning controller.
@@ -307,7 +307,7 @@ Restore a reminder's Session through its embedding's owning controller. Call nex
 'schedule/resolve-agent'(sessionId: SessionId, next: () => Promise<Agent>): Promise<Agent>
 ```
 
-Types: [Agent](core.md) · [SessionId](core.md)
+类型：[Agent](core.md) · [SessionId](core.md)
 
 源码：[`packages/schedule/schedule/src/index.ts`](../../packages/schedule/schedule/src/index.ts)
 <!-- END GENERATED cordis-surface -->

@@ -130,9 +130,9 @@ Web 和桌面端共享[代码工作工具偏好](../../packages/client/ui-settin
 
 ### `ctx.sessionStatus` — `SessionStatusService`
 
-Shared owner reading records; no reading operation changes model history.
-
 ```ts cordis-catalog
+/** Shared owner reading records; no reading operation changes model history. */
+
 /**
  * Update one Session; read positions advance only through Client-observed completions.
  * @param sessionId - Session identity.
@@ -150,7 +150,7 @@ Shared owner reading records; no reading operation changes model history.
 @Remote({ mode: 'stream' }) async *follow(signal: AbortSignal): AsyncIterable<SessionReadFrame>
 ```
 
-Types: [SessionId](core.md)
+类型：[SessionId](core.md)
 
 源码：[`packages/client/ui-session-status/src/index.ts`](../../packages/client/ui-session-status/src/index.ts)
 <!-- END GENERATED cordis-surface -->

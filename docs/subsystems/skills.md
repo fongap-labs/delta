@@ -247,9 +247,9 @@ interface Config {
 
 ### `ctx.sessionSkillCatalog` — `SessionSkillCatalog`
 
-Host service backing `ctx.remote.skills` without activating a cold Agent.
-
 ```ts cordis-catalog
+/** Host service backing `ctx.remote.skills` without activating a cold Agent. */
+
 /**
  * List the user-invocable skills visible to one Session composition.
  * @param request - Session identity whose cwd and preset select the catalog view.
@@ -266,9 +266,19 @@ Host service backing `ctx.remote.skills` without activating a cold Agent.
 
 ### `ctx.skills` — `SkillRegistry`
 
-Layered registry of skill providers, the host+per-scope shape the tools registry established. A registration files into the layer of its calling context's scope (scopeOf): host rows and repository plugins land in the global layer, while a plugin mounted by an agent preset's standing composition lands in that preset's layer. A read merges the global layer with the viewing scope's chain — the nearest layer's entry wins a duplicate name outright, and the rank order decides duplicates only within one layer. It exposes sorted invocation-neutral summaries and loads full skill bodies on demand.
-
 ```ts cordis-catalog
+/**
+ * Layered registry of skill providers, the host+per-scope shape the tools
+ * registry established. A registration files into the layer of its calling
+ * context's scope ({@link scopeOf}): host rows and repository plugins land in
+ * the global layer, while a plugin mounted by an agent preset's standing
+ * composition lands in that preset's layer. A read merges the global layer
+ * with the viewing scope's chain — the nearest layer's entry wins a duplicate
+ * name outright, and the rank order decides duplicates only within one layer.
+ * It exposes sorted invocation-neutral summaries and loads full skill bodies
+ * on demand.
+ */
+
 /**
  * Register a borrowed same-process provider synchronously during plugin
  * apply, into the calling context's layer: a scoped context (an agent
@@ -330,9 +340,9 @@ async get(name: string, options: SkillViewOptions = {}): Promise<SkillDefinition
 
 ### `ctx.upstreamSkills` — `UpstreamSkills`
 
-Holds what CLI app plugins register: for each plugin, the entry skill and the download of the upstream files it indexes.
-
 ```ts cordis-catalog
+/** Holds what CLI app plugins register: for each plugin, the entry skill and the download of the upstream files it indexes. */
+
 /**
  * Register the calling plugin's entry skill and start downloading the upstream files unless they are in place. The
  * download starts at load so that a session without a client also gets the skill; a failure is logged as a warning
@@ -356,8 +366,6 @@ register(registration: UpstreamSkillsRegistration): UpstreamSkillsHandle
 <a id="skillschange--emit"></a>
 
 #### `skills/change` — emit
-
-A skill provider, runtime contribution, or provider-backed catalog may have changed. This is an unfiltered invalidation notification; consumers refetch the catalog for their own lookup options. Listener failures are contained and cannot veto the registry mutation.
 
 ```ts cordis-catalog
 /**

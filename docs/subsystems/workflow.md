@@ -143,9 +143,15 @@ interface WorkflowRun {
 
 ### `ctx.workflowEngine` — `WorkflowEngine` (abstract seam)
 
-Workflow Service Definition contract. Invalid requests throw before publication; a live run is holder-owned, its result never rejects, and disposal waits for script and child cleanup. Lifecycle listener failures are contained, and `workflow/end` fires exactly once as the result settles.
-
 ```ts cordis-catalog
+/**
+ * Workflow Service Definition contract. Invalid requests throw before publication; a live
+ * run is holder-owned, its result never rejects, and disposal waits for script
+ * and child cleanup. Lifecycle
+ * listener failures are contained, and `workflow/end` fires exactly once as the
+ * result settles.
+ */
+
 /**
  * Parse and execute a workflow script.
  * @param request - the script, its `args`, the parent agent, and an
@@ -164,8 +170,6 @@ abstract start(request: WorkflowStartRequest): WorkflowRun
 <a id="workflowagent-end--emit"></a>
 
 #### `workflow/agent-end` — emit
-
-One `agent()` call settled (clean result, child failure, or run cancellation). Paired with Events['workflow/agent-start'] by `agent.seq`, exactly once per started call on every stop path — on an engine termination path the end is engine-synthesized with outcome `'cancelled'`.
 
 ```ts cordis-catalog
 /**
@@ -187,8 +191,6 @@ One `agent()` call settled (clean result, child failure, or run cancellation). P
 
 #### `workflow/agent-start` — emit
 
-One `agent()` call established a published child run. Paired with Events['workflow/agent-end'] by `agent.seq`. A call that never receives a published run from the provider emits neither event in this pair.
-
 ```ts cordis-catalog
 /**
  * One `agent()` call established a published child run. Paired with
@@ -207,8 +209,6 @@ One `agent()` call established a published child run. Paired with Events['workfl
 <a id="workflowend--emit"></a>
 
 #### `workflow/end` — emit
-
-A workflow run settled (any stop reason). Fired when WorkflowRun.result resolves. Paired with Events['workflow/start'].
 
 ```ts cordis-catalog
 /**
@@ -229,8 +229,6 @@ A workflow run settled (any stop reason). Fired when WorkflowRun.result resolves
 
 #### `workflow/log` — emit
 
-The script emitted a narration line (a `log(message)` call).
-
 ```ts cordis-catalog
 /**
  * The script emitted a narration line (a `log(message)` call).
@@ -246,8 +244,6 @@ The script emitted a narration line (a `log(message)` call).
 <a id="workflowphase--emit"></a>
 
 #### `workflow/phase` — emit
-
-The script entered a phase (a `phase(title)` call) — progress grouping for observers; no execution semantics.
 
 ```ts cordis-catalog
 /**
@@ -265,8 +261,6 @@ The script entered a phase (a `phase(title)` call) — progress grouping for obs
 <a id="workflowstart--emit"></a>
 
 #### `workflow/start` — emit
-
-A workflow run started — the script's meta block validated, the body about to execute. Paired with Events['workflow/end'].
 
 ```ts cordis-catalog
 /**

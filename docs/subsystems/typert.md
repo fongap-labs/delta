@@ -511,9 +511,13 @@ interface TypertClientRemote extends TypertRemoteNamespaceMap {
 
 ### `ctx.remoteAccess` — `RemoteAccessService`
 
-Registry of access policies, the Gateway's access decisions, list filtering, and the per-Peer access snapshot. Every composition that mounts the Gateway mounts this service too.
-
 ```ts cordis-catalog
+/**
+ * Registry of access policies, the Gateway's access decisions, list
+ * filtering, and the per-Peer access snapshot. Every composition that mounts
+ * the Gateway mounts this service too.
+ */
+
 /**
  * Register the policy of one non-owner principal kind in the caller's
  * fiber; open snapshots are recomputed on registration and removal.
@@ -592,9 +596,13 @@ snapshotFor(principal: Principal): RemoteAccessBaseline
 
 ### `ctx.typert` — `TypertRegistry`
 
-Registry of generated schemas, package reflection, invocations, and Remote dependency providers.
-
 ```ts cordis-catalog
+/**
+ * Registry of generated schemas, package reflection, invocations, and Remote
+ * dependency providers.
+ * @typert service typert
+ */
+
 /**
  * Register one generated contribution atomically for the calling fiber.
  * Duplicate package-face identities, schemas, invocation ids, or endpoints
@@ -656,9 +664,13 @@ toJSONSchema(key: string, params?: z.core.ToJSONSchemaParams): z.core.JSONSchema
 
 ### `ctx.typertGateway` — `TypertGatewayService`
 
-Resolve strict generated definitions or conservative SRC markers against current Cordis Services and Typert providers.
-
 ```ts cordis-catalog
+/**
+ * Resolve strict generated definitions or conservative SRC markers against
+ * current Cordis Services and Typert providers.
+ * @typert service typertGateway
+ */
+
 /**
  * Check for an active owner Client event stream, the only kind that can answer forwarded waterfalls.
  * @returns whether an owner stream is open and has not been cancelled.

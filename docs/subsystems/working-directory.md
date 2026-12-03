@@ -27,11 +27,16 @@ Session 的当前目录由 [`dsh-working-directory`](../../packages/session/work
 
 ### `ctx.workingDirectory` — `WorkingDirectoryService`
 
-One owner for each Session's directory and its model-visible changes.
-
-A Session works in one directory. Relative paths resolve from it, and it is the workspace root that the write boundary, file views, and discovery follow. Only Host operations move it, through set or the recovery of ensure. The `working-directory/change` events of a log written while the model could move the directory do not move it.
-
 ```ts cordis-catalog
+/**
+ * One owner for each Session's directory and its model-visible changes.
+ *
+ * A Session works in one directory. Relative paths resolve from it, and it is the workspace root that
+ * the write boundary, file views, and discovery follow. Only Host operations move it, through {@link set}
+ * or the recovery of {@link ensure}. The `working-directory/change` events of a log written while the
+ * model could move the directory do not move it.
+ */
+
 /**
  * Read the committed directory without filesystem I/O: where relative paths resolve, and the workspace
  * root of everything that follows the Session's checkout.
@@ -79,7 +84,7 @@ set(agent: Agent, path: string, signal?: AbortSignal): Promise<string>
 setSession(sessionId: SessionId, path: string, signal?: AbortSignal): Promise<string>
 ```
 
-Types: [Agent](core.md) · [Session](session.md) · [SessionId](core.md)
+类型：[Agent](core.md) · [Session](session.md) · [SessionId](core.md)
 
 源码：[`packages/session/working-directory/src/index.ts`](../../packages/session/working-directory/src/index.ts)
 
@@ -90,8 +95,6 @@ Types: [Agent](core.md) · [Session](session.md) · [SessionId](core.md)
 <a id="working-directoryaccess--waterfall"></a>
 
 #### `working-directory/access` — waterfall
-
-Coordinate directory validation and publication with a resource operation on the directory, such as a checkout being removed. A listener that must wait awaits that operation, then calls `next()`; every other listener calls `next()` at once. A rejection fails this access and leaves the recorded directory unchanged; it is not a fallback.
 
 ```ts cordis-catalog
 /**
@@ -107,15 +110,13 @@ Coordinate directory validation and publication with a resource operation on the
 'working-directory/access'( request: { agent: Agent; path: string | null; signal: AbortSignal }, next: () => Promise<string>, ): Promise<string>
 ```
 
-Types: [Agent](core.md)
+类型：[Agent](core.md)
 
 源码：[`packages/session/working-directory/src/index.ts`](../../packages/session/working-directory/src/index.ts)
 
 <a id="working-directorysession-access--waterfall"></a>
 
 #### `working-directory/session-access` — waterfall
-
-Coordinate a durable directory change for a Session that has no live Agent.
 
 ```ts cordis-catalog
 /**
@@ -127,7 +128,7 @@ Coordinate a durable directory change for a Session that has no live Agent.
 'working-directory/session-access'( request: { sessionId: SessionId; path: string; signal: AbortSignal }, next: () => Promise<string>, ): Promise<string>
 ```
 
-Types: [SessionId](core.md)
+类型：[SessionId](core.md)
 
 源码：[`packages/session/working-directory/src/index.ts`](../../packages/session/working-directory/src/index.ts)
 <!-- END GENERATED cordis-surface -->

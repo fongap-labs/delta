@@ -72,9 +72,9 @@ interface PendingModule {
 
 ### `ctx.actionCards` — `ActionCards`
 
-Kind registry, skill switch, Session projection, user actions and status notices.
-
 ```ts cordis-catalog
+/** Kind registry, skill switch, Session projection, user actions and status notices. */
+
 /**
  * Build a kind's skill provider. It lists the skill while recommendations are enabled.
  * @param candidate - the skill's catalog entry.
@@ -119,7 +119,7 @@ view(session: Session): ActionCardView
 @Remote act(agent: Agent, cardId: ActionCardId, verb: string, payload?: Record<string, JsonValue>): Promise<ActionCardResult>
 ```
 
-Types: [Agent](core.md) · [Session](session.md) · [SkillCandidate](skills.md) · [SkillProvider](skills.md) · [SkillProviderControl](skills.md)
+类型：[Agent](core.md) · [Session](session.md) · [SkillCandidate](skills.md) · [SkillProvider](skills.md) · [SkillProviderControl](skills.md)
 
 源码：[`packages/interaction/action-cards/src/index.ts`](../../packages/interaction/action-cards/src/index.ts)
 
@@ -127,9 +127,12 @@ Types: [Agent](core.md) · [Session](session.md) · [SkillCandidate](skills.md) 
 
 ### `ctx.cliAccounts` — `CliAccounts`
 
-Holds what CLI app plugins register: for each plugin, the CLI path the model reads in runtime context, the account operations that run one at a time, and the account the Plugins page shows.
-
 ```ts cordis-catalog
+/**
+ * Holds what CLI app plugins register: for each plugin, the CLI path the model reads in runtime context, the account
+ * operations that run one at a time, and the account the Plugins page shows.
+ */
+
 /**
  * Register the calling plugin's CLI and account: add the CLI's absolute path to required runtime context, run the
  * plugin's account operations one at a time, and show the account on the Plugins page while `connectorAccounts` is
@@ -148,9 +151,9 @@ register<Account, Kind extends string, Phase extends string, Command extends str
 
 ### `ctx.configEditor` — `ConfigEditor`
 
-Persist complete raw configs and apply them through the normal Loader path.
-
 ```ts cordis-catalog
+/** Persist complete raw configs and apply them through the normal Loader path. */
+
 /** Addressable profile rows; nested Includes have independent configuration ownership.
  * @returns Active entries with unique profile patch ids.
  */
@@ -175,9 +178,9 @@ async edit( entry: Entry, change: (current: Record<string, unknown>, inherited: 
 
 ### `ctx.connectorAccounts` — `ConnectorAccounts`
 
-Holds the registered accounts and serves them to the Plugins page.
-
 ```ts cordis-catalog
+/** Holds the registered accounts and serves them to the Plugins page. */
+
 /**
  * Show one account on the Plugins page for as long as the returned disposer has not run.
  * @param registration - the account key, its bundle package, the account source, the page operations, and the
@@ -219,7 +222,9 @@ register<View extends AnyConnectorAccountView>(registration: ConnectorAccountReg
 
 ### `ctx.headlessStartup` — `HeadlessStartupValues`
 
-What the runner row reads from HEADLESS_STARTUP_SERVICE.
+```ts cordis-catalog
+/** What the runner row reads from {@link HEADLESS_STARTUP_SERVICE}. */
+```
 
 源码：[`packages/bundle/headless/src/startup.ts`](../../packages/bundle/headless/src/startup.ts)
 
@@ -227,9 +232,9 @@ What the runner row reads from HEADLESS_STARTUP_SERVICE.
 
 ### `ctx.hmr` — `Hmr`
 
-Hot reload service with Cordis-compatible module configuration and events.
-
 ```ts cordis-catalog
+/** Hot reload service with Cordis-compatible module configuration and events. */
+
 /** Serialize a caller-owned mutation with all automatic reload paths.
  * @param operation Work that must not overlap module or configuration replacement.
  * @returns The operation result after its asynchronous work completes.
@@ -271,9 +276,9 @@ async reconcileProfile(requiredIds: readonly string[] = []): Promise<ProfileReco
 
 ### `ctx.pluginManager` — `PluginManager`
 
-Manage profile files and apply their declared reload lifecycle.
-
 ```ts cordis-catalog
+/** Manage profile files and apply their declared reload lifecycle. */
+
 /**
  * Read a bundle's long description: the Markdown file its locale `meta.detail` names in `language`, otherwise its
  * README. An installed bundle is read from its directory without network access; an official bundle the installation
@@ -420,9 +425,9 @@ Manage profile files and apply their declared reload lifecycle.
 
 ### `ctx.pluginMarket` — `PluginMarket`
 
-Fetches, validates, and caches configured market indexes; annotates entries with the profile's installation facts.
-
 ```ts cordis-catalog
+/** Fetches, validates, and caches configured market indexes; annotates entries with the profile's installation facts. */
+
 /**
  * List the configured index sources without fetching them.
  * @returns every source in order, with the title of its last successful read and, when the last read failed, its error.
@@ -489,9 +494,9 @@ async entry(url: string, name: string): Promise<MarketListingEntry | undefined>
 
 ### `ctx.pluginRecommendations` — `PluginRecommendations`
 
-Catalog lookups for card text and the enabling behind the `enable_official_plugin` card.
-
 ```ts cordis-catalog
+/** Catalog lookups for card text and the enabling behind the `enable_official_plugin` card. */
+
 /**
  * Read the current catalog text for a logged card.
  * @param agent - Exact live root resolved by the Gateway from the Session id.
@@ -501,7 +506,7 @@ Catalog lookups for card text and the enabling behind the `enable_official_plugi
 @Remote async describe(agent: Agent, cardId: ActionCardId): Promise<RecommendationDetails>
 ```
 
-Types: [Agent](core.md)
+类型：[Agent](core.md)
 
 源码：[`packages/extensions/plugin-recommendations/src/index.ts`](../../packages/extensions/plugin-recommendations/src/index.ts)
 
@@ -509,9 +514,9 @@ Types: [Agent](core.md)
 
 ### `ctx.pluginRegistryProbe` — `PluginRegistryProbe`
 
-Compares public registry responses on the Host; the Client owns the initial selection.
-
 ```ts cordis-catalog
+/** Compares public registry responses on the Host; the Client owns the initial selection. */
+
 /**
  * Race npm and npmmirror HTTPS ping responses through the Host's fetch proxy.
  * Concurrent readers share a probe; a winner cancels and awaits the other request.
@@ -527,7 +532,9 @@ Compares public registry responses on the Host; the Client owns the initial sele
 
 ### `ctx.profileContext` — `ProfileContext`
 
-Current profile facts; scheduling and mutation belong to their callers.
+```ts cordis-catalog
+/** Current profile facts; scheduling and mutation belong to their callers. */
+```
 
 源码：[`packages/boot/app-boot/src/profile-context.ts`](../../packages/boot/app-boot/src/profile-context.ts)
 
@@ -538,8 +545,6 @@ Current profile facts; scheduling and mutation belong to their callers.
 <a id="app-bootconfig-reload--emit"></a>
 
 #### `app-boot/config-reload` — emit
-
-Profile patches were reconciled into the running Loader tree: every entry update settled and no new inactive entry was introduced. Carries no diff; listeners re-read Loader entries.
 
 ```ts cordis-catalog
 /**
@@ -560,8 +565,6 @@ Profile patches were reconciled into the running Loader tree: every entry update
 
 #### `hmr/change` — emit
 
-A watched file has no module or configuration handler.
-
 ```ts cordis-catalog
 /** A watched file has no module or configuration handler.
  * @mode emit
@@ -575,8 +578,6 @@ A watched file has no module or configuration handler.
 <a id="hmrreload--emit"></a>
 
 #### `hmr/reload` — emit
-
-Module replacements have finished loading.
 
 ```ts cordis-catalog
 /** Module replacements have finished loading.
@@ -596,8 +597,6 @@ Module replacements have finished loading.
 
 #### `plugin-manager/changed` — emit
 
-The profile's plugins, bundles, or composition changed: a manager operation completed. A patch generation applied outside the manager, by HMR's watcher after a CLI or hand edit, announces nothing here.
-
 ```ts cordis-catalog
 /**
  * The profile's plugins, bundles, or composition changed: a manager
@@ -615,8 +614,6 @@ The profile's plugins, bundles, or composition changed: a manager operation comp
 
 #### `plugin-manager/install-log` — emit
 
-One chunk of an installation run's output, streamed as the run produces it.
-
 ```ts cordis-catalog
 /**
  * One chunk of an installation run's output, streamed as the run produces it.
@@ -631,8 +628,6 @@ One chunk of an installation run's output, streamed as the run produces it.
 <a id="plugin-managerinstall-state--emit"></a>
 
 #### `plugin-manager/install-state` — emit
-
-An installation moved between its Host phases. `installing` is announced once per registry the installation asks, with the attempt's registry and position; `cancelling` and `applying` once.
 
 ```ts cordis-catalog
 /**
@@ -650,8 +645,6 @@ An installation moved between its Host phases. `installing` is announced once pe
 
 #### `plugin-manager/operation` — parallel
 
-One manager invocation started or ended; subscribers run independently without delaying management.
-
 ```ts cordis-catalog
 /**
  * One manager invocation started or ended; subscribers run independently without delaying management.
@@ -666,8 +659,6 @@ One manager invocation started or ended; subscribers run independently without d
 <a id="plugin-managerupdate-state--emit"></a>
 
 #### `plugin-manager/update-state` — emit
-
-An update moved to its next step: checking the target, removing the installed version, installing the target, or reinstalling the removed version after the target failed. Announced once per step.
 
 ```ts cordis-catalog
 /**
@@ -688,8 +679,6 @@ An update moved to its next step: checking the target, removing the installed ve
 <a id="plugin-marketchanged--emit"></a>
 
 #### `plugin-market/changed` — emit
-
-The configured index sources changed.
 
 ```ts cordis-catalog
 /**

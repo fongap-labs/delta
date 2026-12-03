@@ -131,9 +131,13 @@ interface ParsedCommand {
 
 ### `ctx.commands` — `CommandRuntime`
 
-Human-command registry. Plain-context definitions are global; definitions registered through a command-injected child of an agent context shadow globals for that agent.
-
 ```ts cordis-catalog
+/**
+ * Human-command registry. Plain-context definitions are global; definitions
+ * registered through a command-injected child of an agent context shadow
+ * globals for that agent.
+ */
+
 /**
  * Register a global or calling-agent-scoped command.
  * @param definition - discovery metadata and direct UI handler.
@@ -194,7 +198,7 @@ find(agent: Agent, name: string): CommandDefinition | undefined
 @Remote async execute( agent: Agent, line: string, submittedAttachments: readonly CommandSubmitAttachment[], signal: AbortSignal, ): Promise<CommandExecution | undefined>
 ```
 
-Types: [Agent](core.md)
+类型：[Agent](core.md)
 
 源码：[`packages/interaction/commands/src/index.ts`](../../packages/interaction/commands/src/index.ts)
 
@@ -205,8 +209,6 @@ Types: [Agent](core.md)
 <a id="commandschange--emit"></a>
 
 #### `commands/change` — emit
-
-A command was registered or unregistered. This is an unfiltered registry notification because a global or scoped change may affect any UI view. Observer failures are contained and cannot veto the registry mutation.
 
 ```ts cordis-catalog
 /**

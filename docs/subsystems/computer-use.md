@@ -59,9 +59,9 @@ Computer Use MCP 服务器是随安装提供的可选组合包，独立组成 `c
 
 ### `ctx.computerUse` — `ComputerUseRegistry`
 
-Owns one optional provider registration in the shared computer-use service.
-
 ```ts cordis-catalog
+/** Owns one optional provider registration in the shared computer-use service. */
+
 /**
  * Reserve the sole provider slot until the contribution is disposed.
  * A second registration fails even when it repeats the current name. Providers
