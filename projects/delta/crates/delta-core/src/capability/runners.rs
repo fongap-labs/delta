@@ -105,14 +105,14 @@ impl WorkerProcessRunner {
         self
     }
 
-    pub fn with_bootstrap_read_path(mut self, path: impl Into<PathBuf>) -> Self {
+    pub fn with_bootstrap_path(mut self, path: impl Into<PathBuf>) -> Self {
         self.bootstrap_read_paths.push(path.into());
         self
     }
 
     pub fn python(program: impl Into<PathBuf>, script: impl Into<String>) -> Self {
         let script = script.into();
-        Self::new(program, vec![script.clone()]).with_bootstrap_read_path(script)
+        Self::new(program, vec![script.clone()]).with_bootstrap_path(script)
     }
 
     pub fn powershell(program: impl Into<PathBuf>, script: impl Into<String>) -> Self {
@@ -127,7 +127,7 @@ impl WorkerProcessRunner {
                 script.clone(),
             ],
         )
-        .with_bootstrap_read_path(script)
+        .with_bootstrap_path(script)
     }
 
     pub fn shell(program: impl Into<PathBuf>, script: impl Into<String>) -> Self {
@@ -140,9 +140,9 @@ fn spawn_worker(
     job: &CapabilityJob,
     control: &CapabilityControl,
     environment: Vec<(OsString, OsString)>,
-    sandboxed: bool,
+    is_sandboxed: bool,
 ) -> Result<ManagedProcess, String> {
-    if sandboxed {
+    if is_sandboxed {
         if !runner.program.is_absolute() {
             return Err("sandboxed worker executable path must be absolute".to_string());
         }
@@ -225,7 +225,7 @@ impl WorkerProcessRunner {
         &self,
         job: &CapabilityJob,
         control: &CapabilityControl,
-        sandboxed: bool,
+        is_sandboxed: bool,
     ) -> CapabilityResult {
         if control.is_cancelled() {
             return CapabilityResult::cancelled(&job.job_id);
@@ -277,7 +277,7 @@ impl WorkerProcessRunner {
                 );
             }
         }
-        let mut process = match spawn_worker(self, job, control, environment, sandboxed) {
+        let mut process = match spawn_worker(self, job, control, environment, is_sandboxed) {
             Ok(process) => process,
             Err(error) => {
                 return CapabilityResult::failed(

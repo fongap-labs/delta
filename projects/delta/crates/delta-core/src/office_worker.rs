@@ -141,10 +141,10 @@ fn registration(runtime: &OfficeRuntime, format: &Format) -> CapabilityRegistrat
         ],
     )
     .with_environment(environment)
-    .with_bootstrap_read_path(runtime.worker.clone());
+    .with_bootstrap_path(runtime.worker.clone());
     if let Some(root) = runtime.python.parent().and_then(Path::parent) {
         if root != Path::new("/") {
-            runner = runner.with_bootstrap_read_path(root.to_path_buf());
+            runner = runner.with_bootstrap_path(root.to_path_buf());
         }
     }
     CapabilityRegistration {

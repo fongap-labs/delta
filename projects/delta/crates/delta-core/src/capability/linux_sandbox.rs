@@ -163,7 +163,7 @@ impl MountPlan {
         &mut self,
         source: PathBuf,
         destination: PathBuf,
-        writable: bool,
+        is_writable: bool,
         kind: MountKind,
     ) -> Result<(), String> {
         if !source.is_absolute() || !destination.is_absolute() {
@@ -194,13 +194,13 @@ impl MountPlan {
                     ));
                 }
             }
-            existing.writable |= writable;
+            existing.writable |= is_writable;
             return Ok(());
         }
         self.mounts.push(Mount {
             source,
             destination,
-            writable,
+            writable: is_writable,
             kind,
         });
         Ok(())
@@ -344,7 +344,7 @@ fn prepare_mount_plan(
     Ok((plan, grants, working_directory))
 }
 
-fn validate_grant_root(canonical: &Path, lexical: &Path, writable: bool) -> Result<(), String> {
+fn validate_grant_root(canonical: &Path, lexical: &Path, is_writable: bool) -> Result<(), String> {
     for path in [canonical, lexical] {
         if is_host_root(path) {
             return Err(format!(
@@ -358,7 +358,7 @@ fn validate_grant_root(canonical: &Path, lexical: &Path, writable: bool) -> Resu
                 path.display()
             ));
         }
-        if writable && is_system_path(path) {
+        if is_writable && is_system_path(path) {
             return Err(format!(
                 "system directories cannot be write grants: {}",
                 path.display()
@@ -463,14 +463,14 @@ fn add_bootstrap_path(
     }
 }
 
-fn validate_mount_alias(destination: &Path, source: &Path, writable: bool) -> Result<(), String> {
+fn validate_mount_alias(destination: &Path, source: &Path, is_writable: bool) -> Result<(), String> {
     if is_pseudo_filesystem(destination) {
         return Err(format!(
             "capability mount aliases cannot target pseudo-filesystems: {}",
             destination.display()
         ));
     }
-    if writable && is_system_path(destination) {
+    if is_writable && is_system_path(destination) {
         return Err(format!(
             "write grant alias targets a system directory: {}",
             destination.display()
