@@ -23,15 +23,17 @@ async function main(): Promise<void> {
   readClientBuildRecord(root, environment)
   const destination = resolve(root, values.out)
   // The CLI manifest includes docs/, which is generated and ignored in Git.
-  // Stage only Delta's actual portable documentation, not the upstream release website.
+  // Stage Delta portable guidance and the consolidated upgrade history used by the installed skill.
   const docs = resolve(root, 'apps/cli/docs')
-  const source = resolve(root, 'docs/delta/portable')
+  const portable = resolve(root, 'docs/delta/portable')
+  const upgradeHistory = resolve(root, 'docs/upgrade-guide/CHANGELOG.md')
   if (existsSync(docs)) throw new Error('desktop local pack: remove stale generated apps/cli/docs before packing')
   mkdirSync(docs)
   try {
     mkdirSync(resolve(docs, 'upgrade-guide'))
-    copyFileSync(resolve(source, 'README.md'), resolve(docs, 'README.md'))
-    copyFileSync(resolve(source, 'UPGRADE.md'), resolve(docs, 'upgrade-guide/README.md'))
+    copyFileSync(resolve(portable, 'README.md'), resolve(docs, 'README.md'))
+    copyFileSync(resolve(portable, 'UPGRADE.md'), resolve(docs, 'UPGRADE.md'))
+    copyFileSync(upgradeHistory, resolve(docs, 'upgrade-guide/CHANGELOG.md'))
     const packed = await packFamilyMembers(root, releaseFamily('dsh'), destination, concurrency)
     console.log(`desktop local pack: ${String(packed.length)} tarball(s) in ${destination}`)
   } finally {

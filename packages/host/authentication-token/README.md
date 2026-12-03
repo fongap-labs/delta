@@ -1,96 +1,95 @@
 ---
-description: "Sign in through the default launch token and retain browser access through authority-bound Cookies."
+description: "通过默认启动 Token 登录，并使用绑定 authority 的 Cookie 持续访问应用。"
 kind: "package-reference"
 ---
 
 # @deepseek-ai/dsh-host-authentication-token
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-Open the tokenized launch URL to sign a browser Cookie, then continue accessing the application with that Cookie. API clients exchange the same process token through `/connect` for their independent connection credentials. The plugin preserves the default Cookie format and signing-key record while registering through the common ConnectionAuthentication service.
+打开带 Token 的启动地址以签发浏览器 Cookie，随后携带该 Cookie 继续访问应用。API 客户端通过 `/connect` 交换同一个进程 Token，取得独立连接凭据。插件保留默认 Cookie 格式与签名密钥记录，并通过通用 ConnectionAuthentication 服务注册。
 
-## Table of Contents
+## 目录
 
-- [Use this package](#use-this-package)
-- [Understand the implementation](#understand-the-implementation)
-- [Further Exploration](#further-exploration)
-- [Model Experience](#model-experience)
-- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
-- [Dev Note](#dev-note)
+- [使用方式](#use-this-package)
+- [实现说明](#understand-the-implementation)
+- [延伸阅读](#further-exploration)
+- [模型体验](#model-experience)
+- [已知限制与后续工作](#known-limitations-and-deferred-work)
+- [开发备注](#dev-note)
 
 -----
 
 <a id="use-this-package"></a>
-## Use this package
+## 使用方式
 
-Mount this function plugin beside Connection and Credentials. It also injects `connection.authentication`, which the Connection plugin provides. A WebServer adds HTTP exchange routes; the authentication provider also works in compositions without a Web listener. The plugin contributes a signed `dsh web` entry through `webserver/entry-url`; WebApp owns printing and browser opening. The package's runtime entry exports `name`, `inject`, `Config`, and `apply`.
+将此函数插件与 Connection 和 Credentials 一同挂载。它还注入由 Connection 插件提供的 `connection.authentication`。存在 WebServer 时提供 HTTP 交换路由；认证 Provider 也能用于没有 Web 监听器的组合。插件通过 `webserver/entry-url` 贡献带签名的 `dsh web` 入口；打印与浏览器打开归 WebApp。包运行入口导出 `name`、`inject`、`Config` 和 `apply`。
 
-| Field | Default | Meaning |
+| 字段 | 默认值 | 含义 |
 |---|---|---|
-| `cookieMaxAgeDays` | `30` | Absolute browser and API Cookie lifetime in days |
+| `cookieMaxAgeDays` | `30` | 浏览器与 API Cookie 的绝对有效期，单位为天 |
 
-Configure `printUrl` and `openBrowser` on the WebApp runtime, not this plugin. Authentication remains available without startup publication.
+在 WebApp runtime 上配置 `printUrl` 与 `openBrowser`，而非本插件。不发布启动入口时，认证仍然可用。
 
-A root request carrying the launch-token query is handled by the original token exchange: successful `GET /` returns 303 with a Cookie and redirects to `./`; invalid credentials return 401. Requests on other paths continue to their route owner. When WebApp collects entries after readiness, this plugin appends its process token to the supplied base URL while preserving its authority, path, and other query fields. The contributed entry is eligible for automatic opening. Token neither reads WebApp services nor owns printing, readiness, or the native browser opener.
+携带启动 Token query 的根路径请求由原 Token 交换处理：成功的 `GET /` 返回303、写入 Cookie，并重定向到 `./`；无效凭据返回401。其他路径的请求交给其路由 owner。WebApp 就绪后收集入口时，本插件向传入的基地址追加进程 Token，同时保留 authority、路径与其他 query 字段。贡献的入口允许自动打开。Token 不读取 WebApp 服务，也不拥有打印、就绪判断或原生浏览器打开器。
 
-Browsers send one hostname's Cookies to every port, so the Cookies of all signed-in authorities on that hostname travel in one `Cookie` request header. A successful root exchange therefore also expires the other authorities' Cookies its request carries, except the 16 with the latest claimed issue time. It selects only names of the generated form and reads the issue time without verifying the signature, because another Harness home signs with a different secret. `/connect` exchanges expire nothing.
+浏览器会把同一 hostname 的 Cookie 发给每个 port，因此该 hostname 下所有已登录 authority 的 Cookie 会出现在同一个 `Cookie` 请求头中。成功的根路径交换因此还会让请求携带的其他 authority 的 Cookie 过期，只保留声明的签发时间最新的 16 个。它只选取符合生成格式的名称，并在不验证签名的情况下读取签发时间，因为其他 Harness home 使用不同的密钥签名。`/connect` 交换不让任何 Cookie 过期。
 
-Browser v1 Cookies authenticate to one shared Peer owned by this plugin. `/connect` declares anonymous route admission: Connection checks the source, then the handler verifies the launch token, creates an API Peer, and signs its ID in a v2 Cookie. A valid v2 Cookie authenticates pages and API requests through the same Provider. The Peer's principal and RemoteAccess determine permissions; there is no page/API purpose level. Token permits one `/api/remote.mux` Socket per API Peer: duplicate attachment returns 409 without revoking the first connection. Closing that Socket revokes the credential synchronously, then disposes the Peer; later requests using that Cookie are refused. Other upgrade routes, including Inspector CDP, neither claim the Peer nor revoke it on closure.
+浏览器 v1 Cookie 认证为本插件拥有的共享 Peer。`/connect` 声明匿名路由准入：Connection 检查来源，handler 随后验证启动 Token、创建 API Peer，并在 v2 Cookie 中签入其 ID。有效 v2 Cookie 通过同一 Provider 认证页面与 API 请求。Peer 的 principal 与 RemoteAccess 决定权限，不区分页面/API purpose 等级。Token 限制每个 API Peer 只有一条 `/api/remote.mux` Socket；重复关联返回409，不撤销首条连接。该 Socket 关闭时先同步撤销凭据，再释放 Peer；后续使用该 Cookie 的请求被拒绝。其他升级路由（包括 Inspector CDP）不认领该 Peer，也不在关闭时撤销它。
 
-The signing secret remains the `client-connection/browser-session` grant record in Credentials. Cookie names, signed audiences, expiry validation, and the listener-controlled `Secure` attribute follow the existing protocol. Reloading retains this root application's launch token and still-valid Cookies while creating a new plugin-owned shared Peer. Token activation failure may leave the application running without this verifier; it does not permit unauthenticated access to protected routes. Desktop must not mount this Provider: it uses a private parent-process credential instead. The plugin rejects activation when `profileContext.name` is `desktop`, even if a profile patch tries to re-enable it.
+签名密钥仍使用 Credentials 的 `client-connection/browser-session` grant 记录。Cookie 名称、签名 audience、有效期验证及监听器决定的 `Secure` 属性遵循既有协议。重载保留根应用的启动 Token 与尚有效 Cookie，同时创建新的插件共享 Peer。Token 激活失败允许应用在缺少此验证器时继续运行，但不允许未认证访问受保护路由。Desktop 不得挂载本 Provider：它使用父进程私有凭据。本插件会在 `profileContext.name` 为 `desktop` 时拒绝启动，避免配置补丁重新启用。
 
 -----
 
 <a id="understand-the-implementation"></a>
-## Understand the implementation
+## 实现说明
 
 <details>
-<summary>Implementation internals — click to expand</summary>
+<summary>实现内部说明 — 点击展开</summary>
 
-The plugin prepares its signer, creates a shared Peer through Connection, and registers through `ctx.connection.authentication` a verifier returning that Peer for v1 Cookies or resolving a verified v2 ID through its own API Peer map. It uses the same verification for pages and API calls. Its WebServer request listener owns root token exchange, while an anonymous exact route owns `/connect`.
+插件准备签发器，通过 Connection 创建共享 Peer，并通过 `ctx.connection.authentication` 注册验证器：v1 Cookie 返回共享 Peer，v2 ID 验签后通过插件自己的 API Peer 映射表解析。页面与 API 调用使用相同验证。WebServer 请求监听器拥有根 Token 交换，匿名精确路由拥有 `/connect`。
 
-Beside that route, a `webserver/upgrade` listener delegates non-mux paths and recognizes owned API Peers on `/api/remote.mux` by `apiPeers.get(peer.id) === peer`; shared browser Peers and other Providers delegate with `next()`. This listener runs after route admission and before protocol handling. Socket close, error, and upgrade failure revoke the API credential before asynchronous disposal. Peer disposal also closes its Socket. Cleanup is idempotent; the Web integration scope removes its listeners, revokes its API credentials, destroys only its owned API Sockets, and awaits Socket closure and Peer cleanup. Late middleware cannot restore a revoked Peer. A synchronous `webserver/entry-url` listener contributes the signed URL; its event and entry type are declared by WebServer, without a dependency on the WebApp bundle.
+该路由旁的 `webserver/upgrade` 监听器委派非 mux 路径，并在 `/api/remote.mux` 上按 `apiPeers.get(peer.id) === peer` 识别自己拥有的 API Peer；浏览器共享 Peer 与其他 Provider 调用 `next()` 委派。此监听器位于路由准入后、协议处理前。Socket 关闭、错误及 upgrade 失败时，在异步释放前撤销 API 凭据。Peer 释放也会关闭其 Socket。清理幂等；Web 接线作用域移除监听器、撤销自己的 API 凭据、仅销毁自己拥有的 API Socket，并等待 Socket 关闭与 Peer 清理。迟到的中间件不能恢复已撤销的 Peer。同步 `webserver/entry-url` 监听器贡献带签名的 URL；事件和入口类型由 WebServer 声明，无需依赖 WebApp bundle。
 
-The original launch-token lifetime and Cookie algorithms stay in the internal [BrowserAuth implementation](src/browser-auth.ts). The [plugin entry](src/index.ts) supplies the Connection, ConnectionAuthentication, and WebServer integration, and [internal types](src/types.ts) describe the HTTP operations used by the signer.
+原启动 Token 寿命与 Cookie 算法保留在内部 [BrowserAuth 实现](src/browser-auth.ts)。[插件入口](src/index.ts)负责 Connection、ConnectionAuthentication 与 WebServer 接线，[内部类型](src/types.ts)描述签发器使用的 HTTP 操作。
 
 </details>
 
 -----
 
 <a id="further-exploration"></a>
-## Further Exploration
+## 延伸阅读
 
-- [Connection](../../client/connection/README.md) — ConnectionAuthentication registration and existing Peer lifecycle.
-- [WebServer](../webserver/README.md) — HTTP routes and request events.
-- [Credentials](../../credentials/credentials/README.md) — persistent signing-key records.
+- [Connection](../../client/connection/README.md) — ConnectionAuthentication 注册与既有 Peer 生命周期。
+- [WebServer](../webserver/README.md) — HTTP 路由与请求事件。
+- [Credentials](../../credentials/credentials/README.md) — 持久签名密钥记录。
 
 <a id="model-experience"></a>
-## Model Experience
+## 模型体验
 
-None, as the plugin authenticates HTTP callers and contributes no model input.
+无，因为插件认证 HTTP 调用方，不贡献模型输入。
 
-#### KV Cache effect
+#### KV Cache 影响
 
-None; authentication does not modify model requests.
+无；认证不修改模型请求。
 
-## Known Limitations and Deferred Work
+## 已知限制与后续工作
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- Browser Cookies share one plugin-owned Peer; ending the plugin scope ends its live connections together.
-- One browser stays signed in to at most 17 authorities of one hostname: the latest sign-in and the 16 most recently issued others. The root exchange ranks by issue time, not by last use; an authority whose Cookie it expires answers 401 on the next page load until its launch URL is opened again.
-- A browser whose `Cookie` header already exceeds the 16,384-byte request-header limit of Node.js receives 431 before the exchange runs, so nothing expires until the user clears that hostname's site data. Sign-ins on Hosts that expire nothing still add Cookies.
-- Plain HTTP transports bearer Cookies without encryption. Listener TLS determines the Cookie's `Secure` attribute.
-- The token middleware owns only the root token exchange. Other HTML or product paths keep their route owner's handling, including any token query on those paths.
+- 浏览器 Cookie 共用一个插件 Peer；结束插件作用域时，其存活连接一同结束。
+- 同一浏览器在同一 hostname 下最多保持 17 个 authority 的登录：最近一次登录的 authority，以及签发时间最新的另外 16 个。根路径交换按签发时间而非最近使用排序；Cookie 被过期的 authority 在下次加载页面时返回 401，直到重新打开其启动 URL。
+- 浏览器的 `Cookie` 请求头若已超过 Node.js 的 16,384 字节请求头上限，会在交换运行前收到 431，因此在用户清除该 hostname 的站点数据之前不会有任何 Cookie 过期。在不执行过期的 Host 上登录仍会增加 Cookie。
+- 明文 HTTP 不加密 bearer Cookie。Cookie 的 `Secure` 属性由监听器 TLS 决定。
+- Token 中间件只拥有根路径交换。其他 HTML 或产品路径仍由路由 owner 处理，包括这些路径上的 token query。
 
 <a id="dev-note"></a>
-### Dev Note
+### 开发备注
 
 <details>
-<summary>Working context for maintainers — click to expand</summary>
+<summary>维护者工作上下文 — 点击展开</summary>
 
-None.
+无。
 
 </details>

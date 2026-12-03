@@ -426,7 +426,7 @@ describe('ui-schedule browser half', () => {
       expect(chip.taskBindings).toBe(body.taskBindings)
       expect(chip.hooks.catalog).toBe(body.hooks.catalog)
       const panel = injectedFace(ctx.slots.entries('main')[0]!, undefined as never) as TaskManagerInjected
-      expect(Object.keys(managerLocales).sort()).toEqual(['de', 'en', 'es', 'fr', 'ja', 'pt', 'ru', 'zh'])
+      expect(Object.keys(managerLocales).sort()).toEqual([ 'en', 'zh'])
       for (const [language, dictionary] of Object.entries(managerLocales)) {
         expect(dictionary['host.createPrompt']).not.toContain('\n')
         ctx.locale.setLocale(language)
@@ -435,7 +435,7 @@ describe('ui-schedule browser half', () => {
           prompt: dictionary['host.createPrompt'], whenDraftExists: 'append',
         })
       }
-      expect(startSession).toHaveBeenCalledTimes(8)
+      expect(startSession).toHaveBeenCalledTimes(Object.keys(managerLocales).length)
     } finally {
       await fiber.dispose()
       owner()
@@ -468,7 +468,7 @@ describe('ui-schedule browser half', () => {
           expect(startSession).toHaveBeenLastCalledWith(undefined, { prompt, whenDraftExists: 'append' })
         }
       }
-      expect(startSession).toHaveBeenCalledTimes(64)
+      expect(startSession).toHaveBeenCalledTimes(Object.keys(managerLocales).length * 8)
     } finally {
       await fiber.dispose()
       owner()

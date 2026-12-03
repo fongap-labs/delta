@@ -1,187 +1,186 @@
 ---
-description: "Add the DingTalk plugin to a profile: the official dws with its skill, and DingTalk sign-in on the Plugins page."
+description: "把钉钉插件加入 profile：官方 dws 及其技能，以及插件页上的钉钉登录。"
 kind: "package-bundle"
 ---
 
 # @deepseek-ai/dsh-dingtalk
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-The DingTalk plugin lets conversations use DingTalk through the official DingTalk Workspace CLI, `dws`. It downloads that CLI and the official DingTalk skills from one pinned release into the DSH cache, gives the model the absolute path of `dws` in runtime context, and registers one `dingtalk` skill indexing those skills. It registers the account with the [connector account registry](../../client/ui-connector-account/README.md), whose Plugins page section checks the sign-in, signs in through the browser, signs out, and cancels. The CLI keeps the sign-in in `~/.dws` and the system keychain, shared with the user's terminal. Only macOS and Windows x64 are supported.
+钉钉插件让对话通过钉钉官方 CLI（DingTalk Workspace CLI，命令 `dws`）使用钉钉。它从一个固定版本的 release 下载这个 CLI 和钉钉官方技能到 DSH 缓存目录，在运行时上下文中把 `dws` 的绝对路径告诉模型，并注册一个 `dingtalk` skill 为这些技能建立索引。它把账号注册到 [连接器账号注册表](../../client/ui-connector-account/README.md)，其插件页区块负责检查登录、通过浏览器登录、退出登录和取消操作。CLI 把登录保存在 `~/.dws` 和系统钥匙串中，与用户自己的终端共用。仅支持 macOS 和 Windows x64。
 
-## Table of Contents
+## 目录
 
-- [Use this package](#use-this-package)
-- [Understand the implementation](#understand-the-implementation)
-- [Further Exploration](#further-exploration)
-- [Model Experience](#model-experience)
-- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
-- [Dev Note](#dev-note)
+- [使用本包](#use-this-package)
+- [理解实现](#understand-the-implementation)
+- [进一步探索](#further-exploration)
+- [模型体验](#model-experience)
+- [已知限制与延期工作](#known-limitations-and-deferred-work)
+- [开发备注](#dev-note)
 
 -----
 
 <a id="use-this-package"></a>
-## Use this package
+## 使用本包
 
-### Install into a profile
+### 安装到 profile
 
-Install the plugin from the Web sidebar's **Plugins** page or with the CLI:
+在 Web 侧边栏的**插件**页面安装，或使用 CLI：
 
 ```sh
 dsh plugin --profile web add @deepseek-ai/dsh-dingtalk
 dsh plugin --profile web remove @deepseek-ai/dsh-dingtalk
 ```
 
-The package has no install script to approve. When the `dingtalk` row loads, it downloads two assets of dws release 1.0.64: the archive for the computer's platform, 16 to 20 MB, and `dws-skills.zip`, 3.3 MB. Each comes from GitHub Releases, or from the official Gitee mirror when GitHub fails or has not delivered it within `releaseTimeoutMs`; the row verifies its size and SHA-256 and keeps it in its cache directory, which is `$DSH_HOME/cache/dingtalk/<profile>/` in a profile that `dsh` launches and `$DSH_HOME/cache/dingtalk/` otherwise. The first time its release is in place in a profile's directory, at load or after the download, the row deletes the other releases from it, once, so a plugin update that pins another release leaves one copy, and a release that did not change is not downloaded again. The runtime context gives no `dws` path, and the catalog has no `dingtalk` skill, until those downloads finish. On a platform the release has no archive for, the row fails to load and names the platform; set `binDir` to use another `dws`. With both `binDir` and `skillsDir` set, the row downloads nothing.
+本包没有需要批准的安装脚本。`dingtalk` 行加载时，会下载 dws release 1.0.64 的两个资产：当前平台的归档（16 到 20 MB）和 `dws-skills.zip`（3.3 MB）。每个资产都先从 GitHub Releases 下载，GitHub 失败或在 `releaseTimeoutMs` 内没有送达时改用官方 Gitee 镜像；该行校验大小和 SHA-256 后，保存在它的缓存目录中：由 `dsh` 启动的 profile 中是 `$DSH_HOME/cache/dingtalk/<profile>/`，其他情况是 `$DSH_HOME/cache/dingtalk/`。它的 release 第一次在 profile 的目录中就位时（加载时已在位，或下载完成后），该行删除一次其中的其他 release，因此插件更新换了固定的 release 之后只留下一份；release 没有变化时不会重新下载。下载完成之前，运行时上下文不给出 `dws` 的路径，技能目录中也没有 `dingtalk` skill。当前平台没有对应的归档时，该行加载失败并给出平台；如需使用其他 `dws`，请设置 `binDir`。同时设置 `binDir` 和 `skillsDir` 时，该行不下载任何内容。
 
-Signing in needs a DingTalk account that belongs to an organization whose administrator has turned on CLI access in the DingTalk developer console. Until then, the user can request access on the authorization page.
+登录需要一个已加入组织的钉钉账号，并且组织管理员已在钉钉开发者后台开启 CLI 访问。未开启时，用户可以在授权页申请。
 
-### What you get
+### 你会得到
 
-After the downloads finish, one `dingtalk` skill joins the skill catalog. The agent loads it with the `skill` tool, opens the guide for the product at hand, such as `dingtalk-calendar` or `dingtalk-doc`, with the file tools, and runs `dws` by its path through the ordinary Shell tools under the current sandbox and approval policy, with `dws`'s directory first on PATH for a command that runs a guide's script. The agent checks the sign-in with `dws auth status --readonly --format json`, which does not write `~/.dws` and so reports the real state in the file sandbox. When that check or a command reports a missing or expired sign-in, the agent asks the user to connect DingTalk on the plugin page; it runs `dws auth login --no-browser` only when the user asks to finish it in the conversation, and requests `sandbox_permissions` with a `justification` on the first attempt because the command writes outside the workspace. A command that fails because the file sandbox denied a write under `~/.dws` is not a sign-in failure: the agent reruns it with `sandbox_permissions` and a `justification`.
+下载完成后，技能目录中会多一个 `dingtalk` skill。Agent 用 `skill` 工具加载它，用文件工具打开当前产品对应的子指南（例如 `dingtalk-calendar` 或 `dingtalk-doc`），并在当前沙箱和审批策略下通过普通 Shell 工具按路径运行 `dws`；运行子指南脚本的命令会把 `dws` 所在目录放到 PATH 最前面。Agent 用 `dws auth status --readonly --format json` 检查登录状态，这项检查不写 `~/.dws`，在文件沙箱下也能报告真实状态。检查或命令报告未登录、登录过期时，Agent 会请用户在插件页面连接钉钉；只有用户要求在对话中完成时，它才运行 `dws auth login --no-browser`，并且因为该命令会写入工作区之外，第一次尝试就带 `justification` 申请 `sandbox_permissions`。命令因为文件沙箱拒绝写入 `~/.dws` 而失败时，不算登录失效，Agent 会带 `sandbox_permissions` 和 `justification` 重跑同一条命令。
 
-Turning the plugin off in Plugin Manager withdraws the skill, the path from runtime context, and the account section. The CLI sign-in and the downloaded assets stay in place.
+在 Plugin Manager 中关闭插件会撤下这个 skill、运行时上下文中的路径和账号区块。CLI 的登录和已下载的资产会保留。
 
 <a id="account-operations"></a>
-### Account operations
+### 账号操作
 
-The Plugins page drives these operations through the connector account registry, which the Web app loads; a headless profile loads the plugin without it. The Host runs at most one operation at a time and owns it, so leaving the page does not cancel it. Loading the row starts one check, which also downloads dws and its skills while either is missing.
+插件页通过 连接器账号注册表发起这些操作，注册表由 Web 应用加载；headless profile 加载插件时没有它。Host 同一时间最多执行一个操作并持有它，因此离开页面不会取消它。该行加载时会启动一次检查，dws 或其技能缺失时这次检查也会下载。
 
-| Operation | Effect |
+| 操作 | 效果 |
 |---|---|
-| `check` | Downloads dws and its skills while either is missing, then checks the account again; each browser that opens the Web app starts one when no operation runs |
-| `sign-in` | Runs `auth login --no-browser --format json`, waits for the user to authorize in a browser on this computer, then checks that dws reports the account signed in. The connected section offers it again as signing in to another organization: dws keeps one account per organization and user, so authorizing with another account adds it, and authorizing with the current one refreshes it; the check then shows the account dws reports as current |
-| `sign-out` | After the user confirms, runs `auth logout --profile <corpId>:<userId>` for the account the last check found, which also signs it out of the user's own terminal, then checks again |
-| Cancel | Cancels a sign-in while it waits for authorization, or a check while it downloads, and waits for the command or download to stop; other steps are ignored |
+| `check` | dws 或其技能缺失时先下载，再重新检查账号；没有操作运行时，每个打开 Web 应用的浏览器会触发一次 |
+| `sign-in` | 运行 `auth login --no-browser --format json`，等待用户在这台电脑的浏览器中授权，然后检查 dws 是否报告该账号已登录。已连接的区块以“登录其他组织”再次提供它：dws 按组织和用户各保存一个账号，用另一个账号授权会新增该账号，用当前账号授权只刷新它；随后的检查显示 dws 报告为当前的账号 |
+| `sign-out` | 用户确认后，对最近一次检查发现的账号运行 `auth logout --profile <corpId>:<userId>`，这也会让用户自己的终端退出该账号，然后重新检查 |
+| 取消 | 在登录等待授权时取消它，或在检查下载时取消下载，并等待命令或下载停止；其他步骤会被忽略 |
 
-A check runs `auth status --format json`, which refreshes an expired access token with the server and exits with code 0 whether or not a user is signed in. The account reads `connected`, with the user and organization names dws reports, when `authenticated` is true; `unverified` when it is false with one of the reasons dws reports as inconclusive (`local_state_requires_repair`, `local_state_unreadable`, `ciphertext_key_mismatch`, `dek_missing`, `keychain_unavailable`); and `signed-out` otherwise. A nonzero exit or output that is not the status JSON fails the check and keeps the previous account; a download that does not finish leaves `not-installed`. Sign-out requires both ids, so it never selects every account of an organization; accounts of other organizations stay signed in, and the next check shows the account dws then reports as current. The link that `auth login` prints alone on an indented stderr line is offered only when it is an HTTPS address on `login.dingtalk.com`. Results report succeeded, cancelled, or failed. Failures show the command and the observed exit code on the page and in the Host log; the CLI's output is omitted. The process running DSH needs access to `~/.dws` and the CLI's macOS keychain item; `DSH_HOME` does not relocate them.
+检查运行 `auth status --format json`，它会向服务端刷新已过期的访问令牌，无论是否有用户登录，退出码都是 0。`authenticated` 为 true 时，账号为 `connected`，并带上 dws 报告的用户名和组织名；为 false 且原因属于 dws 报告为无法判断的几种（`local_state_requires_repair`、`local_state_unreadable`、`ciphertext_key_mismatch`、`dek_missing`、`keychain_unavailable`）时为 `unverified`；其余为 `signed-out`。退出码非零，或输出不是状态 JSON，会使检查失败并保留之前的账号状态；下载没有完成时为 `not-installed`。退出登录要求两个 id 都存在，因此不会选中一个组织的全部账号；其他组织的账号保持登录，下一次检查显示 dws 届时报告的当前账号。`auth login` 在 stderr 中单独一行、带缩进打印的链接，只有是 `login.dingtalk.com` 上的 HTTPS 地址时才会提供。结果分为成功、已取消和失败。失败时，页面和 Host 日志显示命令和观察到的退出码；CLI 的输出会被省略。运行 DSH 的进程需要能访问 `~/.dws` 和该 CLI 的 macOS 钥匙串项；`DSH_HOME` 不会改变它们的位置。
 
-### Configure
+### 配置
 
-| Field | Default | Meaning |
+| 字段 | 默认值 | 含义 |
 |---|---|---|
-| `binDir` | the cache directory holding the downloaded executable | Absolute directory containing an executable `dws`, `dws.exe` on Windows; when set, the executable is not downloaded |
-| `skillsDir` | the cache directory holding the downloaded skills | Directory laid out as the `multi/` directory of the release's `dws-skills.zip`; when set, the skills are not downloaded |
-| `releaseUrls` | the GitHub Releases and Gitee mirror download prefixes of `DingTalk-Real-AI/dingtalk-workspace-cli` | HTTPS prefixes tried in order for what `binDir` and `skillsDir` do not provide; each serves `v<version>/<asset name>` with a `Content-Length` equal to the asset size. A prefix with a query, fragment, or credentials, or one that does not parse as a URL, fails at load |
-| `releaseTimeoutMs` | `300000` | Whole milliseconds one prefix may take to deliver an asset before the next is tried |
+| `binDir` | 保存已下载可执行文件的缓存目录 | 包含可执行 `dws`（Windows 上为 `dws.exe`）的绝对目录；设置后不下载可执行文件 |
+| `skillsDir` | 保存已下载技能的缓存目录 | 布局与 release 的 `dws-skills.zip` 中 `multi/` 目录相同的目录；设置后不下载技能 |
+| `releaseUrls` | `DingTalk-Real-AI/dingtalk-workspace-cli` 在 GitHub Releases 和 Gitee 镜像的下载前缀 | 按顺序尝试的 HTTPS 前缀，用于下载 `binDir` 和 `skillsDir` 未提供的内容；每个都在 `v<版本>/<资产名>` 下提供资产，且 `Content-Length` 等于资产大小。前缀带有查询、片段或凭据，或者无法解析为 URL 时，加载失败 |
+| `releaseTimeoutMs` | `300000` | 一个前缀送达一个资产的时限，整数毫秒；超时后尝试下一个 |
 
-An account check or sign-out gets the `commandTimeoutMs` of the [`cli-account` row](../cli-account/README.md#use-this-package), 30 seconds by default. Sign-in waits up to 10 minutes for the user, and each command keeps at most 1 MiB of stdout; the CLI account Service fixes both limits. dws itself stops waiting for authorization after 6 minutes.
+账号检查和退出登录使用 [`cli-account` 行](../cli-account/README.md#use-this-package)的 `commandTimeoutMs`，默认 30 秒。登录最多等待用户 10 分钟，每条命令最多保留 1 MiB stdout；这两个上限由 CLI 账号 Service 固定。dws 自身在 6 分钟后停止等待授权。
 
-The generated [config catalog](../../../docs/config-catalog.md#deepseek-aidsh-dingtalk) is the exhaustive source of supported fields.
+生成的[配置目录](../../../docs/config-catalog.md#deepseek-aidsh-dingtalk)是支持字段的完整来源。
 
 -----
 
 <a id="understand-the-implementation"></a>
-## Understand the implementation
+## 理解实现
 
 <details>
-<summary>Implementation internals — click to expand</summary>
+<summary>实现细节 — 点击展开</summary>
 
-[`cordis.patch.yml`](cordis.patch.yml) inserts this package as the `dingtalk` row after the profile's other layers, and the Plugins page keys the account section by this package name. [`src/index.ts`](src/index.ts) is a function plugin. It registers the path of `dws` and the account with `ctx.cliAccounts`, mounts a [filesystem skill provider](../../skill/skill-filesystem/README.md) named `dingtalk` over the skill root that `src/release.ts` publishes, and starts one check so that a session without a browser also finds `dws` and the skill. The provider omits the default roots and watches the skill root, because the first download publishes it after the catalog may already have been listed. The npm package `dingtalk-workspace-cli` is not used: its install script copies the official skills into `~/.agents/skills`, which the default skill provider scans, and into other agents' skill directories, so they would outlive the plugin. dws embeds the same skills, but `dws skill setup` writes only into such agent directories.
+[`cordis.patch.yml`](cordis.patch.yml) 在 profile 其他层之后把本包作为 `dingtalk` 行插入，插件页以本包名作为账号区块的 key。[`src/index.ts`](src/index.ts) 是一个函数插件。它把 `dws` 的路径和账号注册到 `ctx.cliAccounts`，在 `src/release.ts` 发布的 skill 根目录上挂载一个名为 `dingtalk` 的[文件系统 skill 提供方](../../skill/skill-filesystem/README.md)，并启动一次检查，使没有浏览器的会话也能找到 `dws` 和该 skill。该提供方不包含默认根目录，并监听 skill 根目录，因为第一次下载发布它时，目录可能已经列出过。本包不使用 npm 包 `dingtalk-workspace-cli`：它的安装脚本会把官方技能复制到默认 skill 提供方扫描的 `~/.agents/skills`，以及其他 Agent 的 skill 目录，插件撤下后它们仍会留下。dws 内嵌了同样的技能，但 `dws skill setup` 只写入这类 Agent 目录。
 
-[`src/release.ts`](src/release.ts) pins the release version, the archive for each platform, and `dws-skills.zip`, each with the name, size, and SHA-256 from the release's `checksums.txt`. It downloads whichever asset is missing, refuses a response whose `Content-Length` differs before reading the body, and verifies the digest. It extracts a `.tar.gz` platform archive with `tar`, takes only `dws.exe` from the root of the Windows `.zip` archive with `fflate`, and extracts the `multi/` entries and root `LICENSE` and `NOTICE` of the skills archive with `fflate`, into a sibling staging directory, refusing a skills entry whose path has an empty, `.`, or `..` segment or a backslash; it publishes each result by rename, and a directory another process published first is kept. Each source that fails or has not delivered within `releaseTimeoutMs` logs a warning, and cancelling the operation stops the download. An installation that fails for another reason than a cancellation, such as an archive that cannot be extracted or a cache directory that cannot be written, logs a warning with its cause, because the account operation reports only that the download did not finish. The skill root `skill-<digest>/` in the cache directory holds a copy of the packaged entry at `dingtalk/SKILL.md` and a `dingtalk/guides` symbolic link to the skills directory, a junction on Windows, which needs no symlink privilege. The digest covers the entry and the link target, so a published root never changes, and the root is published synchronously at load when the skills directory already exists. Only the processes of a profile read its cache directory. The first time the release is in place there, at load or after an installation, `prune` deletes every `dws-…` and `skill-…` entry there that the release does not use, a downloaded dws that a configured `binDir` replaces included; it does so once for each load of the row. It deletes nothing while the release is not installed, logs an entry it cannot delete, such as a `dws.exe` that still runs on Windows, and deletes it at a later load. Because it deletes only once, a process whose release another process of the profile deleted installs it again at its next check and leaves that process's release in place; [Known Limitations](#known-limitations-and-deferred-work) describes that case. A composition that `dsh` did not launch has no profile; its cache directory may be shared by several installations, and nothing is deleted from it.
+[`src/release.ts`](src/release.ts) 固定发布版本、各平台的归档和 `dws-skills.zip`，每项都记录 release 的 `checksums.txt` 中的名称、大小和 SHA-256。它只下载缺少的资产；响应的 `Content-Length` 不符时，在读取正文之前就拒绝，随后校验摘要。它用 `tar` 解压 `.tar.gz` 平台归档，用 `fflate` 只取出 Windows `.zip` 归档根目录下的 `dws.exe`，并用 `fflate` 解压技能归档中 `multi/` 下的条目及根目录的 `LICENSE`、`NOTICE`，都解压到同级的临时目录；技能条目的路径含空段、`.`、`..` 或反斜杠时拒绝。解压结果通过改名发布，另一个进程先发布的目录会被保留。失败或在 `releaseTimeoutMs` 内没有送达的下载源各记录一条警告；取消操作会停止下载。安装因为取消之外的原因失败时，例如归档无法解压或缓存目录无法写入，会记录一条带原因的警告，因为账号操作只报告下载没有完成。缓存目录中的 skill 根目录 `skill-<摘要>/` 包含包内总入口在 `dingtalk/SKILL.md` 的副本，以及指向技能目录的符号链接 `dingtalk/guides`；在 Windows 上它是目录联接（junction），不需要创建符号链接的权限。摘要覆盖总入口和链接目标，因此已发布的根目录不会再变；加载时技能目录已经存在，就同步发布根目录。一个 profile 的缓存目录只由这个 profile 的各个进程读取。release 第一次在其中就位时（加载时已在位，或安装完成后），`prune` 删除其中这个 release 不使用的所有 `dws-…` 和 `skill-…` 条目，包括被配置的 `binDir` 取代的已下载 dws；该行每次加载只删除一次。release 尚未安装时它什么也不删；删不掉的条目（例如 Windows 上仍在运行的 `dws.exe`）记为警告，留到之后的加载时再删。由于只删除一次，某个进程的 release 被同一 profile 的另一个进程删除后，它在下一次检查时重新安装，并保留那个进程的 release；这种情况见[已知限制](#known-limitations-and-deferred-work)。不是由 `dsh` 启动的组合没有 profile；它的缓存目录可能被多个安装共用，其中的内容都不会被删除。
 
-The [CLI account Service](../cli-account/README.md) gives the model that path in runtime context while `dws` and the skills are installed, runs each command by the same path, runs one account operation at a time, and reports a failed command by its exit code. [`src/account.ts`](src/account.ts) carries out each operation with the dws commands, prepares the release before a check's first command, reads the authorization link from the stderr lines of `auth login`, and parses the `auth status` JSON. [`src/presentation.ts`](src/presentation.ts) maps each view to the section the registry serves, in the text of [`src/locales.ts`](src/locales.ts). It keeps the signed-in account's ids on the Host for sign-out; the Remote view carries only names. Disposal cancels the active operation, aborts running commands and downloads, and settles after their processes exit.
+`dws` 和技能都已安装时，[CLI 账号 Service](../cli-account/README.md) 在运行时上下文中把这个路径告诉模型；它按同一路径运行每条命令，一次执行一个账号操作，并以退出码报告失败的命令。[`src/account.ts`](src/account.ts) 用 dws 的命令完成每个操作，在检查的第一条命令之前准备好版本，从 `auth login` 的 stderr 行中读取授权链接，并解析 `auth status` 的 JSON。[`src/presentation.ts`](src/presentation.ts) 用 [`src/locales.ts`](src/locales.ts) 中的文案，把每个视图映射为注册表提供的区块。它把已登录账号的 id 留在 Host 上供退出登录使用；Remote 视图只包含名字。释放时取消进行中的操作，中止正在运行的命令和下载，并在这些进程退出后完成。
 
-[`skills/dingtalk/SKILL.md`](skills/dingtalk/SKILL.md) is the only skill: the DSH guidance, an index of the 16 guides, and how to open them. The guides are the `multi/` tree of `dws-skills.zip` in release `v1.0.64`, which the upstream installer uses by default; its `mono/` alternative is one entry that repeats the same content. The filesystem provider discovers only `<root>/<name>/SKILL.md`, so the guides are not separate skills. Guides refer to one another by relative paths such as `../dingtalk-shared/SKILL.md`, which resolve because the guides keep their sibling layout, and run their helper scripts from their own `scripts/` directories. Where the DSH guidance and a guide disagree, the entry tells the agent to follow the DSH guidance: it uses the plugin's `dws` instead of installing or upgrading one, does not run `dws skill setup`, and sends sign-in to the plugin page.
+[`skills/dingtalk/SKILL.md`](skills/dingtalk/SKILL.md) 是唯一的 skill：DSH 指引、16 个子指南的索引，以及打开方式。子指南是 release `v1.0.64` 的 `dws-skills.zip` 中的 `multi/` 目录树，上游安装程序默认使用它；另一种 `mono/` 是重复同样内容的单一入口。文件系统提供方只发现 `<root>/<name>/SKILL.md`，因此子指南不是独立的 skill。子指南之间用 `../dingtalk-shared/SKILL.md` 这样的相对路径互相引用，由于子指南保持同级布局，这些路径可以解析；它们的辅助脚本也从各自的 `scripts/` 目录运行。DSH 指引与子指南不一致时，总入口要求 Agent 以 DSH 指引为准：使用插件提供的 `dws`，不另装或升级，不运行 `dws skill setup`，并把登录交给插件页面。
 
 </details>
 
 -----
 
 <a id="further-exploration"></a>
-## Further Exploration
+## 进一步探索
 
-- [Connector packages](../README.md) — the group this application plugin belongs to.
-- [CLI account Service](../cli-account/README.md) — command execution, the CLI path context, and account operations shared by CLI app plugins.
-- [Skills](../../../docs/subsystems/skills.md) — catalog publication, loading, and precedence.
-- [Connector account surfaces](../../client/ui-connector-account/README.md) — the registry and the Plugins page section that drive the account operations.
+- [Connector 包](../README.md) — 本应用插件所属的分组。
+- [CLI 账号 Service](../cli-account/README.md) — CLI 应用插件共用的命令执行、CLI 路径上下文与账号操作。
+- [Skills](../../../docs/subsystems/skills.md) — 目录发布、加载与优先级。
+- [连接器账号界面](../../client/ui-connector-account/README.md) — 发起账号操作的注册表和插件页区块。
 
 -----
 
 <a id="model-experience"></a>
-## Model Experience
+## 模型体验
 
-### Skill catalog entries
+### 技能目录条目
 
-#### What the model sees
+#### 模型看到的内容
 
-The skill catalog lists one `dingtalk` skill. Its Chinese description names the DingTalk products it covers and tells the agent to load it, then read the matching guide from its index, whenever the user mentions DingTalk or one of those products, or gives a DingTalk link.
+技能目录列出一个 `dingtalk` skill。它的中文描述列出所覆盖的钉钉产品，并要求 Agent 在用户提到钉钉或这些产品、或给出钉钉链接时先加载它，再按索引读取对应的子指南。
 
-#### Token effect
+#### Token 影响
 
-The entry stays in context while the plugin is loaded and its skill root is published. Its name and description total about 160 characters.
+插件加载且 skill 根目录已发布期间，该条目一直留在上下文中。名称和描述合计约 160 个字符。
 
-#### KV Cache effect
+#### KV Cache 影响
 
-The catalog is fixed for one plugin version. Loading or unloading the plugin, or the first download publishing the skill root, changes the catalog, which is republished as a new message and leaves earlier context in place.
+同一插件版本的目录是固定的。加载或卸载插件，或第一次下载发布 skill 根目录，都会改变目录，目录会作为新消息重新发布，之前的上下文保持不变。
 
-### Loaded skill body
+### 加载后的技能正文
 
-#### What the model sees
+#### 模型看到的内容
 
-A `skill` tool result for `dingtalk` contains about 2,400 characters: the DSH guidance, a one-sentence index entry for each of the 16 guides, and how to open them. The DSH guidance tells the agent to run the plugin's `dws` by the absolute path from the current runtime context without installing or upgrading another, not to run `dws skill setup`, to check the sign-in only with `dws auth status --readonly --format json`, to ask the user to connect on the plugin page before running `dws auth login --no-browser` itself, to request `sandbox_permissions` for that command from its first attempt, to rerun a command that failed on a denied write under `~/.dws` with `sandbox_permissions` instead of asking the user to connect again, to request it on the first run of later commands that access DingTalk data once a conversation has seen such a denial, and to tell the user that an organization administrator must turn on CLI access when dws reports it off; it takes precedence over the guides where they disagree. Its resource base is the `dingtalk` directory of the skill root in the DSH cache, so the agent opens `guides/<name>/SKILL.md` with the file tools rather than the `skill` tool and resolves each guide's relative paths and scripts against that guide's own directory.
+`dingtalk` 的 `skill` 工具结果约 2,400 个字符：DSH 指引、16 个子指南各一句话的索引，以及打开方式。DSH 指引要求 Agent 按当前运行时上下文给出的绝对路径运行插件提供的 `dws`，不另装或升级，不运行 `dws skill setup`，只用 `dws auth status --readonly --format json` 检查登录状态，在自己运行 `dws auth login --no-browser` 之前先请用户在插件页面连接，并在该命令第一次尝试时就申请 `sandbox_permissions`；命令因为写不了 `~/.dws` 而失败时，带 `sandbox_permissions` 重跑同一条命令，而不是请用户重新连接，对话中出现过一次这种拒绝后，后面访问钉钉数据的命令第一次运行就申请；dws 报告 CLI 访问未开启时，告诉用户需要组织管理员开启；两者不一致时以 DSH 指引为准。它的资源目录是 DSH 缓存中 skill 根目录下的 `dingtalk` 目录，因此 Agent 用文件工具而不是 `skill` 工具打开 `guides/<名字>/SKILL.md`，并以每个子指南自己的目录解析其中的相对路径和脚本。
 
-#### Token effect
+#### Token 影响
 
-Each load adds the entry body to the retained tool history. A guide's `SKILL.md`, 4,000 to 21,000 characters, and the references it points to arrive as ordinary file-read output.
+每次加载都会把总入口正文加入保留的工具历史。子指南的 `SKILL.md`（4,000 到 21,000 个字符）及其引用的文件作为普通的文件读取输出返回。
 
-#### KV Cache effect
+#### KV Cache 影响
 
-Loading appends a tool result and does not rewrite earlier context.
+加载会追加一条工具结果，不会改写之前的上下文。
 
-### CLI path
+### CLI 路径
 
-#### What the model sees
+#### 模型看到的内容
 
-While the row is loaded and both `dws` and the skills are installed, the [CLI account Service](../cli-account/README.md#model-experience) adds one required runtime-context entry with the path of `dws` in `binDir`, which defaults to `dws-<version>-<platform>-<arch>` in the cache directory. The second line covers the guide scripts that call `dws` by name.
+该行加载、且 `dws` 和技能都已安装时，[CLI 账号 Service](../cli-account/README.md#model-experience) 添加一条必需的运行时上下文，给出 `binDir` 中 `dws` 的路径；`binDir` 默认是缓存目录中的 `dws-<version>-<platform>-<arch>`。第二行针对按名称调用 `dws` 的子指南脚本。
 
-##### Runtime-context entry
+##### 运行时上下文条目
 
 ```markdown
 DingTalk CLI: run `dws` by its absolute path "<binDir>/dws"; the bare name may resolve to another installation or to none.
 Scripts in the DingTalk skill call `dws` by name; prefix only the commands that run them with PATH="<binDir>:$PATH", and never export PATH or run `dws` by name yourself.
 ```
 
-##### Runtime-context entry on Windows
+##### Windows 上的运行时上下文条目
 
 ```markdown
 DingTalk CLI: run `dws` by its absolute path with the call operator, & '<binDir>\dws.exe'; the bare name may resolve to another installation or to none.
 Scripts in the DingTalk skill call `dws` by name; start only the commands that run them with $env:PATH = '<binDir>;' + $env:PATH, and never run `dws` by name yourself.
 ```
 
-#### Token effect
+#### Token 影响
 
-Two lines of about 270 characters plus the path and its directory in each runtime-context snapshot.
+每份运行时上下文快照中两行，约 270 个字符加上路径及其目录。
 
-#### KV Cache effect
+#### KV Cache 影响
 
-The system prompt does not change; finishing the installation, loading or unloading the row, or a changed path appends one runtime-context snapshot.
+系统提示词不变；安装完成、加载或卸载该行、或路径变化时，追加一份运行时上下文快照。
 
-## Known Limitations and Deferred Work
+## 已知限制与延期工作
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- Only macOS and Windows x64 are supported. The pinned Linux archives are unverified, and the release's Windows arm64 archive is not pinned.
-- Commands must run on this Host. When a composition runs them elsewhere, such as over SSH, the plugin still loads, and each command that runs `dws` fails because the path does not exist there.
-- The plugin uses the CLI's default configuration. Signing in or out from DSH affects the user's own terminal and other programs that run dws on this computer, and there is no DSH-private account. The page shows only the account dws reports as current and offers no picker among the saved accounts; `dws profile switch` in the terminal changes the current account.
-- Sign-in from the plugin page needs a browser on the computer that runs DSH, because the CLI's authorization callback listens on `127.0.0.1`.
-- The plugin sets no `DWS_CHANNEL`, and it is unverified with organizations that restrict CLI access to registered channels.
-- Unless `binDir` and `skillsDir` are both set, the first check needs network access to GitHub or Gitee, and the `dingtalk` skill is absent until it succeeds; the Gitee mirror can lag a release by days. Download sources must send `Content-Length`.
-- dws keeps its default telemetry and update checks; DSH guidance tells the agent not to upgrade it.
-- In the file sandbox, every `dws` command that accesses DingTalk data fails when it opens the lock file under `~/.dws`, so each one needs a single-command approval to run. `dws auth status` without `--readonly` exits 0 there and reports a signed-in account as signed out, so a guide script that runs that check itself, such as the attendance check-in report, stops with a sign-in error.
-- Removing the plugin leaves the downloaded assets and the skill root in the Harness cache. Each profile that loads the plugin downloads its own copy of dws and the skills. Without a profile, moving to a new release also leaves the earlier one there.
-- Processes of one profile can run different versions of the plugin at the same time, such as one started before a plugin update and one started after it. The later one deletes the release the earlier one uses: in the earlier process, commands that run `dws` fail and the `dingtalk` skill is absent until its next check has downloaded the release again. Both releases then stay until a process of the profile loads the plugin again.
-- The guides follow release `v1.0.64`; updating the release means changing the pinned sizes and digests, then checking the entry's index and DSH guidance against the new guides.
+- 仅支持 macOS 和 Windows x64。固定的 Linux 归档未经验证，release 中的 Windows arm64 归档没有固定。
+- 命令必须在本 Host 上运行。组合把命令放到别处运行（例如通过 SSH）时，插件仍会加载，但每条运行 `dws` 的命令都会因为那里没有这个路径而失败。
+- 插件使用 CLI 的默认配置。在 DSH 中登录或退出登录会影响用户自己的终端，以及这台电脑上其他运行 dws 的程序，没有 DSH 专用的账号。页面只显示 dws 报告为当前的账号，不提供在已保存账号之间选择；在终端执行 `dws profile switch` 可以更换当前账号。
+- 从插件页面登录需要运行 DSH 的这台电脑上的浏览器，因为 CLI 的授权回调监听 `127.0.0.1`。
+- 插件不设置 `DWS_CHANNEL`，在只允许已登记渠道访问 CLI 的组织中未经验证。
+- 除非同时设置了 `binDir` 和 `skillsDir`，第一次检查需要能访问 GitHub 或 Gitee，成功之前没有 `dingtalk` skill；Gitee 镜像可能比 release 晚几天。下载源必须发送 `Content-Length`。
+- dws 保留其默认的遥测和更新检查；DSH 指引要求 Agent 不要升级它。
+- 在文件沙箱下，访问钉钉数据的 `dws` 命令都会在打开 `~/.dws` 下的锁文件时失败，每条命令都需要单条命令审批才能运行。不带 `--readonly` 的 `dws auth status` 在文件沙箱下以退出码 0 把已登录的账号报告成未登录，因此自己运行这项检查的子指南脚本（例如考勤签到报表）会以登录错误退出。
+- 移除插件后，已下载的资产和 skill 根目录仍会留在 Harness 缓存中。每个加载该插件的 profile 都各自下载一份 dws 和技能。没有 profile 时，换到新的 release 后，更早的 release 也会留在那里。
+- 同一个 profile 的多个进程可以同时运行该插件的不同版本，例如一个在插件更新之前启动，另一个在更新之后启动。后启动的进程会删除先启动的进程正在使用的 release：在先启动的进程中，运行 `dws` 的命令失败，技能目录中也没有 `dingtalk` skill，直到它下一次检查重新下载完成。此后两个 release 都保留，直到这个 profile 的某个进程再次加载该插件。
+- 子指南对应 release `v1.0.64`；更新版本需要修改固定的大小和摘要，再对照新的子指南检查总入口的索引和 DSH 指引。
 
 <a id="dev-note"></a>
-### Dev Note
+### 开发备注
 
 <details>
-<summary>Working context for maintainers — click to expand</summary>
+<summary>维护者工作上下文 — 点击展开</summary>
 
-Specs and the `dingtalk-skills` session snapshot use a stand-in executable through `binDir` and stand-in skills through `skillsDir`; the download specs serve fixture archives from a local HTTP server. The skills spec pins the 16 upstream skill names, so a release update also updates that list.
+单元测试和 `dingtalk-skills` 会话快照通过 `binDir` 使用替身可执行文件，通过 `skillsDir` 使用替身技能；下载相关的测试从本地 HTTP 服务提供测试归档。技能测试固定了 16 个上游技能名称，因此更新版本时也要更新这份列表。
 
 </details>

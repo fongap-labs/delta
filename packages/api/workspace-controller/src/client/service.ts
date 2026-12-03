@@ -112,7 +112,10 @@ export interface IWorkspaces {
     sessionId: SessionId,
     beforeSessionId?: SessionId,
   ): Promise<WorkspaceView>
-  /** Move a Session to another Workspace and use its directory for subsequent work. */
+  /** Move a Session to another Workspace and use its directory for subsequent work.
+   * @param workspaceId - destination Workspace.
+   * @param sessionId - Session to move.
+   */
   moveSession(workspaceId: WorkspaceId, sessionId: SessionId): Promise<void>
 }
 

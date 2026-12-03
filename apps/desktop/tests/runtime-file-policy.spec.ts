@@ -60,7 +60,7 @@ it('omits development artifacts while preserving executable modules, assets and 
     '@deepseek-ai/dsh/lib/index.js', '@deepseek-ai/dsh/lib/bin.js',
     '@deepseek-ai/dsh-session/lib/index.js',
     '@deepseek-ai/dsh/src/bin.ts', '@deepseek-ai/dsh/docs/architecture.md',
-    '@deepseek-ai/dsh/docs/upgrade-guide/v0.2.0/example/guide.md',
+    '@deepseek-ai/dsh/docs/upgrade-guide/CHANGELOG.md',
     '@deepseek-ai/dsh-session/src/index.ts',
     '@deepseek-ai/dsh-client-ui-chat/src/client/Page.tsx',
   ]

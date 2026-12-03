@@ -1,53 +1,52 @@
 ---
-description: "Package map for the web access capability family: the search/fetch service, its provider backends, and the model-facing tools that consume them."
+description: "web 访问能力家族的包映射：搜索与抓取服务、其提供方后端，以及消费它们的面向模型工具。"
 kind: "package-group"
 ---
 
-# web/ — web access capability family
+# web/：web 访问能力家族
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-The `web/` packages let models search the public web and fetch HTTP(S) pages through the `web_search` and `web_fetch` tools. Deployments can choose DeepSeek for search and anonymous HTTP(S) or DeepSeek for fetch, or mount another provider plugin; availability and resource limits depend on the configured provider. Use this family for search and page retrieval, not interactive browsing, content extraction, or per-URL policy enforcement. Models receive consistent tool behavior, cancellation, and error reporting when providers change.
+`web/` 包让模型通过 `web_search` 与 `web_fetch` 工具搜索公共 web 和抓取 HTTP(S) 页面。部署可为搜索选择 DeepSeek，并通过匿名 HTTP(S) 或 DeepSeek 抓取页面，也可挂载其他提供方插件；可用性与资源上限取决于配置的提供方。该家族用于搜索和页面检索，不用于交互式浏览、内容提取或逐 URL 策略执行。提供方变化时，模型仍能获得一致的工具行为、取消与错误报告。
 
-## Table of Contents
+## 目录
 
-- [Packages](#packages)
-- [Related documentation](#related-documentation)
-- [Dev Note](#dev-note)
+- [包](#packages)
+- [相关文档](#related-documentation)
+- [开发备注](#dev-note)
 
 -----
 
 <a id="packages"></a>
-## Packages
+## 包
 
-Five packages play the web roles; the subsystem reference owns the exhaustive vocabulary and contracts.
+五个包分别承担 web 角色；完整词汇与约定以子系统参考文档为准。
 
-| Package | Role | ctx key |
+| 包 | 职责 | ctx 键 |
 |---|---|---|
-| [`web/`](web/README.md) | Search/fetch service: search and fetch URLs through interchangeable backends, one selection and error policy | `ctx.web` |
-| [`web-search-deepseek/`](web-search-deepseek/README.md) | Searches through DeepSeek Messages | registers on `ctx.web` |
-| [`web-deepseek-api/`](web-deepseek-api/README.md) | Searches and fetches pages through the DeepSeek Search and Fetch APIs | registers on `ctx.web` |
-| [`web-fetch-http/`](web-fetch-http/README.md) | Fetches HTTP(S) pages anonymously | registers on `ctx.web` |
-| [`tool-web/`](tool-web/README.md) | Exposes `web_search` and `web_fetch` to the model | registers on `ctx.tools` |
+| [`web/`](web/README.md) | 搜索与抓取服务：通过可互换的后端搜索与抓取 URL，统一选择与错误策略 | `ctx.web` |
+| [`web-search-deepseek/`](web-search-deepseek/README.md) | 通过 DeepSeek Messages 搜索网页 | 注册到 `ctx.web` |
+| [`web-deepseek-api/`](web-deepseek-api/README.md) | 通过 DeepSeek Search 与 Fetch API 搜索和抓取网页 | 注册到 `ctx.web` |
+| [`web-fetch-http/`](web-fetch-http/README.md) | 匿名抓取 HTTP(S) 页面 | 注册到 `ctx.web` |
+| [`tool-web/`](tool-web/README.md) | 向模型公开 `web_search` 与 `web_fetch` | 注册到 `ctx.tools` |
 
 -----
 
 <a id="related-documentation"></a>
-## Related documentation
+## 相关文档
 
-Start with the subsystem reference for the shared vocabulary, then the design decision behind the single provider-selection service.
+先从子系统参考文档了解共享词汇，再看单一提供方选择服务背后的设计决策。
 
-- [Web subsystem](../../docs/subsystems/web.md) — the search/fetch requests and results, provider availability, `WebError`, and the fetch network policy.
-- [Web capability seam decision](../../.agents/notes/implemented/architecture/2026-06-24-web-capability-seam.md) — why search and fetch share one provider-selection service.
+- [web 子系统](../../docs/subsystems/web.md)——搜索与抓取的请求和结果、提供方可用性、`WebError` 与抓取网络策略。
+- web 能力 seam 决策——搜索与抓取为何共用一项提供方选择服务。
 
 <a id="dev-note"></a>
-## Dev Note
+## 开发备注
 
 <details>
-<summary>Working context for maintainers — click to expand</summary>
+<summary>维护者的工作上下文——点击展开</summary>
 
-None.
+无。
 
 </details>

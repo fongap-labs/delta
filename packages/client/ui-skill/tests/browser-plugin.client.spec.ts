@@ -1,4 +1,4 @@
-import { es, fr, de, ru, pt } from '../src/client/locales.ts'
+
 /**
  * ui-skill browser half: source and keyed toolview registration +
  * locale dictionaries + source duplicate-name proof +
@@ -8,9 +8,7 @@ import { es, fr, de, ru, pt } from '../src/client/locales.ts'
  * session-keyed catalog cache (single-flight per key, scope-birth warm
  * prewarm, plugin-manager/changed and connection/reset clears), shared fuzzy
  * name ranking, RPC-failure
- * rejection, pick → plain-text outcome (the plain-text-reference decision:
- * .agents/notes/archived/architecture/2026-07-25-web-input-machine-and-slash-pipeline.md),
- * the synchronous
+ * rejection, pick → plain-text outcome, the synchronous
  * lexicon reads over the settled cache, and the reference codec's two
  * projections. Direct driving is deliberate: this spec owns only the
  * source's own contract.
@@ -142,7 +140,6 @@ describe('apply', () => {
     expect(entry?.component).toBe(SkillToolRow)
     expect(presentation.dictionaries).toEqual([{
       namespace: 'skill', dictionaries: {
-        es, fr, de, ru, pt,
         zh: {
           'row.title': '加载技能',
           'row.running': '正在加载 skill',
@@ -162,17 +159,7 @@ describe('apply', () => {
           'row.instructions': 'Instructions',
           'row.inspect': 'Inspect',
           'menu.userOnly': 'user-only',
-        },
-        ja: {
-          'row.title': 'スキル',
-          'row.running': 'スキルを読み込み中',
-          'row.preparing': 'スキルの読み込みを準備中',
-          'row.failed': 'スキルの読み込みに失敗しました',
-          'row.stopped': 'スキルの読み込みが停止しました',
-          'row.instructions': '手順',
-          'row.inspect': '詳細を確認',
-          'menu.userOnly': 'ユーザー専用',
-        },
+        }
       },
     }])
   })

@@ -1,45 +1,44 @@
 ---
-description: "Ready-made dsh profile bundles for the shared core, browser GUI, one-shot task, ACP, and SDK application surfaces."
+description: "共享核心、浏览器 GUI、一次性任务、ACP（Agent Client Protocol）与 SDK 应用表层的现成 dsh profile 组合包。"
 kind: "package-group"
 ---
 
-# bundle/ — profile plugin bundles
+# bundle/：profile 插件组合包
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-This group maps the installable patch layers used by `dsh --profile`. Each package declares `dsh.bundle.patch`; the launcher stacks those patch documents to assemble a named profile. The `web`, `headless`, `acp`, and `sdk` profiles build on `dsh-base`, while `sdk-minimal` supplies its complete tree in one bundle. Domain packages can declare additional layers outside this directory.
+本组列出 `dsh --profile` 使用的可安装 patch 层。每个包都声明 `dsh.bundle.patch`；启动器会叠放这些 patch 文档来组装具名 profile。`web`、`headless`、`acp` 与 `sdk` profile 以 `dsh-base` 为基础，`sdk-minimal` 则由一个组合包提供完整配置树。领域包也可以在本目录之外声明附加层。
 
-## Table of Contents
+## 目录
 
-- [Packages](#packages)
-- [Related documentation](#related-documentation)
-- [Dev Note](#dev-note)
+- [包](#packages)
+- [相关文档](#related-documentation)
+- [开发备注](#dev-note)
 
 <a id="packages"></a>
-## Packages
+## 包
 
-| Package | Role | ctx key |
+| 包 | 职责 | ctx key |
 |---|---|---|
-| [`base`](base/README.md) | Shared core for base-backed profiles | — (patch only) |
-| [`acp-app`](acp-app/README.md) | Automation-only ACP stdio application over base | mounts the ACP bridge |
-| [`web-app`](web-app/README.md) | Browser application layer over base | mounts Web rows |
-| [`headless`](headless/README.md) | One-shot command-line task application over base | `headless-runner` |
-| [`sdk-app`](sdk-app/README.md) | SDK JSON-RPC stdio application over base | mounts the SDK server |
-| [`sdk-minimal`](sdk-minimal/README.md) | Standalone minimal SDK application without base or Web | — (complete patch tree) |
+| [`base`](base/README.md) | 基于 base 的 profile 共享核心 | —（仅 patch） |
+| [`acp-app`](acp-app/README.md) | 基于 base、仅用于自动化的 ACP stdio 应用 | 挂载 ACP bridge |
+| [`web-app`](web-app/README.md) | 基于 base 的浏览器应用层 | 挂载多条 Web 配置行 |
+| [`headless`](headless/README.md) | 基于 base 的一次性命令行任务应用 | `headless-runner` |
+| [`sdk-app`](sdk-app/README.md) | 基于 base 的 SDK JSON-RPC stdio 应用 | 挂载 SDK 服务器 |
+| [`sdk-minimal`](sdk-minimal/README.md) | 不使用 base 或 Web 的独立极简 SDK 应用 | —（完整 patch 树） |
 
-In-box bundles resolve from the dsh installation; out-of-tree bundles install into a profile through `dsh plugin --profile <name> add <package>`.
+内置组合包从 dsh 安装目录解析；树外（out-of-tree）组合包通过 `dsh plugin --profile <name> add <package>` 安装进 profile。
 
 <a id="related-documentation"></a>
-## Related documentation
+## 相关文档
 
-- [dsh app](../../apps/cli/README.md) — the `dsh` command that starts a profile.
-- [app-boot](../boot/app-boot/README.md) — how profiles are resolved, layered, and customized.
-- [Profile plugin bundles note](../../.agents/notes/implemented/architecture/2026-08-05-profile-plugin-bundles.md) — the profile and bundle composition design.
-- [Generated composition graph](../../apps/cli/composition.md) — the exact composition each shipped profile uses.
+- [dsh 应用](../../apps/cli/README.md)——启动 profile 的 `dsh` 命令。
+- [app-boot](../boot/app-boot/README.md)——profile 如何解析、分层与定制。
+- Profile 插件组合包设计笔记——profile 与组合包的组合设计。
+- [生成组合图](../../apps/cli/composition.md)——每个随发行版交付的 profile 使用的确切组合。
 
 <a id="dev-note"></a>
-## Dev Note
+## 开发备注
 
-None.
+无。

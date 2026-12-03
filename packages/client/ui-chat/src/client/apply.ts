@@ -41,7 +41,7 @@ import { ActivityPill, UsagePill } from './chat/StatsPills.tsx'
 import { registerConversationNodes } from './conversation-nodes/register.ts'
 import { registerFenceLayers } from './fence/register.ts'
 import { QuotaNoticeHost } from './chat/QuotaNoticeHost.tsx'
-import { en, ja, es, fr, de, ru, pt, NS, zh } from './locale.ts'
+import { en, NS, zh } from './locale.ts'
 import { TranscriptViewRow, type TranscriptViewRowInjected } from './settings/TranscriptViewRow.tsx'
 import { createChatStore } from './stores.ts'
 import { TranscriptViewPolicy } from './transcript-view.ts'
@@ -159,7 +159,7 @@ export function apply(ctx: Context): void {
     resolve: binding => ({ hooks: { chat: chatSource(binding) } }),
   })
 
-  ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-chat: dictionaries')
+  ctx.effect(() => ctx.locale.register(NS, { zh, en, }), 'ui-chat: dictionaries')
   ctx.effect(() => ctx.locale.register(SIDE_CHAT_NS, { zh: sideChatZh, en: sideChatEn }), 'ui-chat: side chat copy')
   const t = ctx.locale.bind(NS)
   const sideChatT = ctx.locale.bind(SIDE_CHAT_NS)

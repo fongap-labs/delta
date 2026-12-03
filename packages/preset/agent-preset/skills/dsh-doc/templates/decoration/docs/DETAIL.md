@@ -1,1 +1,1 @@
-![A blue circle below the message composer](preview.svg)
+![输入框下方的蓝色圆点](preview.svg)

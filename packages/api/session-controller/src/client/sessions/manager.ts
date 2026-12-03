@@ -7,6 +7,9 @@ import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import type {
   SessionControlBaseline,
   SessionControlFrame,
+  SessionLockSetupValue,
+  SessionLockStatusValue,
+  SessionLockedSummary,
   SessionProjectionHints,
   SessionRenameValue,
   SessionSummary,
@@ -486,30 +489,53 @@ export class SessionManager {
     }
   }
 
-  async listLockedSessions() {
+  /** Read locked Session labels for the dedicated locked-chats view.
+   * @returns locked Session summaries in the Host's current order.
+   */
+  async listLockedSessions(): Promise<readonly SessionLockedSummary[]> {
     return remoteValue(await this.remote.session.lockedList({})).items
   }
 
+  /** Permanently remove an unlocked Session; fork descendants keep their current content.
+   * @param sessionId - unlocked Session to remove.
+   */
   async deleteSession(sessionId: SessionId): Promise<void> {
     remoteValue(await this.remote.session.delete({ sessionId }))
   }
 
-  async authenticatorStatus() {
+  /** Read whether this local installation has an authenticator enrolled.
+   * @returns current authenticator enrollment status.
+   */
+  async authenticatorStatus(): Promise<SessionLockStatusValue> {
     return remoteValue(await this.remote.session.lockStatus({}))
   }
 
-  async beginAuthenticatorSetup() {
+  /** Begin local authenticator enrollment and return its QR provisioning URI.
+   * @returns setup details for the authenticator app.
+   */
+  async beginAuthenticatorSetup(): Promise<SessionLockSetupValue> {
     return remoteValue(await this.remote.session.beginLockSetup({}))
   }
 
+  /** Confirm authenticator enrollment with one current six-digit code.
+   * @param code - current code from the authenticator app.
+   */
   async confirmAuthenticatorSetup(code: string): Promise<void> {
     remoteValue(await this.remote.session.confirmLockSetup({ code }))
   }
 
+  /** Hide an idle Session from ordinary lists after a current authenticator code.
+   * @param sessionId - Session to lock.
+   * @param code - current code from the authenticator app.
+   */
   async lockSession(sessionId: SessionId, code: string): Promise<void> {
     remoteValue(await this.remote.session.lockSession({ sessionId, code }))
   }
 
+  /** Restore a locked Session to ordinary lists after a current authenticator code.
+   * @param sessionId - Session to unlock.
+   * @param code - current code from the authenticator app.
+   */
   async unlockSession(sessionId: SessionId, code: string): Promise<void> {
     remoteValue(await this.remote.session.unlockSession({ sessionId, code }))
   }

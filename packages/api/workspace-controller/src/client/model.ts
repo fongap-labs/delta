@@ -183,7 +183,11 @@ export class ClientWorkspaceModel implements WorkspaceFollowSink {
     return result
   }
 
-  /** Move a Session to a Workspace and merge the Host-confirmed destination. */
+  /** Move a Session to a Workspace and merge the Host-confirmed destination.
+   * @param workspaceId - destination Workspace.
+   * @param sessionId - Session to move.
+   * @returns the Host result for the move.
+   */
   async moveSession(
     workspaceId: WorkspaceMoveSessionRequest['workspaceId'],
     sessionId: WorkspaceMoveSessionRequest['sessionId'],

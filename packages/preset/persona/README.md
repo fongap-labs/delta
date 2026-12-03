@@ -1,33 +1,32 @@
 ---
-description: "The composable persona row presets mount to give one agent its own system-prompt persona, for users and maintainers configuring or debugging it."
+description: "preset 挂载的可组装人设行，让单个 agent 拥有自己的系统提示词人设，供配置或排查它的用户与维护者阅读。"
 kind: "package-reference"
 ---
 
 # @deepseek-ai/dsh-persona
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-`dsh-persona` supplies a persona prefix and suffix through ordinary system sections. Mount it in a preset to customize that preset’s sessions, or globally to override deployment defaults. It can also make the prefix the complete system prompt, suppressing every other section, and turn off optional runtime context for its scope.
+`dsh-persona` 通过普通系统段提供人设前缀与后缀。在 preset 中挂载可定制该 preset 的会话，全局挂载可覆盖部署默认值。它还可以把前缀变成完整系统提示词、抑制所有其他段落，并为其作用域关闭可选运行时上下文。
 
-## Table of Contents
+## 目录
 
-- [Use this package](#use-this-package)
-- [Understand the implementation](#understand-the-implementation)
-- [Further Exploration](#further-exploration)
-- [Model Experience](#model-experience)
-- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
-- [Dev Note](#dev-note)
+- [使用本包](#use-this-package)
+- [理解实现](#understand-the-implementation)
+- [进一步探索](#further-exploration)
+- [模型体验](#model-experience)
+- [已知限制与延期工作](#known-limitations-and-deferred-work)
+- [开发备注](#dev-note)
 
 -----
 
 <a id="use-this-package"></a>
-## Use this package
+## 使用本包
 
-Mount this row inside a preset composition to give that preset’s sessions their own persona. A global mount applies to every scope that does not override it. The `system-prompt` row supplies deployment defaults beneath these registrations.
+在 preset 组装内部挂载本行，让该 preset 的会话拥有自己的人设。全局挂载适用于未覆盖它的所有作用域。`system-prompt` 行提供这些注册之下的部署默认值。
 
-### Configuration
+### 配置
 
 ```yaml
 - name: '@deepseek-ai/dsh-persona'
@@ -35,92 +34,92 @@ Mount this row inside a preset composition to give that preset’s sessions thei
     prefix: You are a terse systems engineer who answers in short commands.
 ```
 
-| Field | Default | Meaning |
+| 字段 | 默认值 | 含义 |
 |---|---|---|
-| `prefix` | required | Persona prose rendered as the `deployment:persona-prefix` section |
-| `suffix` | `''` | Template for `deployment:persona-suffix`; omitted or empty text clears the suffix for this scope |
-| `complete` | `false` | Use only the rendered prefix as the system prompt; ignore the suffix |
-| `includeRuntimeContext` | `true` | Include optional runtime context for this agent scope; false suppresses optional contributions without disabling their owning services; required contributions remain |
+| `prefix` | 必填 | 作为 `deployment:persona-prefix` 段落渲染的人设文本 |
+| `suffix` | `''` | `deployment:persona-suffix` 模板；省略或空文本会清除此作用域的后缀 |
+| `complete` | `false` | 仅将渲染后的前缀用作系统提示词；忽略后缀 |
+| `includeRuntimeContext` | `true` | 是否为此 agent 作用域包含可选运行时上下文；false 会抑制可选贡献，但不禁用拥有它们的服务；必需贡献仍会保留 |
 
-The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-persona) is the exhaustive source for every accepted field and its JSDoc.
+生成的[配置目录](../../../docs/config-catalog.md#deepseek-aidsh-persona)是每个受支持字段及其 JSDoc 的穷尽式真源。
 
-### Persona behavior
+### 人设行为
 
-The persona `prefix` and `suffix` are templates: complete `{{…}}` groups resolve strictly against registered prompt variables when the prompt renders. Empty templates clear the corresponding persona text. Omitted `suffix` defaults to empty; it does not inherit the global suffix. With `complete: true`, assembly still resolves contexts, tools, variables, and cooperative listeners, but the prompt registry restores this exact prefix as the sole section; no identity, suffix, tool guidance, or listener can append prompt text. With `includeRuntimeContext: false`, optional context providers are not evaluated for this scope, and assembly-listener contributions are discarded unless registered as required. Required providers remain active at assembly and request admission.
+人设 `prefix` 与 `suffix` 都是模板：完整的 `{{…}}` 组在提示词渲染时严格解析为已注册的提示词变量。空模板会清除对应的人设文本。省略 `suffix` 时默认为空，不继承全局后缀。启用 `complete: true` 时，组装仍会解析上下文、工具、变量与协作式监听器，但提示词注册表会把这确切前缀恢复为唯一段落；身份、后缀、工具引导或监听器都无法追加提示词文本。启用 `includeRuntimeContext: false` 时，此作用域的可选上下文提供方不会被求值，组装监听器添加的贡献也会被丢弃，除非已注册为必需贡献。必需提供方在组装和请求接纳时仍然有效。
 
-### When to use it
+### 何时使用
 
-Use this row when a composition must change an agent’s identity as well as its tools. Preset and agent scopes override enclosing persona sections; within the same scope, the latest live registration wins. Unloading the row restores the next live definition for each section.
+当组合需要同时改变 agent（智能体）的身份与工具时，使用本行。Preset 和 agent 作用域覆盖外层人设段；同一作用域中，最后一个活跃注册优先。卸载本行后，每个段恢复下一个活跃定义。
 
 -----
 
 <a id="understand-the-implementation"></a>
-## Understand the implementation
+## 理解实现
 
 <details>
-<summary>Implementation internals — click to expand</summary>
+<summary>实现细节——点击展开</summary>
 
-### How the row registers
+### 本行如何注册
 
-The row calls `ctx.systemPrompt.section()` separately for `deployment:persona-prefix` and `deployment:persona-suffix`, using their registered order slots. The prefix carries `complete`; the suffix defaults to empty. Cordis owns both registrations, and disposal reveals earlier definitions through the ordinary section-resolution path. `includeRuntimeContext: false` calls `ctx.systemPrompt.suppressRuntimeContext()`.
+本行分别为 `deployment:persona-prefix` 和 `deployment:persona-suffix` 调用 `ctx.systemPrompt.section()`，使用它们已登记的顺序位置。前缀携带 `complete`；后缀默认为空。Cordis 拥有这两个注册，清理通过普通段解析路径显露先前定义。`includeRuntimeContext: false` 会调用 `ctx.systemPrompt.suppressRuntimeContext()`。
 
-### How overrides compose
+### 覆盖如何组合
 
-Prefix and suffix are independent section names. This row registers both, so an omitted suffix clears inherited suffix text. A plugin that registers only the prefix leaves the suffix inherited. Removing one registration does not retire its logical source while another visible registration remains.
+前缀和后缀使用独立段名称。本行注册两者，因此省略后缀会清空继承的后缀文本。只注册前缀的插件仍继承后缀。只要还有其他可见注册，移除一个注册便不会使其逻辑来源退役。
 
-### Source map
+### 源码地图
 
-| File | Role |
+| 文件 | 职责 |
 |---|---|
-| [`src/index.ts`](src/index.ts) | Plugin entry: `Config` schema, persona section registrations, runtime-context suppression |
+| [`src/index.ts`](src/index.ts) | 插件入口：`Config` schema、人设段注册、runtime-context 抑制 |
 
 </details>
 
 -----
 
 <a id="further-exploration"></a>
-## Further Exploration
+## 进一步探索
 
-Read these pages when the package-level contract is not enough; they move from the preset composition to the prompt registry this row feeds.
+当包级约定不够用时阅读以下页面；它们从 preset 组装逐步进入本行所供给的提示词注册表。
 
-- [agent-presets package](../agent-preset-registry/README.md) — the preset composition this row mounts into.
-- [System prompt subsystem](../../../docs/subsystems/system-prompt.md) — sections, assembly, and the persona values this row configures.
-- [Generated configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-persona) — every accepted config field and its source declaration.
+- [agent-presets 包](../agent-preset-registry/README.md)——本行挂载进的 preset 组装。
+- [系统提示词子系统](../../../docs/subsystems/system-prompt.md)——段、组装及此行配置的 persona 值。
+- [生成的配置目录](../../../docs/config-catalog.md#deepseek-aidsh-persona)——每个受支持配置字段及其源声明。
 
 -----
 
 <a id="model-experience"></a>
-## Model Experience
+## 模型体验
 
-### The persona section
+### 人设段落
 
-#### What the model sees
+#### 模型看到什么
 
-The `deployment:persona-prefix` section at order `0` carries this row’s `prefix`; `deployment:persona-suffix` at order `10200` carries its `suffix`, after first-party guidance. Both replace their deployment defaults and resolve prompt variables. Complete mode selects only the rendered prefix for admission; changing into or out of it appends a notice superseding earlier instructions. Earlier system messages retain their positions until compaction. Runtime context remains enabled by default. With `includeRuntimeContext: false`, required context such as the current working directory and subagent identity remains; optional context is omitted.
+顺序为 `0` 的 `deployment:persona-prefix` 段承载此行的 `prefix`；顺序为 `10200` 的 `deployment:persona-suffix` 段在第一方指导之后承载其 `suffix`。二者都替换部署默认值并解析提示词变量。完整模式仅选择渲染后的前缀进行准入；进入或退出该模式时追加通知以替代此前指令。此前系统消息保留原位置，直到压缩。默认仍启用运行时上下文。设置 `includeRuntimeContext: false` 后，当前工作目录和子代理身份等必需上下文仍保留，可选上下文被省略。
 
-#### Token effect
+#### Token 影响
 
-Persona text contributes tokens to every request in its scope. Initial complete mode excludes other system sections; a later transition adds its notice and selected text while earlier messages retain their token cost until compaction. Empty initial text contributes nothing. Required runtime context still contributes tokens when optional context is disabled.
+Persona 文本为其作用域中的每次请求贡献 token。初始完整模式排除其他系统段；之后的模式转换会添加通知和所选文本，而此前消息的 token 成本保留到压缩。初始空文本不贡献 token。禁用可选上下文后，必需运行时上下文仍贡献 token。
 
-#### KV Cache effect
+#### KV Cache 影响
 
-Unchanged rendered persona values add no messages. Changes append updated instructions and a notice while retaining earlier messages. Provider serialization determines whether that retained prefix is reusable.
+渲染后的 persona 值不变时，不添加消息。变化会追加更新后的指令和通知，同时保留此前消息。提供方序列化决定该保留前缀能否复用。
 
-## Known Limitations and Deferred Work
+## 已知限制与延期工作
 
 <a id="known-limitations-and-deferred-work"></a>
 
 
-These limits define when the row is a poor fit. They are current package constraints, not a task backlog.
+这些限制说明本行何时不合适。它们是当前包约束，不是任务积压。
 
-- **No per-provider runtime-context filter** — `includeRuntimeContext: false` suppresses all optional contributions for the scope; it cannot suppress required contributions.
+- **没有按提供方过滤运行时上下文的选项**——`includeRuntimeContext: false` 会抑制该作用域的所有可选贡献，但无法抑制必需贡献。
 
 <a id="dev-note"></a>
-### Dev Note
+### 开发备注
 
 <details>
-<summary>Working context for maintainers — click to expand</summary>
+<summary>维护者的工作上下文——点击展开</summary>
 
-None.
+无。
 
 </details>

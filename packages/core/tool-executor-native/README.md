@@ -1,94 +1,93 @@
 ---
-description: "Native function calls with scoped tools and bounded batch execution."
+description: "具有作用域工具和有界批次执行的原生函数调用。"
 kind: "package-reference"
 ---
 
 # @deepseek-ai/dsh-tool-executor-native
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-Use this executor when models should call each visible tool directly. Mount it beside the tool registry in the deployment, a preset, or an Agent scope. Parallel-safe calls can overlap; exclusive calls form barriers, and results remain in model order.
+当模型应直接调用每个可见工具时，使用此执行器。在部署、预设或 Agent 作用域中，将它与工具注册表一同挂载。并行安全调用可以重叠，独占调用构成屏障，结果保留模型顺序。
 
-## Table of Contents
+## 目录
 
-- [Use this package](#use-this-package)
-- [Understand the implementation](#understand-the-implementation)
-- [Further Exploration](#further-exploration)
-- [Model Experience](#model-experience)
-- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
-- [Dev Note](#dev-note)
+- [使用本包](#use-this-package)
+- [理解实现](#understand-the-implementation)
+- [进一步探索](#further-exploration)
+- [模型体验](#model-experience)
+- [已知限制与延期工作](#known-limitations-and-deferred-work)
+- [开发备注](#dev-note)
 
 -----
 
 <a id="use-this-package"></a>
-## Use this package
+## 使用本包
 
-Add this row to a composition with `dsh-tools` mounted. The nearest scoped executor selects tool behavior; one scope permits only one executor.
+将此行加入已经挂载 `dsh-tools` 的组合。最近作用域的执行器决定工具行为；同一作用域只允许一个执行器。
 
 ```yaml
 - name: '@deepseek-ai/dsh-tool-executor-native'
 ```
 
-Configure [agent-loop concurrency](../agent-loop/README.md) for Agent steps; the loop reads the limit once per batch. This plugin has no configuration fields. Direct `NativeToolExecutor` callers may pass a constructor callback, defaulting to `10`, which is sampled for each tool group when the batch omits `maxParallelToolCalls`. Limits must be positive integers; `1` selects serial execution.
+Agent 步骤使用 [agent-loop 并发配置](../agent-loop/README.md)，循环在每个批次开始时读取一次上限。本插件没有配置字段。直接构造 `NativeToolExecutor` 的调用方可以传入回调，默认返回 `10`；批次未指定 `maxParallelToolCalls` 时，每个工具组读取该回调。上限必须是正整数；`1` 表示串行执行。
 
 -----
 
 <a id="understand-the-implementation"></a>
-## Understand the implementation
+## 理解实现
 
 <details>
-<summary>Implementation internals — click to expand</summary>
+<summary>实现细节——点击展开</summary>
 
-The executor receives the entire raw call batch and owns parsing, scheduling, cancellation, and optional model-step logging. It reuses the shared invocation pipeline for policy, tool bodies, and result notifications. After abort, it waits for started work and returns ordered error results for skipped calls.
+执行器接收完整的原始调用批次，负责解析、调度、取消和可选的模型步骤日志。它复用共享调用流水线来执行策略、工具和结果通知。中止后，它等待已开始的工作完成，并为跳过的调用返回有序错误结果。
 
-- [`src/index.ts`](src/index.ts) — Scoped executor registration; tool descriptions and batch execution.
+- [`src/index.ts`](src/index.ts) — 作用域执行器注册；工具描述和批次执行。
 
 </details>
 
 -----
 
 <a id="further-exploration"></a>
-## Further Exploration
+## 进一步探索
 
-- [Tool registry](../tools/README.md)
-- [Agent loop](../agent-loop/README.md)
-- [Alternative executor](../tool-executor-ptc/README.md)
+- [工具注册表](../tools/README.md)
+- [Agent 循环](../agent-loop/README.md)
+- [其他执行器](../tool-executor-ptc/README.md)
 
 -----
 
 <a id="model-experience"></a>
-## Model Experience
+## 模型体验
 
-### Visible tools
+### 可见工具
 
-#### What the model sees
+#### 模型看到什么
 
-Each visible tool’s `name`, `description`, and JSON Schema parameters; no additional prompt section.
+每个可见工具的 `name`、`description` 和 JSON Schema 参数；不会增加提示词章节。
 
-#### Token effect
+#### Token 影响
 
-Request cost grows with visible definitions; hiding a definition removes its schema cost.
+请求成本与可见定义成正比；隐藏定义会移除对应 schema 成本。
 
-#### KV Cache effect
+#### KV Cache 影响
 
-The prefix remains stable while tool descriptions and ordering stay unchanged.
+只要工具描述和顺序不变，前缀就保持稳定。
 
-## Known Limitations and Deferred Work
+## 已知限制与延期工作
 
 <a id="known-limitations-and-deferred-work"></a>
 
-These constraints apply to accepted calls.
+以下约束适用于已开始的调用。
 
-- Same-process tools must observe cancellation; the executor cannot forcibly terminate a tool that ignores its signal.
+- 同进程工具必须遵守取消信号；执行器无法强制终止忽略信号的工具。
 
 <a id="dev-note"></a>
-### Dev Note
+### 开发备注
 
 <details>
-<summary>Working context for maintainers — click to expand</summary>
+<summary>维护者的工作上下文——点击展开</summary>
 
-None.
+无。
 
 </details>

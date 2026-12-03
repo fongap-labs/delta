@@ -117,7 +117,9 @@ export interface UiWorkspace {
    * @param options - `stopActivity` asks the Host to stop the Session's running work instead of refusing.
    */
   archiveSession(sessionId: SessionId, options?: { readonly stopActivity?: boolean }): Promise<void>
-  /** Clear the main view when it is showing the given Session. */
+  /** Clear the main view when it is showing the given Session.
+   * @param sessionId - Session whose selection should be cleared.
+   */
   clearSession(sessionId: SessionId): void
   /**
    * Unarchive a Session, restoring it to its recorded Workspace position.
@@ -137,7 +139,10 @@ export interface UiWorkspace {
    * @param sessionId - Session to unpin.
    */
   unpinSession(sessionId: SessionId): Promise<void>
-  /** Move a Session to another Workspace and update its future working directory. */
+  /** Move a Session to another Workspace and update its future working directory.
+   * @param sessionId - Session to move.
+   * @param workspaceId - destination Workspace.
+   */
   moveSession(sessionId: SessionId, workspaceId: WorkspaceId): Promise<void>
   /**
    * Open the Host-native directory picker.

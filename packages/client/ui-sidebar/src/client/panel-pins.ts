@@ -4,7 +4,10 @@ import { createSnapshotStore, type ObservableSnapshot } from '@deepseek-ai/dsh-c
 /** Built-in panels that always stay in the sidebar and never enter customization. */
 const FIXED_PANEL_IDS = new Set(['plugins', 'schedules'])
 
-/** Whether a panel is a fixed built-in entry. */
+/** Whether a panel is a fixed built-in entry.
+ * @param id - panel identifier.
+ * @returns whether the panel cannot be unpinned.
+ */
 export function isFixedPanel(id: string): boolean {
   return FIXED_PANEL_IDS.has(id)
 }

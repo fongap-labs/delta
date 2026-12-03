@@ -170,7 +170,9 @@ export class ApiSessionAgentController {
     return this.resolve(observation.header.id, observation)
   }
 
-  /** Dispose the exact owned Agent handle before permanent Session removal. */
+  /** Dispose the exact owned Agent handle before permanent Session removal.
+   * @param sessionId - Session whose owned handle must be released.
+   */
   async disposeForDelete(sessionId: SessionId): Promise<void> {
     const handle = this.handles.get(sessionId)
     if (handle !== undefined) {

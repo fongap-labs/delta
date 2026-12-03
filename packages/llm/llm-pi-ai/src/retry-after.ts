@@ -41,7 +41,9 @@ export function parseRetryAfter(headers: Headers, now = Date.now()): number | un
  * @param baseFetch - the fetch implementation selected by the provider runtime.
  * @returns a request-local fetch wrapper and matching failure annotation.
  */
-export function createRetryAfterCapture(baseFetch: FetchFunction = globalThis.fetch.bind(globalThis)) {
+export function createRetryAfterCapture(
+  baseFetch: FetchFunction = globalThis.fetch.bind(globalThis),
+): { readonly fetch: FetchFunction; readonly apply: (reason: FinishReason) => FinishReason } {
   let responseWait: ProviderWait | undefined
   const fetch: FetchFunction = async (input, init) => {
     const response = await baseFetch(input, init)

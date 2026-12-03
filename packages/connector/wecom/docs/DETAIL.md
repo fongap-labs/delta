@@ -1,1 +1,1 @@
-![The authorized WeCom section on the plugin page and a conversation that adds a WeCom to-do](preview.svg)
+![插件页上已授权的企业微信，以及在对话中添加企业微信待办](preview.zh.svg)

@@ -1,146 +1,146 @@
 ---
-description: Models settings for custom API configuration, API-key management, and model lists.
+description: 模型设置页面：自定义 API 配置、API 密钥管理和模型列表。
 kind: "package-reference"
 ---
 
 # @deepseek-ai/dsh-client-ui-settings-models
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-`dsh-client-ui-settings-models` is the Models settings page of the dsh web client: users configure custom API endpoints and keys, edit model lists, and declare custom pi-ai routes. The page joins declared routes, the settings document, and redacted credential descriptions into one shared snapshot, so a route's state stays consistent across all three.
+dsh-client-ui-settings-models 提供模型设置页面：用户配置自定义 API 地址与密钥，并编辑模型列表。页面将已声明路由、设置文档与脱敏凭据状态合并为同一快照。
 
-## Table of Contents
+## 目录
 
-- [Use this package](#use-this-package)
-- [Understand the implementation](#understand-the-implementation)
-- [Further Exploration](#further-exploration)
-- [Model Experience](#model-experience)
-- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
-- [Dev Note](#dev-note)
+- [使用本包](#use-this-package)
+- [理解实现](#understand-the-implementation)
+- [进一步探索](#further-exploration)
+- [模型体验](#model-experience)
+- [已知限制与延期工作](#known-limitations-and-deferred-work)
+- [开发备注](#dev-note)
 
 -----
 
 <a id="use-this-package"></a>
-## Use this package
+## 使用本包
 
-The section title and introduction form one group above the provider list. Expanded model fields separate adjacent field groups more than labels from their controls, and model-list actions follow the shared control-radius scale.
+分区标题与说明在提供商列表上方组成一组。模型展开字段的组间距大于标签与控件间距，模型列表操作沿用统一的控件圆角尺度。
 
-Saving credentials or a custom provider preserves the selected model. The user can select an available model from the composer.
-
-
-Open Models settings to see configured custom API routes. Each route has one editor, and the add action opens the custom API form. Closing an editor discards only its current draft.
-
-A configured route with an invalid settings address remains visible with its diagnostic and edit/delete actions. Add actions are offered only when the custom API namespace is available. A rejected save leaves the editor open and displays the Host diagnostic.
-
-After Apply closes an editor, its saved status appears when the current provider, settings, and credential snapshot is ready. Opening any row's editor, adding a provider, and opening a removal confirmation wait for that refresh. A newly opened Models section, or one retrying after a page-load failure, waits for a ready snapshot before mounting editors. A background refresh preserves an open draft while its editor remains mounted; a failed page load or provider removal can close it.
+保存凭据或自定义提供方时保留已选模型。用户可在 composer 中选择可用模型。
 
 
-### API keys
+打开模型设置可查看已配置的自定义 API 路由。每个路由有一个编辑器；添加操作只打开自定义 API 表单。关闭编辑器只放弃当前草稿。
 
-API-key inputs use `autocomplete="new-password"` to ask browsers not to autofill saved login passwords. An editable, nonempty draft has the same eye control as masked conversation text: **Show secret** reveals the current input and **Hide secret** masks it. Changing or clearing the input masks it again. Saved keys display the Host-generated masked preview as a placeholder; the actual input value stays empty and the full key never reaches the Client. A provider that omits the preview shows only the saved-key notice. The local provider’s [preview policy](../../credentials/credentials-local/README.md) preserves selected identifying characters and the Unicode code-point count. Saved keys hide the reveal control and block copy/cut. Typing or pasting replaces the whole key; Backspace or Delete stages whole-key removal. Stored credentials are never read into the input. Native password fields do not offer cut; select and press Backspace to erase a draft, or reveal it before cutting.
+设置地址无效的已配置路由仍会显示诊断、编辑和删除入口。仅当自定义 API 命名空间可用时才显示添加操作。保存被拒绝时，编辑器保持打开并展示 Host 诊断。
 
-The editor exposes one API-key field. A typed key is stored write-only through credentials.set; when the profile has no reference, the route name derives ROUTE_API_KEY. The profile stores only the reference, never the key value.
-
-The editor uses redacted credential information for the explicitly named API-key reference. Refreshing the snapshot updates an open editor without reading a credential value into the Client.
-
-### Editing a provider
-
-Leaving the saved mask untouched preserves the stored API key. Replacing or clearing it stages the corresponding credential write or removal until Apply. Credential writes happen through the existing credentials service, and a failed settings write leaves the editor open with an actionable diagnostic.
-
-The saved profile endpoint is shown as the endpoint placeholder. The custom API form requires an HTTP or HTTPS endpoint.
-
-The collapsed custom settings fold carries the endpoint, retry policy, and model list, plus the display name and API protocol for custom routes. Profile headers remain deployment configuration in cordis.patch.yml or Cordis config and have no Models-page editor. The API identifier stays fixed after creation because it is the route key and credential-reference stem.
-
-The same fold edits the custom API route retryPolicy. It defaults to the inherited policy; users can select transient errors or all errors and configure the retry count, error codes, and backoff values.
+应用设置并关闭编辑器后，当前提供商、settings 与凭据快照就绪时才显示保存状态。打开任一行的编辑器、添加提供商和打开移除确认都会等待该刷新。新打开的 Models 区域或页面加载失败后的重试会等到 ready 快照后才挂载编辑器。后台刷新期间，只要编辑器仍挂载，已打开的草稿就会保留用户的修改；页面加载失败或提供商被移除可能关闭编辑器。
 
 
-Drag a model’s reorder handle to change its position within the provider, or focus the handle and use the up and down arrow keys. Apply saves the order; Cancel discards it. Each model keeps its settings, expanded options, and unfinished capacity text when moved. The full-row drag preview and reduced-motion-aware row animations share primitives with workspace reordering; before/after insertion markers follow the same style. Row spacing and the adjoining drop targets share one gap value so the space between rows accepts drops.
+### API 密钥
 
-Expand Customized settings → Model options to edit each custom API model. Narrow rows show the model ID first; wider rows show the ID and display name together. Input types and optional context/output capacities stay attached to their model rows.
+API 密钥输入框通过 `autocomplete="new-password"` 请求浏览器不要自动填入已保存的登录密码。可编辑的草稿非空时，显示与会话密钥遮罩一致的眼睛按钮：**显示密钥**展示当前输入，**隐藏密钥**重新遮住输入。修改或清空输入后会重新遮住密钥。已保存密钥以 Host 生成的脱敏预览作为占位文字；实际输入值保持为空，完整密钥不进入 Client。提供方未提供预览时，仅显示使用已保存密钥的提示。本地提供方的[预览规则](../../credentials/credentials-local/README.md)保留部分识别字符和 Unicode 码点数。已保存密钥隐藏显示按钮，并阻止复制和剪切。键入或粘贴会整项替换，Backspace 或 Delete 会暂存整项删除。已保存凭据从不读入输入框。原生密码框不提供剪切；可选中后按 Backspace 清空草稿，或显示明文后再剪切。
 
-A custom API model row can edit the route adapter reasoningEfforts settings. The model picker offers each model only the levels configured for that model; protocol-specific constraints are validated before saving.
+编辑器只有一个 API 密钥输入框。键入的密钥经 credentials.set 以只写方式保存；profile 没有引用时会从路由标识派生 ROUTE_API_KEY。profile 只保存引用，不保存密钥值。
 
-Empty pi-ai capacity fields display `1M` for the context window and `128K` for maximum output tokens. These hints use decimal K/M units; leaving the fields empty preserves adapter inheritance. Provider-level defaults can differ from the hints.
+编辑器使用脱敏 `CredentialInfo` 选择已保存凭据的占位文字或环境检测，不显示凭据来源标签。快照刷新会更新打开的编辑器，无需单独探测。提示从不接收凭据值，也不改变字段的可写性。
 
-### Adding and deleting providers
+### 编辑提供商
 
-**Add API** opens the single custom API form. It asks for a unique API identifier, an HTTP(S) endpoint, a supported protocol, and at least one model. Gemini routes also require an API key. The form writes the profile through settings.mutate and stores a supplied key separately through the credentials service.
+保持已保存掩码不变会保留现有 API 密钥。替换或清空密钥会暂存对应的凭据写入或删除，直到点击保存。密钥通过现有凭据服务处理；设置写入失败时编辑器保持打开并显示可操作的诊断。
+
+profile 中已保存的地址会作为端点占位符。自定义 API 表单要求填写 HTTP 或 HTTPS 地址。
+
+收起的「自定义设置」折叠区包含 API 地址、重试策略和模型列表，以及自定义路由的显示名称与 API 协议。Profile headers 仍由 cordis.patch.yml 或 Cordis 配置管理，不在模型设置页编辑。API 标识创建后固定，因为它是路由键和凭据引用名称的来源。
+
+自定义 API 路由可在同一折叠区编辑 retryPolicy。重试策略默认沿用继承配置；用户可选择仅重试临时错误或持续重试所有错误，并配置错误码、重试次数和退避参数。
 
 
-### Extension slots
+拖动模型的排序手柄可调整它在当前提供商内的位置，也可以聚焦手柄后使用上下方向键。保存会保留顺序，取消会放弃修改。移动时，每个模型的参数、已展开选项和未完成的容量输入都会随模型保留。整行拖拽预览及遵循减少动态效果设置的行动画，与工作区排序共用基础组件；前后插入标记沿用相同样式。行距与相邻拖放区域共用同一个间距值，行间空白也可接收放置。
 
-The section declares two extension seats in src/client/slot-contract.ts: settings.models.provider-card for route-specific additions and settings.models.footer for page-level additions. No account sign-in or provider-selection seat is part of this page.
+展开「自定义设置 → 模型选项」可编辑自定义 API 模型。窄行优先显示模型 ID，宽行同时显示 ID 与显示名称。输入类型及可选上下文、输出容量始终属于各自模型行。
+
+自定义 API 模型行可编辑路由适配器的 reasoningEfforts 设置。模型选择器只提供该模型已配置的推理等级；保存前会校验协议要求。
+
+pi-ai 容量字段为空时，上下文窗口显示 `1M`，最大输出 token 数显示 `128K`。这些提示使用十进制 K/M 单位；保留空值会继续继承适配器配置。提供方级默认值可能与提示不同。
+
+### 新增与删除提供商
+
+**添加 API** 打开唯一的自定义 API 表单。表单要求唯一 API 标识、HTTP(S) 地址、受支持的协议和至少一个模型；Gemini 路由还要求 API 密钥。profile 通过 settings.mutate 写入，用户提供的密钥则单独交给凭据服务保存。
+
+
+
+### 扩展 slot
+
+本分区在 src/client/slot-contract.ts 声明两个扩展席位：settings.models.provider-card 用于路由卡片扩展，settings.models.footer 用于页面级扩展。本页不提供账号登录或提供商选择席位。
 
 
 -----
 
 <a id="understand-the-implementation"></a>
-## Understand the implementation
+## 理解实现
 
 <details>
-<summary>Implementation internals — click to expand</summary>
+<summary>实现细节——点击展开</summary>
 
-Model identity and capacity fields share columns; narrow cards stack their fields. Each provider editor keeps its cancel and save actions together at the scrolling edge, and focused controls retain clearance from that action group.
+模型标识与容量字段共用列，窄卡片中字段纵向排列。每个提供商编辑区在滚动边缘保留取消与保存操作组，聚焦控件与该操作组保持避让。
 
-The page never holds a full settings section: it holds only the REDACTED descriptor, so every edit lands as `settings.mutate` path ops against the stored section — a set per changed field, an unset per cleared one, and a single unset for a deleted provider row.
+页面只持有脱敏后的描述符，从不持有完整设置分区：因此每次编辑都以 `settings.mutate` 路径操作落到已存分区上——每个改动字段一次 set、每个清除字段一次 unset、删除提供商行则一次 unset。
 
-### Validation
+### 校验
 
-A typed API key is judged on its own field: after trimming, it must be non-empty and every character must be printable ASCII (`[\x21-\x7E]`), which is exactly what an HTTP header value can carry — the twin of `normalizeApiKey` in `@deepseek-ai/dsh-credentials`, mirrored here because the source-plane split forbids importing it. A value matching a pasted `NAME=value` environment line or wrapped in matching quotes is refused as the same format failure. Empty ids, duplicate ids, empty explicit names, and unreadable, non-positive, or fractional capacities fail before any write. The retry fields come from the `retryPolicy` schema the namespace publishes: each union branch is a mode, number fields become inputs whose integer step, minimum, and maximum are checked from the schema, string lists become the code picker, nested objects become folds, and fields of other types are not shown. The labels, hints, messages, and code names are copy owned by this page; an unlabelled field shows its schema key. The two rules `resolveRetryPolicy` in `@deepseek-ai/dsh-llm` enforces beyond any field bound, an initial delay at most the maximum delay and no repeated code, are mirrored for the same reason, because `llm-deepseek` only logs a warning for a live policy it refuses. The card writes the policy field by field, so an unchanged inherited field stays inherited. DeepSeek's `models` is one replace-by-value array: the editor shows inherited effective rows until the first model edit materializes the complete array in the user layer, while reset unsets that override.
+键入的 API 密钥按其自身字段判定：去除首尾空白后必须非空，且每个字符都必须是可打印 ASCII（`[\x21-\x7E]`），这正是 HTTP 头值能够携带的字符集——与 `@deepseek-ai/dsh-credentials` 中的 `normalizeApiKey` 互为镜像，此处复刻是因为源平面拆分禁止导入它。与粘贴的 `NAME=value` 环境行一致或包裹在匹配引号内的值，会作为同样的格式失败被拒绝。空 id、重复 id、空显式名称以及不可读、非正数或小数的容量都会在任何写入之前失败。重试字段来自命名空间发布的 `retryPolicy` schema：每个 union 分支是一种模式，数字字段成为输入框，其整数步长、最小值和最大值按 schema 检查，字符串列表成为错误码勾选列表，嵌套对象成为折叠区，其他类型的字段不显示。标签、提示、错误消息和错误码名称是本页面拥有的文案；没有标签的字段显示其 schema 键名。`@deepseek-ai/dsh-llm` 中 `resolveRetryPolicy` 在字段上限之外还强制执行两条规则：初始延迟不大于最大延迟、错误码不重复，出于同样原因在此复刻，因为 `llm-deepseek` 对它拒绝的实时策略只记录警告。卡片按字段写入策略，因此未修改的继承字段保持继承。DeepSeek 的 `models` 是一个按值整体替换的数组：编辑器先显示继承的有效行，直到第一次模型编辑把完整数组物化进用户层，重置则取消该覆盖。
 
-### Concurrency and credentials
+### 并发与凭据
 
-Each settings write carries the card's current `revision`, so a concurrent write from another tab or an external `cordis.patch.yml` edit is refused as `settings/conflict`. After settings commit, the card adopts the returned redacted user subtree and revision before storing the credential, so a failed credential stage retries only that stage. Deletion removes a configured, writable credential only when the profile names the page's derived `<ROUTE>_API_KEY` target, then unsets the profile; both operations are idempotent. Once loaded, the page subscribes to forwarded `settings/document-updated`, `credentials/reference-updated`, and `llm/adapters-updated` owner events, plus local `connection/reset`, so external edits converge without polling.
+每次 settings 写入都携带卡片当前的 `revision`，因此来自另一个标签页或外部 `cordis.patch.yml` 编辑的并发写入会以 `settings/conflict` 被拒绝。settings 提交后，卡片会在存储凭据前采纳返回的脱敏用户子树与 revision，因此失败的凭据阶段只重试该阶段。删除只会在 profile 指名本页派生的 `<ROUTE>_API_KEY` 目标时移除已配置且可写的凭据，然后 unset 该 profile；两个操作都幂等。加载完成后，页面订阅转发的 `settings/document-updated`、`credentials/reference-updated` 与 `llm/adapters-updated` 属主事件，以及本地 `connection/reset`，因此外部编辑无需轮询即可收敛。
 
-Concurrent `ModelsSettingsStore.load()` callers resolve after the current refresh publishes its ready or error snapshot, including callers whose reads were superseded. Older responses cannot publish or settle callers; a refresh started synchronously by a snapshot subscriber owns the waiting callers. Expected Remote failures remain snapshot diagnostics, while an unexpected rejection of the current read rejects its waiting callers.
+并发的 `ModelsSettingsStore.load()` 调用会在当前刷新发布 ready 或 error 快照后 resolve，包括读取已被后续刷新取代的调用。旧响应不能发布快照或完成等待中的调用；快照订阅者同步发起的刷新负责等待中的调用。预期的 Remote 失败仍作为快照诊断展示，当前读取的意外拒绝则会拒绝所有等待中的调用。
 
 </details>
 
 -----
 
 <a id="further-exploration"></a>
-## Further Exploration
+## 进一步探索
 
-These pages cover the settings base, the seams this page joins, and the design rationale.
+以下页面覆盖设置底座、本页所合并的 seam 与设计依据。
 
-- [ui-settings](../ui-settings/README.md) — the domain base whose scope and schema services this page builds on.
-- [settings](../../settings/README.md) — the durable user-settings seam and its file provider.
-- [credentials](../../credentials/README.md) — the credential-reference seam this page writes keys through.
-- [llm](../../llm/README.md) — the adapter registry whose providers this page configures.
-- [Web config plane](../../../.agents/notes/archived/architecture/2026-07-30-web-config-plane.md) — the hand-written editor's design rationale.
+- [ui-settings](../ui-settings/README.md)——本页所依赖 scope 与 schema 服务所在的领域底座。
+- [settings](../../settings/README.md)——持久化用户设置 seam 及其文件提供方。
+- [credentials](../../credentials/README.md)——本页写入密钥所经的凭据引用 seam。
+- [llm](../../llm/README.md)——本页所配置提供商所在的适配器注册表。
+- Web 配置平面——手写编辑器的设计依据。
 
 -----
 
 <a id="model-experience"></a>
-## Model Experience
+## 模型体验
 
-None, as the package is a browser-side UI plugin layer that registers nothing model-facing.
+无。该包是浏览器端 UI 插件层，不注册任何面向模型的内容。
 
-#### KV Cache effect
+#### KV Cache 影响
 
-None; this package neither assembles nor sends a provider request.
+无；该包既不组装也不发送提供商请求。
 
-## Known Limitations and Deferred Work
+## 已知限制与延期工作
 
 <a id="known-limitations-and-deferred-work"></a>
 
 
-These limits define the editor's field coverage and the page's reach; they are current package constraints, not a settings roadmap.
+这些限制定义编辑器的字段覆盖范围与本页的触达范围；它们是当前包约束，不是设置路线图。
 
-- **Only the API key and curated fold fields are editable** — the hand-written editor keeps advanced adapter configuration in cordis.patch.yml; fields not shown in the editor are preserved.
-- **Credential cleanup is intentionally narrow** — deleting a row removes the configured, writable credential only when its reference is the exact `<ROUTE>_API_KEY` target this page derives. Custom references, environment credentials, and unidentifiable targets are retained because the row cannot prove ownership of them.
-- **Custom API routes use llm-pi-ai** — the page creates only routes supported by the custom API adapter. Other model adapters remain available to DSH compositions that explicitly include them.
-- **Interrogation covers OpenAI-compatible, Anthropic Messages, and Gemini API endpoints** — OpenAI protocols accept a standard `data` array or an enriched `models` map, while Anthropic and Gemini use their native model-listing routes; every other protocol reports that it cannot be asked and its models are entered by hand.
-- **Undeclared live routes render nowhere** — a route registered without a configurable-provider declaration has no settings address; it stays visible in pickers but not on this page's rows.
+- **卡片只编辑 API 密钥与精选折叠字段**：高级适配器配置仍留在 cordis.patch.yml；编辑器未展示的字段会保留。
+- **凭据清理范围刻意保持狭窄**：删除一行时，仅当其引用与页面派生的 `<ROUTE>_API_KEY` 目标完全一致，才会清除已配置且可写的凭据。自定义引用、环境凭据与无法识别的目标会保留，因为该行无法证明自己拥有它们。
+- **自定义 API 路由由 llm-pi-ai 提供**：本页只创建自定义 API 适配器支持的路由；其他模型适配器仍可由明确装配它们的 DSH 组合使用。
+- **询问覆盖 OpenAI 兼容、Anthropic Messages 与 Gemini API 端点**：OpenAI 协议接受标准 `data` 数组或富信息 `models` 对象，Anthropic 与 Gemini 则使用各自的原生模型列表路由；其余协议会报告自己无法被询问，其模型需手工填写。
+- **未声明的存活路由无处渲染**：未附带可配置提供方声明即注册的路由没有 settings 地址；它在各选择器中仍然可见，但不会出现在本页的行里。
 
 <a id="dev-note"></a>
-### Dev Note
+### 开发备注
 
 <details>
-<summary>Working context for maintainers — click to expand</summary>
+<summary>维护者的工作上下文——点击展开</summary>
 
-None.
+无。
 
 </details>

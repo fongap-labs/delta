@@ -1,55 +1,54 @@
 ---
-description: "Register a CLI app plugin's entry skill with the Host Service `ctx.upstreamSkills`: it downloads the upstream files the entry indexes from one directory of the vendor's GitHub repository at a pinned commit, verifies them, publishes them in the DSH cache, and lists the entry skill over them."
+description: "把 CLI 应用插件的入口技能注册到 Host Service `ctx.upstreamSkills`：它从厂商 GitHub 仓库固定提交的一个目录下载入口索引的上游文件，校验后发布到 DSH 缓存，再在这些文件之上列出入口技能。"
 kind: "package-reference"
 ---
 
 # @deepseek-ai/dsh-upstream-skills
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-CLI app plugins such as WeCom and Tencent Meeting register with `ctx.upstreamSkills` for guides their vendor publishes only in its GitHub repository. The plugin keeps its own entry `SKILL.md` and pins one directory of that repository by commit, total size, and digest. The Service downloads the commit's archive when the plugin loads, verifies the kept files, publishes them in the DSH cache, and lists the entry skill with the published directory as its base directory. The repository and the plugins' npm packages carry no copy of those files. The base bundle loads the Service, which downloads nothing until one registers.
+企业微信、腾讯会议等 CLI 应用插件向 `ctx.upstreamSkills` 注册，以获取厂商只在自己 GitHub 仓库里发布的子指南。插件保留自己的入口 `SKILL.md`，并按提交、总大小和摘要固定该仓库的一个目录。插件加载时，Service 下载这个提交的归档，校验保留的文件，把它们发布到 DSH 缓存，并列出入口技能，把发布目录作为它的基础目录。仓库和插件的 npm 包里都没有这些文件的副本。Service 由基础组合包加载，在有插件注册之前不下载任何内容。
 
-## Table of Contents
+## 目录
 
-- [Use this package](#use-this-package)
-- [Understand the implementation](#understand-the-implementation)
-- [Further Exploration](#further-exploration)
-- [Model Experience](#model-experience)
-- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
-- [Dev Note](#dev-note)
+- [使用此包](#use-this-package)
+- [理解实现](#understand-the-implementation)
+- [延伸阅读](#further-exploration)
+- [模型体验](#model-experience)
+- [已知限制与后续工作](#known-limitations-and-deferred-work)
+- [开发备注](#dev-note)
 
 -----
 
 <a id="use-this-package"></a>
-## Use this package
+## 使用此包
 
-A CLI app plugin's Host row injects `upstreamSkills` and calls `register` once; the registration lasts until the plugin unloads or disposes the returned handle.
+CLI 应用插件的 Host 行注入 `upstreamSkills` 并调用一次 `register`；注册持续到插件卸载，或插件释放返回的句柄。
 
-### When to choose it
+### 何时选用
 
-Register from the Host row of a CLI app plugin whose upstream skills exist only in the vendor's GitHub repository, so that each user's computer downloads them from the vendor at run time. A plugin whose CLI embeds its guides reads them through the CLI, as Feishu does, and a plugin whose release ships a checksummed skills archive downloads it together with the executable, as DingTalk does.
+上游技能只存在于厂商 GitHub 仓库的 CLI 应用插件，在 Host 行中注册，让每台用户电脑在运行时从厂商处下载这些技能。CLI 内嵌子指南的插件通过 CLI 读取它们，如飞书；发布包里附带带校验和的技能归档的插件，把它和可执行文件一起下载，如钉钉。
 
-### Minimal configuration
+### 最小配置
 
-The [base bundle](../../bundle/base/cordis.patch.yml) loads the Service in every profile built on it, after the `skills` registry it injects:
+[基础组合包（base bundle）](../../bundle/base/cordis.patch.yml)在基于它的每个 profile 中加载这个 Service，位于它注入的 `skills` 注册表之后：
 
 ```yaml
 - id: upstream-skills
   name: '@deepseek-ai/dsh-upstream-skills'
 ```
 
-| Field | Default | Meaning |
+| 字段 | 默认值 | 含义 |
 |---|---|---|
-| `skillsUrls` | `['https://codeload.github.com']` | HTTPS archive download prefixes, without a query, fragment, or credentials, tried in order; they apply to every registered plugin |
-| `skillsTimeoutMs` | `120000` | Whole milliseconds one prefix may take to deliver the whole archive before the next is tried; it applies to every registered plugin |
+| `skillsUrls` | `['https://codeload.github.com']` | 按顺序尝试的 HTTPS 归档下载前缀，不含查询串、片段或凭据；对每个已注册的插件生效 |
+| `skillsTimeoutMs` | `120000` | 一个前缀送达完整归档的时限（整数毫秒），超时后尝试下一个；对每个已注册的插件生效 |
 
-The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-upstream-skills) is the exhaustive source for every accepted field. An empty `skillsUrls`, a prefix that does not parse as such a URL, or a `skillsTimeoutMs` below 1 or above 2147483647 fails at load.
+生成的[配置目录](../../../docs/config-catalog.md#deepseek-aidsh-upstream-skills)是每个可接受字段的完整来源。`skillsUrls` 为空、某个前缀无法解析为这样的 URL，或 `skillsTimeoutMs` 小于 1 或大于 2147483647，都在加载时失败。
 
-### Register an entry skill
+### 注册入口技能
 
-The plugin's Host row lists `upstreamSkills` in `inject`, pins the upstream files, and registers from `apply`:
+插件的 Host 行在 `inject` 中列出 `upstreamSkills`，固定上游文件，并在 `apply` 中注册：
 
 ```ts
 import { fileURLToPath } from 'node:url'
@@ -81,86 +80,86 @@ export function apply(ctx: Context, config: Config): void {
 }
 ```
 
-`register` reads the entry's name and description from its YAML frontmatter, registers a skill provider under `name`, and starts the download unless the files are already in place. The registration belongs to the plugin whose `ctx` made the call: unloading that plugin aborts the download, removes the provider, and ends the notifications. A second registration under one `name` throws and leaves the first in place.
+`register` 从入口的 YAML frontmatter 读取名称和描述，以 `name` 注册一个技能提供方，文件不在位时开始下载。注册属于用其 `ctx` 发起调用的插件：该插件卸载时，下载被中止，提供方被移除，通知停止。以同一个 `name` 再次注册会抛出异常，第一次注册保持不变。
 
-- `name` is the skill provider's name, the prefix of the plugin's errors and log records, and the directory under `$DSH_HOME/cache` that receives the download.
-- `entry` is the absolute path of the packaged entry `SKILL.md`, whose body refers to the upstream files by their repository paths, such as `skills/<guide>/SKILL.md`.
-- `set` is the pin that `scripts/upstream-skills-digest.ts` prints.
-- `skillsDir` is the plugin's own optional config field: a directory that already holds the kept files at their repository paths. When it is set, nothing is downloaded, and a path that is not a directory makes `register` throw.
+- `name` 是技能提供方的名称、插件的错误和日志记录的前缀，也是 `$DSH_HOME/cache` 下接收下载内容的目录。
+- `entry` 是随包发布的入口 `SKILL.md` 的绝对路径，其正文按仓库路径引用上游文件，例如 `skills/<子指南>/SKILL.md`。
+- `set` 是 `scripts/upstream-skills-digest.ts` 输出的固定信息。
+- `skillsDir` 是插件自己的可选配置字段：一个已按仓库路径存放保留文件的目录。设置后不下载，路径不是目录时 `register` 抛出异常。
 
-The returned handle serves the plugin's account view and check. `directory` is `skillsDir`; otherwise it is `$DSH_HOME/cache/<name>/<profile>/skills-<first 16 digest digits>` in a profile and `$DSH_HOME/cache/<name>/skills-<first 16 digest digits>` without one. `state` is `downloading` while a download runs, otherwise `installed` when that directory exists and `failed` when it does not. `watch(listener)` reports each start and end of a download, and `retry()` starts another download after a failure and returns at once. A plugin shows the state beside its account and calls `retry()` from its check without waiting, so a slow download never holds its account operations. A failed download is logged as a warning. `dispose()` withdraws the registration before the plugin unloads. The contracts in [`src/index.ts`](src/index.ts) and [`src/types.ts`](src/types.ts) are authoritative.
+返回的句柄供插件的账号视图和检查使用。`directory` 是 `skillsDir`；没有设置时，在 profile 中是 `$DSH_HOME/cache/<name>/<profile>/skills-<摘要前 16 位>`，没有 profile 时是 `$DSH_HOME/cache/<name>/skills-<摘要前 16 位>`。下载进行中时 `state` 为 `downloading`，否则这个目录存在时为 `installed`，不存在时为 `failed`。`watch(listener)` 报告每次下载的开始和结束；`retry()` 在失败后开始新的下载，并立即返回。插件在账号旁显示这个状态，并在检查中调用 `retry()` 而不等待，因此下载再慢也不会占住账号操作。下载失败会记为警告。`dispose()` 在插件卸载之前撤回注册。以 [`src/index.ts`](src/index.ts) 和 [`src/types.ts`](src/types.ts) 中的约定为准。
 
-### Kept files and verification
+### 保留的文件与校验
 
-The Service downloads `<prefix>/<owner>/<repository>/tar.gz/<commit>` from each `skillsUrls` prefix in order. A prefix that answers with an error status or no body, does not deliver the whole archive within `skillsTimeoutMs`, sends a malformed archive, or sends files that differ from the pin is logged with the prefix, and the next prefix is tried; unloading the plugin stops at once. The Service keeps every regular file under `directory` except the paths in `exclude`, plus `license`, at their repository paths. It refuses an archive with an empty, `.`, or `..` path segment or a backslash in any entry, entries outside its one top-level directory, a kept path that is a link or appears twice, kept files above `bytes`, or no license file. On Windows, node-tar turns backslashes into slashes before the Service reads a path, so the segments they separate are checked instead. The digest hashes each kept file's path, byte length, and content in path order, because GitHub keeps the files of a commit archive stable but not its compressed bytes. Verified files are written to a sibling staging directory, which is then renamed to the handle's `directory`; a directory that another process, such as Desktop beside Web, published first is kept.
+Service 按顺序从每个 `skillsUrls` 前缀下载 `<前缀>/<owner>/<repository>/tar.gz/<commit>`。某个前缀返回错误状态或空响应体、没有在 `skillsTimeoutMs` 内送达完整归档、发来损坏的归档，或发来的文件与固定信息不符时，记录该前缀并尝试下一个；卸载插件则立即停止。Service 保留 `directory` 下除 `exclude` 列出的路径之外的所有普通文件，以及 `license`，并保持它们的仓库路径。以下归档会被拒绝：任一条目的路径含空段、`.`、`..` 或反斜杠；条目不在唯一的顶层目录下；保留的路径是链接或出现两次；保留的文件超过 `bytes`；没有许可证文件。Windows 上 node-tar 在 Service 读取路径之前已把反斜杠转成 `/`，因此改为检查它分开的各段。摘要按路径顺序对每个保留文件的路径、字节长度和内容做哈希，因为 GitHub 保证提交归档里的文件不变，但不保证压缩后的字节不变。校验通过的文件先写入同级的暂存目录，再改名为句柄的 `directory`；另一个进程（例如与 Web 同时运行的桌面端）先发布的目录会被保留。
 
-### Replaced pins
+### 替换旧的固定提交
 
-Each profile that `dsh` launches has a directory of its own for a plugin's files, `$DSH_HOME/cache/<name>/<profile>`, which the processes of that profile share. A registration deletes the other pins of that directory once, the first time its own pin is in place there: already at load, or after its download. A plugin update that changes the pin therefore leaves one copy, and the earlier pin stays until the new one is published. The deletion runs in the background, and neither `register` nor the end of a download waits for it; a pin that cannot be deleted is logged as a warning and deleted at a later load. Because a registration deletes the other pins only once, a process whose pin another process of the profile deleted downloads it again at its next check and leaves that process's pin in place; [Known Limitations](#known-limitations-and-deferred-work) describes that case. A composition that `dsh` did not launch has no profile: its pins stay in `$DSH_HOME/cache/<name>`, which several installations may share, and none is deleted. A configured `skillsDir` and its sibling directories are never deleted.
+每个由 `dsh` 启动的 profile 为每个插件的文件保留自己的目录 `$DSH_HOME/cache/<name>/<profile>`，这个 profile 的各个进程共用它。一次注册只删除一次该目录下其他固定提交的目录，时机是它自己的固定提交第一次在那里就位时：加载时已在位，或下载完成后。因此插件更新换了固定提交之后只留下一份，新的固定提交发布之前，旧的保持不动。删除在后台进行，`register` 和下载的结束都不等待它；无法删除的目录记为警告，留到之后的加载时再删。由于一次注册只删除一次，某个进程的固定提交被同一 profile 的另一个进程删除后，它在下一次检查时重新下载，并保留那个进程的固定提交；这种情况见[已知限制](#known-limitations-and-deferred-work)。不是由 `dsh` 启动的组合没有 profile：它的固定提交都留在可能被多个安装共用的 `$DSH_HOME/cache/<name>` 中，一个也不删除。配置的 `skillsDir` 及其同级目录从不删除。
 
-### Pinning a commit
+### 固定提交
 
-`pnpm exec tsx scripts/upstream-skills-digest.ts --repository <owner>/<repository> --commit <full id> --directory <path> [--exclude <path>]... [--license LICENSE] [--url <prefix>]` downloads the archive from the `--url` prefix, `https://codeload.github.com` by default, keeps the same files, prints the pin as JSON, and lists the kept `SKILL.md` paths on stderr.
+`pnpm exec tsx scripts/upstream-skills-digest.ts --repository <owner>/<repository> --commit <完整提交号> --directory <路径> [--exclude <路径>]... [--license LICENSE] [--url <前缀>]` 从 `--url` 前缀下载归档（默认是 `https://codeload.github.com`），按同样规则保留文件，以 JSON 输出固定信息，并在 stderr 列出保留的 `SKILL.md` 路径。
 
 -----
 
 <a id="understand-the-implementation"></a>
-## Understand the implementation
+## 理解实现
 
 <details>
-<summary>Implementation internals — click to expand</summary>
+<summary>实现内部细节——点击展开</summary>
 
-`register` runs in the calling plugin's context, so the skill provider is an effect of that plugin and is removed with it. The provider lists the entry only while the handle's `directory` exists, with source `bundled` at the bundled rank, so a project or user skill of the same name wins. It returns a complete, empty list before publishing, because an incomplete observation would make the whole skill catalog incomplete; publishing invalidates the catalog instead, as does a failed download that finds a directory another process published. One download runs at a time, and the provider registration's signal aborts it when the plugin unloads. Kept files are held in memory, bounded by `bytes`, until they match the digest, so no unverified file reaches the disk; files outside the selection are read and dropped, so `skillsTimeoutMs` bounds the time spent on them.
+`register` 在调用方插件的 context 中运行，因此技能提供方是该插件的 effect，随它一起移除。提供方只在句柄的 `directory` 存在时列出入口技能，来源为 `bundled`、使用内置技能的优先级，因此同名的项目或用户技能优先。发布前它返回完整的空列表，因为不完整的结果会让整个技能目录变成不完整；发布后改为使目录失效；下载失败但发现另一个进程已发布目录时也使目录失效。同一时间只运行一次下载，卸载插件时，提供方注册的信号会中止它。保留文件在与摘要一致之前只存在内存中，总量受 `bytes` 限制，因此未经校验的文件不会写入磁盘；选择范围之外的文件读取后即丢弃，花在它们上面的时间受 `skillsTimeoutMs` 限制。
 
-| File | Role |
+| 文件 | 职责 |
 |---|---|
-| [`src/index.ts`](src/index.ts) | The `ctx.upstreamSkills` Service, its config, `register`, the provider, and publishing |
-| [`src/archive.ts`](src/archive.ts) | Download, archive reading, path and size checks, the digest, and file writing |
-| [`src/types.ts`](src/types.ts) | The pin, registration, and handle types |
+| [`src/index.ts`](src/index.ts) | `ctx.upstreamSkills` Service、其配置、`register`、提供方与发布 |
+| [`src/archive.ts`](src/archive.ts) | 下载、读取归档、路径与大小检查、摘要和写入文件 |
+| [`src/types.ts`](src/types.ts) | 固定信息、注册与句柄的类型 |
 
 </details>
 
 -----
 
 <a id="further-exploration"></a>
-## Further Exploration
+## 延伸阅读
 
-- [Connector packages](../README.md) — the group this package and the CLI app plugins belong to.
-- [Runtime download of upstream skills](../../../.agents/notes/implemented/architecture/2026-10-28-upstream-skills-runtime-download.md) — why the plugins download the files instead of carrying a copy.
-- [Skill registry](../../skill/skill/README.md) — the provider and catalog API the Service registers each entry skill with.
-- [Skill subsystem reference](../../../docs/subsystems/skills.md) — how skills reach the model.
-- [Base bundle](../../bundle/base/README.md) — the bundle that loads the Service, and how a profile overrides one of its rows.
+- [Connector 包](../README.md)——这个包和 CLI 应用插件所属的分组。
+- 运行时下载上游技能——插件为什么下载这些文件，而不是携带副本。
+- [Skill registry](../../skill/skill/README.md)——Service 注册每个入口技能时使用的提供方与目录 API。
+- [Skill 子系统参考](../../../docs/subsystems/skills.md)——技能如何到达模型。
+- [Base bundle](../../bundle/base/README.md)——加载这个 Service 的组合包，以及 profile 如何覆盖它的某一行。
 
 -----
 
 <a id="model-experience"></a>
-## Model Experience
+## 模型体验
 
-Indirectly, through `dsh-tool-skill`, which lists the entry skill in its catalog once the upstream files are published and returns the entry body with the handle's `directory` as the skill's base directory. While no plugin is registered, the Service adds nothing to a model request.
+间接影响：上游文件发布后，`dsh-tool-skill` 在目录中列出入口技能，并在返回入口正文时以句柄的 `directory` 作为技能的基础目录。没有插件注册时，Service 不向模型请求添加任何内容。
 
-#### KV Cache effect
+#### KV Cache 影响
 
-A load that finds the files in place lists the entry in the session's first catalog. A download that finishes after the first catalog makes `dsh-tool-skill` append one replacement catalog that includes the entry; earlier request tokens are unchanged.
+加载时文件已在位，入口技能就出现在会话的第一份目录中。下载在第一份目录之后完成时，`dsh-tool-skill` 追加一份包含入口技能的替换目录；之前的请求 token 不变。
 
-## Known Limitations and Deferred Work
+## 已知限制与后续工作
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- The first load after a new pin needs GitHub or a configured mirror; until a download succeeds, the entry skill is not listed and the plugin shows the `failed` state.
-- Each profile that loads a plugin downloads its own copy of the pin.
-- Processes of one profile can run different versions of a plugin at the same time, such as one started before a plugin update and one started after it. The later one deletes the pin the earlier one reads: the earlier process lists no entry skill, and its agents cannot open the guides, until its next check has downloaded the pin again. Both pins then stay until a process of the profile loads the plugin again.
-- Removing a plugin leaves its pin in the cache. A process that exits while it writes a download leaves its `.skills-<digest>-<uuid>` staging directory there too. Nothing deletes either.
-- Without a profile, every pin stays in `$DSH_HOME/cache/<name>` after the plugin pins another commit.
-- Only the published directory's existence is checked. When files inside it are deleted or changed, the entry skill stays listed over them; deleting the directory makes the next check or load download the pin again.
-- File modes are not kept, so an upstream script is not executable; the current upstream guides run their scripts through `python3`.
-- In the experimental Web preview, which runs Host plugins in a browser worker, the Service loads but node-tar does not, so every download fails there.
+- 换用新的固定提交后，首次加载需要能访问 GitHub 或配置的镜像；下载成功之前，入口技能不会列出，插件显示 `failed` 状态。
+- 每个加载该插件的 profile 都各自下载一份固定提交。
+- 同一个 profile 的多个进程可以同时运行同一插件的不同版本，例如一个在插件更新之前启动，另一个在更新之后启动。后启动的进程会删除先启动的进程正在读取的固定提交：先启动的进程不再列出入口技能，其中的 Agent 也打不开子指南，直到它下一次检查重新下载完成。此后两个固定提交都保留，直到这个 profile 的某个进程再次加载该插件。
+- 移除插件后，它的固定提交仍留在缓存中。进程在写入下载内容时退出，也会在那里留下它的暂存目录 `.skills-<摘要>-<uuid>`。两者都不会被删除。
+- 没有 profile 时，插件改为固定其他提交后，所有固定提交都留在 `$DSH_HOME/cache/<name>` 中。
+- 只检查已发布的目录是否存在。目录里的文件被删除或改动后，入口技能仍会基于这些文件列出；删除该目录后，下一次检查或加载会重新下载固定的提交。
+- 不保留文件权限，上游脚本不可直接执行；目前的上游子指南都通过 `python3` 运行脚本。
+- 实验性 Web 预览把 Host 插件运行在浏览器 worker 中：服务可以加载，但 node-tar 无法加载，因此那里的每次下载都会失败。
 
 <a id="dev-note"></a>
-### Dev Note
+### 开发备注
 
 <details>
-<summary>Working context for maintainers — click to expand</summary>
+<summary>维护者工作上下文——点击展开</summary>
 
-None.
+无。
 
 </details>

@@ -63,7 +63,7 @@ it.skipIf(process.platform !== 'win32' || process.env.DSH_EXAMPLE_MODE !== 'lib'
     const source = join(root, 'source')
     await mkdir(join(source, 'docs', 'upgrade-guide'), { recursive: true })
     await writeFile(join(source, 'package.json'), '{"name":"@deepseek-ai/dsh"}\n')
-    await writeFile(join(source, 'docs', 'upgrade-guide', 'README.md'), '# 升级指南\n\n第二行\n第三行\n')
+    await writeFile(join(source, 'docs', 'upgrade-guide', 'CHANGELOG.md'), '# 升级指南\n\n第二行\n第三行\n')
     const archive = join(root, '安装 目录', 'app.asar')
     await mkdir(join(archive, '..'))
     await finished(await createPackageWithOptions(source, archive, {}))
@@ -79,7 +79,7 @@ it.skipIf(process.platform !== 'win32' || process.env.DSH_EXAMPLE_MODE !== 'lib'
       return { status: result.status, stdout: result.stdout.replaceAll('\r\n', '\n'), stderr: result.stderr }
     }
 
-    const read = run('docs/upgrade-guide/README.md', '1', '2')
+    const read = run('docs/upgrade-guide/CHANGELOG.md', '1', '2')
     expect(read.status, read.stderr).toBe(0)
     expect(read.stdout).toBe('1\t# 升级指南\n2\t\n[3 more lines]\n')
 

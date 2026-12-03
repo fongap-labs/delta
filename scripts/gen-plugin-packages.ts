@@ -15,7 +15,6 @@ interface Row {
   pkg: string
   group: string
   config: boolean
-  description: string
 }
 
 function rows(entries: readonly CatalogEntry[]): Row[] {
@@ -23,10 +22,9 @@ function rows(entries: readonly CatalogEntry[]): Row[] {
   for (const entry of entries) {
     // Seams are abstract Service Definitions and libraries export no plugin; neither is a Loader row.
     if (entry.kind !== 'config' && entry.kind !== 'no-config') continue
-    const manifest = JSON.parse(readFileSync(resolve(root, entry.dir, 'package.json'), 'utf8')) as { description: string }
     // Catalog dirs are `packages/<group>/<pkg>`, so the group segment is always present.
     const group = entry.dir.split('/')[1] ?? entry.dir
-    result.push({ pkg: entry.pkg, group, config: entry.kind === 'config', description: manifest.description })
+    result.push({ pkg: entry.pkg, group, config: entry.kind === 'config' })
   }
   return result.sort((left, right) => left.group.localeCompare(right.group) || left.pkg.localeCompare(right.pkg))
 }
@@ -38,11 +36,11 @@ function rows(entries: readonly CatalogEntry[]): Row[] {
  */
 export function render(entries: readonly CatalogEntry[]): string {
   const lines = [
-    '# Loadable Harness plugin packages',
+    '# 可加载的 Harness 插件包',
     '',
-    'This file is GENERATED from workspace manifests (`scripts/gen-plugin-packages.ts`) and verified fresh by `pnpm run verify-plugin-packages` (part of `doc-sync`); do not edit it by hand.',
+    '本文件由 `scripts/gen-plugin-packages.ts` 根据 workspace 清单生成，并由 `doc-sync` 中的 `pnpm run verify-plugin-packages` 检查新鲜度；请勿手动编辑。',
     '',
-    'Every package below exports a Cordis plugin that a bundle patch can name in a Loader row. `Config` marks packages whose row accepts a `config` mapping; read the mounted schema from `Config.listConfigs` through `cordis_inspect` (filter by `name`, then query the `entry` id) when available, otherwise from the package README. Packages under `experimental` are pre-stable.',
+    '以下各包均导出可在组合包 patch 的 Loader 行中使用的 Cordis 插件。“接受配置”表示该行支持 `config` 映射；可用时通过 `cordis_inspect` 的 `Config.listConfigs` 读取已挂载配置的 schema（按 `name` 筛选，再查询 `entry` id），否则查阅包 README。experimental 下的包尚未稳定。',
     '',
   ]
   let group = ''
@@ -50,9 +48,9 @@ export function render(entries: readonly CatalogEntry[]): string {
     if (row.group !== group) {
       if (group !== '') lines.push('')
       group = row.group
-      lines.push(`## ${group}`, '', '| Package | Config | Description |', '|---|---|---|')
+      lines.push(`## ${group}`, '', '| 插件包 | 接受配置 |', '|---|---|')
     }
-    lines.push(`| \`${row.pkg}\` | ${row.config ? 'yes' : 'no'} | ${row.description} |`)
+    lines.push(`| \`${row.pkg}\` | ${row.config ? '是' : '否'} |`)
   }
   return `${lines.join('\n')}\n`
 }

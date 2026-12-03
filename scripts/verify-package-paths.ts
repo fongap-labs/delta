@@ -11,7 +11,6 @@ import { pathToFileURL } from 'node:url'
 import { historicalSchemaRegion } from './historical-schema-region.ts'
 import {
   findReferenceViolations,
-  isArchivedAgentNotePath,
   uniqueRepoFiles,
   type ReferenceViolation as Violation,
 } from './repo-files.ts'
@@ -21,7 +20,6 @@ const root = resolve(import.meta.dirname, '..')
 /** Markdown + repo-authored TypeScript that may cite package paths. */
 const PATTERNS = [
   'README.md',
-  '.agents/notes/**/*.md',
   'docs/**/*.md',
   'packages/*/*.md',
   'packages/*/*/*.md',
@@ -32,7 +30,7 @@ const PATTERNS = [
 
 /** Paths excluded from the scan: built output and vendored upstream source. */
 const isExcluded = (p: string): boolean =>
-  isArchivedAgentNotePath(p) || p.includes('/lib/') || p.endsWith('.d.ts') || p.startsWith('vendor/')
+  p.includes('/lib/') || p.endsWith('.d.ts') || p.startsWith('vendor/')
 
 /**
  * Directory names of every real package, `packages/<group>/<pkg>`. A broken

@@ -1,62 +1,61 @@
 ---
-description: "The core group map: the session log, system-prompt assembly, tool registry, agent vocabulary, and default loop that form the product API spine."
+description: "core 分组地图：构成产品 API 主干的会话日志、系统提示词组装、工具注册表、agent（智能体）词汇与默认循环。"
 kind: "package-group"
 ---
 
 # packages/core
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-Use the core packages to build or extend an agent that records durable session history, assembles system prompts, exposes tools, selects a default model, and runs model turns. These packages define the shared APIs used by every composition, while executable product assemblies live under [`packages/bundle`](../bundle/README.md). Choose this group when developing agent behavior or replacing one of those capabilities; start with [`dsh-base`](../bundle/base/README.md) when you need the default runnable composition.
+使用 core 包可以构建或扩展能够记录持久会话历史、组装系统提示词、提供工具、选择默认模型并运行模型轮次的 agent。这些包定义每个组合都会使用的共享 API，而可执行的产品组合位于 [`packages/bundle`](../bundle/README.md)。开发 agent 行为或替换其中一项能力时请选择本分组；需要默认可运行组合时，请从 [`dsh-base`](../bundle/base/README.md) 开始。
 
-## Table of Contents
+## 目录
 
-- [Packages](#packages)
-- [Related documentation](#related-documentation)
-- [Dev Note](#dev-note)
+- [包](#packages)
+- [相关文档](#related-documentation)
+- [开发备注](#dev-note)
 
 -----
 
 <a id="packages"></a>
-## Packages
+## 包
 
-| Package | Role | ctx key |
+| 包 | 职责 | ctx key |
 |---|---|---|
-| [`scope/`](scope/README.md) | Scoped registration and event routing that isolate one agent's contributions | library — no ctx key |
-| [`session/`](session/README.md) | The append-only session event log every agent's history derives from | `ctx.sessions` |
-| [`system-prompt/`](system-prompt/README.md) | System-prompt assembly from ordered sections, tool schemas, and variables | `ctx.systemPrompt` |
-| [`tools/`](tools/README.md) | The tool registry and guarded execution pipeline the loop dispatches through | `ctx.tools` |
-| [`agent-tool-presentation/`](agent-tool-presentation/README.md) | Per-agent tool-presentation selector for presets | no ctx key |
-| [`agent/`](agent/README.md) | The `Agent` handle plugins program against, plus its live registry and events | `ctx.agents` |
-| [`agent-default-model/`](agent-default-model/README.md) | The deployment default model selection entry points apply to fresh agents | `ctx.agentDefaultModel` |
-| [`agent-loop/`](agent-loop/README.md) | The default agent driver: creates agents and runs the turn and step lifecycle | `ctx.agentLoop` |
+| [`scope/`](scope/README.md) | 隔离单个 agent 贡献的作用域注册与事件路由 | 库，不使用 ctx key |
+| [`session/`](session/README.md) | 每个 agent 的历史均派生自该仅追加会话事件日志 | `ctx.sessions` |
+| [`system-prompt/`](system-prompt/README.md) | 由有序段、工具 schema 与变量进行的系统提示词组装 | `ctx.systemPrompt` |
+| [`tools/`](tools/README.md) | 供循环分发使用的工具注册表与带防护机制的执行流水线 | `ctx.tools` |
+| [`agent-tool-presentation/`](agent-tool-presentation/README.md) | 为 preset 提供按 agent 的工具呈现方式选择器 | 无 ctx key |
+| [`agent/`](agent/README.md) | 供插件编程使用的 `Agent` 句柄，以及其实时注册表与事件 | `ctx.agents` |
+| [`agent-default-model/`](agent-default-model/README.md) | 入口对全新 agent 应用的部署默认模型选择 | `ctx.agentDefaultModel` |
+| [`agent-loop/`](agent-loop/README.md) | 默认 agent 驱动器：创建 agent 并运行轮次与步骤生命周期 | `ctx.agentLoop` |
 
-`scope` supplies the shared scoping primitive; `agent` owns the public `Agent` contract, while `agent-loop` is its default implementation, so extension plugins depend on `agent` and the driver stays swappable. `agent-default-model` owns the deployment selection an entry point applies when a session has none of its own. Runnable compositions live under [`packages/bundle`](../bundle/README.md); this group owns only the swappable spine pieces.
+`scope` 提供共享作用域原语；`agent` 负责公开的 `Agent` 约定，而 `agent-loop` 是其默认实现，因此扩展插件依赖 `agent`，驱动器保持可替换。`agent-default-model` 负责入口在会话自身没有选择时应用的部署选择。可运行组合位于 [`packages/bundle`](../bundle/README.md)；本分组只负责可替换的主干组件。
 
 -----
 
 <a id="related-documentation"></a>
-## Related documentation
+## 相关文档
 
-- [Core subsystem](../../docs/subsystems/core.md) — the package-by-package loop map and the `Agent` handle contracts.
-- [Session subsystem](../../docs/subsystems/session.md) — the session event vocabulary and derived history.
-- [System-prompt subsystem](../../docs/subsystems/system-prompt.md) — prompt section, dynamic context, and tool-schema types.
-- [Tools subsystem](../../docs/subsystems/tools.md) — the tool execution pipeline and presentation vocabulary.
-- [Scoped registration subsystem](../../docs/subsystems/scope.md) — the scoped-layer primitive these registries build on.
-- [Architecture](../../docs/architecture.md) — the turn flow and where new behavior goes.
-- [Base bundle](../bundle/base/README.md) — the default product composition.
-- [SDK minimal bundle](../bundle/sdk-minimal/README.md) — a complete standalone composition with a deliberately smaller feature set.
+- [Core 子系统](../../docs/subsystems/core.md)——逐包循环图与 `Agent` 句柄约定。
+- [会话子系统](../../docs/subsystems/session.md)——会话事件词汇与派生历史。
+- [系统提示词子系统](../../docs/subsystems/system-prompt.md)——提示词段、动态上下文与工具 schema 类型。
+- [工具子系统](../../docs/subsystems/tools.md)——工具执行流水线与呈现词汇。
+- [作用域注册子系统](../../docs/subsystems/scope.md)——这些注册表所依赖的作用域层原语。
+- [架构](../../docs/architecture.md)——轮次流与新行为归属。
+- [基础组合包](../bundle/base/README.md)——默认产品组合。
+- [SDK 最小组合包](../bundle/sdk-minimal/README.md)——完整、独立且功能集经过刻意精简的组合。
 
 -----
 
 <a id="dev-note"></a>
-## Dev Note
+## 开发备注
 
 <details>
-<summary>Working context for maintainers — click to expand</summary>
+<summary>维护者的工作上下文——点击展开</summary>
 
-None.
+无。
 
 </details>

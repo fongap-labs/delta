@@ -18,8 +18,10 @@ export const en = {
   noResponse: 'Could not reach the sign-in service. Check your connection and try again.',
 } as const
 
+/** User-visible account copy keys shared by the supported locales. */
 export type AccountKey = keyof typeof en
 
+/** Simplified Chinese account copy matching the English dictionary. */
 export const zh: Record<AccountKey, string> = {
   modelSignInRequired: '当前模型需要账号登录，请登录后重试。',
   sessionExpired: '账号登录已失效，请重新登录。',

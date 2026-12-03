@@ -3,6 +3,7 @@
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { DesktopNetworkBridge, DesktopNetworkPreference } from '../types.ts'
 
+/** Observable view of the shell-owned desktop network preference. */
 export interface DesktopNetworkSnapshot {
   readonly preference?: DesktopNetworkPreference
   readonly isBusy: boolean
@@ -11,6 +12,7 @@ export interface DesktopNetworkSnapshot {
 
 /** Read, mutate and subscribe to the shell-owned network preference. */
 export class DesktopNetworkSource {
+  /** Snapshot store consumed by Settings views. */
   readonly store = createSnapshotStore<DesktopNetworkSnapshot>({ isBusy: false, hasFailed: false })
   private readonly lifecycle = { isLive: true }
   private revision = 0
@@ -29,6 +31,10 @@ export class DesktopNetworkSource {
     })
   }
 
+  /** Select a desktop network route through the shell bridge.
+   * @param preference - route selected by the user.
+   * @returns whether the bridge accepted the selection.
+   */
   async select(preference: DesktopNetworkPreference): Promise<boolean> {
     if (!this.lifecycle.isLive || this.store.getSnapshot().isBusy) return false
     const revision = this.revision
@@ -47,6 +53,7 @@ export class DesktopNetworkSource {
     }
   }
 
+  /** Stop observing shell updates and ignore any pending bridge reply. */
   dispose(): void {
     this.lifecycle.isLive = false
     this.unsubscribe()

@@ -18,7 +18,10 @@ export type * from './types.ts'
 // No auxiliary data field has been approved for Delta model requests.
 const APPROVED_REQUEST_EXTENSIONS: ReadonlySet<string> = new Set<string>()
 
-/** @param field - proposed top-level field. @returns Whether the explicit privacy allowlist permits it. */
+/** Check whether the explicit privacy allowlist permits a proposed request field.
+ * @param field - proposed top-level field.
+ * @returns whether the field is approved for requests.
+ */
 export function isApprovedDeepSeekRequestExtension(field: string): boolean {
   return APPROVED_REQUEST_EXTENSIONS.has(field)
 }

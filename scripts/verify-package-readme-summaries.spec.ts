@@ -5,7 +5,7 @@ import {
 } from './verify-package-readme-summaries.ts'
 
 function readme(summary: string, kind = 'package-reference'): string {
-  return `---\nkind: "${kind}"\n---\n# Example\n\n## Summary\n\n${summary}\n\n## Table of Contents\n`
+  return `---\nkind: "${kind}"\n---\n# Example\n\n## 概述\n\n${summary}\n\n## 目录\n`
 }
 
 describe('package README Summary limit', () => {
@@ -24,11 +24,11 @@ describe('package README Summary limit', () => {
     const summary = Array.from({ length: MAX_PACKAGE_README_SUMMARY_WORDS + 1 }, () => 'word').join(' ')
 
     expect(packageReadmeSummaryErrors('packages/example/example/README.md', readme(summary, kind))).toEqual([
-      `packages/example/example/README.md: Summary has 101 words; the limit is 100. Read .agents/skills/dsh-doc-writing/SKILL.md and .agents/skills/dsh-doc-writing/templates/${kind}.md before rewriting it.`,
+      `packages/example/example/README.md: overview has 101 whitespace-delimited words; the limit is 100. Review the ${kind} package README guidance before rewriting it.`,
     ])
   })
 
-  it('counts only the Summary body', () => {
+  it('counts only the overview body', () => {
     const laterSection = Array.from({ length: 101 }, () => 'detail').join(' ')
 
     expect(packageReadmeSummaryErrors(
@@ -37,10 +37,10 @@ describe('package README Summary limit', () => {
     )).toEqual([])
   })
 
-  it('rejects a missing Summary instead of silently narrowing the corpus', () => {
+  it('rejects a missing Chinese overview instead of silently narrowing the corpus', () => {
     expect(packageReadmeSummaryErrors(
       'packages/example/example/README.md',
       '---\nkind: "package-reference"\n---\n# Example\n',
-    )).toEqual(['packages/example/example/README.md: missing `## Summary`'])
+    )).toEqual(['packages/example/example/README.md: missing a Chinese overview heading (## 概述)'])
   })
 })

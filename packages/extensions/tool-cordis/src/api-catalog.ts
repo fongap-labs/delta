@@ -9436,15 +9436,15 @@ export const TYPE_API: readonly TypeApiEntry[] = [
 
 /** The inherited `ctx` API (cordis core + loader/hmr/timer), in curated order. */
 export const INHERITED_CTX_API: readonly InheritedApiEntry[] = [
-  { name: 'ctx.on / ctx.once', summary: 'Register an event listener (disposable).' },
-  { name: 'ctx.emit / ctx.parallel / ctx.serial / ctx.bail / ctx.waterfall', summary: 'Dispatch an event (sync / awaited / first-bail / short-circuit chain).' },
-  { name: 'ctx.plugin / ctx.inject', summary: 'Load a plugin / declare required services.' },
-  { name: 'ctx.effect', summary: 'Register a disposable side effect tied to the fiber.' },
-  { name: 'ctx.get / ctx.set / ctx.provide / ctx.accessor / ctx.mixin', summary: 'Low-level service-store access and binding.' },
-  { name: 'ctx.extend / ctx.isolate / ctx.intercept', summary: 'Derive a child context (scoped services / isolation / interception).' },
-  { name: 'ctx[Context.root] / ctx.fiber / ctx.registry / ctx.reflect / ctx.events / ctx.logger', summary: 'Ambient handles onto the running context graph.' },
-  { name: 'ctx.timer (+ interval / timeout / throttle / debounce)', summary: 'Disposable timer helpers. The `timer` key is provided at runtime; the four supported helpers are mixed onto ctx directly (declared via Pick).' },
-  { name: 'ctx.loader', summary: 'The config Loader that booted the app (present under the loader).' },
+  { name: 'ctx.on / ctx.once', summary: '注册可释放的事件监听器。' },
+  { name: 'ctx.emit / ctx.parallel / ctx.serial / ctx.bail / ctx.waterfall', summary: '派发事件，支持同步、等待、首个 bail 值及短路链。' },
+  { name: 'ctx.plugin / ctx.inject', summary: '加载插件并声明必需服务。' },
+  { name: 'ctx.effect', summary: '注册与 fiber 生命周期绑定、可释放的副作用。' },
+  { name: 'ctx.get / ctx.set / ctx.provide / ctx.accessor / ctx.mixin', summary: '低层服务存储访问与绑定。' },
+  { name: 'ctx.extend / ctx.isolate / ctx.intercept', summary: '派生子 context，支持作用域服务、隔离和拦截。' },
+  { name: 'ctx[Context.root] / ctx.fiber / ctx.registry / ctx.reflect / ctx.events / ctx.logger', summary: '访问运行中 context 图的环境句柄。' },
+  { name: 'ctx.timer (+ interval / timeout / throttle / debounce)', summary: '提供可释放的定时器辅助函数。运行时提供 `timer` 键；四个受支持的辅助函数通过 Pick 声明并直接混入 ctx。' },
+  { name: 'ctx.loader', summary: '启动应用的配置 Loader（仅在 loader 环境中存在）。' },
 ]
 
 function referencedTypeClosure(seeds: readonly string[]): TypeApiEntry[] {

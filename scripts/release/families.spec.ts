@@ -412,8 +412,8 @@ describe('release families', () => {
     expect(() => { dsh.validatePayload(installed, ['package/lib/index.js', 'package/src/bin.ts']) })
       .toThrow(/@deepseek-ai\/dsh packed no documentation/)
     expect(() => { dsh.validatePayload(installed, ['package/lib/index.js', 'package/docs/guide.md', 'package/src/bin.ts']) })
-      .toThrow(/@deepseek-ai\/dsh packed no upgrade guide index/)
-    const docs = ['package/docs/guide.md', 'package/docs/upgrade-guide/README.md']
+      .toThrow(/@deepseek-ai\/dsh packed no upgrade guide changelog/)
+    const docs = ['package/docs/guide.md', 'package/docs/upgrade-guide/CHANGELOG.md']
     expect(() => { dsh.validatePayload(installed, ['package/lib/index.js', ...docs]) })
       .toThrow(/@deepseek-ai\/dsh packed no source/)
     expect(() => { dsh.validatePayload(installed, ['package/lib/index.js', ...docs, 'package/src/bin.ts']) })
@@ -509,7 +509,7 @@ describe('payload change judgement', () => {
     // The README pattern is deliberately loose: over-reporting a change costs one
     // unnecessary patch bump, while under-reporting fails the next publish on a
     // version whose bytes moved.
-    expect(reachesPayload(sourceShipping, 'vendor/cosmokit/README.i18n.yaml')).toBe(true)
+    expect(reachesPayload(sourceShipping, 'vendor/cosmokit/README.md')).toBe(true)
     expect(reachesPayload(member('packages/a/library', '@deepseek-ai/dsh-library', { files: ['lib/index.js'] }),
       'packages/a/library/tests/library.spec.ts')).toBe(false)
   })

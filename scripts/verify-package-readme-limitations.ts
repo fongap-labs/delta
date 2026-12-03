@@ -2,8 +2,6 @@
  * Doc-sync gate for the canonical package-README limitations section. It scans
  * package manifests, rejects missing or variant sections, and requires one
  * top-level bullet; audited packages in {@link NO_LIMITATIONS} must omit it.
- * The archived [limitations gate record](../.agents/notes/archived/process/2026-07-10-readme-known-limitations-gate.md)
- * documents the original decision.
  */
 
 import { existsSync, globSync, readFileSync } from 'node:fs'
@@ -12,8 +10,8 @@ import { markdownHeadingLines, markdownProseLines, parseMarkdown } from './markd
 
 const root = resolve(import.meta.dirname, '..')
 
-/** The one canonical section heading, required verbatim as an h2. */
-const CANONICAL = '## Known Limitations and Deferred Work'
+/** Label used in diagnostics for the required Chinese section. */
+const SECTION_LABEL = '已知限制 / 待办 / 后续工作'
 
 /** Packages audited as having no limitations section, keyed by repo-relative directory. */
 const NO_LIMITATIONS: Readonly<Record<string, string>> = {
@@ -29,6 +27,7 @@ function isLimitationsLike(headingText: string): boolean {
     || /what is not here/i.test(headingText)
     || /^deferred\b/i.test(headingText)
     || /^non-goals?\b/i.test(headingText)
+    || /限制|待办|后续工作|延期工作|延后工作|暂缓事项/u.test(headingText)
   )
 }
 
@@ -48,14 +47,15 @@ for (const [entry, reason] of Object.entries(NO_LIMITATIONS)) {
 for (const pkg of scannedPackages) {
   const readme = `${pkg}/README.md`
   if (!existsSync(resolve(root, readme))) {
-    failures.push(`${readme}: package manifest has no sibling README with the \`${CANONICAL}\` section`)
+    failures.push(`${readme}: package manifest has no sibling README with a \`${SECTION_LABEL}\` section`)
     continue
   }
   const source = readFileSync(resolve(root, readme), 'utf8')
   const tree = parseMarkdown(source)
   const lines = markdownProseLines(source, tree)
   const headings = markdownHeadingLines(source, tree)
-  const limitations = headings.filter(heading => isLimitationsLike(heading.text))
+  const limitations = headings.filter(heading => heading.depth === 2 && /^##\s/u.test(heading.raw)
+    && isLimitationsLike(heading.text))
 
   if (Object.hasOwn(NO_LIMITATIONS, pkg)) {
     for (const heading of limitations) {
@@ -66,15 +66,15 @@ for (const pkg of scannedPackages) {
 
   const heading = limitations.at(0)
   if (heading === undefined) {
-    failures.push(`${readme}: missing the \`${CANONICAL}\` section (a package with genuinely nothing to declare joins NO_LIMITATIONS in scripts/verify-package-readme-limitations.ts instead)`)
+    failures.push(`${readme}: missing a \`${SECTION_LABEL}\` section (a package with genuinely nothing to declare joins NO_LIMITATIONS in scripts/verify-package-readme-limitations.ts instead)`)
     continue
   }
   if (limitations.length > 1) {
-    failures.push(`${readme}: ${limitations.length} limitations-like headings (lines ${limitations.map(line => line.index).join(', ')}) — keep exactly one \`${CANONICAL}\` section`)
+    failures.push(`${readme}: ${limitations.length} limitations-like headings (lines ${limitations.map(line => line.index).join(', ')}) — keep exactly one section`)
     continue
   }
-  if (heading.depth !== 2 || heading.raw.trimEnd() !== CANONICAL) {
-    failures.push(`${readme}:${heading.index}: non-canonical heading ${JSON.stringify(heading.raw)} — use \`${CANONICAL}\``)
+  if (heading.depth !== 2) {
+    failures.push(`${readme}:${heading.index}: the \`${SECTION_LABEL}\` section must use an H2 heading`)
     continue
   }
   const headingAt = lines.findIndex(line => line.index === heading.index)
@@ -83,7 +83,7 @@ for (const pkg of scannedPackages) {
   const end = body.findIndex(line => headingLines.has(line.index))
   const section = end === -1 ? body : body.slice(0, end)
   if (!section.some(line => /^- /.test(line.raw))) {
-    failures.push(`${readme}:${heading.index}: the \`${CANONICAL}\` section has no top-level \`- \` bullet — state the limitations, or whitelist the package if there are genuinely none`)
+    failures.push(`${readme}:${heading.index}: the \`${SECTION_LABEL}\` section has no top-level \`- \` bullet — state the limitations, or whitelist the package if there are genuinely none`)
   }
 }
 

@@ -583,7 +583,9 @@ export class SqliteStore {
     }
   }
 
-  /** Remove one trace row while immutable predecessor segments remain available to child traces. */
+  /** Remove one trace row while immutable predecessor segments remain available to child traces.
+   * @param id - Session whose trace row should be removed.
+   */
   async delete(id: SessionId): Promise<void> {
     this.check()
     if (this.deletingSessions.has(id)) throw new SessionAlreadyOwnedError(id)

@@ -42,6 +42,7 @@ export class AccountAvatarLoader {
     this.update({ url: snapshot.url, status: 'failed' })
   }
 
+  /** Retry loading the current account picture after a failed attempt. */
   retry(): void {
     if (this.disposed || this.snapshot?.status !== 'failed') return
     this.load(this.snapshot.url)

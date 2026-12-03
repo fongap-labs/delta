@@ -1,6 +1,9 @@
 import type { SessionFace } from '@deepseek-ai/dsh-api-session-controller/client'
 
-/** Sends plain text through the session's ordinary submission and prompt lifecycle. */
+/** Sends plain text through the session's ordinary submission and prompt lifecycle.
+ * @param session - Session receiving the side-chat text.
+ * @param text - plain text to submit.
+ */
 export async function submitSideChatText(session: SessionFace, text: string): Promise<void> {
   const submission = session.beginSubmission({ mode: 'queue', text, attachments: [] })
   try {

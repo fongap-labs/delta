@@ -280,11 +280,7 @@ export class WorkspaceRegistry extends Service {
    * @param title - Display title used only when a new record is created.
    * @returns the existing or newly durable workspace.
    */
-  // TODO: `title` lost its last production caller when the gateway's
-  // create-by-name branch was deleted
-  // (.agents/notes/archived/simplification/2026-07-31-one-route-to-add-a-workspace.md);
-  // drop the parameter with its @param clause and the `create(path, title?)`
-  // lines in this package's README pair.
+  // TODO: Drop `title` and its @param clause; the gateway no longer has a production caller.
   async create(path: string, title?: string): Promise<Workspace> {
     const canonical = await realpathNormalize(path)
     if (!(await stat(canonical)).isDirectory()) {
@@ -455,6 +451,9 @@ export class WorkspaceRegistry extends Service {
     return this.requireState().archivedSessionIds
   }
 
+  /** Session ids hidden from ordinary recent and search surfaces.
+   * @returns locked Session ids in the registry's current order.
+   */
   get lockedSessionIds(): readonly SessionId[] {
     return this.requireState().lockedSessionIds
   }

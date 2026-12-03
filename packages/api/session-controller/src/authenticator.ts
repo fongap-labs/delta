@@ -27,12 +27,16 @@ export class SessionAuthenticator {
   /** @param ctx - Host context with the local credential service. */
   constructor(private readonly ctx: Context) {}
 
-  /** Return whether the local authenticator has been enrolled. */
+  /** Return whether the local authenticator has been enrolled.
+   * @returns whether a valid authenticator seed is stored locally.
+   */
   async isConfigured(): Promise<boolean> {
     return parseRecord(await this.ctx.credentials.readRecord(RECORD_KEY)) !== undefined
   }
 
-  /** Begin a short-lived TOTP enrollment and return the URI for a QR renderer. */
+  /** Begin a short-lived TOTP enrollment and return the URI for a QR renderer.
+   * @returns the enrollment URI for a QR renderer.
+   */
   async beginEnrollment(): Promise<{ readonly uri: string }> {
     if (await this.isConfigured()) throw new Error('An authenticator is already configured')
     const secret = encodeBase32(randomBytes(20))
@@ -43,7 +47,9 @@ export class SessionAuthenticator {
     return { uri }
   }
 
-  /** Verify the first authenticator code and persist its seed in the local credential store. */
+  /** Verify the first authenticator code and persist its seed in the local credential store.
+   * @param code - current six-digit code from the authenticator app.
+   */
   async confirmEnrollment(code: string): Promise<void> {
     const enrollment = this.enrollment
     if (enrollment === undefined || enrollment.expiresAt <= Date.now()) {
@@ -62,7 +68,9 @@ export class SessionAuthenticator {
     this.enrollment = undefined
   }
 
-  /** Verify a fresh code and persist its accepted counter to prevent replay. */
+  /** Verify a fresh code and persist its accepted counter to prevent replay.
+   * @param code - current six-digit code from the authenticator app.
+   */
   async verify(code: string): Promise<void> {
     await this.ctx.credentials.modifyRecord(RECORD_KEY, (current) => {
       const stored = parseRecord(current)
