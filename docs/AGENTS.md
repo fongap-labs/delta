@@ -1,10 +1,10 @@
-# AGENTS — Documentation
+# 文档规则
 
-- Follow the root AGENTS.md. These rules apply only to documentation; they do not authorize exceptions to central engineering governance.
-- Document current behavior at its owning location. Architecture belongs in architecture.md, subsystem types and semantics in subsystems/, package contracts in package READMEs, design rules in core-guidelines/, defensive rules in defensive-patterns/, procedures in cookbook/, incidents in postmortem/, and user guides in user/. Delta-specific decisions belong in docs/delta/. Link to the owning document instead of duplicating its contents. Do not resurrect retired upstream Agent Notes or skills.
-- A tutorial follows an ordered path from prerequisites to a concrete result. A reference defines a lookup scope and current behavior. Separate the two when substantial. Keep detail at the owning level; higher-level documents describe child responsibilities, not their implementation.
-- Use one physical line per prose paragraph. Preserve code, tables and list structure. Use direct terminology, concrete actors and contracts. Do not repeat generated catalogs, JSDoc, test walkthroughs, rejected alternatives or implementation-status announcements. Comments and JSDoc follow the root necessity rule.
-- Update the owning subsystem reference with documented type changes. Maintain compilable TypeScript examples and registered type-equiv/public-api fences; regenerate generated references rather than editing generated regions by hand.
-- Maintain one canonical Simplified Chinese document for human-readable content. Do not create language-suffixed duplicates or repeated translations. Keep technical identifiers and code examples in English.
-- Use relative links for current files and tags or PR numbers for historical references. Verify links and repository references using existing checks. Historical incident and persistence records retain their evidence scope.
-- Existing non-AGENTS documentation budgets remain defined in scripts/doc-budgets.manifest.json. Relocate or condense content first; justify a budget increase if necessary. AGENTS.md has no size limit. Do not lower required coverage to meet a length target.
+- 遵循根目录 AGENTS.md；本目录规则不授予中央治理例外。
+- 按职责归属维护现行行为：架构见 architecture.md，子系统类型与语义见 subsystems/，包契约见包 README，设计规则见 core-guidelines/，防御规则见 defensive-patterns/，操作流程见 cookbook/，事故见 postmortem/，用户指南见 user/，Delta 专属决策见 docs/delta/。链接权威文档，不复制内容，不恢复已退役的上游 Agent Notes 或技能。
+- 教程从前置条件按步骤到达具体结果；参考文档定义查询范围和现行行为。内容较多时分开。上层文档描述下层职责，不重复实现。
+- 每个自然段使用一行，保留代码、表格和列表结构。使用明确术语、主体和契约；不重复生成目录、JSDoc、测试过程、已否决方案或实现状态。注释遵循根规则。
+- 类型变更同步维护归属文档；保持 TypeScript 示例可编译以及已登记的 type-equiv/public-api 围栏；重新生成参考内容，不手改生成区。
+- 人读内容只维护一份简体中文文档，不创建语言后缀副本；技术标识符和代码示例保留英文。
+- 当前文件使用相对链接，历史引用使用标签或 PR 编号；通过现有检查验证链接与仓库引用。历史事故和持久化记录保留证据范围。
+- 非 AGENTS 文档预算见 scripts/doc-budgets.manifest.json。优先迁移或精简，确有需要才说明预算增加理由。不因长度降低必要覆盖。

@@ -1,40 +1,40 @@
-# Locate documentation and sources
+# 定位文档与源码
 
-Answer for the running installation, not an unrelated checkout in the current working directory. Keep lookups read-only and cite the files and version used. The Host file-read tool can read Desktop's `app.asar`; use offset and limit for long files.
+以正在运行的安装为准，不以当前工作目录的无关检出为准。只读查询，注明使用的文件及版本。Host 文件读取工具可读取 Desktop 的 `app.asar`；长文件使用偏移和长度。
 
-## Identify the installation
+## 确认安装
 
-These runtime facts are not necessarily in model context. Print only the needed variables: in bash, `printf '%s\n' "$DSH_PROFILE" "$DSH_INSTALL_DIR" "$DSH_NODE_EXECUTABLE"`; in PowerShell, `$env:DSH_PROFILE; $env:DSH_INSTALL_DIR; $env:DSH_NODE_EXECUTABLE`. Keep the loaded skill's reported Base directory. `DSH_PROFILE=desktop` identifies the Desktop profile, including development launches; `web` can run from npm or source. Profile and distribution are not one-to-one: verify ASAR or checkout markers below. `DSH_PROFILE_DIR` holds the user's profile and added plugins, not the DSH installation root. Standard and Creator are agent modes, not installation layouts.
+仅输出所需变量：Bash 使用 `printf '%s\n' "$DSH_PROFILE" "$DSH_INSTALL_DIR" "$DSH_NODE_EXECUTABLE"`；PowerShell 使用 `$env:DSH_PROFILE; $env:DSH_INSTALL_DIR; $env:DSH_NODE_EXECUTABLE`。保留已加载技能报告的 Base 目录。`DSH_PROFILE=desktop` 表示 Desktop 配置（含开发启动）；`web` 可来自 npm 或源码。配置与分发方式并非一一对应，须核验 ASAR 或检出标记。`DSH_PROFILE_DIR` 保存用户配置与插件，而非安装根。Standard 和 Creator 是 Agent 模式，不是安装布局。
 
-When `cordis_inspect` is available, its Host `Runtime` provider's `getVersion` returns the running DSH version. Verify that `DSH_INSTALL_DIR/package.json` names `@deepseek-ai/dsh`; its `version` identifies the running CLI package. Copies of `@deepseek-ai/dsh` under the profile's `node_modules` may be stale and do not identify the running version. Resolve symlinks before comparing directories. Missing variables alone do not establish that there is no profile or no source. Use the loaded skill's location or an inspected package directory to verify a candidate; if none is verifiable, report what remains unlocated. Do not change the profile to obtain tools.
+若 `cordis_inspect` 可用，由 Host 的 `Runtime.getVersion` 获取运行版本。核验 `DSH_INSTALL_DIR/package.json` 的包名为 `@deepseek-ai/dsh`，其 `version` 为运行中的 CLI 包版本。配置目录下 node_modules 中的同名包可能过时，不能证明运行版本。比较路径前解析符号链接。缺少环境变量不意味着配置或源码不存在；用技能位置或已检查的包目录验证候选，无法验证则说明未定位项。不得为获取工具更改配置。
 
-## Source checkout
+## 源码检出
 
-A source launch normally points `DSH_INSTALL_DIR` at `<root>/apps/cli`. Verify `<root>/pnpm-workspace.yaml`, `<root>/package.json` with name `@deepseek-ai/dsh-root`, and `<root>/apps/cli/package.json` with name `@deepseek-ai/dsh`. The loaded skill may instead locate the candidate root: its real directory is `<root>/packages/preset/agent-preset/skills/dsh-doc`, five parents below the root. Verify the same markers; a matching working-directory name is not evidence of the running installation.
+源码启动通常将 `DSH_INSTALL_DIR` 指向 `<root>/apps/cli`。验证 `<root>/pnpm-workspace.yaml`、根 package.json 的名称 `@deepseek-ai/dsh-root` 及 CLI package.json 的名称 `@deepseek-ai/dsh`。也可从技能真实目录 `<root>/packages/preset/agent-preset/skills/dsh-doc` 向上五级定位候选根，再核验同样标记；目录名相同不能证明运行安装。
 
-Read `<root>/docs/user/index.md` for user documentation and `<root>/docs/upgrade-guide/CHANGELOG.md` for migration history. The checkout's `apps/cli/docs` need not exist. Locate a source package by its exact `name` in the workspace `package.json` files under `<root>/packages`, then read that package's `README.md` and owning file under `src/`; do not assume every package resolves from `apps/cli/node_modules`. Use the verified CLI manifest's version and identify the checkout used.
+读取 `<root>/docs/user/index.md` 和 `<root>/docs/upgrade-guide/CHANGELOG.md`；检出中的 `apps/cli/docs` 不必存在。在 packages 下根据工作区 package.json 的准确 name 定位包，读取其 README.md 与 src/ 中归属文件；不能假定所有包均从 apps/cli/node_modules 解析。使用已核验的 CLI 版本并注明检出来源。
 
-## npm installation
+## npm 安装
 
-For an installed package layout outside an ASAR, verify the CLI manifest at `DSH_INSTALL_DIR` and its packaged `docs/`; do not infer npm installation merely because checkout markers are absent. Read `DSH_INSTALL_DIR/docs/user/index.md` and `DSH_INSTALL_DIR/docs/upgrade-guide/CHANGELOG.md`, the consolidated upgrade history for this installed version.
+在 ASAR 外核验 DSH_INSTALL_DIR 中的 CLI 清单及已打包 docs/；不能仅因缺少检出标记就推断为 npm 安装。读取 `DSH_INSTALL_DIR/docs/user/index.md` 与 `DSH_INSTALL_DIR/docs/upgrade-guide/CHANGELOG.md`。
 
-Resolve a shipped package's exported `package.json` from this installation anchor with the runtime command below. Read its `README.md`, then the owning file under `src/` when present; `lib/` contains built code. A configuration-only bundle may instead expose its patch files. Do not resolve from the shell's cwd or assume a global npm prefix. A package unavailable from this anchor may be a user-added plugin: use Inspect's package directory when available rather than guessing another installation's files.
+通过下文运行时命令从安装锚点解析已交付包的 package.json，读取 README.md 与存在的 src/；lib/ 含构建代码。纯配置包可能提供补丁文件。不要从 shell 当前目录或假定的全局 npm 前缀解析。若安装锚点无法解析包，可能是用户插件；优先使用 Inspect 返回的包目录。
 
 ## Desktop
 
-For the packaged Desktop app, confirm that the installation or loaded skill path lies inside `app.asar` and the indicated runtime reports `process.versions.electron`. A Desktop development launch with verified checkout markers uses the source route above. Inside the archive, `DSH_INSTALL_DIR` still names the CLI package directory. Read its manifest, `docs/user/index.md`, and `docs/upgrade-guide/CHANGELOG.md` through the Host file-read tool. Resolve other packages from the same anchor and read their README and `src/` through that tool.
+已打包 Desktop 须核实安装或技能路径位于 app.asar，且指定运行时报告 `process.versions.electron`。开发启动经检出标记确认后走源码路径。归档内 DSH_INSTALL_DIR 仍指 CLI 包目录；通过 Host 文件读取工具读取清单及上述两份文档，并解析其他包、读取 README 与 src/。
 
-Native grep/glob, `ls`, `cat`, and a Node executable chosen from `PATH` cannot traverse ASAR files. Do not unpack the app to answer a question. For directory listing or bounded search, use `DSH_NODE_EXECUTABLE`, the running Electron executable, with `ELECTRON_RUN_AS_NODE=1` as below. It supplies ASAR-aware filesystem reads; an ordinary Node runtime ignores that environment setting.
+原生 grep/glob、ls、cat 或 PATH 中的 Node 无法遍历 ASAR。不得解包应用来回答问题。目录或限量搜索使用 `DSH_NODE_EXECUTABLE` 配合 `ELECTRON_RUN_AS_NODE=1`，普通 Node 会忽略该环境设置。
 
-## Resolve a package with the running runtime
+## 使用运行时解析包
 
-With Inspect available, `Config.listConfigs` filtered by `name` lists mounted entries; querying an `entry` supplies `packageDir`. Otherwise use the installation anchor and executable verified above. In bash:
+Inspect 可用时，使用 `Config.listConfigs` 按 name 筛选，再查询 entry 获取 packageDir；否则使用已核验的安装锚点与执行程序。Bash：
 
 ```sh
 ELECTRON_RUN_AS_NODE=1 "$DSH_NODE_EXECUTABLE" -e "console.log(require('node:path').dirname(require.resolve(process.argv[1] + '/package.json', { paths: [process.env.DSH_INSTALL_DIR] })))" @deepseek-ai/dsh-tool-bash
 ```
 
-In PowerShell, use redirected process output and wait for the exit code. Windows Desktop's Electron is a GUI-subsystem executable, for which `&` does not reliably wait. Replace `$script` and `$arguments` for other reads:
+PowerShell 须重定向输出并等待退出码；Windows Desktop Electron 为 GUI 程序，`&` 不能可靠等待。替换脚本与参数可进行其他读取：
 
 ```powershell
 $script = @'
@@ -59,8 +59,8 @@ $process.WaitForExit()
 exit $process.ExitCode
 ```
 
-If the executable or anchor is absent, do not substitute an unrelated Node from PATH. Inspect or directly read verified files. A checkout found only from the skill locates source but does not prove the running CLI version. Verify that `../../package.json` relative to the skill's base names `@deepseek-ai/dsh-agent-preset` before using its version as the shipping skill package's version. For a custom or single-executable layout, report only locations and versions actually verified.
+缺少执行程序或锚点时，不得用 PATH 中无关 Node 替代；使用 Inspect 或直接读取已核验文件。仅从技能发现检出不能证明运行 CLI 版本。使用技能包版本前须验证相对技能 Base 的 `../../package.json` 名称为 `@deepseek-ai/dsh-agent-preset`。自定义或单可执行文件布局只报告已核实的路径和版本。
 
-## Bounded lookup
+## 限量查询
 
-Read one file at a time. Outside ASAR, search only a narrow known directory. Inside ASAR, run `require('node:fs').readdirSync(dir).slice(0, 200)` through the runtime above to list one directory. For search, use that runtime's `fs.statSync(file).size` to reject files above a chosen bound (for example 1 MiB) before `fs.readFileSync(file, 'utf8')`; split into lines, match a literal term, and print the path once and at most 20 matching lines of 200 characters each with line numbers and a truncation notice. Do not scan or dump whole package trees. Use the file-read tool's offsets for larger files. Read the installed upgrade index before selecting guides as `references/upgrading.md` describes. If a file is missing, state that limitation rather than substituting another version's documentation or source.
+一次读取一份文件。ASAR 外只搜索明确的小目录；ASAR 内通过上述运行时调用 `require('node:fs').readdirSync(dir).slice(0, 200)`。搜索时先通过 `fs.statSync(file).size` 排除超限文件（例如 1 MiB），再用 `fs.readFileSync(file, 'utf8')` 按行匹配字面词，每文件最多打印一次路径、20 条各不超过 200 字符的匹配行及截断提示。不要扫描或输出整个包树。长文件使用读取工具的偏移。按 `references/upgrading.md` 先读已安装的升级索引再选指南；缺失时明确说明，不引用其他版本替代。
