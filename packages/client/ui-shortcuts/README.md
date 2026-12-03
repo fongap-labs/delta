@@ -57,9 +57,9 @@ Web 应用 bundle 将此包与 `shortcuts` 一同挂载。速查仅展示已注�
 <a id="further-exploration"></a>
 ## 进一步阅读
 
-- [Web Client](../../../docs/subsystems/web-client.md)
-- [UI primitives](../ui-primitives/README.md)
-- [Web app bundle](../../bundle/web-app/README.md)
+- [Web 客户端](../../../docs/subsystems/web-client.md)
+- [UI 基础组件](../ui-primitives/README.md)
+- [Web 应用包](../../bundle/web-app/README.md)
 
 -----
 

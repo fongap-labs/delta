@@ -105,7 +105,7 @@
 | `workspace/session-unarchiving` | `parallel` | [`packages/workspace/workspace/src/index.ts:168`](../packages/workspace/workspace/src/index.ts) | [`workspace`](../packages/workspace/workspace) (`parallel`) | - |
 <!-- END GENERATED event-producer-consumer:events -->
 
-## Non-harness or undeclared event strings seen in package source
+## Harness 之外或未声明的事件字符串
 
 <!-- BEGIN GENERATED event-producer-consumer:undeclared -->
 | Event string | Dispatchers | Listeners |

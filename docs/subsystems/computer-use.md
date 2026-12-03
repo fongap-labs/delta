@@ -29,7 +29,7 @@ Computer Use MCP 服务器是随安装提供的可选组合包，独立组成 `c
 | 提供方 | 运行时 |
 |---|---|
 | macOS CUA | 使用 macOS 辅助功能的 Swift helper |
-| Windows CUA | 使用 Windows UI Automation 的 .NET helper |
+| Windows CUA | 使用 `Windows UI Automation` 的 `.NET` 辅助程序 |
 | Cua Driver MCP | 通过 MCP 连接已安装的 `cua-driver` 可执行文件 |
 | Cua Driver 原生 | 随 npm 依赖安装的平台原生运行时 |
 

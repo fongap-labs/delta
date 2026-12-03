@@ -3,7 +3,7 @@ description: "ACP（Agent Client Protocol）包组：通过 JSON-RPC stdio 将�
 kind: "package-group"
 ---
 
-# acp/：Agent Client Protocol 自动化
+# ACP 自动化包组
 
 
 ## 概述

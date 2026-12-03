@@ -64,7 +64,7 @@ kind: "package-reference"
 | [`src/client/evaluator.ts`](src/client/evaluator.ts) | 闭包求值：符号面及其教学陷阱 |
 | [`src/client/guard.ts`](src/client/guard.ts) | 已装载浏览器半收到的白名单 `ctx` façade |
 | [`src/client/inspect-registry.ts`](src/client/inspect-registry.ts) | Client Inspect Provider 与待答查询路由器 |
-| [`src/client/providers.ts`](src/client/providers.ts) | 第一方 client Inspect Provider（slots、theme、events） |
+| [`src/client/providers.ts`](src/client/providers.ts) | 第一方 Client 检查提供方（`slots`、`theme`、`events`） |
 
 ### 查询槽位输入
 

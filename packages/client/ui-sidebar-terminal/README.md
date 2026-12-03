@@ -57,9 +57,9 @@ Agent 打开的终端会自动出现。Session 的标题栏显示期间，provid
 <a id="further-exploration"></a>
 ## 延伸阅读
 
-- [Subprocess](../../subprocess/subprocess/README.md)
-- [Right Sidebar](../../client/ui-sidebar-right/README.md)
-- Web terminal decision
+- [子进程](../../subprocess/subprocess/README.md)
+- [右侧栏](../../client/ui-sidebar-right/README.md)
+- Web 终端决策
 
 <a id="model-experience"></a>
 ## 模型体验

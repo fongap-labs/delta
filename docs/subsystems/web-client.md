@@ -1,7 +1,7 @@
-# Web Client 架构
+# Web 客户端架构
 
 
-Web Client 是由独立加载插件组装而成的浏览器侧 Cordis 应用。它有四个可复用底座：[Client Modules](client-modules.md) 加载插件图，[API Gateway](../api-gateway.md) 提供类型化 Host 通信，[Slots](slots.md) 组合 React UI，[Conversation](conversation.md) 把 Session 历史窗口变成各 target 自有的视图。本文串联这些系统，并规定 Client model 与功能包各自所在的位置。
+Web 客户端是由独立加载插件组装的浏览器端 `Cordis` 应用。它由四个可复用部分构成：[`Client Modules`](client-modules.md)负责加载插件图，[`API Gateway`](../api-gateway.md)负责类型化的 `Host` 通信，[`Slots`](slots.md)用于组合 `React` 界面，[`Conversation`](conversation.md)把 `Session` 历史窗口转换为各 `target` 的专属视图。本文说明这些系统之间的关系，以及 `Client` 模型与功能包的职责位置。
 
 [快捷键](../../packages/client/shortcuts/README.md)负责窗口内命令注册和物理键分发；[快捷键速查](../../packages/client/ui-shortcuts/README.md)展示可用命令及局部输入操作。命令 owner 声明各运行端／平台的默认键位，并与鼠标控件共用既有操作。共用模态组件裁决顶层 Esc 并恢复焦点。
 
@@ -68,11 +68,11 @@ Web 和桌面端共享[代码工作工具偏好](../../packages/client/ui-settin
 
 | 路径 | 顺序 |
 |---|---|
-| 持久 Session 展示 | Host Session log → packed Remote `follow`/`page` 历史 → Client `SessionEventLikeEntry` window → Conversation Context → target snapshot（`chat`、`trajectory` 或其他已注册 target）→ Slot view → React |
-| 瞬态 Session control | Host control baseline → Remote snapshot stream → `SessionManager` projection store → Session 与 list snapshot → 标准 hook → component |
+| 持久 `Session` 展示 | `Host` 会话日志 → 打包的 `Remote` `follow`/`page` 历史 → `Client` `SessionEventLikeEntry` 窗口 → `Conversation` 上下文 → `target` 快照（`chat`、`trajectory` 或其他已注册 `target`）→ `Slot` 视图 → `React` |
+| 瞬态 `Session` 控制 | `Host` 控制基线 → `Remote` 快照流 → `SessionManager` 投影存储 → `Session` 与列表快照 → 标准 `hook` → `component` |
 | 后台任务 | Host job 注册表 → `job.list` / `job.follow` → [`ClientJobs`](../../packages/api/job-controller/README.md) 名册与输出视图 → 任务列表和面板 |
-| Workspace 状态 | Host Workspace baseline 与 increment → `ClientWorkspaceModel` → `ctx.workspaces.list` → `useWorkspaces` → sidebar、hero 与 navigation entry |
-| scoped interaction | Host Cordis waterfall → API Remotes `$events` → Session Context 上的 `ctx.remote.$on()` → 所属 UI 包 → result 或 `next()` |
+| `Workspace` 状态 | `Host` 工作区基线与增量 → `ClientWorkspaceModel` → `ctx.workspaces.list` → `useWorkspaces` → 侧栏、主视图与导航入口 |
+| 限定范围的交互 | `Host` Cordis 中间件链 → API Remotes `$events` → `Session` 上下文中的 `ctx.remote.$on()` → 所属 UI 包 → 结果或 `next()` |
 | 用户 command | component callback → 注册项 inject face 或 Slot owner → `ctx.sessions`、`ctx.workspaces` 或生成的 scoped Remote → Host Controller → 权威 update → stream 或 event projection 回到 Client |
 
 ## 重连
@@ -113,9 +113,9 @@ Web 和桌面端共享[代码工作工具偏好](../../packages/client/ui-settin
 
 根据所添加的扩展查阅四篇详细参考：
 
-- [Client Modules](client-modules.md)：package discovery、loading、共享 module identity 与 boot order。
+- [`Client Modules`](client-modules.md)：包发现、加载、共享模块标识和启动顺序。
 - [API Gateway](../api-gateway.md)：Host method、生成的 Remote contribution、stream 与 forwarded event。
-- [Web Client Slots](slots.md)：component、hook、store、injection 与 placement。
+- [`Web Client Slots`](slots.md)：组件、`hook`、`store`、注入和布局。
 - [Conversation](conversation.md)：持久 event correlation、target snapshot，以及 Chat 或 Trajectory view contribution。
 
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
@@ -150,7 +150,7 @@ Web 和桌面端共享[代码工作工具偏好](../../packages/client/ui-settin
 @Remote({ mode: 'stream' }) async *follow(signal: AbortSignal): AsyncIterable<SessionReadFrame>
 ```
 
-类型：[SessionId](core.md)
+类型：[`SessionId`](core.md)
 
 源码：[`packages/client/ui-session-status/src/index.ts`](../../packages/client/ui-session-status/src/index.ts)
 <!-- END GENERATED cordis-surface -->

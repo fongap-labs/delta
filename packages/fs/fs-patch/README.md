@@ -47,7 +47,7 @@ if (operation?.kind === 'update') {
 
 | 输入 | 解析结果 |
 |---|---|
-| Begin/End Patch；Add/Delete/Update File 头 | 有序操作；接受空补丁和空新增文件。 |
+| `Begin/End Patch`；`Add/Delete/Update File` 头 | 有序操作；接受空补丁和空新增文件。 |
 | 新增文件中以 `+` 为前缀的行 | 去除前缀；每行都附带末尾 LF。 |
 | 更新中以空格、`+` 或 `-` 为前缀的行 | 上下文、插入或删除；没有前缀的空行视为空上下文。 |
 | 首个更新省略 `@@`；后续使用 `@@` 或 `@@ text` | 带可选上下文锚点的有序 hunk；拒绝空 hunk。 |

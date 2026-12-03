@@ -59,9 +59,9 @@ Desktop 原生菜单和内嵌 frame 使用与 DOM 输入相同的命令注册表
 <a id="further-exploration"></a>
 ## 进一步阅读
 
-- [Web Client](../../../docs/subsystems/web-client.md)
-- [UI primitives](../ui-primitives/README.md)
-- [Web app bundle](../../bundle/web-app/README.md)
+- [Web 客户端](../../../docs/subsystems/web-client.md)
+- [UI 基础组件](../ui-primitives/README.md)
+- [Web 应用包](../../bundle/web-app/README.md)
 
 -----
 

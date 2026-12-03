@@ -119,7 +119,7 @@ view(session: Session): ActionCardView
 @Remote act(agent: Agent, cardId: ActionCardId, verb: string, payload?: Record<string, JsonValue>): Promise<ActionCardResult>
 ```
 
-类型：[Agent](core.md) · [Session](session.md) · [SkillCandidate](skills.md) · [SkillProvider](skills.md) · [SkillProviderControl](skills.md)
+类型：[`Agent`](core.md) · [`Session`](session.md) · [`SkillCandidate`](skills.md) · [`SkillProvider`](skills.md) · [`SkillProviderControl`](skills.md)
 
 源码：[`packages/interaction/action-cards/src/index.ts`](../../packages/interaction/action-cards/src/index.ts)
 
@@ -506,7 +506,7 @@ async entry(url: string, name: string): Promise<MarketListingEntry | undefined>
 @Remote async describe(agent: Agent, cardId: ActionCardId): Promise<RecommendationDetails>
 ```
 
-类型：[Agent](core.md)
+类型：[`Agent`](core.md)
 
 源码：[`packages/extensions/plugin-recommendations/src/index.ts`](../../packages/extensions/plugin-recommendations/src/index.ts)
 

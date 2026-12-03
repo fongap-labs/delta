@@ -1,5 +1,5 @@
 ---
-description: "DeepSeek API-key authentication, model discovery, and the official model listing."
+description: "DeepSeek API key 鉴权、模型发现与官方模型列表。"
 kind: "package-reference"
 ---
 

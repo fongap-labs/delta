@@ -133,7 +133,7 @@ Native 和 PTC 模式下，每次组装 prompt 只加入一句固定文本。同
 
 只追加；新可见内容跟在可复用的请求前缀之后，不会使既有 KV Cache 条目失效。
 
-## Known Limitations and Deferred Work
+## 已知限制与延期工作
 
 <a id="known-limitations-and-deferred-work"></a>
 
@@ -151,6 +151,6 @@ Native 和 PTC 模式下，每次组装 prompt 只加入一句固定文本。同
 <details>
 <summary>维护者工作上下文——点击展开</summary>
 
-None.
+无。
 
 </details>

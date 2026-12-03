@@ -398,7 +398,7 @@ class DshFamily extends ReleaseFamily {
       throw new Error(`${member.name} packed no documentation`)
     }
     if (!files.includes('package/docs/upgrade-guide/CHANGELOG.md')) {
-      throw new Error(`${member.name} packed no upgrade guide changelog`)
+      throw new Error(`${member.name} did not include an upgrade guide changelog in its package`)
     }
     if (!files.some(file => file.startsWith('package/src/') && file.endsWith('.ts'))) {
       throw new Error(`${member.name} packed no source`)
