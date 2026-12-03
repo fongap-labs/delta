@@ -35,6 +35,21 @@ describe("auditLine", () => {
       params: { tool: "email_send" },
     });
   });
+
+  it("describes memory actions in plain language without exposing their arguments", () => {
+    const actions = [
+      ["memory.accept", "activity.plain.memory.accept"],
+      ["memory.reject", "activity.plain.memory.reject"],
+      ["memory.update", "activity.plain.memory.update"],
+      ["memory.delete", "activity.plain.memory.delete"],
+      ["memory.delete_all", "activity.plain.memory.deleteAll"],
+      ["memory.import", "activity.plain.memory.import"],
+      ["memory.settings", "activity.plain.memory.settings"],
+    ] as const;
+    for (const [tool, key] of actions) {
+      expect(auditLine({ tool, args: {} })).toEqual({ key, params: {} });
+    }
+  });
 });
 
 describe("auditState", () => {

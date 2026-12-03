@@ -218,6 +218,7 @@ read_at       RFC 3339 时间
 - 无人值守的 Run 被拒绝时，同时在 Inbox 留一条 `notice`（每个会话、每种原因一条）；
 - 判定依赖端点地址时（`private_only`、`approved_endpoints` 下的私有端点），连接固定到判定时检查过的地址，不再重新解析；
 - 每次发出的请求写入 `model.request`（本段是该事件的唯一权威定义；遥测使用其他事件名，见 `TELEMETRY_PRIVACY_GOVERNANCE.md` §4.2）：`iteration`、`endpoint`（主机）、`endpoint_class`、`model`、`protocol`、`level`、`bytes`（消息体大小）、`sources`（本 Run 已读来源的 `source_id` 与 SHA-256）。它不包含消息内容，也不声称某个来源的内容一定在这次请求里。
+- 记忆接受、拒绝、修改、删除、清空、导入和设置的成功变更写入同一账本，使用 `memory.accept`、`memory.reject`、`memory.update`、`memory.delete`、`memory.delete_all`、`memory.import`、`memory.settings`。参数只含记忆/候选 ID、条目数量或设置布尔值，不含记忆、引文或用户规则正文；审计写入失败不会回滚已完成的本地记忆变更。
 
 出站工具的执行点（ADR-0061）：
 

@@ -21,6 +21,15 @@ export type AuditLine = { key: string; params: Record<string, string> };
 
 const SHORT = 80;
 const clip = (text: string) => (text.length > SHORT ? `${text.slice(0, SHORT)}…` : text);
+const MEMORY_ACTIONS: Record<string, string> = {
+  "memory.accept": "activity.plain.memory.accept",
+  "memory.reject": "activity.plain.memory.reject",
+  "memory.update": "activity.plain.memory.update",
+  "memory.delete": "activity.plain.memory.delete",
+  "memory.delete_all": "activity.plain.memory.deleteAll",
+  "memory.import": "activity.plain.memory.import",
+  "memory.settings": "activity.plain.memory.settings",
+};
 
 /** The one-sentence description of what happened, as a translation key and its values. */
 export function auditLine(ev: { tool: string; args: unknown }): AuditLine {
@@ -30,6 +39,9 @@ export function auditLine(ev: { tool: string; args: unknown }): AuditLine {
   }
   if (ev.tool === "web_fetch" && typeof args.url === "string") {
     return { key: "activity.plain.fetch", params: { url: clip(args.url) } };
+  }
+  if (MEMORY_ACTIONS[ev.tool]) {
+    return { key: MEMORY_ACTIONS[ev.tool], params: {} };
   }
   return { key: "activity.plain.tool", params: { tool: ev.tool || "?" } };
 }

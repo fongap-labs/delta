@@ -6,6 +6,7 @@ use std::sync::Arc;
 use rusqlite::{params, Connection};
 use serde_json::{json, Value};
 
+use crate::approval::{ApprovalRecordInput, ApprovalWriter};
 use crate::capability::{
     CapabilityGrants, CapabilityRegistration, CapabilityResult, NativeCapabilityRunner,
 };
@@ -45,6 +46,44 @@ pub struct MemoryStore {
 }
 
 impl MemoryStore {
+    /// Record the shape of a user-approved memory action without storing memory text or user rules.
+    fn record_lifecycle(&self, tool: &str, arguments: Value) {
+        let path = self
+            .db_path
+            .parent()
+            .unwrap_or_else(|| Path::new("."))
+            .join("audit_events.db");
+        let result =
+            ApprovalWriter::open(path.to_string_lossy().as_ref()).and_then(|mut writer| {
+                writer
+                    .record(
+                        ApprovalRecordInput {
+                            session_id: String::new(),
+                            agent: Some("delta".to_owned()),
+                            workspace: None,
+                            connector: None,
+                            tool: tool.to_owned(),
+                            stage: "changed".to_owned(),
+                            status: Some("ok".to_owned()),
+                            approval: Some("user".to_owned()),
+                            arguments: Some(arguments),
+                            result_preview: None,
+                            reason: None,
+                            resource: None,
+                            level: None,
+                            isolation: None,
+                            ts: None,
+                        },
+                        0.0,
+                        "",
+                    )
+                    .map(|_| ())
+            });
+        if let Err(error) = result {
+            eprintln!("memory: could not record a lifecycle event in the audit log: {error}");
+        }
+    }
+
     pub fn open(state_dir: impl AsRef<Path>) -> Result<Self, ShadowReadError> {
         let state_dir = state_dir.as_ref();
         std::fs::create_dir_all(state_dir)?;
@@ -165,6 +204,7 @@ impl MemoryStore {
             params![id, new_id],
         )?;
         transaction.commit()?;
+        self.record_lifecycle("memory.update", json!({"previous_id": id, "id": new_id}));
         Ok(json!({"ok": true, "id": new_id, "previous_id": id}))
     }
 
@@ -191,14 +231,29 @@ impl MemoryStore {
                 transaction.execute("DELETE FROM memories WHERE id = ?1", params![member])?;
         }
         transaction.commit()?;
+        if deleted > 0 {
+            self.record_lifecycle(
+                "memory.delete",
+                json!({"id": id, "deleted_versions": deleted}),
+            );
+        }
         Ok(json!({"ok": deleted > 0}))
     }
 
     pub fn delete_all(&self) -> Result<Value, ShadowReadError> {
         let conn = self.connection()?;
-        let deleted = conn.execute("DELETE FROM memories", [])?;
-        conn.execute("DELETE FROM memory_candidates", [])?;
-        Ok(json!({"ok": true, "deleted": deleted}))
+        let deleted_memories = conn.execute("DELETE FROM memories", [])?;
+        let deleted_candidates = conn.execute("DELETE FROM memory_candidates", [])?;
+        if deleted_memories > 0 || deleted_candidates > 0 {
+            self.record_lifecycle(
+                "memory.delete_all",
+                json!({
+                    "deleted_memories": deleted_memories,
+                    "deleted_candidates": deleted_candidates,
+                }),
+            );
+        }
+        Ok(json!({"ok": true, "deleted": deleted_memories}))
     }
 
     /// A suggestion from the model: a fact worth remembering, waiting for the user to decide.
@@ -305,6 +360,7 @@ impl MemoryStore {
         id: i64,
         edited: Option<&str>,
     ) -> Result<Value, ShadowReadError> {
+        let was_edited = edited.map(str::trim).is_some_and(|text| !text.is_empty());
         let mut conn = self.connection()?;
         let transaction = conn.transaction()?;
         let candidate = transaction
@@ -347,6 +403,10 @@ impl MemoryStore {
             params![id, memory_id],
         )?;
         transaction.commit()?;
+        self.record_lifecycle(
+            "memory.accept",
+            json!({"candidate_id": id, "memory_id": memory_id, "edited": was_edited}),
+        );
         Ok(json!({"ok": true, "memory_id": memory_id}))
     }
 
@@ -357,6 +417,9 @@ impl MemoryStore {
              WHERE id = ?1 AND state = 'pending'",
             params![id],
         )?;
+        if changed > 0 {
+            self.record_lifecycle("memory.reject", json!({"candidate_id": id}));
+        }
         Ok(json!({"ok": changed > 0}))
     }
 
@@ -443,6 +506,10 @@ impl MemoryStore {
             imported += 1;
         }
         transaction.commit()?;
+        self.record_lifecycle(
+            "memory.import",
+            json!({"imported": imported, "skipped": skipped}),
+        );
         Ok(json!({"ok": true, "imported": imported, "skipped": skipped}))
     }
 
@@ -496,14 +563,30 @@ impl MemoryStore {
 
     pub fn set_settings(&self, patch: &Value) -> Result<Value, ShadowReadError> {
         let mut settings = self.settings()?;
+        let previous_enabled = settings["enabled"].as_bool().unwrap_or(false);
+        let previous_rules = settings["user_rules"]
+            .as_str()
+            .unwrap_or_default()
+            .to_owned();
         if let Some(enabled) = patch.get("enabled").and_then(Value::as_bool) {
             settings["enabled"] = Value::Bool(enabled);
         }
         if let Some(rules) = patch.get("user_rules").and_then(Value::as_str) {
             settings["user_rules"] = Value::String(rules.chars().take(20_000).collect());
         }
+        let enabled_changed = settings["enabled"].as_bool() != Some(previous_enabled);
+        let user_rules_updated = settings["user_rules"].as_str() != Some(previous_rules.as_str());
         let bytes = serde_json::to_vec_pretty(&settings)?;
         atomic_write(&self.settings_path, &bytes)?;
+        if enabled_changed || user_rules_updated {
+            self.record_lifecycle(
+                "memory.settings",
+                json!({
+                    "enabled": settings["enabled"],
+                    "user_rules_updated": user_rules_updated,
+                }),
+            );
+        }
         Ok(settings)
     }
 }
@@ -741,6 +824,130 @@ mod tests {
         let store = MemoryStore::open(temp.path()).unwrap();
         store.set_settings(&json!({"enabled": true})).unwrap();
         (temp, store)
+    }
+
+    #[test]
+    fn memory_lifecycle_is_audited_without_memory_or_rule_text() {
+        let temp = tempfile::tempdir().unwrap();
+        let store = MemoryStore::open(temp.path()).unwrap();
+        store
+            .set_settings(&json!({
+                "enabled": true,
+                "user_rules": "MEMORY_RULES_BODY_SECRET"
+            }))
+            .unwrap();
+
+        let accepted_candidate = store
+            .propose(
+                "MEMORY_ACCEPTED_BODY_SECRET",
+                Some("CANDIDATE_QUOTE_SECRET"),
+                Some("s1"),
+                Some("r1"),
+                None,
+            )
+            .unwrap();
+        let accepted = store
+            .accept_candidate(
+                accepted_candidate["candidate_id"].as_i64().unwrap(),
+                Some("MEMORY_EDITED_BODY_SECRET"),
+            )
+            .unwrap();
+        let previous_id = accepted["memory_id"].as_i64().unwrap();
+        store
+            .update(previous_id, "MEMORY_UPDATED_BODY_SECRET")
+            .unwrap();
+
+        let rejected_candidate = store
+            .propose(
+                "MEMORY_REJECTED_BODY_SECRET",
+                None,
+                Some("s1"),
+                Some("r2"),
+                None,
+            )
+            .unwrap();
+        store
+            .reject_candidate(rejected_candidate["candidate_id"].as_i64().unwrap())
+            .unwrap();
+
+        let imported = store
+            .import(&json!({
+                "format": EXPORT_FORMAT,
+                "version": EXPORT_VERSION,
+                "memories": [{"scope": "global", "content": "MEMORY_IMPORTED_BODY_SECRET"}]
+            }))
+            .unwrap();
+        assert_eq!(imported["imported"], 1);
+        let imported_id = store
+            .list()
+            .unwrap()
+            .into_iter()
+            .find(|memory| memory["content"] == "MEMORY_IMPORTED_BODY_SECRET")
+            .unwrap()["id"]
+            .as_i64()
+            .unwrap();
+        store.delete(imported_id).unwrap();
+
+        store
+            .propose(
+                "MEMORY_PENDING_BODY_SECRET",
+                None,
+                Some("s1"),
+                Some("r3"),
+                None,
+            )
+            .unwrap();
+        store.delete_all().unwrap();
+
+        let audit_path = temp.path().join("audit_events.db");
+        let audit = ApprovalWriter::open(audit_path.to_string_lossy().as_ref()).unwrap();
+        let events = audit.list(100, None, None, None).unwrap();
+        for tool in [
+            "memory.settings",
+            "memory.accept",
+            "memory.update",
+            "memory.reject",
+            "memory.import",
+            "memory.delete",
+            "memory.delete_all",
+        ] {
+            assert!(events.iter().any(|event| event["tool"] == tool), "{tool}");
+        }
+
+        let update_event = events
+            .iter()
+            .find(|event| event["tool"] == "memory.update")
+            .unwrap();
+        let update_args: Value =
+            serde_json::from_str(update_event["args"].as_str().unwrap()).unwrap();
+        assert_eq!(update_args["previous_id"], previous_id);
+        assert!(update_args["id"].as_i64().unwrap() > previous_id);
+
+        let delete_all_event = events
+            .iter()
+            .find(|event| event["tool"] == "memory.delete_all")
+            .unwrap();
+        let delete_all_args: Value =
+            serde_json::from_str(delete_all_event["args"].as_str().unwrap()).unwrap();
+        assert_eq!(delete_all_args["deleted_memories"], 2);
+        assert_eq!(delete_all_args["deleted_candidates"], 3);
+
+        let audit_json = serde_json::to_string(&events).unwrap();
+        for private_text in [
+            "MEMORY_RULES_BODY_SECRET",
+            "MEMORY_ACCEPTED_BODY_SECRET",
+            "CANDIDATE_QUOTE_SECRET",
+            "MEMORY_EDITED_BODY_SECRET",
+            "MEMORY_UPDATED_BODY_SECRET",
+            "MEMORY_REJECTED_BODY_SECRET",
+            "MEMORY_IMPORTED_BODY_SECRET",
+            "MEMORY_PENDING_BODY_SECRET",
+        ] {
+            assert!(
+                !audit_json.contains(private_text),
+                "audit contains {private_text}"
+            );
+        }
     }
 
     fn propose(store: &MemoryStore, content: &str) -> Value {
