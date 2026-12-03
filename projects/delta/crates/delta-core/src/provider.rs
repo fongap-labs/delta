@@ -363,6 +363,11 @@ fn send_cancellable(
     }
 }
 
+const SSE_INVALID_JSON: &str = "invalid JSON in provider SSE event";
+
+fn parse_sse_json(payload: &str) -> Result<Value, String> {
+    serde_json::from_str(payload).map_err(|_| SSE_INVALID_JSON.to_string())
+}
 /// One step of a cancel-aware line stream.
 enum SseLine {
     Line(String),
@@ -373,6 +378,7 @@ enum SseLine {
 /// Longest single line a provider stream may send. One event carries at most a chunk of an
 /// answer or of a tool call's arguments, so this is far above anything honest.
 const SSE_MAX_LINE_BYTES: usize = 4 * 1024 * 1024;
+const SSE_MAX_EVENT_BYTES: usize = 4 * 1024 * 1024;
 /// Most a single provider stream may send in total.
 const SSE_MAX_STREAM_BYTES: usize = 64 * 1024 * 1024;
 /// Lines the reader may run ahead of the consumer before it waits.
@@ -441,6 +447,85 @@ impl SseLines {
                 Ok(Err(e)) => return Err(format!("SSE read error: {e}")),
                 Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => return Ok(SseLine::End),
+            }
+        }
+    }
+}
+
+struct SseEvent {
+    event: Option<String>,
+    data: String,
+}
+
+enum SseEventRead {
+    Event(SseEvent),
+    Cancelled,
+    End,
+}
+
+/// Applies SSE event framing and joins repeated `data:` fields with newlines.
+/// The per-event bound preserves the prior single-frame memory ceiling even when a
+/// provider splits one JSON payload over several lines.
+struct SseEvents {
+    lines: SseLines,
+    event: Option<String>,
+    data: Vec<String>,
+    data_bytes: usize,
+}
+
+impl SseEvents {
+    fn new(reader: Box<dyn Read + Send + Sync + 'static>) -> Self {
+        Self {
+            lines: SseLines::new(reader),
+            event: None,
+            data: Vec::new(),
+            data_bytes: 0,
+        }
+    }
+
+    fn take_event(&mut self) -> Option<SseEvent> {
+        let data = std::mem::take(&mut self.data).join("\n");
+        let event = self.event.take();
+        self.data_bytes = 0;
+        (!data.is_empty()).then_some(SseEvent { event, data })
+    }
+
+    fn next(&mut self, cancel: &AtomicBool) -> Result<SseEventRead, String> {
+        loop {
+            match self.lines.next(cancel)? {
+                SseLine::Cancelled => return Ok(SseEventRead::Cancelled),
+                SseLine::End => {
+                    return Ok(self
+                        .take_event()
+                        .map_or(SseEventRead::End, SseEventRead::Event));
+                }
+                SseLine::Line(line) => {
+                    if line.is_empty() {
+                        if let Some(event) = self.take_event() {
+                            return Ok(SseEventRead::Event(event));
+                        }
+                        continue;
+                    }
+                    if line.starts_with(':') {
+                        continue;
+                    }
+                    if let Some(value) = line.strip_prefix("data:") {
+                        let value = value.strip_prefix(' ').unwrap_or(value);
+                        let separator = usize::from(!self.data.is_empty());
+                        let next_bytes = self
+                            .data_bytes
+                            .saturating_add(separator)
+                            .saturating_add(value.len());
+                        if next_bytes > SSE_MAX_EVENT_BYTES {
+                            return Err(SSE_TOO_LARGE.to_string());
+                        }
+                        self.data_bytes = next_bytes;
+                        self.data.push(value.to_string());
+                    } else if let Some(value) = line.strip_prefix("event:") {
+                        let value = value.strip_prefix(' ').unwrap_or(value);
+                        self.event = Some(value.to_string());
+                    }
+                }
             }
         }
     }
@@ -604,7 +689,7 @@ pub fn stream_openai_chat(
     else {
         return Ok(cancelled());
     };
-    let lines = SseLines::new(resp.into_reader());
+    let mut events = SseEvents::new(resp.into_reader());
     let mut text_parts: Vec<String> = Vec::new();
     let mut reasoning_parts: Vec<String> = Vec::new();
     let mut tool_calls: Vec<ToolCallAccum> = Vec::new();
@@ -612,27 +697,17 @@ pub fn stream_openai_chat(
     let mut usage: Option<Value> = None;
     let mut has_seen_done = false;
     loop {
-        let line = match lines.next(cancel)? {
-            SseLine::Line(line) => line,
-            SseLine::Cancelled => return Ok(cancelled()),
-            SseLine::End => break,
+        let event = match events.next(cancel)? {
+            SseEventRead::Event(event) => event,
+            SseEventRead::Cancelled => return Ok(cancelled()),
+            SseEventRead::End => break,
         };
-        let trimmed = line.trim();
-        if trimmed.is_empty() || trimmed.starts_with(':') {
-            continue;
-        }
-        if !trimmed.starts_with("data: ") {
-            continue;
-        }
-        let payload = &trimmed[6..];
+        let payload = event.data.as_str();
         if payload == "[DONE]" {
             has_seen_done = true;
             break;
         }
-        let chunk: Value = match serde_json::from_str(payload) {
-            Ok(v) => v,
-            Err(_) => continue,
-        };
+        let chunk: Value = parse_sse_json(payload)?;
         if let Some(error) = chunk.get("error").filter(|e| !e.is_null()) {
             return Err(stream_error(error));
         }
@@ -1008,7 +1083,7 @@ pub fn stream_anthropic(
     let Some(resp) = send_cancellable(request, body, cancel)? else {
         return Ok(cancelled());
     };
-    let lines = SseLines::new(resp.into_reader());
+    let mut events = SseEvents::new(resp.into_reader());
     let mut text_parts: Vec<String> = Vec::new();
     let mut reasoning_parts: Vec<String> = Vec::new();
     let mut tool_calls: Vec<ToolCallAccum> = Vec::new();
@@ -1017,26 +1092,13 @@ pub fn stream_anthropic(
     let mut usage: Option<Value> = None;
     let mut has_seen_stop = false;
     loop {
-        let line = match lines.next(cancel)? {
-            SseLine::Line(line) => line,
-            SseLine::Cancelled => return Ok(cancelled()),
-            SseLine::End => break,
+        let event = match events.next(cancel)? {
+            SseEventRead::Event(event) => event,
+            SseEventRead::Cancelled => return Ok(cancelled()),
+            SseEventRead::End => break,
         };
-        let trimmed = line.trim();
-        if trimmed.is_empty() || trimmed.starts_with(':') {
-            continue;
-        }
-        if trimmed.starts_with("event:") {
-            continue;
-        }
-        if !trimmed.starts_with("data: ") {
-            continue;
-        }
-        let payload = &trimmed[6..];
-        let chunk: Value = match serde_json::from_str(payload) {
-            Ok(v) => v,
-            Err(_) => continue,
-        };
+        let payload = event.data.as_str();
+        let chunk: Value = parse_sse_json(payload)?;
         let chunk_type = chunk.get("type").and_then(|t| t.as_str()).unwrap_or("");
         match chunk_type {
             "error" => {
@@ -1269,8 +1331,18 @@ fn parse_openai_responses(resp: &Value) -> Result<Value, String> {
     if let Some(error) = resp.get("error").filter(|e| !e.is_null()) {
         return Err(stream_error(error));
     }
-    if resp.get("status").and_then(Value::as_str) == Some("failed") {
-        return Err(stream_error(&json!({"message": "the response failed"})));
+    match resp.get("status").and_then(Value::as_str) {
+        Some("failed") => return Err(stream_error(&json!({"message": "the response failed"}))),
+        Some("incomplete") => {
+            let reason = resp
+                .get("incomplete_details")
+                .and_then(|details| details.get("reason"))
+                .and_then(Value::as_str)
+                .filter(|reason| !reason.trim().is_empty())
+                .unwrap_or("unspecified");
+            return Err(format!("provider response incomplete: {reason}"));
+        }
+        _ => {}
     }
     let items = resp
         .get("output")
@@ -1403,33 +1475,19 @@ pub fn stream_openai_responses(
     else {
         return Ok(cancelled());
     };
-    let lines = SseLines::new(resp.into_reader());
+    let mut events = SseEvents::new(resp.into_reader());
     let mut text_parts: Vec<String> = Vec::new();
     let mut reasoning_parts: Vec<String> = Vec::new();
     let mut final_response: Option<Value> = None;
-    let mut event_type: Option<String> = None;
     loop {
-        let line = match lines.next(cancel)? {
-            SseLine::Line(line) => line,
-            SseLine::Cancelled => return Ok(cancelled()),
-            SseLine::End => break,
+        let event = match events.next(cancel)? {
+            SseEventRead::Event(event) => event,
+            SseEventRead::Cancelled => return Ok(cancelled()),
+            SseEventRead::End => break,
         };
-        let trimmed = line.trim();
-        if trimmed.is_empty() {
-            continue;
-        }
-        if let Some(rest) = trimmed.strip_prefix("event: ") {
-            event_type = Some(rest.trim().to_string());
-            continue;
-        }
-        if !trimmed.starts_with("data: ") {
-            continue;
-        }
-        let payload = &trimmed[6..];
-        let chunk: Value = match serde_json::from_str(payload) {
-            Ok(v) => v,
-            Err(_) => continue,
-        };
+        let event_type = event.event;
+        let payload = event.data.as_str();
+        let chunk: Value = parse_sse_json(payload)?;
         let kind = event_type.clone().unwrap_or_else(|| {
             chunk
                 .get("type")
@@ -1555,7 +1613,10 @@ mod tests {
         format!("http://127.0.0.1:{port}")
     }
 
-    fn streamed(protocol: &str, body: &'static str) -> Result<serde_json::Value, String> {
+    fn streamed_with_frames(
+        protocol: &str,
+        body: &'static str,
+    ) -> (Result<serde_json::Value, String>, Vec<u8>) {
         let request = ProviderRequest {
             protocol: protocol.to_string(),
             model: "m".to_string(),
@@ -1569,7 +1630,13 @@ mod tests {
             pinned_addrs: Vec::new(),
             proxy: None,
         };
-        stream(&request, &mut Vec::new(), "id", &AtomicBool::new(false))
+        let mut frames = Vec::new();
+        let result = stream(&request, &mut frames, "id", &AtomicBool::new(false));
+        (result, frames)
+    }
+
+    fn streamed(protocol: &str, body: &'static str) -> Result<serde_json::Value, String> {
+        streamed_with_frames(protocol, body).0
     }
 
     #[test]
@@ -1652,6 +1719,70 @@ mod tests {
         let error = streamed("anthropic", refused).unwrap_err();
         assert!(error.contains("prompt is too long"));
         assert!(!crate::retry::is_retryable_failure(&error), "{error}");
+    }
+
+    #[test]
+    fn malformed_sse_json_is_an_error_for_every_supported_stream_protocol() {
+        let cases = [
+            (
+                "openai_chat",
+                "data: {\"choices\":[{\"delta\":{\"content\":\"partial\"}}]}\n\n\
+                 data: {\"choices\":[{\"delta\":\n\n\
+                 data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n\
+                 data: [DONE]\n\n",
+            ),
+            (
+                "anthropic",
+                "data: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"partial\"}}\n\n\
+                 data: {\"type\":\n\n\
+                 data: {\"type\":\"message_stop\"}\n\n",
+            ),
+            (
+                "openai_responses",
+                "event: response.output_text.delta\ndata: {\"delta\":\"partial\"}\n\n\
+                 data: {\"delta\":\n\n\
+                 event: response.completed\ndata: {\"response\":{\"status\":\"completed\",\"output\":[]}}\n\n",
+            ),
+        ];
+
+        for (protocol, body) in cases {
+            let (result, frames) = streamed_with_frames(protocol, body);
+            let error = result.unwrap_err();
+            assert_eq!(error, super::SSE_INVALID_JSON, "{protocol}: {error}");
+            let frames = String::from_utf8(frames).unwrap();
+            assert!(
+                frames
+                    .lines()
+                    .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+                    .any(|frame| frame["data"]["text_delta"] == "partial"),
+                "already streamed text must remain visible for {protocol}: {frames}"
+            );
+            assert!(
+                !crate::retry::is_retryable_failure(&error),
+                "a malformed provider frame is terminal until the user retries: {error}"
+            );
+        }
+    }
+
+    #[test]
+    fn sse_data_fields_are_joined_and_event_names_are_scoped_to_one_event() {
+        let chat = "data: {\"choices\":[\ndata: {\"delta\":{\"content\":\"joined\"}}\ndata: ]}\n\n\
+            data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n\
+            data: [DONE]\n\n";
+        assert_eq!(streamed("openai_chat", chat).unwrap()["text"], "joined");
+
+        let anthropic = "data: {\"type\":\"content_block_start\",\"index\":0,\ndata: \"content_block\":{\"type\":\"text\"}}\n\n\
+            data: {\"type\":\"content_block_delta\",\"index\":0,\ndata: \"delta\":{\"type\":\"text_delta\",\"text\":\"joined\"}}\n\n\
+            data: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"}}\n\n\
+            data: {\"type\":\"message_stop\"}\n\n";
+        assert_eq!(streamed("anthropic", anthropic).unwrap()["text"], "joined");
+
+        let responses = "event: response.output_text.delta\ndata: {\"delta\":\ndata: \"joined\"}\n\n\
+            data: {\"type\":\"response.completed\",\ndata: \"response\":{\"status\":\"completed\",\"output\":[{\"type\":\"message\",\"content\":[{\"type\":\"output_text\",\"text\":\"joined\"}]}]}}\n\n";
+        assert_eq!(
+            streamed("openai_responses", responses).unwrap()["text"],
+            "joined"
+        );
     }
 
     #[test]
@@ -1791,6 +1922,32 @@ mod tests {
     fn a_responses_stream_with_its_closing_response_is_an_answer() {
         let body = "event: response.completed\ndata: {\"response\":{\"status\":\"completed\",\"output\":[{\"type\":\"message\",\"content\":[{\"type\":\"output_text\",\"text\":\"fine\"}]}]}}\n\n";
         assert_eq!(streamed("openai_responses", body).unwrap()["text"], "fine");
+    }
+
+    #[test]
+    fn a_data_only_sse_event_uses_its_own_responses_type() {
+        let body = "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"delta\":\"fine\"}\n\ndata: {\"type\":\"response.completed\",\"response\":{\"status\":\"completed\",\"output\":[{\"type\":\"message\",\"content\":[{\"type\":\"output_text\",\"text\":\"fine\"}]}]}}\n\n";
+        assert_eq!(streamed("openai_responses", body).unwrap()["text"], "fine");
+    }
+
+    #[test]
+    fn an_incomplete_responses_stream_is_not_reported_as_a_successful_answer() {
+        let body = "event: response.incomplete\ndata: {\"response\":{\"status\":\"incomplete\",\"incomplete_details\":{\"reason\":\"max_output_tokens\"},\"output\":[{\"type\":\"message\",\"content\":[{\"type\":\"output_text\",\"text\":\"partial\"}]}]}}\n\n";
+        let error = streamed("openai_responses", body).unwrap_err();
+        assert!(error.contains("max_output_tokens"), "{error}");
+        assert!(!crate::retry::is_retryable_failure(&error), "{error}");
+    }
+
+    #[test]
+    fn a_non_streaming_incomplete_responses_result_is_not_reported_as_success() {
+        let error = parse_openai_responses(&json!({
+            "status": "incomplete",
+            "incomplete_details": {"reason": "content_filter"},
+            "output": []
+        }))
+        .unwrap_err();
+        assert!(error.contains("content_filter"), "{error}");
+        assert!(!crate::retry::is_retryable_failure(&error), "{error}");
     }
 
     #[test]
