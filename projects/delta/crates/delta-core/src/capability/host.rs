@@ -14,7 +14,9 @@ use super::abi::{
     CapabilityArtifact, CapabilityBoundary, CapabilityExitState, CapabilityGrants,
     CapabilityInputFile, CapabilityJob, CapabilityProgress, CapabilityResult,
 };
-use super::registry::{CapabilityControl, CapabilityRegistration, CapabilityRegistry};
+use super::registry::{
+    CapabilityControl, CapabilityRegistration, CapabilityRegistry, SandboxBackend,
+};
 use super::runners::NativeCapabilityRunner;
 
 type SecretResolver =
@@ -29,6 +31,7 @@ pub struct CapabilityHost {
     registry: RwLock<CapabilityRegistry>,
     secret_resolver: RwLock<Option<Arc<SecretResolver>>>,
     execution_gate: RwLock<Option<Arc<ExecutionGate>>>,
+    sandbox_backend: RwLock<Option<Arc<dyn SandboxBackend>>>,
 }
 
 impl Default for CapabilityHost {
@@ -37,6 +40,7 @@ impl Default for CapabilityHost {
             registry: RwLock::new(CapabilityRegistry::default()),
             secret_resolver: RwLock::new(None),
             execution_gate: RwLock::new(None),
+            sandbox_backend: RwLock::new(None),
         }
     }
 }
@@ -52,6 +56,12 @@ impl CapabilityHost {
     /// the state directory.
     pub fn product_defaults() -> Result<Self, String> {
         let host = Self::new();
+        #[cfg(windows)]
+        host.set_sandbox_backend(Arc::new(super::windows_sandbox::WindowsSandboxBackend));
+        #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+        if let Some(backend) = super::linux_sandbox::LinuxSandboxBackend::discover() {
+            host.set_sandbox_backend(Arc::new(backend));
+        }
         let context = super::catalog::CapabilityContext {
             workspace: Some(String::new()),
             ..Default::default()
@@ -122,6 +132,11 @@ impl CapabilityHost {
             + 'static,
     {
         *self.execution_gate.write().unwrap() = Some(Arc::new(gate));
+    }
+
+    #[allow(dead_code)]
+    pub(crate) fn set_sandbox_backend(&self, backend: Arc<dyn SandboxBackend>) {
+        *self.sandbox_backend.write().unwrap() = Some(backend);
     }
 
     fn build_job(
@@ -217,6 +232,25 @@ impl ToolExecutor for CapabilityHost {
                 return ToolResult::failure(&call.id, error);
             }
         }
+        if context.cancel.load(Ordering::Acquire) {
+            return cancelled_before_dispatch(&call.id);
+        }
+        // Check isolation availability before building the job: build_job creates an
+        // artifact staging directory and resolves granted secrets. A denied call must
+        // not perform either operation before we know it can run inside a sandbox.
+        let sandbox_backend = if registration.requires_sandbox(&registration.grants) {
+            match self.sandbox_backend.read().unwrap().clone() {
+                Some(backend) => Some(backend),
+                None => {
+                    return ToolResult::failure(
+                        &call.id,
+                        "capability requires an operating-system sandbox, but no sandbox backend is available",
+                    );
+                }
+            }
+        } else {
+            None
+        };
         let job = match self.build_job(&registration, call, context) {
             Ok(job) => job,
             Err(error) => return ToolResult::failure(&call.id, error),
@@ -230,18 +264,32 @@ impl ToolExecutor for CapabilityHost {
         // Check cancellation before dispatch -- a cancelled job must not
         // enter the Runner at all.
         if context.cancel.load(Ordering::Acquire) {
-            return ToolResult {
-                tool_call_id: call.id.clone(),
-                output: serde_json::json!({"ok": false, "cancelled": true}),
-                error: Some("cancelled before dispatch".to_string()),
-                staged_artifacts: Vec::new(),
-                validation_criteria: None,
-                verified_inputs: Vec::new(),
-                state: crate::runtime::ToolExitState::Cancelled,
-            };
+            return cancelled_before_dispatch(&call.id);
         }
-        let control = CapabilityControl::new(context.cancel.clone(), context.progress.clone());
-        let capability_result = registration.runner.run(&job, &control);
+        let capability_result = match sandbox_backend {
+            Some(backend) => {
+                let control = CapabilityControl::with_sandbox(
+                    context.cancel.clone(),
+                    context.progress.clone(),
+                    backend,
+                );
+                registration
+                    .runner
+                    .run_sandboxed(&job, &control)
+                    .unwrap_or_else(|| {
+                        CapabilityResult::failed(
+                            &job.job_id,
+                            "capability runner does not support sandboxed execution",
+                            Some("sandbox_unsupported"),
+                        )
+                    })
+            }
+            None => {
+                let control =
+                    CapabilityControl::new(context.cancel.clone(), context.progress.clone());
+                registration.runner.run(&job, &control)
+            }
+        };
         let output = capability_result
             .result
             .clone()
@@ -304,6 +352,18 @@ impl ToolExecutor for CapabilityHost {
     }
 }
 
+fn cancelled_before_dispatch(call_id: &str) -> ToolResult {
+    ToolResult {
+        tool_call_id: call_id.to_string(),
+        output: serde_json::json!({"ok": false, "cancelled": true}),
+        error: Some("cancelled before dispatch".to_string()),
+        staged_artifacts: Vec::new(),
+        validation_criteria: None,
+        verified_inputs: Vec::new(),
+        state: crate::runtime::ToolExitState::Cancelled,
+    }
+}
+
 fn collect_input_files(
     job: &CapabilityJob,
     can_write_workspace: bool,
@@ -331,6 +391,282 @@ fn collect_input_files(
             })
         })
         .collect()
+}
+
+#[cfg(test)]
+mod sandbox_dispatch_tests {
+    use super::*;
+    use crate::capability::{CapabilityControl, CapabilityRunner};
+    use crate::skills::SideEffectClass;
+    use serde_json::json;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Mutex;
+
+    struct TrackingRunner(
+        Arc<AtomicBool>,
+        bool,
+        Option<Arc<Mutex<Option<CapabilityJob>>>>,
+    );
+
+    impl CapabilityRunner for TrackingRunner {
+        fn requires_os_sandbox(&self) -> bool {
+            self.1
+        }
+
+        fn run(&self, job: &CapabilityJob, _: &CapabilityControl) -> CapabilityResult {
+            self.0.store(true, Ordering::SeqCst);
+            CapabilityResult::completed(&job.job_id, json!({"from": "runner"}))
+        }
+
+        fn run_sandboxed(
+            &self,
+            job: &CapabilityJob,
+            _: &CapabilityControl,
+        ) -> Option<CapabilityResult> {
+            if !self.1 {
+                return None;
+            }
+            if let Some(captured) = &self.2 {
+                *captured.lock().unwrap() = Some(job.clone());
+            }
+            Some(CapabilityResult::completed(
+                &job.job_id,
+                json!({"from": "sandbox"}),
+            ))
+        }
+    }
+
+    struct UnusedSandbox;
+
+    impl SandboxBackend for UnusedSandbox {
+        fn spawn(
+            &self,
+            _: &CapabilityJob,
+            _: super::super::registry::SandboxProcessSpec,
+        ) -> Result<Box<dyn super::super::registry::SandboxProcess>, String> {
+            Err("test runner does not spawn a process".to_string())
+        }
+    }
+
+    fn registration(
+        runner_called: Arc<AtomicBool>,
+        workspace_write: bool,
+    ) -> CapabilityRegistration {
+        CapabilityRegistration {
+            capability_id: "test.capability".to_string(),
+            tool_name: "test_tool".to_string(),
+            description: "test capability".to_string(),
+            parameters: json!({"type": "object"}),
+            metadata: json!({}),
+            side_effect: if workspace_write {
+                SideEffectClass::Destructive
+            } else {
+                SideEffectClass::Read
+            },
+            grants: CapabilityGrants {
+                exec: workspace_write,
+                ..CapabilityGrants::default()
+            },
+            workspace_write,
+            runner: Arc::new(TrackingRunner(runner_called, false, None)),
+        }
+    }
+
+    fn context(workspace: &Path) -> ToolExecutionContext {
+        ToolExecutionContext {
+            session_id: "session".to_string(),
+            run_id: "run".to_string(),
+            workspace: Some(workspace.to_string_lossy().to_string()),
+            timeout: std::time::Duration::from_secs(5),
+            cancel: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            progress: Arc::new(|_| {}),
+            secrets: BTreeMap::new(),
+            proxy: None,
+        }
+    }
+
+    fn call() -> ToolCall {
+        ToolCall {
+            id: "call".to_string(),
+            name: "test_tool".to_string(),
+            arguments: json!({"command": "whoami"}),
+        }
+    }
+
+    #[test]
+    fn isolated_capability_fails_closed_without_a_backend() {
+        let runner_called = Arc::new(AtomicBool::new(false));
+        let host = CapabilityHost::new();
+        host.register(registration(runner_called.clone(), true))
+            .unwrap();
+        let workspace = tempfile::tempdir().unwrap();
+
+        let result = host.execute(&call(), &context(workspace.path()));
+
+        assert_eq!(result.state, crate::runtime::ToolExitState::Failed);
+        assert!(result.error.as_deref().unwrap().contains("sandbox backend"));
+        assert!(!runner_called.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn denied_isolation_does_not_create_staging_or_resolve_secrets() {
+        let runner_called = Arc::new(AtomicBool::new(false));
+        let secret_resolver_called = Arc::new(AtomicBool::new(false));
+        let host = CapabilityHost::new();
+        let mut registration = registration(runner_called.clone(), false);
+        registration.grants.secrets = vec!["API_TOKEN".to_string()];
+        registration.runner = Arc::new(TrackingRunner(runner_called.clone(), true, None));
+        host.register(registration).unwrap();
+        let resolver_called = secret_resolver_called.clone();
+        host.set_secret_resolver(move |_| {
+            resolver_called.store(true, Ordering::SeqCst);
+            Ok(BTreeMap::from([(
+                "API_TOKEN".to_string(),
+                "secret".to_string(),
+            )]))
+        });
+        let workspace = tempfile::tempdir().unwrap();
+
+        let result = host.execute(&call(), &context(workspace.path()));
+
+        assert_eq!(result.state, crate::runtime::ToolExitState::Failed);
+        assert!(!runner_called.load(Ordering::SeqCst));
+        assert!(!secret_resolver_called.load(Ordering::SeqCst));
+        assert!(!workspace.path().join(".delta").exists());
+    }
+
+    #[test]
+    fn external_worker_is_refused_before_process_start_without_a_backend() {
+        let host = CapabilityHost::new();
+        let mut registration = registration(Arc::new(AtomicBool::new(false)), false);
+        registration.runner = Arc::new(crate::capability::WorkerProcessRunner::new(
+            "worker-that-must-not-start",
+            Vec::new(),
+        ));
+        host.register(registration).unwrap();
+        let workspace = tempfile::tempdir().unwrap();
+
+        let result = host.execute(&call(), &context(workspace.path()));
+
+        assert_eq!(result.state, crate::runtime::ToolExitState::Failed);
+        assert!(result.error.as_deref().unwrap().contains("sandbox backend"));
+        assert!(!workspace.path().join(".delta").exists());
+    }
+
+    #[test]
+    fn grants_route_isolated_capabilities_through_the_backend() {
+        let runner_called = Arc::new(AtomicBool::new(false));
+        let job = Arc::new(Mutex::new(None));
+        let host = CapabilityHost::new();
+        let mut registration = registration(runner_called.clone(), true);
+        registration.runner = Arc::new(TrackingRunner(
+            runner_called.clone(),
+            true,
+            Some(job.clone()),
+        ));
+        host.register(registration).unwrap();
+        host.set_sandbox_backend(Arc::new(UnusedSandbox));
+        let workspace = tempfile::tempdir().unwrap();
+
+        let result = host.execute(&call(), &context(workspace.path()));
+
+        assert_eq!(result.state, crate::runtime::ToolExitState::Completed);
+        assert_eq!(result.output["from"], "sandbox");
+        assert!(!runner_called.load(Ordering::SeqCst));
+        let job = job.lock().unwrap().clone().unwrap();
+        assert_eq!(job.capability_id, "test.capability");
+        assert!(job.grants.exec);
+        assert_eq!(
+            job.boundary.write_roots,
+            vec![workspace
+                .path()
+                .canonicalize()
+                .unwrap()
+                .to_string_lossy()
+                .to_string()]
+        );
+        assert_eq!(job.session_id.as_deref(), Some("session"));
+        assert_eq!(job.run_id.as_deref(), Some("run"));
+    }
+
+    #[test]
+    fn unprivileged_capability_keeps_using_its_runner_without_a_backend() {
+        let runner_called = Arc::new(AtomicBool::new(false));
+        let host = CapabilityHost::new();
+        host.register(registration(runner_called.clone(), false))
+            .unwrap();
+        let workspace = tempfile::tempdir().unwrap();
+
+        let result = host.execute(&call(), &context(workspace.path()));
+
+        assert_eq!(result.state, crate::runtime::ToolExitState::Completed);
+        assert_eq!(result.output["from"], "runner");
+        assert!(runner_called.load(Ordering::SeqCst));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn product_shell_runs_through_the_windows_appcontainer_backend() {
+        let host = CapabilityHost::product_defaults().unwrap();
+        let workspace = tempfile::tempdir().unwrap();
+        let output_path = workspace.path().join("host-sandbox.txt");
+        let command = format!(
+            "Set-Content -LiteralPath '{}' -Value 'host-sandbox-ok' -NoNewline -ErrorAction Stop; Get-Content -LiteralPath '{}' -Raw -ErrorAction Stop",
+            output_path.display(),
+            output_path.display()
+        );
+        let call = ToolCall {
+            id: "call-shell".to_string(),
+            name: "run_shell".to_string(),
+            arguments: json!({"command": command}),
+        };
+
+        let result = host.execute(&call, &context(workspace.path()));
+
+        assert_eq!(result.state, crate::runtime::ToolExitState::Completed);
+        assert_eq!(
+            std::fs::read_to_string(output_path).unwrap(),
+            "host-sandbox-ok"
+        );
+        assert_eq!(result.output["stdout"], "host-sandbox-ok");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn cancelling_a_running_product_shell_terminates_its_appcontainer_job() {
+        let host = CapabilityHost::product_defaults().unwrap();
+        let workspace = tempfile::tempdir().unwrap();
+        let started = workspace.path().join("cancel-started.txt");
+        let command = format!(
+            "Set-Content -LiteralPath '{}' -Value 'started' -ErrorAction Stop; Start-Sleep -Seconds 30",
+            started.display()
+        );
+        let call = ToolCall {
+            id: "call-shell-cancel".to_string(),
+            name: "run_shell".to_string(),
+            arguments: json!({"command": command}),
+        };
+        let context = context(workspace.path());
+        let cancel = context.cancel.clone();
+        let started_for_canceller = started.clone();
+        let canceller = std::thread::spawn(move || {
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+            while !started_for_canceller.exists() && std::time::Instant::now() < deadline {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            assert!(
+                started_for_canceller.exists(),
+                "sandbox command never started"
+            );
+            cancel.store(true, Ordering::Release);
+        });
+
+        let result = host.execute(&call, &context);
+        canceller.join().unwrap();
+
+        assert_eq!(result.state, crate::runtime::ToolExitState::Cancelled);
+        assert!(started.exists());
+    }
 }
 
 /// SHA-256 and size of a file, read in blocks so a large file never sits in memory whole.

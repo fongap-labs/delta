@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- 修复 [security]: Linux Bubblewrap 每 Job 限制最多 64 个进程/线程；真实 UID 0 下关闭后端，避免内核不执行 `RLIMIT_NPROC` 时误报隔离。
+- 新增 [security]: Shell 与短生命周期 Worker 使用 Windows AppContainer 或 Linux Bubblewrap 隔离；隔离不可用或网络授权无法落实时拒绝执行。
+
 - 新增: 私有构建产物仅留源仓，按中央 Git Blob 固定审批，执行可信隐私扫描及 SHA256 复核；无付费签名与正式发布。
 
 - 新增: 私有源仓 Windows 发布构建验收入口，先核验固定 SHA 预检，再运行源仓白名单构建与制品清单校验；产物仅存私有 Runner 临时目录并清理，不上传、不发布。

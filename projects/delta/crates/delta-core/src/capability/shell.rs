@@ -26,8 +26,8 @@ use super::abi::{
     CapabilityExitState, CapabilityGrants, CapabilityJob, CapabilityProgress, CapabilityResult,
 };
 use super::process_io::{join_readers_within, spawn_line_reader};
-use super::process_tree::ProcessTree;
-use super::registry::{CapabilityControl, CapabilityRegistration};
+use super::process_tree::{ManagedProcess, ProcessTree};
+use super::registry::{CapabilityControl, CapabilityRegistration, SandboxProcessSpec};
 use super::runners::NativeCapabilityRunner;
 
 const TOOL_NAME: &str = "run_shell";
@@ -68,16 +68,17 @@ pub fn shell_registration() -> CapabilityRegistration {
         // A shell command can change anything on the machine and is not
         // reversible from here, whatever it actually does this time.
         side_effect: crate::skills::SideEffectClass::Destructive,
-        // The platform shell is not jailed by these roots; native runners treat
-        // the boundary as an auditable statement of what the tool is there for,
-        // not a sandbox. The exec grant in the boundary is why the Policy layer
-        // keeps the tool behind an approval.
+        // The Runtime validates the exec grant before dispatch. On Windows the
+        // native shell handler starts PowerShell through the AppContainer
+        // process boundary supplied by CapabilityControl.
         grants: CapabilityGrants {
             exec: true,
             ..CapabilityGrants::default()
         },
         workspace_write: true,
-        runner: Arc::new(NativeCapabilityRunner::new(run_shell_job)),
+        runner: Arc::new(
+            NativeCapabilityRunner::new(run_shell_job).with_sandboxed_execution(),
+        ),
     }
 }
 
@@ -98,11 +99,10 @@ fn run_shell_job(job: &CapabilityJob, control: &CapabilityControl) -> Capability
         message: None,
     });
 
-    let mut process = match spawn_shell(&command, workdir.as_deref(), &job.job_id) {
+    let mut process = match spawn_shell(job, &command, workdir.as_deref(), control) {
         Ok(process) => process,
         Err(result) => return result,
     };
-    let tree = ProcessTree::attach(&process);
     let (lines_tx, lines_rx) = mpsc::channel::<(bool, String)>();
     let readers = start_readers(&mut process, lines_tx);
 
@@ -115,26 +115,26 @@ fn run_shell_job(job: &CapabilityJob, control: &CapabilityControl) -> Capability
     loop {
         drain_lines(&lines_rx, &mut stdout, &mut stderr);
         if control.is_cancelled() {
-            tree.kill(&mut process);
+            process.terminate();
             let _ = process.wait();
             forced_state = Some(CapabilityExitState::Cancelled);
             break;
         }
         if timeout.is_some_and(|timeout| started.elapsed() >= timeout) {
-            tree.kill(&mut process);
+            process.terminate();
             let _ = process.wait();
             forced_state = Some(CapabilityExitState::TimedOut);
             break;
         }
         match process.try_wait() {
             Ok(Some(status)) => {
-                exit_code = status.code();
-                tree.release();
+                exit_code = status.code;
+                process.release();
                 break;
             }
             Ok(None) => std::thread::sleep(Duration::from_millis(POLL_MILLIS)),
             Err(error) => {
-                tree.kill(&mut process);
+                process.terminate();
                 let _ = process.wait();
                 join_readers_within(readers, &mut || {
                     drain_lines(&lines_rx, &mut stdout, &mut stderr)
@@ -219,10 +219,42 @@ fn resolve_workdir(job: &CapabilityJob) -> Result<Option<PathBuf>, CapabilityRes
 /// shadow a granted secret key.
 #[allow(clippy::result_large_err)]
 fn spawn_shell(
+    job: &CapabilityJob,
     command: &str,
     workdir: Option<&std::path::Path>,
-    job_id: &str,
-) -> Result<std::process::Child, CapabilityResult> {
+    control: &CapabilityControl,
+) -> Result<ManagedProcess, CapabilityResult> {
+    let (program, arguments) = platform_shell_parts(command);
+    if control.requires_sandbox() {
+        let environment = bootstrap_environment_names()
+            .iter()
+            .filter(|name| !matches!(**name, "TEMP" | "TMP" | "USERPROFILE"))
+            .filter_map(|name| std::env::var_os(name).map(|value| (name.into(), value)))
+            .collect::<Vec<_>>();
+        let mut bootstrap_read_paths = vec![program.clone()];
+        #[cfg(windows)]
+        if let Some(system_root) = std::env::var_os("SystemRoot") {
+            bootstrap_read_paths.push(PathBuf::from(system_root).join("System32"));
+        }
+        let spec = SandboxProcessSpec {
+            program,
+            arguments,
+            environment,
+            current_dir: workdir.map(PathBuf::from),
+            bootstrap_read_paths,
+        };
+        return control
+            .spawn_sandboxed(job, spec)
+            .map(ManagedProcess::sandboxed)
+            .map_err(|error| {
+                CapabilityResult::failed(
+                    &job.job_id,
+                    &format!("shell sandbox start failed: {error}"),
+                    Some("sandbox_start"),
+                )
+            });
+    }
+
     let mut process = platform_shell_command(command);
     process
         .stdin(Stdio::null())
@@ -239,13 +271,26 @@ fn spawn_shell(
     if let Some(workdir) = workdir {
         process.current_dir(workdir);
     }
-    process.spawn().map_err(|error| {
-        CapabilityResult::failed(
-            job_id,
-            &format!("shell start failed: {error}"),
-            Some("shell_start"),
-        )
-    })
+    process
+        .spawn()
+        .map(ManagedProcess::direct)
+        .map_err(|error| {
+            CapabilityResult::failed(
+                &job.job_id,
+                &format!("shell start failed: {error}"),
+                Some("shell_start"),
+            )
+        })
+}
+
+fn platform_shell_parts(command: &str) -> (PathBuf, Vec<std::ffi::OsString>) {
+    let command = platform_shell_command(command);
+    let program = PathBuf::from(command.get_program());
+    let arguments = command
+        .get_args()
+        .map(|argument| argument.to_os_string())
+        .collect();
+    (program, arguments)
 }
 
 /// The program and arguments that run one command line on this platform.
@@ -318,10 +363,10 @@ fn apply_platform_tuning(_process: &mut Command) {}
 /// Move both pipes into reader threads so a chatty command cannot deadlock the
 /// supervising loop. Each line carries its stream (`true` = stdout).
 fn start_readers(
-    process: &mut std::process::Child,
+    process: &mut ManagedProcess,
     lines_tx: mpsc::Sender<(bool, String)>,
 ) -> Vec<std::thread::JoinHandle<()>> {
-    let stdout = process.stdout.take().and_then(|stream| {
+    let stdout = process.take_stdout().and_then(|stream| {
         spawn_line_reader(
             "delta-shell-stdout",
             stream,
@@ -331,7 +376,7 @@ fn start_readers(
         )
         .ok()
     });
-    let stderr = process.stderr.take().and_then(|stream| {
+    let stderr = process.take_stderr().and_then(|stream| {
         spawn_line_reader(
             "delta-shell-stderr",
             stream,

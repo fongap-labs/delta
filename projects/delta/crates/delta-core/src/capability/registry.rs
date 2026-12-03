@@ -1,6 +1,9 @@
 //! Capability runner contract and Rust-authoritative registration catalogue.
 
 use std::collections::{HashMap, HashSet};
+use std::ffi::OsString;
+use std::io::{self, Read, Write};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
@@ -10,7 +13,56 @@ use super::abi::{CapabilityGrants, CapabilityJob, CapabilityProgress, Capability
 use crate::skills::SideEffectClass;
 
 pub trait CapabilityRunner: Send + Sync {
+    /// Whether this runner executes code outside Delta Core's trusted native handlers.
+    /// External workers and adapters require an OS sandbox by default.
+    fn requires_os_sandbox(&self) -> bool {
+        true
+    }
+
     fn run(&self, job: &CapabilityJob, control: &CapabilityControl) -> CapabilityResult;
+
+    /// Called only after the Host has selected a sandbox backend. External
+    /// runners must opt in and use the process boundary supplied by `control`.
+    fn run_sandboxed(
+        &self,
+        _job: &CapabilityJob,
+        _control: &CapabilityControl,
+    ) -> Option<CapabilityResult> {
+        None
+    }
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct SandboxProcessSpec {
+    pub program: PathBuf,
+    pub arguments: Vec<OsString>,
+    pub environment: Vec<(OsString, OsString)>,
+    pub current_dir: Option<PathBuf>,
+    pub bootstrap_read_paths: Vec<PathBuf>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct ProcessExit {
+    pub code: Option<i32>,
+}
+
+pub(crate) trait SandboxProcess: Send {
+    fn take_stdin(&mut self) -> Option<Box<dyn Write + Send>>;
+    fn take_stdout(&mut self) -> Option<Box<dyn Read + Send>>;
+    fn take_stderr(&mut self) -> Option<Box<dyn Read + Send>>;
+    fn try_wait(&mut self) -> io::Result<Option<ProcessExit>>;
+    fn wait(&mut self) -> io::Result<ProcessExit>;
+    fn terminate(&mut self);
+    /// Close any descendants after the primary command completes.
+    fn release(&mut self);
+}
+
+pub(crate) trait SandboxBackend: Send + Sync {
+    fn spawn(
+        &self,
+        job: &CapabilityJob,
+        spec: SandboxProcessSpec,
+    ) -> Result<Box<dyn SandboxProcess>, String>;
 }
 
 /// Runtime-owned controls visible to a runner. Workers may observe cancellation
@@ -20,6 +72,7 @@ pub trait CapabilityRunner: Send + Sync {
 pub struct CapabilityControl {
     cancel: Arc<AtomicBool>,
     progress: Arc<dyn Fn(CapabilityProgress) + Send + Sync>,
+    sandbox_backend: Option<Arc<dyn SandboxBackend>>,
 }
 
 impl CapabilityControl {
@@ -27,7 +80,39 @@ impl CapabilityControl {
         cancel: Arc<AtomicBool>,
         progress: Arc<dyn Fn(CapabilityProgress) + Send + Sync>,
     ) -> Self {
-        Self { cancel, progress }
+        Self {
+            cancel,
+            progress,
+            sandbox_backend: None,
+        }
+    }
+
+    pub(crate) fn with_sandbox(
+        cancel: Arc<AtomicBool>,
+        progress: Arc<dyn Fn(CapabilityProgress) + Send + Sync>,
+        sandbox_backend: Arc<dyn SandboxBackend>,
+    ) -> Self {
+        Self {
+            cancel,
+            progress,
+            sandbox_backend: Some(sandbox_backend),
+        }
+    }
+
+    pub(crate) fn requires_sandbox(&self) -> bool {
+        self.sandbox_backend.is_some()
+    }
+
+    pub(crate) fn spawn_sandboxed(
+        &self,
+        job: &CapabilityJob,
+        spec: SandboxProcessSpec,
+    ) -> Result<Box<dyn SandboxProcess>, String> {
+        let backend = self
+            .sandbox_backend
+            .as_ref()
+            .ok_or_else(|| "operating-system sandbox backend is unavailable".to_string())?;
+        backend.spawn(job, spec)
     }
 
     pub fn is_cancelled(&self) -> bool {
@@ -36,6 +121,14 @@ impl CapabilityControl {
 
     pub fn emit_progress(&self, progress: CapabilityProgress) {
         (self.progress)(progress);
+    }
+
+    pub fn cancel_flag(&self) -> Arc<AtomicBool> {
+        self.cancel.clone()
+    }
+
+    pub fn progress_callback(&self) -> Arc<dyn Fn(CapabilityProgress) + Send + Sync> {
+        self.progress.clone()
     }
 }
 
@@ -54,6 +147,13 @@ pub struct CapabilityRegistration {
 }
 
 impl CapabilityRegistration {
+    pub(crate) fn requires_sandbox(&self, effective_grants: &CapabilityGrants) -> bool {
+        // Core's in-process handlers enforce filesystem/network grants directly and
+        // stage writes for Runtime promotion. Process execution and external runners
+        // cross that trust boundary and must be isolated by the OS.
+        effective_grants.exec || self.runner.requires_os_sandbox()
+    }
+
     /// True for a read-only statistics tool that needs no network, secret or write grant. Only
     /// these run without a model turn (`CoreControlPlane::run_statistics_tool`); the execution
     /// gate still applies to them. The one exception is a process grant for the pinned Explore
@@ -106,6 +206,11 @@ impl CapabilityRegistry {
         registrations: Vec<CapabilityRegistration>,
     ) -> Result<(), String> {
         let mut names = HashSet::new();
+        let mut capability_ids = self
+            .by_tool
+            .values()
+            .map(|registration| registration.capability_id.clone())
+            .collect::<HashSet<_>>();
         for registration in &registrations {
             if registration.capability_id.trim().is_empty()
                 || registration.tool_name.trim().is_empty()
@@ -118,6 +223,12 @@ impl CapabilityRegistry {
                 return Err(format!(
                     "capability tool is already registered: {}",
                     registration.tool_name
+                ));
+            }
+            if !capability_ids.insert(registration.capability_id.clone()) {
+                return Err(format!(
+                    "capability id is already registered: {}",
+                    registration.capability_id
                 ));
             }
         }
