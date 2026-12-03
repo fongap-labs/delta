@@ -80,8 +80,8 @@ function commit(root: string, version: string, guides: readonly Guide[]): void {
   git(root, 'commit', '-q', '-m', version)
 }
 
-describe('upgrade guide changelog gate', () => {
-  it('accepts a guide with several entries for a version not released yet', () => {
+describe('upgrade guide tests', () => {
+  it('accepts valid guide entries', () => {
     expect(collectUpgradeGuideViolations(fixtureRoot({}))).toEqual([])
     const root = fixtureRoot({ 'CHANGELOG.md': changelog([
       { version: '1.0.0', slug: 'profile-flag' },
@@ -92,7 +92,7 @@ describe('upgrade guide changelog gate', () => {
     expect(collectUpgradeGuideViolations(root)).toEqual([])
   })
 
-  it('rejects files alongside the aggregate changelog and legacy guide directories', () => {
+  it('rejects extra guide files', () => {
     const root = fixtureRoot({
       'CHANGELOG.md': changelog([{ version: '0.1.7', slug: 'profile-flag' }]),
       'README.md': '# Old index\n',
@@ -104,7 +104,7 @@ describe('upgrade guide changelog gate', () => {
     ])
   })
 
-  it('rejects invalid version sections, ordering, anchors, summaries, and entry headings', () => {
+  it('rejects invalid changelog data', () => {
     const valid = changelog([
       { version: '0.2.0', slug: 'profile-flag' },
       { version: '0.1.0', slug: 'settings-migration' },
@@ -128,7 +128,7 @@ describe('upgrade guide changelog gate', () => {
     expect(violations.some(value => value.includes('headings must be "#### 变更", "#### 迁移"'))).toBe(true)
   })
 
-  describe('entries added since a base', () => {
+  describe('new entries', () => {
     beforeEach(() => {
       vi.stubEnv('GIT_CONFIG_GLOBAL', '/dev/null')
       vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1')
@@ -161,7 +161,7 @@ describe('upgrade guide changelog gate', () => {
       return root
     }
 
-    it('accepts current-version additions and edits to existing entries', () => {
+    it('accepts current entries', () => {
       const origin = originRoot()
       const root = bumpedClone(origin, [
         { version: '0.2.2-rc.1', slug: 'current' },
@@ -171,7 +171,7 @@ describe('upgrade guide changelog gate', () => {
       expect(collectStaleUpgradeGuideAdditions(root, 'HEAD')).toEqual([])
     })
 
-    it('rejects new older-version entries unless present on their release branch', () => {
+    it('rejects stale entries', () => {
       const origin = originRoot()
       const root = bumpedClone(origin, [
         { version: '0.2.2-alpha.3', slug: 'frozen' },
@@ -188,7 +188,7 @@ describe('upgrade guide changelog gate', () => {
       expect(git(root, 'for-each-ref', 'refs/remotes/origin/release')).toBe('')
     })
 
-    it('loads release branch tips in shallow clones without truncating existing history', () => {
+    it('preserves history in shallow clones', () => {
       const origin = originRoot()
       git(origin, 'merge', '-q', '--no-edit', 'release/dsh-0.2.1')
       commit(origin, '0.2.2-alpha.3', [
@@ -221,7 +221,7 @@ describe('upgrade guide changelog gate', () => {
       expect(git(root, 'rev-list', 'HEAD')).toBe(history)
     })
 
-    it('reports an invalid base reference', () => {
+    it('reports invalid base commits', () => {
       const root = bumpedClone(originRoot(), [])
       expect(() => collectStaleUpgradeGuideAdditions(root, 'no-such-ref')).toThrow(/git ls-tree .*no-such-ref/u)
     })
