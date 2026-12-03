@@ -463,7 +463,11 @@ fn add_bootstrap_path(
     }
 }
 
-fn validate_mount_alias(destination: &Path, source: &Path, is_writable: bool) -> Result<(), String> {
+fn validate_mount_alias(
+    destination: &Path,
+    source: &Path,
+    is_writable: bool,
+) -> Result<(), String> {
     if is_pseudo_filesystem(destination) {
         return Err(format!(
             "capability mount aliases cannot target pseudo-filesystems: {}",
@@ -675,8 +679,7 @@ fn filtered_path(raw: &OsStr, grants: &[GrantRoot]) -> OsString {
         let Ok(canonical) = path.canonicalize() else {
             continue;
         };
-        if !canonical.is_dir() || is_host_root(&canonical) || is_pseudo_filesystem(&canonical)
-        {
+        if !canonical.is_dir() || is_host_root(&canonical) || is_pseudo_filesystem(&canonical) {
             continue;
         }
         if is_system_path(&canonical)

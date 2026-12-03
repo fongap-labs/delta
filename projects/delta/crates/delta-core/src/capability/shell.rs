@@ -103,6 +103,8 @@ fn run_shell_job(job: &CapabilityJob, control: &CapabilityControl) -> Capability
         Ok(process) => process,
         Err(result) => return result,
     };
+    // A one-shot shell has no input protocol. Close the sandbox pipe to signal EOF.
+    drop(process.take_stdin());
     let (lines_tx, lines_rx) = mpsc::channel::<(bool, String)>();
     let readers = start_readers(&mut process, lines_tx);
 
