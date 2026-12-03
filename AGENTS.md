@@ -1,29 +1,30 @@
-# AGENTS
+# Delta Repository Instructions
 
-## Common rules
+## Authority
 
-- Inspect the requested branch, source SHA, relevant code and existing contracts before editing. Do not read unrelated trees or expand the task.
-- Reuse existing implementations; fix the root cause. Delete obsolete code. No speculative features, duplicate abstractions, unnecessary dependencies, fallback stacking or new workflows.
-- Own boolean variables and parameters must use is/has/can/should: `enabled` -> `isEnabled`, `retry` -> `shouldRetry`; Python/Rust: `is_enabled`. Preserve external protocol names.
-- Use precise language-native identifiers. Governed file names: `helper.ts` -> `validate-token-format.ts`. Own external configuration: `AW_TOKEN` -> `AW_STATUS_TOKEN`. Use three semantic segments; preserve standard platform names.
-- Comments: add or retain only if omission would cause a concrete foreseeable error. Delete optional explanations, code narration, decorative separators and commented-out code. Preserve required legal notices, machine directives and external contracts.
-- Tests: verify necessary observable behavior, security and regressions. Extend existing coverage before adding tests. Delete redundant or retired tests; never weaken useful coverage. Externalizable tests belong in the central test packs; local tests require an existing approved exception.
-- Update existing authoritative documentation; no duplicate guides, task summaries or speculative plans.
-- Commit and PR titles: only feat/fix/chore, in English (e.g. `fix(auth): reject invalid token`). Every commit requires a blank line and a substantive Chinese body explaining why and what changed. No AI attribution.
-- Update only the Unreleased section of CHANGELOG.md with matching Chinese entries (feat=addition, fix=correction, chore=maintenance); do not rewrite released history.
-- Verify live branch existence before edits. When main and enabled dev coexist, all changes start from dev and target dev by PR; main accepts only maintainer-authorized dev-to-main PR transfers. Never create a parallel main fix. With main only, target main by PR. If branch facts are uncertain or dev is unavailable/disabled despite existing, stop; never fall back. No direct protected-branch writes or unauthorized transfers or history rewrites.
-- No secrets in code, logs or untrusted execution. No bypass of security, CI, merge or release gates. Never change tests merely to obtain green status.
-- Run the applicable central preflight before submission; fix introduced failures. Verify the final diff and actual outcomes. Report unverified checks and blockers; never claim success without fresh evidence.
+- Follow the current Action Worker governance, machine contracts, trusted test and CI policies for naming, commits, branches, reviews, merges, releases and test ownership. This file does not authorize exceptions.
+- Follow [Delta architecture governance](docs/delta/DELTA_ARCHITECTURE_GOVERNANCE.md), [capability matrix](docs/delta/DELTA_CAPABILITY_MATRIX.md), [development plan](docs/delta/DELTA_V1_DEVELOPMENT_PLAN.md) and [evidence index](docs/delta/README.md) for Delta-specific product scope and acceptance.
+- Read the root [README](README.md), the Delta evidence index and applicable package or subsystem contracts before changing their owners.
 
-## Branch rules
+## Product Boundaries
 
-- main is stable/production; dev is Beta only. When dev exists, use dev task branches and PRs only; promote to main solely by authorized dev-to-main PR transfer.
+- Keep Delta local-first and preserve the portable `App/`, `Data/`, `Other/` layout. Do not reuse Harness data or credentials without an explicit, verified migration contract.
+- Do not reintroduce telemetry, behavioral tracking, session or plugin inventory upload, automatic diagnostic export, LiveShare, unapproved upstream updates or unapproved network transfers.
+- Preserve approved product capabilities, public plugin and tool permission contracts, necessary DSH/Cordis identifiers, storage compatibility and third-party licenses. Do not add a parallel Agent runtime, duplicate abstraction or speculative service boundary.
+- First-party UI supports Simplified Chinese and English. Application language stays independent of conversation language; machine protocols, schemas and Agent instructions remain English.
 
-## Repository rules
+## Engineering
 
-- Keep Delta's product identity, local-first data and portable App/Data/Other layout. Do not revive upstream telemetry, automatic upstream updates or unapproved network transfers; never silently reuse Harness data or credentials.
-- Preserve public plugin and tool permission contracts, necessary native identifiers, storage compatibility and third-party licenses. Do not introduce parallel Agent runtimes or speculative service boundaries.
-- Keep capability ownership clear; use public module interfaces. Preserve approved functionality and reject unapproved upstream experimental implementations.
-- First-party UI supports Simplified Chinese and English; keep application language independent from conversation language. Machine protocols and Agent instructions remain English.
-- Read README.md, docs/delta/README.md and the applicable Delta architecture, privacy and acceptance contracts. Do not claim real Windows, plugin, browser or release acceptance from source CI alone.
-- Follow directory-specific AGENTS.md for actual local contracts; they cannot override central rules or grant release and test exceptions.
+- Inspect the requested branch, source SHA, local instructions, relevant code and existing contracts before editing. Reuse existing implementations and fix the root cause; remove code only when its consumers and compatibility requirements have been checked.
+- Own boolean identifiers use `is`, `has`, `can` or `should` prefixes. Use precise language-native names; preserve external protocol names and required license notices.
+- Comments explain only concrete requirements whose omission could cause an error. Do not add code narration, decorative separators or commented-out implementations.
+- Verify required behavior and regressions using existing coverage; do not weaken tests or add local-only tests without an approved exception. Externalizable tests belong in central test packs.
+- Update the owning documentation and bilingual pair when required. Keep one authoritative source, respect `scripts/doc-budgets.manifest.json`, and update only the Unreleased section of `CHANGELOG.md` with a matching Chinese entry.
+- When `dev` is enabled, start ordinary Delta work from the latest `dev` on a task branch and return it to `dev` by PR. Do not write directly to protected branches, transfer to `main` without maintainer authorization, or rewrite Git history.
+- Do not expose secrets in source, logs, tests or reports. Do not bypass security, CI, merge or release gates.
+- Run the applicable central preflight before submission, fix introduced failures, inspect the final diff and report actual outcomes, unverified checks and blockers.
+
+## Directory Instructions
+
+- Follow any directory-specific `AGENTS.md` for local contracts. It cannot override central governance or grant test, release or security exceptions.
+- Documentation-specific rules are in [docs/AGENTS.md](docs/AGENTS.md).
