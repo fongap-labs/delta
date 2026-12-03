@@ -81,7 +81,7 @@ function commit(root: string, version: string, guides: readonly Guide[]): void {
 }
 
 describe('upgrade guide changelog gate', () => {
-  it('accepts a guide with multiple entries for a release candidate version', () => {
+  it('accepts a guide with several entries for a version not released yet', () => {
     expect(collectUpgradeGuideViolations(fixtureRoot({}))).toEqual([])
     const root = fixtureRoot({ 'CHANGELOG.md': changelog([
       { version: '1.0.0', slug: 'profile-flag' },
