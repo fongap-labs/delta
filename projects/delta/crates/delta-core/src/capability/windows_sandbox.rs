@@ -290,7 +290,7 @@ impl AclGrants {
             }
         }
         for path in &spec.bootstrap_read_paths {
-            if is_under_system_root(path) {
+            if is_system_path(path) {
                 // Windows grants AppContainer read/execute access to its own
                 // system image. Avoid editing protected OS directory ACLs.
                 continue;
@@ -312,16 +312,16 @@ impl AclGrants {
                 target.display()
             )
         })?;
-        let inherit = metadata.is_dir();
-        self.add_acl(&target, access, inherit)
+        let should_inherit = metadata.is_dir();
+        self.add_acl(&target, access, should_inherit)
     }
 
-    fn add_acl(&mut self, path: &Path, access: u32, inherit: bool) -> Result<(), String> {
+    fn add_acl(&mut self, path: &Path, access: u32, should_inherit: bool) -> Result<(), String> {
         let path = path.to_path_buf();
         if !self.paths.contains(&path) {
             self.paths.push(path.clone());
         }
-        update_acl(&path, self.sid, access, inherit, GRANT_ACCESS)
+        update_acl(&path, self.sid, access, should_inherit, GRANT_ACCESS)
     }
 }
 
@@ -337,7 +337,7 @@ fn update_acl(
     path: &Path,
     sid: *mut c_void,
     access: u32,
-    inherit: bool,
+    should_inherit: bool,
     mode: i32,
 ) -> Result<(), String> {
     let path_wide = wide_os(path.as_os_str());
@@ -367,7 +367,7 @@ fn update_acl(
     let mut explicit = EXPLICIT_ACCESS_W::default();
     explicit.grfAccessPermissions = access;
     explicit.grfAccessMode = mode;
-    explicit.grfInheritance = if inherit {
+    explicit.grfInheritance = if should_inherit {
         SUB_CONTAINERS_AND_OBJECTS_INHERIT
     } else {
         0
@@ -777,7 +777,7 @@ fn is_volume_root(path: &Path) -> bool {
     )
 }
 
-fn is_under_system_root(path: &Path) -> bool {
+fn is_system_path(path: &Path) -> bool {
     let Some(system_root) = std::env::var_os("SystemRoot") else {
         return false;
     };
@@ -918,14 +918,14 @@ impl Drop for WindowsSandboxProcess {
 fn configure_job_object(
     job_handle: HANDLE,
     timeout_secs: u64,
-    exec_granted: bool,
+    is_exec_granted: bool,
 ) -> Result<(), String> {
     let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
     limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
         | JOB_OBJECT_LIMIT_ACTIVE_PROCESS
         | JOB_OBJECT_LIMIT_JOB_MEMORY
         | JOB_OBJECT_LIMIT_JOB_TIME;
-    limits.BasicLimitInformation.ActiveProcessLimit = if exec_granted {
+    limits.BasicLimitInformation.ActiveProcessLimit = if is_exec_granted {
         ACTIVE_PROCESS_LIMIT
     } else {
         1

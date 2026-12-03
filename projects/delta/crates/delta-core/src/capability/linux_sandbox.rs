@@ -34,7 +34,7 @@ const MAX_JOB_PROCESSES: u64 = 64;
 const MAX_BOOTSTRAP_FILE_BYTES: u64 = 256 * 1024 * 1024;
 const FIRST_INHERITED_FD: RawFd = 100;
 
-fn process_count_limit_enforceable(real_uid: libc::uid_t) -> bool {
+fn can_limit_processes(real_uid: libc::uid_t) -> bool {
     // Linux exempts real UID 0 from RLIMIT_NPROC, so this backend cannot promise
     // a per-job process cap when Delta itself runs as root.
     real_uid != 0
@@ -47,7 +47,7 @@ pub(crate) struct LinuxSandboxBackend {
 impl LinuxSandboxBackend {
     pub(crate) fn discover() -> Option<Self> {
         // SAFETY: getuid only reads the calling process's real user ID.
-        if !process_count_limit_enforceable(unsafe { libc::getuid() }) {
+        if !can_limit_processes(unsafe { libc::getuid() }) {
             return None;
         }
 
@@ -84,7 +84,7 @@ impl SandboxBackend for LinuxSandboxBackend {
         let seccomp_file = if job.grants.exec {
             None
         } else {
-            Some(create_no_child_process_filter()?)
+            Some(create_process_filter()?)
         };
         if let Some(filter) = &seccomp_file {
             let fd = inherit_fd(filter, &mut inherited_fds)?;
@@ -346,7 +346,7 @@ fn prepare_mount_plan(
 
 fn validate_grant_root(canonical: &Path, lexical: &Path, writable: bool) -> Result<(), String> {
     for path in [canonical, lexical] {
-        if is_broad_host_root(path) {
+        if is_host_root(path) {
             return Err(format!(
                 "broad host directories cannot be capability roots: {}",
                 path.display()
@@ -422,8 +422,8 @@ fn add_bootstrap_path(
             canonical.display()
         ));
     }
-    if is_broad_host_root(canonical)
-        || is_broad_host_root(lexical)
+    if is_host_root(canonical)
+        || is_host_root(lexical)
         || is_pseudo_filesystem(canonical)
         || is_pseudo_filesystem(lexical)
     {
@@ -675,7 +675,7 @@ fn filtered_path(raw: &OsStr, grants: &[GrantRoot]) -> OsString {
         let Ok(canonical) = path.canonicalize() else {
             continue;
         };
-        if !canonical.is_dir() || is_broad_host_root(&canonical) || is_pseudo_filesystem(&canonical)
+        if !canonical.is_dir() || is_host_root(&canonical) || is_pseudo_filesystem(&canonical)
         {
             continue;
         }
@@ -720,7 +720,7 @@ fn normalize_absolute_path(path: &Path) -> Result<PathBuf, String> {
     Ok(normalized)
 }
 
-fn is_broad_host_root(path: &Path) -> bool {
+fn is_host_root(path: &Path) -> bool {
     if ["/", "/home", "/root", "/etc", "/var", "/tmp"]
         .iter()
         .any(|root| path == Path::new(root))
@@ -791,7 +791,7 @@ fn probe_bubblewrap(bubblewrap: &Path) -> bool {
     if append_mounts(&plan, &mut arguments, &mut inherited_fds).is_err() {
         return false;
     }
-    let Ok(filter) = create_no_child_process_filter() else {
+    let Ok(filter) = create_process_filter() else {
         return false;
     };
     let Ok(filter_fd) = inherit_fd(&filter, &mut inherited_fds) else {
@@ -912,7 +912,7 @@ fn process_limited_command(
     command
 }
 
-fn create_no_child_process_filter() -> Result<File, String> {
+fn create_process_filter() -> Result<File, String> {
     #[cfg(all(target_arch = "x86_64", target_endian = "little"))]
     const NATIVE_AUDIT_ARCH: u32 = 0xc000_003e;
     #[cfg(all(target_arch = "aarch64", target_endian = "little"))]
@@ -1162,8 +1162,8 @@ mod tests {
 
     #[test]
     fn process_count_limit_fails_closed_for_root_uid() {
-        assert!(!process_count_limit_enforceable(0));
-        assert!(process_count_limit_enforceable(1000));
+        assert!(!can_limit_processes(0));
+        assert!(can_limit_processes(1000));
     }
 
     #[test]
@@ -1237,7 +1237,7 @@ mod tests {
 
     #[test]
     fn a_worker_without_exec_gets_a_seccomp_filter() {
-        let filter = create_no_child_process_filter().unwrap();
+        let filter = create_process_filter().unwrap();
         let mut filter_bytes = Vec::new();
         File::try_clone(&filter)
             .unwrap()
