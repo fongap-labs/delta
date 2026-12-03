@@ -10,8 +10,10 @@
 import type { Dispatcher, Pool } from 'undici'
 import {
   isSupportedProxyUrl,
+  isLoopbackHost,
   POLICY_ENV_NAMES,
   PROXY_ENV_NAMES,
+  DIRECT_POLICY,
   proxyForUrl,
   resolveProxyPolicy,
   type EnvLookup,
@@ -21,6 +23,9 @@ import {
 
 /** The active policy, or `undefined` until one is installed. Process-wide, like the dispatcher it tracks. */
 let active: ProxyPolicy | undefined
+
+/** Desktop system-proxy resolver; consulted for each outbound origin. */
+let activeResolver: ((url: URL) => Promise<string | undefined>) | undefined
 
 /**
  * The proxy environment as the user exported it, or `undefined` when no policy is installed.
@@ -83,6 +88,83 @@ export function proxyRouteFor(url: URL): ProxyRoute {
   if (policy === undefined || dispatcher === undefined) return DIRECT_ROUTE
   const proxy = proxyForUrl(policy, url)
   return proxy === undefined ? DIRECT_ROUTE : { proxied: true, proxy, dispatcher }
+}
+
+/** Resolve a route through the active dynamic resolver, or the static environment policy. */
+export async function proxyRouteForAsync(url: URL): Promise<ProxyRoute> {
+  const resolver = activeResolver
+  const dispatcher = installed
+  if (resolver === undefined || dispatcher === undefined || isLoopbackHost(url.hostname)) return proxyRouteFor(url)
+  const proxy = await resolver(url)
+  return proxy === undefined ? DIRECT_ROUTE : { proxied: true, proxy, dispatcher }
+}
+
+/** Build an undici dispatcher that resolves Electron's system proxy once for each request origin. */
+async function createResolvingDispatcher(
+  resolveProxy: (url: URL) => Promise<string | undefined>,
+  options: DispatcherOptions,
+): Promise<Dispatcher> {
+  const { Agent, Dispatcher: DispatcherBase, ProxyAgent } = await import('undici')
+  const h2 = h2Options(options)
+  class ResolvingDispatcher extends DispatcherBase {
+    private readonly routes = new Map<string, Dispatcher>()
+    private readonly pending = new Set<Promise<void>>()
+    private isClosed = false
+
+    override dispatch(
+      request: Dispatcher.DispatchOptions,
+      handler: Dispatcher.DispatchHandler,
+    ): boolean {
+      const fail = (error: Error): void => {
+        handler.onResponseError?.(null as unknown as Dispatcher.DispatchController, error)
+      }
+      if (this.isClosed) {
+        fail(new Error('Proxy dispatcher is closed'))
+        return true
+      }
+      const dispatching = (async () => {
+        if (request.origin === undefined) throw new Error('The proxy request must include a network address.')
+        const url = new URL(request.origin.toString())
+        const proxy = isLoopbackHost(url.hostname) ? undefined : await resolveProxy(url)
+        if (proxy !== undefined && !isSupportedProxyUrl(proxy)) {
+          throw new Error('The proxy service returned a route that this app cannot use.')
+        }
+        if (this.isClosed) throw new Error('Proxy dispatcher is closed')
+        const key = proxy ?? ''
+        let route = this.routes.get(key)
+        if (route === undefined) {
+          route = proxy === undefined ? new Agent(h2) : new ProxyAgent({ uri: proxy, ...h2 })
+          this.routes.set(key, route)
+        }
+        route.dispatch(request, handler)
+      })().catch((error: unknown) => {
+        fail(error instanceof Error ? error : new Error('The proxy route could not be found for this request.'))
+      })
+      this.pending.add(dispatching)
+      void dispatching.finally(() => { this.pending.delete(dispatching) })
+      return true
+    }
+
+    override async close(): Promise<void> {
+      this.isClosed = true
+      await Promise.allSettled([...this.pending])
+      await Promise.all([...this.routes.values()].map(route => route.close()))
+    }
+
+    override async destroy(
+      errorOrCallback?: Error | null | (() => void),
+      callback?: () => void,
+    ): Promise<void> {
+      this.isClosed = true
+      const error = typeof errorOrCallback === 'function' ? null : errorOrCallback
+      const failure = error ?? new Error('The proxy service is no longer available.')
+      const destroyed = Promise.all([...this.routes.values()].map(route => route.destroy(failure))).then(() => undefined)
+      const completion = typeof errorOrCallback === 'function' ? errorOrCallback : callback
+      await destroyed
+      completion?.()
+    }
+  }
+  return new ResolvingDispatcher()
 }
 
 /**
@@ -198,6 +280,8 @@ async function createPolicyDispatcher(policy: ProxyPolicy, options: DispatcherOp
  */
 async function installGlobalProxy(policy: ProxyPolicy, options: DispatcherOptions = {}): Promise<() => Promise<void>> {
   const previousPolicy = active
+  const previousResolver = activeResolver
+  activeResolver = undefined
   if (policy.source === 'none') {
     // A direct policy mounted over an installed one must actually stop proxying. Recording the policy
     // alone would leave the previous agent as the global dispatcher, so a plain `fetch()` would keep
@@ -207,6 +291,7 @@ async function installGlobalProxy(policy: ProxyPolicy, options: DispatcherOption
       active = policy
       return () => {
         active = previousPolicy
+        activeResolver = previousResolver
         return Promise.resolve()
       }
     }
@@ -225,6 +310,7 @@ async function installGlobalProxy(policy: ProxyPolicy, options: DispatcherOption
     return async () => {
       undici.setGlobalDispatcher(previous)
       active = previousPolicy
+      activeResolver = previousResolver
       installed = previousInstalled
       restoreEnv?.()
       await direct.close()
@@ -241,6 +327,7 @@ async function installGlobalProxy(policy: ProxyPolicy, options: DispatcherOption
   return async () => {
     setGlobalDispatcher(previousDispatcher)
     active = previousPolicy
+    activeResolver = previousResolver
     installed = previousInstalled
     restoreEnv()
     await agent.close()
@@ -327,6 +414,33 @@ export async function installProxyFromEnvironment(
   const { policy, diagnostics } = resolveProxyPolicy(env)
   for (const diagnostic of diagnostics) report(diagnostic.message)
   return await installGlobalProxy(policy, options)
+}
+
+/**
+ * Install a dynamic per-origin proxy resolver without publishing proxy URLs to the process environment.
+ * Desktop uses this for OS and PAC settings resolved by Electron's default session.
+ */
+export async function installProxyWithResolver(
+  resolveProxy: (url: URL) => Promise<string | undefined>,
+  options: DispatcherOptions = {},
+): Promise<() => Promise<void>> {
+  const { getGlobalDispatcher, setGlobalDispatcher } = await import('undici')
+  const previousDispatcher = getGlobalDispatcher()
+  const previousPolicy = active
+  const previousResolver = activeResolver
+  const previousInstalled = installed
+  const dispatcher = await createResolvingDispatcher(resolveProxy, options)
+  setGlobalDispatcher(dispatcher)
+  active = DIRECT_POLICY
+  activeResolver = resolveProxy
+  installed = dispatcher
+  return async () => {
+    setGlobalDispatcher(previousDispatcher)
+    active = previousPolicy
+    activeResolver = previousResolver
+    installed = previousInstalled
+    await dispatcher.close()
+  }
 }
 
 /**

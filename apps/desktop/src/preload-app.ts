@@ -1,7 +1,9 @@
 import type { FileSaveResult } from '@deepseek-ai/dsh-client-ui-file-actions/types'
 /** Origin-scoped boot, native directory selection, host paths of picked files, and update presentation with native confirmation actions. */
 
-import type { DesktopChannelState, DesktopChannelChangeResult } from '@deepseek-ai/dsh-client-ui-settings-general/types'
+import type {
+  DesktopChannelState, DesktopChannelChangeResult, DesktopNetworkPreference,
+} from '@deepseek-ai/dsh-client-ui-settings-general/types'
 import type { DesktopShortcutInput, ShortcutConfigSnapshot, ShortcutSaveResult } from '@deepseek-ai/dsh-client-shortcuts/protocol'
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import { DESKTOP_IPC, MANDATORY_OVERLAY_ARG, SCHEME, type DshDesktopProductApi, type DesktopUpdatePresentation } from './ipc.ts'
@@ -79,6 +81,15 @@ function createProductApi(): DshDesktopProductApi {
         const handle = (_event: Electron.IpcRendererEvent, state: DesktopUpdatePresentation): void => { listener(state) }
         ipcRenderer.on(DESKTOP_IPC.updatesPresentation, handle)
         return () => { ipcRenderer.off(DESKTOP_IPC.updatesPresentation, handle) }
+      },
+    },
+    network: {
+      get: () => ipcRenderer.invoke(DESKTOP_IPC.networkGet) as Promise<DesktopNetworkPreference>,
+      set: preference => ipcRenderer.invoke(DESKTOP_IPC.networkSet, preference) as Promise<DesktopNetworkPreference>,
+      subscribe(listener) {
+        const handle = (_event: Electron.IpcRendererEvent, preference: DesktopNetworkPreference): void => { listener(preference) }
+        ipcRenderer.on(DESKTOP_IPC.networkChanged, handle)
+        return () => { ipcRenderer.off(DESKTOP_IPC.networkChanged, handle) }
       },
     },
   }

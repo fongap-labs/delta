@@ -95,6 +95,16 @@ function isDesktopHostEvent(message: unknown): message is DesktopHostEvent {
   }
 }
 
+function proxyResolutionRequest(message: unknown): { readonly requestId: number; readonly url: URL } | undefined {
+  if (typeof message !== 'object' || message === null || !('type' in message)
+    || message.type !== 'resolve-proxy' || !('requestId' in message)
+    || typeof message.requestId !== 'number' || !Number.isSafeInteger(message.requestId)
+    || !('url' in message) || typeof message.url !== 'string' || message.url.length > 4096) return undefined
+  const url = URL.parse(message.url)
+  if (url === null || !['http:', 'https:'].includes(url.protocol)) return undefined
+  return { requestId: message.requestId, url }
+}
+
 async function exitsWithin(exit: Promise<void>, milliseconds: number): Promise<boolean> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const timeout = new Promise<false>((resolve) => {
@@ -162,6 +172,7 @@ export class DesktopHostProcess {
     private readonly onFailure?: (error: Error) => void,
     private readonly primaryRuntime?: string,
     private readonly packageManager?: { readonly pnpm: string; readonly nodeBin: string },
+    private readonly resolveNetworkProxy?: (url: URL) => Promise<string | undefined>,
   ) {}
 
   /**
@@ -192,6 +203,11 @@ export class DesktopHostProcess {
     child.on('message', (message: unknown) => {
       // Discard obsolete operation diagnostics without inspecting or persisting their payload.
       if (typeof message === 'object' && message !== null && 'type' in message && message.type === 'plugin-operation') return
+      const proxyRequest = proxyResolutionRequest(message)
+      if (proxyRequest !== undefined) {
+        void this.resolveProxyRequest(child, proxyRequest.requestId, proxyRequest.url)
+        return
+      }
       if (!isDesktopHostEvent(message)) {
         this.fail(new Error('dsh desktop host sent an invalid IPC event'))
         child.kill('SIGTERM')
@@ -235,6 +251,16 @@ export class DesktopHostProcess {
       })
     })
     return this.readyPromise
+  }
+
+  private async resolveProxyRequest(child: ChildProcess, requestId: number, url: URL): Promise<void> {
+    try {
+      if (this.resolveNetworkProxy === undefined) throw new Error('System proxy resolver is unavailable')
+      const proxy = await this.resolveNetworkProxy(url)
+      if (child.connected) child.send({ type: 'proxy-resolution', requestId, proxy: proxy ?? null })
+    } catch (_error) {
+      if (child.connected) child.send({ type: 'proxy-resolution', requestId, error: 'System proxy resolution failed' })
+    }
   }
 
   /**

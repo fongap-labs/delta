@@ -19,8 +19,11 @@ export {
   clearedProxyEnv,
   createRouteDispatcher,
   installProxyFromEnvironment,
+  installProxyWithResolver,
   proxyEnvironmentForChild,
   proxyRouteFor,
+  proxyRouteForAsync,
   type DispatcherOptions,
   type ProxyRoute,
 } from './install.ts'
+export { isValidUserProxyUrl, parseSystemProxyResult } from './network.ts'

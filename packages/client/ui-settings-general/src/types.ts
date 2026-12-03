@@ -72,3 +72,16 @@ export interface DesktopChannelBridge {
    */
   subscribe(listener: (state: DesktopChannelState) => void): () => void
 }
+
+/** Desktop outbound HTTP choice; proxy URLs intentionally exclude inline credentials. */
+export type DesktopNetworkPreference =
+  | { readonly mode: 'system' }
+  | { readonly mode: 'direct' }
+  | { readonly mode: 'proxy'; readonly proxyUrl: string }
+
+/** Settings UI bridge for the shell-owned network preference. */
+export interface DesktopNetworkBridge {
+  get(): Promise<DesktopNetworkPreference>
+  set(preference: DesktopNetworkPreference): Promise<DesktopNetworkPreference>
+  subscribe(listener: (preference: DesktopNetworkPreference) => void): () => void
+}

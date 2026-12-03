@@ -16,6 +16,8 @@ import type { RunProfileOptions } from './profile-boot.ts'
 export type RunCliOptions = Pick<RunProfileOptions, 'packageManager'> & {
   /** Permit plugin commands for Desktop's existing profile; reserved for its installed carrier. */
   manageDesktopProfile?: boolean
+  /** Product version shown by the Delta carrier's CLI. */
+  deltaReleaseVersion?: string
   /** Public command name; the Delta launcher sets this while DSH keeps its existing command. */
   commandName?: 'dsh' | 'delta'
 }
@@ -26,13 +28,14 @@ export type RunCliOptions = Pick<RunProfileOptions, 'packageManager'> & {
  * @returns a promise that settles when the selected command mode finishes.
  */
 export async function runCli(options: RunCliOptions = {}): Promise<void> {
-  const version = getDshRuntimeVersion()
+  const dshRuntimeVersion = getDshRuntimeVersion()
   const {
     manageDesktopProfile,
+    deltaReleaseVersion,
     commandName = process.env.DELTA_CLI_NAME === 'delta' ? 'delta' : 'dsh',
     ...profileOptions
   } = options
-  const invocation = parseDshArgs(process.argv.slice(2), version, manageDesktopProfile, commandName)
+  const invocation = parseDshArgs(process.argv.slice(2), deltaReleaseVersion ?? dshRuntimeVersion, manageDesktopProfile, commandName)
 
   switch (invocation.mode) {
     case 'profile': {
@@ -48,7 +51,7 @@ export async function runCli(options: RunCliOptions = {}): Promise<void> {
         })
       } catch (error) {
         if (!(error instanceof StartupError)) throw error
-        await reportStartupFailure(error, { home: resolveDshHome(), version, profile: invocation.profile })
+        await reportStartupFailure(error, { home: resolveDshHome(), version: dshRuntimeVersion, profile: invocation.profile })
         process.exit(1)
       }
       break

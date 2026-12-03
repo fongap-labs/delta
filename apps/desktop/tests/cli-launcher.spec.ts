@@ -4,9 +4,10 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { expect, it, onTestFinished } from 'vitest'
 import { prepareDesktopCli } from '../scripts/prepare-cli.ts'
+import { createPortableCliLauncher } from '../scripts/portable-cli-launcher.ts'
 
 function fixture() {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-cli-launcher-')))
@@ -84,4 +85,69 @@ it.skipIf(process.platform === 'win32')('resolves chained command symlinks witho
   run.child.stdin.end()
   expect(await run.closed, run.stderr()).toBe(23)
   expect(JSON.parse(run.stdout())).toMatchObject({ args, cwd: f.root, nodeMode: '1' })
+})
+
+it.skipIf(process.platform !== 'win32')('resolves portable paths and preserves arguments and exit status from another working directory', async () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'delta-portable-cli-')))
+  const portableRoot = join(root, 'Delta 中文 portable with spaces')
+  const app = join(portableRoot, 'App')
+  const workingDirectory = join(root, 'Different working directory')
+  const cli = join(app, 'delta.cmd')
+  const electron = join(app, 'DeltaApp.exe')
+  const entry = join(app, 'resources', 'app.asar', 'dsh', 'node_modules', '@deepseek-ai', 'dsh-desktop-host', 'lib', 'cli.js')
+  const children: ChildProcessWithoutNullStreams[] = []
+  const exits: Promise<unknown>[] = []
+  onTestFinished(async () => {
+    for (const child of children) {
+      if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL')
+    }
+    await Promise.allSettled(exits)
+    await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+  })
+  mkdirSync(dirname(entry), { recursive: true })
+  mkdirSync(workingDirectory, { recursive: true })
+  copyFileSync(process.execPath, electron)
+  writeFileSync(cli, createPortableCliLauncher())
+  writeFileSync(entry, [
+    'process.stdout.write(JSON.stringify({',
+    'args: process.argv.slice(2), cwd: process.cwd(),',
+    'portable: process.env.DELTA_PORTABLE, root: process.env.DELTA_PORTABLE_ROOT, home: process.env.DSH_HOME,',
+    'userData: process.env.DSH_DESKTOP_USER_DATA_DIR, appData: process.env.APPDATA, localAppData: process.env.LOCALAPPDATA,',
+    'temp: process.env.TEMP, tmp: process.env.TMP, nodeMode: process.env.ELECTRON_RUN_AS_NODE,',
+    '}))',
+    "process.stderr.write('portable cli stderr\\n')",
+    'process.exitCode = 23',
+    '',
+  ].join('\n'))
+  const args = ['--version', 'hello world', '中文 🚀', '']
+  const child = spawn(process.env.ComSpec ?? 'cmd.exe', [
+    '/d', '/s', '/c', `""${cli}" ${args.map(value => `"${value}"`).join(' ')}"`,
+  ], { cwd: workingDirectory, env: process.env, stdio: 'pipe', windowsVerbatimArguments: true })
+  children.push(child)
+  const closed = new Promise<number | null>((resolveExit, reject) => {
+    child.once('error', reject)
+    child.once('close', resolveExit)
+  })
+  exits.push(closed)
+  let stdout = ''
+  let stderr = ''
+  child.stdout.setEncoding('utf8').on('data', (text) => { stdout += text })
+  child.stderr.setEncoding('utf8').on('data', (text) => { stderr += text })
+  child.stdin.end()
+  expect(await closed, stderr).toBe(23)
+  const result = JSON.parse(stdout)
+  const expectedUserData = join(portableRoot, 'Data', 'UserData')
+  const expectedTemp = join(portableRoot, 'Data', 'Temp')
+  expect(result.args).toEqual(args)
+  expect(result.cwd).toBe(workingDirectory)
+  expect(result.portable).toBe('1')
+  expect(resolve(result.root)).toBe(portableRoot)
+  expect(resolve(result.home)).toBe(join(portableRoot, 'Data', 'Home'))
+  expect(resolve(result.userData)).toBe(expectedUserData)
+  expect(resolve(result.appData)).toBe(expectedUserData)
+  expect(resolve(result.localAppData)).toBe(expectedUserData)
+  expect(resolve(result.temp)).toBe(expectedTemp)
+  expect(resolve(result.tmp)).toBe(expectedTemp)
+  expect(result.nodeMode).toBe('1')
+  expect(stderr).toBe('portable cli stderr\n')
 })

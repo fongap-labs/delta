@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { createPortableCliLauncher } from '../scripts/portable-cli-launcher.ts'
 import { DESKTOP_HOST_RUNTIME_FILES, DESKTOP_PACKAGES_DIR } from '../src/core-package-set.ts'
 import {
   assertDesktopHostPackageFiles,
@@ -212,7 +213,8 @@ it('retains pinned release tooling and the portable archive layout', () => {
   expect(portable).toContain("renameSync(join(appOutput, 'Delta.exe'), join(appOutput, 'DeltaApp.exe'))")
   expect(portable).toContain("join(appOutput, 'Delta.exe')")
   expect(portable).toContain('windows-portable-launcher.cs')
-  expect(portable).toContain('\"%~dp0DeltaApp.exe\" --expose-internals')
+  expect(portable).toContain("writeFileSync(join(appOutput, 'delta.cmd'), createPortableCliLauncher())")
+  expect(createPortableCliLauncher()).toContain('"%~dp0DeltaApp.exe" --expose-internals')
   expect(portable).not.toContain("  'Delta.exe',\n  'Other/README.md'")
   const verifier = readFileSync(new URL('../scripts/verify-delta-release.mjs', import.meta.url), 'utf8')
   expect(verifier).toContain("!== 'App,Data,Other'")

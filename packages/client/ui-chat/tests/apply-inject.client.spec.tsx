@@ -24,6 +24,7 @@ import {
 import {
   apply as applyChat, inject as injectChat, type ChatFlowDataInjected, type ChatViewInjected,
 } from '@deepseek-ai/dsh-client-ui-chat/client'
+import type { TextSelectionActionsInjected } from '../src/client/contract/slots.ts'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import type { SessionWireEvent } from '@deepseek-ai/dsh-api-session-controller/types'
 import { SessionSeq, type SessionId } from '@deepseek-ai/dsh-session/types'
@@ -164,6 +165,54 @@ async function bench(initialSettings?: ChatSettings, withBrowserRegistry = true,
 }
 
 describe('Chat inject API', () => {
+  it('opens side chat only after its new session is ready and awaits the selected-text prompt', async () => {
+    const b = await bench()
+    const order: string[] = []
+    let resolveOpen: (() => void) | undefined
+    const prompt = vi.fn<ISession['prompt']>(async () => {
+      order.push('prompt')
+      return { ok: true, value: { accepted: true } }
+    })
+    try {
+      b.runtime.sessions.stubCreate(async (options) => {
+        expect(options).toEqual({ cwd: '/proj' })
+        order.push('create')
+        return await b.runtime.sessions.add({
+          id: 'side-chat',
+          summary: { cwd: '/proj' },
+          initialOpen: () => {
+            order.push('ready')
+            return new Promise<void>((resolve) => { resolveOpen = resolve })
+          },
+          session: { prompt },
+        })
+      })
+      b.sidebarRight.openTab.mockImplementation(() => { order.push('tab') })
+      const chatView = b.runtime.slots.entries('conversation.view').find(entry => entry.options.id === 'chat')!
+      const interaction = chatView.children?.['conversation.chat.text-interaction']
+      const { askInSideChat } = interaction?.inject as TextSelectionActionsInjected
+
+      const opening = askInSideChat(ROOT, 'selected\r\ntext')
+      await vi.waitFor(() => { expect(resolveOpen).toBeTypeOf('function') })
+      expect(order).toEqual(['create', 'ready'])
+      expect(b.sidebarRight.openTab).not.toHaveBeenCalled()
+
+      resolveOpen!()
+      await opening
+
+      expect(order).toEqual(['create', 'ready', 'tab', 'prompt'])
+      expect(b.sidebarRight.openTab).toHaveBeenCalledWith('side-chat', {
+        params: { sessionId: 'side-chat' },
+      })
+      expect(prompt).toHaveBeenCalledWith([
+        { type: 'text', text: '请解释下面选中的内容，并使用原文语言回答：\n\n> selected\n> text' },
+      ], 'queue', undefined, expect.any(String))
+    } finally {
+      resolveOpen?.()
+      await b.runtime.dispose()
+    }
+  })
+
   it('routes text gestures from each Chat view to the registered consumer with its own Session', async () => {
     const b = await bench()
     try {

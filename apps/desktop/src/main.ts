@@ -2,9 +2,13 @@
 
 import { installFileActions } from './file-actions.ts'
 import { configurationFailure, channelSaveFailure, configurationMessage } from './update-configuration.ts'
-import type { DesktopChannelState, DesktopChannelChangeResult } from '@deepseek-ai/dsh-client-ui-settings-general/types'
+import type {
+  DesktopChannelState, DesktopChannelChangeResult, DesktopNetworkPreference,
+} from '@deepseek-ai/dsh-client-ui-settings-general/types'
+import { parseSystemProxyResult } from '@deepseek-ai/dsh-http-proxy'
 import { DesktopUpdateSettings } from './update-settings.ts'
-import { isDesktopUpdateChannel } from './settings-file.ts'
+import { DesktopSettingsFile, isDesktopUpdateChannel } from './settings-file.ts'
+import { applyDesktopNetworkPreference, isDesktopNetworkPreference, normalizeDesktopNetworkPreference } from './network-settings.ts'
 import { WINDOWS_TITLEBAR_HEIGHT } from './windows-layout.ts'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -319,6 +323,8 @@ function createWindow(preload: string, show = false, primary = false, isMandator
 
 async function main(): Promise<void> {
   const desktopSettings = await readDesktopSettings(app.getPath('userData'))
+  let networkPreference: DesktopNetworkPreference = desktopSettings.network
+  await applyDesktopNetworkPreference(session.defaultSession, networkPreference, false)
   // Installed-update qualification is explicitly opt-in; the portable product never writes update evidence.
   const journalDirectory = process.env.DELTA_PORTABLE === '1' ? undefined : process.env.DSH_DESKTOP_UPDATE_JOURNAL_DIR
   const updateJournal = journalDirectory === undefined ? undefined : new DesktopUpdateJournal(journalDirectory, app.getVersion())
@@ -465,7 +471,13 @@ async function main(): Promise<void> {
     const host = new DesktopHostProcess(resources.node, resources.dsh, activeProject,
       hostInspectPort, { ...hostEnvironment, DSH_CLIENT_VERSION: desktopClientVersion() }, onFailure,
       primaryRuntime,
-      resources)
+      resources,
+      async (url) => {
+        const preference = networkPreference
+        if (preference.mode === 'direct') return undefined
+        if (preference.mode === 'proxy') return preference.proxyUrl
+        return parseSystemProxyResult(await session.defaultSession.resolveProxy(url.href))
+      })
     return {
       start: async () => {
         const ready = await host.start()
@@ -784,6 +796,30 @@ async function main(): Promise<void> {
   ipcMain.handle(DESKTOP_IPC.updatesChannelGet, (event) => {
     assertProductSender(event)
     return channelState
+  })
+  ipcMain.handle(DESKTOP_IPC.networkGet, (event) => {
+    assertProductSender(event)
+    return networkPreference
+  })
+  ipcMain.handle(DESKTOP_IPC.networkSet, async (event, value: unknown): Promise<DesktopNetworkPreference> => {
+    assertProductSender(event)
+    if (!isDesktopNetworkPreference(value)) throw new Error('desktop network: unsupported preference')
+    const preference = normalizeDesktopNetworkPreference(value)
+    if (JSON.stringify(preference) === JSON.stringify(networkPreference)) return networkPreference
+    const previous = networkPreference
+    networkPreference = preference
+    try {
+      await applyDesktopNetworkPreference(session.defaultSession, preference)
+      await new DesktopSettingsFile(app.getPath('userData')).saveNetwork(preference)
+    } catch (error) {
+      networkPreference = previous
+      try { await applyDesktopNetworkPreference(session.defaultSession, previous) } catch (_rollbackError) {
+        console.error('desktop network: failed to restore the previous connection preference')
+      }
+      throw new Error('desktop network: could not save or apply the connection preference', { cause: error })
+    }
+    mainWindow?.webContents.send(DESKTOP_IPC.networkChanged, preference)
+    return preference
   })
   let channelRequests = 0
   ipcMain.handle(DESKTOP_IPC.updatesChannelSet, async (event, channel: unknown): Promise<DesktopChannelChangeResult> => {

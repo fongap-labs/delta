@@ -5,6 +5,7 @@ import { isAbsolute, join, relative, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { availableParallelism } from 'node:os'
 import { desktopTargetBuildPaths } from './desktop-build-paths.mjs'
+import { createPortableCliLauncher } from './portable-cli-launcher.ts'
 import { sanitizeRuntimeMetadata } from '../../../scripts/primary-runtime/sanitize-runtime-metadata.ts'
 
 const appRoot = resolve(import.meta.dirname, '..')
@@ -173,18 +174,7 @@ const launcher = spawnSync(compiler, ['/nologo', '/target:winexe', '/reference:S
 })
 if (launcher.error) throw launcher.error
 if (launcher.status !== 0) throw new Error(`delta portable: launcher compilation failed (${String(launcher.status)})`)
-writeFileSync(join(appOutput, 'delta.cmd'), [
-  '@echo off',
-  'setlocal',
-  'set "DELTA_CLI_NAME=delta"',
-  'set "DELTA_PORTABLE_ROOT=%~dp0.."',
-  'set "DSH_HOME=%~dp0..\\Data\\Home"',
-  'set "DSH_DESKTOP_USER_DATA_DIR=%~dp0..\\Data\\UserData"',
-  'set "ELECTRON_RUN_AS_NODE=1"',
-  '"%~dp0DeltaApp.exe" --expose-internals "%~dp0resources\\app.asar\\dsh\\node_modules\\@deepseek-ai\\dsh-desktop-host\\lib\\cli.js" %*',
-  'endlocal',
-  '',
-].join('\r\n'))
+writeFileSync(join(appOutput, 'delta.cmd'), createPortableCliLauncher())
 const hashes = [...filesUnder(appOutput).map(file => `App/${file}`),
   'Other/README.md', 'Other/VERSION.json', 'Other/LICENSE', 'Other/DEEPSEEK-HARNESS-MIT.txt',
   'Other/THIRD_PARTY_NOTICES.md']
