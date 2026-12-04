@@ -459,11 +459,10 @@ fn spawn_appcontainer_process(
     // Start-Process through Microsoft.PowerShell.Management. The sandbox uses
     // a curated environment, so set PSModulePath to the executable's trusted
     // system module directory instead of inheriting a user's module paths.
-    if spec
-        .program
-        .file_name()
-        .is_some_and(|name| name.to_string_lossy().eq_ignore_ascii_case("powershell.exe"))
-    {
+    if spec.program.file_name().is_some_and(|name| {
+        name.to_string_lossy()
+            .eq_ignore_ascii_case("powershell.exe")
+    }) {
         if let Some(modules) = spec
             .program
             .parent()
@@ -1101,7 +1100,9 @@ mod tests {
             if started.elapsed() > Duration::from_secs(SHELL_TEST_TIMEOUT_SECS) {
                 process.terminate();
                 let _ = process.wait();
-                panic!("AppContainer process did not finish within {SHELL_TEST_TIMEOUT_SECS} seconds");
+                panic!(
+                    "AppContainer process did not finish within {SHELL_TEST_TIMEOUT_SECS} seconds"
+                );
             }
             std::thread::sleep(Duration::from_millis(10));
         };

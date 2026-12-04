@@ -452,7 +452,8 @@ pub(super) const SHELL_TEST_TIMEOUT_SECS: u64 = if cfg!(windows) { 120 } else { 
 #[cfg(all(test, windows))]
 pub(super) fn lock_shell_test() -> std::sync::MutexGuard<'static, ()> {
     static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    LOCK.lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 #[cfg(test)]
@@ -588,7 +589,10 @@ mod tests {
         #[cfg(windows)]
         let _guard = lock_shell_test();
         let result = run_shell_job(
-            &job_with(json!({"command": large_output_command()}), SHELL_TEST_TIMEOUT_SECS),
+            &job_with(
+                json!({"command": large_output_command()}),
+                SHELL_TEST_TIMEOUT_SECS,
+            ),
             &noop_control(),
         );
         assert_eq!(result.state, CapabilityExitState::Completed);
