@@ -291,8 +291,14 @@ impl AclGrants {
         }
         for path in &spec.bootstrap_read_paths {
             if is_system_path(path) {
-                // Windows grants AppContainer read/execute access to its own
-                // system image. Avoid editing protected OS directory ACLs.
+                if is_system_powershell_modules(spec, path) {
+                    // PowerShell auto-loads its signed built-in management and
+                    // utility modules from this system directory. Grant only
+                    // read/execute to this job's temporary SID; AclGrants
+                    // removes the ACE when the AppContainer process exits.
+                    this.grant_path(path, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE)?;
+                }
+                // Other OS image paths are already readable by AppContainer.
                 continue;
             }
             this.grant_path(path, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE)?;
@@ -347,6 +353,18 @@ impl AclGrants {
         }
         update_acl(&path, self.sid, access, should_inherit, GRANT_ACCESS)
     }
+}
+
+fn is_system_powershell_modules(spec: &SandboxProcessSpec, path: &Path) -> bool {
+    spec.program.file_name().is_some_and(|name| {
+        name.to_string_lossy()
+            .eq_ignore_ascii_case("powershell.exe")
+    }) && spec
+        .program
+        .parent()
+        .is_some_and(|home| home.join("Modules") == path)
+        && path.is_dir()
+        && is_system_path(path)
 }
 
 impl Drop for AclGrants {
@@ -1094,7 +1112,11 @@ mod tests {
             ],
             environment,
             current_dir: Some(workspace.canonicalize().unwrap()),
-            bootstrap_read_paths: vec![program, system32],
+            bootstrap_read_paths: vec![
+                program.clone(),
+                system32,
+                program.parent().unwrap().join("Modules"),
+            ],
         }
     }
 

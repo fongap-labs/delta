@@ -374,7 +374,7 @@ mod tests {
         )
         .unwrap();
 
-        let host = CapabilityHost::new();
+        let host = CapabilityHost::product_defaults().unwrap();
         for registration in registrations(Some(&runtime)) {
             host.register(registration).unwrap();
         }

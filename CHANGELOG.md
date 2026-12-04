@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 修复: Explore 沙箱测试使用生产 OS 隔离后端；AppContainer 为受信系统 PowerShell Modules 临时授予只读执行权限，审批状态轮询窗口延长至五秒。
+
 - 修复: 修正沙箱代码格式检查错误，恢复中央 Rust lint。
 
 - 修复: 为 Windows AppContainer 授权路径的父目录补充遍历权限，恢复沙箱对已授权工作区的访问。
