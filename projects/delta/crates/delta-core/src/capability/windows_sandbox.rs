@@ -31,7 +31,7 @@ use windows_sys::Win32::Security::{
     SUB_CONTAINERS_AND_OBJECTS_INHERIT,
 };
 use windows_sys::Win32::Storage::FileSystem::{
-    FILE_DELETE_CHILD, FILE_GENERIC_EXECUTE, FILE_GENERIC_READ, FILE_GENERIC_WRITE,
+    FILE_DELETE_CHILD, FILE_GENERIC_EXECUTE, FILE_GENERIC_READ, FILE_GENERIC_WRITE, FILE_TRAVERSE,
 };
 use windows_sys::Win32::System::Com::CoTaskMemFree;
 use windows_sys::Win32::System::JobObjects::{
@@ -312,6 +312,27 @@ impl AclGrants {
                 target.display()
             )
         })?;
+        // AppContainer tokens do not carry SeChangeNotifyPrivilege, so granting
+        // the leaf alone is insufficient when its parent directories deny
+        // traversal. Add traverse-only ACEs to each non-system ancestor; data
+        // access remains limited to the explicit grant root and its children.
+        let mut ancestor = target.parent();
+        while let Some(path) = ancestor {
+            if is_volume_root(path) || is_system_path(path) {
+                break;
+            }
+            let parent = fs::metadata(path).map_err(|error| {
+                format!("checking sandbox grant ancestor {} failed: {error}", path.display())
+            })?;
+            if !parent.is_dir() {
+                return Err(format!(
+                    "sandbox grant ancestor is not a directory: {}",
+                    path.display()
+                ));
+            }
+            self.add_acl(path, FILE_TRAVERSE, false)?;
+            ancestor = path.parent();
+        }
         let should_inherit = metadata.is_dir();
         self.add_acl(&target, access, should_inherit)
     }
@@ -1141,7 +1162,10 @@ mod tests {
         let output_created = outside_write.exists();
         let _ = fs::remove_file(outside_write);
         assert_eq!(code, 0, "sandbox script failed: {output}");
-        assert_eq!(fs::read_to_string(inside).unwrap(), "allowed");
+        let inside_contents = fs::read_to_string(&inside).unwrap_or_else(|error| {
+            panic!("reading granted file failed: {error}; PowerShell output: {output}")
+        });
+        assert_eq!(inside_contents, "allowed");
         assert!(
             !output_created,
             "AppContainer wrote outside its write grant"
