@@ -396,13 +396,10 @@ mod tests {
 
         let result = host.execute(&call, &context);
 
-        let is_missing_sandbox_backend = result
-            .error
-            .as_deref()
-            .is_some_and(|error| {
-                error.starts_with("capability requires an operating-system sandbox")
-                    && error.ends_with("no sandbox backend is available")
-            });
+        let is_missing_sandbox_backend = result.error.as_deref().is_some_and(|error| {
+            error.starts_with("capability requires an operating-system sandbox")
+                && error.ends_with("no sandbox backend is available")
+        });
         if is_missing_sandbox_backend {
             assert_eq!(result.state, crate::runtime::ToolExitState::Failed);
             eprintln!("skipped: the test host has no available operating-system sandbox backend");
