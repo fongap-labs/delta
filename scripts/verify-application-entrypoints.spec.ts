@@ -83,7 +83,7 @@ describe('application entrypoints', () => {
     ])
   })
 
-  it('rejects a private application carrier outside dsh', () => {
+  it('rejects a private application runtime package outside the dsh launcher', () => {
     const root = fixture()
     write(root, 'packages/sdk/rogue-runtime/package.json', JSON.stringify({ private: true }))
     write(root, 'packages/sdk/rogue-runtime/src/bin.ts', '#!/usr/bin/env node\n')

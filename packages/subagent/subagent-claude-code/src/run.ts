@@ -7,6 +7,7 @@
  */
 
 import { randomUUID } from 'node:crypto'
+import enLocale from '../locale/en.json' with { type: 'json' }
 import {
   query as officialQuery,
   type Options,
@@ -183,17 +184,17 @@ function isAborted(signal: AbortSignal): boolean {
  */
 export function textTask(prompt: readonly ContentBlock[]): string {
   if (prompt.length === 0) {
-    throw new Error('subagent-claude-code: the one-shot task must contain only text blocks')
+    throw new Error('A one-shot task must contain only text blocks.')
   }
   const texts: string[] = []
   for (const block of prompt) {
     if (block.type !== 'text') {
-      throw new Error('subagent-claude-code: the one-shot task must contain only text blocks')
+      throw new Error('A one-shot task must contain only text blocks.')
     }
     texts.push(block.text)
   }
   if (texts.every(text => text.trim().length === 0)) {
-    throw new Error('subagent-claude-code: the one-shot task must not be empty')
+    throw new Error('A one-shot task must not be empty.')
   }
   return texts.join('')
 }
@@ -344,7 +345,7 @@ export function claudeQueryOptions(
           ))
           return Promise.resolve({
             behavior: 'deny' as const,
-            message: 'This unattended Claude Code subagent cannot request human approval.',
+            message: enLocale.copy.approvalDenied,
           })
         },
       },
@@ -388,13 +389,13 @@ export async function startClaudeCodeRun(
 ): Promise<SubagentRun> {
   const prompt = textTask(request.prompt)
   if (request.signal.aborted) {
-    throw new Error('subagent-claude-code: request was aborted before SDK startup')
+    throw new Error('The subagent request was aborted before Claude Code started.')
   }
 
   const controller = new AbortController()
   const requestCancel = (): void => {
     if (!controller.signal.aborted) {
-      controller.abort(new Error('subagent-claude-code: run cancelled locally'))
+      controller.abort(new Error('The Claude Code run was cancelled locally.'))
     }
   }
   const onAbort = (): void => { requestCancel() }
@@ -449,11 +450,11 @@ export async function startClaudeCodeRun(
     })
     if (child === undefined || childProcessFailure === undefined) {
       throw new Error(
-        'subagent-claude-code: official SDK did not publish a controllable Claude Code process',
+        'The official Claude Code SDK did not publish a controllable child process.',
       )
     }
     if (isAborted(controller.signal)) {
-      throw new Error('subagent-claude-code: request was aborted before SDK startup')
+      throw new Error('The subagent request was aborted before Claude Code started.')
     }
   } catch (error: unknown) {
     request.signal.removeEventListener('abort', onAbort)
@@ -485,7 +486,7 @@ export async function startClaudeCodeRun(
         throw aggregate
       }
       if (cancelledBeforeCleanup || isAborted(request.signal)) {
-        throw new Error('subagent-claude-code: request was aborted before SDK startup')
+        throw new Error('The subagent request was aborted before Claude Code started.')
       }
       const failure = startupFailure()
       reportFailure(failure)
@@ -508,7 +509,7 @@ export async function startClaudeCodeRun(
       }
     }
     if (cancelledBeforeCleanup || isAborted(request.signal)) {
-      throw new Error('subagent-claude-code: request was aborted before SDK startup')
+      throw new Error('The subagent request was aborted before Claude Code started.')
     }
     const failure = startupFailure()
     reportFailure(failure)

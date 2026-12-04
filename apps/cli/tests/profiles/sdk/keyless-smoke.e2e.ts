@@ -51,7 +51,7 @@ function waitForLine(
   })
 }
 
-describe('dsh SDK profile keyless smoke', () => {
+describe('runs keyless SDK profile smoke tests through the dsh CLI', () => {
   it.each([
     { label: 'reports max-token turns with the default mapping config', envValue: undefined, editorEnabled: false },
     { label: 'reports max-token turns with mapping enabled through env', envValue: 'true', editorEnabled: false },

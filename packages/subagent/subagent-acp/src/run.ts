@@ -1,8 +1,5 @@
 /**
- * Fresh-process ACP subagent client. Drives one child session and owns cancellation and
- * quiescent disposal.
- *
- * @module @deepseek-ai/dsh-subagent-acp/run
+ * ACP child runner for one subagent session. Handles cancellation and cleanup.
  */
 
 import { randomUUID } from 'node:crypto'
@@ -23,21 +20,21 @@ import { AssistantOutputFold, settleRunResult, subprocessRunHandle } from '@deep
 import type { SubagentResult, SubagentRun, SubagentStartRequest, SubagentStopReason } from '@deepseek-ai/dsh-subagent'
 import type { SubprocessHandle, SubprocessOutcome, SubprocessSpawnSpec } from '@deepseek-ai/dsh-subprocess'
 
-/** Fixed response to child permission requests: reject by default, or select the first allow option. */
+/** Select how this provider answers child permission requests. */
 export type PermissionPolicy = 'allow' | 'reject'
 
-/** Resolved spawn spec for an ACP child process (no defaults — see Config). */
+/** Settings for one ACP child process. */
 export interface AcpRunSpec {
-  /** The executable to spawn (the child ACP agent). */
+  /** The child executable to start. */
   command: string
-  /** Arguments passed to {@link command}. */
+  /** Arguments for the child process. */
   args: string[]
   /**
    * Absolute working directory for the child process AND its ACP session
    * `cwd`, selected before provider startup.
    */
   cwd: string
-  /** How to auto-answer the child's permission prompts. */
+  /** Policy for child permission prompts. */
   permission: PermissionPolicy
   /**
    * Extra environment variables to ADD for the child (e.g. the child harness's
@@ -78,10 +75,10 @@ export interface AcpRunSpec {
   onError?: (error: Error, stopReason: SubagentStopReason) => void
 }
 
-/** EOF grace for child flush and nested-process teardown; wider than the signal grace below. */
+/** Grace period for child output and cleanup. */
 export const DEFAULT_DISPOSE_EOF_GRACE_MS = 6_000
 
-/** Default POSIX grace between SIGTERM and SIGKILL on dispose (the `disposeGraceMs` config). */
+/** Default delay between termination signals. */
 export const DEFAULT_DISPOSE_GRACE_MS = 3_000
 
 type AcpFailureStage = 'initialize' | 'new-session' | 'prompt' | 'process' | 'teardown'
@@ -113,7 +110,7 @@ const ACP_TOOL_KINDS: ReadonlySet<string> = new Set([
   'execute', 'think', 'fetch', 'switch_mode', 'other',
 ])
 
-/** Fixed safe failure text derived only from provider-owned structured facts. */
+/** Build a safe failure message from provider facts. */
 function failureDiagnostic(facts: AcpFailureFacts): string {
   const fields = [
     'provider: ACP',
@@ -124,19 +121,19 @@ function failureDiagnostic(facts: AcpFailureFacts): string {
   if (facts.outcome?.exitCode !== null && facts.outcome?.exitCode !== undefined) {
     fields.push(`exit code: ${facts.outcome.exitCode}`)
   }
-  /* v8 ignore next -- Windows does not report POSIX child signals in SubprocessOutcome. */
+  /* v8 ignore next -- Windows reports no child signal. */
   if (facts.outcome?.signal !== null && facts.outcome?.signal !== undefined) {
     fields.push(`signal: ${facts.outcome.signal}`)
   }
   return `Subagent failure (${fields.join('; ')})`
 }
 
-/** Fixed permission fact; ACP tool titles and option text never enter it. */
+/** Build a permission decision from safe facts. */
 function permissionDiagnostic(permission: AcpPermissionDecision): string {
   return `ACP unattended decision (policy: ${permission.policy}; request: ${permission.request}; decision: ${permission.decision})`
 }
 
-/** Put the operation failure first, followed by the latest permission decision. */
+/** Add the latest permission decision to the failure. */
 function diagnosticText(facts: AcpFailureFacts, permission?: AcpPermissionDecision): string {
   const failure = failureDiagnostic(facts)
   return permission === undefined ? failure : `${failure}\n${permissionDiagnostic(permission)}`
@@ -161,7 +158,7 @@ export function acpConfigurationFailure(cause: unknown): Error {
   return new AcpRunFailure({ stage: 'initialize', category: 'configuration' }, cause)
 }
 
-/** Keep only the closed ACP tool-kind vocabulary; future values use a fixed fallback. */
+/** Accept known tool kinds and use a safe fallback. */
 function permissionRequestKind(kind: ToolKind | null | undefined): ToolKind | 'unknown' {
   const candidate = kind ?? 'unknown'
   return ACP_TOOL_KINDS.has(candidate)
@@ -169,7 +166,7 @@ function permissionRequestKind(kind: ToolKind | null | undefined): ToolKind | 'u
     : 'unknown'
 }
 
-/** Bounded managed-range exit wait: observes the handle's range until it is empty or `ms` elapses. */
+/** Wait for the process range to exit within the time limit. */
 async function rangeExitsWithin(child: SubprocessHandle, ms: number): Promise<boolean> {
   const controller = new AbortController()
   const timer = setTimeout(() => { controller.abort() }, ms)
@@ -199,8 +196,7 @@ export async function disposeAcpChild(child: SubprocessHandle, eofGraceMs: numbe
     failures.push(toError(error))
   }
   if (exited) return
-  // terminate() owns the bounded SIGTERM→SIGKILL timer. Its unbounded wait is
-  // the process owner's exit proof, not a second derived grace that can overflow.
+  // The process service owns termination timing and confirms exit.
   child.terminate()
   try {
     await child.waitForExit()
@@ -227,15 +223,11 @@ export function acpStopReason(reason: StopReason): SubagentStopReason {
       return 'refusal'
     case 'cancelled':
       return 'aborted'
-    // `max_turn_requests` (the child hit its turn-request budget) has no direct
-    // harness equivalent and means the task did NOT finish cleanly — surface it
-    // as a generic failure so the consumer maps it to an isError result rather
-    // than reporting a partial answer as success.
+    // The child reached its request limit, so the task did not finish.
+    // Report an error instead of returning a partial answer as success.
     case 'max_turn_requests':
       return 'error'
-    // ACP StopReason is a closed wire union, but a future SDK could add a
-    // variant; treat an unknown terminal reason as a failure (never silently
-    // 'completed').
+    // Treat an unknown stop reason as a failure.
     default:
       return 'error'
   }
@@ -263,32 +255,30 @@ export function toAcpPrompt(prompt: ContentBlock[]): AcpContentBlock[] {
   return blocks
 }
 
-/** Normalize an unknown thrown value to an Error (the catch binding is `unknown`). */
+/** Convert an unknown thrown value to an Error. */
 function toError(value: unknown): Error {
-  // The catch only sees rejections from the ACP SDK RPCs and the spawn `error`
-  // event, which are always `Error`s; the `String(value)` arm is a defensive
-  // fallback for a non-Error throw that the typed APIs cannot produce.
+  // Typed API failures are Errors; keep a fallback for other thrown values.
   /* v8 ignore next */
   return value instanceof Error ? value : new Error(String(value))
 }
 
-/** Report an original Host failure without letting the observation sink replace it. */
+/** Report a failure without letting the callback replace it. */
 function reportFailure(spec: AcpRunSpec, error: unknown): void {
   try {
     spec.onError?.(toError(error), 'error')
   } catch (_diagnosticSinkFailed) {
-    // Host diagnostic logging cannot replace the child failure.
+    // Keep the original child failure.
   }
 }
 
-/** Classify an unpublished failure from the active protocol operation and observed process facts. */
+/** Classify startup failure using the process result. */
 function startupFailure(
   error: unknown,
   stage: Extract<AcpFailureStage, 'initialize' | 'new-session'>,
   outcome: SubprocessOutcome | undefined,
 ): AcpRunFailure {
   return new AcpRunFailure(
-    /* v8 ignore next -- Windows anonymous pipes cannot expose a live-child protocol close during startup. */
+    /* v8 ignore next -- Windows exposes no live protocol pipe. */
     outcome === undefined
       ? { stage, category: 'transport' }
       : { stage, category: 'process-exit', outcome },
@@ -296,7 +286,7 @@ function startupFailure(
   )
 }
 
-/** Map one remote terminal reason to the optional safe failure line it needs. */
+/** Return an optional safe message for the stop reason. */
 function terminalFailure(
   reason: StopReason,
   permission: AcpPermissionDecision | undefined,
@@ -356,7 +346,7 @@ export async function startAcpRun(request: SubagentStartRequest, spec: AcpRunSpe
     reportFailure(spec, error)
     throw new AcpRunFailure({ stage: 'process', category: 'process-start' }, error)
   }
-  /* v8 ignore start -- 'pipe' dispositions expose both streams by the seam contract; defensive. */
+  /* v8 ignore start -- The subprocess seam guarantees piped streams. */
   if (child.stdin === undefined || child.stdout === undefined) {
     throw new Error('subagent-acp: subprocess implementation dropped a piped protocol stream')
   }
@@ -379,7 +369,7 @@ export async function startAcpRun(request: SubagentStartRequest, spec: AcpRunSpe
   // observing its streams closing bounds a child that exits without speaking
   // the protocol.)
   const processRejected: Promise<never> = processDone.then(
-    /* v8 ignore next -- the success arm's never-settling executor is intentionally empty. */
+    /* v8 ignore next -- The success arm intentionally waits forever. */
     () => new Promise<never>(() => {}),
     (err: unknown) => Promise.reject(toError(err)),
   )
@@ -390,10 +380,10 @@ export async function startAcpRun(request: SubagentStartRequest, spec: AcpRunSpe
     const timeout = AbortSignal.timeout(Math.ceil(spec.disposeGraceMs))
     const bound = signal === undefined ? timeout : AbortSignal.any([signal, timeout])
     const aborted = Promise.withResolvers<undefined>()
-    /* v8 ignore next -- Windows cannot expose the live-child protocol close needed to await this abort. */
+    /* v8 ignore next -- Windows exposes no live protocol pipe. */
     const onObservationAbort = (): void => { aborted.resolve(undefined) }
     bound.addEventListener('abort', onObservationAbort, { once: true })
-    /* v8 ignore next -- closes the event-loop race between listener registration and the preceding derived-signal check. */
+    /* v8 ignore next -- This check closes a listener race. */
     if (bound.aborted) onObservationAbort()
     try {
       return await Promise.race([processDone, aborted.promise])
@@ -498,7 +488,7 @@ export async function startAcpRun(request: SubagentStartRequest, spec: AcpRunSpe
           )
         }
         sessionId = returnedSessionId
-        /* v8 ignore next -- cancelSettled wins the startup race before this post-response guard can settle it. */
+        /* v8 ignore next -- Cancellation wins before this response guard. */
         if (flags.cancelled) throw new Error('subagent cancelled before the ACP session started')
       })(),
       processRejected,

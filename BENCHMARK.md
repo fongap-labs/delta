@@ -1,3 +1,3 @@
 # Running benchmarks
 
-Use the in-repository `dsh --profile headless` path described in the [CLI reference](apps/cli/reference/README.md). Give each run a separate workspace, `DSH_HOME`, and session ID; record the Delta commit, model, host, and cold or warm runtime state with every result.
+使用仓库内 `dsh --profile headless` 路径运行基准测试，详见 [CLI 参考](apps/cli/reference/README.md)。独立任务应使用单独的工作区、`DSH_HOME` 和会话 ID；每次记录 Delta 提交、模型、主机及运行时冷启动或热启动状态。

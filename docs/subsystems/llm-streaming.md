@@ -1203,7 +1203,7 @@ async prepareCall( config: LlmCallConfig, signal?: AbortSignal, configure?: Conf
 stream(options: GenerateOptions): AsyncIterable<StreamChunk>
 ```
 
-类型：[FileAttachmentRef](attachment.md) · [ImageAttachmentRef](attachment.md) · [ImageRequestTarget](attachment.md)
+类型：[`FileAttachmentRef`](attachment.md) · [`ImageAttachmentRef`](attachment.md) · [`ImageRequestTarget`](attachment.md)
 
 源码：[`packages/llm/llm/src/index.ts`](../../packages/llm/llm/src/index.ts)
 

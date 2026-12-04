@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 修复: 将 Claude Code 权限拒绝提示接入中英文资源，移除 Codex 协议中的静态展示名称，并补全 CLI 回归描述。
+
 - 维护: 清理退役 Python SDK wheel 发布链、手动冒烟夹具和断链指南；保留 Desktop 内嵌 Python、TypeScript SDK 覆盖及历史会话迁移语料。
 
 - 修复: 清理不存在的 Subagent/LSP 测试路径与入口白名单，并让 built-bin smoke 运行现有的官方 Bundle 打包安装验收。
