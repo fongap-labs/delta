@@ -213,10 +213,18 @@ interface AgentOptions {
   reasoningEffort?: ReasoningEffortId | undefined
   /** Maximum output tokens for each conversation-model request. */
   maxTokens?: number
+  /** Maximum model output tokens across all attempts in one turn. */
+  maxOutputTokensPerTurn?: number
+  /** Maximum model-and-tool steps admitted in one turn. */
+  maxStepsPerTurn?: number
+  /** Maximum tool calls dispatched in one turn; a batch is admitted atomically. */
+  maxToolCallsPerTurn?: number
+  /** Maximum elapsed milliseconds for one turn, including model and tool work. */
+  maxTurnDurationMs?: number
 }
 ```
 
-步骤准备在提示词组装前要求 `provider` 与 `model` 都存在。已弃用的 `agent/request` hook 可以更改请求控制参数，但必须保留该路由。显式 `reasoningEffort` 会为该路由的首次请求提供初始值；确切模型解析会校验该值，省略时则允许填入适配器默认值。提供 `maxTokens` 时，它必须是正安全整数，并限制每次对话模型请求的输出；省略时，系统会在写入请求 header 前填入确切模型的适配器默认值，否则提供方行为保持不变。agent 作用域的 `deployment:persona-prefix` 提示词段落可以遮蔽全局默认 persona。
+步骤准备在提示词组装前要求 `provider` 与 `model` 都存在。已弃用的 `agent/request` hook 可以更改请求控制参数，但必须保留该路由。显式 `reasoningEffort` 会为该路由的首次请求提供初始值；确切模型解析会校验该值，省略时则允许填入适配器默认值。提供 `maxTokens` 时，它必须是正安全整数，并限制每次对话模型请求的输出；省略时，系统会在写入请求 header 前填入确切模型的适配器默认值，否则提供方行为保持不变。`maxOutputTokensPerTurn` 按所有尝试累计实际报告的输出 token，并将每次请求的 `maxTokens` 限制为剩余额度；用量未知时停止继续请求。`maxStepsPerTurn` 在领取下一步之前停止轮次，`maxToolCallsPerTurn` 超出时拒绝整批调用，`maxTurnDurationMs` 到期时通过当前信号中止工作。这些限制按轮次计，不是跨重启保存的任务级或货币成本预算。agent 作用域的 `deployment:persona-prefix` 提示词段落可以遮蔽全局默认 persona。
 
 `AgentLoop` 在 `ctx.sessionProjections` 上注册 `modelSelection`，并通过每个 `agent.model` 实例提供选择操作。`model/selection` 记录完整选择，但不进入模型历史。匹配的请求头会清除 `pending`，最近请求仍保留为 `lastUsed`。适配器默认的推理强度会被省略，使后续请求重新解析默认值。只有尚未记录选择或请求时，`next` 才为 null，此时由 `AgentOptions` 提供路由。[Agent 模型 API](../../packages/core/agent/README.md)说明选择优先级与恢复策略。
 

@@ -35,6 +35,7 @@ import type { SessionHandle, SessionPersistence } from '@deepseek-ai/dsh-session
 import { ReactLoopAgent } from './agent.ts'
 import { inboxProjectionDefinition } from './inbox.ts'
 import { DEFAULT_MAX_PARALLEL_TOOL_CALLS } from './constants.ts'
+import { MAX_TURN_DURATION_MS } from './turn-budget.ts'
 import type {} from './runtime-context.ts'
 
 /** Fiber states that cannot own or serve a new lifecycle. */
@@ -150,9 +151,19 @@ async function raceAbortCall<T>(
 
 /** Reject an output-token cap that cannot be represented exactly on the request wire. */
 function assertAgentOptions(options: AgentOptions): void {
-  if (options.maxTokens !== undefined
-    && (!Number.isSafeInteger(options.maxTokens) || options.maxTokens <= 0)) {
-    throw new TypeError('agent maxTokens must be a positive safe integer')
+  for (const [name, value] of [
+    ['maxTokens', options.maxTokens],
+    ['maxOutputTokensPerTurn', options.maxOutputTokensPerTurn],
+    ['maxStepsPerTurn', options.maxStepsPerTurn],
+    ['maxToolCallsPerTurn', options.maxToolCallsPerTurn],
+    ['maxTurnDurationMs', options.maxTurnDurationMs],
+  ] as const) {
+    if (value !== undefined && (!Number.isSafeInteger(value) || value <= 0)) {
+      throw new TypeError(`agent ${name} must be a positive safe integer`)
+    }
+  }
+  if (options.maxTurnDurationMs !== undefined && options.maxTurnDurationMs > MAX_TURN_DURATION_MS) {
+    throw new TypeError(`agent maxTurnDurationMs must not exceed ${MAX_TURN_DURATION_MS}`)
   }
 }
 
@@ -300,6 +311,10 @@ export class AgentLoop extends Service implements AgentFactory {
       model: z.string(),
       reasoningEffort: z.string().min(1) as z<ReasoningEffortId>,
       maxTokens: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER),
+      maxOutputTokensPerTurn: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER),
+      maxStepsPerTurn: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER),
+      maxToolCallsPerTurn: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER),
+      maxTurnDurationMs: z.number().step(1).min(1).max(MAX_TURN_DURATION_MS),
       cwd: z.string(),
       resumeSessionId: z.string(),
     })).default([]),
