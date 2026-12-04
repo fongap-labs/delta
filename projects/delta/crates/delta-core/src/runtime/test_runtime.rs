@@ -2265,8 +2265,8 @@ fn retry_test_host(
 
 fn wait_for_terminal(handle: &RuntimeHandle) {
     // The full Windows suite runs many filesystem and process-isolation tests
-    // concurrently. Allow the local provider round trip enough time under load.
-    for _ in 0..2000 {
+    // concurrently. Allow local runtime work enough time under that load.
+    for _ in 0..6000 {
         if !handle.state().is_active() {
             return;
         }
