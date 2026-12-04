@@ -82,9 +82,7 @@ impl SandboxBackend for WindowsSandboxBackend {
         let powershell_modules = stage_powershell_modules(&spec)?;
         if let Some(modules) = powershell_modules.as_ref() {
             let module_path = modules.path().join("Modules");
-            spec.environment.retain(|(name, _)| {
-                !name.to_string_lossy().eq_ignore_ascii_case("PSModulePath")
-            });
+            spec.environment.retain(|(name, _)| !name.to_string_lossy().eq_ignore_ascii_case("PSModulePath"));
             spec.environment.push((
                 OsString::from("PSModulePath"),
                 module_path.as_os_str().to_os_string(),
@@ -865,18 +863,14 @@ fn stage_powershell_modules(spec: &SandboxProcessSpec) -> Result<Option<PrivateT
     Ok(Some(modules))
 }
 
-fn copy_module_tree(
-    source_root: &Path,
-    source: &Path,
-    destination: &Path,
-) -> Result<(), String> {
+fn copy_module_tree(source_root: &Path, source: &Path, destination: &Path) -> Result<(), String> {
     fs::create_dir(destination)
         .map_err(|error| format!("creating staged PowerShell module directory failed: {error}"))?;
     let entries = fs::read_dir(source)
         .map_err(|error| format!("reading trusted PowerShell modules failed: {error}"))?;
     for entry in entries {
-        let entry = entry
-            .map_err(|error| format!("reading PowerShell module entry failed: {error}"))?;
+        let entry =
+            entry.map_err(|error| format!("reading PowerShell module entry failed: {error}"))?;
         let source_path = entry.path();
         let metadata = fs::symlink_metadata(&source_path)
             .map_err(|error| format!("inspecting PowerShell module entry failed: {error}"))?;
