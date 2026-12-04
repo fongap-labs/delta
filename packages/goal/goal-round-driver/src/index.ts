@@ -4,6 +4,7 @@
  */
 
 import { isDeepStrictEqual } from 'node:util'
+import { createRequire } from 'node:module'
 import { FiberState } from '@deepseek-ai/cordis'
 import type { Context } from '@deepseek-ai/cordis'
 import type { Agent, AgentTurnBudgetConfig, PreStepDecision } from '@deepseek-ai/dsh-agent'
@@ -18,6 +19,22 @@ export { renderGoalRoundPrompt } from './prompt.ts'
 
 export const name = 'goal-round-driver'
 export const inject = ['agents', 'goals', 'sessions']
+
+type GoalRoundDriverLocale = {
+  readonly budget: {
+    readonly outputUsageUnavailable: string
+    readonly outputTokenLimit: string
+    readonly toolCallUsageUnavailable: string
+    readonly toolCallLimit: string
+    readonly executionUsageUnavailable: string
+    readonly executionTimeLimit: string
+    readonly turnStartMissing: string
+  }
+}
+
+const loadGoalRoundDriverLocale = createRequire(import.meta.url)
+const goalRoundDriverLocale = loadGoalRoundDriverLocale('../locale/en.json') as GoalRoundDriverLocale
+const { budget: budgetText } = goalRoundDriverLocale
 
 /** Identity reserved before a goal continuation enters the agent inbox. */
 interface RoundIdentity {
@@ -113,48 +130,44 @@ export function apply(ctx: Context): void {
     return goal !== undefined && goal.phase === 'active' && goal.activation === 'armed'
   }
 
+  /** Render one locale resource with its numeric limit. */
+  function budgetMessage(template: string, limit: number): string {
+    return template.replaceAll('{limit}', String(limit))
+  }
+
   /** Return the first configured task limit that prevents more goal work. */
   function taskBudgetStop(goal: GoalView | undefined): { code: string; message: string } | undefined {
     if (goal === undefined || goal.phase !== 'active') return undefined
     if (goal.maxGoalOutputTokens !== undefined) {
       if (goal.outputUsageAvailable !== true || goal.outputTokensUsed === undefined) {
-        return {
-          code: 'output-usage-unavailable',
-          message: 'Exact output-token usage is unavailable, so the configured goal limit cannot be enforced.',
-        }
+        return { code: 'output-usage-unavailable', message: budgetText.outputUsageUnavailable }
       }
       if (goal.outputTokensUsed >= goal.maxGoalOutputTokens) {
         return {
           code: 'output-token-limit',
-          message: 'Goal reached its configured output-token limit of ' + goal.maxGoalOutputTokens + '.',
+          message: budgetMessage(budgetText.outputTokenLimit, goal.maxGoalOutputTokens),
         }
       }
     }
     if (goal.maxGoalToolCalls !== undefined) {
       if (goal.toolCallsUsed === undefined) {
-        return {
-          code: 'tool-call-usage-unavailable',
-          message: 'Goal tool-call usage is unavailable, so the configured limit cannot be enforced.',
-        }
+        return { code: 'tool-call-usage-unavailable', message: budgetText.toolCallUsageUnavailable }
       }
       if (goal.toolCallsUsed >= goal.maxGoalToolCalls) {
         return {
           code: 'tool-call-limit',
-          message: 'Goal reached its configured tool-call limit of ' + goal.maxGoalToolCalls + '.',
+          message: budgetMessage(budgetText.toolCallLimit, goal.maxGoalToolCalls),
         }
       }
     }
     if (goal.maxGoalExecutionMs !== undefined) {
       if (goal.executionUsageAvailable !== true || goal.executionMsUsed === undefined) {
-        return {
-          code: 'execution-usage-unavailable',
-          message: 'Exact goal execution duration is unavailable, so the configured time limit cannot be enforced.',
-        }
+        return { code: 'execution-usage-unavailable', message: budgetText.executionUsageUnavailable }
       }
       if (goal.executionMsUsed >= goal.maxGoalExecutionMs) {
         return {
           code: 'execution-time-limit',
-          message: 'Goal reached its configured active execution limit of ' + goal.maxGoalExecutionMs + ' ms.',
+          message: budgetMessage(budgetText.executionTimeLimit, goal.maxGoalExecutionMs),
         }
       }
     }
@@ -198,7 +211,7 @@ export function apply(ctx: Context): void {
     if (!goal.executionUsageAvailable) {
       blockForTaskBudget(state, {
         code: 'execution-usage-unavailable',
-        message: 'Exact goal execution duration is unavailable, so the configured time limit cannot be enforced.',
+        message: budgetText.executionUsageUnavailable,
       }, true)
       return
     }
@@ -207,7 +220,7 @@ export function apply(ctx: Context): void {
     if (remaining <= 0) {
       blockForTaskBudget(state, {
         code: 'execution-time-limit',
-        message: 'Goal reached its configured active execution limit of ' + goal.maxGoalExecutionMs + ' ms.',
+        message: budgetMessage(budgetText.executionTimeLimit, goal.maxGoalExecutionMs),
       }, true)
       return
     }
@@ -500,7 +513,7 @@ export function apply(ctx: Context): void {
                 if (goal.maxGoalExecutionMs !== undefined) {
                   blockForTaskBudget(state, {
                     code: 'execution-usage-unavailable',
-                    message: 'The goal round has no durable turn start, so its execution-time limit cannot be enforced.',
+                    message: budgetText.turnStartMissing,
                   }, true)
                 }
               } else {

@@ -4,6 +4,7 @@
  * @module @deepseek-ai/dsh-tool-goal
  */
 
+import { createRequire } from 'node:module'
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -28,6 +29,46 @@ import { renderWrapupContext } from './wrapup.ts'
 export const name = 'tool-goal'
 export const inject = ['agents', 'goals', 'tools', 'systemPrompt']
 
+type ToolGoalLocale = {
+  readonly tool: {
+    readonly guidance: string
+    readonly retirement: string
+    readonly getDescription: string
+    readonly createDescription: string
+    readonly updateDescription: string
+    readonly parameters: {
+      readonly createObjective: string
+      readonly createMaxRounds: string
+      readonly createMaxOutputTokens: string
+      readonly createMaxToolCalls: string
+      readonly createMaxExecutionMs: string
+      readonly updateGoalId: string
+      readonly updateRevision: string
+      readonly updateAction: string
+      readonly updateObjective: string
+      readonly updateMaxRounds: string
+      readonly updateMaxOutputTokens: string
+      readonly updateMaxToolCalls: string
+      readonly updateMaxExecutionMs: string
+      readonly updateBlockedReason: string
+    }
+    readonly present: {
+      readonly get: string
+      readonly create: string
+      readonly edit: string
+      readonly pause: string
+      readonly resume: string
+      readonly complete: string
+      readonly blocked: string
+    }
+  }
+}
+
+const loadToolGoalLocale = createRequire(import.meta.url)
+const toolGoalLocale = loadToolGoalLocale('../locale/en.json') as ToolGoalLocale
+const { tool: toolText } = toolGoalLocale
+
+
 /** Model policy and hard lower bounds for goal-state updates. */
 export interface Config {
   /** Minimum admitted goal rounds before the model may self-report `blocked`. */
@@ -48,12 +89,9 @@ type UpdateAction = 'edit' | 'pause' | 'resume' | 'complete' | 'blocked'
 
 const UPDATE_ACTIONS: UpdateAction[] = ['edit', 'pause', 'resume', 'complete', 'blocked']
 
-const CREATE_DESCRIPTION =
-  'Create a persisted goal that keeps this session working across automatic continuation rounds. '
-  + 'Use it when the direct human request is a long-running objective, even if the user did not say "goal"; '
-  + 'not for single-turn work. Optional cumulative output-token, tool-call, and active-time caps can bound goal rounds.'
+const CREATE_DESCRIPTION = toolText.createDescription
 
-const GET_DESCRIPTION = 'Read the current session goal, including configured cumulative budgets and usage, and the id and revision that update_goal requires.'
+const GET_DESCRIPTION = toolText.getDescription
 
 /** Canonical goal-tool output, matching the existing compact Native JSON. */
 type GoalToolValue =
@@ -129,13 +167,7 @@ const GOAL_VALUE_SCHEMA = {
 
 /** Render policy guidance with its deployment-selected blocked threshold. */
 function guidance(blockedAfter: number): string {
-  return 'create_goal may infer goal intent from a direct human request in any language. '
-    + 'After session resume or fork, an active goal is disarmed: when '
-    + 'a human asks to continue or resume in any wording or language, use update_goal action '
-    + 'resume to rearm it. Mark complete only when the objective is actually achieved. Mark '
-    + `blocked only after the same blocking condition persists for at least ${blockedAfter} `
-    + 'consecutive goal rounds, and report that concrete condition in blocked_reason; difficulty, uncertainty, '
-    + 'or useful remaining work is not blocked.'
+  return toolText.guidance.replaceAll('{blockedAfter}', String(blockedAfter))
 }
 
 /** Validate config even when apply is called directly outside Loader normalization. */
@@ -226,7 +258,7 @@ export function apply(ctx: Context, config: Config): void {
     name: 'tool:goal',
     order: ctx.systemPrompt.getSectionOrder('TOOL_GOAL'),
     text: guidance(resolved.blockedAfterConsecutiveRounds),
-    retirement: 'The goal-management tools are no longer available. Their guidance no longer applies.',
+    retirement: toolText.retirement,
   })
 
   ctx.tools.register(defineTool({
@@ -238,7 +270,7 @@ export function apply(ctx: Context, config: Config): void {
       const execution = goalToolExecution(ctx, exec)
       return Promise.resolve(goalValue(ctx.goals.get(execution.agent)))
     },
-    presentCall: () => present('Read current goal', 'read'),
+    presentCall: () => present(toolText.present.get, 'read'),
   }))
 
   ctx.tools.register(defineTool({
@@ -248,23 +280,23 @@ export function apply(ctx: Context, config: Config): void {
       objective: {
         type: 'string',
         required: true,
-        description: 'The concrete completion objective inferred from the direct human request.',
+        description: toolText.parameters.createObjective,
       },
       max_goal_rounds: {
         type: 'number',
-        description: 'Optional positive safe-integer limit on automatic continuation rounds.',
+        description: toolText.parameters.createMaxRounds,
       },
       max_goal_output_tokens: {
         type: 'number',
-        description: 'Optional cumulative cap on provider-reported output tokens across goal rounds.',
+        description: toolText.parameters.createMaxOutputTokens,
       },
       max_goal_tool_calls: {
         type: 'number',
-        description: 'Optional cumulative cap on model-requested tool calls across goal rounds.',
+        description: toolText.parameters.createMaxToolCalls,
       },
       max_goal_execution_ms: {
         type: 'number',
-        description: 'Optional cumulative cap on active goal-round execution time in milliseconds.',
+        description: toolText.parameters.createMaxExecutionMs,
       },
     },
     output: GOAL_OUTPUT,
@@ -280,48 +312,47 @@ export function apply(ctx: Context, config: Config): void {
       })
       return Promise.resolve(goalValue(goal))
     },
-    presentCall: args => present('Create goal', 'other', args.objective),
+    presentCall: args => present(toolText.present.create, 'other', args.objective),
   }))
 
   ctx.tools.register(defineTool({
     name: 'update_goal',
-    description: 'Update the current goal.',
+    description: toolText.updateDescription,
     parameters: {
-      goal_id: { type: 'string', required: true, description: 'Exact id returned by get_goal.' },
-      revision: { type: 'number', required: true, description: 'Exact positive revision returned by get_goal.' },
+      goal_id: { type: 'string', required: true, description: toolText.parameters.updateGoalId },
+      revision: { type: 'number', required: true, description: toolText.parameters.updateRevision },
       action: {
         type: 'string',
         required: true,
         enum: UPDATE_ACTIONS,
-        description: 'edit, pause, and resume require a direct top-level human request. complete and blocked are also allowed '
-          + 'during an automatic continuation of this goal; blocked is rejected before the configured minimum round count.',
+        description: toolText.parameters.updateAction,
       },
-      objective: { type: 'string', description: 'Replacement objective; valid only with action edit.' },
-      max_goal_rounds: { type: 'number', description: 'Replacement cap; valid only with action edit.' },
+      objective: { type: 'string', description: toolText.parameters.updateObjective },
+      max_goal_rounds: { type: 'number', description: toolText.parameters.updateMaxRounds },
       max_goal_output_tokens: {
         oneOf: [
           { type: 'number' },
           { type: 'string', const: 'unlimited' },
         ],
-        description: 'Replacement cumulative output-token cap; use "unlimited" to remove it; valid only with action edit.',
+        description: toolText.parameters.updateMaxOutputTokens,
       },
       max_goal_tool_calls: {
         oneOf: [
           { type: 'number' },
           { type: 'string', const: 'unlimited' },
         ],
-        description: 'Replacement cumulative tool-call cap; use "unlimited" to remove it; valid only with action edit.',
+        description: toolText.parameters.updateMaxToolCalls,
       },
       max_goal_execution_ms: {
         oneOf: [
           { type: 'number' },
           { type: 'string', const: 'unlimited' },
         ],
-        description: 'Replacement active execution-time cap in milliseconds; use "unlimited" to remove it; valid only with action edit.',
+        description: toolText.parameters.updateMaxExecutionMs,
       },
       blocked_reason: {
         type: 'string',
-        description: 'Required only with action blocked: the concrete condition that persisted across rounds and blocks progress.',
+        description: toolText.parameters.updateBlockedReason,
       },
     },
     output: GOAL_OUTPUT,
@@ -391,7 +422,7 @@ export function apply(ctx: Context, config: Config): void {
       return Promise.resolve(goalValue(goal))
     },
     presentCall: args => present(
-      `${args.action === 'blocked' ? 'Mark' : args.action.charAt(0).toUpperCase() + args.action.slice(1)} goal`,
+      toolText.present[args.action],
       'other',
       args.action === 'blocked' && hasText(args.blocked_reason)
         ? args.blocked_reason

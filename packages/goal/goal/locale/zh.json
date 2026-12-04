@@ -2,5 +2,10 @@
   "meta": {
     "title": "会话目标服务",
     "description": "记录会话目标，并管理目标的状态和生命周期。"
+  },
+  "validation": {
+    "currentOutputTokenUsageMismatch": "当前输出 token 用量必须与回放计数器一致。",
+    "currentToolCallUsageMismatch": "当前工具调用用量必须与回放计数器一致。",
+    "currentExecutionUsageMismatch": "当前执行用量必须与回放计数器一致。"
   }
 }

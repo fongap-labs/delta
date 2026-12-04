@@ -5,6 +5,7 @@
  */
 
 import { randomUUID } from 'node:crypto'
+import { createRequire } from 'node:module'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { GoalId } from './types.ts'
 import { Context, Service } from '@deepseek-ai/cordis'
@@ -47,6 +48,17 @@ import type {
   GoalOperation,
   GoalSnapshotChangeMeta,
 } from './domain.ts'
+
+type GoalLocale = {
+  readonly validation: {
+    readonly currentOutputTokenUsageMismatch: string
+    readonly currentToolCallUsageMismatch: string
+    readonly currentExecutionUsageMismatch: string
+  }
+}
+
+const loadGoalLocale = createRequire(import.meta.url)
+const goalLocale = loadGoalLocale('../locale/en.json') as GoalLocale
 
 export type * from './types.ts'
 export type * from './domain.ts'
@@ -117,15 +129,15 @@ const goalProjectionStateSchema: ZodType<GoalProjectionState> = zod.object({
   if (current.goal.maxGoalOutputTokens !== undefined
     && (current.outputTokensUsed !== state.outputTokensUsed
       || current.outputUsageAvailable !== state.outputUsageAvailable)) {
-    context.addIssue({ code: 'custom', message: 'current output-token usage must match its replay counters' })
+    context.addIssue({ code: 'custom', message: goalLocale.validation.currentOutputTokenUsageMismatch })
   }
   if (current.goal.maxGoalToolCalls !== undefined && current.toolCallsUsed !== state.toolCallsUsed) {
-    context.addIssue({ code: 'custom', message: 'current tool-call usage must match its replay counter' })
+    context.addIssue({ code: 'custom', message: goalLocale.validation.currentToolCallUsageMismatch })
   }
   if (current.goal.maxGoalExecutionMs !== undefined
     && (current.executionMsUsed !== state.executionMsUsed
       || current.executionUsageAvailable !== state.executionUsageAvailable)) {
-    context.addIssue({ code: 'custom', message: 'current execution usage must match its replay counters' })
+    context.addIssue({ code: 'custom', message: goalLocale.validation.currentExecutionUsageMismatch })
   }
 }) as unknown as ZodType<GoalProjectionState>
 

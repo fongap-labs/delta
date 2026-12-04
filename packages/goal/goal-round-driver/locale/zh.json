@@ -2,5 +2,14 @@
   "meta": {
     "title": "目标自动续行",
     "description": "在条件和额度允许时，让 AI 继续推进当前会话的目标。"
+  },
+  "budget": {
+    "outputUsageUnavailable": "无法获取精确的输出 token 用量，因此无法强制执行当前目标上限。",
+    "outputTokenLimit": "目标已达到配置的输出 token 上限（{limit}）。",
+    "toolCallUsageUnavailable": "无法获取目标工具调用用量，因此无法强制执行当前上限。",
+    "toolCallLimit": "目标已达到配置的工具调用上限（{limit}）。",
+    "executionUsageUnavailable": "无法精确获取目标执行时长，因此无法强制执行当前时间上限。",
+    "executionTimeLimit": "目标已达到配置的活跃执行时间上限（{limit} 毫秒）。",
+    "turnStartMissing": "当前目标轮次缺少持久化开始记录，因此无法强制执行时间上限。"
   }
 }
