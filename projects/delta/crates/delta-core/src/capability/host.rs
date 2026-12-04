@@ -57,9 +57,11 @@ impl CapabilityHost {
     pub fn product_defaults() -> Result<Self, String> {
         let host = Self::new();
         #[cfg(windows)]
-        host.set_sandbox_backend(Arc::new(super::windows_sandbox::WindowsSandboxBackend));
+        host.set_sandbox_backend(Arc::new(
+            super::windows_appcontainer_sandbox_backend::WindowsSandboxBackend,
+        ));
         #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
-        if let Some(backend) = super::linux_sandbox::LinuxSandboxBackend::discover() {
+        if let Some(backend) = super::linux_os_sandbox_backend::LinuxSandboxBackend::discover() {
             host.set_sandbox_backend(Arc::new(backend));
         }
         let context = super::catalog::CapabilityContext {
