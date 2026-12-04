@@ -8,8 +8,6 @@
 
 - 修复: 按 Rust 格式规范调整 Windows PowerShell 路径判定。
 
-- 修复: 为 Linux 沙箱集成测试安装 Bubblewrap，确保中央 Runner 使用真实隔离后端。
-
 - 修复: Explore 沙箱测试使用生产 OS 隔离后端；AppContainer 为受信系统 PowerShell Modules 临时授予只读执行权限，审批状态轮询窗口延长至五秒。
 
 - 修复: 修正沙箱代码格式检查错误，恢复中央 Rust lint。
