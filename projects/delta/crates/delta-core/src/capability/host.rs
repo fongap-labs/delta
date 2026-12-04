@@ -744,7 +744,7 @@ mod sandbox_dispatch_tests {
         CapabilityRegistration {
             capability_id: "test.capability".to_string(),
             tool_name: "test_tool".to_string(),
-            description: "test capability".to_string(),
+            description: String::new(),
             parameters: json!({"type": "object"}),
             metadata: json!({}),
             side_effect: if workspace_write {
