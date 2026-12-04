@@ -1,6 +1,7 @@
 {
   "meta": {
-    "title": "goal-round-driver"
+    "title": "goal-round-driver",
+    "description": "Continues the current session goal when conditions and budgets allow."
   },
   "budget": {
     "outputUsageUnavailable": "Exact output-token usage is unavailable, so the configured goal limit cannot be enforced.",

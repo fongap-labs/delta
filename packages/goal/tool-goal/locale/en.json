@@ -1,6 +1,7 @@
 {
   "meta": {
-    "title": "tool-goal"
+    "title": "tool-goal",
+    "description": "Lets the model set, read, and update the current session goal."
   },
   "tool": {
     "guidance": "create_goal may infer goal intent from a direct human request in any language. After session resume or fork, an active goal is disarmed: when a human asks to continue or resume in any wording or language, use update_goal action resume to rearm it. Mark complete only when the objective is actually achieved. Mark blocked only after the same blocking condition persists for at least {blockedAfter} consecutive goal rounds, and report that concrete condition in blocked_reason; difficulty, uncertainty, or useful remaining work is not blocked.",
@@ -14,7 +15,7 @@
       "createMaxOutputTokens": "Optional cumulative cap on provider-reported output tokens across goal rounds.",
       "createMaxToolCalls": "Optional cumulative cap on model-requested tool calls across goal rounds.",
       "createMaxExecutionMs": "Optional cumulative cap on active goal-round execution time in milliseconds.",
-      "updateGoalId": "Exact id returned by get_goal.",
+      "updateGoalId": "The exact goal ID returned by get_goal. Copy it without changes.",
       "updateRevision": "Exact positive revision returned by get_goal.",
       "updateAction": "edit, pause, and resume require a direct top-level human request. complete and blocked are also allowed during an automatic continuation of this goal; blocked is rejected before the configured minimum round count.",
       "updateObjective": "Replacement objective; valid only with action edit.",
