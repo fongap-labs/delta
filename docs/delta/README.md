@@ -4,7 +4,7 @@
 
 ## 当前开发基线
 
-- 本轮核验的 Delta `dev` 提交为 `dbbafb55a0ad2c64018863cb2906c4edc556e711`；GitHub 分支比较显示远程 `dev` 与该提交一致。
+- 规模审计起始时（2026-12-04）远程 Delta `dev` 为提交 `fc49c2c08ab116ad1cc26e692fa2dd455ca8f960`；后续合并不改变该基线快照。
 - Harness 首轮导入基线仍为 `4b399c39a6d1479cd84ca591b4d7c88e24d38a96`，其历史记录见 [首次导入基线](DELTA_FIRST_IMPORT_BASELINE.md) 和 [`upstream.lock.json`](../../upstream.lock.json)。
 - `upstream.lock.json` 中首轮来源与验收字段保持原值；不得用当前 dev CI 或新文档覆盖首次导入的历史事实。
 - 当前没有绑定上述 Delta 开发基线的最终发行产物、产物 SHA-256 和真实 Windows 桌面验收证据；旧候选或旧构建结果不代表当前提交通过。
