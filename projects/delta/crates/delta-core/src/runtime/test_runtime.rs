@@ -4089,10 +4089,11 @@ fn a_confirmed_allow_rule_lets_a_refused_search_run_after_its_approval() {
             arguments: json!({"query": "shelf life"}),
         })
     });
-    for _ in 0..200 {
-        if host.approvals.pending_ids() == ["call-search-allowed"] {
-            break;
-        }
+    // File-backed egress settings can take longer to resolve on Windows runners under load.
+    let approval_deadline = std::time::Instant::now() + Duration::from_secs(30);
+    while host.approvals.pending_ids() != ["call-search-allowed"]
+        && std::time::Instant::now() < approval_deadline
+    {
         std::thread::sleep(Duration::from_millis(5));
     }
     assert_eq!(host.approvals.pending_ids(), ["call-search-allowed"]);
