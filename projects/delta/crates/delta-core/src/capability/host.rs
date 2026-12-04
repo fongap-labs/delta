@@ -393,7 +393,6 @@ fn collect_input_files(
         .collect()
 }
 
-
 /// SHA-256 and size of a file, read in blocks so a large file never sits in memory whole.
 fn hash_file(path: &Path) -> std::io::Result<(String, u64)> {
     use std::io::Read;
@@ -682,7 +681,6 @@ pub(crate) fn native_write_registration() -> CapabilityRegistration {
         })),
     }
 }
-
 
 #[cfg(test)]
 mod sandbox_dispatch_tests {

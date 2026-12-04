@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 修复: 修正沙箱代码格式检查错误，恢复中央 Rust lint。
+
 - 修复: 为 Windows AppContainer 授权路径的父目录补充遍历权限，恢复沙箱对已授权工作区的访问。
 
 - 修复 [security]: Linux Bubblewrap 每 Job 限制最多 64 个进程/线程；真实 UID 0 下关闭后端，避免内核不执行 `RLIMIT_NPROC` 时误报隔离。

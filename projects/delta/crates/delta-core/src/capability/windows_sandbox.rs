@@ -322,7 +322,10 @@ impl AclGrants {
                 break;
             }
             let parent = fs::metadata(path).map_err(|error| {
-                format!("checking sandbox grant ancestor {} failed: {error}", path.display())
+                format!(
+                    "checking sandbox grant ancestor {} failed: {error}",
+                    path.display()
+                )
             })?;
             if !parent.is_dir() {
                 return Err(format!(
