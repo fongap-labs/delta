@@ -137,7 +137,8 @@ mod imp {
     use windows_sys::Win32::Foundation::{LocalFree, HANDLE, HLOCAL};
     use windows_sys::Win32::Security::Authorization::{
         GetNamedSecurityInfoW, SetEntriesInAclW, SetNamedSecurityInfoW, EXPLICIT_ACCESS_W,
-        NO_MULTIPLE_TRUSTEE, SE_FILE_OBJECT, SET_ACCESS, TRUSTEE_IS_SID, TRUSTEE_IS_USER, TRUSTEE_W,
+        NO_MULTIPLE_TRUSTEE, SET_ACCESS, SE_FILE_OBJECT, TRUSTEE_IS_SID, TRUSTEE_IS_USER,
+        TRUSTEE_W,
     };
     use windows_sys::Win32::Security::{
         EqualSid, GetAce, GetSecurityDescriptorControl, GetTokenInformation, TokenUser,
@@ -183,7 +184,13 @@ mod imp {
             let mut buffer = vec![0usize; (size as usize).div_ceil(size_of::<usize>())];
             // SAFETY: the aligned buffer has at least the requested size.
             if unsafe {
-                GetTokenInformation(handle, TokenUser, buffer.as_mut_ptr().cast(), size, &mut size)
+                GetTokenInformation(
+                    handle,
+                    TokenUser,
+                    buffer.as_mut_ptr().cast(),
+                    size,
+                    &mut size,
+                )
             } == 0
             {
                 return None;

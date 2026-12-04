@@ -444,6 +444,17 @@ fn unwrap_exit_code(code: Option<i32>) -> i32 {
     code.unwrap_or(-1)
 }
 
+// PowerShell startup is expensive on shared Windows CI runners. Serialize only
+// tests that launch it; production execution and timeout checks remain unchanged.
+#[cfg(test)]
+pub(super) const SHELL_TEST_TIMEOUT_SECS: u64 = if cfg!(windows) { 120 } else { 30 };
+
+#[cfg(all(test, windows))]
+pub(super) fn lock_shell_test() -> std::sync::MutexGuard<'static, ()> {
+    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -525,8 +536,10 @@ mod tests {
 
     #[test]
     fn a_completed_command_reports_its_exit_code_and_output() {
+        #[cfg(windows)]
+        let _guard = lock_shell_test();
         let result = run_shell_job(
-            &job_with(json!({"command": echo_command()}), 30),
+            &job_with(json!({"command": echo_command()}), SHELL_TEST_TIMEOUT_SECS),
             &noop_control(),
         );
         assert_eq!(result.state, CapabilityExitState::Completed);
@@ -540,8 +553,10 @@ mod tests {
 
     #[test]
     fn a_nonzero_exit_is_not_a_tool_failure() {
+        #[cfg(windows)]
+        let _guard = lock_shell_test();
         let result = run_shell_job(
-            &job_with(json!({"command": exit_three()}), 30),
+            &job_with(json!({"command": exit_three()}), SHELL_TEST_TIMEOUT_SECS),
             &noop_control(),
         );
         assert_eq!(result.state, CapabilityExitState::Completed);
@@ -551,6 +566,8 @@ mod tests {
 
     #[test]
     fn a_job_timeout_terminates_the_child() {
+        #[cfg(windows)]
+        let _guard = lock_shell_test();
         let result = run_shell_job(
             &job_with(json!({"command": slow_command()}), 1),
             &noop_control(),
@@ -568,8 +585,10 @@ mod tests {
 
     #[test]
     fn verbose_output_is_capped_and_flagged() {
+        #[cfg(windows)]
+        let _guard = lock_shell_test();
         let result = run_shell_job(
-            &job_with(json!({"command": large_output_command()}), 30),
+            &job_with(json!({"command": large_output_command()}), SHELL_TEST_TIMEOUT_SECS),
             &noop_control(),
         );
         assert_eq!(result.state, CapabilityExitState::Completed);

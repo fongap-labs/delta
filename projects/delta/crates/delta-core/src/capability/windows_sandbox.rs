@@ -966,6 +966,7 @@ fn last_error(action: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::capability::shell::{lock_shell_test, SHELL_TEST_TIMEOUT_SECS};
     use crate::capability::CapabilityGrants;
     use std::net::TcpListener;
     use std::sync::mpsc;
@@ -984,7 +985,7 @@ mod tests {
         let workspace = workspace.canonicalize().unwrap();
         let mut job = CapabilityJob::new("sandbox.test", "sandbox-test", serde_json::json!({}))
             .workspace(workspace.to_string_lossy().as_ref())
-            .with_timeout(20);
+            .with_timeout(SHELL_TEST_TIMEOUT_SECS);
         job.grants = CapabilityGrants {
             read_roots: vec![workspace.to_string_lossy().to_string()],
             write_roots: vec![workspace.to_string_lossy().to_string()],
@@ -1073,10 +1074,10 @@ mod tests {
             if let Some(exit) = process.try_wait().unwrap() {
                 break exit;
             }
-            if started.elapsed() > Duration::from_secs(15) {
+            if started.elapsed() > Duration::from_secs(SHELL_TEST_TIMEOUT_SECS) {
                 process.terminate();
                 let _ = process.wait();
-                panic!("AppContainer process did not finish within 15 seconds");
+                panic!("AppContainer process did not finish within {SHELL_TEST_TIMEOUT_SECS} seconds");
             }
             std::thread::sleep(Duration::from_millis(10));
         };
@@ -1092,6 +1093,7 @@ mod tests {
 
     #[test]
     fn appcontainer_limits_filesystem_access() {
+        let _guard = lock_shell_test();
         let workspace = tempfile::tempdir().unwrap();
         let outside = workspace.path().parent().unwrap();
         let outside_read =
@@ -1123,6 +1125,7 @@ mod tests {
 
     #[test]
     fn read_only_capability_cannot_write_its_ungranted_staging_directory() {
+        let _guard = lock_shell_test();
         let workspace = tempfile::tempdir().unwrap();
         let staging = workspace.path().join(".delta/staging/read-only-job");
         fs::create_dir_all(&staging).unwrap();
@@ -1146,6 +1149,7 @@ mod tests {
 
     #[test]
     fn appcontainer_without_network_capability_cannot_connect_to_loopback() {
+        let _guard = lock_shell_test();
         let workspace = tempfile::tempdir().unwrap();
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         listener.set_nonblocking(true).unwrap();
@@ -1170,6 +1174,7 @@ mod tests {
     fn job_object_termination_stops_the_sandboxed_process_tree() {
         use base64::Engine;
 
+        let _guard = lock_shell_test();
         let workspace = tempfile::tempdir().unwrap();
         let started = workspace.path().join("child-started.txt");
         let late = workspace.path().join("child-late-write.txt");
@@ -1186,9 +1191,10 @@ mod tests {
         );
         let child_args = format!("-NoProfile -NonInteractive -EncodedCommand {encoded}");
         let command = format!(
-            "try {{ Start-Process -FilePath {} -ArgumentList {} -WindowStyle Hidden -ErrorAction Stop; Start-Sleep -Milliseconds 500; exit 0 }} catch {{ exit 22 }}",
+            "try {{ Start-Process -FilePath {} -ArgumentList {} -WindowStyle Hidden -ErrorAction Stop; while (!(Test-Path -LiteralPath {})) {{ Start-Sleep -Milliseconds 50 }}; exit 0 }} catch {{ exit 22 }}",
             quoted(&powershell()),
-            quoted(Path::new(&child_args))
+            quoted(Path::new(&child_args)),
+            quoted(&started)
         );
         let mut job = job(workspace.path(), Vec::new());
         job.grants.exec = true;
@@ -1204,6 +1210,7 @@ mod tests {
 
     #[test]
     fn terminating_a_sandboxed_process_returns_a_nonzero_exit() {
+        let _guard = lock_shell_test();
         let workspace = tempfile::tempdir().unwrap();
         let mut process = WindowsSandboxBackend
             .spawn(

@@ -607,6 +607,9 @@ mod sandbox_dispatch_tests {
     #[cfg(windows)]
     #[test]
     fn product_shell_runs_through_the_windows_appcontainer_backend() {
+        use crate::capability::shell::{lock_shell_test, SHELL_TEST_TIMEOUT_SECS};
+
+        let _guard = lock_shell_test();
         let host = CapabilityHost::product_defaults().unwrap();
         let workspace = tempfile::tempdir().unwrap();
         let output_path = workspace.path().join("host-sandbox.txt");
@@ -621,7 +624,9 @@ mod sandbox_dispatch_tests {
             arguments: json!({"command": command}),
         };
 
-        let result = host.execute(&call, &context(workspace.path()));
+        let mut context = context(workspace.path());
+        context.timeout = std::time::Duration::from_secs(SHELL_TEST_TIMEOUT_SECS);
+        let result = host.execute(&call, &context);
 
         assert_eq!(result.state, crate::runtime::ToolExitState::Completed);
         assert_eq!(
@@ -634,6 +639,9 @@ mod sandbox_dispatch_tests {
     #[cfg(windows)]
     #[test]
     fn cancelling_a_running_product_shell_terminates_its_appcontainer_job() {
+        use crate::capability::shell::{lock_shell_test, SHELL_TEST_TIMEOUT_SECS};
+
+        let _guard = lock_shell_test();
         let host = CapabilityHost::product_defaults().unwrap();
         let workspace = tempfile::tempdir().unwrap();
         let started = workspace.path().join("cancel-started.txt");
@@ -646,11 +654,13 @@ mod sandbox_dispatch_tests {
             name: "run_shell".to_string(),
             arguments: json!({"command": command}),
         };
-        let context = context(workspace.path());
+        let mut context = context(workspace.path());
+        context.timeout = std::time::Duration::from_secs(SHELL_TEST_TIMEOUT_SECS);
         let cancel = context.cancel.clone();
         let started_for_canceller = started.clone();
         let canceller = std::thread::spawn(move || {
-            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+            let deadline = std::time::Instant::now()
+                + std::time::Duration::from_secs(SHELL_TEST_TIMEOUT_SECS / 2);
             while !started_for_canceller.exists() && std::time::Instant::now() < deadline {
                 std::thread::sleep(std::time::Duration::from_millis(10));
             }
