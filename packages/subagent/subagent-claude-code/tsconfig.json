@@ -3,6 +3,7 @@
   "compilerOptions": {
     "rootDir": "src",
     "outDir": "lib/types",
+    "resolveJsonModule": true,
     "tsBuildInfoFile": "lib/types/.tsbuildinfo"
   },
   "include": [
