@@ -1,5 +1,15 @@
 {
   "meta": {
-    "title": "goal-round-driver"
+    "title": "goal-round-driver",
+    "description": "Continues the current session goal when conditions and budgets allow."
+  },
+  "budget": {
+    "outputUsageUnavailable": "Exact output-token usage is unavailable, so the configured goal limit cannot be enforced.",
+    "outputTokenLimit": "Goal reached its configured output-token limit of {limit}.",
+    "toolCallUsageUnavailable": "Goal tool-call usage is unavailable, so the configured limit cannot be enforced.",
+    "toolCallLimit": "Goal reached its configured tool-call limit of {limit}.",
+    "executionUsageUnavailable": "Exact goal execution duration is unavailable, so the configured time limit cannot be enforced.",
+    "executionTimeLimit": "Goal reached its configured active execution limit of {limit} ms.",
+    "turnStartMissing": "The goal round has no durable turn start, so its execution-time limit cannot be enforced."
   }
 }

@@ -1,5 +1,38 @@
 {
   "meta": {
-    "title": "tool-goal"
+    "title": "tool-goal",
+    "description": "Lets the model set, read, and update the current session goal."
+  },
+  "tool": {
+    "guidance": "create_goal may infer goal intent from a direct human request in any language. After session resume or fork, an active goal is disarmed: when a human asks to continue or resume in any wording or language, use update_goal action resume to rearm it. Mark complete only when the objective is actually achieved. Mark blocked only after the same blocking condition persists for at least {blockedAfter} consecutive goal rounds, and report that concrete condition in blocked_reason; difficulty, uncertainty, or useful remaining work is not blocked.",
+    "retirement": "The goal-management tools are no longer available. Their guidance no longer applies.",
+    "getDescription": "Read the current session goal, including configured cumulative budgets and usage, and the id and revision that update_goal requires.",
+    "createDescription": "Create a persisted goal that keeps this session working across automatic continuation rounds. Use it when the direct human request is a long-running objective, even if the user did not say \"goal\"; not for single-turn work. Optional cumulative output-token, tool-call, and active-time caps can bound goal rounds.",
+    "updateDescription": "Update the current goal.",
+    "parameters": {
+      "createObjective": "The concrete completion objective inferred from the direct human request.",
+      "createMaxRounds": "Optional positive safe-integer limit on automatic continuation rounds.",
+      "createMaxOutputTokens": "Optional cumulative cap on provider-reported output tokens across goal rounds.",
+      "createMaxToolCalls": "Optional cumulative cap on model-requested tool calls across goal rounds.",
+      "createMaxExecutionMs": "Optional cumulative cap on active goal-round execution time in milliseconds.",
+      "updateGoalId": "The exact goal ID returned by get_goal. Copy it without changes.",
+      "updateRevision": "Exact positive revision returned by get_goal.",
+      "updateAction": "edit, pause, and resume require a direct top-level human request. complete and blocked are also allowed during an automatic continuation of this goal; blocked is rejected before the configured minimum round count.",
+      "updateObjective": "Replacement objective; valid only with action edit.",
+      "updateMaxRounds": "Replacement cap; valid only with action edit.",
+      "updateMaxOutputTokens": "Replacement cumulative output-token cap; use \"unlimited\" to remove it; valid only with action edit.",
+      "updateMaxToolCalls": "Replacement cumulative tool-call cap; use \"unlimited\" to remove it; valid only with action edit.",
+      "updateMaxExecutionMs": "Replacement active execution-time cap in milliseconds; use \"unlimited\" to remove it; valid only with action edit.",
+      "updateBlockedReason": "Required only with action blocked: the concrete condition that persisted across rounds and blocks progress."
+    },
+    "present": {
+      "get": "Read current goal",
+      "create": "Create goal",
+      "edit": "Edit goal",
+      "pause": "Pause goal",
+      "resume": "Resume goal",
+      "complete": "Complete goal",
+      "blocked": "Mark goal"
+    }
   }
 }

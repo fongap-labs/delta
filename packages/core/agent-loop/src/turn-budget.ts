@@ -1,3 +1,5 @@
+import type { AgentTurnBudgetConfig } from '@deepseek-ai/dsh-agent'
+
 /**
  * Per-turn execution limits owned by the standard Agent Loop.
  * @module dsh-agent-loop/turn-budget
@@ -24,11 +26,7 @@ export class AgentTurnBudgetExceededError extends Error {
 }
 
 /** The limits that need mutable accounting inside one turn. */
-export interface AgentTurnBudgetOptions {
-  readonly maxOutputTokensPerTurn?: number
-  readonly maxStepsPerTurn?: number
-  readonly maxToolCallsPerTurn?: number
-}
+export type AgentTurnBudgetOptions = AgentTurnBudgetConfig
 
 /** In-memory counters for one durable turn; the Session remains the transcript source. */
 export class AgentTurnBudget {
@@ -38,6 +36,16 @@ export class AgentTurnBudget {
   private toolCalls = 0
 
   constructor(options: AgentTurnBudgetOptions) {
+    const limits = [
+      ['maxOutputTokensPerTurn', options.maxOutputTokensPerTurn],
+      ['maxStepsPerTurn', options.maxStepsPerTurn],
+      ['maxToolCallsPerTurn', options.maxToolCallsPerTurn],
+    ] as const
+    for (const [field, value] of limits) {
+      if (value !== undefined && (!Number.isSafeInteger(value) || value < 1)) {
+        throw new TypeError('agent turn budget ' + field + ' must be a positive safe integer')
+      }
+    }
     this.options = options
   }
 

@@ -2,5 +2,37 @@
   "meta": {
     "title": "目标管理工具",
     "description": "让 AI 设置、查看和更新当前会话目标。"
+  },
+  "tool": {
+    "guidance": "create_goal 可以根据用户直接提出的请求推断目标意图，无论用户使用何种语言。会话恢复或分叉后，进行中的目标会解除自动执行授权；当用户以任何方式或语言要求继续或恢复时，使用 update_goal 的 resume 操作重新授权。仅在目标实际完成后标记为 complete。只有同一阻塞条件至少持续 {blockedAfter} 轮目标执行后才可标记为 blocked，并在 blocked_reason 中说明具体条件；困难、不确定，或仍有值得完成的工作都不算阻塞。",
+    "retirement": "目标管理工具已不可用，对这些工具的使用指引不再适用。",
+    "getDescription": "读取当前会话目标，包括已配置的累计预算和用量，以及 update_goal 所需的目标 ID 和修订号。",
+    "createDescription": "创建持久化目标，使当前会话可通过自动续行持续推进。用户直接提出长任务时应创建目标，即使用户没有明确说“目标”；单轮任务不应创建。可设置累计输出 token、工具调用和活跃执行时间上限，为目标轮次设定额度。",
+    "updateDescription": "更新当前目标。",
+    "parameters": {
+      "createObjective": "根据用户直接提出的请求推断出的具体完成目标。",
+      "createMaxRounds": "可选的自动续行轮数正整数上限。",
+      "createMaxOutputTokens": "可选的跨目标轮次累计输出 token 上限，按服务商报告的用量计量。",
+      "createMaxToolCalls": "可选的跨目标轮次累计工具调用上限，按模型请求计量。",
+      "createMaxExecutionMs": "可选的目标轮次累计活跃执行时间上限，单位为毫秒。",
+      "updateGoalId": "从 get_goal 返回的准确目标 ID。",
+      "updateRevision": "从 get_goal 返回的准确正修订号。",
+      "updateAction": "edit、pause 和 resume 必须由用户在顶层直接请求。自动续行期间也可以 complete 或 blocked；达到配置的最少轮数前会拒绝 blocked。",
+      "updateObjective": "替换目标；仅用于 action edit。",
+      "updateMaxRounds": "替换轮数上限；仅用于 action edit。",
+      "updateMaxOutputTokens": "替换累计输出 token 上限；使用 unlimited 移除上限；仅用于 action edit。",
+      "updateMaxToolCalls": "替换累计工具调用上限；使用 unlimited 移除上限；仅用于 action edit。",
+      "updateMaxExecutionMs": "替换活跃执行时间上限（毫秒）；使用 unlimited 移除上限；仅用于 action edit。",
+      "updateBlockedReason": "仅在 action blocked 时必填：说明跨轮次持续存在并阻止进展的具体条件。"
+    },
+    "present": {
+      "get": "查看当前目标",
+      "create": "创建目标",
+      "edit": "编辑目标",
+      "pause": "暂停目标",
+      "resume": "恢复目标",
+      "complete": "完成目标",
+      "blocked": "标记目标受阻"
+    }
   }
 }

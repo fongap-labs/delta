@@ -12,7 +12,7 @@ Delta 的长期目标是本地优先、开放扩展、隐私受控的通用智�
 
 ## 二、优化前工程基线
 
-本轮实施的唯一开发基线为远程 `dev` 提交 `fc49c2c08ab116ad1cc26e692fa2dd455ca8f960`（2026-12-04）。文件数与字节数按该提交的完整 Git 树统计；工作区项目按 `pnpm-workspace.yaml` 匹配的项目清单统计，测试夹具目录内的独立 package.json 不计入工作区项目。
+本轮规模审计的起始基线为远程 `dev` 提交 `fc49c2c08ab116ad1cc26e692fa2dd455ca8f960`（2026-12-04）；后续合并不回写这份基线快照。文件数与字节数按该提交的完整 Git 树统计；工作区项目按 `pnpm-workspace.yaml` 匹配的项目清单统计，测试夹具目录内的独立 package.json 不计入工作区项目。
 
 | 指标 | 本轮基线实测 | 挑战目标 |
 |---|---:|---:|
@@ -26,7 +26,7 @@ Delta 的长期目标是本地优先、开放扩展、隐私受控的通用智�
 
 现有 `docs/module-graph.md` 中可解析出 313 个共享实例包和 847 条 peer 依赖边，peer 子图未发现环；该图只覆盖 peer 关系，不能代表 dependencies、optionalDependencies、devDependencies、动态 Cordis 装配或发行运行时闭包。此前 `dbbafb55a0ad2c64018863cb2906c4edc556e711` 基线记录的完整依赖循环统计不自动适用于本轮 `fc49c2c`，在 P0-2/P0-3 删除模块前仍须按当前提交重算静态依赖和动态装配闭包。
 
-当前大体积候选包括生成的 `packages/extensions/tool-cordis/src/api-catalog.ts`（692,633 字节）、`patches/lexical@0.49.0.patch`（647,960 字节）、办公预览回归夹具 `apps/web/tests/fixtures/office/preview.ppt`（606,720 字节）及生成的客户端 slot catalog（349,509 字节）。它们可能分别服务于模型上下文、第三方修复、回归测试和运行时能力；未查明加载路径及消费者前不得裁剪。
+当前大体积候选包括生成的 `packages/extensions/tool-cordis/src/api-catalog.ts`（692,633 字节）、`patches/lexical` 的 0.49.0 补丁文件（647,960 字节）、办公预览回归夹具 `apps/web/tests/fixtures/office/preview.ppt`（606,720 字节）及生成的客户端 slot catalog（349,509 字节）。它们可能分别服务于模型上下文、第三方修复、回归测试和运行时能力；未查明加载路径及消费者前不得裁剪。
 
 本次 Git 树盘点不提供冷启动、空闲内存、本地工具调度、上下文 token、CI 时长或跨平台运行基线。前一 SHA 的扫描或构建结果不作为 `fc49c2c` 的验收证据；这些指标须按对应环境和源码 SHA 单独建立。
 

@@ -28,6 +28,9 @@ export interface GoalRef {
 export interface CreateGoalRequest {
   readonly objective: string
   readonly maxGoalRounds?: number
+  readonly maxGoalOutputTokens?: number
+  readonly maxGoalToolCalls?: number
+  readonly maxGoalExecutionMs?: number
 }
 
 /** Wire-safe acknowledgement of one created goal. */
@@ -39,6 +42,9 @@ export interface CreateGoalResult {
 export interface EditGoalRequest {
   readonly objective?: string
   readonly maxGoalRounds?: number
+  readonly maxGoalOutputTokens?: number | null
+  readonly maxGoalToolCalls?: number | null
+  readonly maxGoalExecutionMs?: number | null
 }
 
 /** Durable continuation phase. Activation is process-local and separate. */
@@ -66,6 +72,12 @@ export interface GoalSnapshot extends GoalRef {
   readonly blockedReason?: GoalBlockReason
   /** Total admitted goal-round cap. */
   readonly maxGoalRounds: number
+  /** Cumulative provider-reported output-token cap. */
+  readonly maxGoalOutputTokens?: number
+  /** Cumulative admitted tool-call cap. */
+  readonly maxGoalToolCalls?: number
+  /** Cumulative active execution-time cap in milliseconds. */
+  readonly maxGoalExecutionMs?: number
 }
 
 /** Whether this live process may automatically continue an active goal. */
@@ -94,6 +106,16 @@ export interface GoalView extends GoalSnapshot {
   readonly createdAt: number
   /** Epoch milliseconds of the latest mutation. */
   readonly updatedAt: number
+  /** Cumulative provider-reported output tokens across goal rounds. */
+  readonly outputTokensUsed?: number
+  /** Whether every goal-round model attempt reported exact output usage. */
+  readonly outputUsageAvailable?: boolean
+  /** Cumulative model-requested tool calls across goal rounds. */
+  readonly toolCallsUsed?: number
+  /** Cumulative active goal-round execution duration in milliseconds. */
+  readonly executionMsUsed?: number
+  /** Whether completed goal-round durations can be accounted exactly. */
+  readonly executionUsageAvailable?: boolean
   /** Process-local continuation eligibility; never persisted. */
   readonly activation: GoalActivation
 }
@@ -113,6 +135,26 @@ export interface GoalProjection {
   readonly createdAt: number
   /** Epoch milliseconds of the latest mutation. */
   readonly updatedAt: number
+  /** Cumulative provider-reported output tokens across goal rounds. */
+  readonly outputTokensUsed?: number
+  /** Whether every goal-round model attempt reported exact output usage. */
+  readonly outputUsageAvailable?: boolean
+  /** Cumulative model-requested tool calls across goal rounds. */
+  readonly toolCallsUsed?: number
+  /** Cumulative active goal-round execution duration in milliseconds. */
+  readonly executionMsUsed?: number
+  /** Whether completed goal-round durations can be accounted exactly. */
+  readonly executionUsageAvailable?: boolean
+}
+
+/** One turn whose timing and model usage are being replayed. */
+export interface GoalActiveTurn {
+  /** Positive session turn number. */
+  readonly turn: number
+  /** Epoch milliseconds from the durable turn/start event. */
+  readonly startedAt: number
+  /** Goal identity attributed to the turn, or null before a goal message. */
+  readonly goalId: GoalId | null
 }
 
 /** Strict checkpoint state used to derive the current goal client value. */
@@ -121,6 +163,18 @@ export interface GoalProjectionState {
   readonly current: GoalProjection | null
   /** Goal identities already created in this Session, retained to reject reuse. */
   readonly seenGoalIds: GoalId[]
+  /** Current turn start and optional goal attribution for replay-safe duration accounting. */
+  readonly activeTurn: GoalActiveTurn | null
+  /** Cumulative output-token usage retained for future budget edits. */
+  readonly outputTokensUsed: number
+  /** Whether output-token usage remains exact across every goal attempt. */
+  readonly outputUsageAvailable: boolean
+  /** Cumulative requested tool calls retained for future budget edits. */
+  readonly toolCallsUsed: number
+  /** Cumulative active execution duration retained for future budget edits. */
+  readonly executionMsUsed: number
+  /** Whether every goal-turn duration can be accounted exactly. */
+  readonly executionUsageAvailable: boolean
   /** First strict replay failure, or null while the durable stream is valid. */
   readonly failure: string | null
 }
