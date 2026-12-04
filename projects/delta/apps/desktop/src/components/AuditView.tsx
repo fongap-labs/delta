@@ -47,7 +47,7 @@ export function AuditView({ onOpenSession }: { onOpenSession?: (sessionId: strin
         <div className="max-w-4xl mx-auto px-7 py-6">
           <PanelHead
             title={t("nav.activity", undefined, "Activity")}
-            sub={t("activity.sub", undefined, "Recent connector and browser tool activity. Arguments are sanitized before storage.")}
+            sub={t("activity.sub", undefined, "Recent browser, connector and memory actions. Arguments are sanitized before storage.")}
           />
 
           <form

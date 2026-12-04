@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 修复: Windows 重打包 Python 运行时后保留已校验解释器 tar 元数据中的 POSIX 可执行位。
+
 - 修复: 对齐 Windows 和 Linux 沙箱模块声明与源码文件名，恢复两平台编译。
 
 - 修复: 按 Rust 格式规范调整 Windows PowerShell 路径判定。
@@ -17,6 +19,7 @@
 - 修复 [security]: Linux Bubblewrap 每 Job 限制最多 64 个进程/线程；真实 UID 0 下关闭后端，避免内核不执行 `RLIMIT_NPROC` 时误报隔离。
 - 修复: 修正 Linux 沙箱构建中的路径参数类型与 lint 错误，恢复中央 Rust CI。
 - 新增 [security]: Shell 与短生命周期 Worker 使用 Windows AppContainer 或 Linux Bubblewrap 隔离；隔离不可用或网络授权无法落实时拒绝执行。
+- 新增: 记忆接受、拒绝、修改、删除、清空、导入和设置变更写入现有活动账本；日志只含动作、ID、数量和布尔值，不含记忆正文或用户规则，并在活动页显示可读名称。
 
 - 新增: 私有构建产物仅留源仓，按中央 Git Blob 固定审批，执行可信隐私扫描及 SHA256 复核；无付费签名与正式发布。
 

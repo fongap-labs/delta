@@ -91,7 +91,13 @@ def test_the_interpreter_keeps_its_mode_and_its_links(
     out, _ = built
     root = _extract(out / runtime_pack.ARCHIVE_NAME, tmp_path / "root")
 
-    assert (root / "python/bin/python3").stat().st_mode & 0o111
+    with tarfile.open(out / runtime_pack.ARCHIVE_NAME, "r:gz") as archive:
+        interpreter = archive.getmember("python/bin/python3")
+        link = archive.getmember("python/bin/python")
+        assert interpreter.mode & 0o111
+        assert link.issym()
+        assert link.linkname == "python3"
+
     assert (root / "python/bin/python").is_symlink()
     assert (root / "python/bin/python").resolve() == (
         root / "python/bin/python3"

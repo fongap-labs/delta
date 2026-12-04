@@ -24,7 +24,7 @@ import tarfile
 import tempfile
 import tomllib
 from collections.abc import Callable, Sequence
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 MANIFEST_NAME = "manifest.json"
@@ -171,7 +171,9 @@ def _describe(root: Path) -> list[dict[str, Any]]:
     return files
 
 
-def _tar_bytes(root: Path, entries: Sequence[str]) -> bytes:
+def _tar_bytes(
+    root: Path, entries: Sequence[str], executable_paths: frozenset[str] = frozenset()
+) -> bytes:
     """A reproducible gzip'ed tar: fixed mtimes, owners and modes; entries in the given order."""
     raw = io.BytesIO()
     with gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as gz:
@@ -194,7 +196,11 @@ def _tar_bytes(root: Path, entries: Sequence[str]) -> bytes:
                 else:
                     data = path.read_bytes()
                     info.size = len(data)
-                    info.mode = 0o755 if os.stat(path).st_mode & 0o111 else 0o644
+                    info.mode = (
+                        0o755
+                        if relative in executable_paths or os.stat(path).st_mode & 0o111
+                        else 0o644
+                    )
                     archive.addfile(info, io.BytesIO(data))
     return raw.getvalue()
 
@@ -246,6 +252,11 @@ def build(
         staging = Path(work) / "pack"
         staging.mkdir()
         with tarfile.open(interpreter_archive, "r:gz") as archive:
+            executable_paths = frozenset(
+                PurePosixPath(member.name).as_posix()
+                for member in archive.getmembers()
+                if member.isfile() and member.mode & 0o111
+            )
             archive.extractall(staging, filter="data")
         if not (staging / interpreter_path).exists():
             raise ValueError(f"the interpreter archive has no {interpreter_path}")
@@ -264,7 +275,7 @@ def build(
             json.dumps(internal, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
             encoding="utf-8",
         )
-        archive_bytes = _tar_bytes(staging, _entries(staging))
+        archive_bytes = _tar_bytes(staging, _entries(staging), executable_paths)
 
     release = dict(internal)
     release["archive"] = {

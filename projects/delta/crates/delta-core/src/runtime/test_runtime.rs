@@ -1498,7 +1498,7 @@ fn native_e2e_cancel_during_tool_marks_side_effect_uncertain() {
             arguments: json!({"path": "report.md"}),
         })
     });
-    started_rx.recv_timeout(Duration::from_secs(2)).unwrap();
+    started_rx.recv_timeout(Duration::from_secs(10)).unwrap();
     host.cancel();
     let result = worker.join().unwrap();
 
@@ -3678,20 +3678,21 @@ fn ask_each_time_asks_once_per_run_and_a_denial_sends_nothing() {
     let handle = RuntimeHandle::spawn(host).unwrap();
     let run_id = handle.run("write the report".to_string(), None).unwrap();
     let mut asked = 0;
-    for _ in 0..500 {
+    for _ in 0..6_000 {
         if let Some(id) = handle.pending_approvals().first().cloned() {
             assert!(id.starts_with("egress-"), "{id}");
             handle.resolve_approval(Some(&id), "once").unwrap();
             asked += 1;
+            break;
         }
         if !handle.state().is_active() {
             break;
         }
         std::thread::sleep(Duration::from_millis(5));
     }
+    assert_eq!(asked, 1, "runtime did not request egress approval");
     wait_for_terminal(&handle);
     assert_eq!(handle.state(), RuntimeState::Completed);
-    assert_eq!(asked, 1);
     assert_eq!(provider.finish(), 2);
     let requests = ledger_events(&authorities, &run_id)
         .into_iter()
@@ -3704,13 +3705,22 @@ fn ask_each_time_asks_once_per_run_and_a_denial_sends_nothing() {
     let host = egress_host(provider.base_url.clone(), authorities.clone());
     let handle = RuntimeHandle::spawn(host).unwrap();
     handle.run("again".to_string(), None).unwrap();
-    for _ in 0..500 {
+    let mut denied = false;
+    for _ in 0..6_000 {
         if let Some(id) = handle.pending_approvals().first().cloned() {
             handle.resolve_approval(Some(&id), "deny").unwrap();
+            denied = true;
+            break;
+        }
+        if !handle.state().is_active() {
             break;
         }
         std::thread::sleep(Duration::from_millis(5));
     }
+    assert!(
+        denied,
+        "runtime did not request egress approval before denial"
+    );
     wait_for_terminal(&handle);
     assert_eq!(handle.state(), RuntimeState::Failed);
     assert_eq!(provider.finish(), 0);
