@@ -2894,6 +2894,122 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-subagent -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-subagent-acp -->
+<a id="deepseek-aidsh-subagent-acp"></a>
+
+## `@deepseek-ai/dsh-subagent-acp`
+
+- `inject`: `subagents` · `subprocess`
+- `source`: [`packages/subagent/subagent-acp/src/index.ts:25`](../packages/subagent/subagent-acp/src/index.ts)
+
+```ts config-catalog
+/** Config: how to spawn and drive the child ACP agent process. */
+export interface Config {
+  /** Provider name on `ctx.subagents` (default `acp`). */
+  providerName: string
+  /** The executable to spawn for each run (the child ACP agent). */
+  command: string
+  /** Arguments passed to {@link command}. */
+  args: string[]
+  /**
+   * How to auto-answer the child's `session/request_permission` prompts:
+   * `reject` (default — decline every prompt) or `allow` (approve via the first
+   * `allow_once` or `allow_always` option). No prompt is surfaced to a human.
+   */
+  permission: PermissionPolicy
+  /**
+   * Extra environment variables for the child process — e.g. the child
+   * harness's own `DEEPSEEK_API_KEY`. Forwarded on top of a credential-scrubbed
+   * copy of the parent env, so an explicit key here reaches the child while
+   * ambient secrets do not leak implicitly.
+   */
+  env: Record<string, string>
+  /**
+   * Grace period (ms) for the child's EOF-driven quiesce on dispose — its
+   * window to flush persistence and tear down its own nested subprocesses
+   * before the parent escalates to a signal. Must not exceed
+   * `MAX_TIMER_DELAY_MS`.
+   */
+  disposeEofGraceMs?: number
+  /** Failure-observation and termination-escalation grace (ms); must not exceed `MAX_TIMER_DELAY_MS`. */
+  disposeGraceMs?: number
+}
+
+/** Fixed response to child permission requests: reject by default, or select the first allow option. */
+export type PermissionPolicy = 'allow' | 'reject'
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-subagent-acp -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-subagent-claude-code -->
+<a id="deepseek-aidsh-subagent-claude-code"></a>
+
+## `@deepseek-ai/dsh-subagent-claude-code`
+
+- `inject`: `subagents` · `subprocess`
+- `source`: [`packages/subagent/subagent-claude-code/src/index.ts:38`](../packages/subagent/subagent-claude-code/src/index.ts)
+
+```ts config-catalog
+/** Deployment-owned model, permission, environment, and process-release settings. */
+export interface Config {
+  /** Provider name on `ctx.subagents` (default `claude-code`). */
+  providerName?: string
+  /** Native Claude model fixed for this instance; omitted to inherit Claude settings. */
+  model?: string
+  /**
+   * Explicit environment entries layered over the subprocess seam's
+   * credential-scrubbed parent environment.
+   */
+  env?: Record<string, string>
+  /**
+   * Native non-interactive mode fixed for this Provider instance. Defaults to
+   * `dontAsk`; `acceptEdits` accepts edits, `auto` uses the native classifier,
+   * `plan` returns a plan without approving execution, and
+   * `bypassPermissions` explicitly skips permission checks.
+   */
+  permissionMode?: ClaudeCodePermissionMode
+  /** Grace in milliseconds between Claude Code managed-range termination tiers. */
+  disposeGraceMs?: number
+}
+
+/** Profile-selectable non-interactive Claude Code permission mode. */
+export type ClaudeCodePermissionMode = typeof CLAUDE_CODE_PERMISSION_MODES[number]
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-subagent-claude-code -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-subagent-codex -->
+<a id="deepseek-aidsh-subagent-codex"></a>
+
+## `@deepseek-ai/dsh-subagent-codex`
+
+- `inject`: `subagents` · `subprocess`
+- `source`: [`packages/subagent/subagent-codex/src/index.ts:36`](../packages/subagent/subagent-codex/src/index.ts)
+
+```ts config-catalog
+/** Deployment-owned model, permission, environment, and process-release settings. */
+export interface Config {
+  /** Provider name on `ctx.subagents` (default `codex`). */
+  providerName?: string
+  /** Native Codex model fixed for this instance; omitted to inherit Codex settings. */
+  model?: string
+  /**
+   * Explicit environment entries layered over the subprocess seam's
+   * credential-scrubbed parent environment.
+   */
+  env?: Record<string, string>
+  /** Native non-interactive permission mode fixed for this Provider instance. */
+  permissionMode?: CodexPermissionMode
+  /** Grace in milliseconds between app-server managed-range termination tiers. */
+  disposeGraceMs?: number
+}
+
+/** Profile-selectable non-interactive Codex permission mode. */
+export type CodexPermissionMode =
+  | 'never'
+  | 'approve-for-me'
+  | 'dangerously-bypass-approvals-and-sandbox'
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-subagent-codex -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-subagent-dsh-sdk -->
 <a id="deepseek-aidsh-subagent-dsh-sdk"></a>
 
@@ -4040,7 +4156,7 @@ export interface Config {
 ## `@delta/forge`
 
 - `inject`: `commands` · `credentials` · `tools` · `approval`
-- `source`: [`packages/delta/forge/src/index.ts:17`](../packages/delta/forge/src/index.ts)
+- `source`: [`packages/delta/forge/src/index.ts:16`](../packages/delta/forge/src/index.ts)
 
 ```ts config-catalog
 /** Optional GitHub and GitLab provider settings. */

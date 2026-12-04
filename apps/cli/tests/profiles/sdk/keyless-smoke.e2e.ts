@@ -51,7 +51,7 @@ function waitForLine(
   })
 }
 
-describe('Python SDK dsh profile keyless smoke', () => {
+describe('runs keyless SDK profile smoke tests through the dsh CLI', () => {
   it.each([
     { label: 'reports max-token turns with the default mapping config', envValue: undefined, editorEnabled: false },
     { label: 'reports max-token turns with mapping enabled through env', envValue: 'true', editorEnabled: false },
@@ -67,7 +67,7 @@ describe('Python SDK dsh profile keyless smoke', () => {
     const unreadEdit = 'unreadEdit' in scenario && scenario.unreadEdit
     const patchEnabled = 'patchEnabled' in scenario && scenario.patchEnabled
 
-    const root = await mkdtemp(join(tmpdir(), 'dsh-python-sdk-runtime-smoke-'))
+    const root = await mkdtemp(join(tmpdir(), 'dsh-sdk-runtime-smoke-'))
     const unreadFile = join(root, 'notes.txt')
     if (unreadEdit) await writeFile(unreadFile, 'alpha\n')
     const editorPatch = join(root, 'editor.patch.yml')
@@ -261,15 +261,12 @@ describe('Python SDK dsh profile keyless smoke', () => {
     { label: 'offloads an over-budget image and continues with sdk-minimal', editorEnabled: false, imageEnabled: true, optOut: false, offloadEnabled: true },
     { label: 'retains the previous tools through the documented opt-out patch', editorEnabled: false, imageEnabled: false, optOut: true, offloadEnabled: false },
   ])('$label', async ({ editorEnabled, imageEnabled, optOut, offloadEnabled }) => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-python-sdk-minimal-'))
+    const root = await mkdtemp(join(tmpdir(), 'dsh-sdk-minimal-'))
     onTestFinished(() => rm(root, { recursive: true, force: true }))
     const editorPatch = join(root, 'editor.patch.yml')
     if (editorEnabled) {
-      const guide = await readFile(join(repoRoot, 'docs/user/guide/python-sdk.md'), 'utf8')
-      const yaml = guide.split('<a id="opt-in-to-str_replace_editor"></a>')[1]
-        ?.match(/```yaml\n([\s\S]*?)```/)?.[1]
-      expect(yaml).toBeDefined()
-      await writeFile(editorPatch, yaml!)
+      const yaml = await readFile(join(repoRoot, 'apps/cli/config/examples/sdk-minimal-editor.patch.yml'), 'utf8')
+      await writeFile(editorPatch, yaml)
     }
     if (optOut) {
       const guide = await readFile(join(repoRoot, 'docs/upgrade-guide/CHANGELOG.md'), 'utf8')
@@ -569,7 +566,7 @@ describe('Python SDK dsh profile keyless smoke', () => {
   }, 40_000)
 
   it('rejects an invalid max-token success env value', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-python-sdk-runtime-invalid-'))
+    const root = await mkdtemp(join(tmpdir(), 'dsh-sdk-runtime-invalid-'))
     try {
       const { exitCode, stdout, stderr } = await execa(launch.command, [
         ...launch.args,

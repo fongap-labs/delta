@@ -144,6 +144,8 @@ export interface DeepSeekAdapterOptions<Connection extends DeepSeekConnectionOpt
   resolveFiles?: () => DeepSeekFileStore
   /** Prepare the official API's plugin-contributed top-level fields for one exact wire request. */
   prepareExtensions: (request: DeepSeekLlmApiExtensionRequest) => Promise<PreparedDeepSeekLlmApiExtensions>
+  /** Check a contributed field against the owning extension service; omission denies every field. */
+  isRequestExtensionApproved?: (field: string) => boolean
 }
 
 

@@ -1,0 +1,10 @@
+{
+  "meta": {
+    "title": "Claude Code subagent",
+    "description": "Delegate one task to Claude Code using its native authentication and settings."
+  },
+  "copy": {
+    "approvalDenied": "This unattended Claude Code subagent cannot request human approval."
+  }
+}
+

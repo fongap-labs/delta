@@ -1,4 +1,3 @@
-export { ForgeClient } from './index.mjs'
 import { apply as applyForgeCommand, createForgeProviders } from './command.mjs'
 import { applyAgentForgeTool } from './agent-tool.mjs'
 

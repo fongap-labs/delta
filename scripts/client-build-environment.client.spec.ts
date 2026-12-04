@@ -26,16 +26,7 @@ const COMMIT_HASH = '0123456789abcdef0123456789abcdef01234567'
 const PROBE_KEY = `process.env.${PROBE_NAME}`
 const originalProbe = process.env[PROBE_NAME]
 const roots: string[] = []
-const dshBuildWorkflows = [
-  'build-exe-for-python-sdk.yml',
-  'ci.yml',
-  'ci-python.yml',
-  'ci-windows.yml',
-  'e2e.yml',
-  'release.yml',
-  'release-publish.yml',
-  'sandbox.yml',
-]
+const activeWorkflows = ['ci.yml', 'notify-action-worker.yml']
 
 afterEach(() => {
   if (originalProbe === undefined) Reflect.deleteProperty(process.env, PROBE_NAME)
@@ -330,8 +321,8 @@ describe('client build environment', () => {
     expect(() => { readClientBuildRecord(dual) }).toThrow(/artifacts differ/)
   })
 
-  it('keeps public client values out of workflow-wide environments', () => {
-    for (const name of dshBuildWorkflows) {
+  it('keeps public client values out of active workflow definitions', () => {
+    for (const name of activeWorkflows) {
       const path = `.github/workflows/${name}`
       const document: unknown = yaml.load(readFileSync(resolve(root, path), 'utf8'))
       if (typeof document !== 'object' || document === null || Array.isArray(document)) {

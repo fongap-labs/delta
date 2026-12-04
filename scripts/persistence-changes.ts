@@ -863,7 +863,11 @@ export function parsePersistenceProse(value: unknown): PersistenceChangeProse {
       throw new Error(`${name} requires authored prose without scaffold placeholders`)
     }
   }
-  return prose as unknown as PersistenceChangeProse
+  return {
+    summary: textValue(prose.summary, 'summary'),
+    compatibility: textValue(prose.compatibility, 'compatibility'),
+    verification: textValue(prose.verification, 'verification'),
+  }
 }
 
 function commandOperation(args: readonly string[]): CommandResult['operation'] {

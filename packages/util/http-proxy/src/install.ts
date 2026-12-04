@@ -58,6 +58,16 @@ export type ProxyRoute =
 /** A route that sends nothing through a proxy, shared because it carries no per-request state. */
 const DIRECT_ROUTE: ProxyRoute = { proxied: false }
 
+/** Controller supplied when routing fails before an underlying dispatcher starts the request. */
+const NOT_DISPATCHED_CONTROLLER: Dispatcher.DispatchController = {
+  aborted: false,
+  paused: false,
+  reason: null,
+  abort() {},
+  pause() {},
+  resume() {},
+}
+
 /** Optional dispatcher transport choices shared by global installation and per-request construction. */
 export interface DispatcherOptions {
   /**
@@ -119,7 +129,7 @@ async function createResolvingDispatcher(
       handler: Dispatcher.DispatchHandler,
     ): boolean {
       const fail = (error: Error): void => {
-        handler.onResponseError?.(null as unknown as Dispatcher.DispatchController, error)
+        handler.onResponseError?.(NOT_DISPATCHED_CONTROLLER, error)
       }
       if (this.isClosed) {
         fail(new Error('Proxy dispatcher is closed'))

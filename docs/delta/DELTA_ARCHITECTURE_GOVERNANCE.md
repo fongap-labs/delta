@@ -23,13 +23,13 @@ Delta 坚持小内核、大框架、强能力、低耦合。核心控制权自�
 
 ## 三、目标产品架构
 
-长期产品目标包括 Windows、macOS、Linux 桌面应用和 Docker 部署。桌面与 Docker 共用 Web 前端、Agent 执行内核和业务逻辑；桌面继续使用 Electron，并保留必要的本地 Host。桌面服务绑定回环地址并使用受保护的本地访问机制；Docker 提供独立访问认证、可配置端口和持久化存储。
+长期产品目标包括 Windows、macOS、Linux 桌面应用和 Docker 部署。统一界面采用 React 与 TypeScript；桌面目标采用 Tauri 2 与 Rust 系统底座，Agent 执行内核继续使用受控的 TypeScript 运行时；桌面与 Docker 共用 Web 前端、Agent 执行内核和业务逻辑。Electron 是当前桌面实现，在 Tauri 替代方案完成各目标平台真实运行、数据迁移、权限与发行验收前继续维护，不得提前移除。桌面服务绑定回环地址并使用受保护的本地访问机制；Docker 提供独立访问认证、可配置端口和持久化存储。
 
 Harness 原生 Agent 是当前执行基础；外部 Agent（包括 Claude Code 和 Codex）按已验证的集成方式逐步接入。经过验证的 DSH 插件技术契约和 Delta 原生扩展均可保留。
 
 当前发行合同仅覆盖 Windows x64 便携包 `Delta-win-x64.zip`，发行根目录为 `App/`、`Data/`、`Other/`。当前仓库有四个应用目录：`apps/desktop`、`apps/desktop-host`、`apps/web` 和 `apps/cli`。Desktop Host 和 CLI 是运行及兼容组件，不表示批准独立 CLI、TUI 或 SDK 产品发行。内部 CLI、SDK、Headless 和插件调用接口在有实际消费者时可继续使用。
 
-Docker 部署、macOS/Linux 发行、桌面与 Docker 共用一套前端和外部 Agent 接入均为目标，不得描述为已完成。平台或发行范围只有在对应产品代码、受控运行环境和发行验收通过后才能扩大。
+Tauri 桌面迁移、Docker 部署、macOS/Linux 发行、桌面与 Docker 共用一套前端和外部 Agent 接入均为目标，不得描述为已完成。平台或发行范围只有在对应产品代码、受控运行环境和发行验收通过后才能扩大。
 
 ## 四、仓库目标架构
 

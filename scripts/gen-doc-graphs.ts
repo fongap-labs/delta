@@ -252,9 +252,9 @@ const SERVICE_ROLES: ServiceRole[] = [
     key: 'deepseekLlmApiExtensions',
     pkg: 'deepseek-llm-api-extensions',
     mode: 'seam',
-    implementations: ['session-log-deepseek', 'plugin-package-inventory-deepseek'],
+    implementations: [],
     consumers: ['llm-deepseek'],
-    note: '插件准备彼此独立的顶层字段；官方适配器会合并这些字段，并在 HTTP 接受后提交其交付状态。',
+    note: '当前产品组合不注册字段贡献者；显式加载的插件可注册扩展字段，适配器只发送已注册字段，并在 HTTP 接受后提交其状态。',
   },
   {
     key: 'tokenMeter',
@@ -330,7 +330,7 @@ const SERVICE_ROLES: ServiceRole[] = [
     key: 'workspaceChanges',
     pkg: 'workspace-changes',
     mode: 'core',
-    note: "Serves the summary each workspace/changes event announced and each listed file's turn-start and turn-end comparison, by Session and event sequence, until that Session is disposed; the log carries only the turn.",
+    note: '按 Session 和事件序号提供 workspace/changes 事件公布的摘要，以及其中每个文件在本轮开始和结束时的对比；Session 释放后停止提供，日志仅记录本轮。',
   },
   {
     key: 'terminalController',
@@ -383,14 +383,14 @@ const SERVICE_ROLES: ServiceRole[] = [
     pkg: 'config-editor',
     mode: 'core',
     consumers: ['settings', 'agent-default-model'],
-    note: 'Persists profile config patches under the application file lock and HMR queue, then reconciles Loader entries.',
+    note: '在应用文件锁和 HMR 队列中持久化 profile 配置补丁，然后协调 Loader 条目。',
   },
   {
     key: 'settings',
     pkg: 'settings',
     mode: 'core',
     consumers: ['api-settings-controller'],
-    note: 'Forms project volatile Config fields from active profile entries and delegate validated edits to config-editor. Plugins consume their own Config references.',
+    note: '根据活动 profile 条目生成项目的易变 Config 字段，并将通过验证的编辑委托给 config-editor；插件读取各自的 Config 引用。',
   },
   {
     key: 'subagentModelSelection',
@@ -562,7 +562,7 @@ const SERVICE_ROLES: ServiceRole[] = [
     pkg: 'agent-default-model',
     mode: 'core',
     consumers: ['api-session-controller', 'headless'],
-    note: 'Reads the default ModelSelection from volatile Config and saves selections through the profile editor.',
+    note: '从易变 Config 读取默认 ModelSelection，并通过 profile 编辑器保存选择。',
   },
   {
     key: 'agentLoop',

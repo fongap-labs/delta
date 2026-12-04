@@ -18,8 +18,7 @@ export const PROTECTED_PLUGINS: ReadonlySet<string> = new Set([
 ])
 
 /**
- * Built-in profile bundles, the standalone worktree tool, and the Computer Use MCP profile
- * bundle, which have no plugin manager page.
+ * Built-in profile bundles and standalone tools with no plugin manager page.
  * Their Host availability and activation stay intact.
  */
 export const HIDDEN_BUNDLES: ReadonlySet<string> = new Set([

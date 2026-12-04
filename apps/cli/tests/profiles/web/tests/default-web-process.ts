@@ -20,7 +20,7 @@ const repoRoot = fileURLToPath(new URL('../../../../../../', import.meta.url))
 interface DefaultWeb {
   root: string
   url: string
-  request: (command: 'roster' | 'mount-experimental' | 'mount-experimental-entry') => Promise<RuntimeRoster>
+  request: (command: 'roster' | 'mount-experimental') => Promise<RuntimeRoster>
 }
 
 /**
@@ -35,6 +35,16 @@ export async function withDefaultWeb(
   options: { patches?: readonly string[]; prepare?: (root: string) => Promise<void> } = {},
 ): Promise<void> {
   const root = await mkdtemp(join(tmpdir(), 'dsh-web-default-isolation-'))
+  const negativeControlName = '@deepseek-ai/dsh-experimental-isolation-probe'
+  const negativeControlDirectory = join(root, 'packages/experimental/isolation-probe')
+  await mkdir(join(negativeControlDirectory, 'lib'), { recursive: true })
+  await writeFile(join(negativeControlDirectory, 'package.json'), JSON.stringify({ name: negativeControlName, type: 'module' }))
+  await writeFile(join(negativeControlDirectory, 'lib/index.js'), [
+    `export const name = '${negativeControlName}'`,
+    'export const inject = []',
+    'export function apply() {}',
+    '',
+  ].join('\n'))
   let removal: Promise<void> | undefined
   const removeRoot = (): Promise<void> => removal ??= rm(root, { recursive: true, force: true })
   test.onTestFinished(removeRoot)
@@ -55,7 +65,7 @@ export async function withDefaultWeb(
     await writeFile(patch, JSON.stringify([{ insert: [{
       id: 'runtime-roster-observer',
       name: pathToFileURL(join(root, 'fixtures/runtime-roster-observer.js')).href,
-      config: { negativeControl: pathToFileURL(join(repoRoot, 'packages/experimental/client-ui-voice-input/lib/index.js')).href },
+      config: { negativeControl: pathToFileURL(join(negativeControlDirectory, 'lib/index.js')).href },
     }] }]) + '\n')
     const launch = resolveExampleLaunch({
       srcBin: join(repoRoot, 'apps/cli/src/bin.ts'),
