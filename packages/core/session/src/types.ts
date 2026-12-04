@@ -220,8 +220,8 @@ export interface TurnEndReasonMap {
   /**
    * The turn failed. `error` is always a structured failure: the `LlmError`
    * facts verbatim, or `{ message: errorChain(error), code }` flattened from
-   * any other error, where `code` is `TOOL_ACTIVATION_FAILED` for a failed
-   * tool condition and `UNKNOWN` otherwise.
+   * any other error, where `code` can be `TOOL_ACTIVATION_FAILED` for a failed
+   * tool condition, `AGENT_LOOP_DETECTED` for repeated tool calls, or `UNKNOWN`.
    */
   error: { kind: 'error'; error: LlmFailure }
   /** At least one step reached its output-token ceiling, even if a plugin continued the turn. */

@@ -73,6 +73,8 @@ const handle = await ctx.agents.create({
 
 每个步骤发送派生 Session 历史及其可见工具 schema。系统消息包含初始指令及后续段更新。工具调用经过受守卫的流水线，每项模型可见事实都在派生请求前记录。循环把完整的原始调用批次传给 `ctx.tools.execute()`；内置执行器保留模型顺序的结果和独占屏障。取消会中止当前活动，并在未设置 `keepInbox` 时清空待处理工作；中断的流会结算已送达文本。
 
+每个轮次都跟踪规范化的工具调用批次：指纹包含工具名、参数和批次顺序，忽略调用 ID 与 JSON 对象键顺序，并且不保存参数。相同批次可执行两次；第三次会在工具分派前以 `AGENT_LOOP_DETECTED` 结束轮次。
+
 -----
 
 <a id="understand-the-implementation"></a>
