@@ -682,14 +682,13 @@ fn filtered_path(raw: &OsStr, grants: &[GrantRoot]) -> OsString {
         if !canonical.is_dir() || is_host_root(&canonical) || is_pseudo_filesystem(&canonical) {
             continue;
         }
-        if is_system_path(&canonical)
+        if (is_system_path(&canonical)
             || grants
                 .iter()
-                .any(|root| canonical.starts_with(&root.canonical))
+                .any(|root| canonical.starts_with(&root.canonical)))
+            && !allowed.contains(&canonical)
         {
-            if !allowed.contains(&canonical) {
-                allowed.push(canonical);
-            }
+            allowed.push(canonical);
         }
     }
     if allowed.is_empty() {
@@ -1126,7 +1125,7 @@ mod tests {
         fs::create_dir_all(&workspace).unwrap();
         let script = "n=0; while [ \"$n\" -lt \"$1\" ]; do \"$2\" 30 >/dev/null 2>&1 & n=$((n+1)); done; jobs -p > /tmp/.delta-job-pids; count=0; while IFS= read -r pid; do [ -n \"$pid\" ] || continue; count=$((count+1)); kill \"$pid\" 2>/dev/null || true; done < /tmp/.delta-job-pids; printf 'JOB_COUNT=%s\\n' \"$count\"";
         let job = CapabilityJob::new("test.worker", job_id, serde_json::json!({}))
-            .workspace(workspace.to_string_lossy().to_string())
+            .workspace(&workspace.to_string_lossy())
             .grants(crate::capability::CapabilityGrants {
                 read_roots: vec![workspace.to_string_lossy().to_string()],
                 exec: true,
@@ -1282,7 +1281,7 @@ mod tests {
             .expect("Linux shell is installed");
         let script = "IFS= read -r input < \"$1\" || exit 11; [ \"$input\" = allowed ] || exit 12; printf 'written\\n' > \"$2\" || exit 13; if IFS= read -r secret < \"$3\" 2>/dev/null; then exit 14; fi; if printf 'blocked\\n' > \"$1\" 2>/dev/null; then exit 15; fi; /usr/bin/true 2>/dev/null && exit 16; printf 'ok\\n'";
         let job = CapabilityJob::new("test.worker", "job-isolation", serde_json::json!({}))
-            .workspace(workspace.to_string_lossy().to_string())
+            .workspace(&workspace.to_string_lossy())
             .grants(crate::capability::CapabilityGrants {
                 read_roots: vec![workspace.to_string_lossy().to_string()],
                 write_roots: vec![writable.to_string_lossy().to_string()],

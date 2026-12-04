@@ -233,11 +233,15 @@ fn spawn_shell(
             .filter(|name| !matches!(**name, "TEMP" | "TMP" | "USERPROFILE"))
             .filter_map(|name| std::env::var_os(name).map(|value| (name.into(), value)))
             .collect::<Vec<_>>();
-        let mut bootstrap_read_paths = vec![program.clone()];
+        let bootstrap_read_paths = vec![program.clone()];
         #[cfg(windows)]
-        if let Some(system_root) = std::env::var_os("SystemRoot") {
-            bootstrap_read_paths.push(PathBuf::from(system_root).join("System32"));
-        }
+        let bootstrap_read_paths = {
+            let mut paths = bootstrap_read_paths;
+            if let Some(system_root) = std::env::var_os("SystemRoot") {
+                paths.push(PathBuf::from(system_root).join("System32"));
+            }
+            paths
+        };
         let spec = SandboxProcessSpec {
             program,
             arguments,
