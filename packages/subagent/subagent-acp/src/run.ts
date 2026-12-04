@@ -189,13 +189,13 @@ async function rangeExitsWithin(child: SubprocessHandle, ms: number): Promise<bo
 export async function disposeAcpChild(child: SubprocessHandle, eofGraceMs: number): Promise<void> {
   const failures: Error[] = []
   child.stdin?.end()
-  let exited = false
+  let isExited = false
   try {
-    exited = await rangeExitsWithin(child, eofGraceMs)
+    isExited = await rangeExitsWithin(child, eofGraceMs)
   } catch (error: unknown) {
     failures.push(toError(error))
   }
-  if (exited) return
+  if (isExited) return
   // The process service owns termination and confirms exit.
   child.terminate()
   try {

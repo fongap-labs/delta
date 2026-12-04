@@ -519,7 +519,7 @@ export async function startClaudeCodeRun(
   const publishedQuery = query
   const publishedChild = child
   const publishedProcessFailure = childProcessFailure
-  let receivedResult = false
+  let hasReceivedResult = false
   const result = settleRunResult({
     attempt: async () => {
       try {
@@ -532,7 +532,7 @@ export async function startClaudeCodeRun(
               'Claude Code denied the request before an interactive prompt',
             ))
           }, () => {
-            receivedResult = true
+            hasReceivedResult = true
           }),
           publishedProcessFailure,
         ])
@@ -541,7 +541,7 @@ export async function startClaudeCodeRun(
         let facts: ClaudeCodeFailureFacts
         if (error instanceof ClaudeCodeFailure) {
           facts = { ...error.facts, outcome: processOutcome }
-        } else if (processOutcome !== undefined && !receivedResult) {
+        } else if (processOutcome !== undefined && !hasReceivedResult) {
           facts = {
             stage: 'process',
             category: 'process',
