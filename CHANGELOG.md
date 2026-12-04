@@ -8,6 +8,8 @@
 
 - 修复: 按 Rust 格式规范调整 Windows PowerShell 路径判定。
 
+- 修复: Windows AppContainer 遇到受保护的 PowerShell Modules 系统 ACL 不可修改时保留原 ACL，继续由 AppContainer 按现有权限失败关闭。
+
 - 修复: Explore 与 Shell Worker 集成测试仅在操作系统沙箱后端可用时验证成功路径；缺少后端时校验失败关闭且命令不执行。
 
 - 修复: Explore 沙箱测试使用生产 OS 隔离后端；AppContainer 为受信系统 PowerShell Modules 临时授予只读执行权限，审批状态轮询窗口延长至五秒。

@@ -293,10 +293,17 @@ impl AclGrants {
             if is_system_path(path) {
                 if is_powershell_modules(spec, path) {
                     // PowerShell auto-loads its signed built-in management and
-                    // utility modules from this system directory. Grant only
-                    // read/execute to this job's temporary SID; AclGrants
-                    // removes the ACE when the AppContainer process exits.
-                    this.grant_path(path, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE)?;
+                    // utility modules from this system directory. Try to grant
+                    // read/execute to this job's temporary SID. System-owned
+                    // ACLs may be immutable to the current user; in that case
+                    // leave the system ACL unchanged and let the AppContainer
+                    // use its existing access (or fail closed if it has none).
+                    let grant = this.grant_path(path, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE);
+                    if let Err(error) = grant {
+                        if !is_acl_write_access_denied(&error) {
+                            return Err(error);
+                        }
+                    }
                 }
                 // Other OS image paths are already readable by AppContainer.
                 continue;
@@ -348,10 +355,11 @@ impl AclGrants {
 
     fn add_acl(&mut self, path: &Path, access: u32, should_inherit: bool) -> Result<(), String> {
         let path = path.to_path_buf();
+        update_acl(&path, self.sid, access, should_inherit, GRANT_ACCESS)?;
         if !self.paths.contains(&path) {
-            self.paths.push(path.clone());
+            self.paths.push(path);
         }
-        update_acl(&path, self.sid, access, should_inherit, GRANT_ACCESS)
+        Ok(())
     }
 }
 
@@ -365,6 +373,10 @@ fn is_powershell_modules(spec: &SandboxProcessSpec, path: &Path) -> bool {
         .is_some_and(|home| home.join("Modules") == path)
         && path.is_dir()
         && is_system_path(path)
+}
+
+fn is_acl_write_access_denied(error: &str) -> bool {
+    error.starts_with("applying ACL for ") && error.ends_with("(Windows error 5)")
 }
 
 impl Drop for AclGrants {
@@ -1092,6 +1104,13 @@ mod tests {
             limits.BasicLimitInformation.PerJobUserTimeLimit,
             (7 * WINDOWS_TICKS_PER_SECOND) as i64
         );
+    }
+
+    #[test]
+    fn only_denied_acl_writes_can_be_ignored_for_protected_system_modules() {
+        assert!(is_acl_write_access_denied("applying ACL for x (Windows error 5)"));
+        assert!(!is_acl_write_access_denied("reading ACL for x (Windows error 5)"));
+        assert!(!is_acl_write_access_denied("applying ACL for x (Windows error 32)"));
     }
 
     fn spec(workspace: &Path, command: String) -> SandboxProcessSpec {
