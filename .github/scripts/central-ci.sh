@@ -166,11 +166,11 @@ install_rust_app_system_packages() {
   sudo apt-get install -y     libwebkit2gtk-4.1-dev     libgtk-3-dev     libayatana-appindicator3-dev     librsvg2-dev     patchelf     libasound2-dev     pkg-config
 }
 
-# The delta crates need only the audio library of delta-stt. No crate depends on GTK or WebKit,
-# and rusqlite builds its own SQLite.
+# The delta crates need the audio library of delta-stt and Bubblewrap for sandbox integration
+# tests. No crate depends on GTK or WebKit, and rusqlite builds its own SQLite.
 install_rust_crates_system_packages() {
   sudo apt-get update -qq
-  sudo apt-get install -y libasound2-dev pkg-config
+  sudo apt-get install -y bubblewrap libasound2-dev pkg-config
 }
 
 # Foundation no longer installs R: the R statistics and charts were removed in ADR-0081. R
