@@ -240,10 +240,10 @@ fn spawn_shell(
             if let Some(system_root) = std::env::var_os("SystemRoot") {
                 paths.push(PathBuf::from(system_root).join("System32"));
             }
-            if program
-                .file_name()
-                .is_some_and(|name| name.to_string_lossy().eq_ignore_ascii_case("powershell.exe"))
-            {
+            if program.file_name().is_some_and(|name| {
+                name.to_string_lossy()
+                    .eq_ignore_ascii_case("powershell.exe")
+            }) {
                 if let Some(home) = program.parent() {
                     paths.push(home.join("Modules"));
                 }
