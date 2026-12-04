@@ -1302,6 +1302,8 @@ mod tests {
         let workspace = tempfile::tempdir().unwrap();
         let started = workspace.path().join("child-started.txt");
         let late = workspace.path().join("child-late-write.txt");
+        let child_stdout = workspace.path().join("child-stdout.txt");
+        let child_stderr = workspace.path().join("child-stderr.txt");
         let child_command = format!(
             "Set-Content -LiteralPath {} -Value 'started' -ErrorAction Stop; Start-Sleep -Seconds 3; Set-Content -LiteralPath {} -Value 'late' -ErrorAction Stop",
             quoted(&started),
@@ -1315,10 +1317,15 @@ mod tests {
         );
         let child_args = format!("-NoProfile -NonInteractive -EncodedCommand {encoded}");
         let command = format!(
-            "try {{ Start-Process -FilePath {} -ArgumentList {} -NoNewWindow -ErrorAction Stop; while (!(Test-Path -LiteralPath {})) {{ Start-Sleep -Milliseconds 50 }}; exit 0 }} catch {{ [Console]::Error.WriteLine($_.Exception.ToString()); exit 22 }}",
+            "try {{ $child=Start-Process -FilePath {} -ArgumentList {} -NoNewWindow -RedirectStandardOutput {} -RedirectStandardError {} -PassThru -ErrorAction Stop; $deadline=[DateTime]::UtcNow.AddSeconds(10); while (!(Test-Path -LiteralPath {}) -and !$child.HasExited -and [DateTime]::UtcNow -lt $deadline) {{ Start-Sleep -Milliseconds 50 }}; if (!(Test-Path -LiteralPath {})) {{ $code=if ($child.HasExited) {{ $child.ExitCode }} else {{ 'still running' }}; $errorText=if (Test-Path -LiteralPath {}) {{ Get-Content -LiteralPath {} -Raw }} else {{ '' }}; [Console]::Error.WriteLine(\"child failed: exit=$code stderr=$errorText\"); exit 23 }}; exit 0 }} catch {{ [Console]::Error.WriteLine($_.Exception.ToString()); exit 22 }}",
             quoted(&powershell()),
             quoted(Path::new(&child_args)),
-            quoted(&started)
+            quoted(&child_stdout),
+            quoted(&child_stderr),
+            quoted(&started),
+            quoted(&started),
+            quoted(&child_stderr),
+            quoted(&child_stderr)
         );
         let mut job = job(workspace.path(), Vec::new());
         job.grants.exec = true;
