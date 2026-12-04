@@ -7,7 +7,6 @@
  */
 
 import { randomUUID } from 'node:crypto'
-import enLocale from '../locale/en.json' with { type: 'json' }
 import {
   query as officialQuery,
   type Options,
@@ -345,7 +344,7 @@ export function claudeQueryOptions(
           ))
           return Promise.resolve({
             behavior: 'deny' as const,
-            message: enLocale.copy.approvalDenied,
+            message: 'This unattended Claude Code subagent cannot request human approval.',
           })
         },
       },

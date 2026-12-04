@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 修复: 移除 Claude Code 子代理对包根 locale JSON 的运行时相对路径依赖，避免 Windows 构建在 `lib/types` 中解析失败。
+
 - 修复: 将 Oxlint 配置整理为严格 JSON，确保中央源码语法快检能够解析。
 
 - 维护: 将 ACP 与 Claude 子代理的布尔状态变量改为符合中央命名规范的前缀形式。
