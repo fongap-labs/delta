@@ -861,14 +861,14 @@ fn stage_powershell_modules(
     }
 
     let modules = PrivateTempDir::create_under(&profile_folder.join("Modules"), "delta-cap")?;
-    let source_root = source.canonicalize().map_err(|error| {
-        format!("resolving trusted PowerShell modules failed: {error}")
-    })?;
-    copy_system_module_tree(&source_root, &source_root, &modules.path().join("Modules"))?;
+    let source_root = source
+        .canonicalize()
+        .map_err(|error| format!("resolving trusted PowerShell modules failed: {error}"))?;
+    copy_module_tree(&source_root, &source_root, &modules.path().join("Modules"))?;
     Ok(Some(modules))
 }
 
-fn copy_system_module_tree(
+fn copy_module_tree(
     source_root: &Path,
     source: &Path,
     destination: &Path,
@@ -878,7 +878,8 @@ fn copy_system_module_tree(
     let entries = fs::read_dir(source)
         .map_err(|error| format!("reading trusted PowerShell modules failed: {error}"))?;
     for entry in entries {
-        let entry = entry.map_err(|error| format!("reading PowerShell module entry failed: {error}"))?;
+        let entry = entry
+            .map_err(|error| format!("reading PowerShell module entry failed: {error}"))?;
         let source_path = entry.path();
         let metadata = fs::symlink_metadata(&source_path)
             .map_err(|error| format!("inspecting PowerShell module entry failed: {error}"))?;
@@ -893,7 +894,7 @@ fn copy_system_module_tree(
         }
         let destination_path = destination.join(entry.file_name());
         if metadata.is_dir() {
-            copy_system_module_tree(source_root, &canonical, &destination_path)?;
+            copy_module_tree(source_root, &canonical, &destination_path)?;
         } else if metadata.is_file() {
             fs::copy(&canonical, &destination_path)
                 .map_err(|error| format!("staging PowerShell module file failed: {error}"))?;
