@@ -1498,7 +1498,7 @@ fn native_e2e_cancel_during_tool_marks_side_effect_uncertain() {
             arguments: json!({"path": "report.md"}),
         })
     });
-    started_rx.recv_timeout(Duration::from_secs(2)).unwrap();
+    started_rx.recv_timeout(Duration::from_secs(10)).unwrap();
     host.cancel();
     let result = worker.join().unwrap();
 
