@@ -24,6 +24,13 @@ declare module '@deepseek-ai/dsh-system-prompt' {
   }
 }
 
+/** Optional hard limits admitted for one Agent turn. */
+export interface AgentTurnBudgetConfig {
+  readonly maxOutputTokensPerTurn?: number
+  readonly maxStepsPerTurn?: number
+  readonly maxToolCallsPerTurn?: number
+}
+
 /**
  * Merge-extensible agent options. Route fields may be live accessors until the
  * Session records a selection or request; step preparation captures their value.
@@ -357,6 +364,16 @@ declare module '@deepseek-ai/cordis' {
      * @mode waterfall
      */
     'agent/pre-step'(this: Scoped<Agent>, payload: { agent: Agent; messages: UserMessage[]; turn: number; step: number; signal: AbortSignal; modelSelection: Readonly<ModelSelection> }, next: () => Promise<PreStepDecision>): Promise<PreStepDecision>
+    /**
+     * Resolve hard limits for this turn before the loop admits queued work.
+     * This is the supported extension point for stricter task-level limits.
+     * @param payload.agent - the agent whose turn is opening.
+     * @param payload.turn - the new durable turn number.
+     * @param payload.signal - the current turn's explicit abort signal.
+     * Scope-filtered dispatch: agent-scoped listeners receive only that agent.
+     * @mode waterfall
+     */
+    'agent/turn-budget'(this: Scoped<Agent>, payload: { agent: Agent; turn: number; signal: AbortSignal }, next: () => Promise<AgentTurnBudgetConfig>): Promise<AgentTurnBudgetConfig>
     /**
      * Replace the frozen call configuration. `await next()` yields the config
      * the machine would use (the step's model selection with agent options on

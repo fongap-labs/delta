@@ -69,10 +69,18 @@ const goalProjectionSchema: ZodType<GoalProjection | null> = zod.union([
       phase: zod.union([zod.literal('active'), zod.literal('paused'), zod.literal('blocked'), zod.literal('complete')]),
       blockedReason: zod.object({ code: zod.string(), message: zod.string() }).optional(),
       maxGoalRounds: zod.number().int().positive(),
+      maxGoalOutputTokens: zod.number().int().positive().optional(),
+      maxGoalToolCalls: zod.number().int().positive().optional(),
+      maxGoalExecutionMs: zod.number().int().positive().optional(),
     }),
     roundsStarted: zod.number().int().nonnegative(),
     createdAt: zod.number(),
     updatedAt: zod.number(),
+    outputTokensUsed: zod.number().int().nonnegative().optional(),
+    outputUsageAvailable: zod.boolean().optional(),
+    toolCallsUsed: zod.number().int().nonnegative().optional(),
+    executionMsUsed: zod.number().int().nonnegative().optional(),
+    executionUsageAvailable: zod.boolean().optional(),
   }),
   zod.null(),
 ]) as ZodType<GoalProjection | null>
@@ -83,6 +91,16 @@ const goalProjectionStateSchema: ZodType<GoalProjectionState> = zod.object({
     ids => new Set(ids).size === ids.length,
     { message: 'seen goal ids must be unique' },
   ),
+  activeTurn: zod.object({
+    turn: zod.number().int().positive(),
+    startedAt: zod.number().int().nonnegative(),
+    goalId: zod.string().min(1).nullable(),
+  }).strict().nullable(),
+  outputTokensUsed: zod.number().int().nonnegative(),
+  outputUsageAvailable: zod.boolean(),
+  toolCallsUsed: zod.number().int().nonnegative(),
+  executionMsUsed: zod.number().int().nonnegative(),
+  executionUsageAvailable: zod.boolean(),
   failure: zod.string().min(1).nullable(),
 }).strict().superRefine((state, context) => {
   if (state.current === null) return
@@ -95,6 +113,20 @@ const goalProjectionStateSchema: ZodType<GoalProjectionState> = zod.object({
   if (state.current.roundsStarted > state.current.goal.maxGoalRounds) {
     context.addIssue({ code: 'custom', message: 'current goal rounds cannot exceed its configured limit' })
   }
+  const current = state.current
+  if (current.goal.maxGoalOutputTokens !== undefined
+    && (current.outputTokensUsed !== state.outputTokensUsed
+      || current.outputUsageAvailable !== state.outputUsageAvailable)) {
+    context.addIssue({ code: 'custom', message: 'current output-token usage must match its replay counters' })
+  }
+  if (current.goal.maxGoalToolCalls !== undefined && current.toolCallsUsed !== state.toolCallsUsed) {
+    context.addIssue({ code: 'custom', message: 'current tool-call usage must match its replay counter' })
+  }
+  if (current.goal.maxGoalExecutionMs !== undefined
+    && (current.executionMsUsed !== state.executionMsUsed
+      || current.executionUsageAvailable !== state.executionUsageAvailable)) {
+    context.addIssue({ code: 'custom', message: 'current execution usage must match its replay counters' })
+  }
 }) as unknown as ZodType<GoalProjectionState>
 
 /** Build strict fold state from one checkpoint-safe projection state. */
@@ -106,6 +138,12 @@ function goalFoldState(state: GoalProjectionState): GoalFoldState {
     updatedAt: state.current?.updatedAt,
     lastRef: undefined,
     seenGoalIds: new Set(state.seenGoalIds),
+    outputTokensUsed: state.outputTokensUsed,
+    outputUsageAvailable: state.outputUsageAvailable,
+    toolCallsUsed: state.toolCallsUsed,
+    executionMsUsed: state.executionMsUsed,
+    executionUsageAvailable: state.executionUsageAvailable,
+    activeTurn: state.activeTurn ?? undefined,
   }
 }
 
@@ -122,11 +160,28 @@ function goalProjectionState(state: GoalFoldState): GoalProjectionState {
       roundsStarted: state.roundsStarted,
       createdAt,
       updatedAt,
+      ...state.goal.maxGoalOutputTokens === undefined ? {} : {
+        outputTokensUsed: state.outputTokensUsed,
+        outputUsageAvailable: state.outputUsageAvailable,
+      },
+      ...state.goal.maxGoalToolCalls === undefined ? {} : {
+        toolCallsUsed: state.toolCallsUsed,
+      },
+      ...state.goal.maxGoalExecutionMs === undefined ? {} : {
+        executionMsUsed: state.executionMsUsed,
+        executionUsageAvailable: state.executionUsageAvailable,
+      },
     }
   }
   return {
     current,
     seenGoalIds: [...state.seenGoalIds],
+    activeTurn: state.activeTurn ?? null,
+    outputTokensUsed: state.outputTokensUsed,
+    outputUsageAvailable: state.outputUsageAvailable,
+    toolCallsUsed: state.toolCallsUsed,
+    executionMsUsed: state.executionMsUsed,
+    executionUsageAvailable: state.executionUsageAvailable,
     failure: null,
   }
 }
@@ -143,6 +198,8 @@ function goalProjectionState(state: GoalFoldState): GoalProjectionState {
 export function applyGoalProjection(state: GoalProjectionState, event: SessionEvent): GoalProjectionState {
   if (state.failure !== null) return state
   if (event.type !== 'goal/change'
+    && event.type !== 'turn/start' && event.type !== 'turn/end'
+    && event.type !== 'assistant/message' && event.type !== 'assistant/attempt'
     && (event.type !== 'user/message' || event.data.source.kind !== 'goal')) return state
   const folded = goalFoldState(state)
   try {
@@ -159,10 +216,20 @@ export function applyGoalProjection(state: GoalProjectionState, event: SessionEv
 export const goalProjectionDefinition = {
   key: 'goal',
   stateSchema: goalProjectionStateSchema,
-  init: (): GoalProjectionState => ({ current: null, seenGoalIds: [], failure: null }),
+  init: (): GoalProjectionState => ({
+    current: null,
+    seenGoalIds: [],
+    activeTurn: null,
+    outputTokensUsed: 0,
+    outputUsageAvailable: true,
+    toolCallsUsed: 0,
+    executionMsUsed: 0,
+    executionUsageAvailable: true,
+    failure: null,
+  }),
   apply: applyGoalProjection,
   wire: { viewSchema: goalProjectionSchema, view: state => state.current },
-  stateVersion: 6,
+  stateVersion: 7,
 } satisfies ProjectionDefinition<'goal', GoalProjectionState>
 
 /** Deployment defaults for goal creation. */
@@ -190,6 +257,9 @@ interface GoalRuntimeState {
 interface ResolvedCreateGoal {
   readonly objective: string
   readonly maxGoalRounds: number
+  readonly maxGoalOutputTokens?: number
+  readonly maxGoalToolCalls?: number
+  readonly maxGoalExecutionMs?: number
 }
 
 /** Validate a caller-visible positive safe-integer round cap. */
@@ -208,12 +278,57 @@ function resolveObjective(value: string): string {
   return value.trim()
 }
 
+/** Validate an optional task cap without introducing a default limit. */
+function resolveOptionalGoalCap(
+  value: number | undefined,
+  field: string,
+  code: 'GOAL_INVALID_MAX_OUTPUT_TOKENS' | 'GOAL_INVALID_MAX_TOOL_CALLS' | 'GOAL_INVALID_MAX_EXECUTION_MS',
+): number | undefined {
+  if (value === undefined) return undefined
+  if (!Number.isSafeInteger(value) || value < 1) {
+    throw new GoalError(field + ' must be a positive safe integer', code)
+  }
+  return value
+}
+
 /** Materialize deployment defaults and validate one create request. */
 function resolveCreateGoal(request: CreateGoalRequest, defaultMaxGoalRounds: number): ResolvedCreateGoal {
   return {
     objective: resolveObjective(request.objective),
     maxGoalRounds: resolveMaxGoalRounds(request.maxGoalRounds ?? defaultMaxGoalRounds),
+    ...request.maxGoalOutputTokens === undefined ? {} : {
+      maxGoalOutputTokens: resolveOptionalGoalCap(
+        request.maxGoalOutputTokens, 'maxGoalOutputTokens', 'GOAL_INVALID_MAX_OUTPUT_TOKENS',
+      ),
+    },
+    ...request.maxGoalToolCalls === undefined ? {} : {
+      maxGoalToolCalls: resolveOptionalGoalCap(
+        request.maxGoalToolCalls, 'maxGoalToolCalls', 'GOAL_INVALID_MAX_TOOL_CALLS',
+      ),
+    },
+    ...request.maxGoalExecutionMs === undefined ? {} : {
+      maxGoalExecutionMs: resolveOptionalGoalCap(
+        request.maxGoalExecutionMs, 'maxGoalExecutionMs', 'GOAL_INVALID_MAX_EXECUTION_MS',
+      ),
+    },
   }
+}
+
+/** Replace or clear one task-budget field. */
+function replaceGoalCap(
+  goal: GoalSnapshot,
+  field: 'maxGoalOutputTokens' | 'maxGoalToolCalls' | 'maxGoalExecutionMs',
+  value: number | null,
+  name: string,
+  code: 'GOAL_INVALID_MAX_OUTPUT_TOKENS' | 'GOAL_INVALID_MAX_TOOL_CALLS' | 'GOAL_INVALID_MAX_EXECUTION_MS',
+): GoalSnapshot {
+  const next = { ...goal }
+  if (value === null) {
+    delete next[field]
+    return next
+  }
+  next[field] = resolveOptionalGoalCap(value, name, code)
+  return next
 }
 
 /** Validate and detach one policy-owned blocker explanation. */
@@ -317,6 +432,9 @@ export class GoalService extends TypertRemoteService {
       objective: spec.objective,
       phase: 'active',
       maxGoalRounds: spec.maxGoalRounds,
+      ...spec.maxGoalOutputTokens === undefined ? {} : { maxGoalOutputTokens: spec.maxGoalOutputTokens },
+      ...spec.maxGoalToolCalls === undefined ? {} : { maxGoalToolCalls: spec.maxGoalToolCalls },
+      ...spec.maxGoalExecutionMs === undefined ? {} : { maxGoalExecutionMs: spec.maxGoalExecutionMs },
     }
     return this.commitSnapshot(agent, runtime, 'create', goal, 0, now, now, 'armed')
   }
@@ -333,14 +451,25 @@ export class GoalService extends TypertRemoteService {
     const [state, runtime] = this.prepareMutation(agent)
     const currentState = this.expectCurrent(state, ref)
     const current = currentState.goal
-    if (request.objective === undefined && request.maxGoalRounds === undefined) {
-      throw new GoalError('goal edit requires objective and/or maxGoalRounds', 'GOAL_INVALID_EDIT')
+    if (request.objective === undefined && request.maxGoalRounds === undefined
+      && request.maxGoalOutputTokens === undefined && request.maxGoalToolCalls === undefined
+      && request.maxGoalExecutionMs === undefined) {
+      throw new GoalError('goal edit requires at least one replacement field', 'GOAL_INVALID_EDIT')
     }
-    const goal: GoalSnapshot = {
+    let goal: GoalSnapshot = {
       ...current,
       revision: current.revision + 1,
       ...request.objective === undefined ? {} : { objective: resolveObjective(request.objective) },
       ...request.maxGoalRounds === undefined ? {} : { maxGoalRounds: resolveMaxGoalRounds(request.maxGoalRounds) },
+    }
+    if (request.maxGoalOutputTokens !== undefined) {
+      goal = replaceGoalCap(goal, 'maxGoalOutputTokens', request.maxGoalOutputTokens, 'maxGoalOutputTokens', 'GOAL_INVALID_MAX_OUTPUT_TOKENS')
+    }
+    if (request.maxGoalToolCalls !== undefined) {
+      goal = replaceGoalCap(goal, 'maxGoalToolCalls', request.maxGoalToolCalls, 'maxGoalToolCalls', 'GOAL_INVALID_MAX_TOOL_CALLS')
+    }
+    if (request.maxGoalExecutionMs !== undefined) {
+      goal = replaceGoalCap(goal, 'maxGoalExecutionMs', request.maxGoalExecutionMs, 'maxGoalExecutionMs', 'GOAL_INVALID_MAX_EXECUTION_MS')
     }
     return this.commitCurrent(agent, currentState, runtime, 'edit', goal, runtime.activation)
   }
@@ -516,12 +645,12 @@ export class GoalService extends TypertRemoteService {
 
   /** Build a new revision with one replacement phase. */
   private withPhase(current: GoalSnapshot, phase: GoalPhase): GoalSnapshot {
+    const next = { ...current }
+    delete next.blockedReason
     return {
-      id: current.id,
+      ...next,
       revision: current.revision + 1,
-      objective: current.objective,
       phase,
-      maxGoalRounds: current.maxGoalRounds,
     }
   }
 
@@ -596,13 +725,9 @@ export class GoalService extends TypertRemoteService {
       updatedAt,
     }
     this.commit(agent, runtime, change, activation)
-    return {
-      ...goal,
-      roundsStarted,
-      createdAt,
-      updatedAt,
-      activation: runtime.activation,
-    }
+    const view = this.view(this.state(agent.session), runtime)
+    if (view === undefined) throw new Error('committed goal is missing from its projection')
+    return view
   }
 
   /** Commit one mutation into the goal log and live event stream. */
@@ -633,6 +758,17 @@ export class GoalService extends TypertRemoteService {
       roundsStarted: state.roundsStarted,
       createdAt: state.createdAt,
       updatedAt: state.updatedAt,
+      ...state.goal.maxGoalOutputTokens === undefined ? {} : {
+        outputTokensUsed: state.outputTokensUsed,
+        outputUsageAvailable: state.outputUsageAvailable,
+      },
+      ...state.goal.maxGoalToolCalls === undefined ? {} : {
+        toolCallsUsed: state.toolCallsUsed,
+      },
+      ...state.goal.maxGoalExecutionMs === undefined ? {} : {
+        executionMsUsed: state.executionMsUsed,
+        executionUsageAvailable: state.executionUsageAvailable,
+      },
       activation: runtime.activation,
     }
   }

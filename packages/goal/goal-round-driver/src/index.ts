@@ -6,7 +6,7 @@
 import { isDeepStrictEqual } from 'node:util'
 import { FiberState } from '@deepseek-ai/cordis'
 import type { Context } from '@deepseek-ai/cordis'
-import type { Agent, PreStepDecision } from '@deepseek-ai/dsh-agent'
+import type { Agent, AgentTurnBudgetConfig, PreStepDecision } from '@deepseek-ai/dsh-agent'
 import type { GoalMessageSource, GoalRef, GoalView } from '@deepseek-ai/dsh-goal'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { ContentBlock, MessageId, MessageSource } from '@deepseek-ai/dsh-llm'
@@ -44,6 +44,9 @@ interface DriverState {
   requested: boolean
   run: Promise<void> | undefined
   stopping: boolean
+  activeTurn: { turn: number; startedAt: number } | undefined
+  activeGoalTurn: { turn: number; startedAt: number; goalId: GoalRef['id'] } | undefined
+  executionTimer: ReturnType<typeof setTimeout> | undefined
 }
 
 /** Whether a source identifies an automatic, positive-numbered goal round. */
@@ -91,6 +94,9 @@ export function apply(ctx: Context): void {
       requested: false,
       run: undefined,
       stopping: false,
+      activeTurn: undefined,
+      activeGoalTurn: undefined,
+      executionTimer: undefined,
     }
     states.set(agent, state)
     return state
@@ -105,6 +111,107 @@ export function apply(ctx: Context): void {
   /** Whether a goal may receive automatic rounds. */
   function drivable(goal: GoalView | undefined): goal is GoalView {
     return goal !== undefined && goal.phase === 'active' && goal.activation === 'armed'
+  }
+
+  /** Return the first configured task limit that prevents more goal work. */
+  function taskBudgetStop(goal: GoalView | undefined): { code: string; message: string } | undefined {
+    if (goal === undefined || goal.phase !== 'active') return undefined
+    if (goal.maxGoalOutputTokens !== undefined) {
+      if (goal.outputUsageAvailable !== true || goal.outputTokensUsed === undefined) {
+        return {
+          code: 'output-usage-unavailable',
+          message: 'Exact output-token usage is unavailable, so the configured goal limit cannot be enforced.',
+        }
+      }
+      if (goal.outputTokensUsed >= goal.maxGoalOutputTokens) {
+        return {
+          code: 'output-token-limit',
+          message: 'Goal reached its configured output-token limit of ' + goal.maxGoalOutputTokens + '.',
+        }
+      }
+    }
+    if (goal.maxGoalToolCalls !== undefined) {
+      if (goal.toolCallsUsed === undefined) {
+        return {
+          code: 'tool-call-usage-unavailable',
+          message: 'Goal tool-call usage is unavailable, so the configured limit cannot be enforced.',
+        }
+      }
+      if (goal.toolCallsUsed >= goal.maxGoalToolCalls) {
+        return {
+          code: 'tool-call-limit',
+          message: 'Goal reached its configured tool-call limit of ' + goal.maxGoalToolCalls + '.',
+        }
+      }
+    }
+    if (goal.maxGoalExecutionMs !== undefined) {
+      if (goal.executionUsageAvailable !== true || goal.executionMsUsed === undefined) {
+        return {
+          code: 'execution-usage-unavailable',
+          message: 'Exact goal execution duration is unavailable, so the configured time limit cannot be enforced.',
+        }
+      }
+      if (goal.executionMsUsed >= goal.maxGoalExecutionMs) {
+        return {
+          code: 'execution-time-limit',
+          message: 'Goal reached its configured active execution limit of ' + goal.maxGoalExecutionMs + ' ms.',
+        }
+      }
+    }
+    return undefined
+  }
+
+  /** Cancel an active round when a task-level limit prevents safe continuation. */
+  function blockForTaskBudget(
+    state: DriverState,
+    reason: { code: string; message: string },
+    shouldCancel: boolean,
+  ): void {
+    clearExecutionTimer(state)
+    const goal = currentGoal(state)
+    if (goal !== undefined && goal.phase === 'active') {
+      try {
+        ctx.goals.block(state.agent, goalRef(goal), reason)
+      } catch (error: unknown) {
+        ctx.logger.warn('goal-round-driver: could not persist task budget blocker for agent "'
+          + state.agent.id + '": ' + renderThrown(error))
+      }
+    }
+    if (shouldCancel && state.agent.status === 'running') {
+      state.agent.cancel({ kind: 'hook', reason: 'goal-task-budget:' + reason.code }, { keepInbox: true })
+    }
+  }
+
+  /** Remove the process-local execution timer without changing goal state. */
+  function clearExecutionTimer(state: DriverState): void {
+    if (state.executionTimer !== undefined) clearTimeout(state.executionTimer)
+    state.executionTimer = undefined
+  }
+
+  /** Enforce the remaining active execution allowance for this admitted goal turn. */
+  function scheduleExecutionTimer(state: DriverState): void {
+    clearExecutionTimer(state)
+    const activeTurn = state.activeGoalTurn
+    const goal = currentGoal(state)
+    if (activeTurn === undefined || goal?.id !== activeTurn.goalId || goal.phase !== 'active'
+      || goal.maxGoalExecutionMs === undefined) return
+    if (!goal.executionUsageAvailable) {
+      blockForTaskBudget(state, {
+        code: 'execution-usage-unavailable',
+        message: 'Exact goal execution duration is unavailable, so the configured time limit cannot be enforced.',
+      }, true)
+      return
+    }
+    const activeElapsed = Math.max(0, Date.now() - activeTurn.startedAt)
+    const remaining = goal.maxGoalExecutionMs - goal.executionMsUsed - activeElapsed
+    if (remaining <= 0) {
+      blockForTaskBudget(state, {
+        code: 'execution-time-limit',
+        message: 'Goal reached its configured active execution limit of ' + goal.maxGoalExecutionMs + ' ms.',
+      }, true)
+      return
+    }
+    state.executionTimer = setTimeout(scheduleExecutionTimer, Math.min(remaining, 2_147_483_647), state)
   }
 
   /** Whether this exact lifecycle is quiescent with no competing prompt. */
@@ -335,17 +442,89 @@ export function apply(ctx: Context): void {
       }
     })
 
+    ctx.on('agent/turn-budget', async ({ agent, signal }, next): Promise<AgentTurnBudgetConfig> => {
+      const state = stateFor(agent)
+      const attempt = state.attempt
+      const goal = currentGoal(state)
+      const isAdmittedGoalTurn = attempt !== undefined && attempt.phase === 'queued'
+        && !attempt.stale && !state.competingQueued
+        && goal !== undefined && goal.id === attempt.goalId && goal.revision === attempt.revision
+        && goal.phase === 'active' && goal.activation === 'armed'
+      const limits = await next()
+      if (!isAdmittedGoalTurn || signal.aborted || attempt === undefined) return limits
+      const latest = currentGoal(state)
+      if (latest === undefined || latest.id !== attempt.goalId || latest.revision !== attempt.revision
+        || latest.phase !== 'active' || latest.activation !== 'armed') return limits
+      const budgetStop = taskBudgetStop(latest)
+      if (budgetStop !== undefined) {
+        blockForTaskBudget(state, budgetStop, true)
+        return limits
+      }
+      const outputRemaining = latest.maxGoalOutputTokens === undefined
+        ? undefined
+        : latest.maxGoalOutputTokens - (latest.outputTokensUsed ?? latest.maxGoalOutputTokens)
+      const toolCallsRemaining = latest.maxGoalToolCalls === undefined
+        ? undefined
+        : latest.maxGoalToolCalls - (latest.toolCallsUsed ?? latest.maxGoalToolCalls)
+      return {
+        ...limits,
+        ...outputRemaining === undefined ? {} : {
+          maxOutputTokensPerTurn: Math.min(limits.maxOutputTokensPerTurn ?? outputRemaining, outputRemaining),
+        },
+        ...toolCallsRemaining === undefined ? {} : {
+          maxToolCallsPerTurn: Math.min(limits.maxToolCallsPerTurn ?? toolCallsRemaining, toolCallsRemaining),
+        },
+      }
+    })
+
     ctx.on('session/event', (session: Session, event: SessionEvent) => {
       const agent = ctx.agents.get(session.id)
       if (agent === undefined || agent.session !== session) return
       const state = stateFor(agent)
       switch (event.type) {
+        case 'turn/start':
+          if (state.activeGoalTurn !== undefined) {
+            clearExecutionTimer(state)
+            state.activeGoalTurn = undefined
+          }
+          state.activeTurn = { turn: event.data.turn, startedAt: event.time }
+          return
         case 'user/message':
           if (state.attempt !== undefined && event.data.id === state.attempt.messageId) {
             state.attempt.phase = 'admitted'
           }
+          if (isGoalRoundSource(event.data.source)) {
+            const goal = currentGoal(state)
+            if (goal?.id === event.data.source.goalId && goal.revision === event.data.source.revision) {
+              if (state.activeTurn === undefined) {
+                if (goal.maxGoalExecutionMs !== undefined) {
+                  blockForTaskBudget(state, {
+                    code: 'execution-usage-unavailable',
+                    message: 'The goal round has no durable turn start, so its execution-time limit cannot be enforced.',
+                  }, true)
+                }
+              } else {
+                state.activeGoalTurn = {
+                  turn: state.activeTurn.turn,
+                  startedAt: state.activeTurn.startedAt,
+                  goalId: goal.id,
+                }
+                scheduleExecutionTimer(state)
+              }
+            }
+          }
           return
-        case 'turn/end':
+        case 'turn/end': {
+          if (state.activeGoalTurn?.turn === event.data.turn) {
+            clearExecutionTimer(state)
+            state.activeGoalTurn = undefined
+          }
+          if (state.activeTurn?.turn === event.data.turn) state.activeTurn = undefined
+          const budgetStop = taskBudgetStop(currentGoal(state))
+          if (budgetStop !== undefined) {
+            blockForTaskBudget(state, budgetStop, false)
+            return
+          }
           if (event.data.reason.kind === 'max-tokens') {
             disarm(state)
             return
@@ -363,6 +542,7 @@ export function apply(ctx: Context): void {
           }
           else disarm(state)
           return
+        }
         default:
           return
       }
@@ -465,6 +645,8 @@ export function apply(ctx: Context): void {
       const waits: Promise<void>[] = []
       for (const state of states.values()) {
         state.stopping = true
+        clearExecutionTimer(state)
+        state.activeGoalTurn = undefined
         disarm(state)
         const attempt = state.attempt
         if (attempt !== undefined) {

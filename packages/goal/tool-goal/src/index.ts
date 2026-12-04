@@ -51,9 +51,9 @@ const UPDATE_ACTIONS: UpdateAction[] = ['edit', 'pause', 'resume', 'complete', '
 const CREATE_DESCRIPTION =
   'Create a persisted goal that keeps this session working across automatic continuation rounds. '
   + 'Use it when the direct human request is a long-running objective, even if the user did not say "goal"; '
-  + 'not for single-turn work.'
+  + 'not for single-turn work. Optional cumulative output-token, tool-call, and active-time caps can bound goal rounds.'
 
-const GET_DESCRIPTION = 'Read the current session goal, including the id and revision that update_goal requires.'
+const GET_DESCRIPTION = 'Read the current session goal, including configured cumulative budgets and usage, and the id and revision that update_goal requires.'
 
 /** Canonical goal-tool output, matching the existing compact Native JSON. */
 type GoalToolValue =
@@ -66,6 +66,14 @@ type GoalToolValue =
       phase: GoalView['phase']
       roundsStarted: number
       maxGoalRounds: number
+      maxGoalOutputTokens?: number
+      maxGoalToolCalls?: number
+      maxGoalExecutionMs?: number
+      outputTokensUsed?: number
+      outputUsageAvailable?: boolean
+      toolCallsUsed?: number
+      executionMsUsed?: number
+      executionUsageAvailable?: boolean
       blockedReason?: { code: string; message: string }
     }
     activation: GoalView['activation']
@@ -95,6 +103,14 @@ const GOAL_VALUE_SCHEMA = {
             phase: { type: 'string', required: true, enum: ['active', 'paused', 'blocked', 'complete'] },
             roundsStarted: { type: 'integer', required: true },
             maxGoalRounds: { type: 'integer', required: true },
+            maxGoalOutputTokens: { type: 'integer' },
+            maxGoalToolCalls: { type: 'integer' },
+            maxGoalExecutionMs: { type: 'integer' },
+            outputTokensUsed: { type: 'integer' },
+            outputUsageAvailable: { type: 'boolean' },
+            toolCallsUsed: { type: 'integer' },
+            executionMsUsed: { type: 'integer' },
+            executionUsageAvailable: { type: 'boolean' },
             blockedReason: {
               type: 'object',
               additionalProperties: false,
@@ -141,6 +157,12 @@ function hasRoundCap(value: number | undefined): value is number {
   return value !== undefined && value !== 0
 }
 
+/** Interpret an explicit unlimited edit as removal; zero remains an omission filler. */
+function goalBudgetEdit(value: number | 'unlimited' | undefined): number | null | undefined {
+  if (value === 'unlimited') return null
+  return value === undefined || value === 0 ? undefined : value
+}
+
 /** Build the exact compare-and-set ref from model arguments. */
 function goalRef(goalId: string, revision: number): GoalRef {
   if (goalId.length === 0 || goalId !== goalId.trim()
@@ -164,6 +186,20 @@ function goalValue(goal: GoalView | undefined): GoalToolValue {
       phase: goal.phase,
       roundsStarted: goal.roundsStarted,
       maxGoalRounds: goal.maxGoalRounds,
+      ...goal.maxGoalOutputTokens === undefined ? {} : { maxGoalOutputTokens: goal.maxGoalOutputTokens },
+      ...goal.maxGoalToolCalls === undefined ? {} : { maxGoalToolCalls: goal.maxGoalToolCalls },
+      ...goal.maxGoalExecutionMs === undefined ? {} : { maxGoalExecutionMs: goal.maxGoalExecutionMs },
+      ...goal.maxGoalOutputTokens === undefined ? {} : {
+        outputTokensUsed: goal.outputTokensUsed ?? 0,
+        outputUsageAvailable: goal.outputUsageAvailable ?? false,
+      },
+      ...goal.maxGoalToolCalls === undefined ? {} : {
+        toolCallsUsed: goal.toolCallsUsed ?? 0,
+      },
+      ...goal.maxGoalExecutionMs === undefined ? {} : {
+        executionMsUsed: goal.executionMsUsed ?? 0,
+        executionUsageAvailable: goal.executionUsageAvailable ?? false,
+      },
       ...goal.blockedReason === undefined ? {} : {
         blockedReason: { code: goal.blockedReason.code, message: goal.blockedReason.message },
       },
@@ -218,6 +254,18 @@ export function apply(ctx: Context, config: Config): void {
         type: 'number',
         description: 'Optional positive safe-integer limit on automatic continuation rounds.',
       },
+      max_goal_output_tokens: {
+        type: 'number',
+        description: 'Optional cumulative cap on provider-reported output tokens across goal rounds.',
+      },
+      max_goal_tool_calls: {
+        type: 'number',
+        description: 'Optional cumulative cap on model-requested tool calls across goal rounds.',
+      },
+      max_goal_execution_ms: {
+        type: 'number',
+        description: 'Optional cumulative cap on active goal-round execution time in milliseconds.',
+      },
     },
     output: GOAL_OUTPUT,
     execute(args, exec) {
@@ -226,6 +274,9 @@ export function apply(ctx: Context, config: Config): void {
       const goal = ctx.goals.create(execution.agent, {
         objective: args.objective,
         ...args.max_goal_rounds === undefined ? {} : { maxGoalRounds: args.max_goal_rounds },
+        ...args.max_goal_output_tokens === undefined ? {} : { maxGoalOutputTokens: args.max_goal_output_tokens },
+        ...args.max_goal_tool_calls === undefined ? {} : { maxGoalToolCalls: args.max_goal_tool_calls },
+        ...args.max_goal_execution_ms === undefined ? {} : { maxGoalExecutionMs: args.max_goal_execution_ms },
       })
       return Promise.resolve(goalValue(goal))
     },
@@ -247,6 +298,27 @@ export function apply(ctx: Context, config: Config): void {
       },
       objective: { type: 'string', description: 'Replacement objective; valid only with action edit.' },
       max_goal_rounds: { type: 'number', description: 'Replacement cap; valid only with action edit.' },
+      max_goal_output_tokens: {
+        oneOf: [
+          { type: 'number' },
+          { type: 'string', const: 'unlimited' },
+        ],
+        description: 'Replacement cumulative output-token cap; use "unlimited" to remove it; valid only with action edit.',
+      },
+      max_goal_tool_calls: {
+        oneOf: [
+          { type: 'number' },
+          { type: 'string', const: 'unlimited' },
+        ],
+        description: 'Replacement cumulative tool-call cap; use "unlimited" to remove it; valid only with action edit.',
+      },
+      max_goal_execution_ms: {
+        oneOf: [
+          { type: 'number' },
+          { type: 'string', const: 'unlimited' },
+        ],
+        description: 'Replacement active execution-time cap in milliseconds; use "unlimited" to remove it; valid only with action edit.',
+      },
       blocked_reason: {
         type: 'string',
         description: 'Required only with action blocked: the concrete condition that persisted across rounds and blocks progress.',
@@ -258,9 +330,15 @@ export function apply(ctx: Context, config: Config): void {
       const ref = goalRef(args.goal_id, args.revision)
       if (args.action === 'edit') {
         requireDirectHuman(ctx, execution)
+        const outputCap = goalBudgetEdit(args.max_goal_output_tokens)
+        const toolCap = goalBudgetEdit(args.max_goal_tool_calls)
+        const executionCap = goalBudgetEdit(args.max_goal_execution_ms)
         const goal = ctx.goals.edit(execution.agent, ref, {
           ...hasText(args.objective) ? { objective: args.objective } : {},
           ...hasRoundCap(args.max_goal_rounds) ? { maxGoalRounds: args.max_goal_rounds } : {},
+          ...outputCap === undefined ? {} : { maxGoalOutputTokens: outputCap },
+          ...toolCap === undefined ? {} : { maxGoalToolCalls: toolCap },
+          ...executionCap === undefined ? {} : { maxGoalExecutionMs: executionCap },
         })
         return Promise.resolve(goalValue(goal))
       }
@@ -319,7 +397,10 @@ export function apply(ctx: Context, config: Config): void {
         ? args.blocked_reason
         : args.action === 'edit' && hasText(args.objective)
           ? args.objective
-          : args.action === 'edit' && hasRoundCap(args.max_goal_rounds) ? args.max_goal_rounds : args.goal_id,
+          : args.action === 'edit' && hasRoundCap(args.max_goal_rounds) ? args.max_goal_rounds
+          : args.action === 'edit' && args.max_goal_output_tokens !== undefined ? args.max_goal_output_tokens
+            : args.action === 'edit' && args.max_goal_tool_calls !== undefined ? args.max_goal_tool_calls
+              : args.action === 'edit' && args.max_goal_execution_ms !== undefined ? args.max_goal_execution_ms : args.goal_id,
     ),
   }))
 }

@@ -28,15 +28,15 @@ kind: "package-reference"
 
 ### 工具
 
-三个工具都返回相同的紧凑 JSON——没有当前 goal 时为 `{ goal: null }`，否则返回 goal 的 id、revision、目标、phase、已开始 Round、Round 上限、可选的 blocker reason 与续行是否已启用——与 Native 调用方已经渲染的内容一致。
+三个工具都返回相同的紧凑 JSON——没有当前 goal 时为 `{ goal: null }`，否则返回 goal 的 id、revision、目标、phase、已开始 Round、Round 上限、已配置的资源预算与对应用量、可选的 blocker reason 及续行状态——与 Native 调用方已经渲染的内容一致。
 
 | 工具 | 作用 |
 |---|---|
 | `get_goal()` | 读取当前 goal；没有当前 goal 时返回 `null` |
-| `create_goal(objective, max_goal_rounds?)` | 根据人类直接发起的顶层轮次创建一个 goal |
-| `update_goal(goal_id, revision, action, objective?, max_goal_rounds?, blocked_reason?)` | 对精确 goal revision 执行 `edit`、`pause`、`resume`、`complete` 或 `blocked` |
+| `create_goal(objective, max_goal_rounds?, max_goal_output_tokens?, max_goal_tool_calls?, max_goal_execution_ms?)` | 根据人类直接发起的顶层轮次创建一个 goal，并可选设置累计预算 |
+| `update_goal(goal_id, revision, action, objective?, max_goal_rounds?, max_goal_output_tokens?, max_goal_tool_calls?, max_goal_execution_ms?, blocked_reason?)` | 对精确 goal revision 执行 `edit`、`pause`、`resume`、`complete` 或 `blocked` |
 
-在 `update_goal` 之前调用 `get_goal`，并复制精确的 `goal_id` 与 `revision`；所有调用都互斥，因此模型排序的批次能观察到更早变更及其新 revision。`objective` 和 `max_goal_rounds` 仅影响 `edit`，所有其他 action 均忽略它们。`blocked_reason` 在 `blocked` 时必填且非空，并以稳定代码 `model-reported` 持久化，所有其他 action 均忽略它。被忽略的字段不能改变目标、轮数上限或阻塞原因。声明的类型、权限和精确 revision 校验仍然生效。对于 `edit`，目标为空字符串、轮数上限为零时视为省略，且至少需要一个有效替换值。
+在 `update_goal` 之前调用 `get_goal`，并复制精确的 `goal_id` 与 `revision`；所有调用都互斥，因此模型排序的批次能观察到更早变更及其新 revision。`objective`、`max_goal_rounds` 和三项资源预算仅影响 `edit`，所有其他 action 均忽略它们。资源预算使用正整数设置；对某一预算传入 `unlimited` 可移除该上限。`blocked_reason` 在 `blocked` 时必填且非空，并以稳定代码 `model-reported` 持久化，所有其他 action 均忽略它。被忽略的字段不能改变目标、轮数上限或阻塞原因。声明的类型、权限和精确 revision 校验仍然生效。对于 `edit`，目标为空字符串、轮数上限为零时视为省略，且至少需要一个有效替换值。
 
 ### 配置
 
@@ -82,7 +82,7 @@ kind: "package-reference"
 
 ### 工具输出
 
-三个工具共用一种规范输出：紧凑 JSON `{ goal: null }`，或 `{ goal: { id, revision, objective, phase, roundsStarted, maxGoalRounds, blockedReason? }, activation }`。结果中的 `activation` 是实时观察值，绝不会成为回放权限依据。UI 客户端收到纯通用卡片——`get_goal` 为 read，变更使用 other。
+三个工具共用一种规范输出：紧凑 JSON `{ goal: null }`，或包含 id、revision、目标、phase、Round 进度、已配置预算、预算用量与可选 blocker 的 `{ goal: {...}, activation }`。结果中的 `activation` 是实时观察值，绝不会成为回放权限依据。UI 客户端收到纯通用卡片——`get_goal` 为 read，变更使用 other。
 
 </details>
 

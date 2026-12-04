@@ -1,0 +1,35 @@
+{
+  "formatVersion": 2,
+  "roots": [
+    {"key":"event:goal/change","kind":"event","event":"goal/change","surface":false,"digest":"e347c309d1a105d2a663b0de4631864f4dd64db59e3fc0f0f47e9c08baf19388"}
+  ],
+  "types": [],
+  "nodes": {
+    "0657d3ca5ac4e7bf": {"kind":"primitive","type":"number"},
+    "0a010ecef52e6f3d": {"kind":"union","types":["a0f906856fc06f1c","f88f1b7b6bb733f6"]},
+    "0b6d718c693fdf7f": {"kind":"object","properties":[{"name":"id","type":"4cd48f3e5108bd6e","optional":false},{"name":"revision","type":"0657d3ca5ac4e7bf","optional":false}],"indices":[]},
+    "1d8798b1a5e8c545": {"kind":"literal","value":"pause"},
+    "1e346446e183ee76": {"kind":"literal","value":"block"},
+    "237c004c73b6b288": {"kind":"literal","value":"goal/change"},
+    "23b2daef9cea0716": {"kind":"object","properties":[{"name":"cleared","type":"0b6d718c693fdf7f","optional":false},{"name":"clearedAt","type":"0657d3ca5ac4e7bf","optional":false},{"name":"kind","type":"237c004c73b6b288","optional":false},{"name":"operation","type":"e7e154d47d5fbc53","optional":false},{"name":"version","type":"0a010ecef52e6f3d","optional":false}],"indices":[]},
+    "254dce209e735f9c": {"kind":"literal","value":"blocked"},
+    "34d1ab5c5df37818": {"kind":"literal","value":"resume"},
+    "4cd48f3e5108bd6e": {"kind":"primitive","type":"string"},
+    "62e6a429ff3f390a": {"kind":"union","types":["1d8798b1a5e8c545","1e346446e183ee76","34d1ab5c5df37818","7624ca28c61ca0ea","ad22a5ca5bbaab2e","d9196086e41e4dd5"]},
+    "7624ca28c61ca0ea": {"kind":"literal","value":"create"},
+    "84ac8c1a66ffc697": {"kind":"object","properties":[{"name":"code","type":"4cd48f3e5108bd6e","optional":false},{"name":"message","type":"4cd48f3e5108bd6e","optional":false}],"indices":[]},
+    "9b80cde6ecdfede0": {"kind":"union","types":["23b2daef9cea0716","b75697d2e7ff7498"]},
+    "a0f906856fc06f1c": {"kind":"literal","value":2},
+    "ad22a5ca5bbaab2e": {"kind":"literal","value":"edit"},
+    "b75697d2e7ff7498": {"kind":"object","properties":[{"name":"createdAt","type":"0657d3ca5ac4e7bf","optional":false},{"name":"goal","type":"ba8481bc03c00e66","optional":false},{"name":"kind","type":"237c004c73b6b288","optional":false},{"name":"operation","type":"62e6a429ff3f390a","optional":false},{"name":"roundsStarted","type":"0657d3ca5ac4e7bf","optional":false},{"name":"updatedAt","type":"0657d3ca5ac4e7bf","optional":false},{"name":"version","type":"0a010ecef52e6f3d","optional":false}],"indices":[]},
+    "b8327af7ee576795": {"kind":"union","types":["254dce209e735f9c","c43b119ce579b3e9","c8e6f48878cc2a2f","d9196086e41e4dd5"]},
+    "ba8481bc03c00e66": {"kind":"object","properties":[{"name":"blockedReason","type":"84ac8c1a66ffc697","optional":true},{"name":"id","type":"4cd48f3e5108bd6e","optional":false},{"name":"maxGoalExecutionMs","type":"0657d3ca5ac4e7bf","optional":true},{"name":"maxGoalOutputTokens","type":"0657d3ca5ac4e7bf","optional":true},{"name":"maxGoalRounds","type":"0657d3ca5ac4e7bf","optional":false},{"name":"maxGoalToolCalls","type":"0657d3ca5ac4e7bf","optional":true},{"name":"objective","type":"4cd48f3e5108bd6e","optional":false},{"name":"phase","type":"b8327af7ee576795","optional":false},{"name":"revision","type":"0657d3ca5ac4e7bf","optional":false}],"indices":[]},
+    "c43b119ce579b3e9": {"kind":"literal","value":"paused"},
+    "c8e6f48878cc2a2f": {"kind":"literal","value":"active"},
+    "d9196086e41e4dd5": {"kind":"literal","value":"complete"},
+    "dacf3d5f3e4ff619": {"kind":"literal","value":true},
+    "e347c309d1a105d2": {"kind":"object","properties":[{"name":"data","type":"9b80cde6ecdfede0","optional":false},{"name":"ignorable","type":"dacf3d5f3e4ff619","optional":true},{"name":"seq","type":"0657d3ca5ac4e7bf","optional":false},{"name":"time","type":"0657d3ca5ac4e7bf","optional":false},{"name":"type","type":"237c004c73b6b288","optional":false}],"indices":[]},
+    "e7e154d47d5fbc53": {"kind":"literal","value":"clear"},
+    "f88f1b7b6bb733f6": {"kind":"literal","value":1}
+  }
+}
