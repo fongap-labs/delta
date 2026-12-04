@@ -201,10 +201,13 @@ fn the_model_reads_a_workspace_file_through_the_product_tool_library() {
 
 #[cfg(unix)]
 #[test]
-fn a_shell_command_waits_for_approval_then_runs_and_its_output_reaches_the_model() {
+fn an_approved_shell_command_reports_success_or_fail_closed_to_the_model() {
     let stack = stack(vec![
-        tool_call_reply("run_shell", r#"{"command":"echo shell-e2e-ok"}"#),
-        text_reply("It printed shell-e2e-ok."),
+        tool_call_reply(
+            "run_shell",
+            r#"{"command":"echo shell-e2e-ok && touch shell-e2e-marker"}"#,
+        ),
+        text_reply("The command attempt finished."),
     ]);
     stack.start("run echo");
 
@@ -220,16 +223,31 @@ fn a_shell_command_waits_for_approval_then_runs_and_its_output_reaches_the_model
     assert_eq!(resolved["ok"], json!(true), "{resolved}");
 
     let finished = stack.wait_for("tool_finished");
-    assert!(
-        finished["payload"]["error"].is_null(),
-        "the tool failed: {finished}"
-    );
-    assert!(finished["payload"]["result"]
-        .to_string()
-        .contains("shell-e2e-ok"));
+    let error = finished["payload"]["error"].as_str().unwrap_or_default();
+    let missing_sandbox = error.starts_with("capability requires an operating-system sandbox")
+        && error.ends_with("no sandbox backend is available");
+    if missing_sandbox {
+        assert_eq!(finished["payload"]["result"]["ok"], json!(false));
+        assert!(
+            !stack.workspace.join("shell-e2e-marker").exists(),
+            "a command ran without an operating-system sandbox"
+        );
+    } else {
+        assert!(error.is_empty(), "the tool failed: {finished}");
+        assert!(finished["payload"]["result"]
+            .to_string()
+            .contains("shell-e2e-ok"));
+        assert!(stack.workspace.join("shell-e2e-marker").exists());
+    }
     let end = stack.wait_for("turn_end");
     assert_eq!(end["payload"]["status"], json!("completed"));
-    assert!(stack.bodies.lock().unwrap()[1].contains("shell-e2e-ok"));
+    let bodies = stack.bodies.lock().unwrap();
+    assert_eq!(bodies.len(), 2, "the model should be called twice");
+    if missing_sandbox {
+        assert!(bodies[1].contains("no sandbox backend is available"));
+    } else {
+        assert!(bodies[1].contains("shell-e2e-ok"));
+    }
 }
 
 #[cfg(unix)]
