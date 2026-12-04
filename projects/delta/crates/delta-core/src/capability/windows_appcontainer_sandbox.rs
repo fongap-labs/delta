@@ -1314,7 +1314,7 @@ mod tests {
         let child_stdout = workspace.path().join("child-stdout.txt");
         let child_stderr = workspace.path().join("child-stderr.txt");
         let child_command = format!(
-            "Set-Content -LiteralPath {} -Value 'started' -ErrorAction Stop; Start-Sleep -Seconds 3; Set-Content -LiteralPath {} -Value 'late' -ErrorAction Stop",
+            "[System.IO.File]::WriteAllText({}, 'started'); [System.Threading.Thread]::Sleep(3000); [System.IO.File]::WriteAllText({}, 'late')",
             quoted(&started),
             quoted(&late)
         );
@@ -1326,7 +1326,7 @@ mod tests {
         );
         let child_args = format!("-NoProfile -NonInteractive -EncodedCommand {encoded}");
         let command = format!(
-            "try {{ [Console]::Error.WriteLine('before child spawn'); $child=Start-Process -FilePath {} -ArgumentList {} -NoNewWindow -RedirectStandardOutput {} -RedirectStandardError {} -PassThru -ErrorAction Stop; [Console]::Error.WriteLine(\"after child spawn: $($child.Id)\"); $deadline=[DateTime]::UtcNow.AddSeconds(10); while (!(Test-Path -LiteralPath {}) -and !$child.HasExited -and [DateTime]::UtcNow -lt $deadline) {{ Start-Sleep -Milliseconds 50 }}; if (!(Test-Path -LiteralPath {})) {{ $code=if ($child.HasExited) {{ $child.ExitCode }} else {{ 'still running' }}; $errorText=if (Test-Path -LiteralPath {}) {{ Get-Content -LiteralPath {} -Raw }} else {{ '' }}; [Console]::Error.WriteLine(\"child failed: exit=$code stderr=$errorText\"); exit 23 }}; exit 0 }} catch {{ [Console]::Error.WriteLine($_.Exception.ToString()); exit 22 }}",
+            "try {{ [Console]::Error.WriteLine('before child spawn'); $child=Start-Process -FilePath {} -ArgumentList {} -NoNewWindow -RedirectStandardOutput {} -RedirectStandardError {} -PassThru -ErrorAction Stop; [Console]::Error.WriteLine(\"after child spawn: $($child.Id)\"); $deadline=[DateTime]::UtcNow.AddSeconds(10); while (![System.IO.File]::Exists({}) -and !$child.HasExited -and [DateTime]::UtcNow -lt $deadline) {{ [System.Threading.Thread]::Sleep(50) }}; if (![System.IO.File]::Exists({})) {{ $code=if ($child.HasExited) {{ $child.ExitCode }} else {{ 'still running' }}; $errorText=if ([System.IO.File]::Exists({})) {{ [System.IO.File]::ReadAllText({}) }} else {{ '' }}; [Console]::Error.WriteLine(\"child failed: exit=$code stderr=$errorText\"); exit 23 }}; exit 0 }} catch {{ [Console]::Error.WriteLine($_.Exception.ToString()); exit 22 }}",
             quoted(&powershell()),
             quoted(Path::new(&child_args)),
             quoted(&child_stdout),
