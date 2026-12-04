@@ -187,7 +187,7 @@ interface SessionActivity {
 
 <a id="ctxdirectorypicker--directorypicker-abstract-seam"></a>
 
-### `ctx.directoryPicker` — `DirectoryPicker`（抽象接口）
+### `ctx.directoryPicker` — `DirectoryPicker` (abstract seam)
 
 ```ts cordis-catalog
 /**
@@ -359,7 +359,7 @@ inspectActivity(agent: Agent, id: WebTerminalId): Promise<'idle' | 'busy' | 'unk
 @Remote async close(agent: Agent, id: WebTerminalId): Promise<void>
 ```
 
-类型：[`Agent`](core.md) · [`RemoteStream`](typert.md) · [`SessionId`](core.md)
+类型：[Agent](core.md) · [RemoteStream](typert.md) · [SessionId](core.md)
 
 源码：[`packages/api/terminal-controller/src/index.ts`](../../packages/api/terminal-controller/src/index.ts)
 
@@ -548,7 +548,7 @@ scopeOf(sessionId: SessionId, signal?: AbortSignal): Promise<WorkspaceFileScope 
 @Remote({ mode: 'stream' }) changes(workspaceFileScope: WorkspaceFileScope, path: string, signal: AbortSignal): AsyncIterable<WorkspaceFileWatchFrame>
 ```
 
-类型：[`SessionId`](core.md)
+类型：[SessionId](core.md)
 
 源码：[`packages/api/workspace-files/src/index.ts`](../../packages/api/workspace-files/src/index.ts)
 
@@ -713,7 +713,7 @@ unpinSession(sessionId: SessionId): Promise<void>
 async resolveByPath(path: string): Promise<Workspace | undefined>
 ```
 
-类型：[`SessionId`](core.md)
+类型：[SessionId](core.md)
 
 源码：[`packages/workspace/workspace/src/index.ts`](../../packages/workspace/workspace/src/index.ts)
 

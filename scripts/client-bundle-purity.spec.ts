@@ -303,7 +303,9 @@ describe('static Client dependency delivery', () => {
     const root = fixture('import classes from "./Panel.module.css"\nexport { classes }\n')
     mkdirSync(join(root, 'src'), { recursive: true })
     writeFileSync(join(root, 'src/Panel.module.css'), '.panel { display: flex; }\n')
-    const linked = join(root, 'linked')
+    const linkRoot = mkdtempSync(join(tmpdir(), 'dsh-static-delivery-link-'))
+    onTestFinished(() => { rmSync(linkRoot, { recursive: true, force: true }) })
+    const linked = join(linkRoot, 'linked')
     symlinkSync(root, linked, process.platform === 'win32' ? 'junction' : 'dir')
 
     const output = await clientChunkOutput(linked, config(linked), 'index.js')
@@ -564,8 +566,7 @@ describe('client bundle purity gate', () => {
 })
 
 describe('client bundle experimental input isolation', () => {
-  const experimental = '@deepseek-ai/dsh-experimental-client-ui-voice-input'
-  const experimentalDir = packageDir('experimental/client-ui-voice-input')
+  const experimental = '@deepseek-ai/dsh-experimental-isolation-fixture'
 
   function fixture() {
     const root = mkdtempSync(join(tmpdir(), 'dsh-client-inputs-'))
@@ -642,13 +643,11 @@ describe('client bundle experimental input isolation', () => {
     expect(existsSync(join(owner, 'lib/index.js'))).toBe(false)
   })
 
-  it.each(['static', 'dynamic'] as const)('keeps retained-name experimental %s inputs outside ordinary artifacts', async (kind) => {
+  it.each(['static', 'dynamic'] as const)('allows synthetic experimental inputs only in their own %s artifact', async (kind) => {
     const { root, owner, entry, prototype } = fixture()
-    const name = '@deepseek-ai/dsh-tool-terminal'
-    writeFileSync(join(root, 'prototype/package.json'), JSON.stringify({ name, type: 'module' }))
     writeFileSync(entry, `export { marker } from ${JSON.stringify(importPath(entry, prototype))}\n`)
     await expect(bundle(owner, config(kind))).rejects.toThrow(/client bundle isolation.*experimental/)
-    await expect(bundle(owner, config(kind, packageDir('experimental/tool-terminal')))).resolves.toContain('experimental sentinel')
+    await expect(bundle(owner, config(kind, join(root, 'prototype')))).resolves.toContain('experimental sentinel')
   })
 
   it('proves the static library otherwise hides the experimental input in its emitted JavaScript', async () => {
@@ -670,10 +669,10 @@ describe('client bundle experimental input isolation', () => {
   })
 
   it.each(['static', 'dynamic'] as const)('allows an experimental %s artifact to keep its own inputs', async (kind) => {
-    const { owner, entry, prototype } = fixture()
+    const { root, owner, entry, prototype } = fixture()
     writeFileSync(entry, `export { marker } from ${JSON.stringify(importPath(entry, prototype))}\n`)
 
-    await expect(bundle(owner, config(kind, experimentalDir))).resolves.toContain('experimental sentinel')
+    await expect(bundle(owner, config(kind, join(root, 'prototype')))).resolves.toContain('experimental sentinel')
   })
 
   it('rejects experimental ownership preserved only by an emitted compiler source map', async () => {

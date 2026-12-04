@@ -35,6 +35,7 @@ export async function runCli(options: RunCliOptions = {}): Promise<void> {
     commandName = process.env.DELTA_CLI_NAME === 'delta' ? 'delta' : 'dsh',
     ...profileOptions
   } = options
+  if (deltaReleaseVersion !== undefined) process.env.DELTA_RELEASE_VERSION = deltaReleaseVersion
   const invocation = parseDshArgs(process.argv.slice(2), deltaReleaseVersion ?? dshRuntimeVersion, manageDesktopProfile, commandName)
 
   switch (invocation.mode) {

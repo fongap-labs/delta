@@ -35,10 +35,15 @@ export const INSTALLATION_OWNED_PROFILE_TUPLES: Readonly<Record<string, readonly
 
 /** Bundles an earlier release shipped and the installation no longer carries; app-boot removes them from profiles. */
 export const RETIRED_BUNDLES: ReadonlySet<string> = new Set([
+  // Base and Web compositions provide the Team plugins
+  // ([upgrade guide](../../../../docs/upgrade-guide/CHANGELOG.md#upgrade-v0-2-1-rc-2-session-team-mode)).
+  '@deepseek-ai/dsh-experimental-agent-team-profile',
   // The Web composition mounts Schedule itself
   // ([upgrade guide](../../../../docs/upgrade-guide/CHANGELOG.md#upgrade-v0-2-0-rc-2-schedule-bundle-retired)).
+  '@deepseek-ai/dsh-experimental-schedule-bundle',
   // The Web composition mounts personalized recommendations itself
   // ([upgrade guide](../../../../docs/upgrade-guide/CHANGELOG.md#upgrade-v0-2-2-rc-5-personalized-recommendations-bundle-retired)).
+  '@deepseek-ai/dsh-personalized-recommendations',
 ])
 
 /** The bundle list a `dsh plugin` init uses for a name with no shipped template. */
@@ -57,4 +62,6 @@ export const OPTIONAL_BUNDLES: readonly string[] = [
 
 /** Public DSH release members available through the ordinary on-demand bundle installer. */
 export const ON_DEMAND_BUNDLES: readonly string[] = [
+  '@deepseek-ai/dsh-subagent-claude-code',
+  '@deepseek-ai/dsh-subagent-codex',
 ]

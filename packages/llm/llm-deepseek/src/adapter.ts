@@ -136,7 +136,7 @@ export class DeepSeekAdapter<C extends Connection = Connection> extends LlmAdapt
         }
         const extensions = await prepareRequestExtensions(
           body as Readonly<Record<string, DeepSeekLlmApiJson>>, requestIdentity,
-          this.dependencies.prepareExtensions, (fields, error) => {
+          this.dependencies.prepareExtensions, this.dependencies.isRequestExtensionApproved, (fields, error) => {
             this.dependencies.onExtensionsOmitted?.({ provider: options.provider, model: options.model, fields, error })
           }, (error) => {
             this.dependencies.onExtensionsUnaccepted?.({ provider: options.provider, model: options.model, error })

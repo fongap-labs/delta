@@ -4,12 +4,12 @@
 
 ## 当前开发基线
 
-- 本轮核验的 Delta `dev` 提交为 `51ceb3a4cabb7cdf9bc9344ce866c47c959edb01`；GitHub 分支比较显示远程 `dev` 与该提交一致。
+- 本轮核验的 Delta `dev` 提交为 `dbbafb55a0ad2c64018863cb2906c4edc556e711`；GitHub 分支比较显示远程 `dev` 与该提交一致。
 - Harness 首轮导入基线仍为 `4b399c39a6d1479cd84ca591b4d7c88e24d38a96`，其历史记录见 [首次导入基线](DELTA_FIRST_IMPORT_BASELINE.md) 和 [`upstream.lock.json`](../../upstream.lock.json)。
 - `upstream.lock.json` 中首轮来源与验收字段保持原值；不得用当前 dev CI 或新文档覆盖首次导入的历史事实。
 - 当前没有绑定上述 Delta 开发基线的最终发行产物、产物 SHA-256 和真实 Windows 桌面验收证据；旧候选或旧构建结果不代表当前提交通过。
 - `scripts/delta-verify.mjs` 提供 Delta 本地静态源码及隐私门禁；通过它不能证明运行期网络行为、完整依赖闭包、中央策略或发行包已验收。
-- 官方 bundle 中不装配遥测行，采集包不属于当前产品依赖；`app-boot` 仍保留通用 DSH 自定义 profile 的 `DSH_TELEMETRY_DISABLED` 兼容钩子。该钩子不等于对用户自行配置的第三方插件实施统一网络控制。
+- 内置产品源码和 Bundle 不含遥测采集包或默认遥测装配行；CLI 不再读取 `DSH_TELEMETRY_DISABLED`。Profile 组合 API 保留显式传入的旧 opt-out 字段，以兼容调用方自行装配的扩展；这不等于对第三方插件实施统一网络控制。
 - 当前源码的模型扩展注册表不批准辅助请求字段，DeepSeek 适配器对基础字段及扩展字段实施白名单；该控制不覆盖其他模型提供方、插件或子进程的所有网络行为。
 - Action Worker 的 `AW_DELTA_PRUNE_POLICY`、中央策略版本和实际 CI 激活状态须由其受控配置与运行证据核实；本目录不宣称中央精简策略已启用。
 
@@ -17,12 +17,12 @@
 
 - [架构治理](DELTA_ARCHITECTURE_GOVERNANCE.md)：产品定位、目标架构、模块边界、隐私、兼容及验收原则。
 - [能力矩阵](DELTA_CAPABILITY_MATRIX.md)：产品目标、实现状态、证据和待验收事项。
-- [首版开发计划](DELTA_V1_DEVELOPMENT_PLAN.md)：既有首版工作与 R01–R10 工作包的对应关系。
+- [持续开发计划](DELTA_V1_DEVELOPMENT_PLAN.md)：分阶段审计、重构与验收范围。
 - [四项能力来源](DELTA_FEATURE_SOURCES.md)：CUA、浏览器、Forge、Worktree 的实现及真实验收缺口。
 - [首次导入基线](DELTA_FIRST_IMPORT_BASELINE.md)：不可变历史基线与后续开发基线的区分。
 - [实验实现排除](DELTA_EXPERIMENTAL_EXCLUSIONS.md)：上游实验实现与 Delta 产品能力的边界。
 - [保留功能](DELTA_RETAINED_FEATURES.md)：已批准的 Delta 产品能力范围。
-- [静态包清单](DELTA_PACKAGE_INVENTORY.json)：来源盘点数据，不等同运行时依赖闭包、白名单或验收结论。
+- [静态包清单](DELTA_PACKAGE_INVENTORY.json)：固定于 Harness 首次导入候选提交的历史来源盘点；其中后来已删除的包路径用于保留导入证据，不代表当前文件。它不等同运行时依赖闭包、保留白名单或验收结论。
 
 ## 证据边界
 

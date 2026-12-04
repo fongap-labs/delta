@@ -8,7 +8,7 @@ kind: "package-group"
 
 ## 概述
 
-计算机操作提供方让模型观察并操作桌面。本组包含共享注册器，防止同一组合同时启用多个提供方。DSH 的 CUA 实现、平台提供方和启用组合包目前位于 `experimental`，Cua Driver 适配包也位于该组。CUA 包文档说明了迁入本组所需的平台支持条件。
+计算机操作提供方让模型观察并操作桌面。本组只包含共享注册器，防止同一组合同时启用多个提供方。Harness 的原生 CUA、平台提供方和 Cua Driver 适配包不属于当前工作区；Delta 自有 Windows provider 位于 [`@delta/computer-use`](../delta/computer-use/README.md)。
 
 ## 目录
 
@@ -31,8 +31,7 @@ kind: "package-group"
 ## 相关文档
 
 - [计算机操作](../../docs/subsystems/computer-use.md) — 能力归属和提供方选择。
-- Computer Use 组合包：启用原生 CUA 并使用权限管理功能。
-- 实验性包：原生 CUA 包和 Cua Driver 适配包。
+- [Delta Computer Use](../delta/computer-use/README.md) — 当前工作区提供的 Windows 桌面驱动。
 
 <a id="dev-note"></a>
 ## 开发备注

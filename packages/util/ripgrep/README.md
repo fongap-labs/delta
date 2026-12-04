@@ -36,7 +36,7 @@ kind: "package-library"
 <details>
 <summary>实现内幕——点击展开</summary>
 
-单文件运行时优先选用可执行文件旁已有的 `-rg` 附属程序，否则使用 `@vscode/ripgrep` 平台包。Electron 路径将 `app.asar` 替换为 `app.asar.unpacked`。每次启动前置 `--no-config`，防止环境中的 rg 配置启用预处理程序。子进程提供方负责环境清理与终止；调用方负责截止时间与结果预算。参见[实现](src/index.ts)。
+Node 运行时使用 `@vscode/ripgrep` 平台包；Electron 路径将 `app.asar` 替换为 `app.asar.unpacked`。每次启动前置 `--no-config`，防止环境中的 rg 配置启用预处理程序。子进程提供方负责环境清理与终止；调用方负责截止时间与结果预算。参见[实现](src/index.ts)。
 
 </details>
 

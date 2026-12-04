@@ -1061,6 +1061,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     description: 'Registry of independently owned top-level fields for official DeepSeek requests.',
     methods: [
       {
+        signature: 'isRequestExtensionApproved(field: string): boolean',
+        description: 'Check whether the privacy allowlist approves a top-level request field.',
+        parameters: [{ name: 'field', description: 'proposed request field.' }],
+        returns: 'whether the field is approved.',
+      },
+      {
         signature: 'register<K extends keyof DeepSeekLlmApiExtensionMap>( field: K, provider: DeepSeekLlmApiExtensionProvider<DeepSeekLlmApiExtensionMap[K]>, ): () => Promise<void>',
         description: 'Register the sole provider of one top-level request field. Registration is effect-scoped.',
         parameters: [{ name: 'field', description: 'declaration-merged field owned by the provider.' }, { name: 'provider', description: 'request-time field preparation and optional acceptance behavior.' }],
@@ -2067,8 +2073,8 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         parameters: [],
       },
       {
-        signature: 'readonly telemetryDisabledEnv: string | undefined',
-        description: 'Launch-time DSH_TELEMETRY_DISABLED value; any non-empty value opts out.',
+        signature: 'readonly telemetryDisabledEnv?: string',
+        description: 'Explicit legacy opt-out input for profile callers; the CLI no longer reads this value from its environment.',
         parameters: [],
       },
     ],

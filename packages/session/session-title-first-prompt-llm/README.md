@@ -74,7 +74,7 @@ kind: "package-reference"
 - [共享 LLM 执行模块](../session-title-llm/README.md)——此提供方使用的执行模块。
 - 全消息标题提供方——在每条新提示词后重新生成标题的节奏。
 - [会话标题服务](../session-title/README.md)——回退行为、重命名、刷新与提供方注册。
-- [会话包映射](../README.md)——相邻的持久化、投影、标题与遥测包。
+- [会话包映射](../README.md)——相邻的持久化、投影与标题包。
 
 -----
 

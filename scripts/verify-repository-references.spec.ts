@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, expect, it, type TestContext } from 'vitest'
@@ -77,7 +77,7 @@ describe('maintained repository reference policy', () => {
 
   it.each([
     ['uv.lock', `artifact = { size = ${numericCommit} }`],
-    ['python/sdk/uv.lock', `sdist.size = ${numericCommit}`],
+    ['pyproject.toml', `sdist.size = ${numericCommit}`],
     ['fixture.json', `{"context_length": ${numericCommit}}`],
     ['package.json', `{"version": "1.0.${numericCommit}"}`],
     ['config.toml', `rev = "${numericCommit}"`],
@@ -97,7 +97,7 @@ describe('maintained repository reference policy', () => {
   })
 
   it.each([
-    ['python/sdk/uv.lock', 'size = "HASH"', 1],
+    ['pyproject.toml', 'size = "HASH"', 1],
     ['fixture.json', '{"revision": "HASH"}', 1],
     ['notes.md', 'release\ncommit HASH', 2],
     ['source.ts', '// commit HASH', 1],
@@ -108,9 +108,9 @@ describe('maintained repository reference policy', () => {
     ])
   })
 
-  it('accepts byte counts in the real lockfile and still rejects references on added lines', () => {
-    const file = 'python/sdk/uv.lock'
-    const source = readFileSync(join(import.meta.dirname, '..', file), 'utf8').trimEnd()
+  it('accepts byte counts in package metadata and rejects references on added lines', () => {
+    const file = 'pyproject.toml'
+    const source = '[package]\nsdist = { size = 6344383 }'
     const sizes = new Set([...source.matchAll(/\bsize\s*=\s*(\d+)/g)].map(match => match[1] ?? ''))
     expect(sizes.size).toBeGreaterThan(0)
     expect(sizes).not.toContain('')

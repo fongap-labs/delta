@@ -170,10 +170,10 @@ function checkCollectionSource(directory) {
     } else if (entry.isFile() && /\.(?:[cm]?[jt]sx?|ya?ml|json)$/u.test(entry.name)) {
       const content = readFileSync(path, 'utf8')
       scannedCollectionFiles += 1
-      const pattern = /\b(?:productAnalytics|TrackProductEvent|ProductEventMap|reportNotificationEvent|analyticsAttempt)\b|@deepseek-ai\/dsh-client-product-analytics/gu
+      const pattern = /\b(?:productAnalytics|TrackProductEvent|ProductEventMap|reportNotificationEvent|analyticsAttempt)\b|@deepseek-ai\/dsh-(?:client-product-analytics|session-telemetry(?:-otel)?|host-product-telemetry-otel|otel)|DSH_TELEMETRY_DISABLED/gu
       for (const match of content.matchAll(pattern)) {
         const line = content.slice(0, match.index).split('\n').length
-        privacyViolations.push(`delta-verify: removed collection reference restored: ${relative(root, path)}:${line}: ${match[0]}`)
+        privacyViolations.push(`delta-verify: removed collection source or CLI telemetry switch restored: ${relative(root, path)}:${line}: ${match[0]}`)
       }
     }
   }
@@ -182,7 +182,11 @@ for (const group of ['apps', 'packages']) checkCollectionSource(join(root, group
 if (rowBlock(webPatch, 'ui-account-notifications')) privacyViolations.push('delta-verify: automatic account notification polling restored')
 const extensionRegistry = readFileSync(join(root, 'packages/llm/deepseek-llm-api-extensions/src/index.ts'), 'utf8')
 const extensionSerializer = readFileSync(join(root, 'packages/llm/llm-deepseek/src/request-extensions.ts'), 'utf8')
-if (!extensionRegistry.includes('!isApprovedDeepSeekRequestExtension(fieldName)') || !extensionSerializer.includes('!APPROVED_MESSAGES_FIELDS.has(field)') || !extensionSerializer.includes('!isApprovedDeepSeekRequestExtension(field)')) {
+if (!extensionRegistry.includes('return APPROVED_REQUEST_EXTENSIONS.has(field)')
+  || !extensionRegistry.includes('new Set<string>()')
+  || !extensionRegistry.includes('!this.isRequestExtensionApproved(fieldName)')
+  || !extensionSerializer.includes('!APPROVED_MESSAGES_FIELDS.has(field)')
+  || !extensionSerializer.includes('approveField?.(field) !== true')) {
   privacyViolations.push('delta-verify: model request allowlist enforcement missing')
 }
 for (const path of ['adapter.ts', 'files-api.ts', 'listing.ts']) {

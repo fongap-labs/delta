@@ -71,6 +71,7 @@ export function registerDeepSeekProvider<C extends DeepSeekConnectionOptions>(
       ctx.logger.warn(`llm-deepseek: route "${route}" request extension acceptance failed; contributors resend on a later request: %o`, error)
     },
     resolveAttachments: () => ctx.get('attachments'),
+    isRequestExtensionApproved: field => ctx.get('deepseekLlmApiExtensions')?.isRequestExtensionApproved(field) ?? false,
     resolveImageAccess: (attachments, ref) => resolveImageAttachmentAccess(
       attachments, hostPath => ctx.get('fs')?.processPathFromHostPath(hostPath), ref,
     ),

@@ -8,13 +8,11 @@ import {
   assertRuntimeLicenses,
   claudeDistributionFromManifest,
   collectVendored,
-  collectPythonDependencies,
   collectBundledPythonDependencies,
   isOwnerAuthorizedRuntime,
   isPermissive,
   type Manifest,
   manifestPatterns,
-  parsePyprojectRequirements,
   render,
   tierExternalDeps,
   virtualManifest,
@@ -39,8 +37,6 @@ describe('THIRD_PARTY_NOTICES.md', () => {
     expect(generated).toContain('Recipients must have access to those corresponding sources and notices.')
     expect(generated).toContain('| [`playwright-core`](https://github.com/microsoft/playwright) | Apache-2.0 |')
     expect(generated).not.toContain('chrome-devtools-frontend')
-    expect(generated).not.toContain('packages/experimental/inspector')
-    expect(generated).not.toContain('python/sdk/uv.lock')
     expect(generated.split('## Development-only npm dependencies')[0]).toContain('| [`playwright-core`]')
     expect(readFileSync(resolve(root, 'THIRD_PARTY_NOTICES.md'), 'utf8'), 'stale notices — run `pnpm run gen-third-party-notices`').toBe(generated)
   })
@@ -57,41 +53,45 @@ function workspace(entries: Record<string, Manifest>): { manifests: Map<string, 
 }
 
 describe('tierExternalDeps', () => {
-  it('discloses host-bundled OAR as runtime code and applies runtime license checks', () => {
+  it('discloses a configured host-bundled dependency as runtime code and applies license checks', () => {
+    const host = '@example/host'
+    const embedded = '@example/embedded-library'
     const { manifests, names } = workspace({
-      'packages/experimental/subagent-oar/package.json': {
-        name: '@deepseek-ai/dsh-experimental-subagent-oar',
-        devDependencies: { '@botiverse/oar': '0.67.0', 'host-build-tool': '^1' },
+      'packages/example/host/package.json': {
+        name: host,
+        devDependencies: { [embedded]: '^1', 'host-build-tool': '^1' },
       },
     })
-    const tiers = tierExternalDeps(manifests, names)
-    expect(tiers.get('@botiverse/oar')).toBe(true)
+    const tiers = tierExternalDeps(manifests, names, new Set(), { [host]: [embedded] })
+    expect(tiers.get(embedded)).toBe(true)
     expect(tiers.get('host-build-tool')).toBe(false)
-    const dependencies = [{ name: '@botiverse/oar', license: 'GPL-3.0-only' }]
+    const dependencies = [{ name: embedded, license: 'GPL-3.0-only' }]
       .filter(dependency => tiers.get(dependency.name))
-    expect(() => { assertRuntimeLicenses(dependencies) }).toThrow('@botiverse/oar (GPL-3.0-only)')
-    expect(() => { assertRuntimeLicenses([{ name: '@botiverse/oar', license: 'Apache-2.0' }]) }).not.toThrow()
+    expect(() => { assertRuntimeLicenses(dependencies) }).toThrow(`${embedded} (GPL-3.0-only)`)
+    expect(() => { assertRuntimeLicenses([{ name: embedded, license: 'Apache-2.0' }]) }).not.toThrow()
   })
 
-  it('keeps unrelated OAR development declarations out of runtime disclosure', () => {
+  it('keeps unconfigured embedded development declarations out of runtime disclosure', () => {
     const { manifests, names } = workspace({
-      'packages/experimental/unrelated/package.json': {
-        name: '@deepseek-ai/dsh-experimental-unrelated',
-        devDependencies: { '@botiverse/oar': '0.67.0' },
+      'packages/example/unrelated/package.json': {
+        name: '@example/unrelated',
+        devDependencies: { '@example/embedded-library': '^1' },
       },
     })
-    expect(tierExternalDeps(manifests, names).get('@botiverse/oar')).toBe(false)
+    expect(tierExternalDeps(manifests, names).get('@example/embedded-library')).toBe(false)
   })
 
-  it('rejects an OAR embedding owner that omits its required dependency declaration', () => {
+  it('rejects a host that omits its configured embedded dependency declaration', () => {
+    const host = '@example/host'
+    const embedded = '@example/embedded-library'
     const { manifests, names } = workspace({
-      'packages/experimental/subagent-oar/package.json': {
-        name: '@deepseek-ai/dsh-experimental-subagent-oar',
+      'packages/example/host/package.json': {
+        name: host,
         devDependencies: { 'host-build-tool': '^1' },
       },
     })
-    expect(() => tierExternalDeps(manifests, names))
-      .toThrow('@deepseek-ai/dsh-experimental-subagent-oar embeds @botiverse/oar but does not declare it')
+    expect(() => tierExternalDeps(manifests, names, new Set(), { [host]: [embedded] }))
+      .toThrow(`${host} embeds ${embedded} but does not declare it`)
   })
 
   it('limits the LibreOffice exception to its reviewed package identity and MPL terms', () => {
@@ -276,94 +276,6 @@ describe('collectVendored', () => {
       const directory = row.sourceDirectory.slice('vendor/'.length)
       expect(inventory).toContain(`| \`${directory}/\` | \`${row.npmName}\` | \`${row.version}\` | ${row.license} |`)
     }
-  })
-})
-
-describe('parsePyprojectRequirements', () => {
-  it('parses Python project manifests without requiring a packaged SDK tree', () => {
-    expect(parsePyprojectRequirements('[project]\nname = "delta-tool"\ndependencies = ["pydantic>=2"]\n'))
-      .toEqual(['pydantic'])
-  })
-
-  it('locates requirement arrays by TOML table, so author-named groups are not missed', () => {
-    expect(parsePyprojectRequirements([
-      '[build-system]',
-      'requires = ["hatchling>=1.24.0"]',
-      '',
-      '[project]',
-      'name = "not-a-requirement"',
-      'dependencies = ["pydantic>=2.12"]',
-      '',
-      '[project.optional-dependencies]',
-      'cli = ["click"]',
-      '',
-      '[dependency-groups]',
-      'docs = ["sphinx>=7"]',
-      '',
-      '[tool.hatch.build.targets.wheel]',
-      'packages = ["src/deepseek_harness"]',
-      '',
-      '[tool.pytest.ini_options]',
-      'testpaths = ["tests"]',
-    ].join('\n'))).toEqual(['hatchling', 'pydantic', 'click', 'sphinx'])
-  })
-
-  it('does not truncate an array at a bracket inside extras', () => {
-    expect(parsePyprojectRequirements('[project]\ndependencies = ["httpx[http2]", "requests"]\n'))
-      .toEqual(['httpx', 'requests'])
-  })
-
-  it('reads names whether or not requirements carry versions, extras, or markers', () => {
-    expect(parsePyprojectRequirements("[project]\ndependencies = [\"pydantic>=2.12\", \"requests\", \"httpx[http2]\", \"tomli ; python_version < '3.11'\", \"hatchling >= 1.24.0\"]\n"))
-      .toEqual(['pydantic', 'requests', 'httpx', 'tomli', 'hatchling'])
-  })
-
-  it('reads single-quoted TOML literals and rejects an unreadable requirement', () => {
-    expect(parsePyprojectRequirements("[project]\ndependencies = ['requests', \"pydantic>=2\"]\n")).toEqual(['requests', 'pydantic'])
-    expect(() => parsePyprojectRequirements('[project]\ndependencies = ["!!broken"]\n')).toThrow(/cannot read a distribution name/)
-  })
-
-  it('reads a multi-line array', () => {
-    expect(parsePyprojectRequirements('[project]\ndependencies = [\n  "pydantic>=2.12",\n  "typing-extensions",\n]\n'))
-      .toEqual(['pydantic', 'typing-extensions'])
-  })
-
-  it('obeys TOML comments, quoted keys, and escaped strings', () => {
-    expect(parsePyprojectRequirements([
-      '[project] # a legal header comment',
-      'dependencies = [',
-      '  "pydantic", # ] does not close the array',
-      '  # "old-package" is not a dependency',
-      '  "tomli; python_version < \'3.11\'",',
-      ']',
-      '',
-      '[dependency-groups]',
-      '"test.docs" = ["pytest"]',
-    ].join('\n'))).toEqual(['pydantic', 'tomli', 'pytest'])
-  })
-
-  it('accepts dependency-group includes and rejects unsupported requirement forms', () => {
-    expect(parsePyprojectRequirements('[dependency-groups]\nbase = ["pytest"]\nall = [{ include-group = "base" }]\n'))
-      .toEqual(['pytest'])
-    expect(() => parsePyprojectRequirements('[project]\ndependencies = "pytest"\n')).toThrow(/must be an array/)
-    expect(() => parsePyprojectRequirements('[dependency-groups]\ntest = [{ unknown = "pytest" }]\n')).toThrow(/unsupported requirement entry/)
-  })
-})
-
-describe('collectPythonDependencies', () => {
-  it('labels shared Python metadata in the Python-project context', () => {
-    const dependencies = collectPythonDependencies(['[project]\ndependencies = ["numpy", "pandas", "six", "tzdata"]\n'])
-    expect(dependencies.map(({ role }) => role)).toEqual(Array(4).fill('Python project dependency'))
-  })
-
-  it('excludes normalized local project names without exempting a third-party prefix', () => {
-    const pyprojects = [
-      '[project]\nname = "deepseek-harness-runtime-bin"\ndependencies = ["pydantic"]\n',
-      '[project]\nname = "deepseek-harness-sdk"\ndependencies = ["DeepSeek.Harness_Runtime-Bin", "deepseek-unrelated"]\n',
-    ]
-    expect(() => collectPythonDependencies(pyprojects)).toThrow(
-      'python dependency deepseek-unrelated is missing from PYTHON_METADATA',
-    )
   })
 })
 

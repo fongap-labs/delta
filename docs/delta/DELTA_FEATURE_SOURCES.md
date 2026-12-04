@@ -4,7 +4,7 @@
 
 | 功能 | 上游固定版本发现 | 实施调查方向 | 验收重点 |
 |---|---|---|---|
-| CUA | `packages/experimental/cua-bundle/`、`cua-windows/` 等属于实验组；稳定包只提供能力注册表 | 已加入 Delta 自有 Windows PowerShell/Win32 provider；默认关闭，逐操作审批，截图使用短时 `screenId` 并对共享桌面操作串行化 | 中央回归检查已迁移；Windows 真桌面截图、点击、文字输入、拒绝和取消尚未验收 |
+| CUA | `packages/experimental/cua-bundle/`、`cua-windows/` 等属于实验组；稳定包只提供能力注册表 | Delta 自有 Windows provider 位于 [`@delta/computer-use`](../../packages/delta/computer-use/README.md)；默认关闭，逐操作审批，截图使用短时 `screenId` 并对共享桌面操作串行化 | 中央回归检查已迁移；Windows 真桌面截图、点击、文字输入、拒绝和取消尚未验收 |
 | 浏览器操作 | 稳定包只提供能力注册表；实验性提供方未导入 | 已加入 Delta 自有可视浏览器 provider，基于 Playwright Core 和本机 Edge/Chrome；隔离 Session profile、逐操作审批，默认关闭 | 中央回归检查已迁移；真实 Edge/Chrome 启动、网页打开、读取、操作和资源清理尚未验收 |
 | Forge | 上游 Forge、GitHub/GitLab 提供方和面板在实验组 | 已编写 Delta 自有只读 API 适配基础；GitHub 和 GitLab 公共变更请求读取通过真实请求验证，已接入凭据服务、命令与构建 | 真实私有账号和桌面验收待完成 |
 | Worktree | 上游工作树工具及其 Forge 组合属于实验组 | 已有 Delta 自有 Git worktree 模块，默认关闭 | 默认关闭、语言显示、创建/进入/退出、任务隔离、并发与安全清理 |

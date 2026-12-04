@@ -22,7 +22,8 @@ kind: "package-reference"
 <a id="service"></a>
 ## 服务
 
-- `register(field, provider)` 为调用 fiber 保留一个字段。重复或格式错误的名称会同步失败；dispose（资源释放）该注册后，后续提供方可以再次认领。
+- `isRequestExtensionApproved(field)` 查询请求字段白名单；当前 Delta 白名单为空，所有候选字段均被拒绝。
+- `register(field, provider)` 先检查白名单，再为调用 fiber 保留字段。未批准、重复或格式错误的名称会同步失败；dispose（资源释放）该注册后，后续提供方可以再次认领已批准字段。
 - `prepare(request)` 对已注册提供方取快照，并发准备贡献，克隆并冻结返回的 JSON 值，然后返回 `{ fields, accept }`。某个提供方准备时抛错，注册表会省略其字段，其余字段照常返回，且只记录该字段的首次失败；请求取消会使 `prepare` 拒绝，即使某个提供方忽略信号，注册表也会停止等待。
 - `accept()` 对每个捕获的 2xx 后回调只运行一次。并发调用会等待同一次结算，所有回调都在报告失败前完成，多个失败会合并为一个 `AggregateError`。
 
@@ -30,7 +31,7 @@ kind: "package-reference"
 
 请求的 `purpose` 是适配器转发的生产方自定义字符串，普通对话请求则省略它。注册器转发不熟悉的用途，不替各个字段决定策略。
 
-注册表拥有字段添加与生命周期，不拥有字段语义。`@deepseek-ai/dsh-session-log-deepseek` 拥有 `dsh_session_log`；`@deepseek-ai/dsh-plugin-package-inventory-deepseek` 拥有 `dsh_plugin_packages`。提供方无关的 LLM seam 与 `llm-pi-ai` 都不消费该注册表。
+注册表拥有请求字段白名单与字段生命周期，不拥有获准字段的业务语义，也不会自行发送字段。官方适配器在序列化前复核同一白名单；即使贡献者绕过注册表调用适配器，未批准字段仍无法发送。当前白名单不批准任何字段，Delta 产品组合也未注册会话日志或插件清单贡献者。提供方无关的 LLM seam 与 `llm-pi-ai` 都不消费该注册表。
 
 <a id="model-experience"></a>
 ## 模型体验

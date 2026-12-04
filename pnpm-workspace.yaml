@@ -10,9 +10,6 @@ packages:
   # Private package owning repository-level benchmark dependencies.
   - benchmarks
   - website
-  # Deploy root of the single-exe build: a pure dependency manifest whose
-  # closure is what the exe bundles and what the Python runtime distributes.
-  - python/sdk-runtime
 
 overrides:
   'extract-zip>yauzl': '3.4.0'
@@ -49,7 +46,7 @@ allowBuilds:
   # optional prebuilts are omitted. Upgrade all consumers together after the
   # replacement passes that build and the release packed-install check.
   koffi: true
-  # The Python runtime deploy includes the reviewed workspace postinstall that
+  # Desktop runtime packaging includes the reviewed workspace postinstall that
   # restores the executable bit on node-pty's macOS spawn helper.
   '@deepseek-ai/dsh-subprocess-local@file:packages/subprocess/subprocess-local': true
   # electron-builder pulls in the optional Squirrel.Windows helper, whose

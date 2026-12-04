@@ -13,7 +13,7 @@ Delta 自有 Windows provider 使用系统 PowerShell 与 Win32 `SendInput` API 
 
 每次截图、窗口标题枚举、点击、文本输入、按键和滚动都需要用户一次性批准。截图作为 Delta 附件保存在 Data 中。窗口标题和可见文本可能包含隐私信息。Agent 不得输入密码、验证码或密钥；用户应自行输入。
 
-provider 通过 `powershell.exe` 执行固定脚本 `src/powershell.ps1`，并从标准输入读取结构化 JSON。它不会执行模型提供的 PowerShell，也不会把模型文本作为 shell 命令传入。Delta CUA 需由用户主动启用，且仅支持 Windows。
+provider 通过 `powershell.exe` 执行固定脚本 `src/delta-cua-provider.ps1`，并从标准输入读取结构化 JSON。它不会执行模型提供的 PowerShell，也不会把模型文本作为 shell 命令传入。Delta CUA 需由用户主动启用，且仅支持 Windows。
 
 ## 目录
 

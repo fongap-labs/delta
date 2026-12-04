@@ -144,7 +144,7 @@ measure(session: Session, requestHeader?: EpochHeader): TokenMeasurement
 estimateMessage(message: Message): number
 ```
 
-类型：[`EpochHeader`](session.md) · [`Message`](llm-streaming.md) · [`Session`](session.md)
+类型：[EpochHeader](session.md) · [Message](llm-streaming.md) · [Session](session.md)
 
 源码：[`packages/llm/token-meter/src/index.ts`](../../packages/llm/token-meter/src/index.ts)
 <!-- END GENERATED cordis-surface -->

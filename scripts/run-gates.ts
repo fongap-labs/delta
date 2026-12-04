@@ -727,15 +727,13 @@ function ciWindowsCompleteGates(): Gate[] {
   })
   const coverageAfter = coverage.map(gate => gate.id)
   const observational = ciWindowsObservationalGates()
-    // Coverage owns Electron preparation. The required production site replaces
-    // the MPA build, which writes to the same output directory.
-    .filter(gate => gate.id !== 'build' && gate.id !== 'docs-site-build' && gate.id !== 'electron-install')
+    .filter(gate => gate.id !== 'build' && gate.id !== 'electron-install')
     .map(gate => ({
       ...gate,
       allowFailure: true,
       after: [...new Set([
         ...coverageAfter,
-        ...(gate.after ?? []).map(id => id === 'docs-site-build' ? 'windows-site' : id),
+        ...(gate.after ?? []),
       ])],
     }))
   return [
@@ -1055,14 +1053,13 @@ function builtBinSmokeGate(needs: string[] = ['build']): Gate {
     'apps/cli/tests/profiles/headless/tests/keyless-smoke.e2e.ts',
     'apps/cli/tests/profiles/headless/tests/source-tool.built.e2e.ts',
     'apps/cli/tests/built-bin.e2e.ts',
+    'apps/cli/tests/profiles/official-installer-packed.e2e.ts',
     'apps/desktop/tests/acl-skill.built.e2e.ts',
     'apps/desktop/tests/installed-docs-asar.built.e2e.ts',
     'packages/host/directory-picker-native/tests/built-worker.e2e.ts',
     'packages/sdk/server/tests/built-scope-carrier.e2e.ts',
     'packages/deliverables/tool-present/tests/built-errors.e2e.ts',
     'packages/subprocess/subprocess-local/tests/spawn-runner-built.e2e.ts',
-    'packages/subagent/subagent-codex/tests/loader-composition.e2e.ts',
-    'packages/subagent/subagent-claude-code/tests/loader-composition.e2e.ts',
     'packages/api/remotes/tests/built-lib.e2e.ts',
     'packages/team/agent-team/tests/built-lib.e2e.ts',
     // Built execution consumers: the only automated proof that package-name
@@ -1071,8 +1068,6 @@ function builtBinSmokeGate(needs: string[] = ['build']): Gate {
     'packages/workflow/workflow-ptc/tests/built-runtime.e2e.ts',
     'packages/ptc-runtime/ptc-runtime-node/tests/built-lib.e2e.ts',
     'packages/session/session-persistence-jsonl/tests/built-migration-worker.e2e.ts',
-    'packages/lsp/lsp-stdio/tests/built-lib.e2e.ts',
-    'packages/experimental/browser-use-stagehand-native/tests/built-attachment.e2e.ts',
   ], {
     label: 'built-bin smoke',
     needs,
@@ -1353,20 +1348,22 @@ export async function runGate(gate: Gate, signal?: AbortSignal): Promise<GateRes
       if (gate.streamOutput === true) process.stderr.write(chunk)
       else output.push({ stream: 'stderr', text: chunk })
     })
-    // Deliver one signal to the entire gate tree: the negative pid targets the
-    // POSIX process group the detached child leads; Windows has no groups, so
-    // taskkill walks the tree rooted at the child and force-terminates (a
-    // taskkill without `/F` does not terminate console processes, which is
-    // what gate commands are). Outcomes are deliberately unchecked because
-    // delivery races tree exit, and a missing taskkill binary is as tolerable
-    // as ESRCH. Mirrors the subprocess package's teardown contract
-    // (packages/subprocess/subprocess-local/src/spawn.ts).
+    // POSIX signals the detached process group; Windows uses taskkill and falls
+    // back to Node's process handles when taskkill cannot reach a target.
     const treeKill = (signalToSend: 'SIGTERM' | 'SIGKILL') => {
       const pid = child.pid
       if (pid === undefined) return
       if (process.platform === 'win32') {
-        for (const args of taskkillArgs(pid, descendants)) {
-          spawnSync('taskkill', args, { stdio: 'ignore' })
+        for (const [index, args] of taskkillArgs(pid, descendants).entries()) {
+          const result = spawnSync('taskkill', args, { stdio: 'ignore' })
+          if (result.error !== undefined || result.status !== 0) {
+            const targetPid = index === 0 ? undefined : descendants[index - 1]
+            if (targetPid === undefined) {
+              try { child.kill(signalToSend) } catch (_childExited) {}
+            } else {
+              try { process.kill(targetPid, signalToSend) } catch (_descendantExited) {}
+            }
+          }
         }
         return
       }
@@ -1400,6 +1397,7 @@ export async function runGate(gate: Gate, signal?: AbortSignal): Promise<GateRes
     const terminate = () => {
       aborted = true
       const pid = child.pid
+      if (pid === undefined) return
       // Merge while the child is still alive: re-enumerating alone would drop
       // a descendant that an exited intermediate reparented out of the parent
       // chain, and replacing the list entirely would lose the sampler's
@@ -1440,6 +1438,9 @@ export async function runGate(gate: Gate, signal?: AbortSignal): Promise<GateRes
     if (signal !== undefined) {
       if (signal.aborted) terminate()
       else signal.addEventListener('abort', terminate, { once: true })
+      child.once('spawn', () => {
+        if (signal.aborted) terminate()
+      })
     }
     // Refresh the descendant cache while the child runs, so an abort that
     // arrives after the child already exited can still reach a detached

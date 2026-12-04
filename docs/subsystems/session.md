@@ -1115,7 +1115,7 @@ workspaceDesktop(): { name: string; available: boolean; fileManager: 'finder' | 
 @Remote({ mode: 'stream' }) async *control(signal: AbortSignal): AsyncIterable<SessionControlFrame>
 ```
 
-类型：[`SessionId`](core.md) · [`SessionSearchRequest`](session-query.md)
+类型：[SessionId](core.md) · [SessionSearchRequest](session-query.md)
 
 源码：[`packages/api/session-controller/src/index.ts`](../../packages/api/session-controller/src/index.ts)
 
@@ -1268,7 +1268,7 @@ list(): Session[]
 fork(source: SessionForkSource, boundary?: SessionSeq, childSessionId?: SessionId): Session
 ```
 
-类型：[`CreateSessionOptions`](persistence.md) · [`PrepareSessionOptions`](persistence.md) · [`SessionId`](core.md)
+类型：[CreateSessionOptions](persistence.md) · [PrepareSessionOptions](persistence.md) · [SessionId](core.md)
 
 源码：[`packages/core/session/src/index.ts`](../../packages/core/session/src/index.ts)
 
@@ -1290,7 +1290,7 @@ fork(source: SessionForkSource, boundary?: SessionSeq, childSessionId?: SessionI
 'api-session/activity'(sessionId: SessionId, updatedAt: number): void
 ```
 
-类型：[`SessionId`](core.md)
+类型：[SessionId](core.md)
 
 源码：[`packages/api/session-controller/src/types.ts`](../../packages/api/session-controller/src/types.ts)
 
@@ -1324,7 +1324,7 @@ fork(source: SessionForkSource, boundary?: SessionSeq, childSessionId?: SessionI
 'api-session/error'(sessionId: SessionId, message: string): void
 ```
 
-类型：[`SessionId`](core.md)
+类型：[SessionId](core.md)
 
 源码：[`packages/api/session-controller/src/types.ts`](../../packages/api/session-controller/src/types.ts)
 
@@ -1341,7 +1341,7 @@ fork(source: SessionForkSource, boundary?: SessionSeq, childSessionId?: SessionI
 'api-session/removed'(sessionId: SessionId): void
 ```
 
-类型：[`SessionId`](core.md)
+类型：[SessionId](core.md)
 
 源码：[`packages/api/session-controller/src/types.ts`](../../packages/api/session-controller/src/types.ts)
 
@@ -1359,7 +1359,7 @@ fork(source: SessionForkSource, boundary?: SessionSeq, childSessionId?: SessionI
 'api-session/status'(sessionId: SessionId, running: boolean): void
 ```
 
-类型：[`SessionId`](core.md)
+类型：[SessionId](core.md)
 
 源码：[`packages/api/session-controller/src/types.ts`](../../packages/api/session-controller/src/types.ts)
 
@@ -1387,7 +1387,7 @@ fork(source: SessionForkSource, boundary?: SessionSeq, childSessionId?: SessionI
 'session/created'(this: Scoped<Session>, session: Session): void
 ```
 
-类型：[`Scoped`](scope.md)
+类型：[Scoped](scope.md)
 
 源码：[`packages/core/session/src/index.ts`](../../packages/core/session/src/index.ts)
 
@@ -1407,7 +1407,7 @@ fork(source: SessionForkSource, boundary?: SessionSeq, childSessionId?: SessionI
 'session/disposed'(this: Scoped<Session>, session: Session): void
 ```
 
-类型：[`Scoped`](scope.md)
+类型：[Scoped](scope.md)
 
 源码：[`packages/core/session/src/index.ts`](../../packages/core/session/src/index.ts)
 
@@ -1432,7 +1432,7 @@ fork(source: SessionForkSource, boundary?: SessionSeq, childSessionId?: SessionI
 'session/event'(this: Scoped<Session>, session: Session, event: SessionEvent): void
 ```
 
-类型：[`Scoped`](scope.md)
+类型：[Scoped](scope.md)
 
 源码：[`packages/core/session/src/index.ts`](../../packages/core/session/src/index.ts)
 
@@ -1451,7 +1451,7 @@ fork(source: SessionForkSource, boundary?: SessionSeq, childSessionId?: SessionI
 'session/flush'(this: Scoped<Session>, session: Session): Promise<void> | void
 ```
 
-类型：[`Scoped`](scope.md)
+类型：[Scoped](scope.md)
 
 源码：[`packages/core/session/src/index.ts`](../../packages/core/session/src/index.ts)
 <!-- END GENERATED cordis-surface -->

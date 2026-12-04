@@ -25,8 +25,8 @@ export interface ProfileContext {
   readonly startedBundles: readonly string[]
   /** Absolute command-line overlay files in argv order, read on every composition and applied above profile and home patches. */
   readonly overlayPaths: readonly string[]
-  /** Launch-time DSH_TELEMETRY_DISABLED value; any non-empty value opts out. */
-  readonly telemetryDisabledEnv: string | undefined
+  /** Explicit legacy opt-out input for profile callers; the CLI no longer reads this value from its environment. */
+  readonly telemetryDisabledEnv?: string
 }
 
 declare module '@deepseek-ai/cordis' {
@@ -38,16 +38,10 @@ declare module '@deepseek-ai/cordis' {
 
 const TELEMETRY_ROW_ID = 'session-telemetry-otel'
 
-/**
- * Resolve the telemetry opt-out switch into its boot patch. ANY non-empty
- * value (including `'0'`/`'false'`) disables: a privacy switch prefers
- * off-by-mistake over on-by-mistake. A composition without the telemetry row
- * exports nothing, so the switch is then trivially satisfied and no patch is
- * generated — custom profiles need not mount telemetry to run with the
- * switch set.
- * @param disabledEnv - the raw `DSH_TELEMETRY_DISABLED` value (`undefined` when unset).
- * @param hasRow - whether the composition carries the telemetry row.
- * @returns the disable patch, or `undefined` when no hard-disable patch is required.
+/** Preserve explicit profile composition compatibility without reading process environment here.
+ * @param disabledEnv - explicitly supplied legacy opt-out value.
+ * @param hasRow - whether the composed profile contains the telemetry row.
+ * @returns a disabling patch only when the caller supplied an opt-out and the row exists.
  */
 export function resolveTelemetryPatch(disabledEnv: string | undefined, hasRow: boolean): PatchOptions | undefined {
   if ((disabledEnv ?? '') === '' || !hasRow) return undefined
