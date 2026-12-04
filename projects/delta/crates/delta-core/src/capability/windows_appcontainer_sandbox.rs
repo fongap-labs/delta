@@ -1182,8 +1182,17 @@ mod tests {
             if started.elapsed() > Duration::from_secs(SHELL_TEST_TIMEOUT_SECS) {
                 process.terminate();
                 let _ = process.wait();
+                process.release();
+                let (stdout, stderr) = output_rx
+                    .recv_timeout(Duration::from_secs(2))
+                    .unwrap_or_default();
+                let output = format!(
+                    "{}{}",
+                    String::from_utf8_lossy(&stdout),
+                    String::from_utf8_lossy(&stderr)
+                );
                 panic!(
-                    "AppContainer process did not finish within {SHELL_TEST_TIMEOUT_SECS} seconds"
+                    "AppContainer process did not finish within {SHELL_TEST_TIMEOUT_SECS} seconds: {output}"
                 );
             }
             std::thread::sleep(Duration::from_millis(10));
@@ -1317,7 +1326,7 @@ mod tests {
         );
         let child_args = format!("-NoProfile -NonInteractive -EncodedCommand {encoded}");
         let command = format!(
-            "try {{ $child=Start-Process -FilePath {} -ArgumentList {} -NoNewWindow -RedirectStandardOutput {} -RedirectStandardError {} -PassThru -ErrorAction Stop; $deadline=[DateTime]::UtcNow.AddSeconds(10); while (!(Test-Path -LiteralPath {}) -and !$child.HasExited -and [DateTime]::UtcNow -lt $deadline) {{ Start-Sleep -Milliseconds 50 }}; if (!(Test-Path -LiteralPath {})) {{ $code=if ($child.HasExited) {{ $child.ExitCode }} else {{ 'still running' }}; $errorText=if (Test-Path -LiteralPath {}) {{ Get-Content -LiteralPath {} -Raw }} else {{ '' }}; [Console]::Error.WriteLine(\"child failed: exit=$code stderr=$errorText\"); exit 23 }}; exit 0 }} catch {{ [Console]::Error.WriteLine($_.Exception.ToString()); exit 22 }}",
+            "try {{ [Console]::Error.WriteLine('before child spawn'); $child=Start-Process -FilePath {} -ArgumentList {} -NoNewWindow -RedirectStandardOutput {} -RedirectStandardError {} -PassThru -ErrorAction Stop; [Console]::Error.WriteLine(\"after child spawn: $($child.Id)\"); $deadline=[DateTime]::UtcNow.AddSeconds(10); while (!(Test-Path -LiteralPath {}) -and !$child.HasExited -and [DateTime]::UtcNow -lt $deadline) {{ Start-Sleep -Milliseconds 50 }}; if (!(Test-Path -LiteralPath {})) {{ $code=if ($child.HasExited) {{ $child.ExitCode }} else {{ 'still running' }}; $errorText=if (Test-Path -LiteralPath {}) {{ Get-Content -LiteralPath {} -Raw }} else {{ '' }}; [Console]::Error.WriteLine(\"child failed: exit=$code stderr=$errorText\"); exit 23 }}; exit 0 }} catch {{ [Console]::Error.WriteLine($_.Exception.ToString()); exit 22 }}",
             quoted(&powershell()),
             quoted(Path::new(&child_args)),
             quoted(&child_stdout),
