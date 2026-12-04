@@ -51,6 +51,12 @@ interface GoalSnapshot extends GoalRef {
   readonly blockedReason?: GoalBlockReason
   /** Total admitted goal-round cap. */
   readonly maxGoalRounds: number
+  /** Optional cumulative provider-reported output-token cap. */
+  readonly maxGoalOutputTokens?: number
+  /** Optional cumulative requested tool-call cap. */
+  readonly maxGoalToolCalls?: number
+  /** Optional cumulative active execution-time cap in milliseconds. */
+  readonly maxGoalExecutionMs?: number
 }
 ```
 
@@ -63,6 +69,16 @@ interface GoalView extends GoalSnapshot {
   readonly createdAt: number
   /** Epoch milliseconds of the latest mutation. */
   readonly updatedAt: number
+  /** Cumulative provider-reported output tokens when configured. */
+  readonly outputTokensUsed?: number
+  /** Whether exact provider output usage remains available. */
+  readonly outputUsageAvailable?: boolean
+  /** Cumulative requested tool calls when configured. */
+  readonly toolCallsUsed?: number
+  /** Cumulative active execution duration when configured. */
+  readonly executionMsUsed?: number
+  /** Whether all active goal turn durations are exact. */
+  readonly executionUsageAvailable?: boolean
   /** Process-local continuation eligibility; never persisted. */
   readonly activation: GoalActivation
 }
@@ -89,13 +105,13 @@ interface GoalActivationChanged {
 
 ## 持久变更
 
-每次变更都是持久的 `goal/change` 会话事件，其载荷要么是变更后的完整快照，要么是清除墓碑。严格折叠与持久投影只从这些事件派生生命周期状态；inbox 变更不会影响 goal 状态。
+每次变更都是持久的 `goal/change` 会话事件，其载荷要么是变更后的完整快照，要么是清除墓碑。读取器继续兼容不含预算字段的版本 1 事件；当前写入版本 2 记录可选预算。严格折叠与持久投影只从这些事件派生生命周期状态；inbox 变更不会影响 goal 状态。
 
 ```ts type-equiv
 /** Full-snapshot goal mutation committed by a durable `goal/change` event. */
 interface GoalSnapshotChangeMeta {
   readonly kind: 'goal/change'
-  readonly version: 1
+  readonly version: 1 | 2
   readonly operation: Exclude<GoalOperation, 'clear'>
   readonly goal: GoalSnapshot
   readonly roundsStarted: number
@@ -108,7 +124,7 @@ interface GoalSnapshotChangeMeta {
 /** Tombstone retained when the current goal is cleared. */
 interface GoalClearChangeMeta {
   readonly kind: 'goal/change'
-  readonly version: 1
+  readonly version: 1 | 2
   readonly operation: 'clear'
   readonly cleared: GoalRef
   readonly clearedAt: number
@@ -137,6 +153,9 @@ interface GoalMessageSource {
 interface CreateGoalRequest {
   readonly objective: string
   readonly maxGoalRounds?: number
+  readonly maxGoalOutputTokens?: number
+  readonly maxGoalToolCalls?: number
+  readonly maxGoalExecutionMs?: number
 }
 ```
 
@@ -145,6 +164,9 @@ interface CreateGoalRequest {
 interface EditGoalRequest {
   readonly objective?: string
   readonly maxGoalRounds?: number
+  readonly maxGoalOutputTokens?: number | null
+  readonly maxGoalToolCalls?: number | null
+  readonly maxGoalExecutionMs?: number | null
 }
 ```
 

@@ -7,6 +7,37 @@ kind: persistence-change-changelog
 
 本时间线按日期倒序排列。每条记录保留兼容性决策和验证证据，并对应同 ID 的机器 schema 快照。
 
+## 2026-12-05-goal-task-budgets
+
+### 概述
+
+Goal 的 goal/change 事件新增版本 2 快照，包含可选的累计输出 token、工具调用与活跃执行时间上限；每次后续写入都保留完整 Goal 快照。
+
+### 声明
+
+```yaml persistence-change
+schemaVersion: 1
+id: 2026-12-05-goal-task-budgets
+baseline: false
+changes:
+  - root: "event:goal/change"
+    previous: "2026-09-11-initial"
+    after: "e347c309d1a105d2a663b0de4631864f4dd64db59e3fc0f0f47e9c08baf19388"
+    decision: same-version
+```
+
+### 兼容性
+
+Session V4 文件头和事件封装不变。新读取器继续严格读取不含预算的版本 1 历史事件，并只在版本 2 分支接受预算字段；不支持的版本会显式报错。仅支持版本 1 的旧 Delta 读取器可能拒绝含版本 2 事件的新日志，不能把它当作版本 1 重解释。没有配置预算时，Goal 行为保持不变。
+
+### 验证
+
+Action Worker 中央 Delta 预算测试包已随 PR #2323 的 CI run 47367175067 全部通过，覆盖版本 1/2 解码、累计 token/工具/时间回放、缺失 token 用量和未配对轮次的 fail-closed。Delta 包级回归测试已加入本次变更，尚待本仓库 PR CI 执行。
+
+### 开发备注
+
+无。
+
 ## 2026-11-19-cua-input-notices
 
 ### 概述

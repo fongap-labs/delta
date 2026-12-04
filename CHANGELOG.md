@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- 修复: 收紧 Goal 可选预算类型，并使用 Agent 范围事件载荷，修复 Windows 编译失败。
+
+- 新增: Goal 长任务支持累计输出 token、工具调用与活跃执行时间预算；计量不完整时停止续行。
+
+- 维护: 将 Agent Loop 轮次预算测试包锁定更新至已通过中央验证的 Action Worker 提交 `f34ada4882fc73120283b0acbe6f8f4453a5c9bb`。
+
 - 新增: Agent Loop 在单轮次内识别重复的工具调用批次，并在第三次相同批次分派前以 `AGENT_LOOP_DETECTED` 结束轮次。
 
 - 新增: Agent Loop 支持每轮输出 token、步骤、工具调用与耗时上限；缺少精确输出用量时停止后续模型请求。

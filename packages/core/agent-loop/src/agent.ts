@@ -6,6 +6,7 @@
 
 import type {
   Agent,
+  AgentTurnBudgetConfig,
   AgentCancelCause,
   AgentEventDispatch,
   AgentOptions,
@@ -367,12 +368,17 @@ export class ReactLoopAgent implements Agent {
       this.throwError(error)
     }
     phase.turn = turn
-    const { maxOutputTokensPerTurn, maxStepsPerTurn, maxToolCallsPerTurn } = this.options
-    const turnBudget = new AgentTurnBudget({
-      ...maxOutputTokensPerTurn === undefined ? {} : { maxOutputTokensPerTurn },
-      ...maxStepsPerTurn === undefined ? {} : { maxStepsPerTurn },
-      ...maxToolCallsPerTurn === undefined ? {} : { maxToolCallsPerTurn },
-    })
+    const configuredTurnBudget: AgentTurnBudgetConfig = {
+      ...this.options.maxOutputTokensPerTurn === undefined ? {} : {
+        maxOutputTokensPerTurn: this.options.maxOutputTokensPerTurn,
+      },
+      ...this.options.maxStepsPerTurn === undefined ? {} : {
+        maxStepsPerTurn: this.options.maxStepsPerTurn,
+      },
+      ...this.options.maxToolCallsPerTurn === undefined ? {} : {
+        maxToolCallsPerTurn: this.options.maxToolCallsPerTurn,
+      },
+    }
     const maxDurationMs = this.options.maxTurnDurationMs
     const turnTimer = maxDurationMs === undefined ? undefined : setTimeout(() => {
       if (!signal.aborted) {
@@ -385,7 +391,21 @@ export class ReactLoopAgent implements Agent {
     let turnEnds: TurnEndReason | null = null
     let target: InboxTarget = 'next-turn'
     const repeatedToolCallGuard = new RepeatedToolCallBatchGuard()
+    let turnBudget = new AgentTurnBudget(configuredTurnBudget)
     try {
+      // Start extension resolution before claiming the initial input, but do
+      // not await it yet. Agent steering relies on the first inbox claim being
+      // synchronous with turn startup; awaiting here lets later steering join
+      // the first step and changes the loop's established ordering.
+      const turnBudgetResolution = this.dispatch.waterfall(
+        'agent/turn-budget',
+        { turn, signal },
+        () => Promise.resolve(configuredTurnBudget),
+      ).then(
+        options => ({ ok: true as const, options }),
+        (error: unknown) => ({ ok: false as const, error }),
+      )
+      let turnBudgetOptions: typeof turnBudgetResolution | undefined = turnBudgetResolution
       while (true) {
         signal.throwIfAborted()
         if (turnBudget.outputBudgetStopReason !== undefined) {
@@ -403,6 +423,21 @@ export class ReactLoopAgent implements Agent {
           return false
         }
         try {
+          if (turnBudgetOptions !== undefined) {
+            const resolved = await turnBudgetOptions
+            turnBudgetOptions = undefined
+            if (!resolved.ok) throw resolved.error
+            signal.throwIfAborted()
+            turnBudget = new AgentTurnBudget(resolved.options)
+            if (turnBudget.outputBudgetStopReason !== undefined) {
+              turnEnds = { kind: 'max-tokens' }
+              break
+            }
+            if (turnBudget.shouldStopBeforeNextStep(phase.step)) {
+              turnEnds = { kind: 'blocked' }
+              break
+            }
+          }
           if (turnEnds && decision.messages.length === 0) break
           // A removed waking message or an enter decision rewritten to empty
           // still owns the initial turn boundary, but it spends no model call.

@@ -1,9 +1,10 @@
 /** Pure replay fold and strict decoder for durable goal changes. */
 
 import type { MessageSource } from '@deepseek-ai/dsh-llm'
+import { lastAssistantStreamChunk } from '@deepseek-ai/dsh-llm/assistant-stream'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import type { GoalId } from './types.ts'
+import type { GoalActiveTurn, GoalId } from './types.ts'
 import { GOAL_CHANGE_VERSION } from './runtime.ts'
 import type { GoalBlockReason, GoalPhase, GoalRef, GoalSnapshot } from './types.ts'
 import type {
@@ -33,6 +34,12 @@ export interface GoalFoldState {
   updatedAt: number | undefined
   lastRef: GoalRef | undefined
   seenGoalIds: Set<GoalSnapshot['id']>
+  outputTokensUsed: number
+  outputUsageAvailable: boolean
+  toolCallsUsed: number
+  executionMsUsed: number
+  executionUsageAvailable: boolean
+  activeTurn: GoalActiveTurn | undefined
 }
 
 /**
@@ -47,6 +54,12 @@ export function emptyGoalFoldState(): GoalFoldState {
     updatedAt: undefined,
     lastRef: undefined,
     seenGoalIds: new Set(),
+    outputTokensUsed: 0,
+    outputUsageAvailable: true,
+    toolCallsUsed: 0,
+    executionMsUsed: 0,
+    executionUsageAvailable: true,
+    activeTurn: undefined,
   }
 }
 
@@ -86,8 +99,13 @@ function decodeBlockReason(value: unknown): GoalBlockReason {
   return { code: value['code'], message: value['message'] }
 }
 
+/** Read one optional positive safe integer. */
+function optionalPositiveInteger(value: unknown, field: string): number | undefined {
+  return value === undefined ? undefined : positiveInteger(value, field)
+}
+
 /** Decode and validate one snapshot. */
-function decodeSnapshot(value: unknown): GoalSnapshot {
+function decodeSnapshot(value: unknown, version: 1 | 2): GoalSnapshot {
   if (!isRecord(value)) throw new Error('goal change goal must be a record')
   if (typeof value['id'] !== 'string' || value['id'].length === 0) {
     throw new Error('goal change goal.id must be a non-empty string')
@@ -100,18 +118,28 @@ function decodeSnapshot(value: unknown): GoalSnapshot {
     throw new Error('goal change goal.phase is invalid')
   }
   const phase = value['phase'] as GoalPhase
-  const expectedKeys = phase === 'blocked'
-    ? 'blockedReason,id,maxGoalRounds,objective,phase,revision'
-    : 'id,maxGoalRounds,objective,phase,revision'
-  if (Object.keys(value).sort().join(',') !== expectedKeys) {
-    throw new Error(`goal change goal for phase ${phase} must have exactly ${expectedKeys} fields`)
+  const requiredKeys = phase === 'blocked'
+    ? ['blockedReason', 'id', 'maxGoalRounds', 'objective', 'phase', 'revision']
+    : ['id', 'maxGoalRounds', 'objective', 'phase', 'revision']
+  const budgetKeys = ['maxGoalExecutionMs', 'maxGoalOutputTokens', 'maxGoalToolCalls']
+  const allowedKeys = version === 1 ? requiredKeys : [...requiredKeys, ...budgetKeys]
+  const actualKeys = Object.keys(value)
+  if (requiredKeys.some(key => !actualKeys.includes(key))
+    || actualKeys.some(key => !allowedKeys.includes(key))) {
+    throw new Error('goal change goal for phase ' + phase + ' has invalid fields')
   }
+  const maxGoalOutputTokens = optionalPositiveInteger(value['maxGoalOutputTokens'], 'goal.maxGoalOutputTokens')
+  const maxGoalToolCalls = optionalPositiveInteger(value['maxGoalToolCalls'], 'goal.maxGoalToolCalls')
+  const maxGoalExecutionMs = optionalPositiveInteger(value['maxGoalExecutionMs'], 'goal.maxGoalExecutionMs')
   return {
     id: brandString<GoalId>(value['id']),
     revision: positiveInteger(value['revision'], 'goal.revision'),
     objective: value['objective'],
     phase,
     maxGoalRounds: positiveInteger(value['maxGoalRounds'], 'goal.maxGoalRounds'),
+    ...maxGoalOutputTokens === undefined ? {} : { maxGoalOutputTokens },
+    ...maxGoalToolCalls === undefined ? {} : { maxGoalToolCalls },
+    ...maxGoalExecutionMs === undefined ? {} : { maxGoalExecutionMs },
     ...phase === 'blocked' ? { blockedReason: decodeBlockReason(value['blockedReason']) } : {},
   }
 }
@@ -135,9 +163,10 @@ function decodeRef(value: unknown): GoalRef {
  */
 export function decodeGoalChange(value: unknown): GoalChangeMeta | undefined {
   if (!isRecord(value) || value['kind'] !== 'goal/change') return undefined
-  if (value['version'] !== GOAL_CHANGE_VERSION) {
+  if (value['version'] !== 1 && value['version'] !== GOAL_CHANGE_VERSION) {
     throw new Error(`unsupported goal change version ${String(value['version'])}`)
   }
+  const version = value['version'] as 1 | 2
   if (value['operation'] === 'clear') {
     const allowed = ['cleared', 'clearedAt', 'kind', 'operation', 'version']
     if (Object.keys(value).sort().join(',') !== allowed.sort().join(',')) {
@@ -145,7 +174,7 @@ export function decodeGoalChange(value: unknown): GoalChangeMeta | undefined {
     }
     return {
       kind: 'goal/change',
-      version: GOAL_CHANGE_VERSION,
+      version,
       operation: 'clear',
       cleared: decodeRef(value['cleared']),
       clearedAt: nonNegativeInteger(value['clearedAt'], 'clearedAt'),
@@ -164,9 +193,9 @@ export function decodeGoalChange(value: unknown): GoalChangeMeta | undefined {
   if (updatedAt < createdAt) throw new Error('goal change updatedAt cannot precede createdAt')
   return {
     kind: 'goal/change',
-    version: GOAL_CHANGE_VERSION,
+    version,
     operation: value['operation'] as Exclude<GoalOperation, 'clear'>,
-    goal: decodeSnapshot(value['goal']),
+    goal: decodeSnapshot(value['goal'], version),
     roundsStarted: nonNegativeInteger(value['roundsStarted'], 'roundsStarted'),
     createdAt,
     updatedAt,
@@ -186,8 +215,11 @@ function goalSource(source: MessageSource): GoalMessageSource | undefined {
 
 /** Require two snapshots to retain fields that only `edit` may replace. */
 function requireSameDefinition(current: GoalSnapshot, next: GoalSnapshot, operation: GoalOperation): void {
-  if (next.objective !== current.objective || next.maxGoalRounds !== current.maxGoalRounds) {
-    throw new Error(`goal ${operation} cannot change objective or maxGoalRounds`)
+  if (next.objective !== current.objective || next.maxGoalRounds !== current.maxGoalRounds
+    || next.maxGoalOutputTokens !== current.maxGoalOutputTokens
+    || next.maxGoalToolCalls !== current.maxGoalToolCalls
+    || next.maxGoalExecutionMs !== current.maxGoalExecutionMs) {
+    throw new Error('goal ' + operation + ' cannot change its definition')
   }
 }
 
@@ -312,12 +344,55 @@ export function applyGoalChange(state: GoalFoldState, change: GoalChangeMeta): v
  * @param state - mutable fold accumulator.
  * @param event - next event in sequence order.
  */
+function addTaskCounter(value: number, amount: number, field: string): number {
+  const total = value + amount
+  if (!Number.isSafeInteger(total)) throw new Error('goal ' + field + ' usage exceeds the safe integer range')
+  return total
+}
+
+/** Record exact output-token usage, or retain a fail-closed unavailable marker. */
+function recordOutputUsage(state: GoalFoldState, value: unknown): void {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
+    state.outputUsageAvailable = false
+    return
+  }
+  state.outputTokensUsed = addTaskCounter(state.outputTokensUsed, value, 'output-token')
+}
+
+/** Reset counters whenever a fresh goal becomes current. */
+function resetTaskUsage(state: GoalFoldState): void {
+  state.outputTokensUsed = 0
+  state.outputUsageAvailable = true
+  state.toolCallsUsed = 0
+  state.executionMsUsed = 0
+  state.executionUsageAvailable = true
+}
+
+/** Apply one session event to the strict durable goal fold. */
 export function applyGoalEvent(state: GoalFoldState, event: SessionEvent): void {
   if (event.type === 'goal/change') {
     const change = decodeGoalChange(event.data)
     /* v8 ignore next -- the event's declared payload always identifies itself as a goal change. */
-    if (change === undefined) throw new Error(`goal change at session event ${event.seq} has an invalid kind`)
+    if (change === undefined) throw new Error('goal change at session event ' + event.seq + ' has an invalid kind')
     applyGoalChange(state, change)
+    if (change.operation === 'create') resetTaskUsage(state)
+    if (change.operation === 'clear') {
+      resetTaskUsage(state)
+      if (state.activeTurn?.goalId === change.cleared.id) {
+        state.activeTurn = { ...state.activeTurn, goalId: null }
+      }
+    }
+    return
+  }
+  if (event.type === 'turn/start') {
+    if (state.activeTurn?.goalId !== undefined && state.activeTurn.goalId !== null) {
+      state.executionUsageAvailable = false
+    }
+    state.activeTurn = {
+      turn: positiveInteger(event.data.turn, 'turn/start.turn'),
+      startedAt: nonNegativeInteger(event.time, 'turn/start.time'),
+      goalId: null,
+    }
     return
   }
   if (event.type === 'user/message') {
@@ -327,9 +402,46 @@ export function applyGoalEvent(state: GoalFoldState, event: SessionEvent): void 
     if (current === undefined || current.phase !== 'active' || source.goalId !== current.id
       || source.revision !== current.revision || source.round !== state.roundsStarted + 1
       || source.round > current.maxGoalRounds) {
-      throw new Error(`goal round at session event ${event.seq} is not the next admitted round of the active goal`)
+      throw new Error('goal round at session event ' + event.seq + ' is not the next admitted round of the active goal')
     }
+    if (state.activeTurn === undefined || state.activeTurn.goalId !== null) {
+      throw new Error('goal round at session event ' + event.seq + ' has no unclaimed turn boundary')
+    }
+    state.activeTurn = { ...state.activeTurn, goalId: source.goalId }
     state.roundsStarted = source.round
+    return
+  }
+  if (event.type === 'assistant/message' || event.type === 'assistant/attempt') {
+    const turn = state.activeTurn
+    if (turn === undefined || turn.turn !== event.data.turn || turn.goalId === null
+      || state.goal?.id !== turn.goalId) return
+    const outputTokens = event.type === 'assistant/message'
+      ? event.data.usage?.outputTokens ?? lastAssistantStreamChunk(event.data.stream, 'usage')?.usage.outputTokens
+      : lastAssistantStreamChunk(event.data.stream, 'usage')?.usage.outputTokens
+    recordOutputUsage(state, outputTokens)
+    if (event.type === 'assistant/message') {
+      const toolCalls = event.data.message.content.filter(block => block.type === 'tool-call').length
+      state.toolCallsUsed = addTaskCounter(state.toolCallsUsed, toolCalls, 'tool-call')
+    }
+    return
+  }
+  if (event.type === 'turn/end') {
+    const turn = state.activeTurn
+    if (turn === undefined) return
+    if (turn.turn !== event.data.turn) {
+      if (turn.goalId !== null) state.executionUsageAvailable = false
+      state.activeTurn = undefined
+      return
+    }
+    if (turn.goalId !== null && state.goal?.id === turn.goalId) {
+      const elapsed = event.time - turn.startedAt
+      if (!Number.isSafeInteger(elapsed) || elapsed < 0) {
+        state.executionUsageAvailable = false
+      } else {
+        state.executionMsUsed = addTaskCounter(state.executionMsUsed, elapsed, 'execution-time')
+      }
+    }
+    state.activeTurn = undefined
   }
 }
 
@@ -341,11 +453,21 @@ export function applyGoalEvent(state: GoalFoldState, event: SessionEvent): void 
 export function foldGoal(events: readonly SessionEvent[]): FoldedGoal {
   const state = emptyGoalFoldState()
   for (const event of events) applyGoalEvent(state, event)
+  const goalHasTaskBudget = state.goal !== undefined
+    && (state.goal.maxGoalOutputTokens !== undefined || state.goal.maxGoalToolCalls !== undefined
+      || state.goal.maxGoalExecutionMs !== undefined)
   return {
     ...state.goal === undefined ? {} : { goal: { ...state.goal } },
     roundsStarted: state.roundsStarted,
     ...state.createdAt === undefined ? {} : { createdAt: state.createdAt },
     ...state.updatedAt === undefined ? {} : { updatedAt: state.updatedAt },
     ...state.lastRef === undefined ? {} : { lastRef: { ...state.lastRef } },
+    ...goalHasTaskBudget ? {
+      outputTokensUsed: state.outputTokensUsed,
+      outputUsageAvailable: state.outputUsageAvailable,
+      toolCallsUsed: state.toolCallsUsed,
+      executionMsUsed: state.executionMsUsed,
+      executionUsageAvailable: state.executionUsageAvailable,
+    } : {},
   }
 }
