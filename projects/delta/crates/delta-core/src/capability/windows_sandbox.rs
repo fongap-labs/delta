@@ -455,6 +455,30 @@ fn spawn_appcontainer_process(
         }
         environment.insert(name.to_ascii_uppercase(), (name, value.clone()));
     }
+    // PowerShell discovers built-in commands such as Set-Content and
+    // Start-Process through Microsoft.PowerShell.Management. The sandbox uses
+    // a curated environment, so set PSModulePath to the executable's trusted
+    // system module directory instead of inheriting a user's module paths.
+    if spec
+        .program
+        .file_name()
+        .is_some_and(|name| name.to_string_lossy().eq_ignore_ascii_case("powershell.exe"))
+    {
+        if let Some(modules) = spec
+            .program
+            .parent()
+            .map(|home| home.join("Modules"))
+            .filter(|path| path.is_dir() && is_system_path(path))
+        {
+            environment.insert(
+                "PSMODULEPATH".to_string(),
+                (
+                    "PSModulePath".to_string(),
+                    modules.as_os_str().to_os_string(),
+                ),
+            );
+        }
+    }
     environment.insert(
         "TEMP".to_string(),
         ("TEMP".to_string(), temp_dir.as_os_str().to_os_string()),
