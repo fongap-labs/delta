@@ -22,14 +22,14 @@ mod abi;
 mod catalog;
 mod host;
 #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
-mod linux_os_sandbox_backend;
+mod linux_sandbox_backend;
 pub(crate) mod process_io;
 pub(crate) mod process_tree;
 mod registry;
 mod runners;
 mod shell;
 #[cfg(windows)]
-mod windows_appcontainer_sandbox_backend;
+mod windows_appcontainer_sandbox;
 
 pub use abi::*;
 pub use catalog::{
