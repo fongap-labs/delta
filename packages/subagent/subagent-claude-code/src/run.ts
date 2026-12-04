@@ -184,17 +184,17 @@ function isAborted(signal: AbortSignal): boolean {
  */
 export function textTask(prompt: readonly ContentBlock[]): string {
   if (prompt.length === 0) {
-    throw new Error('A one-shot task must contain only text blocks.')
+    throw new Error('Task input must be text.')
   }
   const texts: string[] = []
   for (const block of prompt) {
     if (block.type !== 'text') {
-      throw new Error('A one-shot task must contain only text blocks.')
+      throw new Error('Task input must be text.')
     }
     texts.push(block.text)
   }
   if (texts.every(text => text.trim().length === 0)) {
-    throw new Error('A one-shot task must not be empty.')
+    throw new Error('Task input is empty.')
   }
   return texts.join('')
 }
@@ -300,7 +300,7 @@ export async function disposeClaudeCodeChild(
     } as const
     const cause = failures.length === 1
       ? firstFailure
-      : new AggregateError(failures, 'Claude Code teardown failures')
+      : new AggregateError(failures, 'Claude teardown failed')
     throw new ClaudeCodeFailure(facts, cause)
   }
   await child.done.catch(() => {})
@@ -389,13 +389,13 @@ export async function startClaudeCodeRun(
 ): Promise<SubagentRun> {
   const prompt = textTask(request.prompt)
   if (request.signal.aborted) {
-    throw new Error('The subagent request was aborted before Claude Code started.')
+    throw new Error('The run was cancelled.')
   }
 
   const controller = new AbortController()
   const requestCancel = (): void => {
     if (!controller.signal.aborted) {
-      controller.abort(new Error('The Claude Code run was cancelled locally.'))
+      controller.abort(new Error('The local run was cancelled.'))
     }
   }
   const onAbort = (): void => { requestCancel() }
@@ -450,11 +450,11 @@ export async function startClaudeCodeRun(
     })
     if (child === undefined || childProcessFailure === undefined) {
       throw new Error(
-        'The official Claude Code SDK did not publish a controllable child process.',
+        'Claude Code did not start a child process.',
       )
     }
     if (isAborted(controller.signal)) {
-      throw new Error('The subagent request was aborted before Claude Code started.')
+      throw new Error('The run was cancelled.')
     }
   } catch (error: unknown) {
     request.signal.removeEventListener('abort', onAbort)
@@ -486,7 +486,7 @@ export async function startClaudeCodeRun(
         throw aggregate
       }
       if (cancelledBeforeCleanup || isAborted(request.signal)) {
-        throw new Error('The subagent request was aborted before Claude Code started.')
+        throw new Error('The run was cancelled.')
       }
       const failure = startupFailure()
       reportFailure(failure)
@@ -509,7 +509,7 @@ export async function startClaudeCodeRun(
       }
     }
     if (cancelledBeforeCleanup || isAborted(request.signal)) {
-      throw new Error('The subagent request was aborted before Claude Code started.')
+      throw new Error('The run was cancelled.')
     }
     const failure = startupFailure()
     reportFailure(failure)
@@ -586,4 +586,5 @@ export async function startClaudeCodeRun(
     },
   })
 }
+
 

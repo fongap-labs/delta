@@ -121,7 +121,7 @@ function failureDiagnostic(facts: AcpFailureFacts): string {
   if (facts.outcome?.exitCode !== null && facts.outcome?.exitCode !== undefined) {
     fields.push(`exit code: ${facts.outcome.exitCode}`)
   }
-  /* v8 ignore next -- Windows reports no child signal. */
+  /* v8 ignore next */
   if (facts.outcome?.signal !== null && facts.outcome?.signal !== undefined) {
     fields.push(`signal: ${facts.outcome.signal}`)
   }
@@ -196,7 +196,7 @@ export async function disposeAcpChild(child: SubprocessHandle, eofGraceMs: numbe
     failures.push(toError(error))
   }
   if (exited) return
-  // The process service owns termination timing and confirms exit.
+  // The process service owns termination and confirms exit.
   child.terminate()
   try {
     await child.waitForExit()
@@ -223,11 +223,11 @@ export function acpStopReason(reason: StopReason): SubagentStopReason {
       return 'refusal'
     case 'cancelled':
       return 'aborted'
-    // The child reached its request limit, so the task did not finish.
-    // Report an error instead of returning a partial answer as success.
+    // The child exceeded its request limit, so the task is incomplete.
+    // Do not report a partial answer as success.
     case 'max_turn_requests':
       return 'error'
-    // Treat an unknown stop reason as a failure.
+    // An unknown stop reason is a failure.
     default:
       return 'error'
   }
@@ -257,7 +257,7 @@ export function toAcpPrompt(prompt: ContentBlock[]): AcpContentBlock[] {
 
 /** Convert an unknown thrown value to an Error. */
 function toError(value: unknown): Error {
-  // Typed API failures are Errors; keep a fallback for other thrown values.
+  // Keep a fallback for values that are not Errors.
   /* v8 ignore next */
   return value instanceof Error ? value : new Error(String(value))
 }
@@ -267,7 +267,7 @@ function reportFailure(spec: AcpRunSpec, error: unknown): void {
   try {
     spec.onError?.(toError(error), 'error')
   } catch (_diagnosticSinkFailed) {
-    // Keep the original child failure.
+    // Preserve the original child failure.
   }
 }
 
@@ -278,7 +278,7 @@ function startupFailure(
   outcome: SubprocessOutcome | undefined,
 ): AcpRunFailure {
   return new AcpRunFailure(
-    /* v8 ignore next -- Windows exposes no live protocol pipe. */
+    /* v8 ignore next */
     outcome === undefined
       ? { stage, category: 'transport' }
       : { stage, category: 'process-exit', outcome },
@@ -325,14 +325,12 @@ function terminalFailure(
  */
 export async function startAcpRun(request: SubagentStartRequest, spec: AcpRunSpec): Promise<SubagentRun> {
   if (request.signal.aborted) throw new Error('subagent request was aborted before the ACP child started')
-  // ACP session ids are unique only within the child server. The lifecycle id
-  // is minted in the parent namespace so fresh processes cannot collide with
-  // each other or with a local agent that happens to use the same session id.
+  // Use a parent-owned ID because child session IDs are local to each server.
+  // This prevents collisions with other child and local sessions.
   const id = brandString<SessionId>(randomUUID())
 
-  // Keep diagnostics on parent stderr ('inherit'); only ACP output contributes
-  // to the result. The seam's scrub drops ambient credentials and DSH_* names
-  // while spec.env (the child's own key, its deployment facts) merges after it.
+  // Send diagnostics to parent stderr and keep them out of the result.
+  // The subprocess service scrubs inherited credentials; spec.env is explicit.
   let child: SubprocessHandle
   try {
     child = spec.spawn({
@@ -346,7 +344,7 @@ export async function startAcpRun(request: SubagentStartRequest, spec: AcpRunSpe
     reportFailure(spec, error)
     throw new AcpRunFailure({ stage: 'process', category: 'process-start' }, error)
   }
-  /* v8 ignore start -- The subprocess seam guarantees piped streams. */
+  /* v8 ignore start */
   if (child.stdin === undefined || child.stdout === undefined) {
     throw new Error('subagent-acp: subprocess implementation dropped a piped protocol stream')
   }
@@ -364,12 +362,10 @@ export async function startAcpRun(request: SubagentStartRequest, spec: AcpRunSpe
     },
   )
 
-  // A rejected direct result surfaces into the startup race; a clean exit must
-  // never win it, so the success arm parks forever. (The ACP connection
-  // observing its streams closing bounds a child that exits without speaking
-  // the protocol.)
+  // Keep a successful process exit from winning the startup race.
+  // The stream close handles a child that exits without protocol output.
   const processRejected: Promise<never> = processDone.then(
-    /* v8 ignore next -- The success arm intentionally waits forever. */
+    /* v8 ignore next */
     () => new Promise<never>(() => {}),
     (err: unknown) => Promise.reject(toError(err)),
   )
@@ -380,30 +376,28 @@ export async function startAcpRun(request: SubagentStartRequest, spec: AcpRunSpe
     const timeout = AbortSignal.timeout(Math.ceil(spec.disposeGraceMs))
     const bound = signal === undefined ? timeout : AbortSignal.any([signal, timeout])
     const aborted = Promise.withResolvers<undefined>()
-    /* v8 ignore next -- Windows exposes no live protocol pipe. */
+    /* v8 ignore next */
     const onObservationAbort = (): void => { aborted.resolve(undefined) }
     bound.addEventListener('abort', onObservationAbort, { once: true })
-    /* v8 ignore next -- This check closes a listener race. */
+    /* v8 ignore next */
     if (bound.aborted) onObservationAbort()
     try {
       return await Promise.race([processDone, aborted.promise])
     } catch {
-      // A provider rejection after handle publication leaves no direct outcome;
-      // the active protocol failure remains authoritative.
+      // Keep the protocol failure when a later process error has no outcome.
       return processOutcome
     } finally {
       bound.removeEventListener('abort', onObservationAbort)
     }
   }
 
-  // Startup rollback and the published handle share one process teardown.
+  // Share one teardown promise between rollback and disposal.
   let processDisposal: Promise<void> | undefined
   const disposeProcess = (): Promise<void> => (processDisposal ??= disposeAcpChild(child, spec.disposeEofGraceMs))
 
-  // ACP exposes no complete assistant messages, so the shared fold selects its
-  // accumulated assistant text.
+  // ACP has no complete assistant message, so return the accumulated text.
   const fold = new AssistantOutputFold()
-  // Shared mutable state keeps cancellation visible across async closures.
+  // Share cancellation state with asynchronous callbacks.
   const flags = { cancelled: false }
   let latestPermission: AcpPermissionDecision | undefined
 
@@ -413,14 +407,11 @@ export async function startAcpRun(request: SubagentStartRequest, spec: AcpRunSpe
       if (update.sessionUpdate === 'agent_message_chunk') {
         fold.pushText(acpContentText(update.content))
       }
-      // Other updates (thoughts, tool calls, plans) are consumed but not
-      // surfaced — the subagent returns only its final answer.
+      // Ignore updates that do not contain assistant text.
       return Promise.resolve()
     })
     .onRequest(methods.client.session.requestPermission, ({ params }) => {
-      // Auto-answer by the configured policy. `allow` selects the first option
-      // whose kind is `allow_once` or `allow_always`; if the child offered none (or we
-      // reject), answer `cancelled` so the child does not proceed.
+      // Select an allowed option, or cancel when none is available.
       if (spec.permission === 'allow') {
         const allow = params.options.find(o => o.kind === 'allow_once' || o.kind === 'allow_always')
         if (allow !== undefined) {
@@ -448,14 +439,14 @@ export async function startAcpRun(request: SubagentStartRequest, spec: AcpRunSpe
 
   let sessionId: string | undefined
   let startupStage: Extract<AcpFailureStage, 'initialize' | 'new-session'> = 'initialize'
-  // Cancellation settles the result without waiting for a cooperative child.
+  // Settle cancellation without waiting for the child to cooperate.
   let signalCancelSettled!: () => void
   const cancelSettled = new Promise<void>((resolve) => { signalCancelSettled = resolve })
   const requestCancel = (): void => {
     if (flags.cancelled) return
     flags.cancelled = true
     signalCancelSettled()
-    // Best-effort ACP cancel; process teardown remains authoritative.
+    // Send a best-effort ACP cancellation.
     /* v8 ignore next */
     if (sessionId !== undefined) {
       void agent.notify(methods.agent.session.cancel, { sessionId }).catch(() => { /* child gone / no session */ })
@@ -464,18 +455,16 @@ export async function startAcpRun(request: SubagentStartRequest, spec: AcpRunSpe
   const onAbort = (): void => { requestCancel() }
   request.signal.addEventListener('abort', onAbort, { once: true })
 
-  // Read at every return so a partial answer survives a later cancel/error.
+  // Preserve partial output after cancellation or a later error.
   const collectOutput = (): readonly ContentBlock[] => fold.collect() ?? []
 
-  // Establish the remote session before publishing a handle. Any failure owns
-  // the still-private process and therefore reaps it before rejecting.
+  // Create the session before publishing the handle; reap the child on failure.
   try {
     await Promise.race([
       (async (): Promise<void> => {
         await agent.request(methods.agent.initialize, {
           protocolVersion: PROTOCOL_VERSION,
-          // Advertise NO optional client capabilities (no fs, no terminal): the
-          // child self-serves in its own process.
+          // Grant no filesystem or terminal access; the child provides its own tools.
           clientCapabilities: {},
         })
         startupStage = 'new-session'
@@ -488,7 +477,7 @@ export async function startAcpRun(request: SubagentStartRequest, spec: AcpRunSpe
           )
         }
         sessionId = returnedSessionId
-        /* v8 ignore next -- Cancellation wins before this response guard. */
+          /* v8 ignore next */
         if (flags.cancelled) throw new Error('subagent cancelled before the ACP session started')
       })(),
       processRejected,
@@ -497,9 +486,7 @@ export async function startAcpRun(request: SubagentStartRequest, spec: AcpRunSpe
   } catch (error: unknown) {
     request.signal.removeEventListener('abort', onAbort)
     const cancelledBeforeCleanup = flags.cancelled
-    // A child closing its protocol stream can precede whole-range exit
-    // observation. Local cancellation does not need the discarded startup
-    // classification; other failures use the configured process grace.
+    // Cancellation skips startup classification; other failures wait for exit facts.
     const observedOutcome = !cancelledBeforeCleanup && !(error instanceof AcpRunFailure)
       ? await observeProcessOutcome()
       : undefined
@@ -512,8 +499,7 @@ export async function startAcpRun(request: SubagentStartRequest, spec: AcpRunSpe
           : startupFailure(error, startupStage, observedOutcome),
       } as const
     if (startup.kind === 'cancelled') {
-      // Local cancellation owns the startup outcome; only cleanup failure is
-      // reported below when teardown itself rejects.
+      // Cancellation owns the startup result, but cleanup errors still propagate.
     } else {
       reportFailure(spec, error instanceof AcpRunFailure
         ? error.cause
@@ -541,8 +527,7 @@ export async function startAcpRun(request: SubagentStartRequest, spec: AcpRunSpe
     }
     throw startup.failure
   }
-  // The startup transaction validates the returned id before it can fulfill.
-  // This assertion carries that cross-closure invariant into TypeScript.
+  // Confirm the session ID before returning the run.
   /* v8 ignore next */
   if (sessionId === undefined) throw new Error('unreachable: ACP startup fulfilled without a session id')
   const remoteSessionId = sessionId
@@ -592,8 +577,7 @@ export async function startAcpRun(request: SubagentStartRequest, spec: AcpRunSpe
     requestCancel,
     teardown: async () => {
       try {
-        // ACP normally quiesces from stdin EOF, including the final flush, so
-        // this backend uses a wider EOF grace before process termination.
+        // Allow time for ACP to flush its final data after stdin EOF.
         await disposeProcess()
       } catch (error: unknown) {
         reportFailure(spec, error)
@@ -606,4 +590,5 @@ export async function startAcpRun(request: SubagentStartRequest, spec: AcpRunSpe
     },
   })
 }
+
 

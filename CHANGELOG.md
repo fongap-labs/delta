@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 修复: 精简 ACP 与 Claude 子代理的英文注释和诊断信息，满足中央工程语言规范。
+
 - 修复: 将 Claude Code 权限拒绝提示接入中英文资源，移除 Codex 协议中的静态展示名称，并补全 CLI 回归描述。
 
 - 维护: 清理退役 Python SDK wheel 发布链、手动冒烟夹具和断链指南；保留 Desktop 内嵌 Python、TypeScript SDK 覆盖及历史会话迁移语料。
