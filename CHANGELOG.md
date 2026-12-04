@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 修复: 为 Windows AppContainer 授权路径的父目录补充遍历权限，恢复沙箱对已授权工作区的访问。
+
 - 修复 [security]: Linux Bubblewrap 每 Job 限制最多 64 个进程/线程；真实 UID 0 下关闭后端，避免内核不执行 `RLIMIT_NPROC` 时误报隔离。
 - 修复: 修正 Linux 沙箱构建中的路径参数类型与 lint 错误，恢复中央 Rust CI。
 - 新增 [security]: Shell 与短生命周期 Worker 使用 Windows AppContainer 或 Linux Bubblewrap 隔离；隔离不可用或网络授权无法落实时拒绝执行。
