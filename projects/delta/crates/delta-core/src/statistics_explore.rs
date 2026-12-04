@@ -351,7 +351,7 @@ mod tests {
     }
 
     #[test]
-    fn a_describe_call_runs_the_worker_through_the_host() {
+    fn a_describe_call_runs_the_worker_when_sandboxing_is_available() {
         let Some(python) = python3() else {
             eprintln!("skipped: python3 is not on PATH, so the worker cannot run here");
             return;
@@ -396,6 +396,18 @@ mod tests {
 
         let result = host.execute(&call, &context);
 
+        let is_missing_sandbox_backend = result
+            .error
+            .as_deref()
+            .is_some_and(|error| {
+                error.starts_with("capability requires an operating-system sandbox")
+                    && error.ends_with("no sandbox backend is available")
+            });
+        if is_missing_sandbox_backend {
+            assert_eq!(result.state, crate::runtime::ToolExitState::Failed);
+            eprintln!("skipped: the test host has no available operating-system sandbox backend");
+            return;
+        }
         assert!(result.error.is_none(), "{:?}", result.error);
         assert_eq!(result.output["assurance"], "exploratory");
         assert_eq!(result.output["values"]["n"]["value"], 4.0);
