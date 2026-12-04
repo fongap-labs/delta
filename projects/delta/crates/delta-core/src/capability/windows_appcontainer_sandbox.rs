@@ -10,6 +10,7 @@ use std::ffi::{c_void, OsStr, OsString};
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
+use std::os::windows::fs::MetadataExt;
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle, RawHandle};
 use std::path::{Path, PathBuf};
 use std::ptr::{null, null_mut};
@@ -55,6 +56,7 @@ use super::registry::{ProcessExit, SandboxBackend, SandboxProcess, SandboxProces
 const JOB_MEMORY_LIMIT: usize = 2 * 1024 * 1024 * 1024;
 const ACTIVE_PROCESS_LIMIT: u32 = 64;
 const WINDOWS_TICKS_PER_SECOND: u64 = 10_000_000;
+const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
 
 pub(crate) struct WindowsSandboxBackend;
 
@@ -75,7 +77,20 @@ impl SandboxBackend for WindowsSandboxBackend {
         }
 
         let profile = AppContainerProfile::create()?;
-        let temp = PrivateTempDir::create(&profile.folder)?;
+        let temp = PrivateTempDir::create_under(&profile.folder.join("Temp"), "delta-cap")?;
+        let mut spec = spec;
+        let powershell_modules = stage_powershell_modules(&spec, &profile.folder)?;
+        if let Some(modules) = powershell_modules.as_ref() {
+            let module_path = modules.path().join("Modules");
+            spec.environment.retain(|(name, _)| {
+                !name.to_string_lossy().eq_ignore_ascii_case("PSModulePath")
+            });
+            spec.environment.push((
+                OsString::from("PSModulePath"),
+                module_path.as_os_str().to_os_string(),
+            ));
+            spec.bootstrap_read_paths.push(module_path);
+        }
         let acl_grants = AclGrants::apply(job, &spec, temp.path(), profile.sid)?;
         let working_directory = match spec.current_dir.as_deref() {
             Some(path) => {
@@ -109,6 +124,7 @@ impl SandboxBackend for WindowsSandboxBackend {
             stdout: Some(process.stdout),
             stderr: Some(process.stderr),
             acl_grants: Some(acl_grants),
+            powershell_modules,
             profile: Some(profile),
             temp: Some(temp),
             released: false,
@@ -215,11 +231,10 @@ impl Drop for AppContainerProfile {
 struct PrivateTempDir(Option<PathBuf>);
 
 impl PrivateTempDir {
-    fn create(profile_folder: &Path) -> Result<Self, String> {
-        let parent = profile_folder.join("Temp");
+    fn create_under(parent: &Path, prefix: &str) -> Result<Self, String> {
         fs::create_dir_all(&parent)
             .map_err(|error| format!("creating AppContainer temp root failed: {error}"))?;
-        let path = parent.join(format!("delta-cap-{}", uuid::Uuid::new_v4()));
+        let path = parent.join(format!("{prefix}-{}", uuid::Uuid::new_v4()));
         fs::create_dir(&path).map_err(|error| {
             format!("creating private capability temp directory failed: {error}")
         })?;
@@ -291,21 +306,8 @@ impl AclGrants {
         }
         for path in &spec.bootstrap_read_paths {
             if is_system_path(path) {
-                if is_powershell_modules(spec, path) {
-                    // PowerShell auto-loads its signed built-in management and
-                    // utility modules from this system directory. Try to grant
-                    // read/execute to this job's temporary SID. System-owned
-                    // ACLs may be immutable to the current user; in that case
-                    // leave the system ACL unchanged and let the AppContainer
-                    // use its existing access (or fail closed if it has none).
-                    let grant = this.grant_path(path, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE);
-                    if let Err(error) = grant {
-                        if !acl_write_denied(&error) {
-                            return Err(error);
-                        }
-                    }
-                }
-                // Other OS image paths are already readable by AppContainer.
+                // System ACLs are never changed. PowerShell modules are staged
+                // into a private read-only directory with this job's SID.
                 continue;
             }
             this.grant_path(path, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE)?;
@@ -361,22 +363,6 @@ impl AclGrants {
         }
         Ok(())
     }
-}
-
-fn is_powershell_modules(spec: &SandboxProcessSpec, path: &Path) -> bool {
-    spec.program.file_name().is_some_and(|name| {
-        name.to_string_lossy()
-            .eq_ignore_ascii_case("powershell.exe")
-    }) && spec
-        .program
-        .parent()
-        .is_some_and(|home| home.join("Modules") == path)
-        && path.is_dir()
-        && is_system_path(path)
-}
-
-fn acl_write_denied(error: &str) -> bool {
-    error.starts_with("applying ACL for ") && error.ends_with("(Windows error 5)")
 }
 
 impl Drop for AclGrants {
@@ -508,29 +494,6 @@ fn spawn_appcontainer_process(
             return Err("sandbox environment contains an invalid variable name".to_string());
         }
         environment.insert(name.to_ascii_uppercase(), (name, value.clone()));
-    }
-    // PowerShell discovers built-in commands such as Set-Content and
-    // Start-Process through Microsoft.PowerShell.Management. The sandbox uses
-    // a curated environment, so set PSModulePath to the executable's trusted
-    // system module directory instead of inheriting a user's module paths.
-    if spec.program.file_name().is_some_and(|name| {
-        name.to_string_lossy()
-            .eq_ignore_ascii_case("powershell.exe")
-    }) {
-        if let Some(modules) = spec
-            .program
-            .parent()
-            .map(|home| home.join("Modules"))
-            .filter(|path| path.is_dir() && is_system_path(path))
-        {
-            environment.insert(
-                "PSMODULEPATH".to_string(),
-                (
-                    "PSModulePath".to_string(),
-                    modules.as_os_str().to_os_string(),
-                ),
-            );
-        }
     }
     environment.insert(
         "TEMP".to_string(),
@@ -875,6 +838,72 @@ fn is_system_path(path: &Path) -> bool {
             .is_some_and(|suffix| suffix.starts_with(['\\', '/']))
 }
 
+fn stage_powershell_modules(
+    spec: &SandboxProcessSpec,
+    profile_folder: &Path,
+) -> Result<Option<PrivateTempDir>, String> {
+    let is_powershell = spec.program.file_name().is_some_and(|name| {
+        name.to_string_lossy()
+            .eq_ignore_ascii_case("powershell.exe")
+    });
+    if !is_powershell {
+        return Ok(None);
+    }
+    let Some(home) = spec.program.parent() else {
+        return Ok(None);
+    };
+    let source = home.join("Modules");
+    if !is_system_path(&source) {
+        return Ok(None);
+    }
+    if !source.is_dir() {
+        return Err("trusted PowerShell module directory is missing".to_string());
+    }
+
+    let modules = PrivateTempDir::create_under(&profile_folder.join("Modules"), "delta-cap")?;
+    let source_root = source.canonicalize().map_err(|error| {
+        format!("resolving trusted PowerShell modules failed: {error}")
+    })?;
+    copy_system_module_tree(&source_root, &source_root, &modules.path().join("Modules"))?;
+    Ok(Some(modules))
+}
+
+fn copy_system_module_tree(
+    source_root: &Path,
+    source: &Path,
+    destination: &Path,
+) -> Result<(), String> {
+    fs::create_dir(destination)
+        .map_err(|error| format!("creating staged PowerShell module directory failed: {error}"))?;
+    let entries = fs::read_dir(source)
+        .map_err(|error| format!("reading trusted PowerShell modules failed: {error}"))?;
+    for entry in entries {
+        let entry = entry.map_err(|error| format!("reading PowerShell module entry failed: {error}"))?;
+        let source_path = entry.path();
+        let metadata = fs::symlink_metadata(&source_path)
+            .map_err(|error| format!("inspecting PowerShell module entry failed: {error}"))?;
+        if metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+            return Err("trusted PowerShell modules contain a reparse point".to_string());
+        }
+        let canonical = source_path
+            .canonicalize()
+            .map_err(|error| format!("resolving PowerShell module entry failed: {error}"))?;
+        if !canonical.starts_with(source_root) {
+            return Err("trusted PowerShell module entry escaped its system directory".to_string());
+        }
+        let destination_path = destination.join(entry.file_name());
+        if metadata.is_dir() {
+            copy_system_module_tree(source_root, &canonical, &destination_path)?;
+        } else if metadata.is_file() {
+            fs::copy(&canonical, &destination_path)
+                .map_err(|error| format!("staging PowerShell module file failed: {error}"))?;
+        } else {
+            return Err("trusted PowerShell module tree contains an unsupported file".to_string());
+        }
+    }
+    Ok(())
+}
+
 fn path_is_granted(path: &Path, roots: &[String]) -> bool {
     let target = path
         .to_string_lossy()
@@ -901,6 +930,7 @@ struct WindowsSandboxProcess {
     stdout: Option<File>,
     stderr: Option<File>,
     acl_grants: Option<AclGrants>,
+    powershell_modules: Option<PrivateTempDir>,
     profile: Option<AppContainerProfile>,
     temp: Option<PrivateTempDir>,
     released: bool,
@@ -909,8 +939,9 @@ struct WindowsSandboxProcess {
 impl WindowsSandboxProcess {
     fn cleanup(&mut self) {
         self.acl_grants.take();
-        self.profile.take();
+        self.powershell_modules.take();
         self.temp.take();
+        self.profile.take();
     }
 }
 
@@ -1106,13 +1137,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn only_denied_acl_writes_can_be_ignored_for_protected_system_modules() {
-        assert!(acl_write_denied("applying ACL for x (Windows error 5)"));
-        assert!(!acl_write_denied("reading ACL for x (Windows error 5)"));
-        assert!(!acl_write_denied("applying ACL for x (Windows error 32)"));
-    }
-
     fn spec(workspace: &Path, command: String) -> SandboxProcessSpec {
         let program = powershell();
         let system32 = PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join("System32");
@@ -1214,6 +1238,20 @@ mod tests {
             !output_created,
             "AppContainer wrote outside its write grant"
         );
+    }
+
+    #[test]
+    fn appcontainer_loads_built_in_powershell_modules_read_only() {
+        let _guard = lock_shell_test();
+        let workspace = tempfile::tempdir().unwrap();
+        let command = "$module=($env:PSModulePath -split ';')[0]; $path=Join-Path $module 'delta-module-write-probe.txt'; try { Set-Content -LiteralPath $path -Value 'denied' -ErrorAction Stop; exit 41 } catch { }; if (Test-Path -LiteralPath $path) { exit 42 }; exit 0";
+
+        let (code, output) = run_script(
+            &job(workspace.path(), Vec::new()),
+            spec(workspace.path(), command.to_string()),
+        );
+
+        assert_eq!(code, 0, "PowerShell module isolation failed: {output}");
     }
 
     #[test]
