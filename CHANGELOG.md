@@ -1,6 +1,8 @@
 # 更新日志
 
 ## [Unreleased]
+- 修复: 三种模型流式协议按 SSE 空行边界处理事件并合并多行 data；非法 JSON 数据帧明确失败，保留坏帧前已输出的部分文本。Responses 的 incomplete 回复也不再误报为成功。
+
 
 - 修复: Windows 重打包 Python 运行时后保留已校验解释器 tar 元数据中的 POSIX 可执行位。
 
