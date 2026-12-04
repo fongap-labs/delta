@@ -82,7 +82,8 @@ impl SandboxBackend for WindowsSandboxBackend {
         let powershell_modules = stage_powershell_modules(&spec)?;
         if let Some(modules) = powershell_modules.as_ref() {
             let module_path = modules.path().join("Modules");
-            spec.environment.retain(|(name, _)| !name.to_string_lossy().eq_ignore_ascii_case("PSModulePath"));
+            spec.environment
+                .retain(|(name, _)| !name.to_string_lossy().eq_ignore_ascii_case("PSModulePath"));
             spec.environment.push((
                 OsString::from("PSModulePath"),
                 module_path.as_os_str().to_os_string(),
@@ -1314,7 +1315,7 @@ mod tests {
         );
         let child_args = format!("-NoProfile -NonInteractive -EncodedCommand {encoded}");
         let command = format!(
-            "try {{ Start-Process -FilePath {} -ArgumentList {} -WindowStyle Hidden -ErrorAction Stop; while (!(Test-Path -LiteralPath {})) {{ Start-Sleep -Milliseconds 50 }}; exit 0 }} catch {{ exit 22 }}",
+            "try {{ Start-Process -FilePath {} -ArgumentList {} -NoNewWindow -ErrorAction Stop; while (!(Test-Path -LiteralPath {})) {{ Start-Sleep -Milliseconds 50 }}; exit 0 }} catch {{ [Console]::Error.WriteLine($_.Exception.ToString()); exit 22 }}",
             quoted(&powershell()),
             quoted(Path::new(&child_args)),
             quoted(&started)
