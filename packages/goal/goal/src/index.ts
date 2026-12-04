@@ -291,12 +291,11 @@ function resolveObjective(value: string): string {
 }
 
 /** Validate an optional task cap without introducing a default limit. */
-function resolveOptionalGoalCap(
-  value: number | undefined,
+function resolveGoalCap(
+  value: number,
   field: string,
   code: 'GOAL_INVALID_MAX_OUTPUT_TOKENS' | 'GOAL_INVALID_MAX_TOOL_CALLS' | 'GOAL_INVALID_MAX_EXECUTION_MS',
-): number | undefined {
-  if (value === undefined) return undefined
+): number {
   if (!Number.isSafeInteger(value) || value < 1) {
     throw new GoalError(field + ' must be a positive safe integer', code)
   }
@@ -309,17 +308,17 @@ function resolveCreateGoal(request: CreateGoalRequest, defaultMaxGoalRounds: num
     objective: resolveObjective(request.objective),
     maxGoalRounds: resolveMaxGoalRounds(request.maxGoalRounds ?? defaultMaxGoalRounds),
     ...request.maxGoalOutputTokens === undefined ? {} : {
-      maxGoalOutputTokens: resolveOptionalGoalCap(
+      maxGoalOutputTokens: resolveGoalCap(
         request.maxGoalOutputTokens, 'maxGoalOutputTokens', 'GOAL_INVALID_MAX_OUTPUT_TOKENS',
       ),
     },
     ...request.maxGoalToolCalls === undefined ? {} : {
-      maxGoalToolCalls: resolveOptionalGoalCap(
+      maxGoalToolCalls: resolveGoalCap(
         request.maxGoalToolCalls, 'maxGoalToolCalls', 'GOAL_INVALID_MAX_TOOL_CALLS',
       ),
     },
     ...request.maxGoalExecutionMs === undefined ? {} : {
-      maxGoalExecutionMs: resolveOptionalGoalCap(
+      maxGoalExecutionMs: resolveGoalCap(
         request.maxGoalExecutionMs, 'maxGoalExecutionMs', 'GOAL_INVALID_MAX_EXECUTION_MS',
       ),
     },
@@ -339,7 +338,7 @@ function replaceGoalCap(
     delete next[field]
     return next
   }
-  next[field] = resolveOptionalGoalCap(value, name, code)
+  next[field] = resolveGoalCap(value, name, code)
   return next
 }
 

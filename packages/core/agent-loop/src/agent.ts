@@ -399,7 +399,7 @@ export class ReactLoopAgent implements Agent {
       // the first step and changes the loop's established ordering.
       const turnBudgetResolution = this.dispatch.waterfall(
         'agent/turn-budget',
-        { agent: this, turn, signal },
+        { turn, signal },
         () => Promise.resolve(configuredTurnBudget),
       ).then(
         options => ({ ok: true as const, options }),

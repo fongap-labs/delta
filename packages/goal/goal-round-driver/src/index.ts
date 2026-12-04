@@ -208,7 +208,7 @@ export function apply(ctx: Context): void {
     const goal = currentGoal(state)
     if (activeTurn === undefined || goal?.id !== activeTurn.goalId || goal.phase !== 'active'
       || goal.maxGoalExecutionMs === undefined) return
-    if (!goal.executionUsageAvailable) {
+    if (!goal.executionUsageAvailable || goal.executionMsUsed === undefined) {
       blockForTaskBudget(state, {
         code: 'execution-usage-unavailable',
         message: budgetText.executionUsageUnavailable,
