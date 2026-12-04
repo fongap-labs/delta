@@ -128,111 +128,180 @@ mod imp {
 
 #[cfg(windows)]
 mod imp {
-    use std::os::windows::process::CommandExt;
+    use std::ffi::c_void;
+    use std::os::windows::ffi::OsStrExt;
+    use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle, RawHandle};
     use std::path::Path;
-    use std::process::{Command, Stdio};
-    use std::sync::OnceLock;
+    use std::ptr::{addr_of, null_mut};
 
-    use super::sddl_grants_only;
+    use windows_sys::Win32::Foundation::{LocalFree, HANDLE, HLOCAL};
+    use windows_sys::Win32::Security::Authorization::{
+        GetNamedSecurityInfoW, SetEntriesInAclW, SetNamedSecurityInfoW, EXPLICIT_ACCESS_W,
+        NO_MULTIPLE_TRUSTEE, SET_ACCESS, SE_FILE_OBJECT, TRUSTEE_IS_SID, TRUSTEE_IS_USER,
+        TRUSTEE_W,
+    };
+    use windows_sys::Win32::Security::{
+        EqualSid, GetAce, GetSecurityDescriptorControl, GetTokenInformation, TokenUser,
+        ACCESS_ALLOWED_ACE, ACL, DACL_SECURITY_INFORMATION, INHERITED_ACE,
+        PROTECTED_DACL_SECURITY_INFORMATION, SE_DACL_PROTECTED, SUB_CONTAINERS_AND_OBJECTS_INHERIT,
+        TOKEN_QUERY, TOKEN_USER,
+    };
+    use windows_sys::Win32::Storage::FileSystem::FILE_ALL_ACCESS;
+    use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    // ACCESS_ALLOWED_ACE_TYPE from the Win32 ACE header.
+    const ALLOW_ACE_TYPE: u8 = 0;
 
-    /// The tools are taken from System32 and not from PATH: a PATH that starts with Git or MSYS
-    /// tools would otherwise run their `whoami`, which does not understand these options.
-    fn system_tool(name: &str) -> std::path::PathBuf {
-        let root = std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into());
-        std::path::PathBuf::from(root)
-            .join("System32")
-            .join(format!("{name}.exe"))
+    struct LocalAllocation(*mut c_void);
+
+    impl Drop for LocalAllocation {
+        fn drop(&mut self) {
+            if !self.0.is_null() {
+                // SAFETY: Win32 allocated this memory with LocalAlloc.
+                unsafe { LocalFree(self.0 as HLOCAL) };
+            }
+        }
     }
 
-    fn quiet(program: &str) -> Command {
-        let mut command = Command::new(system_tool(program));
-        command
-            .creation_flags(CREATE_NO_WINDOW)
-            .stdin(Stdio::null());
-        command
-    }
+    // The TOKEN_USER record and its SID both live inside this aligned allocation.
+    struct UserToken(Vec<usize>);
 
-    /// SID of the current user, read from `whoami /user` (the same on every system language).
-    fn current_user_sid() -> Option<&'static str> {
-        static SID: OnceLock<Option<String>> = OnceLock::new();
-        SID.get_or_init(|| {
-            let output = quiet("whoami")
-                .args(["/user", "/fo", "csv", "/nh"])
-                .output()
-                .ok()?;
-            if !output.status.success() {
+    impl UserToken {
+        fn current() -> Option<Self> {
+            let mut token: HANDLE = null_mut();
+            // SAFETY: the pseudo-handle is valid and the output is writable.
+            if unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) } == 0 {
                 return None;
             }
-            let text = String::from_utf8_lossy(&output.stdout).to_string();
-            let start = text.find("S-1-")?;
-            let sid: String = text[start..]
-                .chars()
-                .take_while(|c| c.is_ascii_digit() || *c == 'S' || *c == '-')
-                .collect();
-            (sid.matches('-').count() >= 3).then_some(sid)
-        })
-        .as_deref()
+            // SAFETY: OpenProcessToken returned an owned token handle.
+            let token = unsafe { OwnedHandle::from_raw_handle(token as RawHandle) };
+            let handle = token.as_raw_handle() as HANDLE;
+            let mut size = 0;
+            unsafe { GetTokenInformation(handle, TokenUser, null_mut(), 0, &mut size) };
+            if (size as usize) < size_of::<TOKEN_USER>() {
+                return None;
+            }
+            let mut buffer = vec![0usize; (size as usize).div_ceil(size_of::<usize>())];
+            // SAFETY: the aligned buffer has at least the requested size.
+            if unsafe {
+                GetTokenInformation(
+                    handle,
+                    TokenUser,
+                    buffer.as_mut_ptr().cast(),
+                    size,
+                    &mut size,
+                )
+            } == 0
+            {
+                return None;
+            }
+            Some(Self(buffer))
+        }
+
+        fn sid(&self) -> *mut c_void {
+            // SAFETY: GetTokenInformation initialized the aligned TOKEN_USER record.
+            unsafe { (*self.0.as_ptr().cast::<TOKEN_USER>()).User.Sid }
+        }
+    }
+
+    fn wide_path(path: &Path) -> Vec<u16> {
+        path.as_os_str().encode_wide().chain(Some(0)).collect()
     }
 
     pub fn restrict(path: &Path, is_directory: bool) -> bool {
-        let Some(sid) = current_user_sid() else {
+        let Some(user) = UserToken::current() else {
             return false;
         };
-        let grant = if is_directory {
-            format!("*{sid}:(OI)(CI)F")
-        } else {
-            format!("*{sid}:F")
+        let explicit = EXPLICIT_ACCESS_W {
+            grfAccessPermissions: FILE_ALL_ACCESS,
+            grfAccessMode: SET_ACCESS,
+            grfInheritance: if is_directory {
+                SUB_CONTAINERS_AND_OBJECTS_INHERIT
+            } else {
+                0
+            },
+            Trustee: TRUSTEE_W {
+                pMultipleTrustee: null_mut(),
+                MultipleTrusteeOperation: NO_MULTIPLE_TRUSTEE,
+                TrusteeForm: TRUSTEE_IS_SID,
+                TrusteeType: TRUSTEE_IS_USER,
+                ptstrName: user.sid().cast(),
+            },
         };
-        let applied = quiet("icacls")
-            .arg(path)
-            .args(["/inheritance:r", "/grant:r", &grant, "/q"])
-            .output()
-            .map(|output| output.status.success())
-            .unwrap_or(false);
-        applied && is_restricted(path)
+        let mut acl = null_mut();
+        // SAFETY: a new ACL is built from the single user SID, not the old ACL.
+        let status = unsafe { SetEntriesInAclW(1, &explicit, null_mut(), &mut acl) };
+        let _allocation = LocalAllocation(acl.cast());
+        if status != 0 || acl.is_null() {
+            return false;
+        }
+        let path = wide_path(path);
+        // SAFETY: the new ACL is valid and remains allocated throughout the call.
+        let status = unsafe {
+            SetNamedSecurityInfoW(
+                path.as_ptr(),
+                SE_FILE_OBJECT,
+                DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION,
+                null_mut(),
+                null_mut(),
+                acl,
+                null_mut(),
+            )
+        };
+        status == 0 && verify_acl(&path, &user)
     }
 
     pub fn is_restricted(path: &Path) -> bool {
-        let Some(sid) = current_user_sid() else {
-            return false;
-        };
-        let saved = std::env::temp_dir().join(format!("delta-acl-{}.txt", uuid::Uuid::new_v4()));
-        let result = quiet("icacls")
-            .arg(path)
-            .arg("/save")
-            .arg(&saved)
-            .arg("/q")
-            .output()
-            .map(|output| output.status.success())
-            .unwrap_or(false)
-            .then(|| std::fs::read(&saved).ok())
-            .flatten();
-        let _ = std::fs::remove_file(&saved);
-        let Some(bytes) = result else {
-            return false;
-        };
-        let text = decode(&bytes);
-        // Line 1 is the path (which can contain "D:"), so only later lines are descriptors.
-        text.lines()
-            .skip(1)
-            .any(|line| line.contains("D:") && sddl_grants_only(line, sid))
+        UserToken::current().is_some_and(|user| verify_acl(&wide_path(path), &user))
     }
 
-    /// `icacls /save` writes UTF-16 little endian, with or without a byte order mark.
-    fn decode(bytes: &[u8]) -> String {
-        let body = bytes.strip_prefix(&[0xFF, 0xFE]);
-        let is_utf16 = body.is_some() || bytes.get(1) == Some(&0);
-        if is_utf16 {
-            let units: Vec<u16> = body
-                .unwrap_or(bytes)
-                .chunks_exact(2)
-                .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
-                .collect();
-            String::from_utf16_lossy(&units)
-        } else {
-            String::from_utf8_lossy(bytes).to_string()
+    fn verify_acl(path: &[u16], user: &UserToken) -> bool {
+        let mut acl: *mut ACL = null_mut();
+        let mut descriptor = null_mut();
+        // SAFETY: the path is NUL-terminated and the outputs are writable.
+        let status = unsafe {
+            GetNamedSecurityInfoW(
+                path.as_ptr(),
+                SE_FILE_OBJECT,
+                DACL_SECURITY_INFORMATION,
+                null_mut(),
+                null_mut(),
+                &mut acl,
+                null_mut(),
+                &mut descriptor,
+            )
+        };
+        let _allocation = LocalAllocation(descriptor);
+        if status != 0 || acl.is_null() || descriptor.is_null() {
+            return false;
+        }
+        let mut flags = 0;
+        let mut revision = 0;
+        // SAFETY: the descriptor owns a valid DACL for the duration of this check.
+        if unsafe { GetSecurityDescriptorControl(descriptor, &mut flags, &mut revision) } == 0
+            || flags & SE_DACL_PROTECTED == 0
+            || unsafe { (*acl).AceCount } != 1
+        {
+            return false;
+        }
+        let mut entry = null_mut();
+        // SAFETY: index zero is within the single-entry ACL.
+        if unsafe { GetAce(acl, 0, &mut entry) } == 0 || entry.is_null() {
+            return false;
+        }
+        // SAFETY: the first ACE has a valid header. Check the type before reading its SID.
+        let header = unsafe { &*entry.cast::<windows_sys::Win32::Security::ACE_HEADER>() };
+        if header.AceType != ALLOW_ACE_TYPE
+            || u32::from(header.AceFlags) & INHERITED_ACE != 0
+            || usize::from(header.AceSize) < size_of::<ACCESS_ALLOWED_ACE>()
+        {
+            return false;
+        }
+        let ace = entry.cast::<ACCESS_ALLOWED_ACE>();
+        // SAFETY: this is an access-allowed ACE; its variable-length SID begins at SidStart.
+        unsafe {
+            (*ace).Mask == FILE_ALL_ACCESS
+                && EqualSid(addr_of!((*ace).SidStart).cast_mut().cast(), user.sid()) != 0
         }
     }
 }

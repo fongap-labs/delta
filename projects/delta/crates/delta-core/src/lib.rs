@@ -132,6 +132,7 @@ pub use validation::{
 };
 
 pub use inbox::{InboxItem, InboxStore};
+#[allow(deprecated)]
 pub use runtime::sandbox_proxy::{wrap_with_sandbox, SandboxClient, SandboxProxy};
 pub use runtime::{
     AssistantTurn, EventSink, NullSink, RecoveryReport, RuntimeAuthorities, RuntimeConfig,

@@ -133,6 +133,20 @@ const FORMATS: [Format; 3] = [
 
 fn registration(runtime: &OfficeRuntime, format: &Format) -> CapabilityRegistration {
     let environment = BTreeMap::from([("PYTHONIOENCODING".to_string(), "utf-8".to_string())]);
+    let mut runner = WorkerProcessRunner::new(
+        runtime.python.clone(),
+        vec![
+            "-I".to_string(),
+            runtime.worker.to_string_lossy().to_string(),
+        ],
+    )
+    .with_environment(environment)
+    .with_bootstrap_path(runtime.worker.clone());
+    if let Some(root) = runtime.python.parent().and_then(Path::parent) {
+        if root != Path::new("/") {
+            runner = runner.with_bootstrap_path(root.to_path_buf());
+        }
+    }
     CapabilityRegistration {
         capability_id: format.capability_id.to_string(),
         tool_name: format.tool_name.to_string(),
@@ -171,16 +185,7 @@ fn registration(runtime: &OfficeRuntime, format: &Format) -> CapabilityRegistrat
         // itself needs no grant beyond running.
         grants: CapabilityGrants::default(),
         workspace_write: true,
-        runner: Arc::new(
-            WorkerProcessRunner::new(
-                runtime.python.clone(),
-                vec![
-                    "-I".to_string(),
-                    runtime.worker.to_string_lossy().to_string(),
-                ],
-            )
-            .with_environment(environment),
-        ),
+        runner: Arc::new(runner),
     }
 }
 

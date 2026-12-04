@@ -594,12 +594,15 @@ fn approval_authority_blocks_execution_until_ipc_resolution() {
             arguments: json!({"path": "report.md"}),
         })
     });
-    for _ in 0..100 {
+    let mut approval_waiting = false;
+    for _ in 0..1000 {
         if host.approvals.pending_ids() == ["call-approval"] {
+            approval_waiting = true;
             break;
         }
         std::thread::sleep(Duration::from_millis(5));
     }
+    assert!(approval_waiting, "approval was never recorded");
     assert_eq!(calls.load(Ordering::SeqCst), 0);
     host.approvals
         .resolve(Some("call-approval"), ApprovalDecision::Once)
@@ -2261,7 +2264,9 @@ fn retry_test_host(
 }
 
 fn wait_for_terminal(handle: &RuntimeHandle) {
-    for _ in 0..500 {
+    // The full Windows suite runs many filesystem and process-isolation tests
+    // concurrently. Allow the local provider round trip enough time under load.
+    for _ in 0..2000 {
         if !handle.state().is_active() {
             return;
         }

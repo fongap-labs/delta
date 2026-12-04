@@ -51,6 +51,7 @@
 | [0090](0090-folder-triggered-automations.md) | 文件夹触发自动化（已采用） |
 | [0091](0091-memory-suggestions.md) | 记忆建议与用户确认（分步实现） |
 | [0092](0092-runtime-result-durability.md) | 完整工具结果与压缩状态持久化（实现已合并；ADR 正文仍标提议） |
+| [0094](0094-capability-sandbox-fail-closed.md) | Capability 沙箱检查失败关闭（本地实现待评审） |
 
 ADR-0054、ADR-0068、ADR-0070、ADR-0071、ADR-0073、ADR-0074、ADR-0078 中与 ADR-0081 冲突的 Foundation R 统计部分已被取代；这些 ADR 作为历史决定保留，其余决定继续有效。
 

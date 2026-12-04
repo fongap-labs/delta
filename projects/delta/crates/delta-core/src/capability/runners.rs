@@ -5,6 +5,7 @@
 //! subprocess workers, and MCP worker bridging.
 
 use std::collections::{BTreeMap, HashSet};
+use std::ffi::OsString;
 use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
@@ -18,8 +19,8 @@ use super::abi::{
     CAPABILITY_ABI_VERSION,
 };
 use super::process_io::{join_readers_within, spawn_line_reader};
-use super::process_tree::ProcessTree;
-use super::registry::{CapabilityControl, CapabilityRunner};
+use super::process_tree::ManagedProcess;
+use super::registry::{CapabilityControl, CapabilityRunner, SandboxProcessSpec};
 
 /// Longest line of a worker's output that is kept. A typed result is one line, so this is also the
 /// largest result a worker can return; a longer line is cut and the call fails as untyped output
@@ -35,6 +36,7 @@ type NativeHandler =
 /// In-process capability runner for small, dependency-free trusted operations.
 pub struct NativeCapabilityRunner {
     handler: Arc<NativeHandler>,
+    sandbox_aware: bool,
 }
 
 impl NativeCapabilityRunner {
@@ -44,16 +46,36 @@ impl NativeCapabilityRunner {
     {
         Self {
             handler: Arc::new(handler),
+            sandbox_aware: false,
         }
+    }
+
+    /// Mark a native handler as responsible for launching any external process
+    /// through the sandbox process interface supplied by `CapabilityControl`.
+    pub fn with_sandboxed_execution(mut self) -> Self {
+        self.sandbox_aware = true;
+        self
     }
 }
 
 impl CapabilityRunner for NativeCapabilityRunner {
+    fn requires_os_sandbox(&self) -> bool {
+        false
+    }
+
     fn run(&self, job: &CapabilityJob, control: &CapabilityControl) -> CapabilityResult {
         if control.is_cancelled() {
             return CapabilityResult::cancelled(&job.job_id);
         }
         (self.handler)(job, control)
+    }
+
+    fn run_sandboxed(
+        &self,
+        job: &CapabilityJob,
+        control: &CapabilityControl,
+    ) -> Option<CapabilityResult> {
+        self.sandbox_aware.then(|| self.run(job, control))
     }
 }
 
@@ -65,6 +87,7 @@ pub struct WorkerProcessRunner {
     program: PathBuf,
     arguments: Vec<String>,
     environment: BTreeMap<String, String>,
+    bootstrap_read_paths: Vec<PathBuf>,
 }
 
 impl WorkerProcessRunner {
@@ -73,6 +96,7 @@ impl WorkerProcessRunner {
             program: program.into(),
             arguments,
             environment: BTreeMap::new(),
+            bootstrap_read_paths: Vec::new(),
         }
     }
 
@@ -81,11 +105,18 @@ impl WorkerProcessRunner {
         self
     }
 
+    pub fn with_bootstrap_path(mut self, path: impl Into<PathBuf>) -> Self {
+        self.bootstrap_read_paths.push(path.into());
+        self
+    }
+
     pub fn python(program: impl Into<PathBuf>, script: impl Into<String>) -> Self {
-        Self::new(program, vec![script.into()])
+        let script = script.into();
+        Self::new(program, vec![script.clone()]).with_bootstrap_path(script)
     }
 
     pub fn powershell(program: impl Into<PathBuf>, script: impl Into<String>) -> Self {
+        let script = script.into();
         Self::new(
             program,
             vec![
@@ -93,14 +124,81 @@ impl WorkerProcessRunner {
                 "-NoProfile".to_string(),
                 "-NonInteractive".to_string(),
                 "-File".to_string(),
-                script.into(),
+                script.clone(),
             ],
         )
+        .with_bootstrap_path(script)
     }
 
     pub fn shell(program: impl Into<PathBuf>, script: impl Into<String>) -> Self {
         Self::new(program, vec![script.into()])
     }
+}
+
+fn spawn_worker(
+    runner: &WorkerProcessRunner,
+    job: &CapabilityJob,
+    control: &CapabilityControl,
+    environment: Vec<(OsString, OsString)>,
+    is_sandboxed: bool,
+) -> Result<ManagedProcess, String> {
+    if is_sandboxed {
+        if !runner.program.is_absolute() {
+            return Err("sandboxed worker executable path must be absolute".to_string());
+        }
+        let mut bootstrap_read_paths = runner.bootstrap_read_paths.clone();
+        #[cfg(not(target_os = "linux"))]
+        if let Some(program_dir) = runner.program.parent() {
+            bootstrap_read_paths.push(program_dir.to_path_buf());
+            if program_dir
+                .file_name()
+                .is_some_and(|name| name.to_string_lossy().eq_ignore_ascii_case("Scripts"))
+            {
+                if let Some(runtime_root) = program_dir.parent() {
+                    bootstrap_read_paths.push(runtime_root.to_path_buf());
+                }
+            }
+        }
+        if let Some(workspace) = &job.workspace {
+            for path in &mut bootstrap_read_paths {
+                if !path.is_absolute() {
+                    *path = PathBuf::from(workspace).join(&*path);
+                }
+            }
+        }
+        let spec = SandboxProcessSpec {
+            program: runner.program.clone(),
+            arguments: runner.arguments.iter().map(OsString::from).collect(),
+            environment,
+            current_dir: job.workspace.as_ref().map(PathBuf::from),
+            bootstrap_read_paths,
+        };
+        return control
+            .spawn_sandboxed(job, spec)
+            .map(ManagedProcess::sandboxed);
+    }
+
+    let mut command = Command::new(&runner.program);
+    command
+        .args(&runner.arguments)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .env_clear()
+        .envs(environment);
+    if let Some(workspace) = &job.workspace {
+        command.current_dir(workspace);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x0800_0000);
+    }
+    super::process_tree::ProcessTree::prepare(&mut command);
+    command
+        .spawn()
+        .map(ManagedProcess::direct)
+        .map_err(|error| error.to_string())
 }
 
 pub(super) enum WorkerLine {
@@ -110,6 +208,25 @@ pub(super) enum WorkerLine {
 
 impl CapabilityRunner for WorkerProcessRunner {
     fn run(&self, job: &CapabilityJob, control: &CapabilityControl) -> CapabilityResult {
+        self.run_inner(job, control, false)
+    }
+
+    fn run_sandboxed(
+        &self,
+        job: &CapabilityJob,
+        control: &CapabilityControl,
+    ) -> Option<CapabilityResult> {
+        Some(self.run_inner(job, control, true))
+    }
+}
+
+impl WorkerProcessRunner {
+    fn run_inner(
+        &self,
+        job: &CapabilityJob,
+        control: &CapabilityControl,
+        is_sandboxed: bool,
+    ) -> CapabilityResult {
         if control.is_cancelled() {
             return CapabilityResult::cancelled(&job.job_id);
         }
@@ -130,25 +247,22 @@ impl CapabilityRunner for WorkerProcessRunner {
                 Some(grant_error.code()),
             );
         }
-        let mut command = Command::new(&self.program);
-        command
-            .args(&self.arguments)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .env_clear()
-            .envs(&self.environment)
-            .env("DELTA_CAPABILITY_ABI", CAPABILITY_ABI_VERSION.to_string());
-        // A clean environment is the secret boundary. Only operating-system
-        // bootstrap variables are inherited; provider credentials and the
-        // parent process environment are never exposed implicitly. Granted
-        // secrets are delivered via the ephemeral stdin payload,
-        // never as environment variables — fail-closed guard against leak.
+        let mut environment = self
+            .environment
+            .iter()
+            .map(|(name, value)| (OsString::from(name), OsString::from(value)))
+            .collect::<Vec<_>>();
+        // A clean environment is the secret boundary. Provider credentials and
+        // the parent's general environment are never exposed implicitly.
         for name in ["SystemRoot", "WINDIR", "TEMP", "TMP"] {
             if let Some(value) = std::env::var_os(name) {
-                command.env(name, value);
+                environment.push((OsString::from(name), value));
             }
         }
+        environment.push((
+            OsString::from("DELTA_CAPABILITY_ABI"),
+            OsString::from(CAPABILITY_ABI_VERSION.to_string()),
+        ));
         // Explicit no-secret-in-env guarantee: none of the worker's explicit
         // environment values may shadow a granted secret key. Secrets are
         // delivered through the ephemeral stdin payload, never
@@ -163,17 +277,8 @@ impl CapabilityRunner for WorkerProcessRunner {
                 );
             }
         }
-        if let Some(workspace) = &job.workspace {
-            command.current_dir(workspace);
-        }
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            command.creation_flags(0x0800_0000);
-        }
-        ProcessTree::prepare(&mut command);
-        let mut child = match command.spawn() {
-            Ok(child) => child,
+        let mut process = match spawn_worker(self, job, control, environment, is_sandboxed) {
+            Ok(process) => process,
             Err(error) => {
                 return CapabilityResult::failed(
                     &job.job_id,
@@ -182,7 +287,6 @@ impl CapabilityRunner for WorkerProcessRunner {
                 )
             }
         };
-        let tree = ProcessTree::attach(&child);
 
         // The job is written on a thread of its own: a worker that has not started reading yet, or
         // never will, must not hold this call past its timeout or a cancel. Ephemeral secret values
@@ -191,8 +295,8 @@ impl CapabilityRunner for WorkerProcessRunner {
         let payload = match serde_json::to_vec(job) {
             Ok(payload) => payload,
             Err(error) => {
-                tree.kill(&mut child);
-                let _ = child.wait();
+                process.terminate();
+                let _ = process.wait();
                 return CapabilityResult::failed(
                     &job.job_id,
                     &error.to_string(),
@@ -203,20 +307,27 @@ impl CapabilityRunner for WorkerProcessRunner {
         let secret_payload =
             serde_json::to_vec(&job.secret_values).unwrap_or_else(|_| b"{}".to_vec());
         let (input_tx, input_rx) = mpsc::channel::<std::io::Result<()>>();
-        if let Some(mut stdin) = child.stdin.take() {
-            std::thread::spawn(move || {
-                let outcome = stdin
-                    .write_all(&payload)
-                    .and_then(|()| stdin.write_all(b"\n"))
-                    .and_then(|()| stdin.write_all(&secret_payload))
-                    .and_then(|()| stdin.write_all(b"\n"));
-                let _ = input_tx.send(outcome);
-            });
-        }
+        let Some(mut stdin) = process.take_stdin() else {
+            process.terminate();
+            let _ = process.wait();
+            return CapabilityResult::failed(
+                &job.job_id,
+                "worker sandbox did not provide its input pipe",
+                Some("worker_stdin"),
+            );
+        };
+        std::thread::spawn(move || {
+            let outcome = stdin
+                .write_all(&payload)
+                .and_then(|()| stdin.write_all(b"\n"))
+                .and_then(|()| stdin.write_all(&secret_payload))
+                .and_then(|()| stdin.write_all(b"\n"));
+            let _ = input_tx.send(outcome);
+        });
 
         let (lines_tx, lines_rx) = mpsc::channel();
         let readers: Vec<_> = [
-            child.stdout.take().and_then(|stdout| {
+            process.take_stdout().and_then(|stdout| {
                 spawn_line_reader(
                     "delta-worker-stdout",
                     stdout,
@@ -226,7 +337,7 @@ impl CapabilityRunner for WorkerProcessRunner {
                 )
                 .ok()
             }),
-            child.stderr.take().and_then(|stderr| {
+            process.take_stderr().and_then(|stderr| {
                 spawn_line_reader(
                     "delta-worker-stderr",
                     stderr,
@@ -263,8 +374,8 @@ impl CapabilityRunner for WorkerProcessRunner {
             // it is doing (it may be about to leave a diagnosis on stderr), then it is ended.
             if let Some((error, at)) = &input_error {
                 if at.elapsed() >= INPUT_FAILURE_GRACE && result.is_none() {
-                    tree.kill(&mut child);
-                    let _ = child.wait();
+                    process.terminate();
+                    let _ = process.wait();
                     result = Some(CapabilityResult::failed(
                         &job.job_id,
                         &format!("worker input failed: {error}"),
@@ -274,22 +385,22 @@ impl CapabilityRunner for WorkerProcessRunner {
                 }
             }
             if control.is_cancelled() {
-                tree.kill(&mut child);
-                let _ = child.wait();
+                process.terminate();
+                let _ = process.wait();
                 break Some(CapabilityExitState::Cancelled);
             }
             if timeout.is_some_and(|timeout| started.elapsed() >= timeout) {
-                tree.kill(&mut child);
-                let _ = child.wait();
+                process.terminate();
+                let _ = process.wait();
                 break Some(CapabilityExitState::TimedOut);
             }
-            match child.try_wait() {
+            match process.try_wait() {
                 Ok(Some(status)) => {
-                    tree.release();
-                    if !status.success() && result.is_none() {
+                    process.release();
+                    if status.code != Some(0) && result.is_none() {
                         result = Some(CapabilityResult::failed(
                             &job.job_id,
-                            &format!("worker exited with {status}"),
+                            &format!("worker exited with code {:?}", status.code),
                             Some("worker_exit"),
                         ));
                     }
@@ -297,7 +408,7 @@ impl CapabilityRunner for WorkerProcessRunner {
                 }
                 Ok(None) => std::thread::sleep(Duration::from_millis(10)),
                 Err(error) => {
-                    tree.kill(&mut child);
+                    process.terminate();
                     result = Some(CapabilityResult::failed(
                         &job.job_id,
                         &format!("worker wait failed: {error}"),
@@ -423,6 +534,22 @@ impl McpCapabilityRunner {
 
 impl CapabilityRunner for McpCapabilityRunner {
     fn run(&self, job: &CapabilityJob, control: &CapabilityControl) -> CapabilityResult {
+        let bridge_job = self.bridge_job(job);
+        self.worker.run(&bridge_job, control)
+    }
+
+    fn run_sandboxed(
+        &self,
+        job: &CapabilityJob,
+        control: &CapabilityControl,
+    ) -> Option<CapabilityResult> {
+        let bridge_job = self.bridge_job(job);
+        self.worker.run_sandboxed(&bridge_job, control)
+    }
+}
+
+impl McpCapabilityRunner {
+    fn bridge_job(&self, job: &CapabilityJob) -> CapabilityJob {
         let mut bridge_job = job.clone();
         bridge_job.capability_id = "mcp.call".to_string();
         bridge_job.arguments = serde_json::json!({
@@ -430,7 +557,7 @@ impl CapabilityRunner for McpCapabilityRunner {
             "tool": job.capability_id,
             "arguments": job.arguments,
         });
-        self.worker.run(&bridge_job, control)
+        bridge_job
     }
 }
 

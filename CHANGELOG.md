@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+- 修复: 对齐 Windows 和 Linux 沙箱模块声明与源码文件名，恢复两平台编译。
+
+- 修复: 按 Rust 格式规范调整 Windows PowerShell 路径判定。
+
+- 修复: Explore 与 Shell Worker 集成测试仅在操作系统沙箱后端可用时验证成功路径；缺少后端时校验失败关闭且命令不执行。
+
+- 修复: Windows AppContainer 从受信系统路径复制 PowerShell Modules 到每 Job 私有只读目录，恢复内置 cmdlet 并保持系统 ACL 不变。
+
+- 修复: 修正沙箱代码格式检查错误，恢复中央 Rust lint。
+
+- 修复: 为 Windows AppContainer 授权路径的父目录补充遍历权限，恢复沙箱对已授权工作区的访问。
+
+- 修复 [security]: Linux Bubblewrap 每 Job 限制最多 64 个进程/线程；真实 UID 0 下关闭后端，避免内核不执行 `RLIMIT_NPROC` 时误报隔离。
+- 修复: 修正 Linux 沙箱构建中的路径参数类型与 lint 错误，恢复中央 Rust CI。
+- 新增 [security]: Shell 与短生命周期 Worker 使用 Windows AppContainer 或 Linux Bubblewrap 隔离；隔离不可用或网络授权无法落实时拒绝执行。
+
 - 新增: 私有构建产物仅留源仓，按中央 Git Blob 固定审批，执行可信隐私扫描及 SHA256 复核；无付费签名与正式发布。
 
 - 新增: 私有源仓 Windows 发布构建验收入口，先核验固定 SHA 预检，再运行源仓白名单构建与制品清单校验；产物仅存私有 Runner 临时目录并清理，不上传、不发布。

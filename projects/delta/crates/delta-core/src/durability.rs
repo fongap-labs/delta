@@ -83,12 +83,7 @@ fn write_and_replace(
 ) -> Result<(), ShadowReadError> {
     let private = is_private;
     let mut file = open_temp_file(temp_path, private)?;
-    file.write_all(bytes)?;
-    file.sync_all()?;
-    drop(file);
-
-    // Windows files carry their folder's permissions until restricted; do it before the file takes the
-    // final name so it is never visible under that name with broader access (private_fs.rs).
+    // Verify Windows ACLs before writing any secret bytes, not just before publishing.
     #[cfg(windows)]
     if private && !crate::private_fs::restrict_owner_only(temp_path, false) {
         // Never publish a credential file whose ACL was not verified. Leaving a
@@ -97,6 +92,10 @@ fn write_and_replace(
             "cannot protect private temporary file; credential update refused".to_owned(),
         ));
     }
+
+    file.write_all(bytes)?;
+    file.sync_all()?;
+    drop(file);
 
     replace_file(temp_path, path)?;
     sync_parent(path)?;

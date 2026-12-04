@@ -124,6 +124,20 @@ fn methods() -> [Method; 4] {
 fn registration(runtime: &ExploreRuntime, method: &Method) -> CapabilityRegistration {
     let capability_id = format!("statistics.explore.{}", method.name);
     let environment = BTreeMap::from([("PYTHONIOENCODING".to_string(), "utf-8".to_string())]);
+    let mut runner = WorkerProcessRunner::new(
+        runtime.python.clone(),
+        vec![
+            "-I".to_string(),
+            runtime.worker.to_string_lossy().to_string(),
+        ],
+    )
+    .with_environment(environment)
+    .with_bootstrap_path(runtime.worker.clone());
+    if let Some(root) = runtime.python.parent().and_then(Path::parent) {
+        if root != Path::new("/") {
+            runner = runner.with_bootstrap_path(root.to_path_buf());
+        }
+    }
     CapabilityRegistration {
         tool_name: format!("statistics_explore_{}", method.name),
         description: method.description.to_string(),
@@ -148,16 +162,7 @@ fn registration(runtime: &ExploreRuntime, method: &Method) -> CapabilityRegistra
             ..CapabilityGrants::default()
         },
         workspace_write: false,
-        runner: Arc::new(
-            WorkerProcessRunner::new(
-                runtime.python.clone(),
-                vec![
-                    "-I".to_string(),
-                    runtime.worker.to_string_lossy().to_string(),
-                ],
-            )
-            .with_environment(environment),
-        ),
+        runner: Arc::new(runner),
         capability_id,
     }
 }
@@ -346,7 +351,7 @@ mod tests {
     }
 
     #[test]
-    fn a_describe_call_runs_the_worker_through_the_host() {
+    fn a_describe_call_runs_the_worker_when_sandboxing_is_available() {
         let Some(python) = python3() else {
             eprintln!("skipped: python3 is not on PATH, so the worker cannot run here");
             return;
@@ -369,7 +374,7 @@ mod tests {
         )
         .unwrap();
 
-        let host = CapabilityHost::new();
+        let host = CapabilityHost::product_defaults().unwrap();
         for registration in registrations(Some(&runtime)) {
             host.register(registration).unwrap();
         }
@@ -391,6 +396,15 @@ mod tests {
 
         let result = host.execute(&call, &context);
 
+        let is_missing_sandbox_backend = result.error.as_deref().is_some_and(|error| {
+            error.starts_with("capability requires an operating-system sandbox")
+                && error.ends_with("no sandbox backend is available")
+        });
+        if is_missing_sandbox_backend {
+            assert_eq!(result.state, crate::runtime::ToolExitState::Failed);
+            eprintln!("skipped: the test host has no available operating-system sandbox backend");
+            return;
+        }
         assert!(result.error.is_none(), "{:?}", result.error);
         assert_eq!(result.output["assurance"], "exploratory");
         assert_eq!(result.output["values"]["n"]["value"], 4.0);

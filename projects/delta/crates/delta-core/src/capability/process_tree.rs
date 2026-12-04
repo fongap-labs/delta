@@ -5,10 +5,14 @@
 //! with nobody watching. Each command therefore gets its own process group (Unix) or Job Object
 //! (Windows), and a timeout or a cancel ends the whole group.
 //!
-//! A command that finishes on its own is left as it is: a background process it started on
-//! purpose keeps running, as it always did.
+//! The direct-process compatibility path leaves a background child running when the root exits.
+//! Sandboxed processes instead terminate remaining descendants on release, so a child cannot
+//! outlive its per-job grants or Job Object.
 
+use std::io::{self, Read, Write};
 use std::process::{Child, Command};
+
+use super::registry::{ProcessExit, SandboxProcess};
 
 pub(crate) struct ProcessTree {
     #[cfg(windows)]
@@ -62,6 +66,94 @@ impl ProcessTree {
     pub(crate) fn release(&self) {
         #[cfg(windows)]
         self.job.release();
+    }
+}
+
+/// Unified child-process ownership for native runners and sandboxed workers.
+/// The sandbox implementation owns its Job Object; direct children retain the
+/// existing platform process-group/Job Object behavior used by isolated tests.
+pub(crate) struct ManagedProcess {
+    inner: ManagedProcessInner,
+}
+
+enum ManagedProcessInner {
+    Direct { child: Child, tree: ProcessTree },
+    Sandboxed(Box<dyn SandboxProcess>),
+}
+
+impl ManagedProcess {
+    pub(crate) fn direct(child: Child) -> Self {
+        let tree = ProcessTree::attach(&child);
+        Self {
+            inner: ManagedProcessInner::Direct { child, tree },
+        }
+    }
+
+    pub(crate) fn sandboxed(child: Box<dyn SandboxProcess>) -> Self {
+        Self {
+            inner: ManagedProcessInner::Sandboxed(child),
+        }
+    }
+
+    pub(crate) fn take_stdin(&mut self) -> Option<Box<dyn Write + Send>> {
+        match &mut self.inner {
+            ManagedProcessInner::Direct { child, .. } => {
+                child.stdin.take().map(|stream| Box::new(stream) as _)
+            }
+            ManagedProcessInner::Sandboxed(child) => child.take_stdin(),
+        }
+    }
+
+    pub(crate) fn take_stdout(&mut self) -> Option<Box<dyn Read + Send>> {
+        match &mut self.inner {
+            ManagedProcessInner::Direct { child, .. } => {
+                child.stdout.take().map(|stream| Box::new(stream) as _)
+            }
+            ManagedProcessInner::Sandboxed(child) => child.take_stdout(),
+        }
+    }
+
+    pub(crate) fn take_stderr(&mut self) -> Option<Box<dyn Read + Send>> {
+        match &mut self.inner {
+            ManagedProcessInner::Direct { child, .. } => {
+                child.stderr.take().map(|stream| Box::new(stream) as _)
+            }
+            ManagedProcessInner::Sandboxed(child) => child.take_stderr(),
+        }
+    }
+
+    pub(crate) fn try_wait(&mut self) -> io::Result<Option<ProcessExit>> {
+        match &mut self.inner {
+            ManagedProcessInner::Direct { child, .. } => child.try_wait().map(|status| {
+                status.map(|status| ProcessExit {
+                    code: status.code(),
+                })
+            }),
+            ManagedProcessInner::Sandboxed(child) => child.try_wait(),
+        }
+    }
+
+    pub(crate) fn wait(&mut self) -> io::Result<ProcessExit> {
+        match &mut self.inner {
+            ManagedProcessInner::Direct { child, .. } => child.wait().map(|status| ProcessExit {
+                code: status.code(),
+            }),
+            ManagedProcessInner::Sandboxed(child) => child.wait(),
+        }
+    }
+
+    pub(crate) fn terminate(&mut self) {
+        match &mut self.inner {
+            ManagedProcessInner::Direct { child, tree } => tree.kill(child),
+            ManagedProcessInner::Sandboxed(child) => child.terminate(),
+        }
+    }
+
+    pub(crate) fn release(&mut self) {
+        match &mut self.inner {
+            ManagedProcessInner::Direct { tree, .. } => tree.release(),
+            ManagedProcessInner::Sandboxed(child) => child.release(),
+        }
     }
 }
 
