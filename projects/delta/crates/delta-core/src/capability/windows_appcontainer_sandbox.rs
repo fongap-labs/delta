@@ -79,7 +79,7 @@ impl SandboxBackend for WindowsSandboxBackend {
         let profile = AppContainerProfile::create()?;
         let temp = PrivateTempDir::create_under(&profile.folder.join("Temp"), "delta-cap")?;
         let mut spec = spec;
-        let powershell_modules = stage_powershell_modules(&spec, &profile.folder)?;
+        let powershell_modules = stage_powershell_modules(&spec)?;
         if let Some(modules) = powershell_modules.as_ref() {
             let module_path = modules.path().join("Modules");
             spec.environment.retain(|(name, _)| {
@@ -838,10 +838,7 @@ fn is_system_path(path: &Path) -> bool {
             .is_some_and(|suffix| suffix.starts_with(['\\', '/']))
 }
 
-fn stage_powershell_modules(
-    spec: &SandboxProcessSpec,
-    profile_folder: &Path,
-) -> Result<Option<PrivateTempDir>, String> {
+fn stage_powershell_modules(spec: &SandboxProcessSpec) -> Result<Option<PrivateTempDir>, String> {
     let is_powershell = spec.program.file_name().is_some_and(|name| {
         name.to_string_lossy()
             .eq_ignore_ascii_case("powershell.exe")
@@ -860,7 +857,7 @@ fn stage_powershell_modules(
         return Err("trusted PowerShell module directory is missing".to_string());
     }
 
-    let modules = PrivateTempDir::create_under(&profile_folder.join("Modules"), "delta-cap")?;
+    let modules = PrivateTempDir::create_under(&std::env::temp_dir(), "delta-cap-modules")?;
     let source_root = source
         .canonicalize()
         .map_err(|error| format!("resolving trusted PowerShell modules failed: {error}"))?;
