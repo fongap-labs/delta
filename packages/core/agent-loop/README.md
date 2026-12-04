@@ -47,6 +47,10 @@ kind: "package-reference"
 | `agents[].provider` / `agents[].model` | — | 模型路由；步骤准备前两者都必须存在 |
 | `agents[].reasoningEffort` | — | 非空的初始推理强度；后续选择记录在 Session 中 |
 | `agents[].maxTokens` | — | 正数的逐请求输出 token 上限 |
+| `agents[].maxOutputTokensPerTurn` | — | 按提供方 usage 累计的每轮输出 token 上限；缺少精确用量时停止后续模型调用 |
+| `agents[].maxStepsPerTurn` | — | 每轮最多进入的模型与工具步骤数 |
+| `agents[].maxToolCallsPerTurn` | — | 每轮最多分派的工具调用数；超限时整批拒绝，不执行部分调用 |
+| `agents[].maxTurnDurationMs` | — | 每轮最大耗时，包含模型与工具执行；到期中止当前轮次 |
 | `agents[].cwd` | — | 全新会话的工作目录 |
 | `agents[].sessionId` | — | 确切身份：首次使用创建，重新挂载时恢复已实体化的历史 |
 | `agents[].resumeSessionId` | — | 加载这个持久化会话而不是创建新会话；与 `sessionId` 互斥 |
@@ -236,7 +240,7 @@ loop 在发布工厂前等待必需的注册完成。它对模型选择和 inbox
 - **此前已关闭的不一致历史**：失败步骤恢复不会改写已关闭历史轮次中尚无结果的调用。
 - **配置标签默认对应新会话**：省略 `sessionId` 时，每次启动都会创建新的 `${id}-session-<uuid>`；如需确切的恢复或创建行为，必须显式提供稳定的 `sessionId`，而 `resumeSessionId` 要求已有持久化历史。
 - **配置 agent 没有逐 agent persona 字段或 setup 钩子**：它们使用部署 persona；只有编程式 `ctx.agents.create()` / `resume()` 工厂选项支持带作用域的 persona 与工具组合。
-- **没有内置轮次预算**：工具调用或 steering 会让当前轮次继续；限制失控轮次的策略必须从既有生命周期扩展点（如 `agent/turn-stopping`）执行取消。
+- **没有任务级累积或货币成本预算**：现有预算按轮次重置；模型路由没有统一可信的 token 单价来源，因此不会把估算金额当作实际花费。
 
 <a id="dev-note"></a>
 ### 开发备注

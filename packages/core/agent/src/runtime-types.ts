@@ -38,6 +38,14 @@ export interface AgentOptions {
   reasoningEffort?: ReasoningEffortId | undefined
   /** Maximum output tokens for each conversation-model request. */
   maxTokens?: number
+  /** Maximum model output tokens across all attempts in one turn. */
+  maxOutputTokensPerTurn?: number
+  /** Maximum model-and-tool steps admitted in one turn. */
+  maxStepsPerTurn?: number
+  /** Maximum tool calls dispatched in one turn; a batch is admitted atomically. */
+  maxToolCallsPerTurn?: number
+  /** Maximum elapsed milliseconds for one turn, including model and tool work. */
+  maxTurnDurationMs?: number
 }
 
 /** Options for {@link Agent.cancel}. */

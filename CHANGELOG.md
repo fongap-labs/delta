@@ -4,7 +4,11 @@
 
 - 新增: Agent Loop 在单轮次内识别重复的工具调用批次，并在第三次相同批次分派前以 `AGENT_LOOP_DETECTED` 结束轮次。
 
+- 新增: Agent Loop 支持每轮输出 token、步骤、工具调用与耗时上限；缺少精确输出用量时停止后续模型请求。
+
 - 维护: 将 Delta 中央测试包固定到已合并并通过验证的 Action Worker 提交。
+
+- 维护: Agent Loop 轮次预算回归固定使用 Action Worker 提交 `9f73561418ad421b7373daa44bd70061f7db1267`。
 
 - 修复: Claude Code 子代理通过包自引用解析 locale 资源，避免 `lib/types` 产物错误地从相邻目录查找文案。
 
