@@ -300,7 +300,7 @@ impl AclGrants {
                     // use its existing access (or fail closed if it has none).
                     let grant = this.grant_path(path, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE);
                     if let Err(error) = grant {
-                        if !is_acl_write_access_denied(&error) {
+                        if !acl_write_denied(&error) {
                             return Err(error);
                         }
                     }
@@ -375,7 +375,7 @@ fn is_powershell_modules(spec: &SandboxProcessSpec, path: &Path) -> bool {
         && is_system_path(path)
 }
 
-fn is_acl_write_access_denied(error: &str) -> bool {
+fn acl_write_denied(error: &str) -> bool {
     error.starts_with("applying ACL for ") && error.ends_with("(Windows error 5)")
 }
 
@@ -1108,9 +1108,9 @@ mod tests {
 
     #[test]
     fn only_denied_acl_writes_can_be_ignored_for_protected_system_modules() {
-        assert!(is_acl_write_access_denied("applying ACL for x (Windows error 5)"));
-        assert!(!is_acl_write_access_denied("reading ACL for x (Windows error 5)"));
-        assert!(!is_acl_write_access_denied("applying ACL for x (Windows error 32)"));
+        assert!(acl_write_denied("applying ACL for x (Windows error 5)"));
+        assert!(!acl_write_denied("reading ACL for x (Windows error 5)"));
+        assert!(!acl_write_denied("applying ACL for x (Windows error 32)"));
     }
 
     fn spec(workspace: &Path, command: String) -> SandboxProcessSpec {
