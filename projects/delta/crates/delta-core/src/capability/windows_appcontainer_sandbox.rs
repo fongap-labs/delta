@@ -291,7 +291,7 @@ impl AclGrants {
         }
         for path in &spec.bootstrap_read_paths {
             if is_system_path(path) {
-                if is_system_powershell_modules(spec, path) {
+                if is_powershell_modules(spec, path) {
                     // PowerShell auto-loads its signed built-in management and
                     // utility modules from this system directory. Grant only
                     // read/execute to this job's temporary SID; AclGrants
@@ -355,7 +355,7 @@ impl AclGrants {
     }
 }
 
-fn is_system_powershell_modules(spec: &SandboxProcessSpec, path: &Path) -> bool {
+fn is_powershell_modules(spec: &SandboxProcessSpec, path: &Path) -> bool {
     spec.program.file_name().is_some_and(|name| {
         name.to_string_lossy()
             .eq_ignore_ascii_case("powershell.exe")
