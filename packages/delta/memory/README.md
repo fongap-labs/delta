@@ -13,7 +13,7 @@ kind: "package-reference"
 
 ## 使用与边界
 
-在配置方案中由用户显式启用 `delta-memory`。`memory_search` 使用工作区限定的字面词项匹配，按完整查询短语、词项出现频次和更新时间排序；省略查询可列出最近记录。每次最多返回 10 条，默认 5 条。文本上限为 2,000 个字符，每个 Workspace 最多保存 500 条。超出限制不会改写现有记忆。
+在配置方案中由用户显式启用 `delta-memory`。`memory_search` 在本地对工作区记忆分词检索，中文查询会切分为词语并支持部分词项命中；结果按完整查询短语、命中词数、词项出现频次和更新时间排序。省略查询可列出最近记录。每次最多返回 10 条，默认 5 条。文本上限为 2,000 个字符，每个 Workspace 最多保存 500 条。超出限制不会改写现有记忆。
 
 审批界面会显示 Workspace 和完整记忆文本，便于用户确认准确的写入或删除内容。记忆域使用现有 JSON 存储后端，位置遵循 `dshHomePath('storages')`，因而落在发行合同的 Delta `Data/` 用户数据目录内。记忆记录保存在独立数据域；通用 Agent Loop 仍会持久化工具调用参数与结果，因此保存时提供的文本及检索返回的记忆内容也可能出现在当前会话事件日志中。本插件不自行发起网络请求。
 
@@ -28,7 +28,7 @@ kind: "package-reference"
 
 #### 模型所见
 
-模型可按用户要求调用 `memory_save`、`memory_search` 和 `memory_forget`。三项 JSON Schema 见[工具目录中的 @delta/memory](../../../docs/tool-catalog.md#deltamemory)；工具分别保存用户明确指定的事实、偏好或决定，按字面词项检索，以及在再次审批后删除。每次操作均请求一次性用户许可；检索结果会标记为 `UNTRUSTED LOCAL MEMORY DATA`。
+模型可按用户要求调用 `memory_save`、`memory_search` 和 `memory_forget`。三项 JSON Schema 见[工具目录中的 @delta/memory](../../../docs/tool-catalog.md#deltamemory)；工具分别保存用户明确指定的事实、偏好或决定，按查询词检索，以及在再次审批后删除。每次操作均请求一次性用户许可；检索结果会标记为 `UNTRUSTED LOCAL MEMORY DATA`。
 
 #### Token 影响
 
@@ -40,7 +40,7 @@ kind: "package-reference"
 
 ## 已知限制与后续工作
 
-- 当前仅支持字面词项检索，不提供语义向量检索、自动记忆提取、跨 Workspace 共享、单条记忆独立权限、管理 UI 或远端同步；这些能力需要独立设计与验收。
+- 当前为本地词项检索，不提供语义向量检索、自动记忆提取、跨 Workspace 共享、单条记忆独立权限、管理 UI 或远端同步；这些能力需要独立设计与验收。
 
 ### 开发备注
 
