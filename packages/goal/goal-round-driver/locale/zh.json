@@ -11,5 +11,6 @@
     "executionUsageUnavailable": "无法精确获取目标执行时长，因此无法强制执行当前时间上限。",
     "executionTimeLimit": "目标已达到配置的活跃执行时间上限（{limit} 毫秒）。",
     "turnStartMissing": "当前目标轮次缺少持久化开始记录，因此无法强制执行时间上限。"
-  }
+  },
+  "repeatedResponseStop": "目标连续三轮在未调用工具时返回相同可见内容，已停止自动续行。"
 }
