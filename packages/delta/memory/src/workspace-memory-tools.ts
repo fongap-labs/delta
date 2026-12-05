@@ -261,18 +261,42 @@ export function registerMemoryTools(
       if (outcome !== 'allowed-once') return { status: outcome }
       exec.signal.throwIfAborted()
       requireWorkspace(ctx, workspaceId, exec.agent)
-      const terms = query.normalize('NFKC').toLowerCase().split(/\s+/u).filter(term => term.length > 0)
+      const normalizedQuery = query.normalize('NFKC').toLowerCase().trim().replace(/\s+/gu, ' ')
+      const terms = [...new Set(normalizedQuery.split(' ').filter(term => term.length > 0))]
       const matched = [...memories.entries()]
         .filter(([, memory]) => memory.workspaceId === workspaceId)
-        .filter(([, memory]) => {
-          const text = `${memory.kind} ${memory.text}`.normalize('NFKC').toLowerCase()
-          return terms.every(term => text.includes(term))
+        .flatMap(([memoryId, memory]) => {
+          const text = `${memory.kind} ${memory.text}`
+            .normalize('NFKC')
+            .toLowerCase()
+            .trim()
+            .replace(/\s+/gu, ' ')
+          if (!terms.every(term => text.includes(term))) return []
+          let termOccurrences = 0
+          for (const term of terms) {
+            let index = 0
+            while ((index = text.indexOf(term, index)) !== -1) {
+              termOccurrences += 1
+              index += term.length
+            }
+          }
+          return [{
+            memoryId,
+            memory,
+            matchesPhrase: normalizedQuery.length > 0 && text.includes(normalizedQuery),
+            termOccurrences,
+          }]
         })
-        .sort(([leftId, left], [rightId, right]) => right.updatedAt - left.updatedAt || leftId.localeCompare(rightId))
+        .sort((left, right) => Number(right.matchesPhrase) - Number(left.matchesPhrase)
+          || right.termOccurrences - left.termOccurrences
+          || right.memory.updatedAt - left.memory.updatedAt
+          || left.memoryId.localeCompare(right.memoryId))
       return {
         status: 'success' as const,
         total: matched.length,
-        memories: matched.slice(offset, offset + limit).map(([memoryId, memory]) => memoryView(memoryId, memory)),
+        memories: matched
+          .slice(offset, offset + limit)
+          .map(({ memoryId, memory }) => memoryView(memoryId, memory)),
       }
     },
   }))
