@@ -78,32 +78,55 @@ export function retainReferencedSession(
   maxBytes: number,
 ): { data: ReferencedSessionData; fullData: ReferencedSessionData; stats: ReferenceRetentionStats } | undefined {
   const original = projectSessionConversation(snapshot)
-  const retained = original.map(item => ({ ...item }))
-  let omittedMessages = 0
-  let droppedOmittedBytes = 0
-  const data = (): ReferencedSessionData => ({
+  let retained = original.map(item => ({ ...item }))
+  const capturedThroughSeq = snapshot.capturedThroughSeq === null
+    ? null
+    : SessionSeq(snapshot.capturedThroughSeq)
+  const envelope = {
     sessionId: snapshot.session.id,
     label,
     cwd: snapshot.session.cwd ?? null,
-    capturedThroughSeq: snapshot.capturedThroughSeq === null
-      ? null
-      : SessionSeq(snapshot.capturedThroughSeq),
+    capturedThroughSeq,
+  }
+  const data = (): ReferencedSessionData => ({
+    ...envelope,
     conversation: retained.map(({ role, text }) => ({ role, text })),
   })
   const fullData = data()
-  const size = (): number => Buffer.byteLength(stringifyTagSafeJson(data()), 'utf8')
+  // Array brackets stay in this base size; serialized entries and commas are counted separately.
+  const fixedBytes = Buffer.byteLength(stringifyTagSafeJson({ ...envelope, conversation: [] }), 'utf8')
+  const serializedItemBytes = (item: ReferencedConversationItem): number =>
+    Buffer.byteLength(stringifyTagSafeJson({ role: item.role, text: item.text }), 'utf8')
+  let retainedItemBytes = retained.map(({ role, text }) => serializedItemBytes({ role, text }))
+  let totalItemBytes = retainedItemBytes.reduce((sum, itemBytes) => sum + itemBytes, 0)
+  let retainedCount = retained.length
+  const size = (): number => fixedBytes + totalItemBytes + Math.max(0, retainedCount - 1)
 
-  while (size() > maxBytes) {
+  let omittedMessages = 0
+  let droppedOmittedBytes = 0
+
+  if (size() > maxBytes) {
     const newestIndex = retained.length - 1
-    const dropIndex = retained.findIndex((item, index) => !item.checkpoint && index !== newestIndex)
-    if (dropIndex < 0) break
-    const removed = retained.splice(dropIndex, 1)[0]
-    /* v8 ignore next 3 -- dropIndex came from this exact array and is non-negative. */
-    if (removed === undefined) {
-      throw new Error('session-reference retention selected a missing message')
+    const kept: ProjectedItem[] = []
+    const keptItemBytes: number[] = []
+    for (const [index, item] of retained.entries()) {
+      const itemBytes = retainedItemBytes[index]
+      /* v8 ignore next 3 -- entries and their serialized sizes are built from the same array. */
+      if (itemBytes === undefined) {
+        throw new Error('session-reference retention selected a missing serialized size')
+      }
+      if (size() > maxBytes && !item.checkpoint && index !== newestIndex) {
+        omittedMessages += 1
+        droppedOmittedBytes += Buffer.byteLength(item.originalText, 'utf8')
+        totalItemBytes -= itemBytes
+        retainedCount -= 1
+      } else {
+        kept.push(item)
+        keptItemBytes.push(itemBytes)
+      }
     }
-    omittedMessages += 1
-    droppedOmittedBytes += Buffer.byteLength(removed.originalText, 'utf8')
+    retained = kept
+    retainedItemBytes = keptItemBytes
   }
 
   while (size() > maxBytes) {
@@ -120,14 +143,18 @@ export function retainReferencedSession(
     const overflow = size() - maxBytes
     const target = Math.max(0, longestBytes - overflow)
     const item = retained[longestIndex]
-    /* v8 ignore next 3 -- longestIndex was selected from this exact array's entries. */
-    if (item === undefined) {
+    const previousItemBytes = retainedItemBytes[longestIndex]
+    /* v8 ignore next 3 -- longestIndex is selected from the same retained arrays. */
+    if (item === undefined || previousItemBytes === undefined) {
       throw new Error('session-reference retention selected a missing longest message')
     }
     const shortened = truncateWithNotice(item.originalText, target)
     /* v8 ignore next -- strictly lowering the byte target must change a complete-string retention result. */
     if (shortened.text === retained[longestIndex]?.text) return undefined
+    const nextItemBytes = serializedItemBytes({ role: item.role, text: shortened.text })
     retained[longestIndex] = { ...item, text: shortened.text, omittedBytes: shortened.omittedBytes }
+    retainedItemBytes[longestIndex] = nextItemBytes
+    totalItemBytes += nextItemBytes - previousItemBytes
   }
 
   const compacted = original.some(item => item.checkpoint)
