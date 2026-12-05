@@ -116,7 +116,7 @@ diff --git a/dist/types.d.ts b/dist/types.d.ts
  import type { AnthropicOptions } from "./api/anthropic-messages.js";
  import type { AzureOpenAIResponsesOptions } from "./api/azure-openai-responses.js";
  import type { BedrockOptions } from "./api/bedrock-converse-stream.js";
-@@ -157,5 +157,3 @@
+@@ -47,5 +47,3 @@
  export interface ProviderRequestOptions<TModel = Model<Api>> {
      signal?: AbortSignal;
 -    /** Explicit parent context for telemetry produced by this logical request. */
