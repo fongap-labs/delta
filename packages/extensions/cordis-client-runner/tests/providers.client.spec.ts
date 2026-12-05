@@ -7,6 +7,20 @@ import { clientInspectProviders } from '../src/client/providers.ts'
 const Component = () => null
 
 describe('Client inspect providers', () => {
+  it('answers Service and Event catalog queries', async () => {
+    const providers = clientInspectProviders(new Context())
+    const service = providers.find(item => item.manifest.id === 'Service')
+    const events = providers.find(item => item.manifest.id === 'Event')
+    if (service === undefined || events === undefined) throw new Error('API inspect providers are missing')
+
+    const serviceResult = await service.query('listService', undefined, {} as never) as { mode: string; services: unknown[] }
+    const eventResult = await events.query('listEvents', undefined, {} as never) as { mode: string; events: unknown[] }
+    expect(serviceResult.mode).toBe('catalog')
+    expect(serviceResult.services.length).toBeGreaterThan(0)
+    expect(eventResult.mode).toBe('catalog')
+    expect(eventResult.events.length).toBeGreaterThan(0)
+  })
+
   it('exposes Tool and model-menu owner fields through the live slot lookup', async () => {
     const ctx = new Context()
     const fiber = ctx.plugin(SlotRegistry)
