@@ -155,7 +155,7 @@ export function registerMemoryTools(
       render: renderResult,
     },
     isConcurrencySafe: () => false,
-    presentCall: args => ({ card: 'generic', title: en.tools.memorySave.title, kind: 'write', rawInput: args }),
+    presentCall: args => ({ card: 'generic', title: en.tools.memorySave.title, kind: 'edit', rawInput: args }),
     async execute(args, rawExec) {
       const exec = approvalExec(rawExec)
       const workspaceId = boundedString(args.workspace_id, 'Workspace ID', 128)
@@ -181,7 +181,7 @@ export function registerMemoryTools(
         for (const [, memory] of memories.entries()) {
           if (memory.workspaceId === workspaceId) count += 1
         }
-        if (count >= MAX_MEMORIES_PER_WORKSPACE) return { status: 'limit_reached' }
+        if (count >= MAX_MEMORIES_PER_WORKSPACE) return { status: 'limit_reached' as const }
         const memoryId = createId()
         if (memories.get(memoryId) !== undefined) throw new Error('Generated memory ID already exists')
         const timestamp = now()
@@ -193,7 +193,7 @@ export function registerMemoryTools(
           updatedAt: timestamp,
           sourceSessionId: String(exec.agent.session.id),
         })
-        return { status: 'saved', memory_id: memoryId }
+        return { status: 'saved' as const, memory_id: memoryId }
       }, writeTail)
     },
   }))
@@ -270,7 +270,7 @@ export function registerMemoryTools(
         })
         .sort(([leftId, left], [rightId, right]) => right.updatedAt - left.updatedAt || leftId.localeCompare(rightId))
       return {
-        status: 'success',
+        status: 'success' as const,
         total: matched.length,
         memories: matched.slice(offset, offset + limit).map(([memoryId, memory]) => memoryView(memoryId, memory)),
       }
@@ -295,7 +295,7 @@ export function registerMemoryTools(
       render: renderResult,
     },
     isConcurrencySafe: () => false,
-    presentCall: args => ({ card: 'generic', title: en.tools.memoryForget.title, kind: 'write', rawInput: args }),
+    presentCall: args => ({ card: 'generic', title: en.tools.memoryForget.title, kind: 'delete', rawInput: args }),
     async execute(args, rawExec) {
       const exec = approvalExec(rawExec)
       const workspaceId = boundedString(args.workspace_id, 'Workspace ID', 128)
@@ -321,8 +321,8 @@ export function registerMemoryTools(
           return { status: 'changed' }
         }
         return await memories.delete(memoryId)
-          ? { status: 'forgotten' }
-          : { status: 'not_found' }
+          ? { status: 'forgotten' as const }
+          : { status: 'not_found' as const }
       }, writeTail)
     },
   }))
