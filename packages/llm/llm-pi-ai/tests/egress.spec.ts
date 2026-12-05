@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -64,5 +65,19 @@ describe('pi-ai provider stream egress', () => {
   it('sends the inference request through the proxy', async () => {
     const observed = await observe(streamOnce)
     expect(observed.join('|')).toContain('pi-stream-probe.invalid')
+  })
+})
+
+describe('pi-ai privacy surface', () => {
+  it('removes the unused upstream telemetry dependency and request surface', async () => {
+    const packageRoot = new URL('../', import.meta.resolve('@earendil-works/pi-ai'))
+    const [manifestText, declarations] = await Promise.all([
+      readFile(new URL('package.json', packageRoot), 'utf8'),
+      readFile(new URL('dist/types.d.ts', packageRoot), 'utf8'),
+    ])
+    const manifest = JSON.parse(manifestText) as { dependencies?: Record<string, string> }
+
+    expect(manifest.dependencies).not.toHaveProperty('@earendil-works/pi-telemetry')
+    expect(declarations).not.toMatch(/TelemetryContext|telemetryContext/)
   })
 })
