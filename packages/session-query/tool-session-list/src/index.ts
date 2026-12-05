@@ -1,15 +1,22 @@
 /**
- * Opt-in read-only Workspace and Session metadata tools for the mounted runtime.
+ * Opt-in Workspace and Session listing and scoped history search tools.
  * @module @deepseek-ai/dsh-tool-session-list
  */
 
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import { en as historySearchText } from './locales/en.ts'
 import { DEFAULT_PAGE_LIMIT, listSessions, listWorkspaces, MAX_PAGE_LIMIT } from './list.ts'
+import {
+  DEFAULT_HISTORY_SEARCH_LIMIT,
+  MAX_HISTORY_SEARCH_LIMIT,
+  MAX_HISTORY_SNIPPET_CHARS,
+  searchSessionHistory,
+} from './search-session-history.ts'
 
 /** Cordis plugin identity. */
 export const name = 'tool-session-list'
-/** Services needed for header-only listing and live metadata. */
+/** Services needed for Workspace metadata, Session metadata, and history search. */
 export const inject = ['tools', 'sessions', 'sessionQuery', 'workspaceRegistry', 'sessionProjections']
 
 const pagination = {
@@ -18,7 +25,7 @@ const pagination = {
 } as const
 
 /**
- * Grant tools access to all Workspace and Session metadata in this runtime.
+ * Register read-only listing and Workspace-scoped history search tools.
  * @param ctx - scoped context granting these tools to its callers.
  */
 export function apply(ctx: Context): void {
@@ -74,5 +81,40 @@ export function apply(ctx: Context): void {
     isConcurrencySafe: () => true,
     execute: (args, exec) => listSessions(ctx, args, exec.signal),
     presentCall: args => ({ card: 'generic', title: 'List sessions', kind: 'read', rawInput: args }),
+  }))
+
+  ctx.tools.register(defineTool({
+    name: 'search_session_history',
+    description: historySearchText.searchSessionHistory.toolSummary,
+    parameters: {
+      workspace_id: { type: 'string', required: true, description: historySearchText.searchSessionHistory.workspaceHelp },
+      query: { type: 'string', required: true, description: historySearchText.searchSessionHistory.queryHelp },
+      archived: { type: 'boolean', description: historySearchText.searchSessionHistory.archiveHelp },
+      limit: { type: 'integer', description: historySearchText.searchSessionHistory.limitHelp
+        .replace('{maximum}', String(MAX_HISTORY_SEARCH_LIMIT))
+        .replace('{default}', String(DEFAULT_HISTORY_SEARCH_LIMIT)) },
+    },
+    output: {
+      schema: {
+        type: 'array',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            session_id: { type: 'string', required: true },
+            event_seq: { type: 'integer', required: true, description: historySearchText.searchSessionHistory.sequenceHelp },
+            event_type: { type: 'string', required: true },
+            surface: { type: 'string', required: true, description: historySearchText.searchSessionHistory.surfaceHelp },
+            occurred_at: { type: 'string', required: true, description: historySearchText.searchSessionHistory.timeHelp },
+            snippet: { type: 'string', required: true, description: historySearchText.searchSessionHistory.excerptHelp
+              .replace('{maximum}', String(MAX_HISTORY_SNIPPET_CHARS)) },
+          },
+        },
+      },
+      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+    },
+    isConcurrencySafe: () => true,
+    execute: (args, exec) => searchSessionHistory(ctx, args, exec.signal),
+    presentCall: args => ({ card: 'generic', title: historySearchText.searchSessionHistory.callHeading, kind: 'read', rawInput: args }),
   }))
 }
