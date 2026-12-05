@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 修复: SQLite 持久化复用 JSONL 的 Windows 持久化原语，移除重复 helper、重复回归套件及直接 Koffi 依赖。
+
 - 维护: 将本轮规模审计的起始 SHA 与后续 dev 更新区分，避免基线说明误报为当前分支状态。
 
 - 修复: 收紧 Goal 可选预算类型，并使用 Agent 范围事件载荷，修复 Windows 编译失败。
