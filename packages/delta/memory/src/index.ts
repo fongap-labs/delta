@@ -2,15 +2,14 @@ import { randomUUID } from 'node:crypto'
 import { Context, Service } from '@deepseek-ai/cordis'
 import { defineDomain, domainTable } from '@deepseek-ai/dsh-storage-domain'
 import { z } from 'zod'
-import { registerMemoryTools, type MemoryRecord } from './memory-tools.ts'
+import { MAX_MEMORY_TEXT_LENGTH, registerMemoryTools, type MemoryRecord } from './memory-tools.ts'
 
-const MAX_TEXT_LENGTH = 2000
 const MAX_TIMESTAMP = 8_640_000_000_000_000
 
 const memoryRecordSchema = z.object({
   workspaceId: z.string().min(1).max(128),
   kind: z.enum(['fact', 'preference', 'decision']),
-  text: z.string().min(1).max(MAX_TEXT_LENGTH),
+  text: z.string().min(1).max(MAX_MEMORY_TEXT_LENGTH),
   createdAt: z.number().int().nonnegative().max(MAX_TIMESTAMP),
   updatedAt: z.number().int().nonnegative().max(MAX_TIMESTAMP),
   sourceSessionId: z.string().min(1).max(128),
