@@ -1,0 +1,23 @@
+services:
+  delta:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      DELTA_PORT: ${DELTA_PORT:-3080}
+      DELTA_PUBLIC_URL: ${DELTA_PUBLIC_URL:-}
+      DELTA_TRUSTED_HOSTS: ${DELTA_TRUSTED_HOSTS:-}
+    init: true
+    ports:
+      - "${DELTA_PUBLISH_ADDRESS:-127.0.0.1}:${DELTA_PORT:-3080}:3080"
+    restart: unless-stopped
+    volumes:
+      - delta-data:/data/delta
+      - type: bind
+        source: ${DELTA_WORKSPACE:-./workspace}
+        target: /workspace
+        bind:
+          create_host_path: true
+
+volumes:
+  delta-data:
