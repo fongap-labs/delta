@@ -31,10 +31,6 @@ export function mapUsage(usage: PiUsage): TokenUsage {
   }
 }
 
-// pi-ai's SDK-backed providers render an HTTP failure as `<status> <body>`
-// (Anthropic and OpenAI SDK `APIError`, pi-messages `<status> <statusText>: …`).
-// Mistral renders `Mistral API error (<status>): <body>`. Recognized outer
-// statuses take precedence over words and nested statuses in the response body.
 const LEADING_HTTP_STATUS = /^[45]\d\d\b/
 const MISTRAL_HTTP_STATUS = /^Mistral API error \(([45]\d\d)\):/i
 
