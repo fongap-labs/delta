@@ -1451,7 +1451,7 @@ preset 或 Agent scope 挂载本包，并决定哪些 Agent 获得工具。管�
 
 ## `@delta/memory`
 
-每次读取、写入和删除都需要一次性用户审批。三个工具只允许访问包含调用 Session 的 Workspace。
+每次读取、写入和删除都需要一次性用户审批。三个工具只允许访问包含调用 Session 的 Workspace。工具参数由共享 `defineTool` 校验；字符数和数值上限在执行时再次检查。
 
 ### `memory_save`
 
@@ -1461,23 +1461,9 @@ preset 或 Agent scope 挂载本包，并决定哪些 Agent 获得工具。管�
 {
   "type": "object",
   "properties": {
-    "workspace_id": {
-      "type": "string",
-      "description": "Workspace ID containing the calling Session.",
-      "minLength": 1,
-      "maxLength": 128
-    },
-    "kind": {
-      "type": "string",
-      "enum": ["fact", "preference", "decision"],
-      "description": "Memory category."
-    },
-    "text": {
-      "type": "string",
-      "description": "Exact text to save.",
-      "minLength": 1,
-      "maxLength": 2000
-    }
+    "workspace_id": { "type": "string", "description": "Workspace ID that contains the calling Session (1–128 characters)." },
+    "kind": { "type": "string", "enum": ["fact", "preference", "decision"], "description": "Memory category." },
+    "text": { "type": "string", "description": "Exact text to save (1–2,000 characters)." }
   },
   "required": ["workspace_id", "kind", "text"],
   "additionalProperties": false
@@ -1492,29 +1478,10 @@ preset 或 Agent scope 挂载本包，并决定哪些 Agent 获得工具。管�
 {
   "type": "object",
   "properties": {
-    "workspace_id": {
-      "type": "string",
-      "description": "Workspace ID containing the calling Session.",
-      "minLength": 1,
-      "maxLength": 128
-    },
-    "query": {
-      "type": "string",
-      "description": "Optional literal search terms. Omit or leave blank to list recent memories.",
-      "maxLength": 200
-    },
-    "limit": {
-      "type": "integer",
-      "description": "Maximum results from 1 to 10; defaults to 5.",
-      "minimum": 1,
-      "maximum": 10
-    },
-    "offset": {
-      "type": "integer",
-      "description": "Number of matching memories to skip; defaults to 0.",
-      "minimum": 0,
-      "maximum": 500
-    }
+    "workspace_id": { "type": "string", "description": "Workspace ID that contains the calling Session (1–128 characters)." },
+    "query": { "type": "string", "description": "Optional literal search terms, at most 200 characters. Omit or leave blank to list recent memories." },
+    "limit": { "type": "integer", "description": "Maximum results from 1 to 10; defaults to 5." },
+    "offset": { "type": "integer", "description": "Number of matching memories to skip, from 0 to 500; defaults to 0." }
   },
   "required": ["workspace_id"],
   "additionalProperties": false
@@ -1529,18 +1496,8 @@ preset 或 Agent scope 挂载本包，并决定哪些 Agent 获得工具。管�
 {
   "type": "object",
   "properties": {
-    "workspace_id": {
-      "type": "string",
-      "description": "Workspace ID containing the calling Session.",
-      "minLength": 1,
-      "maxLength": 128
-    },
-    "memory_id": {
-      "type": "string",
-      "description": "Memory ID returned by memory_search.",
-      "minLength": 1,
-      "maxLength": 128
-    }
+    "workspace_id": { "type": "string", "description": "Workspace ID that contains the calling Session (1–128 characters)." },
+    "memory_id": { "type": "string", "description": "Memory ID returned by memory_search (1–128 characters)." }
   },
   "required": ["workspace_id", "memory_id"],
   "additionalProperties": false

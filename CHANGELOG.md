@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 修复: 让本地记忆工具通过共享定义器校验参数并生成有效 JSON Schema，且将中英文资源纳入类型构建。
+
 - 修复: 补全本地记忆包的 TypeScript peer 项目引用，按包边界解析 Cordis 与存储类型。
 
 - 维护: 将结构基线绑定到 dev 合并提交 `4da1e2888608c250f6f5b3cbd2fada4d273de04e`，记录完整 Git Tree 哈希及复算出的 blob 字节数。

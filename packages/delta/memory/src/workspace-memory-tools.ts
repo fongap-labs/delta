@@ -3,7 +3,7 @@ import type { ToolCallId } from '@deepseek-ai/dsh-llm'
 import type { KvTable } from '@deepseek-ai/dsh-storage-domain'
 import type { Context } from '@deepseek-ai/cordis'
 import type { Workspace, WorkspaceId } from '@deepseek-ai/dsh-workspace'
-import type {} from '@deepseek-ai/dsh-tools'
+import { defineTool } from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-user-approval'
 import en from './locale/en-US.json' with { type: 'json' }
 import zh from './locale/zh-CN.json' with { type: 'json' }
@@ -135,28 +135,22 @@ export function registerMemoryTools(
 ): void {
   const writeTail = { value: Promise.resolve() }
 
-  ctx.tools.register({
+  ctx.tools.register(defineTool({
     name: 'memory_save',
     description: en.tools.memorySave.description,
     parameters: {
-      type: 'object',
-      additionalProperties: false,
-      properties: {
-        workspace_id: { type: 'string', minLength: 1, maxLength: 128, description: en.parameters.workspaceId },
-        kind: { type: 'string', enum: ['fact', 'preference', 'decision'], description: en.parameters.kind },
-        text: { type: 'string', minLength: 1, maxLength: MAX_MEMORY_TEXT_LENGTH, description: en.parameters.text },
-      },
-      required: ['workspace_id', 'kind', 'text'],
+      workspace_id: { type: 'string', required: true, description: en.parameters.workspaceId },
+      kind: { type: 'string', enum: ['fact', 'preference', 'decision'], required: true, description: en.parameters.kind },
+      text: { type: 'string', required: true, description: en.parameters.text },
     },
     output: {
       schema: {
         type: 'object',
         additionalProperties: false,
         properties: {
-          status: { type: 'string', enum: ['saved', 'denied', 'cancelled', 'unavailable', 'limit_reached'] },
+          status: { type: 'string', enum: ['saved', 'denied', 'cancelled', 'unavailable', 'limit_reached'], required: true },
           memory_id: { type: 'string' },
         },
-        required: ['status'],
       },
       render: renderResult,
     },
@@ -202,28 +196,23 @@ export function registerMemoryTools(
         return { status: 'saved', memory_id: memoryId }
       }, writeTail)
     },
-  })
+  }))
 
-  ctx.tools.register({
+  ctx.tools.register(defineTool({
     name: 'memory_search',
     description: en.tools.memorySearch.description,
     parameters: {
-      type: 'object',
-      additionalProperties: false,
-      properties: {
-        workspace_id: { type: 'string', minLength: 1, maxLength: 128, description: en.parameters.workspaceId },
-        query: { type: 'string', maxLength: MAX_MEMORY_QUERY_LENGTH, description: en.parameters.query },
-        limit: { type: 'integer', minimum: 1, maximum: MAX_MEMORY_SEARCH_RESULTS, description: en.parameters.limit },
-        offset: { type: 'integer', minimum: 0, maximum: MAX_MEMORIES_PER_WORKSPACE, description: en.parameters.offset },
-      },
-      required: ['workspace_id'],
+      workspace_id: { type: 'string', required: true, description: en.parameters.workspaceId },
+      query: { type: 'string', description: en.parameters.query },
+      limit: { type: 'integer', description: en.parameters.limit },
+      offset: { type: 'integer', description: en.parameters.offset },
     },
     output: {
       schema: {
         type: 'object',
         additionalProperties: false,
         properties: {
-          status: { type: 'string', enum: ['success', 'denied', 'cancelled', 'unavailable'] },
+          status: { type: 'string', enum: ['success', 'denied', 'cancelled', 'unavailable'], required: true },
           total: { type: 'integer' },
           memories: {
             type: 'array',
@@ -241,7 +230,6 @@ export function registerMemoryTools(
             },
           },
         },
-        required: ['status'],
       },
       render: renderResult,
     },
@@ -287,28 +275,22 @@ export function registerMemoryTools(
         memories: matched.slice(offset, offset + limit).map(([memoryId, memory]) => memoryView(memoryId, memory)),
       }
     },
-  })
+  }))
 
-  ctx.tools.register({
+  ctx.tools.register(defineTool({
     name: 'memory_forget',
     description: en.tools.memoryForget.description,
     parameters: {
-      type: 'object',
-      additionalProperties: false,
-      properties: {
-        workspace_id: { type: 'string', minLength: 1, maxLength: 128, description: en.parameters.workspaceId },
-        memory_id: { type: 'string', minLength: 1, maxLength: 128, description: en.parameters.memoryId },
-      },
-      required: ['workspace_id', 'memory_id'],
+      workspace_id: { type: 'string', required: true, description: en.parameters.workspaceId },
+      memory_id: { type: 'string', required: true, description: en.parameters.memoryId },
     },
     output: {
       schema: {
         type: 'object',
         additionalProperties: false,
         properties: {
-          status: { type: 'string', enum: ['forgotten', 'not_found', 'changed', 'denied', 'cancelled', 'unavailable'] },
+          status: { type: 'string', enum: ['forgotten', 'not_found', 'changed', 'denied', 'cancelled', 'unavailable'], required: true },
         },
-        required: ['status'],
       },
       render: renderResult,
     },
@@ -343,5 +325,5 @@ export function registerMemoryTools(
           : { status: 'not_found' }
       }, writeTail)
     },
-  })
+  }))
 }
