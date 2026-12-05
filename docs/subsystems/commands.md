@@ -198,7 +198,7 @@ find(agent: Agent, name: string): CommandDefinition | undefined
 @Remote async execute( agent: Agent, line: string, submittedAttachments: readonly CommandSubmitAttachment[], signal: AbortSignal, ): Promise<CommandExecution | undefined>
 ```
 
-类型：[Agent](core.md)
+类型：[`Agent`](core.md)
 
 源码：[`packages/interaction/commands/src/index.ts`](../../packages/interaction/commands/src/index.ts)
 
@@ -208,7 +208,7 @@ find(agent: Agent, name: string): CommandDefinition | undefined
 
 <a id="commandschange--emit"></a>
 
-#### `commands/change` — emit
+#### `commands/change` — `emit`
 
 ```ts cordis-catalog
 /**

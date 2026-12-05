@@ -165,7 +165,7 @@ optionOf(name: string): PresetOption
 set(session: Session, name: string): void
 ```
 
-类型：[Session](session.md)
+类型：[`Session`](session.md)
 
 源码：[`packages/interaction/permission-presets/src/index.ts`](../../packages/interaction/permission-presets/src/index.ts)
 
@@ -175,7 +175,7 @@ set(session: Session, name: string): void
 
 <a id="permission-presetscatalog-changed--emit"></a>
 
-#### `permission-presets/catalog-changed` — emit
+#### `permission-presets/catalog-changed` — `emit`
 
 ```ts cordis-catalog
 /**

@@ -747,7 +747,7 @@ guard(guard: ToolGuard): () => void
 checkGuards(exec: ToolExecution): ToolGuardDenial | undefined
 ```
 
-类型：[ScopeKey](scope.md)
+类型：[`ScopeKey`](scope.md)
 
 源码：[`packages/core/tools/src/index.ts`](../../packages/core/tools/src/index.ts)
 
@@ -757,7 +757,7 @@ checkGuards(exec: ToolExecution): ToolGuardDenial | undefined
 
 <a id="toolschange--emit"></a>
 
-#### `tools/change` — emit
+#### `tools/change` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -773,7 +773,7 @@ checkGuards(exec: ToolExecution): ToolGuardDenial | undefined
 
 <a id="toolsexecute--waterfall"></a>
 
-#### `tools/execute` — waterfall
+#### `tools/execute` — `waterfall`
 
 ```ts cordis-catalog
 /**
@@ -789,13 +789,13 @@ checkGuards(exec: ToolExecution): ToolGuardDenial | undefined
 'tools/execute'(this: Scoped<ToolsService>, exec: ToolDispatchExecution, next: () => Promise<ToolExecutionResult>): Promise<ToolExecutionResult>
 ```
 
-类型：[Scoped](scope.md)
+类型：[`Scoped`](scope.md)
 
 源码：[`packages/core/tools/src/events.ts`](../../packages/core/tools/src/events.ts)
 
 <a id="toolspost-execute--waterfall"></a>
 
-#### `tools/post-execute` — waterfall
+#### `tools/post-execute` — `waterfall`
 
 ```ts cordis-catalog
 /**
@@ -812,13 +812,13 @@ checkGuards(exec: ToolExecution): ToolGuardDenial | undefined
 'tools/post-execute'(this: Scoped<ToolsService>, exec: ToolExecution, result: Readonly<ToolExecutionResult>, next: () => Promise<PostToolDecision>): Promise<PostToolDecision>
 ```
 
-类型：[Scoped](scope.md)
+类型：[`Scoped`](scope.md)
 
 源码：[`packages/core/tools/src/events.ts`](../../packages/core/tools/src/events.ts)
 
 <a id="toolspre-execute--waterfall"></a>
 
-#### `tools/pre-execute` — waterfall
+#### `tools/pre-execute` — `waterfall`
 
 ```ts cordis-catalog
 /**
@@ -834,13 +834,13 @@ checkGuards(exec: ToolExecution): ToolGuardDenial | undefined
 'tools/pre-execute'(this: Scoped<ToolsService>, exec: ToolExecution, next: () => Promise<PreToolDecision>): Promise<PreToolDecision>
 ```
 
-类型：[Scoped](scope.md)
+类型：[`Scoped`](scope.md)
 
 源码：[`packages/core/tools/src/events.ts`](../../packages/core/tools/src/events.ts)
 
 <a id="toolsptc-dispatch-log--waterfall"></a>
 
-#### `tools/ptc-dispatch-log` — waterfall
+#### `tools/ptc-dispatch-log` — `waterfall`
 
 ```ts cordis-catalog
 /**
@@ -859,13 +859,13 @@ checkGuards(exec: ToolExecution): ToolGuardDenial | undefined
 'tools/ptc-dispatch-log'(this: Scoped<ToolsService>, dispatch: PtcDispatchLog, next: () => Promise<ContentBlock[]>): Promise<ContentBlock[]>
 ```
 
-类型：[ContentBlock](llm-streaming.md) · [Scoped](scope.md)
+类型：[`ContentBlock`](llm-streaming.md) · [`Scoped`](scope.md)
 
 源码：[`packages/core/tool-executor-ptc/src/runtime-types.ts`](../../packages/core/tool-executor-ptc/src/runtime-types.ts)
 
 <a id="toolsresult--emit"></a>
 
-#### `tools/result` — emit
+#### `tools/result` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -878,7 +878,7 @@ checkGuards(exec: ToolExecution): ToolGuardDenial | undefined
 'tools/result'(this: Scoped<ToolsService>, exec: Readonly<ToolExecution>, result: Readonly<ToolExecutionResult>): undefined
 ```
 
-类型：[Scoped](scope.md)
+类型：[`Scoped`](scope.md)
 
 源码：[`packages/core/tools/src/events.ts`](../../packages/core/tools/src/events.ts)
 <!-- END GENERATED cordis-surface -->

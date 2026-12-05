@@ -880,7 +880,7 @@ list(): Agent[]
 
 <a id="agentassistant-stream--emit"></a>
 
-#### `agent/assistant-stream` — emit
+#### `agent/assistant-stream` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -901,7 +901,7 @@ list(): Agent[]
 
 <a id="agentcreated--serial"></a>
 
-#### `agent/created` — serial
+#### `agent/created` — `serial`
 
 ```ts cordis-catalog
 /**
@@ -926,7 +926,7 @@ list(): Agent[]
 
 <a id="agentdisposed--emit"></a>
 
-#### `agent/disposed` — emit
+#### `agent/disposed` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -946,7 +946,7 @@ list(): Agent[]
 
 <a id="agenterror--emit"></a>
 
-#### `agent/error` — emit
+#### `agent/error` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -968,7 +968,7 @@ list(): Agent[]
 
 <a id="agentinboxclaimed--emit"></a>
 
-#### `agent/inbox/claimed` — emit
+#### `agent/inbox/claimed` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -990,7 +990,7 @@ list(): Agent[]
 
 <a id="agentinboxdiscarded--emit"></a>
 
-#### `agent/inbox/discarded` — emit
+#### `agent/inbox/discarded` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -1009,7 +1009,7 @@ list(): Agent[]
 
 <a id="agentinboxinserted--emit"></a>
 
-#### `agent/inbox/inserted` — emit
+#### `agent/inbox/inserted` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -1028,7 +1028,7 @@ list(): Agent[]
 
 <a id="agentpre-step--waterfall"></a>
 
-#### `agent/pre-step` — waterfall
+#### `agent/pre-step` — `waterfall`
 
 ```ts cordis-catalog
 /**
@@ -1052,7 +1052,7 @@ list(): Agent[]
 
 <a id="agentrequest-error--waterfall"></a>
 
-#### `agent/request-error` — waterfall
+#### `agent/request-error` — `waterfall`
 
 ```ts cordis-catalog
 /**
@@ -1079,7 +1079,7 @@ list(): Agent[]
 
 <a id="agentstatus--emit"></a>
 
-#### `agent/status` — emit
+#### `agent/status` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -1098,9 +1098,30 @@ list(): Agent[]
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
+<a id="agentturn-budget--waterfall"></a>
+
+#### `agent/turn-budget` — `waterfall`
+
+```ts cordis-catalog
+/**
+ * Resolve hard limits for this turn before the loop admits queued work.
+ * This is the supported extension point for stricter task-level limits.
+ * @param payload.agent - the agent whose turn is opening.
+ * @param payload.turn - the new durable turn number.
+ * @param payload.signal - the current turn's explicit abort signal.
+ * Scope-filtered dispatch: agent-scoped listeners receive only that agent.
+ * @mode waterfall
+ */
+'agent/turn-budget'(this: Scoped<Agent>, payload: { agent: Agent; turn: number; signal: AbortSignal }, next: () => Promise<AgentTurnBudgetConfig>): Promise<AgentTurnBudgetConfig>
+```
+
+类型：[`Scoped`](scope.md)
+
+源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
+
 <a id="agentturn-stopping--serial"></a>
 
-#### `agent/turn-stopping` — serial
+#### `agent/turn-stopping` — `serial`
 
 ```ts cordis-catalog
 /**
@@ -1133,7 +1154,7 @@ list(): Agent[]
 
 <a id="agent-loopconfig-start-failed--emit"></a>
 
-#### `agent-loop/config-start-failed` — emit
+#### `agent-loop/config-start-failed` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -1156,7 +1177,7 @@ list(): Agent[]
 
 <a id="agent-presetselected--emit"></a>
 
-#### `agent-preset/selected` — emit
+#### `agent-preset/selected` — `emit`
 
 ```ts cordis-catalog
 /**

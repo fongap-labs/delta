@@ -544,7 +544,7 @@ async entry(url: string, name: string): Promise<MarketListingEntry | undefined>
 
 <a id="app-bootconfig-reload--emit"></a>
 
-#### `app-boot/config-reload` — emit
+#### `app-boot/config-reload` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -563,7 +563,7 @@ async entry(url: string, name: string): Promise<MarketListingEntry | undefined>
 
 <a id="hmrchange--emit"></a>
 
-#### `hmr/change` — emit
+#### `hmr/change` — `emit`
 
 ```ts cordis-catalog
 /** A watched file has no module or configuration handler.
@@ -577,7 +577,7 @@ async entry(url: string, name: string): Promise<MarketListingEntry | undefined>
 
 <a id="hmrreload--emit"></a>
 
-#### `hmr/reload` — emit
+#### `hmr/reload` — `emit`
 
 ```ts cordis-catalog
 /** Module replacements have finished loading.
@@ -595,7 +595,7 @@ async entry(url: string, name: string): Promise<MarketListingEntry | undefined>
 
 <a id="plugin-managerchanged--emit"></a>
 
-#### `plugin-manager/changed` — emit
+#### `plugin-manager/changed` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -612,7 +612,7 @@ async entry(url: string, name: string): Promise<MarketListingEntry | undefined>
 
 <a id="plugin-managerinstall-log--emit"></a>
 
-#### `plugin-manager/install-log` — emit
+#### `plugin-manager/install-log` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -627,7 +627,7 @@ async entry(url: string, name: string): Promise<MarketListingEntry | undefined>
 
 <a id="plugin-managerinstall-state--emit"></a>
 
-#### `plugin-manager/install-state` — emit
+#### `plugin-manager/install-state` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -643,7 +643,7 @@ async entry(url: string, name: string): Promise<MarketListingEntry | undefined>
 
 <a id="plugin-manageroperation--parallel"></a>
 
-#### `plugin-manager/operation` — parallel
+#### `plugin-manager/operation` — `parallel`
 
 ```ts cordis-catalog
 /**
@@ -658,7 +658,7 @@ async entry(url: string, name: string): Promise<MarketListingEntry | undefined>
 
 <a id="plugin-managerupdate-state--emit"></a>
 
-#### `plugin-manager/update-state` — emit
+#### `plugin-manager/update-state` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -678,7 +678,7 @@ async entry(url: string, name: string): Promise<MarketListingEntry | undefined>
 
 <a id="plugin-marketchanged--emit"></a>
 
-#### `plugin-market/changed` — emit
+#### `plugin-market/changed` — `emit`
 
 ```ts cordis-catalog
 /**

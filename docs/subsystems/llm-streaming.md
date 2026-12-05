@@ -1213,7 +1213,7 @@ stream(options: GenerateOptions): AsyncIterable<StreamChunk>
 
 <a id="llmadapters-updated--emit"></a>
 
-#### `llm/adapters-updated` — emit
+#### `llm/adapters-updated` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -1232,7 +1232,7 @@ stream(options: GenerateOptions): AsyncIterable<StreamChunk>
 
 <a id="llmmodels-updated--emit"></a>
 
-#### `llm/models-updated` — emit
+#### `llm/models-updated` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -1247,7 +1247,7 @@ stream(options: GenerateOptions): AsyncIterable<StreamChunk>
 
 <a id="llmstream--waterfall"></a>
 
-#### `llm/stream` — waterfall
+#### `llm/stream` — `waterfall`
 
 ```ts cordis-catalog
 /**
@@ -1273,7 +1273,7 @@ stream(options: GenerateOptions): AsyncIterable<StreamChunk>
 
 <a id="llm-pi-airequest-headers--waterfall"></a>
 
-#### `llm-pi-ai/request-headers` — waterfall
+#### `llm-pi-ai/request-headers` — `waterfall`
 
 ```ts cordis-catalog
 /**

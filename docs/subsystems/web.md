@@ -256,7 +256,7 @@ async fetchReady(llmProvider?: string): Promise<boolean>
 
 <a id="webproviders-changed--emit"></a>
 
-#### `web/providers-changed` — emit
+#### `web/providers-changed` — `emit`
 
 ```ts cordis-catalog
 /**

@@ -723,7 +723,7 @@ async resolveByPath(path: string): Promise<Workspace | undefined>
 
 <a id="workspacesession-activity--waterfall"></a>
 
-#### `workspace/session-activity` — waterfall
+#### `workspace/session-activity` — `waterfall`
 
 ```ts cordis-catalog
 /**
@@ -743,7 +743,7 @@ async resolveByPath(path: string): Promise<Workspace | undefined>
 
 <a id="workspacesession-archived--parallel"></a>
 
-#### `workspace/session-archived` — parallel
+#### `workspace/session-archived` — `parallel`
 
 ```ts cordis-catalog
 /**
@@ -761,7 +761,7 @@ async resolveByPath(path: string): Promise<Workspace | undefined>
 
 <a id="workspacesession-stop--parallel"></a>
 
-#### `workspace/session-stop` — parallel
+#### `workspace/session-stop` — `parallel`
 
 ```ts cordis-catalog
 /**
@@ -785,7 +785,7 @@ async resolveByPath(path: string): Promise<Workspace | undefined>
 
 <a id="workspacesession-unarchiving--parallel"></a>
 
-#### `workspace/session-unarchiving` — parallel
+#### `workspace/session-unarchiving` — `parallel`
 
 ```ts cordis-catalog
 /**

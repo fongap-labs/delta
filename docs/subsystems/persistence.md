@@ -364,7 +364,7 @@ interface SessionPersistenceSnapshot {
 
 <a id="ctxsessionpersistence--sessionpersistence-abstract-seam"></a>
 
-### `ctx.sessionPersistence` — `SessionPersistence` (abstract seam)
+### `ctx.sessionPersistence` — `SessionPersistence`（抽象接口）
 
 ```ts cordis-catalog
 /**
@@ -465,7 +465,7 @@ abstract delete(id: SessionId): Promise<void>
 abstract list(options?: SessionPersistenceListOptions): Promise<readonly SessionPersistenceSnapshot[]>
 ```
 
-类型：[SessionId](core.md)
+类型：[`SessionId`](core.md)
 
 源码：[`packages/session/session-persistence/src/index.ts`](../../packages/session/session-persistence/src/index.ts)
 <!-- END GENERATED cordis-surface -->

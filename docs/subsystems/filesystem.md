@@ -394,7 +394,7 @@ type FsErrorCode = typeof FS_ERROR_CODES[number]
 
 <a id="ctxfs--filesystem-abstract-seam"></a>
 
-### `ctx.fs` — `FileSystem` (abstract seam)
+### `ctx.fs` — `FileSystem`（抽象接口）
 
 ```ts cordis-catalog
 /**
@@ -620,7 +620,7 @@ abstract deleteFile( target: FsTarget, expected?: { version: FsVersion }, signal
 abstract moveFile( source: FsTarget, destination: FsTarget, options: { hunks?: readonly PatchHunk[] expectedSource?: { version: FsVersion } expectedDestination?: FsWriteIntent }, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy, ): Promise<FsMoveOutcome>
 ```
 
-类型：[SandboxExecutionPolicy](sandbox.md)
+类型：[`SandboxExecutionPolicy`](sandbox.md)
 
 源码：[`packages/fs/fs/src/index.ts`](../../packages/fs/fs/src/index.ts)
 
@@ -630,7 +630,7 @@ abstract moveFile( source: FsTarget, destination: FsTarget, options: { hunks?: r
 
 <a id="fsdelete-intent--waterfall"></a>
 
-#### `fs/delete-intent` — waterfall
+#### `fs/delete-intent` — `waterfall`
 
 ```ts cordis-catalog
 /**
@@ -647,7 +647,7 @@ abstract moveFile( source: FsTarget, destination: FsTarget, options: { hunks?: r
 
 <a id="fsedit-intent--waterfall"></a>
 
-#### `fs/edit-intent` — waterfall
+#### `fs/edit-intent` — `waterfall`
 
 ```ts cordis-catalog
 /**
@@ -664,7 +664,7 @@ abstract moveFile( source: FsTarget, destination: FsTarget, options: { hunks?: r
 
 <a id="fsobserved--emit"></a>
 
-#### `fs/observed` — emit
+#### `fs/observed` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -683,7 +683,7 @@ abstract moveFile( source: FsTarget, destination: FsTarget, options: { hunks?: r
 
 <a id="fswrite-intent--waterfall"></a>
 
-#### `fs/write-intent` — waterfall
+#### `fs/write-intent` — `waterfall`
 
 ```ts cordis-catalog
 /**

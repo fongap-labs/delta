@@ -63,7 +63,7 @@ async query( platform: CordisInspectPlatform, providerId: string, methodName: st
 resolveClientQuery( sessionId: SessionId, requestId: CordisInspectRequestId, resolution: CordisInspectQueryResolution, ): CordisInspectResolveAck
 ```
 
-类型：[Agent](core.md) · [SessionId](core.md)
+类型：[`Agent`](core.md) · [`SessionId`](core.md)
 
 源码：[`packages/extensions/cordis-host-runner/src/inspect-registry.ts`](../../packages/extensions/cordis-host-runner/src/inspect-registry.ts)
 
@@ -256,7 +256,7 @@ inspectPackage( agent: Agent, pluginId: CordisDynamicPluginId, packageId: Cordis
 @Remote('invoke') async invoke( pluginId: CordisDynamicPluginId, pluginRunId: CordisDynamicPluginRunId, method: string, args: JsonValue, ): Promise<DynamicCordisInvokeResult>
 ```
 
-类型：[Agent](core.md) · [SessionId](core.md)
+类型：[`Agent`](core.md) · [`SessionId`](core.md)
 
 源码：[`packages/extensions/cordis-host-runner/src/index.ts`](../../packages/extensions/cordis-host-runner/src/index.ts)
 
@@ -266,7 +266,7 @@ inspectPackage( agent: Agent, pluginId: CordisDynamicPluginId, packageId: Cordis
 
 <a id="cordisdynamic-package--emit"></a>
 
-#### `cordis/dynamic-package` — emit
+#### `cordis/dynamic-package` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -281,7 +281,7 @@ inspectPackage( agent: Agent, pluginId: CordisDynamicPluginId, packageId: Cordis
 
 <a id="cordisdynamic-retract--emit"></a>
 
-#### `cordis/dynamic-retract` — emit
+#### `cordis/dynamic-retract` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -296,7 +296,7 @@ inspectPackage( agent: Agent, pluginId: CordisDynamicPluginId, packageId: Cordis
 
 <a id="cordisinspect-query--emit"></a>
 
-#### `cordis/inspect-query` — emit
+#### `cordis/inspect-query` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -311,7 +311,7 @@ inspectPackage( agent: Agent, pluginId: CordisDynamicPluginId, packageId: Cordis
 
 <a id="cordisinspect-query-resolved--emit"></a>
 
-#### `cordis/inspect-query-resolved` — emit
+#### `cordis/inspect-query-resolved` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -326,7 +326,7 @@ inspectPackage( agent: Agent, pluginId: CordisDynamicPluginId, packageId: Cordis
 
 <a id="cordisrequest-run--emit"></a>
 
-#### `cordis/request-run` — emit
+#### `cordis/request-run` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -341,7 +341,7 @@ inspectPackage( agent: Agent, pluginId: CordisDynamicPluginId, packageId: Cordis
 
 <a id="cordisrequest-run-resolved--emit"></a>
 
-#### `cordis/request-run-resolved` — emit
+#### `cordis/request-run-resolved` — `emit`
 
 ```ts cordis-catalog
 /**

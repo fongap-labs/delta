@@ -141,7 +141,7 @@ async mutate(ns: string, ops: readonly SettingsPathOp[], expectedRevision?: numb
 
 <a id="settingsdocument-updated--emit"></a>
 
-#### `settings/document-updated` — emit
+#### `settings/document-updated` — `emit`
 
 ```ts cordis-catalog
 /**

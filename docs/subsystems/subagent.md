@@ -655,7 +655,7 @@ getProvider(name: string): SubagentProvider | undefined
 
 <a id="subagentend--emit"></a>
 
-#### `subagent/end` — emit
+#### `subagent/end` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -674,7 +674,7 @@ getProvider(name: string): SubagentProvider | undefined
 
 <a id="subagentprovider-added--emit"></a>
 
-#### `subagent/provider-added` — emit
+#### `subagent/provider-added` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -689,7 +689,7 @@ getProvider(name: string): SubagentProvider | undefined
 
 <a id="subagentprovider-removed--emit"></a>
 
-#### `subagent/provider-removed` — emit
+#### `subagent/provider-removed` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -704,7 +704,7 @@ getProvider(name: string): SubagentProvider | undefined
 
 <a id="subagentstart--emit"></a>
 
-#### `subagent/start` — emit
+#### `subagent/start` — `emit`
 
 ```ts cordis-catalog
 /**

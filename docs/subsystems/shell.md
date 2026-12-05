@@ -169,7 +169,7 @@ interface ShellSandboxInfo {
 
 ## 后台进程：`ShellProcess`
 
-`start()` 在异步启动准备完成后返回句柄；取消或准备失败会在发布前拒绝调用。该句柄没有 id 或 owner。`dsh-tool-bash` 将它适配为 `ctx.jobs.start()` 钩子；随后由通用运行时拥有任务标识与生命周期。`done` 会在底层进程结算时完成且绝不 reject；subprocess 提供方的 rejection 会生成状态为 `killed` 的进程，并把不声明阶段的错误写入 stderr。进程结算后仍可读取，并且沙箱事实会在 `done` 完成前写入。
+`start()` 在异步启动准备完成后返回句柄；取消或准备失败会在发布前拒绝调用。该句柄没有 id 或 owner。`dsh-tool-bash` 将它适配为 `ctx.jobs.start()` 钩子；随后由通用运行时拥有任务标识与生命周期。`done` 会在底层进程结算时完成且绝不 reject；subprocess 提供方的 rejection 会生成状态为 `killed` 的进程，设置 `providerFailure: 'spawn'`，并把错误写入 stderr。进程结算后仍可读取，并且沙箱事实会在 `done` 完成前写入。
 
 ```ts type-equiv
 /**
@@ -181,6 +181,8 @@ interface ShellSandboxInfo {
 interface ShellProcess {
   /** Process lifecycle state (settled exactly once). */
   status: ShellProcessStatus
+  /** Provider failure that prevented the command from starting. */
+  providerFailure?: 'spawn'
   /** Exit code once finished (null = killed by signal / still running). */
   exitCode: number | null
   /** Terminating signal name, when signal-killed. */
@@ -243,7 +245,7 @@ interface ShellProcessRead {
 
 <a id="ctxshell--shellexecutor-abstract-seam"></a>
 
-### `ctx.shell` — `ShellExecutor` (abstract seam)
+### `ctx.shell` — `ShellExecutor`（抽象接口）
 
 ```ts cordis-catalog
 /**
@@ -264,8 +266,9 @@ interface ShellProcessRead {
  *   Nonzero exits, timeout kills, and abort kills resolve with a descriptive
  *   result: first-cause `timedOut`/`aborted`, the spec's `timeoutMs` echoed.
  * - The handle is published after preparation. `done` settles at process close
- *   and never rejects; spawn failures settle as `killed` with the error on the read
- *   path, while `result()` carries the same failure as its rejection.
+ *   and never rejects; provider failures settle as `killed`, expose
+ *   `providerFailure: 'spawn'`, and write the error to the read path, while
+ *   `result()` carries the same failure as its rejection.
  * - `onExpiry: 'none'` arms no deadline; `'kill'` kills at expiry. Expiry
  *   during preparation returns a settled timed-out handle without output.
  * - {@link ShellProcess.readOutput} is incremental: consecutive reads never
@@ -331,7 +334,7 @@ collect(execution: ToolExecution): DshEnvironment
 list(): BashEnvVariableInfo[]
 ```
 
-类型：[DshEnvironment](subprocess.md) · [ToolExecution](tools.md)
+类型：[`DshEnvironment`](subprocess.md) · [`ToolExecution`](tools.md)
 
 源码：[`packages/shell/shell-env/src/index.ts`](../../packages/shell/shell-env/src/index.ts)
 <!-- END GENERATED cordis-surface -->

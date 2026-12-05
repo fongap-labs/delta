@@ -84,7 +84,7 @@ set(agent: Agent, path: string, signal?: AbortSignal): Promise<string>
 setSession(sessionId: SessionId, path: string, signal?: AbortSignal): Promise<string>
 ```
 
-类型：[Agent](core.md) · [Session](session.md) · [SessionId](core.md)
+类型：[`Agent`](core.md) · [`Session`](session.md) · [`SessionId`](core.md)
 
 源码：[`packages/session/working-directory/src/index.ts`](../../packages/session/working-directory/src/index.ts)
 
@@ -94,7 +94,7 @@ setSession(sessionId: SessionId, path: string, signal?: AbortSignal): Promise<st
 
 <a id="working-directoryaccess--waterfall"></a>
 
-#### `working-directory/access` — waterfall
+#### `working-directory/access` — `waterfall`
 
 ```ts cordis-catalog
 /**
@@ -110,13 +110,13 @@ setSession(sessionId: SessionId, path: string, signal?: AbortSignal): Promise<st
 'working-directory/access'( request: { agent: Agent; path: string | null; signal: AbortSignal }, next: () => Promise<string>, ): Promise<string>
 ```
 
-类型：[Agent](core.md)
+类型：[`Agent`](core.md)
 
 源码：[`packages/session/working-directory/src/index.ts`](../../packages/session/working-directory/src/index.ts)
 
 <a id="working-directorysession-access--waterfall"></a>
 
-#### `working-directory/session-access` — waterfall
+#### `working-directory/session-access` — `waterfall`
 
 ```ts cordis-catalog
 /**
@@ -128,7 +128,7 @@ setSession(sessionId: SessionId, path: string, signal?: AbortSignal): Promise<st
 'working-directory/session-access'( request: { sessionId: SessionId; path: string; signal: AbortSignal }, next: () => Promise<string>, ): Promise<string>
 ```
 
-类型：[SessionId](core.md)
+类型：[`SessionId`](core.md)
 
 源码：[`packages/session/working-directory/src/index.ts`](../../packages/session/working-directory/src/index.ts)
 <!-- END GENERATED cordis-surface -->

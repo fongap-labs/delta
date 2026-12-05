@@ -150,7 +150,7 @@ Web 和桌面端共享[代码工作工具偏好](../../packages/client/ui-settin
 @Remote({ mode: 'stream' }) async *follow(signal: AbortSignal): AsyncIterable<SessionReadFrame>
 ```
 
-类型：[`SessionId`](core.md)
+类型：[SessionId](core.md)
 
 源码：[`packages/client/ui-session-status/src/index.ts`](../../packages/client/ui-session-status/src/index.ts)
 <!-- END GENERATED cordis-surface -->

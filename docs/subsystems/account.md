@@ -177,7 +177,7 @@ async authorize(request: DeepSeekAuthRequest, signal?: AbortSignal): Promise<Dee
 
 <a id="deepseek-accountmodel-sign-in-required--emit"></a>
 
-#### `deepseek-account/model-sign-in-required` — emit
+#### `deepseek-account/model-sign-in-required` — `emit`
 
 ```ts cordis-catalog
 /** An account model request requires the user to sign in.
@@ -190,7 +190,7 @@ async authorize(request: DeepSeekAuthRequest, signal?: AbortSignal): Promise<Dee
 
 <a id="deepseek-accountsession-expired--emit"></a>
 
-#### `deepseek-account/session-expired` — emit
+#### `deepseek-account/session-expired` — `emit`
 
 ```ts cordis-catalog
 /** Server rejection removed the current account credential; this notification is not replayed.
@@ -203,7 +203,7 @@ async authorize(request: DeepSeekAuthRequest, signal?: AbortSignal): Promise<Dee
 
 <a id="deepseek-accountsigned-out--emit"></a>
 
-#### `deepseek-account/signed-out` — emit
+#### `deepseek-account/signed-out` — `emit`
 
 ```ts cordis-catalog
 /** Local grant removal has completed. After the listeners return, the `revoked` signal of that grant's request credentials aborts.

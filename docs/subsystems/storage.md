@@ -262,7 +262,7 @@ async closeAll(): Promise<void>
 
 <a id="domainchanged--emit"></a>
 
-#### `domain/changed` — emit
+#### `domain/changed` — `emit`
 
 ```ts cordis-catalog
 /**

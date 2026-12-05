@@ -266,7 +266,7 @@ interface PtcRunFailure {
 
 <a id="ctxptcruntime--ptcruntime-abstract-seam"></a>
 
-### `ctx.ptcRuntime` — `PtcRuntime` (abstract seam)
+### `ctx.ptcRuntime` — `PtcRuntime`（抽象接口）
 
 ```ts cordis-catalog
 /**

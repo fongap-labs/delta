@@ -312,7 +312,7 @@ async askTimed( request: AskUserQuestionRequest & { agent: Agent }, callId: Tool
 async ask(request: AskUserQuestionRequest): Promise<AskUserQuestionAnswer>
 ```
 
-类型：[Agent](core.md) · [ToolCallId](core.md)
+类型：[`Agent`](core.md) · [`ToolCallId`](core.md)
 
 源码：[`packages/interaction/user-questions/src/index.ts`](../../packages/interaction/user-questions/src/index.ts)
 
@@ -322,7 +322,7 @@ async ask(request: AskUserQuestionRequest): Promise<AskUserQuestionAnswer>
 
 <a id="user-questionsrequest--waterfall"></a>
 
-#### `user-questions/request` — waterfall
+#### `user-questions/request` — `waterfall`
 
 ```ts cordis-catalog
 /**
@@ -335,7 +335,7 @@ async ask(request: AskUserQuestionRequest): Promise<AskUserQuestionAnswer>
 'user-questions/request'( this: Scoped<Agent>, request: AskUserQuestionRequestEvent, next: () => Promise<AskUserQuestionAnswer>, ): Promise<AskUserQuestionAnswer>
 ```
 
-类型：[Agent](core.md) · [Scoped](scope.md)
+类型：[`Agent`](core.md) · [`Scoped`](scope.md)
 
 源码：[`packages/interaction/user-questions/src/types.ts`](../../packages/interaction/user-questions/src/types.ts)
 <!-- END GENERATED cordis-surface -->

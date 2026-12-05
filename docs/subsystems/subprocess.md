@@ -263,7 +263,7 @@ interface SubprocessOutcome {
 
 <a id="ctxsubprocess--subprocessruntime-abstract-seam"></a>
 
-### `ctx.subprocess` — `SubprocessRuntime` (abstract seam)
+### `ctx.subprocess` — `SubprocessRuntime`（抽象接口）
 
 ```ts cordis-catalog
 /**

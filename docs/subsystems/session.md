@@ -1278,7 +1278,7 @@ fork(source: SessionForkSource, boundary?: SessionSeq, childSessionId?: SessionI
 
 <a id="api-sessionactivity--emit"></a>
 
-#### `api-session/activity` — emit
+#### `api-session/activity` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -1296,7 +1296,7 @@ fork(source: SessionForkSource, boundary?: SessionSeq, childSessionId?: SessionI
 
 <a id="api-sessionadded--emit"></a>
 
-#### `api-session/added` — emit
+#### `api-session/added` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -1312,7 +1312,7 @@ fork(source: SessionForkSource, boundary?: SessionSeq, childSessionId?: SessionI
 
 <a id="api-sessionerror--emit"></a>
 
-#### `api-session/error` — emit
+#### `api-session/error` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -1330,7 +1330,7 @@ fork(source: SessionForkSource, boundary?: SessionSeq, childSessionId?: SessionI
 
 <a id="api-sessionremoved--emit"></a>
 
-#### `api-session/removed` — emit
+#### `api-session/removed` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -1347,7 +1347,7 @@ fork(source: SessionForkSource, boundary?: SessionSeq, childSessionId?: SessionI
 
 <a id="api-sessionstatus--emit"></a>
 
-#### `api-session/status` — emit
+#### `api-session/status` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -1369,7 +1369,7 @@ fork(source: SessionForkSource, boundary?: SessionSeq, childSessionId?: SessionI
 
 <a id="sessioncreated--emit"></a>
 
-#### `session/created` — emit
+#### `session/created` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -1393,7 +1393,7 @@ fork(source: SessionForkSource, boundary?: SessionSeq, childSessionId?: SessionI
 
 <a id="sessiondisposed--emit"></a>
 
-#### `session/disposed` — emit
+#### `session/disposed` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -1413,7 +1413,7 @@ fork(source: SessionForkSource, boundary?: SessionSeq, childSessionId?: SessionI
 
 <a id="sessionevent--emit"></a>
 
-#### `session/event` — emit
+#### `session/event` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -1438,7 +1438,7 @@ fork(source: SessionForkSource, boundary?: SessionSeq, childSessionId?: SessionI
 
 <a id="sessionflush--parallel"></a>
 
-#### `session/flush` — parallel
+#### `session/flush` — `parallel`
 
 ```ts cordis-catalog
 /**

@@ -41,7 +41,7 @@ describe('Typert-backed Cordis catalog', () => {
     const page = renderPageRegion('fixture.md', [{
       key: 'fixture',
       type: 'Fixture',
-      abstract: false,
+      abstract: true,
       jsDoc: '/** Fixture service summary. */',
       doc: 'Fixture summary in English.',
       methods: [],
@@ -60,6 +60,9 @@ describe('Typert-backed Cordis catalog', () => {
     expect(page).toContain('源码：[`packages/fixture/events.ts`](../../packages/fixture/events.ts)')
     expect(page).toContain('源码：[`packages/fixture/service.ts`](../../packages/fixture/service.ts)')
     expect(page).toContain('/** Fixture service summary. */')
+    expect(page).toContain('### `ctx.fixture` — `Fixture`（抽象接口）')
+    expect(page).toContain('<a id="ctxfixture--fixture-abstract-seam"></a>')
+    expect(page).toContain('#### `fixture/ready` — `emit`')
     expect(page).not.toContain('\nFixture summary in English.\n')
     expect(page).not.toContain('\nA readiness event summary in English.\n')
     expect(page).toContain('/** Ready. */')
