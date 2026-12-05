@@ -302,7 +302,7 @@ export function registerMemoryTools(
       const memoryId = boundedString(args.memory_id, 'memory ID', 128)
       const workspace = requireWorkspace(ctx, workspaceId, exec.agent)
       const existing = memories.get(memoryId)
-      if (existing === undefined || existing.workspaceId !== workspaceId) return { status: 'not_found' }
+      if (existing === undefined || existing.workspaceId !== workspaceId) return { status: 'not_found' as const }
       const outcome = await requestApproval(
         ctx,
         exec,
@@ -316,7 +316,7 @@ export function registerMemoryTools(
         exec.signal.throwIfAborted()
         requireWorkspace(ctx, workspaceId, exec.agent)
         const current = memories.get(memoryId)
-        if (current === undefined || current.workspaceId !== workspaceId) return { status: 'not_found' }
+        if (current === undefined || current.workspaceId !== workspaceId) return { status: 'not_found' as const }
         if (current.kind !== existing.kind || current.text !== existing.text || current.updatedAt !== existing.updatedAt) {
           return { status: 'changed' }
         }
