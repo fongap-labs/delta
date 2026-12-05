@@ -240,9 +240,10 @@ export function registerMemoryTools(
     async execute(args, rawExec) {
       const exec = approvalExec(rawExec)
       const workspaceId = boundedString(args.workspace_id, 'Workspace ID', 128)
-      if (args.query !== undefined && typeof args.query !== 'string') throw new Error('Memory query must be a string')
-      const query = args.query === undefined ? '' : args.query.trim()
-      if (query.length > MAX_MEMORY_QUERY_LENGTH) throw new Error('Memory query exceeds the length limit')
+      const rawQuery = args.query === undefined ? '' : args.query
+      if (typeof rawQuery !== 'string') throw new Error('Memory query must be a string')
+      if (rawQuery.length > MAX_MEMORY_QUERY_LENGTH) throw new Error('Memory query exceeds the length limit')
+      const query = rawQuery.trim()
       const limit = args.limit === undefined ? DEFAULT_MEMORY_SEARCH_RESULTS : args.limit
       const offset = args.offset === undefined ? 0 : args.offset
       if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_MEMORY_SEARCH_RESULTS) throw new Error('Invalid memory result limit')
