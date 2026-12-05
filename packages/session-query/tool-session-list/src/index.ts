@@ -5,6 +5,7 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import { en as historySearchText } from './locales/en.ts'
 import { DEFAULT_PAGE_LIMIT, listSessions, listWorkspaces, MAX_PAGE_LIMIT } from './list.ts'
 import {
   DEFAULT_HISTORY_SEARCH_LIMIT,
@@ -84,12 +85,14 @@ export function apply(ctx: Context): void {
 
   ctx.tools.register(defineTool({
     name: 'search_session_history',
-    description: 'Search indexed event text in one explicitly selected Workspace. Returns ranked, read-only excerpts with event sequence provenance; it does not restore Sessions.',
+    description: historySearchText.searchSessionHistory.toolSummary,
     parameters: {
-      workspace_id: { type: 'string', required: true, description: 'Required Workspace ID from list_workspace. Search never spans outside this Workspace.' },
-      query: { type: 'string', required: true, description: 'Literal full-text query. Requires an enabled Session history search provider.' },
-      archived: { type: 'boolean', description: 'Search only archived Workspace members when true, otherwise only unarchived members. Defaults to false.' },
-      limit: { type: 'integer', description: 'Maximum matching Sessions to return, from 1 to ' + String(MAX_HISTORY_SEARCH_LIMIT) + '. Defaults to ' + String(DEFAULT_HISTORY_SEARCH_LIMIT) + '.' },
+      workspace_id: { type: 'string', required: true, description: historySearchText.searchSessionHistory.workspaceHelp },
+      query: { type: 'string', required: true, description: historySearchText.searchSessionHistory.queryHelp },
+      archived: { type: 'boolean', description: historySearchText.searchSessionHistory.archiveHelp },
+      limit: { type: 'integer', description: historySearchText.searchSessionHistory.limitHelp
+        .replace('{maximum}', String(MAX_HISTORY_SEARCH_LIMIT))
+        .replace('{default}', String(DEFAULT_HISTORY_SEARCH_LIMIT)) },
     },
     output: {
       schema: {
@@ -99,11 +102,12 @@ export function apply(ctx: Context): void {
           additionalProperties: false,
           properties: {
             session_id: { type: 'string', required: true },
-            event_seq: { type: 'integer', required: true, description: 'Sequence number of the matching source event.' },
+            event_seq: { type: 'integer', required: true, description: historySearchText.searchSessionHistory.sequenceHelp },
             event_type: { type: 'string', required: true },
-            surface: { type: 'string', required: true, description: 'Whether the event is current, shadowed, or log-only.' },
-            occurred_at: { type: 'string', required: true, description: 'ISO 8601 source event time.' },
-            snippet: { type: 'string', required: true, description: 'Bounded plain-text excerpt, at most ' + String(MAX_HISTORY_SNIPPET_CHARS) + ' Unicode code points.' },
+            surface: { type: 'string', required: true, description: historySearchText.searchSessionHistory.surfaceHelp },
+            occurred_at: { type: 'string', required: true, description: historySearchText.searchSessionHistory.timeHelp },
+            snippet: { type: 'string', required: true, description: historySearchText.searchSessionHistory.excerptHelp
+              .replace('{maximum}', String(MAX_HISTORY_SNIPPET_CHARS)) },
           },
         },
       },
@@ -111,6 +115,6 @@ export function apply(ctx: Context): void {
     },
     isConcurrencySafe: () => true,
     execute: (args, exec) => searchSessionHistory(ctx, args, exec.signal),
-    presentCall: args => ({ card: 'generic', title: 'Search session history', kind: 'read', rawInput: args }),
+    presentCall: args => ({ card: 'generic', title: historySearchText.searchSessionHistory.callHeading, kind: 'read', rawInput: args }),
   }))
 }
