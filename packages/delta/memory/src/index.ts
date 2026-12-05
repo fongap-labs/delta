@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { Context, Service } from '@deepseek-ai/cordis'
 import { defineDomain, domainTable } from '@deepseek-ai/dsh-storage-domain'
 import { z } from 'zod'
-import { MAX_MEMORY_TEXT_LENGTH, registerMemoryTools, type MemoryRecord } from './memory-tools.ts'
+import { MAX_MEMORY_TEXT_LENGTH, registerMemoryTools, type MemoryRecord } from './workspace-memory-tools.ts'
 
 const MAX_TIMESTAMP = 8_640_000_000_000_000
 
