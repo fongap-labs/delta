@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 维护: 复算 dev 工作区依赖图，确认 339 个包名唯一、无未解析 workspace 引用及运行依赖环，并记录 Cordis 插件 peer 兼容环。
+
 - 修复: 更正工作区记忆的数据保留说明，明确通用 Agent Loop 仍可能将记忆工具参数及检索结果写入本地会话事件日志。
 
 - 维护: 将最新 dev 代码结构与依赖审计更新至 PR #153 合并提交 `8e6db0d6d3fb2add93b38e658d69b443de4e8661`，复算 Git Tree 并记录 Goal Round 回归的中央验证边界。

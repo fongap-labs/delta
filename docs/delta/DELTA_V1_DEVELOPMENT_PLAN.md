@@ -32,7 +32,7 @@ Delta 的长期目标是本地优先、开放扩展、隐私受控的通用智�
 
 ### P0-1 当前 dev 审计状态（PR #153 合并后，2026-12-05）
 
-当前代码提交和 Git Tree、完整结构计数及增量依赖图见[首次导入基线的最新 dev 审计](DELTA_FIRST_IMPORT_BASELINE.md)。PR #153 补上连续相同可见响应且无工具调用时的 Goal Round 停滞保护，Action Worker 中央回归测试和 Delta 中央 Windows/Linux/Security 检查通过。静态图和 Cordis 装配交叉核对没有提供安全删除内部包的证据，P0-2 包数量目标仍未完成。中央检查不替代真实用户设备、macOS/Linux 产品运行、插件现场兼容、动态网络抓取或发行产物验收；性能目标也没有同环境前后数据。
+当前代码提交和 Git Tree、完整结构计数及增量依赖图见[首次导入基线的最新 dev 审计](DELTA_FIRST_IMPORT_BASELINE.md)。PR #153 补上连续相同可见响应且无工具调用时的 Goal Round 停滞保护，Action Worker 中央回归测试和 Delta 中央 Windows/Linux/Security 检查通过。最新 339 个工作区清单无重复包名或未解析 `workspace:` 引用，运行依赖图无有向环；Cordis、Loader 和 Include 的 peer 环来自既有插件契约。静态图没有提供安全删除内部包的证据，P0-2 包数量目标仍未完成。中央检查不替代真实用户设备、macOS/Linux 产品运行、插件现场兼容、动态网络抓取或发行产物验收；性能目标也没有同环境前后数据。
 
 ## 三、实施阶段
 
