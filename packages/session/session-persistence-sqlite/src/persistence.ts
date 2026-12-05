@@ -12,7 +12,7 @@ import type { SessionAccess, SessionPersistenceCreateOptions, SessionPersistence
   SessionPersistenceStatOptions, SessionPersistenceListOptions, SessionPersistenceSnapshot } from '@deepseek-ai/dsh-session-persistence'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import type { SessionHeader } from '@deepseek-ai/dsh-session'
-import { publishNewFileWin32, ensureDurableDirectoryWin32 } from './win32.ts'
+import { publishNewFileWin32, ensureDurableDirectoryWin32 } from '@deepseek-ai/dsh-session-persistence-jsonl/internal/win32'
 import { SqliteStore, isAbsent } from './sqlite.ts'
 import { SessionWriteLease } from './lease.ts'
 import { sessionDir } from './paths.ts'
