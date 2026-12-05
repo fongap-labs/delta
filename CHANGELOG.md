@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 修复: 补全本地记忆包的 TypeScript peer 项目引用，按包边界解析 Cordis 与存储类型。
+
 - 维护: 将结构基线绑定到 dev 合并提交 `4da1e2888608c250f6f5b3cbd2fada4d273de04e`，记录完整 Git Tree 哈希及复算出的 blob 字节数。
 
 - 修复: 按工作区记忆职责命名工具模块，并同步入口、工具目录与中央回归路径。
