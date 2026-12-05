@@ -68,22 +68,24 @@
 
 `upstream.lock.json` 中 Harness 首轮导入 SHA、Delta 首轮导入提交、文件及包计数和历史验收字段均保持不变。首次导入历史事实不得用当前开发或 CI 结果覆盖。
 
-当前提交没有绑定的最终 Windows x64 发行产物及 SHA-256，也没有与该产物对应的真实桌面、动态网络和完整隐私验收记录。当前 `scripts/delta-verify.mjs` 静态检查对遥测装配、已删除采集包、部分诊断回传源码及 DeepSeek 模型请求扩展实施防回归；它不能证明所有模型 API、插件、子进程或发行产物均无未授权网络活动。
+当前 dev 提交没有绑定的最终 Windows x64 发行产物及 SHA-256，也没有与该产物对应的真实桌面、动态网络和完整隐私验收记录。当前 `scripts/delta-verify.mjs` 静态检查对遥测装配、已删除采集包、部分诊断回传源码及 DeepSeek 模型请求扩展实施防回归；它不能证明所有模型 API、插件、子进程或发行产物均无未授权网络活动。
 
 本次未核验 Action Worker 的中央策略版本、`AW_DELTA_PRUNE_POLICY` 受控变量或中央 CI 激活状态，因此不将 R02 标记为已启用。相关结论须由 Action Worker 受控配置及实际中央执行证据更新。
 
-### 当前 dev 结构与依赖基线（PR #148 合并后，2026-12-05）
+### 当前 dev 结构与依赖基线（PR #151 合并后，2026-12-05）
 
-本次审计固定到 Delta `dev` 提交 `db7d9f9250d4d18147bec58d678c4a130b095330`，Git Tree 为 `f9502f5b5d16fbe8c32f89ecd1067ad00607850b`。递归树返回 `truncated: false`，共 11,199 个条目、9,345 个 blob，总计 84,472,367 字节（80.56 MiB）。
+本次审计固定到 Delta `dev` 提交 `f731f27dc88b08fd555456937a2b84d433e3b2ce`，Git Tree 为 `72b8e210d07f8c9879ed850c4f59598e1e98d8ac`。递归树返回 `truncated: false`，共 11,199 个条目、9,345 个 blob，总计 84,477,152 字节（80.56 MiB）。
 
 | 指标 | 实测值 | 挑战目标 | 统计口径 |
 |---|---:|---:|---|
 | 仓库文件数 | 9,345 | ≤4,500 | 完整递归 Git tree 中的 blob 数，不含目录 |
 | pnpm 工作区项目 | 339（其中内部包 321） | — | 按 `pnpm-workspace.yaml` 的项目匹配范围 |
 | 内部工作区包 | 321 | ≤65 | pnpm 工作区中的内部 package 项目 |
-| 仓库 blob 字节数 | 84,472,367（80.56 MiB） | ≤40 MiB | 同一 Git tree 中各 blob 的未压缩字节数，不含 `.git` |
+| 仓库 blob 字节数 | 84,477,152（80.56 MiB） | ≤40 MiB | 同一 Git tree 中各 blob 的未压缩字节数，不含 `.git` |
 | Markdown 文件数 | 992 | ≤350 | 仓库内扩展名为 `.md` 的文件 |
 | 工程脚本数 | 364 | ≤90 | `scripts/` 下 `.js`、`.mjs`、`.cjs`、`.ts`、`.tsx`、`.sh`、`.bash`、`.ps1`、`.psm1`、`.bat`、`.cmd`、`.py` 文件 |
+
+PR #151 仅修改记忆搜索实现、包说明、Unreleased 记录和中央测试包固定引用，未改 `package.json` 或 `pnpm-workspace.yaml`；工作区项目数与静态依赖边数沿用 PR #148 后的复算结果。
 
 此树含 339 个 pnpm 工作区项目：321 个内部包项目、8 个 vendor 项目、4 个应用项目、1 个 native/system 根项目和 5 个 native/system 包。另有 330 个 `packages/**/package.json` 清单，其中 9 个位于模板或测试夹具子目录，不匹配工作区。上述计数按 Git tree 与 `pnpm-workspace.yaml` 的范围区分，不能把所有清单数等同于可删除包数。
 
@@ -91,4 +93,6 @@
 
 纳入根项目依赖及 Bundle/Cordis 补丁静态引用后仍有 9 个静态零入边包：3 个应用或 native 构建根、5 个公开可选扩展包和 1 个公开 Cordis 插件；其中 `@deepseek-ai/dsh-subagent-claude-code` 还由 Bundle 动态补丁引用。55 个原有内部包只有至多一个 TS/JS 源文件也不足以证明可合并。没有任何包因静态入边数量而被删除或合并；P0-2 收敛目标仍未完成。
 
-PR #148 的中央 CI（Action Worker run `47515160739`）以测试包 `6c2809518cec2c73565ccd35b8455b328b7cdc03` 验证合并前源码头 `a0b87da89408024adc93a5f0c91a274f7a6265db`：Windows、Linux 与安全检查均通过。Windows 中央构建包含便携包、隐私、搬迁和启动检查；该结果不是公开发行产物、用户设备实测或最终发行验收。当前仍无绑定此 dev SHA 的发行包 SHA-256，也无可比较的同环境性能基线。
+PR #148 的中央 CI（Action Worker run `47515160739`）以测试包 `6c2809518cec2c73565ccd35b8455b328b7cdc03` 验证合并前源码头 `a0b87da89408024adc93a5f0c91a274f7a6265db`：Windows、Linux 与安全检查均通过。Windows 中央构建包含便携包、隐私、搬迁和启动检查；该结果不是公开发行产物、用户设备实测或最终发行验收。
+
+PR #151 在 `@delta/memory` 中增加本地搜索相关性排序，Action Worker PR #2335 合并的测试包提交 `ee1a00b5ed6c08a6bb7d5ae4008e1dd7c05624fa` 覆盖短语优先、词项频次和更新时间排序。Delta 源码头 `239101d9131b5f62e7b9424229e6b8335a0285b3` 的中央 Windows、Linux 与安全检查通过，并以 `f731f27dc88b08fd555456937a2b84d433e3b2ce` 合入 dev。当前仍无绑定此 dev SHA 的发行包 SHA-256，也无可比较的同环境性能基线。
