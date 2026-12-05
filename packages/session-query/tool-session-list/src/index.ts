@@ -1,15 +1,21 @@
 /**
- * Opt-in read-only Workspace and Session metadata tools for the mounted runtime.
+ * Opt-in Workspace and Session listing and scoped history search tools.
  * @module @deepseek-ai/dsh-tool-session-list
  */
 
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { DEFAULT_PAGE_LIMIT, listSessions, listWorkspaces, MAX_PAGE_LIMIT } from './list.ts'
+import {
+  DEFAULT_HISTORY_SEARCH_LIMIT,
+  MAX_HISTORY_SEARCH_LIMIT,
+  MAX_HISTORY_SNIPPET_CHARS,
+  searchSessionHistory,
+} from './search-session-history.ts'
 
 /** Cordis plugin identity. */
 export const name = 'tool-session-list'
-/** Services needed for header-only listing and live metadata. */
+/** Services needed for Workspace metadata, Session metadata, and history search. */
 export const inject = ['tools', 'sessions', 'sessionQuery', 'workspaceRegistry', 'sessionProjections']
 
 const pagination = {
@@ -18,7 +24,7 @@ const pagination = {
 } as const
 
 /**
- * Grant tools access to all Workspace and Session metadata in this runtime.
+ * Register read-only listing and Workspace-scoped history search tools.
  * @param ctx - scoped context granting these tools to its callers.
  */
 export function apply(ctx: Context): void {
@@ -75,4 +81,37 @@ export function apply(ctx: Context): void {
     execute: (args, exec) => listSessions(ctx, args, exec.signal),
     presentCall: args => ({ card: 'generic', title: 'List sessions', kind: 'read', rawInput: args }),
   }))
+
+  ctx.tools.register(defineTool({
+    name: 'search_session_history',
+    description: 'Search indexed event text in one explicitly selected Workspace. Returns ranked, read-only excerpts with event sequence provenance; it does not restore Sessions.',
+    parameters: {
+      workspace_id: { type: 'string', required: true, description: 'Required Workspace ID from list_workspace. Search never spans outside this Workspace.' },
+      query: { type: 'string', required: true, description: 'Literal full-text query. Requires an enabled Session history search provider.' },
+      archived: { type: 'boolean', description: 'Search only archived Workspace members when true, otherwise only unarchived members. Defaults to false.' },
+      limit: { type: 'integer', description: 'Maximum matching Sessions to return, from 1 to ' + String(MAX_HISTORY_SEARCH_LIMIT) + '. Defaults to ' + String(DEFAULT_HISTORY_SEARCH_LIMIT) + '.' },
+    },
+    output: {
+      schema: {
+        type: 'array',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            session_id: { type: 'string', required: true },
+            event_seq: { type: 'integer', required: true, description: 'Sequence number of the matching source event.' },
+            event_type: { type: 'string', required: true },
+            surface: { type: 'string', required: true, description: 'Whether the event is current, shadowed, or log-only.' },
+            occurred_at: { type: 'string', required: true, description: 'ISO 8601 source event time.' },
+            snippet: { type: 'string', required: true, description: 'Bounded plain-text excerpt, at most ' + String(MAX_HISTORY_SNIPPET_CHARS) + ' Unicode code points.' },
+          },
+        },
+      },
+      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+    },
+    isConcurrencySafe: () => true,
+    execute: (args, exec) => searchSessionHistory(ctx, args, exec.signal),
+    presentCall: args => ({ card: 'generic', title: 'Search session history', kind: 'read', rawInput: args }),
+  }))
+
 }
