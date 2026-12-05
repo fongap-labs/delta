@@ -14,6 +14,7 @@ kind: "package-group"
 - [browser-use](browser-use/README.md)：通过 Playwright 操作网页。
 - [computer-use](computer-use/README.md)：经用户批准观察和操作 Windows 桌面。
 - [forge](forge/README.md)：读取 GitHub 和 GitLab 变更请求。
+- [memory](memory/README.md)：用户审批后管理本地工作区记忆。
 - [worktree](worktree/README.md)：为会话创建隔离的 Git 工作目录。
 
 ## 开发备注

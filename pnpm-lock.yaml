@@ -2757,6 +2757,9 @@ importers:
 
   packages/bundle/web-app:
     dependencies:
+      '@delta/memory':
+        specifier: workspace:*
+        version: link:../../delta/memory
       '@deepseek-ai/dsh-action-cards':
         specifier: workspace:*
         version: link:../../interaction/action-cards
@@ -8989,6 +8992,33 @@ importers:
       '@deepseek-ai/dsh-user-approval':
         specifier: workspace:*
         version: link:../../interaction/user-approval
+
+  packages/delta/memory:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-agent':
+        specifier: workspace:*
+        version: link:../../core/agent
+      '@deepseek-ai/dsh-llm':
+        specifier: workspace:*
+        version: link:../../llm/llm
+      '@deepseek-ai/dsh-storage-domain':
+        specifier: workspace:*
+        version: link:../../storage/storage-domain
+      '@deepseek-ai/dsh-tools':
+        specifier: workspace:*
+        version: link:../../core/tools
+      '@deepseek-ai/dsh-user-approval':
+        specifier: workspace:*
+        version: link:../../interaction/user-approval
+      '@deepseek-ai/dsh-workspace':
+        specifier: workspace:*
+        version: link:../../workspace/workspace
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
 
   packages/delta/worktree: {}
 

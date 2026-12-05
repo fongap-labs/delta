@@ -59,6 +59,10 @@
     - id: workspace
       name: '@deepseek-ai/dsh-workspace'
 
+    - id: delta-memory
+      name: '@delta/memory'
+      disabled: true
+
     - id: session-reference
       name: '@deepseek-ai/dsh-session-reference'
 
