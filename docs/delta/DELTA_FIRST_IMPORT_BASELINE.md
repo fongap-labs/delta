@@ -54,12 +54,12 @@
 
 ### 当前 dev 结构基线（2026-12-05）
 
-本次基线固定到 Delta `dev` 提交 `f24aadc6b0c8018b0144947d8f2465cce3fc5599`，对应 PR #146 合并后的源码树。
+本次基线固定到 Delta `dev` 提交 `4da1e2888608c250f6f5b3cbd2fada4d273de04e`，对应 PR #147 合并后的源码树。Git Tree 为 `093ea69b2eb4fe7c61a75d39a3b2faf966087b61`；递归树返回 `truncated: false`，共 11,189 个条目，其中 9,338 个 blob。
 
 | 指标 | 实测值 | 挑战目标 | 统计口径 |
 |---|---:|---:|---|
 | 仓库文件数 | 9,338 | ≤4,500 | 完整递归 Git tree 中的 blob 数，不含目录 |
-| 仓库 blob 字节数 | 84,441,844（80.53 MiB） | ≤40 MiB | 同一 Git tree 中各 blob 的未压缩字节数，不含 `.git` |
+| 仓库 blob 字节数 | 84,443,103（80.53 MiB） | ≤40 MiB | 同一 Git tree 中各 blob 的未压缩字节数，不含 `.git` |
 | 内部包数 | 329 | ≤65 | `packages/**/package.json` |
 | Markdown 文件数 | 991 | ≤350 | 仓库内扩展名为 `.md` 的文件 |
 | 工程脚本数 | 364 | ≤90 | `scripts/` 下扩展名为 `.js`、`.mjs`、`.cjs`、`.ts`、`.tsx`、`.sh`、`.bash`、`.ps1`、`.psm1`、`.bat`、`.cmd` 或 `.py` 的文件 |
