@@ -12,7 +12,7 @@ Delta 的长期目标是本地优先、开放扩展、隐私受控的通用智�
 
 ## 二、优化前工程基线
 
-本轮规模审计的起始基线为远程 `dev` 提交 `fc49c2c08ab116ad1cc26e692fa2dd455ca8f960`（2026-12-04）；后续合并不回写这份基线快照。文件数与字节数按该提交的完整 Git 树统计；工作区项目按 `pnpm-workspace.yaml` 匹配的项目清单统计，测试夹具目录内的独立 package.json 不计入工作区项目。
+本轮规模审计的起始基线为远程 `dev` [提交](https://github.com/fongap-labs/delta/commit/fc49c2c08ab116ad1cc26e692fa2dd455ca8f960)（2026-12-04）；后续合并不回写这份基线快照。文件数与字节数按该提交的完整 Git 树统计；工作区项目按 `pnpm-workspace.yaml` 匹配的项目清单统计，测试夹具目录内的独立 package.json 不计入工作区项目。
 
 | 指标 | 本轮基线实测 | 挑战目标 |
 |---|---:|---:|
@@ -24,15 +24,15 @@ Delta 的长期目标是本地优先、开放扩展、隐私受控的通用智�
 
 数字差距是审计入口，不构成直接删除依据。当前 Markdown 中至少有 325 个 `apps/web/tests/expected/*.expected.md` 回归快照、320 个包级 README、62 个子系统参考页和 34 个持久化历史格式文档；这些内容分别承担测试期望、包契约、模块边界和数据兼容证据，未经消费者与覆盖分析不能删除或合并。挑战目标需要与包归并、文档重复性及测试载体一起评估，不能靠把快照改扩展名来虚减指标。
 
-现有 `docs/module-graph.md` 中可解析出 313 个共享实例包和 847 条 peer 依赖边，peer 子图未发现环；该图只覆盖 peer 关系，不能代表 dependencies、optionalDependencies、devDependencies、动态 Cordis 装配或发行运行时闭包。此前 `dbbafb55a0ad2c64018863cb2906c4edc556e711` 基线记录的完整依赖循环统计不自动适用于本轮 `fc49c2c`，在 P0-2/P0-3 删除模块前仍须按当前提交重算静态依赖和动态装配闭包。
+现有 `docs/module-graph.md` 中可解析出 313 个共享实例包和 847 条 peer 依赖边，peer 子图未发现环；该图只覆盖 peer 关系，不能代表 dependencies、optionalDependencies、devDependencies、动态 Cordis 装配或发行运行时闭包。此前[基线提交](https://github.com/fongap-labs/delta/commit/dbbafb55a0ad2c64018863cb2906c4edc556e711)记录的完整依赖循环统计不自动适用于本轮基线，在 P0-2/P0-3 删除模块前仍须按当前提交重算静态依赖和动态装配闭包。
 
 当前大体积候选包括生成的 `packages/extensions/tool-cordis/src/api-catalog.ts`（692,633 字节）、`patches/lexical` 的 0.49.0 补丁文件（647,960 字节）、办公预览回归夹具 `apps/web/tests/fixtures/office/preview.ppt`（606,720 字节）及生成的客户端 slot catalog（349,509 字节）。它们可能分别服务于模型上下文、第三方修复、回归测试和运行时能力；未查明加载路径及消费者前不得裁剪。
 
-本次 Git 树盘点不提供冷启动、空闲内存、本地工具调度、上下文 token、CI 时长或跨平台运行基线。前一 SHA 的扫描或构建结果不作为 `fc49c2c` 的验收证据；这些指标须按对应环境和源码 SHA 单独建立。
+本次 Git 树盘点不提供冷启动、空闲内存、本地工具调度、上下文 token、CI 时长或跨平台运行基线。起始基线之外的扫描或构建结果不作为本轮验收证据；这些指标须按对应环境和源码 SHA 单独建立。
 
-### P0-1 当前 dev 审计状态（PR #153 合并后，2026-12-05）
+### P0-1 当前 dev 审计状态（PR #157 合并后，2026-12-05）
 
-当前代码提交和 Git Tree、完整结构计数及增量依赖图见[首次导入基线的最新 dev 审计](DELTA_FIRST_IMPORT_BASELINE.md)。PR #153 补上连续相同可见响应且无工具调用时的 Goal Round 停滞保护，Action Worker 中央回归测试和 Delta 中央 Windows/Linux/Security 检查通过。最新 339 个工作区清单无重复包名或未解析 `workspace:` 引用，运行依赖图无有向环；Cordis、Loader 和 Include 的 peer 环来自既有插件契约。静态图没有提供安全删除内部包的证据，P0-2 包数量目标仍未完成。中央检查不替代真实用户设备、macOS/Linux 产品运行、插件现场兼容、动态网络抓取或发行产物验收；性能目标也没有同环境前后数据。
+当前代码提交和 Git Tree、完整结构计数及增量依赖图见[首次导入基线的最新 dev 审计](DELTA_FIRST_IMPORT_BASELINE.md)。PR #153 补上连续相同可见响应且无工具调用时的 Goal Round 停滞保护；PR #157 将 Shell 后台的启动与沙箱 runner 故障分类为失败，并保留普通非零退出和用户终止状态。Action Worker 中央回归测试及 Delta 中央 Windows/Linux/Security 检查通过。最新 339 个工作区清单无重复包名或未解析 `workspace:` 引用，运行依赖图无有向环；Cordis、Loader 和 Include 的 peer 环来自既有插件契约。静态图没有提供安全删除内部包的证据，P0-2 包数量目标仍未完成。中央检查不替代真实用户设备、macOS/Linux 产品运行、插件现场兼容、动态网络抓取或发行产物验收；性能目标也没有同环境前后数据。
 
 ## 三、实施阶段
 

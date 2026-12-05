@@ -290,7 +290,10 @@ describe('documentation standards', () => {
     expect(files.length).toBeGreaterThan(0)
     for (const file of files) {
       const metadata = readFrontmatter(file)
-      expect(metadata.kind, file).toBe('persistence-change')
+      const expectedKind = file.replaceAll('\\', '/') === 'docs/persistence-changes/CHANGELOG.md'
+        ? 'persistence-change-changelog'
+        : 'persistence-change'
+      expect(metadata.kind, file).toBe(expectedKind)
       expect(typeof metadata.description === 'string' && metadata.description.trim().length > 0, file).toBe(true)
     }
   })

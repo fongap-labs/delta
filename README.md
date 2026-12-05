@@ -6,7 +6,7 @@ Delta 是本地优先、开放扩展、隐私受控的通用智能工作平台�
 
 长期目标包括 Windows、macOS、Linux 桌面应用和 Docker 部署。桌面与 Docker 共用 Web 前端、Agent 执行内核和业务逻辑；Harness 原生 Agent 继续作为执行基础，外部 Agent 按已验证的集成方式接入。模块责任及当前实现边界见 [架构治理](docs/delta/DELTA_ARCHITECTURE_GOVERNANCE.md)。
 
-目标架构不代表当前平台已交付。当前发行合同仅覆盖 Windows x64 便携包；本仓库没有绑定 `8e6db0d6d3fb2add93b38e658d69b443de4e8661` 的最终发行包和真实桌面验收证据。
+目标架构不代表当前平台已交付。当前发行合同仅覆盖 Windows x64 便携包；本仓库没有绑定 [PR #157 合并提交](https://github.com/fongap-labs/delta/commit/3bfd0c32df2ae792332555f3e5832058cdf15392) 的最终发行包和真实桌面验收证据。
 
 ## 便携目录
 
@@ -33,6 +33,6 @@ Delta 使用 `delta` 作为标准命令。必要的 `dsh`、`@deepseek-ai/dsh-*`
 
 ## 来源与文档
 
-首轮源码基于 Harness 固定提交 `4b399c39a6d1479cd84ca591b4d7c88e24d38a96`，裁剪和 Delta 适配在仓库外完成。当前开发基线、历史首次导入事实和发行验收状态分开记录，见 [`docs/delta/`](docs/delta/README.md) 与 [`upstream.lock.json`](upstream.lock.json)。
+首轮源码基于 [Harness 固定提交](https://github.com/deepseek-ai/deepseek-harness/commit/4b399c39a6d1479cd84ca591b4d7c88e24d38a96)，裁剪和 Delta 适配在仓库外完成。当前开发基线、历史首次导入事实和发行验收状态分开记录，见 [`docs/delta/`](docs/delta/README.md) 与 [`upstream.lock.json`](upstream.lock.json)。
 
 Delta 保留 [Apache License 2.0](LICENSE)、导入源码所需的 [MIT 许可文本](LICENSES/DEEPSEEK-HARNESS-MIT.txt)及适用的第三方许可；见 [第三方声明](THIRD_PARTY_NOTICES.md)。
