@@ -73,6 +73,7 @@ interface DriverState {
     responseHash: string | undefined
     hasToolCall: boolean
     hasNonTextOutput: boolean
+    hasNonGoalInput: boolean
   } | undefined
   goalProgress: GoalProgressObservation | undefined
   pendingRepeatedResponse: RoundIdentity | undefined
@@ -472,11 +473,11 @@ export function apply(ctx: Context): void {
     })
 
     ctx.on('agent/inbox/inserted', ({ agent, message }) => {
-      if (!agent.inbox.nextTurn.some(candidate => candidate.id === message.id)) return
       const state = stateFor(agent)
       const attempt = state.attempt
       if (attempt !== undefined && sameQueued(message.content, message.source, attempt)) return
       resetGoalProgress(state)
+      if (!agent.inbox.nextTurn.some(candidate => candidate.id === message.id)) return
       state.competingQueued = true
       if (attempt?.phase === 'queued') attempt.stale = true
     })
@@ -567,13 +568,16 @@ export function apply(ctx: Context): void {
                   responseHash: undefined,
                   hasToolCall: false,
                   hasNonTextOutput: false,
+                  hasNonGoalInput: false,
                 }
                 scheduleExecutionTimer(state)
               }
             } else {
+              if (state.activeGoalTurn !== undefined) state.activeGoalTurn.hasNonGoalInput = true
               resetGoalProgress(state)
             }
           } else {
+            if (state.activeGoalTurn !== undefined) state.activeGoalTurn.hasNonGoalInput = true
             resetGoalProgress(state)
           }
           return
@@ -585,7 +589,7 @@ export function apply(ctx: Context): void {
           if (content.some(block => block.type !== 'text' && block.type !== 'reasoning' && block.type !== 'tool-call')) {
             goalTurn.hasNonTextOutput = true
           }
-          goalTurn.responseHash = goalTurn.hasToolCall || goalTurn.hasNonTextOutput
+          goalTurn.responseHash = goalTurn.hasToolCall || goalTurn.hasNonTextOutput || goalTurn.hasNonGoalInput
             ? undefined
             : fingerprintGoalResponse(content)
           return
