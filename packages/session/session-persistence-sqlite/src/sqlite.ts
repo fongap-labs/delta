@@ -20,7 +20,7 @@ import type { SessionAccess, SessionHandle, SessionHandleAppendOptions, SessionH
   SessionHandleReadOptions, SessionPersistenceCreateOptions, SessionPersistenceSnapshot } from '@deepseek-ai/dsh-session-persistence'
 import { decodeHeader, decodeEvent, materializeHeader } from './codec.ts'
 import { SessionWriteLease } from './lease.ts'
-import { ensureDurableDirectoryWin32 } from './win32.ts'
+import { ensureDurableDirectoryWin32 } from '@deepseek-ai/dsh-session-persistence-jsonl/internal/win32'
 import { SessionFormatUnsupportedMigrationError } from '@deepseek-ai/dsh-session-format'
 import type { SessionFormatEvent } from '@deepseek-ai/dsh-session-format'
 import { restoreReleasedV4Artifact } from '@deepseek-ai/dsh-session-format-v3-to-v4'
