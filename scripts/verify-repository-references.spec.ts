@@ -108,6 +108,19 @@ describe('maintained repository reference policy', () => {
     ])
   })
 
+  it('accepts inline commit identifiers in the active changelog history', () => {
+    const hash = '6344383a'
+    const source = [
+      '## [Unreleased]',
+      `- historical entry \`${hash}\``,
+      `- bare reference ${hash}`,
+      '## [1.0.0]',
+      `- released reference ${hash}`,
+    ].join('\n')
+    expect(findRepositoryReferences('CHANGELOG.md', source, new Set([hash]))).toEqual([
+      { file: 'CHANGELOG.md', line: 3, kind: 'commit-hash' },
+    ])
+  })
   it('accepts byte counts in package metadata and rejects references on added lines', () => {
     const file = 'pyproject.toml'
     const source = '[package]\nsdist = { size = 6344383 }'

@@ -71,7 +71,10 @@ export function findRepositoryReferences(
     if (organizationUrl.test(canonicalReferenceText(line).replace(kitRepositoryUrl, ''))) {
       references.push({ file, line: index + 1, kind: 'organization-url' })
     }
-    const candidateText = line.replace(
+    const referenceLine = file === 'CHANGELOG.md'
+      ? line.replace(/`[0-9a-f]{7,40}`/gi, '')
+      : line
+    const candidateText = referenceLine.replace(
       /\bhttps:\/\/github\.com\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\/[a-z0-9_.-]+\/commit\/[a-f0-9]{7,40}(?![a-z0-9])/gi,
       url => url.replace(/([a-f0-9]{7,40})$/i, ''),
     )
