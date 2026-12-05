@@ -32,6 +32,7 @@ const agentRegistryDisposers = new WeakMap<Agent, () => Promise<void>>()
 const agentScopeFibers = new WeakMap<Agent, { dispose: () => Promise<void> }>()
 /** Mutable fake next-step inbox per agent, so a spec can queue input without an unknown assertion. */
 const fakeInboxes = new WeakMap<Agent, ReturnType<typeof createUserMessage>[]>()
+const fakeSteeringMessageIds = new WeakMap<Agent, Set<MessageId>>()
 
 /** Registry knobs a test may narrow; every producer here pushes, so the pump stays idle. */
 interface RegistryConfig {
@@ -96,8 +97,19 @@ async function fakeAgent(ctx: Context, sessionId: string, delivery: FakeDelivery
   // Session projections fold the fake Session when a test logs a notice into it.
   Object.assign(agent.session, { inheritedEventCount: 0, snapshotEvents: () => [] })
   const nextStep: ReturnType<typeof createUserMessage>[] = []
-  Object.assign(agent, { inbox: { nextStep, nextTurn: [], remove: delivery.remove ?? (() => true) } })
+  const steeringMessageIds = new Set<MessageId>()
+  Object.assign(agent, { inbox: {
+    nextStep,
+    nextTurn: [],
+    get hasPendingSteering() { return nextStep.some(message => steeringMessageIds.has(message.id)) },
+    remove: (messageId: MessageId) => {
+      const removed = delivery.remove?.(messageId) ?? true
+      if (removed) steeringMessageIds.delete(messageId)
+      return removed
+    },
+  } })
   fakeInboxes.set(agent, nextStep)
+  fakeSteeringMessageIds.set(agent, steeringMessageIds)
   agentRegistryDisposers.set(agent, await ctx.agents.register(agent))
   agentScopeFibers.set(agent, scopeFiber)
   return agent
@@ -107,9 +119,11 @@ async function fakeAgent(ctx: Context, sessionId: string, delivery: FakeDelivery
 function insertNextStep(ctx: Context, owner: Agent, text: string): void {
   const message = createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } })
   const nextStep = fakeInboxes.get(owner)
-  if (nextStep === undefined) throw new Error(`fake agent "${owner.id}" has no next-step inbox`)
+  const steeringMessageIds = fakeSteeringMessageIds.get(owner)
+  if (nextStep === undefined || steeringMessageIds === undefined) throw new Error(`fake agent "${owner.id}" has no next-step inbox`)
   nextStep.push(message)
-  emitAgentEvent(ctx, owner, 'agent/inbox/inserted', { message })
+  steeringMessageIds.add(message.id)
+  emitAgentEvent(ctx, owner, 'agent/inbox/inserted', { message, operation: 'steer' })
 }
 
 /** Durably queue one plugin notice, the other source a waiting step can receive. */
@@ -1549,7 +1563,7 @@ describe('released waits crossed by a settlement', () => {
       // The release wins this ordering, so the read commits against a live job
       // and only the later settlement is an event the model has not seen.
       insertNextStep(ctx, owner, 'RELEASE_INPUT')
-      expect(text(await pending)).toBe('partial\n[status: running, user steered]')
+      expect(text(await pending)).toBe('partial\n[status: running, steering input queued]')
       expect(inject).not.toHaveBeenCalled()
       p.settle({ status: 'completed', detail: 'exit code: 0' })
       await tick()
@@ -1591,8 +1605,8 @@ describe('released waits crossed by a settlement', () => {
       insertNextStep(ctx, owner, 'RELEASE_INPUT')
       // Both released reads commit in the same microtask drain, so the shared
       // claim ends with the last one; the later settlement notifies once.
-      expect(text(await first)).toBe('partial\n[status: running, user steered]')
-      expect(text(await second)).toBe('(no new output)\n[status: running, user steered]')
+      expect(text(await first)).toBe('partial\n[status: running, steering input queued]')
+      expect(text(await second)).toBe('(no new output)\n[status: running, steering input queued]')
       expect(inject).not.toHaveBeenCalled()
       p.settle({ status: 'completed' })
       await tick()
@@ -1695,7 +1709,7 @@ describe('released waits crossed by a settlement', () => {
         p.progress('3/10 files')
         insertNotice(ctx, owner, 'another job finished')
         insertNextStep(ctx, owner, 'RELEASE_INPUT')
-        expect(text(await pending)).toBe('partial\n[status: running, 3/10 files; user steered]')
+        expect(text(await pending)).toBe('partial\n[status: running, 3/10 files; steering input queued]')
         expect(inject).not.toHaveBeenCalled()
       } finally { p.settle({ status: 'completed' }) }
     } finally { await ctx.fiber.dispose() }

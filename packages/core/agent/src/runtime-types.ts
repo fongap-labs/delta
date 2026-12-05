@@ -92,6 +92,8 @@ export interface Inbox {
   readonly nextTurn: readonly UserMessage[]
   /** Input awaiting the next step boundary. */
   readonly nextStep: readonly UserMessage[]
+  /** Whether an explicit waking next-step steer is still pending. */
+  readonly hasPendingSteering: boolean
 
   /** Durably cancel all pending input, clearing next-step before next-turn. */
   clear(): void
@@ -327,10 +329,11 @@ declare module '@deepseek-ai/cordis' {
      * One message entered the live inbox.
      * @param payload.agent - the agent whose inbox changed.
      * @param payload.message - the inserted message.
+     * @param payload.operation - present when the message entered through an explicit waking steer.
      * Scope-filtered dispatch (`@deepseek-ai/dsh-scope`): agent-scoped listeners receive only that agent.
      * @mode emit
      */
-    'agent/inbox/inserted'(this: Scoped<Agent>, payload: { agent: Agent; message: UserMessage }): void
+    'agent/inbox/inserted'(this: Scoped<Agent>, payload: { agent: Agent; message: UserMessage; operation?: 'steer' }): void
     /**
      * One message left the inbox inside its open turn. If the proposed step
      * is rejected, the claimed message ends here: it is neither discarded nor

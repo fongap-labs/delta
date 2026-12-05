@@ -184,13 +184,21 @@ export class ReactLoopAgent implements Agent {
     }
   }
 
-  send(message: UserMessage, target: InboxTarget, wakeup: boolean): void {
+  send(message: UserMessage, target: InboxTarget, shouldWakeup: boolean): void {
+    this.queueInput(message, target, shouldWakeup)
+  }
+
+  private queueInput(message: UserMessage, target: InboxTarget, shouldWakeup: boolean): void {
     // Waking input cannot join an aborted activity, so it starts the next turn.
     // Captured before the insertion so a reentrant cancel from a splice observer cannot reclassify it.
-    const wakingAfterAbort = wakeup && this.phase.kind !== 'idle' && this.phase.abort.signal.aborted
-    const resolvedTarget = wakingAfterAbort ? 'next-turn' : target
-    this.inbox.splice(resolvedTarget, Infinity, 0, [message])
-    if (wakeup) this.wakeDriver(wakingAfterAbort)
+    const isWakingAfterAbort = shouldWakeup && this.phase.kind !== 'idle' && this.phase.abort.signal.aborted
+    const resolvedTarget = isWakingAfterAbort ? 'next-turn' : target
+    if (target === 'next-step' && shouldWakeup && resolvedTarget === 'next-step') {
+      this.inbox.insertSteeringMessage(message)
+    } else {
+      this.inbox.splice(resolvedTarget, Infinity, 0, [message])
+    }
+    if (shouldWakeup) this.wakeDriver(isWakingAfterAbort)
   }
 
   followup(input: UserMessage): void {
@@ -198,7 +206,7 @@ export class ReactLoopAgent implements Agent {
   }
 
   steer(input: UserMessage): void {
-    this.send(input, 'next-step', true)
+    this.queueInput(input, 'next-step', true)
   }
 
   inject(input: UserMessage): void {

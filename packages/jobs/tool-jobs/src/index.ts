@@ -464,10 +464,10 @@ export function apply(ctx: Context, config: Config): void {
       }
       const jobs = ctx.jobs
       const agent = exec.agent
-      // A wait this execution ends on next-step input claims the read that
+      // A wait this execution ends on explicit steering claims the read that
       // follows it: the claim stays open until that read commits, so a
       // settlement landing first is delivered by the result, not a notice.
-      // The registry keeps its own abort semantics; this tool's input
+      // The registry keeps its own abort semantics; this tool's steering
       // controller only ends the wait early, and the catch below reads the
       // reason from the caller's signals.
       let endReleasedRead: (() => void) | undefined
@@ -475,36 +475,20 @@ export function apply(ctx: Context, config: Config): void {
       try {
         if (args.wait === true) {
           const input = new AbortController()
-          // FIXME: this treats an inbox insertion whose source is `user` as a
-          // user steer, but the source only says who authored the message: hooks,
-          // subagents, and future hosts also deliver current-step input, and a
-          // plugin may label its own context as `user`. The decision to stop
-          // waiting belongs to the operation that delivered the input, not to
-          // this consumer; a shared steer signal (a broadcast or AbortSignal
-          // raised by the user-input entry points) should let waiters subscribe
-          // and decide locally instead. Tracked in #5965.
-          const checkInput = (): void => {
-            // Only a user-authored message releases the wait. Other current-step
-            // inputs — completion notices and injected context — stay queued for
-            // the next step instead of interrupting a wait the user did not.
-            if (agent === undefined || !agent.inbox.nextStep.some(message => message.source.kind === 'user')) return
+          const releaseForSteering = (): void => {
+            if (agent === undefined || !agent.inbox.hasPendingSteering) return
             if (endReleasedRead === undefined) {
               endReleasedRead = beginReleasedRead(id)
-              releasedBy = 'user steered'
+              releasedBy = 'steering input queued'
             }
             input.abort()
           }
-          // Subscribe before reading pending input; each parallel wait owns its
-          // listener. The notification follows the durable insertion commit.
-          // FIXME: only this wait stops on the signal. Other blocking waits
-          // (`wait_agent`, future subagent waits) keep waiting for the same
-          // input and need the shared steer signal rather than their own copy of
-          // this release logic. Tracked in #5965.
-          const unsubscribe = agent === undefined ? () => {} : ctx.on('agent/inbox/inserted', ({ agent: subject }) => {
-            if (subject === agent) checkInput()
+          // The inbox event carries an operation marker independent of message source.
+          const unsubscribe = agent === undefined ? () => {} : ctx.on('agent/inbox/inserted', ({ agent: subject, operation }) => {
+            if (subject === agent && operation === 'steer') releaseForSteering()
           })
           try {
-            checkInput()
+            releaseForSteering()
             await jobs.wait(id, Math.min(args.timeout_ms ?? waitDefault, waitCap), agent?.id, AbortSignal.any([exec.signal, input.signal]))
           } catch (error) {
             // The registry reports every abort as a cancellation. A wait this

@@ -1440,7 +1440,7 @@ function renderLifecycle(): string {
     '  participant SDK as UI 或 SDK 监听方',
     '  User->>Agent: followup(content)',
     `  Agent-->>SDK: ${mermaidCode('agent/inbox/spliced')}`,
-    `  Agent-->>SDK: ${mermaidCode('agent/inbox/inserted')} { message }`,
+    `  Agent-->>SDK: ${mermaidCode('agent/inbox/inserted')} { message, operation?: 'steer' }`,
     '  Agent->>Driver: 排队的工作唤醒驱动器',
     `  Driver-->>SDK: ${mermaidCode('agent/status')} running`,
     `  Driver->>Session: ${mermaidCode('turn/start')}`,
