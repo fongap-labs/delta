@@ -72,24 +72,24 @@
 
 本次未核验 Action Worker 的中央策略版本、`AW_DELTA_PRUNE_POLICY` 受控变量或中央 CI 激活状态，因此不将 R02 标记为已启用。相关结论须由 Action Worker 受控配置及实际中央执行证据更新。
 
-### 最新 dev 代码结构与依赖基线（PR #157 合并后，2026-12-05）
+### 最新 dev 代码结构与依赖基线（PR #162 合并后，2026-12-05）
 
-本次审计固定到 PR #157 合并后的 Delta `dev` [代码基线](https://github.com/fongap-labs/delta/commit/3bfd0c32df2ae792332555f3e5832058cdf15392)，Git Tree 为 [`5f7983e7a402c3b83da60ed99da99c9678a4c214`](https://github.com/fongap-labs/delta/tree/5f7983e7a402c3b83da60ed99da99c9678a4c214)。递归树返回 `truncated: false`，共 11,200 个条目、9,346 个 blob，总计 84,490,514 字节（80.58 MiB）。
+本次审计固定到 PR #162 合并后的 Delta `dev` [代码基线](https://github.com/fongap-labs/delta/commit/49f093012ae4205a4370cd19433f608f7e066803)，Git Tree 为 [`a3bf75b03c6cb247e980ccaae00c71e12902561c`](https://github.com/fongap-labs/delta/tree/a3bf75b03c6cb247e980ccaae00c71e12902561c)。递归树返回 `truncated: false`，共 11,187 个条目、9,333 个 blob，总计 84,537,831 字节（80.62 MiB）。
 
 | 指标 | 实测值 | 挑战目标 | 统计口径 |
 |---|---:|---:|---|
-| 仓库文件数 | 9,346 | ≤4,500 | 完整递归 Git tree 中的 blob 数，不含目录 |
+| 仓库文件数 | 9,333 | ≤4,500 | 完整递归 Git tree 中的 blob 数，不含目录 |
 | pnpm 工作区项目 | 339（其中内部包 321） | — | 按 `pnpm-workspace.yaml` 的项目匹配范围 |
 | 内部工作区包 | 321 | ≤65 | pnpm 工作区中的内部 package 项目 |
-| 仓库 blob 字节数 | 84,484,492（80.57 MiB） | ≤40 MiB | 同一 Git tree 中各 blob 的未压缩字节数，不含 `.git` |
-| Markdown 文件数 | 992 | ≤350 | 仓库内扩展名为 `.md` 的文件 |
+| 仓库 blob 字节数 | 84,537,831（80.62 MiB） | ≤40 MiB | 同一 Git tree 中各 blob 的未压缩字节数，不含 `.git` |
+| Markdown 文件数 | 978 | ≤350 | 仓库内扩展名为 `.md` 的文件 |
 | 工程脚本数 | 364 | ≤90 | `scripts/` 下 `.js`、`.mjs`、`.cjs`、`.ts`、`.tsx`、`.sh`、`.bash`、`.ps1`、`.psm1`、`.bat`、`.cmd`、`.py` 文件 |
 
-PR #151 仅修改记忆搜索实现、包说明、Unreleased 记录和中央测试包固定引用，未改 `package.json` 或 `pnpm-workspace.yaml`。PR #153 更新 Goal Round 驱动器、包说明、Unreleased 记录和中央测试包固定引用；PR #157 更新 Shell 后台结果分类、Cordis 目录与回归、相关文档及测试包固定引用。这两个 PR 也未改工作区清单，因此工作区项目数与静态依赖边数沿用 PR #148 后的复算结果。
+PR #151 更新本地记忆排序，PR #153 增加 Goal Round 无进展保护，PR #157 修正 Shell 后台故障分类；PR #158 恢复文档预检，PR #159 合并 14 份重复界面快照，PR #160 修正任务等待让位条件，PR #161 限制工作区指令读取总量，PR #162 增加本地中文分词和部分词项匹配。这些 PR 均未更改 `package.json` 或 `pnpm-workspace.yaml`，因此工作区项目数及静态依赖边数沿用既有完整解析结果。
 
 此树含 339 个 pnpm 工作区项目：321 个内部包项目、8 个 vendor 项目、4 个应用项目、1 个 native/system 根项目和 5 个 native/system 包。另有 330 个 `packages/**/package.json` 清单，其中 9 个位于模板或测试夹具子目录，不匹配工作区。上述计数按 Git tree 与 `pnpm-workspace.yaml` 的范围区分，不能把所有清单数等同于可删除包数。
 
-对当前 dev 审计[提交](https://github.com/fongap-labs/delta/commit/7c79bf7f3dabd3a92b86cf99b6ea8e997af9ab35)的 339 个工作区清单完整解析，339 个包名均唯一，所有 `workspace:` 引用均可解析；内部边计数为 `dependencies` 812、`optionalDependencies` 4、`peerDependencies` 1,230、`devDependencies` 3,410。`dependencies` 与 `optionalDependencies` 组成的运行依赖图没有有向环。纳入 `peerDependencies` 后，Cordis、Cordis Loader 与 Cordis Include 之间存在三节点 peer 环，来自既有插件契约；不能将它视为运行依赖环或据此移除兼容边。新增运行期内部边只有 Web App 指向 `@delta/memory`。静态图不覆盖动态装配、安装脚本和真实发行闭包。
+依赖图完整解析以 PR #155 合并提交 [7c79bf7](https://github.com/fongap-labs/delta/commit/7c79bf7f3dabd3a92b86cf99b6ea8e997af9ab35) 为源；PR #158 至 #162 未更改 `package.json` 或 `pnpm-workspace.yaml`，因此 49f0930 上的 339 个工作区项目仍有唯一包名、所有 `workspace:` 引用均可解析。内部边计数为 `dependencies` 812、`optionalDependencies` 4、`peerDependencies` 1,230、`devDependencies` 3,410；`dependencies` 与 `optionalDependencies` 的运行依赖图无有向环。纳入 peer 依赖后，Cordis、Cordis Loader 与 Cordis Include 之间仍有来自既有插件契约的三节点环，不能据此移除兼容边。静态图不覆盖动态装配、安装脚本和真实发行闭包。
 
 纳入根项目依赖及 Bundle/Cordis 补丁静态引用后仍有 9 个静态零入边包：3 个应用或 native 构建根、5 个公开可选扩展包和 1 个公开 Cordis 插件；其中 `@deepseek-ai/dsh-subagent-claude-code` 还由 Bundle 动态补丁引用。55 个原有内部包只有至多一个 TS/JS 源文件也不足以证明可合并。没有任何包因静态入边数量而被删除或合并；P0-2 收敛目标仍未完成。
 
@@ -101,4 +101,4 @@ PR #153 为 Goal Round 驱动器增加无进展保护：仅对连续三轮相同
 
 PR #157 将 Bash 与 PowerShell 后台进程的提供方启动失败和沙箱 runner 故障标记为失败，保留普通非零退出为完成及信号终止为用户取消；Action Worker PR #2338 的中央回归测试与 Delta 中央 Windows、Linux 和 Security 检查均通过。
 
-中央检查不等于真实桌面或发行验收；当前仍无绑定 PR #157 合并代码基线的发行包 SHA-256，也无可比较的同环境性能基线。
+中央检查不等于真实桌面或发行验收；本轮尚未记录绑定 PR #162 合并代码基线的发行包 SHA-256 或同环境性能前后数据。
