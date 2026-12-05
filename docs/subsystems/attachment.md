@@ -186,7 +186,7 @@ interface RequestImageAttachment {
 
 <a id="ctxattachments--attachmentstore-abstract-seam"></a>
 
-### `ctx.attachments` — `AttachmentStore` (abstract seam)
+### `ctx.attachments` — `AttachmentStore`（抽象接口）
 
 ```ts cordis-catalog
 /** Immutable binary attachment service. Implementations validate bytes before publishing a reference. */
@@ -379,7 +379,7 @@ bindPrompt( agent: Agent, receiptIds: readonly FileUploadReceiptId[], requestId:
 retirePrompt(agent: Agent, requestId: string): void
 ```
 
-类型：[Agent](core.md) · [SessionId](core.md)
+类型：[`Agent`](core.md) · [`SessionId`](core.md)
 
 源码：[`packages/client/file-upload/src/index.ts`](../../packages/client/file-upload/src/index.ts)
 <!-- END GENERATED cordis-surface -->

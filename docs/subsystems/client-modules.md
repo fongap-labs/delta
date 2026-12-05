@@ -219,7 +219,7 @@ onRebuilt(listener: (id: string, rev: string) => void): () => void
 onGraphChanged(listener: () => void): () => void
 ```
 
-类型：[Principal](typert.md)
+类型：[`Principal`](typert.md)
 
 源码：[`packages/client/modules/src/index.ts`](../../packages/client/modules/src/index.ts)
 

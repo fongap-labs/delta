@@ -285,7 +285,7 @@ block(agent: Agent, ref: GoalRef, reason: GoalBlockReason): GoalView
 @Remote('create') remoteExportCreate(agent: Agent, request: CreateGoalRequest): CreateGoalResult
 ```
 
-类型：[Agent](core.md)
+类型：[`Agent`](core.md)
 
 源码：[`packages/goal/goal/src/index.ts`](../../packages/goal/goal/src/index.ts)
 
@@ -295,7 +295,7 @@ block(agent: Agent, ref: GoalRef, reason: GoalBlockReason): GoalView
 
 <a id="goalactivation-changed--emit"></a>
 
-#### `goal/activation-changed` — emit
+#### `goal/activation-changed` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -310,7 +310,7 @@ block(agent: Agent, ref: GoalRef, reason: GoalBlockReason): GoalView
 
 <a id="goalchanged--emit"></a>
 
-#### `goal/changed` — emit
+#### `goal/changed` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -324,7 +324,7 @@ block(agent: Agent, ref: GoalRef, reason: GoalBlockReason): GoalView
 'goal/changed'(this: import('@deepseek-ai/dsh-scope').Scoped<Agent>, payload: { agent: Agent; change: GoalChanged }): void
 ```
 
-类型：[Agent](core.md) · [Scoped](scope.md)
+类型：[`Agent`](core.md) · [`Scoped`](scope.md)
 
 源码：[`packages/goal/goal/src/domain.ts`](../../packages/goal/goal/src/domain.ts)
 <!-- END GENERATED cordis-surface -->

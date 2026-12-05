@@ -936,7 +936,7 @@ function typeLinks(signature: string, onPage: string, linkedTypePages: Readonly<
   }
   const links = [...seen].sort()
     .filter(name => linkedTypePages[name] !== onPage)
-    .map(name => `[${name}](${linkedTypePages[name]})`)
+    .map(name => `[\`${name}\`](${linkedTypePages[name]})`)
   if (links.length === 0) return ''
   return `类型：${links.join(' · ')}`
 }
@@ -966,7 +966,7 @@ function sourceLink(source: string): string {
 
 /** Render one harness event entry onto its owning page, nested under its scope heading. */
 function renderEvent(e: EventEntry, onPage: string, linkedTypePages: Readonly<Record<string, string>>): string[] {
-  const out = [...anchorFor(`${e.name} — ${e.mode}`), `#### \`${e.name}\` — ${e.mode}`, '']
+  const out = [...anchorFor(`${e.name} — ${e.mode}`), `#### \`${e.name}\` — \`${e.mode}\``, '']
   out.push('```' + FENCE, e.jsDoc, e.signature, '```', '')
   const links = typeLinks(e.signature, onPage, linkedTypePages)
   if (links) out.push(links, '')
@@ -976,8 +976,9 @@ function renderEvent(e: EventEntry, onPage: string, linkedTypePages: Readonly<Re
 
 /** Render one harness service entry onto its owning page. */
 function renderService(s: ServiceEntry, onPage: string, linkedTypePages: Readonly<Record<string, string>>): string[] {
-  const kind = s.abstract ? ' (abstract seam)' : ''
-  const out = [...anchorFor(`ctx.${s.key} — ${s.type}${kind}`), `### \`ctx.${s.key}\` — \`${s.type}\`${kind}`, '']
+  const anchorKind = s.abstract ? ' (abstract seam)' : ''
+  const kind = s.abstract ? '（抽象接口）' : ''
+  const out = [...anchorFor(`ctx.${s.key} — ${s.type}${anchorKind}`), `### \`ctx.${s.key}\` — \`${s.type}\`${kind}`, '']
   const methods = s.methods.filter(member => member.kind !== 'property')
   const declarations = [
     ...(s.jsDoc ? [s.jsDoc, ...(methods.length ? [''] : [])] : []),

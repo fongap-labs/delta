@@ -142,7 +142,7 @@ async request(req: ApprovalRequest): Promise<ApprovalOutcome>
 overrideOf(session: Session): ApprovalPolicy | undefined
 ```
 
-类型：[Agent](core.md) · [Session](session.md)
+类型：[`Agent`](core.md) · [`Session`](session.md)
 
 源码：[`packages/interaction/user-approval/src/index.ts`](../../packages/interaction/user-approval/src/index.ts)
 
@@ -152,7 +152,7 @@ overrideOf(session: Session): ApprovalPolicy | undefined
 
 <a id="approvalrequest--waterfall"></a>
 
-#### `approval/request` — waterfall
+#### `approval/request` — `waterfall`
 
 ```ts cordis-catalog
 /**
@@ -165,7 +165,7 @@ overrideOf(session: Session): ApprovalPolicy | undefined
 'approval/request'( this: Scoped<Agent>, req: ApprovalRequestEvent, next: () => Promise<ApprovalOutcome>, ): Promise<ApprovalOutcome>
 ```
 
-类型：[Agent](core.md) · [Scoped](scope.md)
+类型：[`Agent`](core.md) · [`Scoped`](scope.md)
 
 源码：[`packages/interaction/user-approval/src/types.ts`](../../packages/interaction/user-approval/src/types.ts)
 <!-- END GENERATED cordis-surface -->

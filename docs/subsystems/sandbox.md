@@ -174,7 +174,7 @@ interface ConfinedArgv {
 
 <a id="ctxsandbox--sandboxprovider-abstract-seam"></a>
 
-### `ctx.sandbox` — `SandboxProvider` (abstract seam)
+### `ctx.sandbox` — `SandboxProvider`（抽象接口）
 
 ```ts cordis-catalog
 /**
@@ -251,7 +251,7 @@ registerWritableRoot(session: Session, directory: string): () => void
 overrideOf(session: Session): SandboxMode | undefined
 ```
 
-类型：[Session](session.md)
+类型：[`Session`](session.md)
 
 源码：[`packages/sandbox/sandbox-policy/src/index.ts`](../../packages/sandbox/sandbox-policy/src/index.ts)
 <!-- END GENERATED cordis-surface -->

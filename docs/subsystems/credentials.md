@@ -130,7 +130,7 @@ async begin(request: AuthorizationRequest): Promise<AuthorizationOutcome>
 
 <a id="ctxcredentials--credentialprovider-abstract-seam"></a>
 
-### `ctx.credentials` — `CredentialProvider` (abstract seam)
+### `ctx.credentials` — `CredentialProvider`（抽象接口）
 
 ```ts cordis-catalog
 /**
@@ -282,7 +282,7 @@ abstract deleteRecord(key: CredentialKey): Promise<void>
 
 <a id="authorizationsettled--emit"></a>
 
-#### `authorization/settled` — emit
+#### `authorization/settled` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -304,7 +304,7 @@ abstract deleteRecord(key: CredentialKey): Promise<void>
 
 <a id="credentialsrecord-updated--emit"></a>
 
-#### `credentials/record-updated` — emit
+#### `credentials/record-updated` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -324,7 +324,7 @@ abstract deleteRecord(key: CredentialKey): Promise<void>
 
 <a id="credentialsreference-updated--emit"></a>
 
-#### `credentials/reference-updated` — emit
+#### `credentials/reference-updated` — `emit`
 
 ```ts cordis-catalog
 /**

@@ -4,7 +4,7 @@
 
 - 修复: Shell 后台任务将子进程提供方与沙箱 runner 故障映射为失败，保留普通非零命令退出和用户终止的原有状态。
 
-- 维护: 重新生成 Cordis 目录以同步 dev 中 Agent/Goal 预算类型，并归类 AgentTurnBudgetConfig，恢复 agent/turn-budget 签名校验。
+- 维护: 重新生成 Cordis 目录以同步 dev 中 Agent/Goal 预算类型，并归类 AgentTurnBudgetConfig；生成文档将协议标记格式化为代码，并用简体中文标记抽象接口。
 
 - 维护: 复算 dev 工作区依赖图，确认 339 个包名唯一、无未解析 workspace 引用及运行依赖环，并记录 Cordis 插件 peer 兼容环。
 

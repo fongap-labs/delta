@@ -173,7 +173,7 @@ summary(sessionId: SessionId, seq: number): WorkspaceChangesSummary | undefined
 diff(sessionId: SessionId, seq: number, index: number, signal: AbortSignal): Promise<WorkspaceFileDiff | undefined>
 ```
 
-类型：[SessionId](core.md)
+类型：[`SessionId`](core.md)
 
 源码：[`packages/deliverables/workspace-changes/src/types.ts`](../../packages/deliverables/workspace-changes/src/types.ts)
 <!-- END GENERATED cordis-surface -->

@@ -365,7 +365,7 @@ register(registration: UpstreamSkillsRegistration): UpstreamSkillsHandle
 
 <a id="skillschange--emit"></a>
 
-#### `skills/change` — emit
+#### `skills/change` — `emit`
 
 ```ts cordis-catalog
 /**

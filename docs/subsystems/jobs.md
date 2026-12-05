@@ -450,7 +450,7 @@ type JobEventFilter =
 
 <a id="ctxjobs--jobregistry-abstract-seam"></a>
 
-### `ctx.jobs` — `JobRegistry` (abstract seam)
+### `ctx.jobs` — `JobRegistry`（抽象接口）
 
 ```ts cordis-catalog
 /**
@@ -585,7 +585,7 @@ abstract remove(id: JobId, caller?: SessionId): void
 abstract attachController(name: string): () => void
 ```
 
-类型：[SessionId](core.md)
+类型：[`SessionId`](core.md)
 
 源码：[`packages/jobs/jobs/src/index.ts`](../../packages/jobs/jobs/src/index.ts)
 <!-- END GENERATED cordis-surface -->

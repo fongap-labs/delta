@@ -157,7 +157,7 @@ admit(request: ConnectionTrustRequest): PeerAdmission
 createPeer(options: { readonly principal: Principal; readonly interactions?: 'answer' | 'none' }): PeerScope
 ```
 
-类型：[Principal](typert.md)
+类型：[`Principal`](typert.md)
 
 源码：[`packages/client/connection/src/rpc.ts`](../../packages/client/connection/src/rpc.ts)
 
@@ -183,7 +183,7 @@ register(provider: AuthenticationProvider): () => Promise<void>
 authenticate(request: ConnectionTrustRequest): PeerAdmission
 ```
 
-类型：[AuthenticationProvider](../../packages/client/connection/README.md#browser-authentication-and-request-trust)
+类型：[`AuthenticationProvider`](../../packages/client/connection/README.md#browser-authentication-and-request-trust)
 
 源码：[`packages/client/connection/src/authentication.ts`](../../packages/client/connection/src/authentication.ts)
 
@@ -368,7 +368,7 @@ renderIndex(html: string, peer: PeerScope): string
 
 <a id="connectionrequest--waterfall"></a>
 
-#### `connection/request` — waterfall
+#### `connection/request` — `waterfall`
 
 ```ts cordis-catalog
 /**
@@ -390,7 +390,7 @@ renderIndex(html: string, peer: PeerScope): string
 
 <a id="webserverauthorize--bail"></a>
 
-#### `webserver/authorize` — bail
+#### `webserver/authorize` — `bail`
 
 ```ts cordis-catalog
 /**
@@ -406,7 +406,7 @@ renderIndex(html: string, peer: PeerScope): string
 
 <a id="webserverentry-url--emit"></a>
 
-#### `webserver/entry-url` — emit
+#### `webserver/entry-url` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -422,7 +422,7 @@ renderIndex(html: string, peer: PeerScope): string
 
 <a id="webserverindex-inject--emit"></a>
 
-#### `webserver/index-inject` — emit
+#### `webserver/index-inject` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -441,7 +441,7 @@ renderIndex(html: string, peer: PeerScope): string
 
 <a id="webserverrequest--waterfall"></a>
 
-#### `webserver/request` — waterfall
+#### `webserver/request` — `waterfall`
 
 ```ts cordis-catalog
 /**
@@ -458,7 +458,7 @@ renderIndex(html: string, peer: PeerScope): string
 
 <a id="webserverupgrade--waterfall"></a>
 
-#### `webserver/upgrade` — waterfall
+#### `webserver/upgrade` — `waterfall`
 
 ```ts cordis-catalog
 /**

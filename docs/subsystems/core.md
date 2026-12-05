@@ -590,7 +590,7 @@ async createAgent(ownerCtx: Context, options: CreateAgentOptions): Promise<Agent
 async resume(ownerCtx: Context, options: ResumeAgentOptions): Promise<AgentHandle>
 ```
 
-类型：[SessionHeader](persistence.md)
+类型：[`SessionHeader`](persistence.md)
 
 源码：[`packages/core/agent-loop/src/index.ts`](../../packages/core/agent-loop/src/index.ts)
 
@@ -697,7 +697,7 @@ async acquireScope(id?: string): Promise<{ key: ScopeKey } & AsyncDisposable>
 compositionInventory(): Promise<AgentPresetComposition[]>
 ```
 
-类型：[ScopeKey](scope.md) · [Session](session.md)
+类型：[`ScopeKey`](scope.md) · [`Session`](session.md)
 
 源码：[`packages/preset/agent-preset-registry/src/index.ts`](../../packages/preset/agent-preset-registry/src/index.ts)
 
@@ -870,7 +870,7 @@ get(id: SessionId): Agent | undefined
 list(): Agent[]
 ```
 
-类型：[Session](session.md)
+类型：[`Session`](session.md)
 
 源码：[`packages/core/agent/src/index.ts`](../../packages/core/agent/src/index.ts)
 
@@ -880,7 +880,7 @@ list(): Agent[]
 
 <a id="agentassistant-stream--emit"></a>
 
-#### `agent/assistant-stream` — emit
+#### `agent/assistant-stream` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -895,13 +895,13 @@ list(): Agent[]
 'agent/assistant-stream'(this: Scoped<Agent>, payload: { agent: Agent; frame: AssistantStreamFrame }): void
 ```
 
-类型：[Scoped](scope.md)
+类型：[`Scoped`](scope.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
 <a id="agentcreated--serial"></a>
 
-#### `agent/created` — serial
+#### `agent/created` — `serial`
 
 ```ts cordis-catalog
 /**
@@ -920,13 +920,13 @@ list(): Agent[]
 'agent/created'(this: Scoped<Agent>, payload: { agent: Agent; source: SessionStartSource; signal?: AbortSignal }): undefined | Promise<undefined>
 ```
 
-类型：[Scoped](scope.md)
+类型：[`Scoped`](scope.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
 <a id="agentdisposed--emit"></a>
 
-#### `agent/disposed` — emit
+#### `agent/disposed` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -940,13 +940,13 @@ list(): Agent[]
 'agent/disposed'(this: Scoped<Agent>, payload: { agent: Agent }): void
 ```
 
-类型：[Scoped](scope.md)
+类型：[`Scoped`](scope.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
 <a id="agenterror--emit"></a>
 
-#### `agent/error` — emit
+#### `agent/error` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -962,13 +962,13 @@ list(): Agent[]
 'agent/error'(this: Scoped<Agent>, payload: { agent: Agent; turn: number; step: number; error: unknown }): void
 ```
 
-类型：[Scoped](scope.md)
+类型：[`Scoped`](scope.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
 <a id="agentinboxclaimed--emit"></a>
 
-#### `agent/inbox/claimed` — emit
+#### `agent/inbox/claimed` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -984,13 +984,13 @@ list(): Agent[]
 'agent/inbox/claimed'(this: Scoped<Agent>, payload: { agent: Agent; message: UserMessage; turn: number }): void
 ```
 
-类型：[Scoped](scope.md) · [UserMessage](session.md)
+类型：[`Scoped`](scope.md) · [`UserMessage`](session.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
 <a id="agentinboxdiscarded--emit"></a>
 
-#### `agent/inbox/discarded` — emit
+#### `agent/inbox/discarded` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -1003,13 +1003,13 @@ list(): Agent[]
 'agent/inbox/discarded'(this: Scoped<Agent>, payload: { agent: Agent; message: UserMessage }): void
 ```
 
-类型：[Scoped](scope.md) · [UserMessage](session.md)
+类型：[`Scoped`](scope.md) · [`UserMessage`](session.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
 <a id="agentinboxinserted--emit"></a>
 
-#### `agent/inbox/inserted` — emit
+#### `agent/inbox/inserted` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -1022,13 +1022,13 @@ list(): Agent[]
 'agent/inbox/inserted'(this: Scoped<Agent>, payload: { agent: Agent; message: UserMessage }): void
 ```
 
-类型：[Scoped](scope.md) · [UserMessage](session.md)
+类型：[`Scoped`](scope.md) · [`UserMessage`](session.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
 <a id="agentpre-step--waterfall"></a>
 
-#### `agent/pre-step` — waterfall
+#### `agent/pre-step` — `waterfall`
 
 ```ts cordis-catalog
 /**
@@ -1046,13 +1046,13 @@ list(): Agent[]
 'agent/pre-step'(this: Scoped<Agent>, payload: { agent: Agent; messages: UserMessage[]; turn: number; step: number; signal: AbortSignal; modelSelection: Readonly<ModelSelection> }, next: () => Promise<PreStepDecision>): Promise<PreStepDecision>
 ```
 
-类型：[Scoped](scope.md) · [UserMessage](session.md)
+类型：[`Scoped`](scope.md) · [`UserMessage`](session.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
 <a id="agentrequest-error--waterfall"></a>
 
-#### `agent/request-error` — waterfall
+#### `agent/request-error` — `waterfall`
 
 ```ts cordis-catalog
 /**
@@ -1073,13 +1073,13 @@ list(): Agent[]
 'agent/request-error'(this: Scoped<Agent>, payload: { agent: Agent; turn: number; step: number; provider: string; failure: LlmFailure; retryPolicy: ResolvedRetryPolicy | undefined; signal: AbortSignal }, next: () => Promise<RequestErrorAction>): Promise<RequestErrorAction>
 ```
 
-类型：[LlmFailure](llm-streaming.md) · [ResolvedRetryPolicy](llm-streaming.md) · [Scoped](scope.md)
+类型：[`LlmFailure`](llm-streaming.md) · [`ResolvedRetryPolicy`](llm-streaming.md) · [`Scoped`](scope.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
 <a id="agentstatus--emit"></a>
 
-#### `agent/status` — emit
+#### `agent/status` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -1094,13 +1094,13 @@ list(): Agent[]
 'agent/status'(this: Scoped<Agent>, payload: { agent: Agent; status: AgentStatus }): void
 ```
 
-类型：[Scoped](scope.md)
+类型：[`Scoped`](scope.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
 <a id="agentturn-budget--waterfall"></a>
 
-#### `agent/turn-budget` — waterfall
+#### `agent/turn-budget` — `waterfall`
 
 ```ts cordis-catalog
 /**
@@ -1115,13 +1115,13 @@ list(): Agent[]
 'agent/turn-budget'(this: Scoped<Agent>, payload: { agent: Agent; turn: number; signal: AbortSignal }, next: () => Promise<AgentTurnBudgetConfig>): Promise<AgentTurnBudgetConfig>
 ```
 
-类型：[Scoped](scope.md)
+类型：[`Scoped`](scope.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
 <a id="agentturn-stopping--serial"></a>
 
-#### `agent/turn-stopping` — serial
+#### `agent/turn-stopping` — `serial`
 
 ```ts cordis-catalog
 /**
@@ -1144,7 +1144,7 @@ list(): Agent[]
 'agent/turn-stopping'(this: Scoped<Agent>, payload: { agent: Agent; turn: number; signal: AbortSignal }): Promise<void> | void
 ```
 
-类型：[Scoped](scope.md)
+类型：[`Scoped`](scope.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
@@ -1154,7 +1154,7 @@ list(): Agent[]
 
 <a id="agent-loopconfig-start-failed--emit"></a>
 
-#### `agent-loop/config-start-failed` — emit
+#### `agent-loop/config-start-failed` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -1177,7 +1177,7 @@ list(): Agent[]
 
 <a id="agent-presetselected--emit"></a>
 
-#### `agent-preset/selected` — emit
+#### `agent-preset/selected` — `emit`
 
 ```ts cordis-catalog
 /**

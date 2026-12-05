@@ -141,7 +141,7 @@ interface WorkflowRun {
 
 <a id="ctxworkflowengine--workflowengine-abstract-seam"></a>
 
-### `ctx.workflowEngine` — `WorkflowEngine` (abstract seam)
+### `ctx.workflowEngine` — `WorkflowEngine`（抽象接口）
 
 ```ts cordis-catalog
 /**
@@ -169,7 +169,7 @@ abstract start(request: WorkflowStartRequest): WorkflowRun
 
 <a id="workflowagent-end--emit"></a>
 
-#### `workflow/agent-end` — emit
+#### `workflow/agent-end` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -189,7 +189,7 @@ abstract start(request: WorkflowStartRequest): WorkflowRun
 
 <a id="workflowagent-start--emit"></a>
 
-#### `workflow/agent-start` — emit
+#### `workflow/agent-start` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -208,7 +208,7 @@ abstract start(request: WorkflowStartRequest): WorkflowRun
 
 <a id="workflowend--emit"></a>
 
-#### `workflow/end` — emit
+#### `workflow/end` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -227,7 +227,7 @@ abstract start(request: WorkflowStartRequest): WorkflowRun
 
 <a id="workflowlog--emit"></a>
 
-#### `workflow/log` — emit
+#### `workflow/log` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -243,7 +243,7 @@ abstract start(request: WorkflowStartRequest): WorkflowRun
 
 <a id="workflowphase--emit"></a>
 
-#### `workflow/phase` — emit
+#### `workflow/phase` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -260,7 +260,7 @@ abstract start(request: WorkflowStartRequest): WorkflowRun
 
 <a id="workflowstart--emit"></a>
 
-#### `workflow/start` — emit
+#### `workflow/start` — `emit`
 
 ```ts cordis-catalog
 /**

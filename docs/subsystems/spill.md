@@ -100,7 +100,7 @@ type SpillLocator = Branded<'SpillLocator'>
 
 <a id="ctxspillstore--spillstore-abstract-seam"></a>
 
-### `ctx.spillStore` — `SpillStore` (abstract seam)
+### `ctx.spillStore` — `SpillStore`（抽象接口）
 
 ```ts cordis-catalog
 /**

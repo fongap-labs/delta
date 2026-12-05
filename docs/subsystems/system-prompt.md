@@ -226,7 +226,7 @@ async assemble(context: AssembleContext = {}): Promise<PromptAssembly>
 
 <a id="system-promptassemble--waterfall"></a>
 
-#### `system-prompt/assemble` — waterfall
+#### `system-prompt/assemble` — `waterfall`
 
 ```ts cordis-catalog
 /**
@@ -247,13 +247,13 @@ async assemble(context: AssembleContext = {}): Promise<PromptAssembly>
 'system-prompt/assemble'(this: Scoped<SystemPrompt>, assembly: PromptPresentation, context: AssembleContext, next: () => Promise<PromptPresentation>): Promise<PromptPresentation>
 ```
 
-类型：[Scoped](scope.md)
+类型：[`Scoped`](scope.md)
 
 源码：[`packages/core/system-prompt/src/index.ts`](../../packages/core/system-prompt/src/index.ts)
 
 <a id="system-promptchange--emit"></a>
 
-#### `system-prompt/change` — emit
+#### `system-prompt/change` — `emit`
 
 ```ts cordis-catalog
 /**

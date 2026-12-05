@@ -141,7 +141,7 @@ interface PruneResult {
 
 <a id="ctxcompaction--compactionengine-abstract-seam"></a>
 
-### `ctx.compaction` — `CompactionEngine` (abstract seam)
+### `ctx.compaction` — `CompactionEngine`（抽象接口）
 
 ```ts cordis-catalog
 /**
@@ -213,7 +213,7 @@ abstract compactNow( agent: ManualCompactAgentContext, signal: AbortSignal, sour
 abstract compactRegion( start: SessionSeq, end: SessionSeq, agent: CompactionAgentContext, signal?: AbortSignal, ): Promise<CompactionResult>
 ```
 
-类型：[CommandId](commands.md) · [SessionSeq](session.md)
+类型：[`CommandId`](commands.md) · [`SessionSeq`](session.md)
 
 源码：[`packages/compaction/compaction/src/index.ts`](../../packages/compaction/compaction/src/index.ts)
 
@@ -255,7 +255,7 @@ pruneContent(blocks: readonly ContentBlock[]): ContentBlock[] | null
 pruneSession(session: Session): PruneResult
 ```
 
-类型：[ContentBlock](llm-streaming.md) · [Session](session.md)
+类型：[`ContentBlock`](llm-streaming.md) · [`Session`](session.md)
 
 源码：[`packages/compaction/compaction-tool-result-pruner/src/index.ts`](../../packages/compaction/compaction-tool-result-pruner/src/index.ts)
 
@@ -265,7 +265,7 @@ pruneSession(session: Session): PruneResult
 
 <a id="compactionsummary-error--waterfall"></a>
 
-#### `compaction/summary-error` — waterfall
+#### `compaction/summary-error` — `waterfall`
 
 ```ts cordis-catalog
 /**
@@ -284,7 +284,7 @@ pruneSession(session: Session): PruneResult
 'compaction/summary-error'(payload: { session: Session; sourceEventSeqs: readonly SessionSeq[]; error: unknown; signal?: AbortSignal }, next: () => boolean): boolean
 ```
 
-类型：[Session](session.md) · [SessionSeq](session.md)
+类型：[`Session`](session.md) · [`SessionSeq`](session.md)
 
 源码：[`packages/compaction/compaction/src/index.ts`](../../packages/compaction/compaction/src/index.ts)
 <!-- END GENERATED cordis-surface -->

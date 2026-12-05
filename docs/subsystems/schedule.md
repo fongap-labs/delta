@@ -272,7 +272,7 @@ async history(request: ScheduleDeliveryHistoryRequest): Promise<ScheduleDelivery
 async edit( request: ScheduleEditRequest, actorSessionId?: SessionId, signal?: AbortSignal, ): Promise<ScheduleEditResult>
 ```
 
-类型：[SessionId](core.md)
+类型：[`SessionId`](core.md)
 
 源码：[`packages/schedule/schedule/src/index.ts`](../../packages/schedule/schedule/src/index.ts)
 
@@ -282,7 +282,7 @@ async edit( request: ScheduleEditRequest, actorSessionId?: SessionId, signal?: A
 
 <a id="schedulechanged--emit"></a>
 
-#### `schedule/changed` — emit
+#### `schedule/changed` — `emit`
 
 ```ts cordis-catalog
 /** Durable task set changed; clients refetch global task and Session-active catalogs.
@@ -295,7 +295,7 @@ async edit( request: ScheduleEditRequest, actorSessionId?: SessionId, signal?: A
 
 <a id="scheduleresolve-agent--waterfall"></a>
 
-#### `schedule/resolve-agent` — waterfall
+#### `schedule/resolve-agent` — `waterfall`
 
 ```ts cordis-catalog
 /**
@@ -307,7 +307,7 @@ async edit( request: ScheduleEditRequest, actorSessionId?: SessionId, signal?: A
 'schedule/resolve-agent'(sessionId: SessionId, next: () => Promise<Agent>): Promise<Agent>
 ```
 
-类型：[Agent](core.md) · [SessionId](core.md)
+类型：[`Agent`](core.md) · [`SessionId`](core.md)
 
 源码：[`packages/schedule/schedule/src/index.ts`](../../packages/schedule/schedule/src/index.ts)
 <!-- END GENERATED cordis-surface -->

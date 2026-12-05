@@ -301,7 +301,7 @@ register(server: string, provider: McpResourceProvider): () => void
 
 <a id="mcp-managerstatus--parallel"></a>
 
-#### `mcp-manager/status` — parallel
+#### `mcp-manager/status` — `parallel`
 
 ```ts cordis-catalog
 /**
