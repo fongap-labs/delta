@@ -1547,7 +1547,7 @@ preset 或 Agent scope 挂载本包，并决定哪些 Agent 获得工具。管�
 }
 ```
 
-来源：[`packages/delta/memory/src/memory-tools.ts`](../packages/delta/memory/src/memory-tools.ts)
+来源：[`packages/delta/memory/src/workspace-memory-tools.ts`](../packages/delta/memory/src/memory-tools.ts)
 
 ## `@deepseek-ai/dsh-tool-subagent`
 
