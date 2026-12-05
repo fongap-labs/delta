@@ -1464,6 +1464,7 @@ preset 或 Agent scope 挂载本包，并决定哪些 Agent 获得工具。管�
     "workspace_id": {
       "type": "string",
       "description": "Workspace ID containing the calling Session.",
+      "minLength": 1,
       "maxLength": 128
     },
     "kind": {
@@ -1474,6 +1475,7 @@ preset 或 Agent scope 挂载本包，并决定哪些 Agent 获得工具。管�
     "text": {
       "type": "string",
       "description": "Exact text to save.",
+      "minLength": 1,
       "maxLength": 2000
     }
   },
@@ -1493,6 +1495,7 @@ preset 或 Agent scope 挂载本包，并决定哪些 Agent 获得工具。管�
     "workspace_id": {
       "type": "string",
       "description": "Workspace ID containing the calling Session.",
+      "minLength": 1,
       "maxLength": 128
     },
     "query": {
@@ -1529,11 +1532,13 @@ preset 或 Agent scope 挂载本包，并决定哪些 Agent 获得工具。管�
     "workspace_id": {
       "type": "string",
       "description": "Workspace ID containing the calling Session.",
+      "minLength": 1,
       "maxLength": 128
     },
     "memory_id": {
       "type": "string",
       "description": "Memory ID returned by memory_search.",
+      "minLength": 1,
       "maxLength": 128
     }
   },
