@@ -4,7 +4,6 @@ import type { Context } from '@deepseek-ai/cordis'
 import { getDshRuntimeVersion } from '@deepseek-ai/dsh-app-boot'
 import { InspectError, type HostCordisInspectProviderRegistration } from '@deepseek-ai/dsh-cordis-host-runner'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
-import { EVENT_API, queryEventApi, queryServiceApi } from './api-catalog.ts'
 import { queryLiveConfig } from './config.ts'
 
 const EMPTY_INPUT = { type: 'object', properties: {}, additionalProperties: false } as const
@@ -33,12 +32,24 @@ const CONFIG_OUTPUT = {
 const RUNTIME_OUTPUT = {
   description: 'Object whose version field is the exact running DSH version.',
 } as const
-const HOST_EVENTS = EVENT_API.filter(event => !event.name.startsWith('cordis/'))
+
+let apiCatalogPromise: Promise<typeof import('./api-catalog.ts')> | undefined
+let hostEvents: readonly import('./api-catalog.ts').EventApiEntry[] | undefined
+
+function loadApiCatalog(): Promise<typeof import('./api-catalog.ts')> {
+  if (apiCatalogPromise === undefined) {
+    apiCatalogPromise = import('./api-catalog.ts').catch((error: unknown) => {
+      apiCatalogPromise = undefined
+      throw error
+    })
+  }
+  return apiCatalogPromise
+}
 
 /**
  * Construct Host providers over generated Catalogs, evaluator declarations, and live Tool scope.
  * @param ctx - Host context used for live Loader Config and Agent-scoped Tool queries.
- * @returns registrations for static catalogs and live Host capabilities.
+ * @returns registrations for catalog and live Host capabilities.
  */
 export function hostInspectProviders(ctx: Context): HostCordisInspectProviderRegistration[] {
   return [
@@ -46,7 +57,10 @@ export function hostInspectProviders(ctx: Context): HostCordisInspectProviderReg
       'Service',
       'Progressive Host Service discovery: compact capability/signature directory, then one exact coding contract.',
       'listService',
-      input => queryServiceApi(readExact(input, 'service')) as unknown as JsonValue,
+      async input => {
+        const { queryServiceApi } = await loadApiCatalog()
+        return queryServiceApi(readExact(input, 'service')) as unknown as JsonValue
+      },
       SERVICE_INPUT,
       SERVICE_OUTPUT,
     ),
@@ -54,7 +68,11 @@ export function hostInspectProviders(ctx: Context): HostCordisInspectProviderReg
       'Event',
       'Progressive Host Event discovery: compact listener directory, then one exact event contract.',
       'listEvents',
-      input => queryEventApi(readExact(input, 'event'), HOST_EVENTS) as unknown as JsonValue,
+      async input => {
+        const { EVENT_API, queryEventApi } = await loadApiCatalog()
+        hostEvents ??= EVENT_API.filter(event => !event.name.startsWith('cordis/'))
+        return queryEventApi(readExact(input, 'event'), hostEvents) as unknown as JsonValue
+      },
       EVENT_INPUT,
       EVENT_OUTPUT,
     ),
