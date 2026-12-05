@@ -264,6 +264,7 @@ export async function reconcileInstructionContext(
     signal?: AbortSignal
   },
 ): Promise<ReconciledInstructionContext | undefined> {
+  if (resolved.maxSourceBatchBytes <= 0 || !Number.isFinite(resolved.maxSourceBatchBytes)) return undefined
   const session = agent.session
   const effective = visibleInstructionChanges(agent, options.authorityMessages)
   const cwd = options.cwd
@@ -304,6 +305,7 @@ export async function reconcileInstructionContext(
   }
 
   const versions = versionStatesFor(session, versionCache)
+  const sourceBudget = { remainingBytes: resolved.maxSourceBatchBytes }
   const seenAbsolutePaths = new Set<string>()
   // Per-group trimmed-content identities kept so far this pass, iterated in
   // candidate order (base before local, harness home before shared agents root);
@@ -404,7 +406,7 @@ export async function reconcileInstructionContext(
           && hasKeptTrimmed(group, cached.trimmedDigest)) continue
       }
 
-      const file = await readScopeInstruction(probedFile, resolved.maxSourceBytes, fileSystem, options.signal)
+      const file = await readScopeInstruction(probedFile, resolved.maxSourceBytes, fileSystem, options.signal, sourceBudget)
       if (file === undefined) {
         rollbackGroup()
         break

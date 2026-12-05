@@ -3723,6 +3723,39 @@ describe('workspace context request injection', () => {
     }
   })
 
+  it('shares a source byte budget across one baseline load', async () => {
+    const root = join(await tempRepo(), 'virtual-repo')
+    const home = join(await tempRepo(), 'virtual-home')
+    const ctx = new Context()
+    provideWorkingDirectoryFixture(ctx)
+    try {
+      await ctx.plugin(RecordingFileSystem)
+      const fs = ctx.fs as RecordingFileSystem
+      const firstPath = join(root, 'AGENTS.md')
+      const secondPath = join(root, 'CLAUDE.md')
+      fs.entries.set(join(root, '.git'), { type: 'directory' })
+      fs.entries.set(firstPath, { type: 'file', content: 'base' })
+      fs.entries.set(secondPath, { type: 'file', content: 'next' })
+      fs.omitSizes.add(firstPath)
+      pinHarnessHome(home)
+
+      const rendered = await loadBaselineInstructions({
+        cwd: root,
+        maxBytes: 65536,
+        maxSourceBatchBytes: 6,
+      }, fs)
+
+      expect(rendered?.text).toContain('base')
+      expect(rendered?.text).not.toContain('next')
+      expect(fs.readTargets).toEqual([firstPath])
+    } finally {
+      vi.unstubAllEnvs()
+      await ctx.fiber.dispose()
+      await rm(dirname(root), { recursive: true, force: true })
+      await rm(dirname(home), { recursive: true, force: true })
+    }
+  })
+
   it('rejects a provider-sized instruction file before reading content', async () => {
     const root = join(await tempRepo(), 'virtual-repo')
     const home = join(await tempRepo(), 'virtual-home')
@@ -4971,6 +5004,49 @@ describe('dynamic nested workspace context injection', () => {
       }
     },
   )
+
+  it('shares a source byte budget across one reconciliation pass', async () => {
+    const root = join(await tempRepo(), 'virtual-repo')
+    const home = join(await tempRepo(), 'virtual-home')
+    const ctx = new Context()
+    provideWorkingDirectoryFixture(ctx)
+    try {
+      await ctx.plugin(RecordingFileSystem)
+      const fs = ctx.fs as RecordingFileSystem
+      const rootInstruction = join(root, 'AGENTS.md')
+      const nestedInstruction = join(root, 'nested', 'AGENTS.md')
+      fs.entries.set(join(root, '.git'), { type: 'directory' })
+      fs.entries.set(rootInstruction, { type: 'file', content: 'root' })
+      fs.entries.set(nestedInstruction, { type: 'file', content: 'leaf' })
+      fs.omitSizes.add(rootInstruction)
+      const agent = await stubAgent(root)
+      pinHarnessHome(home)
+      const resolved = resolveConfig({
+        maxBytes: 65536,
+        maxSourceBatchBytes: 6,
+        instructionFileCandidates: ['AGENTS.md'],
+        localInstructionFileCandidates: [],
+      })
+
+      const result = await reconcileInstructionContext(agent, resolved, new WeakMap(), fs, {
+        cwd: root,
+        authorityMessages: [],
+        scopeMessages: [],
+        touchedPaths: [join(root, 'nested', 'file.ts')],
+        includeBaselineScopes: true,
+        projectRoot: root,
+        signal: testToolSignal,
+      })
+
+      expect(result).toBeDefined()
+      expect(fs.readTargets).toEqual([rootInstruction])
+    } finally {
+      vi.unstubAllEnvs()
+      await ctx.fiber.dispose()
+      await rm(dirname(root), { recursive: true, force: true })
+      await rm(dirname(home), { recursive: true, force: true })
+    }
+  })
 
   it('skips visible baseline scopes when baseline scopes are excluded from reconciliation', async () => {
     const root = join(await tempRepo(), 'virtual-repo')
