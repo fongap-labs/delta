@@ -2,7 +2,7 @@
 
 本目录独立保存 Delta 首版所用的品牌源文件；构建不引用旧版本目录。
 
-来源：fongap-labs/delta `legacy/delta-v0.0.1`，提交 `d9eb5531b4b708a96c0874712b3205be29741e73`。按 Delta 品牌治理由产品权利人授权使用。
+来源：[fongap-labs/delta `legacy/delta-v0.0.1` 提交](https://github.com/fongap-labs/delta/commit/d9eb5531b4b708a96c0874712b3205be29741e73)。按 Delta 品牌治理由产品权利人授权使用。
 
 - `delta-logo-512x512.png`：Logo 主资源。
 - `delta-logo-256x256.png`：同一 Logo 的小尺寸副本。

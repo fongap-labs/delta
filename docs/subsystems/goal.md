@@ -51,11 +51,11 @@ interface GoalSnapshot extends GoalRef {
   readonly blockedReason?: GoalBlockReason
   /** Total admitted goal-round cap. */
   readonly maxGoalRounds: number
-  /** Optional cumulative provider-reported output-token cap. */
+  /** Cumulative provider-reported output-token cap. */
   readonly maxGoalOutputTokens?: number
-  /** Optional cumulative requested tool-call cap. */
+  /** Cumulative admitted tool-call cap. */
   readonly maxGoalToolCalls?: number
-  /** Optional cumulative active execution-time cap in milliseconds. */
+  /** Cumulative active execution-time cap in milliseconds. */
   readonly maxGoalExecutionMs?: number
 }
 ```
@@ -69,15 +69,15 @@ interface GoalView extends GoalSnapshot {
   readonly createdAt: number
   /** Epoch milliseconds of the latest mutation. */
   readonly updatedAt: number
-  /** Cumulative provider-reported output tokens when configured. */
+  /** Cumulative provider-reported output tokens across goal rounds. */
   readonly outputTokensUsed?: number
-  /** Whether exact provider output usage remains available. */
+  /** Whether every goal-round model attempt reported exact output usage. */
   readonly outputUsageAvailable?: boolean
-  /** Cumulative requested tool calls when configured. */
+  /** Cumulative model-requested tool calls across goal rounds. */
   readonly toolCallsUsed?: number
-  /** Cumulative active execution duration when configured. */
+  /** Cumulative active goal-round execution duration in milliseconds. */
   readonly executionMsUsed?: number
-  /** Whether all active goal turn durations are exact. */
+  /** Whether completed goal-round durations can be accounted exactly. */
   readonly executionUsageAvailable?: boolean
   /** Process-local continuation eligibility; never persisted. */
   readonly activation: GoalActivation

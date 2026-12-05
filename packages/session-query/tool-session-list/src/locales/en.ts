@@ -1,6 +1,6 @@
 export const en = {
   "searchSessionHistory": {
-    "toolSummary": "Search indexed event text in one explicitly selected Workspace. Returns ranked, read-only excerpts with event sequence provenance; it does not restore Sessions.",
+    "toolSummary": "Search indexed event text in one explicitly selected Workspace. Returns ranked, read-only excerpts with source event sequence IDs; it does not restore Sessions.",
     "workspaceHelp": "Required Workspace ID from list_workspace. Search never spans outside this Workspace.",
     "queryHelp": "Literal full-text query. Requires an enabled Session history search provider.",
     "archiveHelp": "Search only archived Workspace members when true, otherwise only unarchived members. Defaults to false.",

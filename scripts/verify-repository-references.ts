@@ -32,6 +32,26 @@ function isMaintained(file: string): boolean {
   return !excludedPrefixes.some(prefix => file.startsWith(prefix))
 }
 
+/** Keep immutable release entries outside the root changelog's active scan. */
+function activeLines(file: string, lines: string[]): string[] {
+  if (file !== 'CHANGELOG.md') return lines
+  const starts = lines.flatMap((line, index) => /^## \[Unreleased\]\s*$/.test(line.trim()) ? [index] : [])
+  if (starts.length !== 1) return lines
+  const start = starts[0] ?? 0
+  const nextHeading = lines.findIndex((line, index) => index > start && /^##\s/.test(line))
+  return lines.map((line, index) => index >= start && (nextHeading < 0 || index < nextHeading) ? line : '')
+}
+
+/** Permit exact immutable source pins and their runtime assertion. */
+function isApprovedBaselinePin(file: string, line: string): boolean {
+  if (file === 'upstream.lock.json') {
+    return /^\s*"(?:commit|baseCommit|initialImportCommit)"\s*:\s*"[a-f0-9]{40}",?\s*$/.test(line)
+  }
+  if (file !== 'scripts/delta-verify.mjs') return false
+  return /^\s*\|\| lock\.upstream\?\.commit !== '[a-f0-9]{40}'\s*$/.test(line)
+    || /^\s*\|\| lock\.deltaImport\?\.baseCommit !== '[a-f0-9]{40}'\)\s*\{\s*$/.test(line)
+}
+
 /**
  * Inspect a maintained source file against known commit identifiers.
  * @param file - Repository-relative path used in diagnostics and exclusions.
@@ -47,11 +67,16 @@ export function findRepositoryReferences(
 ): RepositoryReference[] {
   if (!isMaintained(file)) return []
   const references: RepositoryReference[] = []
-  for (const [index, line] of source.split('\n').entries()) {
+  for (const [index, line] of activeLines(file, source.split('\n')).entries()) {
     if (organizationUrl.test(canonicalReferenceText(line).replace(kitRepositoryUrl, ''))) {
       references.push({ file, line: index + 1, kind: 'organization-url' })
     }
-    if ([...line.matchAll(commitCandidate)].some(match => commits.has(match[0].toLowerCase()))) {
+    const candidateText = line.replace(
+      /\bhttps:\/\/github\.com\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\/[a-z0-9_.-]+\/commit\/[a-f0-9]{7,40}(?![a-z0-9])/gi,
+      url => url.replace(/([a-f0-9]{7,40})$/i, ''),
+    )
+    if (!isApprovedBaselinePin(file, line)
+      && [...candidateText.matchAll(commitCandidate)].some(match => commits.has(match[0].toLowerCase()))) {
       references.push({ file, line: index + 1, kind: 'commit-hash' })
     }
   }

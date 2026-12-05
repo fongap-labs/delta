@@ -327,7 +327,7 @@ interface LlmImageRequestPricing {
 interface AppIdentity {
   /** `User-Agent` product token (lowercase, hyphenated). */
   product: string
-  /** Product version; sourced from package metadata, never hand-copied. */
+  /** Product release version, or the LLM package version for direct library use. */
   version: string
   /** Repository home URL of the app, used as the `User-Agent` comment. */
   url: string

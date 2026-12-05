@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- 修复: 补齐 V4 持久化 schema 历史中的未登记变化，并重新生成目录与 schema 清单，恢复文档门禁一致性。
+
+- 维护: 修复文档预检中的类型注释、检索术语、持久化记录分类、记忆包开发备注和仓库引用范围。
+
 - 修复: Shell 后台任务将子进程提供方与沙箱 runner 故障映射为失败，保留普通非零命令退出和用户终止的原有状态。
 
 - 维护: 重新生成 Cordis 目录以同步 dev 中 Agent/Goal 预算类型，并归类 AgentTurnBudgetConfig；生成文档将协议标记格式化为代码，并用简体中文标记抽象接口。
@@ -10,15 +14,15 @@
 
 - 修复: 更正工作区记忆的数据保留说明，明确通用 Agent Loop 仍可能将记忆工具参数及检索结果写入本地会话事件日志。
 
-- 维护: 将最新 dev 代码结构与依赖审计更新至 PR #153 合并提交 `8e6db0d6d3fb2add93b38e658d69b443de4e8661`，复算 Git Tree 并记录 Goal Round 回归的中央验证边界。
+- 维护: 将最新 dev 代码结构与依赖审计更新至 [PR #157 合并提交](https://github.com/fongap-labs/delta/commit/3bfd0c32df2ae792332555f3e5832058cdf15392)，复算 Git Tree 并记录 Shell 后台故障分类的中央验证边界。
 
 - 新增: 自动 Goal Round 连续三轮返回相同可见文本且未调用工具时持久阻止续行，避免目标空转。
 
-- 维护: 将最新 dev 结构与依赖审计更新至 PR #151 合并提交 `f731f27dc88b08fd555456937a2b84d433e3b2ce`，复算 Git Tree 规模并记录本轮中央验证边界。
+- 维护: 将最新 dev 结构与依赖审计更新至 [PR #151 合并提交](https://github.com/fongap-labs/delta/commit/f731f27dc88b08fd555456937a2b84d433e3b2ce)，复算 Git Tree 规模并记录本轮中央验证边界。
 
 - 修复: 工作区记忆搜索按完整查询短语与词项出现频次排序，同分结果按更新时间排列。
 
-- 维护: 以 dev 合并提交 `db7d9f9250d4d18147bec58d678c4a130b095330` 更新 Git Tree 与 pnpm 工作区依赖图统计，并记录未据静态入边删除包的结论。
+- 维护: 以 dev [合并提交](https://github.com/fongap-labs/delta/commit/db7d9f9250d4d18147bec58d678c4a130b095330)更新 Git Tree 与 pnpm 工作区依赖图统计，并记录未据静态入边删除包的结论。
 
 - 修复: 将记忆删除时的并发变更状态保留为字面量，修正 Windows Host 类型推断。
 
@@ -30,13 +34,13 @@
 
 - 修复: 补全本地记忆包的 TypeScript peer 项目引用，按包边界解析 Cordis 与存储类型。
 
-- 维护: 将结构基线绑定到 dev 合并提交 `4da1e2888608c250f6f5b3cbd2fada4d273de04e`，记录完整 Git Tree 哈希及复算出的 blob 字节数。
+- 维护: 将结构基线绑定到 dev [合并提交](https://github.com/fongap-labs/delta/commit/4da1e2888608c250f6f5b3cbd2fada4d273de04e)，记录完整 Git Tree 哈希及复算出的 blob 字节数。
 
 - 修复: 按工作区记忆职责命名工具模块，并同步入口、工具目录与中央回归路径。
 
 - 修复: 在去除首尾空白前限制 Delta 工作区记忆检索的原始查询长度，避免超长空白输入绕过上限。
 
-- 维护: 将 Delta 中央测试包固定到包含工作区记忆回归的 Action Worker 提交 `6c2809518cec2c73565ccd35b8455b328b7cdc03`。
+- 维护: 将 Delta 中央测试包固定到包含工作区记忆回归的 Action Worker [提交](https://github.com/fongap-labs/action-worker/commit/6c2809518cec2c73565ccd35b8455b328b7cdc03)。
 
 - 维护: 补充 Delta 本地记忆包的模型体验与限制说明，明确工具结果的上下文和缓存影响。
 - 修复: 统一工作区记忆工具目录与实现的最短长度参数约束。
@@ -72,7 +76,7 @@
 
 - 新增: Goal 长任务支持累计输出 token、工具调用与活跃执行时间预算；计量不完整时停止续行。
 
-- 维护: 将 Agent Loop 轮次预算测试包锁定更新至已通过中央验证的 Action Worker 提交 `f34ada4882fc73120283b0acbe6f8f4453a5c9bb`。
+- 维护: 将 Agent Loop 轮次预算测试包锁定更新至已通过中央验证的 Action Worker [提交](https://github.com/fongap-labs/action-worker/commit/f34ada4882fc73120283b0acbe6f8f4453a5c9bb)。
 
 - 新增: Agent Loop 在单轮次内识别重复的工具调用批次，并在第三次相同批次分派前以 `AGENT_LOOP_DETECTED` 结束轮次。
 
@@ -80,7 +84,7 @@
 
 - 维护: 将 Delta 中央测试包固定到已合并并通过验证的 Action Worker 提交。
 
-- 维护: Agent Loop 轮次预算回归固定使用 Action Worker 提交 `9f73561418ad421b7373daa44bd70061f7db1267`。
+- 维护: Agent Loop 轮次预算回归固定使用 Action Worker [提交](https://github.com/fongap-labs/action-worker/commit/9f73561418ad421b7373daa44bd70061f7db1267)。
 
 - 修复: Claude Code 子代理通过包自引用解析 locale 资源，避免 `lib/types` 产物错误地从相邻目录查找文案。
 

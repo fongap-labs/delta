@@ -7,6 +7,73 @@ kind: persistence-change-changelog
 
 本时间线按日期倒序排列。每条记录保留兼容性决策和验证证据，并对应同 ID 的机器 schema 快照。
 
+## 2026-12-06-v4-schema-history
+
+### 概述
+
+补齐当前 V4 Session schema 的未登记变化，并同步生成目录与 schema 清单。这是历史记录对账，不更改写入器、读取器、现有日志或 Session 格式。
+
+### 声明
+
+```yaml persistence-change
+schemaVersion: 1
+id: 2026-12-06-v4-schema-history
+baseline: false
+changes:
+  - root: "event:agent/inbox/spliced"
+    previous: "2026-11-19-cua-input-notices"
+    after: "dd37a917b6ac97043b5615530302a2c0ab6a65d8589ea412028e9671f08d4fd8"
+    decision: same-version
+  - root: "event:developer/message"
+    previous: "2026-11-19-cua-input-notices"
+    after: "0baf50992c04ba0a65e9d2704a472c328f496836f75a8a31ac9eaa0629bf1958"
+    decision: same-version
+  - root: "event:feedback/message-delete"
+    previous: "2026-09-11-initial"
+    after: null
+    decision: same-version
+  - root: "event:feedback/message-put"
+    previous: "2026-09-11-initial"
+    after: null
+    decision: same-version
+  - root: "event:feedback/record"
+    previous: "2026-09-11-initial"
+    after: null
+    decision: same-version
+  - root: "event:hook/invoked"
+    previous: "2026-09-11-initial"
+    after: null
+    decision: same-version
+  - root: "event:hook/result"
+    previous: "2026-09-11-initial"
+    after: null
+    decision: same-version
+  - root: "event:session-log-deepseek/delivery-accepted"
+    previous: "2026-09-11-initial"
+    after: null
+    decision: same-version
+  - root: "event:session/title-llm-request"
+    previous: "2026-11-19-cua-input-notices"
+    after: "744afc8c3a2685e93dd95d926a515138631e3c78130c096b8e1fd755d9d2b537"
+    decision: same-version
+  - root: "event:user/message"
+    previous: "2026-11-19-cua-input-notices"
+    after: "a651701ea77829cb2471c7e7cac96a11bc5a06340fb7d30ea0464d771b097dc6"
+    decision: same-version
+```
+
+### 兼容性
+
+当前 SessionHeader.version 仍为 4。当前 SessionEventMap 不再声明 feedback/message-delete、feedback/message-put、feedback/record、hook/invoked、hook/result 和 delivery marker 根；冻结的 V3 事件词汇与 V3→V4 转换仍保留这些历史事件。迁移代码对已识别事件保留原事件与载荷，相关目录迁移测试覆盖 feedback/record 与 delivery marker。消息来源检查只要求对象包含非空 kind，并拒绝已退役的 plugin 包装；不会解析来源的其他字段，来源 kind 和附加 JSON 会原样保留。新增来源形态及可选 principal 元数据因此不改变 V4 读取语义。此次对账没有新的写入格式转换，Session 格式仍为 V4。
+
+### 验证
+
+已运行 gen-persistence-catalog.ts --check，生成目录与当前源码一致；doc-standard.spec.ts 通过 16 项测试。persistence-changes.ts --check --json 在补记前报告本条记录中的未登记类型差异。V3→V4 来源、可忽略事件及 JSONL 目录迁移测试尝试启动，但工作区缺少 @js-temporal/polyfill，Vitest 未能加载测试；这些行为测试仍须由本仓库 PR CI 执行。
+
+### 开发备注
+
+无。
+
 ## 2026-12-05-goal-task-budgets
 
 ### 概述
