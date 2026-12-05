@@ -21,11 +21,11 @@ type MemoryTable = KvTable<string, MemoryRecord>
 type DisplayReason = { en: string; zh: string }
 type ApprovalExec = { agent: Agent; callId?: ToolCallId; signal: AbortSignal }
 
-const MAX_TEXT_LENGTH = 2000
-const MAX_QUERY_LENGTH = 200
-const MAX_WORKSPACE_MEMORIES = 500
-const MAX_SEARCH_RESULTS = 10
-const DEFAULT_SEARCH_RESULTS = 5
+export const MAX_MEMORY_TEXT_LENGTH = 2000
+export const MAX_MEMORY_QUERY_LENGTH = 200
+export const MAX_MEMORIES_PER_WORKSPACE = 500
+export const MAX_MEMORY_SEARCH_RESULTS = 10
+export const DEFAULT_MEMORY_SEARCH_RESULTS = 5
 
 function requireWorkspace(
   ctx: Context,
@@ -103,8 +103,8 @@ function approvalExec(exec: { agent?: Agent; callId?: ToolCallId; signal: AbortS
 function validText(value: unknown): string {
   if (typeof value !== 'string') throw new Error('Memory text must be a string')
   const text = value.trim()
-  if (text.length === 0 || text.length > MAX_TEXT_LENGTH) {
-    throw new Error(`Memory text must contain 1 to ${String(MAX_TEXT_LENGTH)} characters`)
+  if (text.length === 0 || text.length > MAX_MEMORY_TEXT_LENGTH) {
+    throw new Error(`Memory text must contain 1 to ${String(MAX_MEMORY_TEXT_LENGTH)} characters`)
   }
   return text
 }
@@ -126,7 +126,7 @@ export function registerMemoryTools(
       properties: {
         workspace_id: { type: 'string', minLength: 1, maxLength: 128, description: 'Workspace ID that contains the calling Session.' },
         kind: { type: 'string', enum: ['fact', 'preference', 'decision'], description: 'Memory category.' },
-        text: { type: 'string', minLength: 1, maxLength: MAX_TEXT_LENGTH, description: 'Exact text to save.' },
+        text: { type: 'string', minLength: 1, maxLength: MAX_MEMORY_TEXT_LENGTH, description: 'Exact text to save.' },
       },
       required: ['workspace_id', 'kind', 'text'],
     },
@@ -165,13 +165,15 @@ export function registerMemoryTools(
         },
       )
       if (outcome !== 'allowed-once') return { status: outcome }
+      exec.signal.throwIfAborted()
       return serialize(async () => {
+        exec.signal.throwIfAborted()
         requireWorkspace(ctx, workspaceId, exec.agent)
         let count = 0
         for (const [, memory] of memories.entries()) {
           if (memory.workspaceId === workspaceId) count += 1
         }
-        if (count >= MAX_WORKSPACE_MEMORIES) return { status: 'limit_reached' }
+        if (count >= MAX_MEMORIES_PER_WORKSPACE) return { status: 'limit_reached' }
         const memoryId = createId()
         const timestamp = now()
         await memories.put(memoryId, {
@@ -195,9 +197,9 @@ export function registerMemoryTools(
       additionalProperties: false,
       properties: {
         workspace_id: { type: 'string', minLength: 1, maxLength: 128, description: 'Workspace ID that contains the calling Session.' },
-        query: { type: 'string', maxLength: MAX_QUERY_LENGTH, description: 'Optional literal search terms. Omit or leave blank to list recent memories.' },
-        limit: { type: 'integer', minimum: 1, maximum: MAX_SEARCH_RESULTS, description: `Maximum results from 1 to ${String(MAX_SEARCH_RESULTS)}; defaults to ${String(DEFAULT_SEARCH_RESULTS)}.` },
-        offset: { type: 'integer', minimum: 0, maximum: MAX_WORKSPACE_MEMORIES, description: 'Number of matching memories to skip; defaults to 0.' },
+        query: { type: 'string', maxLength: MAX_MEMORY_QUERY_LENGTH, description: 'Optional literal search terms. Omit or leave blank to list recent memories.' },
+        limit: { type: 'integer', minimum: 1, maximum: MAX_MEMORY_SEARCH_RESULTS, description: `Maximum results from 1 to ${String(MAX_MEMORY_SEARCH_RESULTS)}; defaults to ${String(DEFAULT_MEMORY_SEARCH_RESULTS)}.` },
+        offset: { type: 'integer', minimum: 0, maximum: MAX_MEMORIES_PER_WORKSPACE, description: 'Number of matching memories to skip; defaults to 0.' },
       },
       required: ['workspace_id'],
     },
@@ -234,11 +236,11 @@ export function registerMemoryTools(
       const exec = approvalExec(rawExec)
       const workspaceId = String(args.workspace_id)
       const query = args.query === undefined ? '' : String(args.query).trim()
-      if (query.length > MAX_QUERY_LENGTH) throw new Error('Memory query exceeds the length limit')
-      const limit = args.limit === undefined ? DEFAULT_SEARCH_RESULTS : Number(args.limit)
+      if (query.length > MAX_MEMORY_QUERY_LENGTH) throw new Error('Memory query exceeds the length limit')
+      const limit = args.limit === undefined ? DEFAULT_MEMORY_SEARCH_RESULTS : Number(args.limit)
       const offset = args.offset === undefined ? 0 : Number(args.offset)
-      if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_SEARCH_RESULTS) throw new Error('Invalid memory result limit')
-      if (!Number.isSafeInteger(offset) || offset < 0 || offset > MAX_WORKSPACE_MEMORIES) throw new Error('Invalid memory result offset')
+      if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_MEMORY_SEARCH_RESULTS) throw new Error('Invalid memory result limit')
+      if (!Number.isSafeInteger(offset) || offset < 0 || offset > MAX_MEMORIES_PER_WORKSPACE) throw new Error('Invalid memory result offset')
       const workspace = requireWorkspace(ctx, workspaceId, exec.agent)
       const outcome = await requestApproval(
         ctx,
@@ -251,6 +253,7 @@ export function registerMemoryTools(
         },
       )
       if (outcome !== 'allowed-once') return { status: outcome }
+      exec.signal.throwIfAborted()
       requireWorkspace(ctx, workspaceId, exec.agent)
       const terms = query.normalize('NFKC').toLowerCase().split(/\s+/u).filter(term => term.length > 0)
       const matched = [...memories.entries()]
@@ -312,7 +315,9 @@ export function registerMemoryTools(
         },
       )
       if (outcome !== 'allowed-once') return { status: outcome }
+      exec.signal.throwIfAborted()
       return serialize(async () => {
+        exec.signal.throwIfAborted()
         requireWorkspace(ctx, workspaceId, exec.agent)
         const current = memories.get(memoryId)
         if (current === undefined || current.workspaceId !== workspaceId) return { status: 'not_found' }
