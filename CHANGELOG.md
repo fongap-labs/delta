@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 维护: 以 dev 合并提交 `db7d9f9250d4d18147bec58d678c4a130b095330` 更新 Git Tree 与 pnpm 工作区依赖图统计，并记录未据静态入边删除包的结论。
+
 - 修复: 将记忆删除时的并发变更状态保留为字面量，修正 Windows Host 类型推断。
 
 - 修复: 将记忆删除工具的缺失记录状态保留为字面量类型，修正 Windows Host TypeScript 构建错误。
