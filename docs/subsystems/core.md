@@ -590,7 +590,7 @@ async createAgent(ownerCtx: Context, options: CreateAgentOptions): Promise<Agent
 async resume(ownerCtx: Context, options: ResumeAgentOptions): Promise<AgentHandle>
 ```
 
-类型：[`SessionHeader`](persistence.md)
+类型：[SessionHeader](persistence.md)
 
 源码：[`packages/core/agent-loop/src/index.ts`](../../packages/core/agent-loop/src/index.ts)
 
@@ -697,7 +697,7 @@ async acquireScope(id?: string): Promise<{ key: ScopeKey } & AsyncDisposable>
 compositionInventory(): Promise<AgentPresetComposition[]>
 ```
 
-类型：[`ScopeKey`](scope.md) · [`Session`](session.md)
+类型：[ScopeKey](scope.md) · [Session](session.md)
 
 源码：[`packages/preset/agent-preset-registry/src/index.ts`](../../packages/preset/agent-preset-registry/src/index.ts)
 
@@ -870,7 +870,7 @@ get(id: SessionId): Agent | undefined
 list(): Agent[]
 ```
 
-类型：[`Session`](session.md)
+类型：[Session](session.md)
 
 源码：[`packages/core/agent/src/index.ts`](../../packages/core/agent/src/index.ts)
 
@@ -895,7 +895,7 @@ list(): Agent[]
 'agent/assistant-stream'(this: Scoped<Agent>, payload: { agent: Agent; frame: AssistantStreamFrame }): void
 ```
 
-类型：[`Scoped`](scope.md)
+类型：[Scoped](scope.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
@@ -920,7 +920,7 @@ list(): Agent[]
 'agent/created'(this: Scoped<Agent>, payload: { agent: Agent; source: SessionStartSource; signal?: AbortSignal }): undefined | Promise<undefined>
 ```
 
-类型：[`Scoped`](scope.md)
+类型：[Scoped](scope.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
@@ -940,7 +940,7 @@ list(): Agent[]
 'agent/disposed'(this: Scoped<Agent>, payload: { agent: Agent }): void
 ```
 
-类型：[`Scoped`](scope.md)
+类型：[Scoped](scope.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
@@ -962,7 +962,7 @@ list(): Agent[]
 'agent/error'(this: Scoped<Agent>, payload: { agent: Agent; turn: number; step: number; error: unknown }): void
 ```
 
-类型：[`Scoped`](scope.md)
+类型：[Scoped](scope.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
@@ -984,7 +984,7 @@ list(): Agent[]
 'agent/inbox/claimed'(this: Scoped<Agent>, payload: { agent: Agent; message: UserMessage; turn: number }): void
 ```
 
-类型：[`Scoped`](scope.md) · [`UserMessage`](session.md)
+类型：[Scoped](scope.md) · [UserMessage](session.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
@@ -1003,7 +1003,7 @@ list(): Agent[]
 'agent/inbox/discarded'(this: Scoped<Agent>, payload: { agent: Agent; message: UserMessage }): void
 ```
 
-类型：[`Scoped`](scope.md) · [`UserMessage`](session.md)
+类型：[Scoped](scope.md) · [UserMessage](session.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
@@ -1022,7 +1022,7 @@ list(): Agent[]
 'agent/inbox/inserted'(this: Scoped<Agent>, payload: { agent: Agent; message: UserMessage }): void
 ```
 
-类型：[`Scoped`](scope.md) · [`UserMessage`](session.md)
+类型：[Scoped](scope.md) · [UserMessage](session.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
@@ -1046,7 +1046,7 @@ list(): Agent[]
 'agent/pre-step'(this: Scoped<Agent>, payload: { agent: Agent; messages: UserMessage[]; turn: number; step: number; signal: AbortSignal; modelSelection: Readonly<ModelSelection> }, next: () => Promise<PreStepDecision>): Promise<PreStepDecision>
 ```
 
-类型：[`Scoped`](scope.md) · [`UserMessage`](session.md)
+类型：[Scoped](scope.md) · [UserMessage](session.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
@@ -1073,7 +1073,7 @@ list(): Agent[]
 'agent/request-error'(this: Scoped<Agent>, payload: { agent: Agent; turn: number; step: number; provider: string; failure: LlmFailure; retryPolicy: ResolvedRetryPolicy | undefined; signal: AbortSignal }, next: () => Promise<RequestErrorAction>): Promise<RequestErrorAction>
 ```
 
-类型：[`LlmFailure`](llm-streaming.md) · [`ResolvedRetryPolicy`](llm-streaming.md) · [`Scoped`](scope.md)
+类型：[LlmFailure](llm-streaming.md) · [ResolvedRetryPolicy](llm-streaming.md) · [Scoped](scope.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
@@ -1094,7 +1094,28 @@ list(): Agent[]
 'agent/status'(this: Scoped<Agent>, payload: { agent: Agent; status: AgentStatus }): void
 ```
 
-类型：[`Scoped`](scope.md)
+类型：[Scoped](scope.md)
+
+源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
+
+<a id="agentturn-budget--waterfall"></a>
+
+#### `agent/turn-budget` — waterfall
+
+```ts cordis-catalog
+/**
+ * Resolve hard limits for this turn before the loop admits queued work.
+ * This is the supported extension point for stricter task-level limits.
+ * @param payload.agent - the agent whose turn is opening.
+ * @param payload.turn - the new durable turn number.
+ * @param payload.signal - the current turn's explicit abort signal.
+ * Scope-filtered dispatch: agent-scoped listeners receive only that agent.
+ * @mode waterfall
+ */
+'agent/turn-budget'(this: Scoped<Agent>, payload: { agent: Agent; turn: number; signal: AbortSignal }, next: () => Promise<AgentTurnBudgetConfig>): Promise<AgentTurnBudgetConfig>
+```
+
+类型：[Scoped](scope.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
@@ -1123,7 +1144,7 @@ list(): Agent[]
 'agent/turn-stopping'(this: Scoped<Agent>, payload: { agent: Agent; turn: number; signal: AbortSignal }): Promise<void> | void
 ```
 
-类型：[`Scoped`](scope.md)
+类型：[Scoped](scope.md)
 
 源码：[`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 

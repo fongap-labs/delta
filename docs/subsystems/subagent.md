@@ -645,7 +645,7 @@ registerProvider(provider: SubagentProvider): () => void
 getProvider(name: string): SubagentProvider | undefined
 ```
 
-类型：[`Agent`](core.md) · [`ContentBlock`](llm-streaming.md) · [`MessageId`](llm-streaming.md) · [`SessionId`](core.md)
+类型：[Agent](core.md) · [ContentBlock](llm-streaming.md) · [MessageId](llm-streaming.md) · [SessionId](core.md)
 
 源码：[`packages/subagent/subagent/src/index.ts`](../../packages/subagent/subagent/src/index.ts)
 
@@ -668,7 +668,7 @@ getProvider(name: string): SubagentProvider | undefined
 'subagent/end'(this: Scoped<SubagentRuntime>, info: SubagentRunEndInfo): void
 ```
 
-类型：[`Scoped`](scope.md)
+类型：[Scoped](scope.md)
 
 源码：[`packages/subagent/subagent/src/index.ts`](../../packages/subagent/subagent/src/index.ts)
 
@@ -719,7 +719,7 @@ getProvider(name: string): SubagentProvider | undefined
 'subagent/start'(this: Scoped<SubagentRuntime>, info: SubagentRunInfo): void
 ```
 
-类型：[`Scoped`](scope.md)
+类型：[Scoped](scope.md)
 
 源码：[`packages/subagent/subagent/src/index.ts`](../../packages/subagent/subagent/src/index.ts)
 <!-- END GENERATED cordis-surface -->
