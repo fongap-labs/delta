@@ -72,20 +72,20 @@
 
 本次未核验 Action Worker 的中央策略版本、`AW_DELTA_PRUNE_POLICY` 受控变量或中央 CI 激活状态，因此不将 R02 标记为已启用。相关结论须由 Action Worker 受控配置及实际中央执行证据更新。
 
-### 当前 dev 结构与依赖基线（PR #151 合并后，2026-12-05）
+### 最新 dev 代码结构与依赖基线（PR #153 合并后，2026-12-05）
 
-本次审计固定到 Delta `dev` 提交 `f731f27dc88b08fd555456937a2b84d433e3b2ce`，Git Tree 为 `72b8e210d07f8c9879ed850c4f59598e1e98d8ac`。递归树返回 `truncated: false`，共 11,199 个条目、9,345 个 blob，总计 84,477,152 字节（80.56 MiB）。
+本次审计固定到 PR #153 合并后的 Delta `dev` 代码基线 `8e6db0d6d3fb2add93b38e658d69b443de4e8661`，Git Tree 为 `31dcc9109c1cb2bee4cce5f4dce1d797b02a916f`。递归树返回 `truncated: false`，共 11,200 个条目、9,346 个 blob，总计 84,484,492 字节（80.57 MiB）。
 
 | 指标 | 实测值 | 挑战目标 | 统计口径 |
 |---|---:|---:|---|
-| 仓库文件数 | 9,345 | ≤4,500 | 完整递归 Git tree 中的 blob 数，不含目录 |
+| 仓库文件数 | 9,346 | ≤4,500 | 完整递归 Git tree 中的 blob 数，不含目录 |
 | pnpm 工作区项目 | 339（其中内部包 321） | — | 按 `pnpm-workspace.yaml` 的项目匹配范围 |
 | 内部工作区包 | 321 | ≤65 | pnpm 工作区中的内部 package 项目 |
-| 仓库 blob 字节数 | 84,477,152（80.56 MiB） | ≤40 MiB | 同一 Git tree 中各 blob 的未压缩字节数，不含 `.git` |
+| 仓库 blob 字节数 | 84,484,492（80.57 MiB） | ≤40 MiB | 同一 Git tree 中各 blob 的未压缩字节数，不含 `.git` |
 | Markdown 文件数 | 992 | ≤350 | 仓库内扩展名为 `.md` 的文件 |
 | 工程脚本数 | 364 | ≤90 | `scripts/` 下 `.js`、`.mjs`、`.cjs`、`.ts`、`.tsx`、`.sh`、`.bash`、`.ps1`、`.psm1`、`.bat`、`.cmd`、`.py` 文件 |
 
-PR #151 仅修改记忆搜索实现、包说明、Unreleased 记录和中央测试包固定引用，未改 `package.json` 或 `pnpm-workspace.yaml`；工作区项目数与静态依赖边数沿用 PR #148 后的复算结果。
+PR #151 仅修改记忆搜索实现、包说明、Unreleased 记录和中央测试包固定引用，未改 `package.json` 或 `pnpm-workspace.yaml`。PR #153 更新 Goal Round 驱动器、包说明、Unreleased 记录和中央测试包固定引用，也未改这两类清单；因此工作区项目数与静态依赖边数沿用 PR #148 后的复算结果。
 
 此树含 339 个 pnpm 工作区项目：321 个内部包项目、8 个 vendor 项目、4 个应用项目、1 个 native/system 根项目和 5 个 native/system 包。另有 330 个 `packages/**/package.json` 清单，其中 9 个位于模板或测试夹具子目录，不匹配工作区。上述计数按 Git tree 与 `pnpm-workspace.yaml` 的范围区分，不能把所有清单数等同于可删除包数。
 
@@ -95,4 +95,8 @@ PR #151 仅修改记忆搜索实现、包说明、Unreleased 记录和中央测�
 
 PR #148 的中央 CI（Action Worker run `47515160739`）以测试包 `6c2809518cec2c73565ccd35b8455b328b7cdc03` 验证合并前源码头 `a0b87da89408024adc93a5f0c91a274f7a6265db`：Windows、Linux 与安全检查均通过。Windows 中央构建包含便携包、隐私、搬迁和启动检查；该结果不是公开发行产物、用户设备实测或最终发行验收。
 
-PR #151 在 `@delta/memory` 中增加本地搜索相关性排序，Action Worker PR #2335 合并的测试包提交 `ee1a00b5ed6c08a6bb7d5ae4008e1dd7c05624fa` 覆盖短语优先、词项频次和更新时间排序。Delta 源码头 `239101d9131b5f62e7b9424229e6b8335a0285b3` 的中央 Windows、Linux 与安全检查通过，并以 `f731f27dc88b08fd555456937a2b84d433e3b2ce` 合入 dev。当前仍无绑定此 dev SHA 的发行包 SHA-256，也无可比较的同环境性能基线。
+PR #151 在 `@delta/memory` 中增加本地搜索相关性排序，Action Worker PR #2335 合并的测试包提交 `ee1a00b5ed6c08a6bb7d5ae4008e1dd7c05624fa` 覆盖短语优先、词项频次和更新时间排序。Delta 源码头 `239101d9131b5f62e7b9424229e6b8335a0285b3` 的中央 Windows、Linux 与安全检查通过，并以 `f731f27dc88b08fd555456937a2b84d433e3b2ce` 合入 dev。
+
+PR #153 为 Goal Round 驱动器增加无进展保护：仅对连续三轮相同的可见文本响应且期间未调用工具的完成轮次持久阻止续行，变化的目标、用户输入、工具/非文本输出或中断会重置计数。Action Worker PR #2337 合并提交 `5c56ff464b146dc7b643850bebced8ce0c71b965` 提供中央回归测试；中央 CI run `47529773482` 在 PR 源码头 `7de6cab175ebbdc4e1bace81a7e5d4f034dd67de` 上的 Security、Windows 和 Linux 作业均通过，其中 Linux overlay 测试包通过。Action Worker run `47530781886` 的开发 PR 治理和自动合并作业通过，dev 合并提交上的 `Dev Merge Receipt` 与 `Dev Write Guard` 状态成功，PR #153 随后合入本节所列代码基线。
+
+中央检查不等于真实桌面或发行验收；当前仍无绑定代码基线 `8e6db0d6d3fb2add93b38e658d69b443de4e8661` 的发行包 SHA-256，也无可比较的同环境性能基线。
