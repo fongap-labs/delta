@@ -98,3 +98,29 @@ index 7da1c45..296d131 100644
                  break;
              }
              case "toolcall_end":
+
+diff --git a/package.json b/package.json
+--- a/package.json
++++ b/package.json
+@@ -69,6 +69,5 @@
+ 	"dependencies": {
+ 		"@anthropic-ai/sdk": "0.129.0",
+ 		"@aws-sdk/client-bedrock-runtime": "3.1127.0",
+-		"@earendil-works/pi-telemetry": "1.3.0",
+ 		"@google/genai": "2.21.0",
+ 		"@smithy/node-http-handler": "4.12.1",
+
+diff --git a/dist/types.d.ts b/dist/types.d.ts
+--- a/dist/types.d.ts
++++ b/dist/types.d.ts
+@@ -1,4 +1,3 @@
+-import type { TelemetryContext } from "@earendil-works/pi-telemetry";
+ import type { AnthropicOptions } from "./api/anthropic-messages.js";
+ import type { AzureOpenAIResponsesOptions } from "./api/azure-openai-responses.js";
+ import type { BedrockOptions } from "./api/bedrock-converse-stream.js";
+@@ -157,5 +157,3 @@
+ export interface ProviderRequestOptions<TModel = Model<Api>> {
+     signal?: AbortSignal;
+-    /** Explicit parent context for telemetry produced by this logical request. */
+-    telemetryContext?: TelemetryContext;
+     apiKey?: string;
