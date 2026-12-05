@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- 维护: Host 与 Client 的 Cordis API、Slot 目录改为首次查询时加载，减小启动时解析和初始化的数据量。
+- 新增: Host 与 Client 的 Cordis API、Slot 目录改为首次查询时加载，减小启动时解析和初始化的数据量。
 
 - 修复: SQLite 持久化复用 JSONL 的 Windows 持久化原语，移除重复 helper、重复回归套件及直接 Koffi 依赖。
 
