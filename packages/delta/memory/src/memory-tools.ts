@@ -100,12 +100,16 @@ function approvalExec(exec: { agent?: Agent; callId?: ToolCallId; signal: AbortS
   }
 }
 
-function validText(value: unknown): string {
-  if (typeof value !== 'string') throw new Error('Memory text must be a string')
-  const text = value.trim()
-  if (text.length === 0 || text.length > MAX_MEMORY_TEXT_LENGTH) {
-    throw new Error(`Memory text must contain 1 to ${String(MAX_MEMORY_TEXT_LENGTH)} characters`)
+function boundedString(value: unknown, field: string, maximum: number): string {
+  if (typeof value !== 'string' || value.trim().length === 0 || value.length > maximum) {
+    throw new Error(`Invalid ${field}`)
   }
+  return value
+}
+
+function validText(value: unknown): string {
+  const text = boundedString(value, 'memory text', MAX_MEMORY_TEXT_LENGTH).trim()
+  if (text.length === 0) throw new Error('Memory text cannot be blank')
   return text
 }
 
@@ -146,7 +150,7 @@ export function registerMemoryTools(
     presentCall: args => ({ card: 'generic', title: 'Save workspace memory', kind: 'write', rawInput: args }),
     async execute(args, rawExec) {
       const exec = approvalExec(rawExec)
-      const workspaceId = String(args.workspace_id)
+      const workspaceId = boundedString(args.workspace_id, 'Workspace ID', 128)
       const kind = args.kind
       if (kind !== 'fact' && kind !== 'preference' && kind !== 'decision') {
         throw new Error('Memory kind must be fact, preference, or decision')
@@ -175,6 +179,7 @@ export function registerMemoryTools(
         }
         if (count >= MAX_MEMORIES_PER_WORKSPACE) return { status: 'limit_reached' }
         const memoryId = createId()
+        if (memories.get(memoryId) !== undefined) throw new Error('Generated memory ID already exists')
         const timestamp = now()
         await memories.put(memoryId, {
           workspaceId,
@@ -234,11 +239,12 @@ export function registerMemoryTools(
     presentCall: args => ({ card: 'generic', title: 'Search workspace memory', kind: 'read', rawInput: args }),
     async execute(args, rawExec) {
       const exec = approvalExec(rawExec)
-      const workspaceId = String(args.workspace_id)
-      const query = args.query === undefined ? '' : String(args.query).trim()
+      const workspaceId = boundedString(args.workspace_id, 'Workspace ID', 128)
+      if (args.query !== undefined && typeof args.query !== 'string') throw new Error('Memory query must be a string')
+      const query = args.query === undefined ? '' : args.query.trim()
       if (query.length > MAX_MEMORY_QUERY_LENGTH) throw new Error('Memory query exceeds the length limit')
-      const limit = args.limit === undefined ? DEFAULT_MEMORY_SEARCH_RESULTS : Number(args.limit)
-      const offset = args.offset === undefined ? 0 : Number(args.offset)
+      const limit = args.limit === undefined ? DEFAULT_MEMORY_SEARCH_RESULTS : args.limit
+      const offset = args.offset === undefined ? 0 : args.offset
       if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_MEMORY_SEARCH_RESULTS) throw new Error('Invalid memory result limit')
       if (!Number.isSafeInteger(offset) || offset < 0 || offset > MAX_MEMORIES_PER_WORKSPACE) throw new Error('Invalid memory result offset')
       const workspace = requireWorkspace(ctx, workspaceId, exec.agent)
@@ -298,9 +304,8 @@ export function registerMemoryTools(
     presentCall: args => ({ card: 'generic', title: 'Forget workspace memory', kind: 'write', rawInput: args }),
     async execute(args, rawExec) {
       const exec = approvalExec(rawExec)
-      const workspaceId = String(args.workspace_id)
-      const memoryId = String(args.memory_id)
-      if (memoryId.length === 0 || memoryId.length > 128) throw new Error('Invalid memory ID')
+      const workspaceId = boundedString(args.workspace_id, 'Workspace ID', 128)
+      const memoryId = boundedString(args.memory_id, 'memory ID', 128)
       const workspace = requireWorkspace(ctx, workspaceId, exec.agent)
       const existing = memories.get(memoryId)
       if (existing === undefined || existing.workspaceId !== workspaceId) return { status: 'not_found' }
