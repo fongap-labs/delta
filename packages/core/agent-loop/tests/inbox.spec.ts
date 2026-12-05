@@ -15,7 +15,8 @@ function unsupportedInbox(): Agent['inbox'] {
   }
   return {
     nextTurn: [], nextStep: [], clear: rejectMutation, append: rejectMutation,
-    prepend: rejectMutation, replace: rejectMutation, remove: rejectMutation, splice: rejectMutation,
+    hasPendingSteering: false, prepend: rejectMutation, replace: rejectMutation,
+    remove: rejectMutation, splice: rejectMutation,
   }
 }
 
@@ -83,6 +84,34 @@ async function reconstructPersistedInbox(
 }
 
 describe('ReactLoopInbox', () => {
+  it('tracks explicit steering independently from message authorship until it leaves the inbox', async () => {
+    const { ctx, inbox } = await inboxAgent('steering-inbox')
+    const insertions: Array<{ message: UserMessage; operation?: 'steer' }> = []
+    ctx.on('agent/inbox/inserted', ({ message, operation }) => {
+      insertions.push({ message, ...(operation === undefined ? {} : { operation }) })
+    })
+    const injected = createUserMessage({
+      content: [{ type: 'text', text: 'user-authored context' }],
+      source: { kind: 'user' },
+    })
+    inbox.append('next-step', injected)
+    expect(inbox.hasPendingSteering).toBe(false)
+
+    const steering = createUserMessage({
+      content: [{ type: 'text', text: 'steering input' }],
+      source: { kind: 'user' },
+    })
+    inbox.insertSteering(steering)
+    expect(inbox.hasPendingSteering).toBe(true)
+    expect(insertions).toEqual([
+      { message: injected },
+      { message: steering, operation: 'steer' },
+    ])
+
+    expect(inbox.remove(steering.id)).toBe(true)
+    expect(inbox.hasPendingSteering).toBe(false)
+  })
+
   it('retains inbox reads after the shared registration is released', async () => {
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())

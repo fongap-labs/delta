@@ -4,7 +4,7 @@ import { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { ToolCallId } from '@deepseek-ai/dsh-llm/types'
 import LlmRuntime, { createUserMessage, type StreamChunk } from '@deepseek-ai/dsh-llm'
-import SessionStore, { type SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore, { type SessionId, type UserMessage } from '@deepseek-ai/dsh-session'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
@@ -17,7 +17,7 @@ import type { JobId, JobOutcome } from '@deepseek-ai/dsh-jobs'
 import * as ToolJobs from '@deepseek-ai/dsh-tool-jobs'
 import { ScriptedAdapter, type ScriptedCall } from './scripted-adapter.ts'
 
-const message = (text: string) => createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } })
+const message = (text: string, source: UserMessage['source'] = { kind: 'user' }) => createUserMessage({ content: [{ type: 'text', text }], source })
 
 /** One complete text response. */
 function textChunks(value: string): StreamChunk[] {
@@ -95,10 +95,13 @@ describe('next-step input during a background result wait', () => {
       await h.registered.promise
       expect(h.ctx.jobs.get(h.id, h.agent.id).status).toBe('running')
       expect(h.adapter.requests).toHaveLength(1)
-      const steer = message('UNIQUE_STEER_5965')
-      h.agent.steer(steer)
+      h.agent.inject(message('INJECTED_USER_SOURCE'))
       let released = false
       void h.released.promise.then(() => { released = true })
+      await setImmediate()
+      expect(released).toBe(false)
+      const steer = message('UNIQUE_STEER_5965', { kind: 'tool-jobs', form: 'notice', summary: 'steering' })
+      h.agent.steer(steer)
       await setImmediate()
       expect(released).toBe(true)
       await h.agent.whenIdle()
@@ -106,7 +109,7 @@ describe('next-step input during a background result wait', () => {
       expect(h.cancel).not.toHaveBeenCalled()
       expect(h.adapter.requests).toHaveLength(2)
       expect(JSON.stringify(h.adapter.requests[1]?.messages)).toContain('UNIQUE_STEER_5965')
-      expect(JSON.stringify(h.adapter.requests[1]?.messages)).toContain('ready output\\n[status: running, user steered]')
+      expect(JSON.stringify(h.adapter.requests[1]?.messages)).toContain('ready output\\n[status: running, steering input queued]')
       const events = h.agent.session.snapshotEvents()
       const receipt = events.find(e => e.type === 'agent/inbox/spliced' && e.data.inserted.some(m => m.id === steer.id))!
       const result = events.find(e => e.type === 'tool/result')!
@@ -156,10 +159,10 @@ describe('next-step input during a background result wait', () => {
   it('releases for already-pending input without waiting for another insertion', async () => {
     const h = await setup()
     try {
-      h.agent.inbox.append('next-step', message('ALREADY_PENDING'))
+      ;(h.agent.inbox as unknown as { insertSteeringMessage(message: UserMessage): void }).insertSteeringMessage(message('ALREADY_PENDING'))
       const result = await executeToolFixture(h.ctx, { name: 'job_output', callId: brandString<ToolCallId>('pending'), arguments: { job_id: h.id, wait: true }, agent: h.agent, signal: new AbortController().signal })
       expect(result.isError).not.toBe(true)
-      expect(JSON.stringify(result.content)).toContain('[status: running, user steered]')
+      expect(JSON.stringify(result.content)).toContain('[status: running, steering input queued]')
       expect(h.agent.inbox.nextStep).toHaveLength(1)
       expect(h.cancel).not.toHaveBeenCalled()
     } finally { await h.dispose() }
@@ -171,12 +174,12 @@ describe('next-step input during a background result wait', () => {
       const waitSpy = vi.spyOn(h.ctx.jobs, 'wait')
       const originalWait = waitSpy.getMockImplementation()!
       waitSpy.mockImplementation((...args) => {
-        h.agent.inbox.append('next-step', message('REGISTRATION_RACE'))
+        h.agent.steer(message('REGISTRATION_RACE'))
         return originalWait(...args)
       })
       const result = await executeToolFixture(h.ctx, { name: 'job_output', callId: brandString<ToolCallId>('race'), arguments: { job_id: h.id, wait: true }, agent: h.agent, signal: new AbortController().signal })
       expect(result.isError).not.toBe(true)
-      expect(JSON.stringify(result.content)).toContain('[status: running, user steered]')
+      expect(JSON.stringify(result.content)).toContain('[status: running, steering input queued]')
       expect(h.cancel).not.toHaveBeenCalled()
     } finally { await h.dispose() }
   })

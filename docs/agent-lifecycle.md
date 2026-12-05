@@ -18,7 +18,7 @@ sequenceDiagram
   participant SDK as UI 或 SDK 监听方
   User->>Agent: followup(content)
   Agent-->>SDK: <code>agent/inbox/spliced</code>
-  Agent-->>SDK: <code>agent/inbox/inserted</code> { message }
+  Agent-->>SDK: <code>agent/inbox/inserted</code> { message, operation?: 'steer' }
   Agent->>Driver: 排队的工作唤醒驱动器
   Driver-->>SDK: <code>agent/status</code> running
   Driver->>Session: <code>turn/start</code>

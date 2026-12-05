@@ -115,8 +115,8 @@ describe('Agent', () => {
     ctx.on('session/event', (session, event) => {
       if (session === agent.session && event.type === 'turn/start') lifecycle.push('turn/start')
     })
-    ctx.on('agent/inbox/inserted', ({ agent: subject, message }) => {
-      if (subject === agent) inserted.push({ message })
+    ctx.on('agent/inbox/inserted', ({ agent: subject, message, operation }) => {
+      if (subject === agent) inserted.push({ message, ...(operation === undefined ? {} : { operation }) })
     })
     ctx.on('agent/inbox/claimed', ({ agent: subject, message, turn }) => {
       if (subject === agent) {
@@ -134,10 +134,10 @@ describe('Agent', () => {
     agent.inject(context)
     agent.inbox.remove(context.id)
     const prompt = createUserMessage({ content: [{ type: 'text', text: 'run' }], source: { kind: 'user' } })
-    agent.followup(prompt)
+    agent.steer(prompt)
     await agent.whenIdle()
 
-    expect(inserted).toEqual([{ message: context }, { message: prompt }])
+    expect(inserted).toEqual([{ message: context }, { message: prompt, operation: 'steer' }])
     expect(discarded).toEqual([{ message: context }])
     expect(claimed).toEqual([{ message: prompt, turn: 1 }])
     expect(lifecycle).toEqual(['turn/start', 'agent/inbox/claimed'])
