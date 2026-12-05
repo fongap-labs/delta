@@ -89,7 +89,7 @@ PR #151 仅修改记忆搜索实现、包说明、Unreleased 记录和中央测�
 
 此树含 339 个 pnpm 工作区项目：321 个内部包项目、8 个 vendor 项目、4 个应用项目、1 个 native/system 根项目和 5 个 native/system 包。另有 330 个 `packages/**/package.json` 清单，其中 9 个位于模板或测试夹具子目录，不匹配工作区。上述计数按 Git tree 与 `pnpm-workspace.yaml` 的范围区分，不能把所有清单数等同于可删除包数。
 
-在此前对 338 个工作区清单的完整静态解析基础上，本次增量复核新增的 `@delta/memory` 包及 Web App 引用：包名唯一、`workspace:` 引用均可解析；工作区内部边计数为 `dependencies` 812、`optionalDependencies` 4、`peerDependencies` 1,230、`devDependencies` 3,410。新增运行期内部边只有 Web App 指向记忆包，未引入直接运行依赖环。该统计不覆盖动态装配、安装脚本和真实发行闭包。
+对当前 dev 审计提交 `7c79bf7f3dabd3a92b86cf99b6ea8e997af9ab35` 的 339 个工作区清单完整解析，339 个包名均唯一，所有 `workspace:` 引用均可解析；内部边计数为 `dependencies` 812、`optionalDependencies` 4、`peerDependencies` 1,230、`devDependencies` 3,410。`dependencies` 与 `optionalDependencies` 组成的运行依赖图没有有向环。纳入 `peerDependencies` 后，Cordis、Cordis Loader 与 Cordis Include 之间存在三节点 peer 环，来自既有插件契约；不能将它视为运行依赖环或据此移除兼容边。新增运行期内部边只有 Web App 指向 `@delta/memory`。静态图不覆盖动态装配、安装脚本和真实发行闭包。
 
 纳入根项目依赖及 Bundle/Cordis 补丁静态引用后仍有 9 个静态零入边包：3 个应用或 native 构建根、5 个公开可选扩展包和 1 个公开 Cordis 插件；其中 `@deepseek-ai/dsh-subagent-claude-code` 还由 Bundle 动态补丁引用。55 个原有内部包只有至多一个 TS/JS 源文件也不足以证明可合并。没有任何包因静态入边数量而被删除或合并；P0-2 收敛目标仍未完成。
 
