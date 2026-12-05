@@ -318,7 +318,7 @@ export function registerMemoryTools(
         const current = memories.get(memoryId)
         if (current === undefined || current.workspaceId !== workspaceId) return { status: 'not_found' as const }
         if (current.kind !== existing.kind || current.text !== existing.text || current.updatedAt !== existing.updatedAt) {
-          return { status: 'changed' }
+          return { status: 'changed' as const }
         }
         return await memories.delete(memoryId)
           ? { status: 'forgotten' as const }
