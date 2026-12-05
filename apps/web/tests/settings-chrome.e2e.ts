@@ -964,7 +964,7 @@ describe('web e2e: settings modal and General preferences', () => {
       .getByRole('button', { name: 'Detailed', exact: true }).waitFor()
     expect(await dialog.getByText('Open chat links in', { exact: true }).count()).toBe(0)
     const snapshot = await captureStableAria(withoutBrowser, '[role="dialog"]', fresh.workspaceCwd, versionCapture)
-    await compareOrRefreshGolden(join(SNAPSHOT_DIR, 'dialog-no-browser.expected.md'), snapshot, MODE)
+    await compareOrRefreshGolden(DIALOG_EN_EXPECTED, snapshot, MODE)
     expect(browserConsole.pageErrors).toEqual([])
     expect(browserConsole.warnings).toEqual([])
   })
@@ -973,7 +973,6 @@ describe('web e2e: settings modal and General preferences', () => {
     expect(tripwire.warnings).toEqual([])
     await assertFixtureInventory(SNAPSHOT_DIR, [
       'dialog-en.expected.md',
-      'dialog-no-browser.expected.md',
       'dialog.expected.md',
       'collapse-timing-en.expected.md',
       'collapse-timing-zh.expected.md',

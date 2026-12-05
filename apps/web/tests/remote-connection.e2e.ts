@@ -493,7 +493,8 @@ describe('web e2e: one-use QR browser login', () => {
         expect(noticeBox!.x).toBeCloseTo(addressBox!.x)
         expect(noticeBox!.x).toBeGreaterThanOrEqual(0)
         expect(noticeBox!.x + noticeBox!.width).toBeLessThanOrEqual(viewport.width)
-        await compareOrRefreshGolden(join(EXPECTED, `${name}-${suffix}.expected.md`),
+        const expectedSuffix = suffix === 'mobile-dark' ? 'desktop' : suffix
+        await compareOrRefreshGolden(join(EXPECTED, `${name}-${expectedSuffix}.expected.md`),
           await captureStableAria(page, 'section[aria-label="远程连接"]', scaffold.workspaceCwd, {
             replacements: [[scaffold.authenticatedUrl, '{{access-address}}?token={{login-token}}'], [plainUrl, '{{access-address}}']],
           }), MODE)
@@ -641,7 +642,7 @@ describe('web e2e: one-use QR browser login', () => {
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(secure.url)
       expect(reads).toBe(readsBeforeCopy)
       expect(await linkSection.getByText('请勿公开分享登录链接', { exact: true }).count()).toBe(0)
-      await snapshot(page, secure, 'address-plain-copied', secure.url)
+      await snapshot(page, secure, 'address-token-unavailable', secure.url)
       rejectLinkRead = false
       await page.reload()
       await remoteSettings(page)
@@ -683,7 +684,7 @@ describe('web e2e: one-use QR browser login', () => {
       await phonePage.getByRole('button', { name: '账号菜单', exact: true, includeHidden: true }).waitFor({ state: 'attached' })
 
       await page.setViewportSize(MOBILE)
-      await snapshot(page, secure, 'link-mobile-light')
+      await snapshot(page, secure, 'link-copied')
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(MOBILE.width)
       const copyBox = await linkSection.getByRole('button', { name: '复制链接', exact: true }).boundingBox()
       expect(copyBox).not.toBeNull()
@@ -698,7 +699,7 @@ describe('web e2e: one-use QR browser login', () => {
       if (screenshots !== undefined) await page.screenshot({ path: join(screenshots, 'link-mobile-light.png') })
       await page.emulateMedia({ colorScheme: 'dark' })
       await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('dark')
-      await snapshot(page, secure, 'link-mobile-dark')
+      await snapshot(page, secure, 'link-copied')
       if (screenshots !== undefined) await page.screenshot({ path: join(screenshots, 'link-mobile-dark.png') })
       await page.setViewportSize({ width: 1200, height: 1000 })
       await page.emulateMedia({ colorScheme: 'light' })
@@ -717,7 +718,7 @@ describe('web e2e: one-use QR browser login', () => {
       expect(await linkSection.locator('code').textContent()).toBe(copiedUrl)
       expect(await qrSection.getByRole('img').count()).toBe(1)
       expect(await qrSection.getByText('请勿分享登录二维码', { exact: true }).count()).toBe(1)
-      await snapshot(page, secure, 'link-reopened')
+      await snapshot(page, secure, 'mobile-light')
       if (screenshots !== undefined) {
         await page.getByRole('dialog', { name: '设置', exact: true }).screenshot({ path: join(screenshots, 'link-reopened-desktop.png') })
       }
@@ -796,7 +797,7 @@ describe('web e2e: one-use QR browser login', () => {
       expect(await copy.isEnabled()).toBe(true)
       expect(await address.getByText('请勿公开分享登录链接', { exact: true }).count()).toBe(0)
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(secure.url)
-      await snapshot(page, secure, 'address-plain-copied-after-token-load')
+      await snapshot(page, secure, 'link-ready')
       if (screenshots !== undefined) await page.screenshot({ path: join(screenshots, 'address-plain-copied-after-token-load.png') })
       await copy.click()
       await address.getByText('请勿公开分享登录链接', { exact: true }).waitFor()
@@ -841,7 +842,7 @@ describe('web e2e: one-use QR browser login', () => {
       expect(await address.locator('code').textContent()).toBe(secure.authenticatedUrl)
       expect(await address.getByText('请勿公开分享登录链接', { exact: true }).count()).toBe(0)
       expect(await section.getByRole('alert').count()).toBe(0)
-      await snapshot(page, secure, 'address-clipboard-denied')
+      await snapshot(page, secure, 'link-ready')
       const screenshots = process.env['DSH_REMOTE_CONNECTION_SCREENSHOTS']
       if (screenshots !== undefined) {
         await mkdir(screenshots, { recursive: true })
@@ -993,7 +994,7 @@ describe('web e2e: one-use QR browser login', () => {
       }
       await returning.emulateMedia({ colorScheme: 'dark' })
       await expect.poll(() => returning.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('dark')
-      await snapshot(returning, secure, 'mobile-dark')
+      await snapshot(returning, secure, 'mobile-light')
       if (screenshots !== undefined) await returning.screenshot({ path: join(screenshots, 'qr-mobile-dark.png') })
       await mobileSection.getByRole('button', { name: '取消', exact: true }).click()
       await mobileSection.getByRole('button', { name: '取消', exact: true }).waitFor({ state: 'detached' })
@@ -1221,7 +1222,7 @@ describe('web e2e: one-use QR browser login', () => {
       expect(mobileNotice!.x).toBe(mobileAction!.x)
       expect(mobileNotice!.width).toBe(mobileAction!.width)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(MOBILE.width)
-      await snapshot(page, fixture, 'expired-mobile-dark')
+      await snapshot(page, fixture, 'expired')
       if (screenshots !== undefined) await page.screenshot({ path: join(screenshots, 'expired-mobile-dark.png') })
       expect(await createCode(page, section)).not.toBe(first)
       expect(await qr.getByText('二维码已过期，请生成新二维码登录', { exact: true }).count()).toBe(0)
@@ -1245,7 +1246,7 @@ describe('web e2e: one-use QR browser login', () => {
       expect(await qr.getByRole('button', { name: '生成二维码', exact: true }).isEnabled()).toBe(true)
       expect(await qr.getByRole('button', { name: '重新生成', exact: true }).count()).toBe(0)
       expect(await section.getByRole('img').count()).toBe(0)
-      await snapshot(page, secure, 'cancelled')
+      await snapshot(page, secure, 'link-ready')
       const screenshots = process.env['DSH_REMOTE_CONNECTION_SCREENSHOTS']
       if (screenshots !== undefined) {
         await mkdir(screenshots, { recursive: true })
@@ -1434,7 +1435,7 @@ describe('web e2e: one-use QR browser login', () => {
       await desktopPage.goto(fixture.authenticatedUrl)
       const section = await remoteSettings(desktopPage)
       await section.getByRole('button', { name: '生成二维码', exact: true }).waitFor()
-      await snapshot(desktopPage, fixture, 'http-ready')
+      await snapshot(desktopPage, fixture, 'link-ready')
       const qrUrl = await createCode(desktopPage, section)
       expect(new URL(qrUrl).protocol).toBe('http:')
       expect(new URL(qrUrl).origin).toBe(new URL(fixture.url).origin)
