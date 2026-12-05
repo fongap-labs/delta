@@ -113,5 +113,4 @@ export function apply(ctx: Context): void {
     execute: (args, exec) => searchSessionHistory(ctx, args, exec.signal),
     presentCall: args => ({ card: 'generic', title: 'Search session history', kind: 'read', rawInput: args }),
   }))
-
 }

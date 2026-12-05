@@ -69,6 +69,7 @@ kind: "package-reference"
 这是一项可选的会话历史全文检索能力，不会建立或管理长期事实、偏好记录，也不提供语义向量检索或记忆级权限。
 
 -----
+
 <a id="understand-the-implementation"></a>
 ## 理解实现
 

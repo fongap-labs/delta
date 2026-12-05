@@ -69,7 +69,7 @@ export async function searchSessionHistory(
     .map(header => header.id))
 
   return result.items
-    .filter(hit => currentMemberIds.has(hit.header.id))
+    .filter(hit => currentMemberIds.has(hit.header.id) && hit.bestMatch.sessionId === hit.header.id)
     .slice(0, limit)
     .map(hit => ({
       session_id: hit.header.id,
