@@ -41,6 +41,18 @@ export const MAX_MEMORIES_PER_WORKSPACE = 500
 export const MAX_MEMORY_SEARCH_RESULTS = 10
 export const DEFAULT_MEMORY_SEARCH_RESULTS = 5
 
+const MEMORY_SEARCH_SEGMENTER = new Intl.Segmenter('zh', { granularity: 'word' })
+
+function normalizeMemorySearchText(value: string): string {
+  return value.normalize('NFKC').toLowerCase().trim().replace(/\s+/gu, ' ')
+}
+
+function memorySearchTerms(normalizedQuery: string): string[] {
+  return [...new Set([...MEMORY_SEARCH_SEGMENTER.segment(normalizedQuery)]
+    .filter(segment => segment.isWordLike)
+    .map(segment => segment.segment))]
+}
+
 function requireWorkspace(
   ctx: Context,
   workspaceId: string,
@@ -261,19 +273,16 @@ export function registerMemoryTools(
       if (outcome !== 'allowed-once') return { status: outcome }
       exec.signal.throwIfAborted()
       requireWorkspace(ctx, workspaceId, exec.agent)
-      const normalizedQuery = query.normalize('NFKC').toLowerCase().trim().replace(/\s+/gu, ' ')
-      const terms = [...new Set(normalizedQuery.split(' ').filter(term => term.length > 0))]
+      const normalizedQuery = normalizeMemorySearchText(query)
+      const terms = memorySearchTerms(normalizedQuery)
       const matched = [...memories.entries()]
         .filter(([, memory]) => memory.workspaceId === workspaceId)
         .flatMap(([memoryId, memory]) => {
-          const text = `${memory.kind} ${memory.text}`
-            .normalize('NFKC')
-            .toLowerCase()
-            .trim()
-            .replace(/\s+/gu, ' ')
-          if (!terms.every(term => text.includes(term))) return []
+          const text = normalizeMemorySearchText(`${memory.kind} ${memory.text}`)
+          const matchedTerms = terms.filter(term => text.includes(term))
+          if (normalizedQuery.length > 0 && matchedTerms.length === 0) return []
           let termOccurrences = 0
-          for (const term of terms) {
+          for (const term of matchedTerms) {
             let index = 0
             while ((index = text.indexOf(term, index)) !== -1) {
               termOccurrences += 1
@@ -283,11 +292,13 @@ export function registerMemoryTools(
           return [{
             memoryId,
             memory,
-            matchesPhrase: normalizedQuery.length > 0 && text.includes(normalizedQuery),
+            isPhraseMatch: normalizedQuery.length > 0 && text.includes(normalizedQuery),
+            matchedTermCount: matchedTerms.length,
             termOccurrences,
           }]
         })
-        .sort((left, right) => Number(right.matchesPhrase) - Number(left.matchesPhrase)
+        .sort((left, right) => Number(right.isPhraseMatch) - Number(left.isPhraseMatch)
+          || right.matchedTermCount - left.matchedTermCount
           || right.termOccurrences - left.termOccurrences
           || right.memory.updatedAt - left.memory.updatedAt
           || left.memoryId.localeCompare(right.memoryId))
