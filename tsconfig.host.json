@@ -430,6 +430,7 @@
     { "path": "./packages/session/working-directory" },
     { "path": "./packages/delta/worktree" },
     { "path": "./packages/delta/forge" },
+    { "path": "./packages/delta/memory" },
     { "path": "./packages/delta/browser-use" },
     { "path": "./packages/delta/computer-use" },
     { "path": "./packages/session-query/tool-session-list" },
