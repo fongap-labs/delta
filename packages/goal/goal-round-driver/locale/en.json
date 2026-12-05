@@ -11,5 +11,6 @@
     "executionUsageUnavailable": "Exact goal execution duration is unavailable, so the configured time limit cannot be enforced.",
     "executionTimeLimit": "Goal reached its configured active execution limit of {limit} ms.",
     "turnStartMissing": "The goal round has no durable turn start, so its execution-time limit cannot be enforced."
-  }
+  },
+  "repeatedResponseStop": "Goal stopped after returning the same visible response for three consecutive rounds without tool calls."
 }
