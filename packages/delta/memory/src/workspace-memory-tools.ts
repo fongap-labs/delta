@@ -28,7 +28,10 @@ function approvalText(
   chineseTemplate: string,
   values: Readonly<Record<string, string>>,
 ): DisplayReason {
-  const interpolate = (template: string) => template.replace(/\{([^{}]+)\}/gu, (match, key: string) => values[key] ?? match)
+  const interpolate = (template: string) => template.replace(
+    /\{([^{}]+)\}/gu,
+    (match, key: string) => values[key] ?? match,
+  )
   return { en: interpolate(englishTemplate), zh: interpolate(chineseTemplate) }
 }
 
@@ -173,9 +176,7 @@ export function registerMemoryTools(
         exec,
         'memory_save',
         'The agent wants to save a local workspace memory.',
-        {
-          en: approvalText(en.approval.save[kind], zh.approval.save[kind], { workspace: workspace.title, text }),
-        },
+        approvalText(en.approval.save[kind], zh.approval.save[kind], { workspace: workspace.title, text }),
       )
       if (outcome !== 'allowed-once') return { status: outcome }
       exec.signal.throwIfAborted()
