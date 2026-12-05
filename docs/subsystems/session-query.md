@@ -373,7 +373,7 @@ type SessionQueryErrorCode =
 
 <a id="ctxsessionquery--sessionqueryengine-abstract-seam"></a>
 
-### `ctx.sessionQuery` — `SessionQueryEngine` (abstract seam)
+### `ctx.sessionQuery` — `SessionQueryEngine`（抽象接口）
 
 ```ts cordis-catalog
 /**
@@ -515,7 +515,7 @@ async traceEvent(request: SessionEventTraceRequest, signal?: AbortSignal): Promi
 async readEvent(request: SessionEventReadRequest, signal?: AbortSignal): Promise<SessionEventWindow>
 ```
 
-类型：[Session](session.md) · [SessionId](core.md) · [SessionTitleSnapshot](session-title.md)
+类型：[`Session`](session.md) · [`SessionId`](core.md) · [`SessionTitleSnapshot`](session-title.md)
 
 源码：[`packages/session-query/session-query/src/index.ts`](../../packages/session-query/session-query/src/index.ts)
 <!-- END GENERATED cordis-surface -->

@@ -977,7 +977,8 @@ function renderEvent(e: EventEntry, onPage: string, linkedTypePages: Readonly<Re
 /** Render one harness service entry onto its owning page. */
 function renderService(s: ServiceEntry, onPage: string, linkedTypePages: Readonly<Record<string, string>>): string[] {
   const anchorKind = s.abstract ? ' (abstract seam)' : ''
-  const kind = s.abstract ? '（抽象接口）' : ''
+  const abstractLabel = '（抽象接口）'
+  const kind = s.abstract ? abstractLabel : ''
   const out = [...anchorFor(`ctx.${s.key} — ${s.type}${anchorKind}`), `### \`ctx.${s.key}\` — \`${s.type}\`${kind}`, '']
   const methods = s.methods.filter(member => member.kind !== 'property')
   const declarations = [

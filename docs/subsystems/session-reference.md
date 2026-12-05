@@ -131,7 +131,7 @@ type SessionReferenceErrorCode =
 
 <a id="ctxfilereferences--filereferenceservice-abstract-seam"></a>
 
-### `ctx.fileReferences` — `FileReferenceService` (abstract seam)
+### `ctx.fileReferences` — `FileReferenceService`（抽象接口）
 
 ```ts cordis-catalog
 /** Host capability for cancellable file-reference discovery. */
@@ -146,7 +146,7 @@ type SessionReferenceErrorCode =
 abstract list( agent: Agent, query: string, signal: AbortSignal, ): Promise<FileReferenceCandidate[]>
 ```
 
-类型：[Agent](core.md)
+类型：[`Agent`](core.md)
 
 源码：[`packages/context/file-reference/src/index.ts`](../../packages/context/file-reference/src/index.ts)
 
@@ -167,7 +167,7 @@ abstract list( agent: Agent, query: string, signal: AbortSignal, ): Promise<File
 @Remote list( agent: Agent, query: string, signal: AbortSignal, ): Promise<FileReferenceCandidate[]>
 ```
 
-类型：[Agent](core.md)
+类型：[`Agent`](core.md)
 
 源码：[`packages/api/session-controller/src/file-references.ts`](../../packages/api/session-controller/src/file-references.ts)
 
@@ -226,7 +226,7 @@ async listCandidates( agent: Agent, query: string = '', limit: number = this.con
 async prepare( agent: Agent, content: ContentBlock[], references: SessionReferenceInput[], route: Readonly<Pick<LlmCallConfig, 'provider' | 'model'>>, signal?: AbortSignal, ): Promise<PreparedReferencedMessage>
 ```
 
-类型：[Agent](core.md) · [ContentBlock](llm-streaming.md) · [LlmCallConfig](llm-streaming.md)
+类型：[`Agent`](core.md) · [`ContentBlock`](llm-streaming.md) · [`LlmCallConfig`](llm-streaming.md)
 
 源码：[`packages/context/session-reference/src/index.ts`](../../packages/context/session-reference/src/index.ts)
 <!-- END GENERATED cordis-surface -->
