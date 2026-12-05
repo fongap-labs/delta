@@ -23,6 +23,7 @@ export const name = 'goal-round-driver'
 export const inject = ['agents', 'goals', 'sessions']
 
 type GoalRoundDriverLocale = {
+  readonly repeatedResponseStop: string
   readonly budget: {
     readonly outputUsageUnavailable: string
     readonly outputTokenLimit: string
@@ -36,7 +37,7 @@ type GoalRoundDriverLocale = {
 
 const loadGoalRoundDriverLocale = createRequire(import.meta.url)
 const goalRoundDriverLocale = loadGoalRoundDriverLocale('../locale/en.json') as GoalRoundDriverLocale
-const { budget: budgetText } = goalRoundDriverLocale
+const { budget: budgetText, repeatedResponseStop } = goalRoundDriverLocale
 
 /** Identity reserved before a goal continuation enters the agent inbox. */
 interface RoundIdentity {
@@ -329,7 +330,7 @@ export function apply(ctx: Context): void {
         state.goalProgress = undefined
         ctx.goals.block(agent, goalRef(latest), {
           code: 'repeated-response',
-          message: 'Goal returned the same visible text for three consecutive rounds without tool calls.',
+          message: repeatedResponseStop,
         })
         return
       }
