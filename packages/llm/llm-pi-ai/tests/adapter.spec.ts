@@ -165,6 +165,20 @@ describe('PiAiAdapter provider routing', () => {
     expect(server.headers[0]?.['user-agent']).toBe(userAgent())
   })
 
+  it('refuses provider redirects before deployment headers reach another origin', async () => {
+    const destination = await mockServer([{ events: textEvents }])
+    const redirect = await mockServer([{ redirectTo: `${destination.url}/chat/completions` }])
+    const ctx = await harness(redirect.url, { headers: { 'x-company': 'private' } })
+
+    const result = await assemble(ctx, { model: 'deepseek-flash', messages: [] })
+
+    expect(result.finish.kind).toBe('error')
+    expect(redirect.paths).toEqual(['/chat/completions'])
+    expect(redirect.headers[0]?.['x-company']).toBe('private')
+    expect(destination.paths).toEqual([])
+    expect(destination.headers).toEqual([])
+  })
+
   it('forwards common stream options and profile reasoning', async () => {
     const server = await mockServer([{ events: textEvents }])
     const ctx = await harness(server.url, {
