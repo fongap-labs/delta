@@ -244,11 +244,13 @@ it('keeps UI translation and listing metadata out of model-facing plugin and bun
   })
 })
 
-it('omits HTTP source queries from model-facing bundle lists', async () => {
+it.each([
+  'https://cdn.example/bundle.tgz?opaque=fixture-value',
+  'git+https://git.example/bundle.git?opaque=fixture-value#main',
+])('omits an HTTP source query from the model-facing bundle list: %s', async (source) => {
   const { call, manager } = await fixture()
   manager.listBundles.mockImplementationOnce(async () => [{
-    name: 'bundle', source: 'https://cdn.example/bundle.tgz?opaque=fixture-value', enabled: true,
-    rows: [{ rowId: 'plugin', moduleName: 'plugin' }],
+    name: 'bundle', source, enabled: true, rows: [{ rowId: 'plugin', moduleName: 'plugin' }],
   }])
 
   const result = resultText(await call({ action: 'list_bundles' }))
