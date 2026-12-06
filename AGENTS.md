@@ -1,5 +1,2 @@
-# Agent Instructions
-
-Read [CLAUDE.md](CLAUDE.md) before analyzing, modifying, reviewing or releasing this repository.
-
-`CLAUDE.md` is the repository entry point and links the shared Fongap Labs governance plus this project's authoritative documents.
+# 智能体指南
+完整规范见 [中央工程治理](https://github.com/fongap-labs/action-worker/blob/main/docs/AGENT_POLICY.md)，仓库专属边界见 [AGENT_CONTEXT.md](AGENT_CONTEXT.md)。保护分支使用 PR；按规则验证并如实报告，不泄露凭据。
