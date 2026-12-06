@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 修复: Pi AI 模型目录发现和基于 fetch 的模型请求拒绝 HTTP 重定向，避免认证头及部署标头转发到其他 origin。
+
 - 维护: 将 Delta 当前代码审计基线更新至 PR #176 合并提交，复算完整 Git Tree 并记录中央门禁及未完成验收目标。
 
 - 修复: Shell 进程包装器仅在终止请求成功后提交 killed 状态，底层 provider 信号失败时仍可重试。
