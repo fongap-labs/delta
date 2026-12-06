@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- 维护: 固定 Action Worker 中央回归版本，纳入 Pi AI HTTP 402 与 408 状态冲突用例。
+
+- 修复: Pi AI 适配器将 HTTP 402 账单限制与 408 请求超时优先于冲突响应正文分类。
+
 - 维护: 固定 Action Worker 中央回归版本，纳入 DeepSeek HTTP 状态冲突用例。
 
 - 修复: DeepSeek Messages 错误分类优先采用明确 HTTP 状态，避免响应正文冲突时落入错误故障类别。
