@@ -30,6 +30,7 @@ import type {
   Api,
   AuthContext,
   CredentialStore,
+  FetchFunction,
   Model,
   Models,
   ModelThinkingLevel,
@@ -72,6 +73,9 @@ import type { PiAiRequestHeaderContext } from './types.ts'
  * Initially active declaration added to an Anthropic request whose projected
  * tools are all deferred, because Anthropic rejects a tool list without one.
  */
+const fetchWithoutRedirects: FetchFunction = (input, init) =>
+  globalThis.fetch(input, { ...init, redirect: 'error' })
+
 const ANTHROPIC_TOOL_UPDATE_PLACEHOLDER: ToolSchema = {
   name: 'DeferredToolPlaceholder',
   description: 'Reserved placeholder that keeps deferred tool loading active; never call this tool.',
@@ -471,7 +475,9 @@ export class PiAiAdapter extends LlmAdapter {
       const { context, digest } = bindThinkingToPrefix(converted, model.api, prefixDigests, manualThinking, (count) => {
         this.config.onThinkingOmitted?.({ provider: options.provider, model: options.model, count })
       })
-      const retryAfter = model.api === 'openai-completions' ? createRetryAfterCapture() : undefined
+      const retryAfter = model.api === 'openai-completions'
+        ? createRetryAfterCapture(fetchWithoutRedirects)
+        : undefined
       const events = snapshot.models.streamSimple(model, context, {
         ...profileOptions(profile, reasoning, apiKey),
         ...options.temperature === undefined ? {} : { temperature: options.temperature },
@@ -479,7 +485,7 @@ export class PiAiAdapter extends LlmAdapter {
         ...options.sessionId === undefined ? {} : { sessionId: String(options.sessionId) },
         signal: watchdog.signal,
         headers: requestHeaders(profile.headers, options, model.baseUrl, this.config.prepareHeaders),
-        ...(retryAfter === undefined ? {} : { fetch: retryAfter.fetch }),
+        fetch: retryAfter?.fetch ?? fetchWithoutRedirects,
       })
       const iterator = toStreamChunks(events, model.contextWindow, options.signal, model.id, digest)[Symbol.asyncIterator]()
       let exhausted = false
