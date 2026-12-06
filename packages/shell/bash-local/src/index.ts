@@ -364,8 +364,8 @@ export class LocalBashExecutor extends ShellExecutor {
       },
       kill: (): boolean => {
         if (proc.status !== 'running') return false
-        proc.status = 'killed'
         running?.terminate()
+        proc.status = 'killed'
         return true
       },
       result: (): Promise<ShellRunResult> => {
