@@ -47,6 +47,8 @@ function classifyPiAiError(message: string): BuiltinLlmFailureCode {
   const outerStatus = leadingStatus ?? MISTRAL_HTTP_STATUS.exec(message)?.[1]
   const statusCode = outerStatus === undefined ? undefined : Number(outerStatus)
   if (statusCode === 401 || statusCode === 403) return 'AUTH'
+  if (statusCode === 402) return 'QUOTA'
+  if (statusCode === 408) return 'TIMEOUT'
   if (statusCode === 429) return 'RATE_LIMIT'
   if (statusCode === 400 || statusCode === 413) return 'INVALID_REQUEST'
   if (statusCode !== undefined && statusCode >= 500) return 'SERVER'
