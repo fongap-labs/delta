@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 修复: Agent 可见的 plugin_manager 组合包列表省略带 HTTP(S) 查询串的来源，避免可能的签名凭据进入模型上下文。
+
 - 维护: 将 Delta 当前代码审计基线更新至 PR #176 合并提交，复算完整 Git Tree 并记录中央门禁及未完成验收目标。
 
 - 修复: Shell 进程包装器仅在终止请求成功后提交 killed 状态，底层 provider 信号失败时仍可重试。
