@@ -112,11 +112,17 @@ export function processJob(
   const controller = new AbortController()
   let process: ShellProcess | undefined
   let failure: { error: unknown } | undefined
+  let killRequested = false
+  const requestTermination = (): void => {
+    if (process === undefined || killRequested) return
+    process.kill()
+    killRequested = true
+  }
   const done: Promise<JobOutcome> = (async () => {
     try {
       process = await start(controller.signal)
       try {
-        if (controller.signal.aborted) process.kill()
+        if (controller.signal.aborted) requestTermination()
       } finally {
         await process.done
       }
@@ -132,9 +138,8 @@ export function processJob(
   })()
   return {
     cancel: (reason) => {
-      if (controller.signal.aborted) return
-      controller.abort(reason)
-      process?.kill()
+      if (!controller.signal.aborted) controller.abort(reason)
+      requestTermination()
     },
     done,
     failure: () => failure,
