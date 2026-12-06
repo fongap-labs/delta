@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 维护: 固定 Action Worker 中央回归版本，纳入 DeepSeek HTTP 状态冲突用例。
+
 - 修复: DeepSeek Messages 错误分类优先采用明确 HTTP 状态，避免响应正文冲突时落入错误故障类别。
 
 - 维护: 补充 Mistral 网关 401、403、413 外层状态优先级的 Pi AI 中央回归。
