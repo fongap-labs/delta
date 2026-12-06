@@ -30,15 +30,15 @@ Delta 的长期目标是本地优先、开放扩展、隐私受控的通用智�
 
 本次 Git 树盘点不提供冷启动、空闲内存、本地工具调度、上下文 token、CI 时长或跨平台运行基线。起始基线之外的扫描或构建结果不作为本轮验收证据；这些指标须按对应环境和源码 SHA 单独建立。
 
-### P0-1 当前代码审计状态（PR #170 合并后，2026-12-06）
+### P0-1 当前代码审计状态（PR #174 合并后，2026-12-06）
 
-当前 Delta `dev` 代码基线为 [PR #170 合并提交](https://github.com/fongap-labs/delta/commit/c241174104758ec7e5c7f45be68c9297951d98ea)，根 Git Tree 为 [`c2eb134ae872d0f17440c226a5df8466d106041c`](https://github.com/fongap-labs/delta/tree/c2eb134ae872d0f17440c226a5df8466d106041c)。完整递归树未截断，包含 11,187 个条目、9,333 个 blob、84,540,261 字节（80.62 MiB）、978 个 Markdown 文件和 364 个工程脚本。pnpm 工作区有 339 个项目，其中 321 个是内部包；330 个 `packages/**/package.json` 清单中有 9 个不属于工作区。额外 21 个非工作区清单分为 12 个插件测试夹具、2 个技能文档模板和 7 个 Typert 生成器测试夹具；生成器回归会复制远端模型夹具并读取其中的包清单，因此这些模板和夹具不能按废弃包删除。
+当前 Delta `dev` 代码基线为 [PR #174 合并提交](https://github.com/fongap-labs/delta/commit/4fabbeffdb0873a718c4e5e9d45ea0431ce2ea47)，根 Git Tree 为 [`8ccb127287ea92d41446fb185101ae465c17c205`](https://github.com/fongap-labs/delta/tree/8ccb127287ea92d41446fb185101ae465c17c205)。完整递归树未截断，包含 11,163 个条目、9,311 个 blob、84,493,037 字节（80.58 MiB）、978 个 Markdown 文件和 364 个工程脚本。pnpm 工作区有 339 个项目（不含仓库根项目），其中 321 个是内部包；跟踪树中有 362 个 `package.json` 清单。本次静态清单分析均成功解析且包名唯一。330 个 `packages/**/package.json` 清单中有 9 个不属于工作区；额外 21 个非工作区清单分为 12 个插件测试夹具、2 个技能文档模板和 7 个 Typert 生成器测试夹具。生成器回归会复制远端模型夹具并读取其中的包清单，因此这些模板和夹具不能按废弃包删除。
 
-PR #163 至 #167 记录了规模与依赖审计、重试取消语义、Goal Round 回归及中央测试包；PR #168 修复 DeepSeek 按外层 HTTP 状态分类，PR #169 固定其中央回归测试包。PR #170 将 Pi AI HTTP 402 显式映射为 `QUOTA`、HTTP 408 显式映射为 `TIMEOUT`，并固定包含冲突正文回归的 Worker PR #2349 合并版本。PR #170 的 Action Worker Central CI run `47598242409` 中 Windows、Linux 与 Security 均通过；Worker 开发治理及 `validate-merge-dev` run `47599269418` 通过，代码合并提交为 `c241174104758ec7e5c7f45be68c9297951d98ea`。
+PR #163 至 #170 记录了规模与依赖审计、重试取消语义、Goal Round 回归、中央测试包以及 Pi AI 和 DeepSeek HTTP 状态分类修复。PR #172 删除两份误跟踪的 Typert 随机生成产物并忽略同类临时目录；PR #173 移除 20 份与最终态快照完全相同的流式快照，同时保留两路断言及 4 份差异基准；PR #174 修复 Bash 与 PowerShell 后台进程在终止请求失败后无法重试的问题。PR #174 的 Action Worker Central CI run `47606462030` 中 Security、Linux 与 Windows 均通过；开发治理工作流 `47607629270` 执行受控 squash merge，合并提交的 `Dev Merge Receipt` 与 `Dev Write Guard` 均通过。
 
-PR #158 至 #170 未更改 `package.json` 或 `pnpm-workspace.yaml`。此前依赖审计的包名唯一、`workspace:` 引用可解析、运行依赖无有向环，以及 Cordis 三节点 peer 兼容环结论仍适用。已检查的非工作区清单均为测试夹具或模板；本次没有找到可在不损害功能与回归覆盖的前提下安全删除或合并的包。P0-2 包数与仓库规模挑战目标仍未达成，不能靠删除这些有效夹具或模板达标。
+在 PR #174 合并提交上，对跟踪的包清单进行静态依赖扫描得到 816 条 workspace 运行及可选依赖边、1,230 条 peer 依赖边和 3,434 条开发依赖边。运行及可选依赖图无有向环；将 peer 边纳入后，唯一环是 Cordis、Cordis Plugin Include 和 Cordis Plugin Loader 之间已知的三节点兼容 peer 环。其他更宽依赖强连通分量均需要至少一条开发依赖边，不能据此推断为运行时循环。此静态扫描不覆盖动态 Cordis 装配、实际发行闭包或插件运行加载路径。
 
-这些中央源码与构建检查不替代 Windows 用户设备实际运行、macOS/Linux 产品运行、动态网络抓取、插件现场兼容或绑定当前代码基线的发行验收；性能目标也没有同环境前后实测数据。
+全量树和清单分析没有提供安全裁剪这些有效 fixture、许可证、品牌资源或消费者依赖包的依据。P0-2 的包数与仓库规模挑战目标仍未达成；不得靠删除有效功能、兼容契约或回归覆盖虚减指标。中央源码与构建检查也不替代 Windows 用户设备实机运行、macOS/Linux 产品运行、动态网络抓取、插件现场兼容或绑定当前代码基线的发行验收；性能目标仍缺少同环境前后实测数据。
 ## 三、实施阶段
 
 | 阶段 | 范围 | 完成证据 |
