@@ -133,7 +133,7 @@ export function apply(ctx: Context): void {
               // GUI listing and update eligibility do not change the tool's management operations.
               ? (({ update: _update, listedByDefault: _listedByDefault, ...bundle }) => {
                 const hasHttpQuery = bundle.source !== undefined
-                  && /(?:git\\+)?https?:\\/\\/[^#\\s]*\\?/i.test(bundle.source)
+                  && /(?:git\+)?https?:\/\/[^#\s]*\?/i.test(bundle.source)
                 const { source: _source, ...bundleWithoutSource } = bundle
                 return {
                   ...(hasHttpQuery ? bundleWithoutSource : bundle),
