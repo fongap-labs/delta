@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 维护: 将通用智能体规范移至 Action Worker 中央政策，根目录保留短入口，并将仓库专属规则集中到 AGENT_CONTEXT.md。
+
 - 维护: 将 Delta 当前代码审计基线更新至 PR #181 合并提交，复算完整 Git Tree，并纠正将 `search.package.json` 测试夹具计作 `package.json` 清单的统计口径。
 
 - 修复: Agent 可见的 plugin_manager 组合包列表省略带 HTTP(S) 查询串的来源，避免可能的签名凭据进入模型上下文。
