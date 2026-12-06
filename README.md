@@ -6,7 +6,7 @@ Delta 是本地优先、开放扩展、隐私受控的通用智能工作平台�
 
 长期目标包括 Windows、macOS、Linux 桌面应用和 Docker 部署。桌面与 Docker 共用 Web 前端、Agent 执行内核和业务逻辑；Harness 原生 Agent 继续作为执行基础，外部 Agent 按已验证的集成方式接入。模块责任及当前实现边界见 [架构治理](docs/delta/DELTA_ARCHITECTURE_GOVERNANCE.md)。
 
-目标架构不代表当前平台已交付。当前发行合同仅覆盖 Windows x64 便携包；本仓库没有绑定当前开发基线 [PR #176 合并提交](https://github.com/fongap-labs/delta/commit/e5789e5ff8a065fe118e0c1e85a8a5568a651645) 的最终发行包和真实桌面验收证据。
+目标架构不代表当前平台已交付。当前发行合同仅覆盖 Windows x64 便携包；本仓库没有绑定当前开发基线 [PR #181 合并提交](https://github.com/fongap-labs/delta/commit/d953cbf36a739fea206b0d6565f18fe1135dfdf7) 的最终发行包和真实桌面验收证据。
 
 ## 便携目录
 
