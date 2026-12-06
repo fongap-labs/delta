@@ -244,6 +244,21 @@ it('keeps UI translation and listing metadata out of model-facing plugin and bun
   })
 })
 
+it('omits HTTP source queries from model-facing bundle lists', async () => {
+  const { call, manager } = await fixture()
+  manager.listBundles.mockImplementationOnce(async () => [{
+    name: 'bundle', source: 'https://cdn.example/bundle.tgz?opaque=fixture-value', enabled: true,
+    rows: [{ rowId: 'plugin', moduleName: 'plugin' }],
+  }])
+
+  const result = resultText(await call({ action: 'list_bundles' }))
+
+  expect(result).not.toContain('fixture-value')
+  expect(JSON.parse(result).entries).toEqual([{
+    name: 'bundle', enabled: true, rows: [{ rowId: 'plugin', moduleName: 'plugin' }],
+  }])
+})
+
 it('forwards all mutation actions and renders the returned outcome', async () => {
   const { call, manager } = await fixture()
   await call({ action: 'set_plugin', target: 'include:1', enabled: false })
