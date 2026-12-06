@@ -323,10 +323,10 @@ export function bindManagedProcess(
   }
 
   let graceTimer: ReturnType<typeof setTimeout> | undefined
-  let terminationStarted = false
-  let rangeExitObserved = false
+  let hasTerminationStarted = false
+  let hasRangeExitBeenObserved = false
   let rangeExitObservation: Promise<void> | undefined
-  let settled = false
+  let hasSettled = false
 
   const scheduleOwnerCleanup = (): boolean => {
     if (launch.owner.cleanup === undefined) return false
@@ -345,34 +345,44 @@ export function bindManagedProcess(
   const observeRangeExit = (): Promise<void> => {
     rangeExitObservation ??= (async () => {
       await launch.owner.waitForExit()
-      rangeExitObserved = true
+      hasRangeExitBeenObserved = true
       if (graceTimer !== undefined) clearTimeout(graceTimer)
       graceTimer = undefined
       spec.signal?.removeEventListener('abort', onAbort)
       scheduleOwnerCleanup()
     })().catch((error: unknown) => {
-      if (!settled || !scheduleOwnerCleanup()) rangeExitObservation = undefined
+      if (!hasSettled || !scheduleOwnerCleanup()) rangeExitObservation = undefined
       throw error
     })
     return rangeExitObservation
   }
 
   const kill = (sig: 'SIGTERM' | 'SIGKILL', cancellationReason?: unknown): void => {
-    if (rangeExitObserved) return
+    if (hasRangeExitBeenObserved) return
     launch.owner.signal(sig, cancellationReason)
   }
 
-  const terminateWithReason = (cancellationReason: unknown): void => {
-    if (rangeExitObserved || terminationStarted) return
-    terminationStarted = true
-    // Keep the shared observation rejection available to waitForExit() without
-    // leaking an unhandled rejection when a caller only invokes terminate().
-    void observeRangeExit().catch(() => {})
-    kill('SIGTERM', cancellationReason)
+  const scheduleEscalation = (): void => {
+    if (graceTimer !== undefined) clearTimeout(graceTimer)
     graceTimer = setTimeout(() => {
       graceTimer = undefined
       kill('SIGKILL')
     }, spec.graceMs)
+  }
+
+  const terminateWithReason = (cancellationReason: unknown): void => {
+    if (hasRangeExitBeenObserved || hasTerminationStarted) return
+    // Keep the shared observation rejection available to waitForExit() without
+    // leaking an unhandled rejection when a caller only invokes terminate().
+    void observeRangeExit().catch(() => {})
+    try {
+      kill('SIGTERM', cancellationReason)
+    } catch (error: unknown) {
+      scheduleEscalation()
+      throw error
+    }
+    hasTerminationStarted = true
+    scheduleEscalation()
   }
 
   const terminate = (): void => {
@@ -384,7 +394,13 @@ export function bindManagedProcess(
   }
 
   // The caller owns timeout classification; this layer only reacts to abort.
-  const onAbort = (): void => { terminateWithReason(spec.signal?.reason) }
+  const onAbort = (): void => {
+    try {
+      terminateWithReason(spec.signal?.reason)
+    } catch (_terminationRequestFailed) {
+      // AbortSignal dispatch does not propagate listener errors to its caller; an explicit terminate() can retry.
+    }
+  }
   spec.signal?.addEventListener('abort', onAbort, { once: true })
 
   // Batch stdin is written and closed up front; process exit and captured
@@ -397,8 +413,8 @@ export function bindManagedProcess(
   const done = new Promise<SubprocessOutcome>((resolve, reject) => {
     let pipeDrainTimer: ReturnType<typeof setTimeout> | undefined
     const settle = (outcome: SubprocessOutcome): void => {
-      if (settled) return
-      settled = true
+      if (hasSettled) return
+      hasSettled = true
       // Only harness-collected pipes are force-closed at the drain boundary;
       // a 'pipe'-mode stream belongs to the caller and closes with the child.
       stopCollectors()
@@ -406,8 +422,12 @@ export function bindManagedProcess(
       resolve(outcome)
     }
     const fail = (error: unknown): void => {
-      settled = true
-      terminate()
+      hasSettled = true
+      try {
+        terminate()
+      } catch (_terminationRequestFailed) {
+        // Preserve the direct provider failure while the escalation timer retries cleanup.
+      }
       stopCollectors()
       cleanup()
       // Preserve the exact parent-local AbortSignal reason, including null or undefined.
@@ -430,7 +450,7 @@ export function bindManagedProcess(
   })
 
   const waitForExit = async (signal?: AbortSignal): Promise<boolean> => {
-    if (rangeExitObserved) return true
+    if (hasRangeExitBeenObserved) return true
     return waitWithAbort(observeRangeExit(), signal)
   }
 

@@ -386,6 +386,34 @@ describe('LocalBashExecutor.start (background process handles)', () => {
     expect(ex.readOutput().delta).toBe('')
   })
 
+  it('keeps kill retryable when subprocess termination throws', async () => {
+    const { ctx, bash } = await setup()
+    const emptyReader: SubprocessOutputReader = {
+      readFrom: () => ({ text: '', nextOffset: 0, lossy: false }),
+    }
+    const terminate = vi.fn()
+    terminate.mockImplementationOnce(() => { throw new Error('termination failed') })
+    const outcome = Promise.withResolvers<SubprocessOutcome>()
+    vi.spyOn(ctx.subprocess, 'spawn').mockReturnValue({
+      stdin: undefined,
+      stdout: undefined,
+      stderr: undefined,
+      control: undefined,
+      collected: { stdout: emptyReader, stderr: emptyReader },
+      done: outcome.promise,
+      terminate,
+      waitForExit: async () => true,
+    } satisfies SubprocessHandle)
+    const ex = (await start(bash, bash.resolve({ command: 'true' })))
+    expect(() => ex.kill()).toThrow('termination failed')
+    expect(ex.status).toBe('running')
+    expect(ex.kill()).toBe(true)
+    expect(terminate).toHaveBeenCalledTimes(2)
+    outcome.resolve({ exitCode: null, signal: 'SIGTERM' })
+    await ex.done
+    expect(ex.status).toBe('killed')
+  })
+
   it('treats a rejection after kill() as the killed outcome, not a provider failure', async () => {
     const { ctx, bash } = await setup()
     const emptyReader: SubprocessOutputReader = {

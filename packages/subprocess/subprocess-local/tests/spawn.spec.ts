@@ -1120,6 +1120,45 @@ describe('coverage seams', () => {
     }
   })
 
+  it('retries termination after an abort signal delivery failure', async () => {
+    vi.useFakeTimers()
+    try {
+      const direct = Promise.withResolvers<{ exitCode: number; signal: null }>()
+      const stopped = Promise.withResolvers<undefined>()
+      const controller = new AbortController()
+      const signal = vi.fn()
+      signal.mockImplementationOnce(() => { throw new Error('signal delivery failed') })
+      const handle = bindManagedProcess(spec('true', {
+        graceMs: 10,
+        signal: controller.signal,
+        stdio: { stdin: 'ignore', stdout: 'inherit', stderr: 'inherit' },
+      }), {
+        stdin: null,
+        stdout: null,
+        stderr: null,
+        direct: direct.promise,
+        owner: {
+          signal,
+          waitForExit: () => stopped.promise,
+          terminateForHostExit: vi.fn(),
+        },
+      })
+
+      expect(() => controller.abort('cancel')).not.toThrow()
+      handle.terminate()
+      expect(signal).toHaveBeenCalledTimes(2)
+      expect(signal).toHaveBeenNthCalledWith(1, 'SIGTERM', 'cancel')
+      expect(signal).toHaveBeenNthCalledWith(2, 'SIGTERM', expect.any(Error))
+
+      stopped.resolve(undefined)
+      await expect(handle.waitForExit()).resolves.toBe(true)
+      direct.resolve({ exitCode: 0, signal: null })
+      await expect(handle.done).resolves.toEqual({ exitCode: 0, signal: null })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('does not restart managed termination after the escalation timer fires', async () => {
     vi.useFakeTimers()
     try {
