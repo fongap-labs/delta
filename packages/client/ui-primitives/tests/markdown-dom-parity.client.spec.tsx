@@ -257,13 +257,25 @@ const CORPUS: Record<string, string> = {
   'streaming-typical-partial': '## Streaming\n\n- first\n- **unfinished',
 }
 
+const STREAMING_FIXTURE_CASES = new Set([
+  'code-fences',
+  'fence-trailing-blank-lines',
+  'math-edge-cases',
+  'math-inline-and-display',
+])
+
+function snapshotPath(name: string, isStreaming: boolean): string {
+  const mode = isStreaming && STREAMING_FIXTURE_CASES.has(name) ? 'streaming' : 'settled'
+  return `./fixtures/markdown-dom/${name}.${mode}.txt`
+}
+
 describe('MarkdownText DOM parity fixtures', () => {
   for (const [name, text] of Object.entries(CORPUS)) {
     it(`settled: ${name}`, async () => {
-      await expect(renderCase(text, false)).toMatchFileSnapshot(`./fixtures/markdown-dom/${name}.settled.txt`)
+      await expect(renderCase(text, false)).toMatchFileSnapshot(snapshotPath(name, false))
     })
     it(`streaming: ${name}`, async () => {
-      await expect(renderCase(text, true)).toMatchFileSnapshot(`./fixtures/markdown-dom/${name}.streaming.txt`)
+      await expect(renderCase(text, true)).toMatchFileSnapshot(snapshotPath(name, true))
     })
   }
 })
