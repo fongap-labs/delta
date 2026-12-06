@@ -32,7 +32,7 @@ Delta 的长期目标是本地优先、开放扩展、隐私受控的通用智�
 
 ### P0-1 当前代码审计状态（PR #170 合并后，2026-12-06）
 
-当前 Delta `dev` 代码基线为 [PR #170 合并提交](https://github.com/fongap-labs/delta/commit/c241174104758ec7e5c7f45be68c9297951d98ea)，根 Git Tree 为 [`c2eb134ae872d0f17440c226a5df8466d106041c`](https://github.com/fongap-labs/delta/tree/c2eb134ae872d0f17440c226a5df8466d106041c)。完整递归树未截断，包含 11,187 个条目、9,333 个 blob、84,540,261 字节（80.62 MiB）、978 个 Markdown 文件和 364 个工程脚本。pnpm 工作区有 339 个项目，其中 321 个是内部包；330 个 `packages/**/package.json` 清单中有 9 个不属于工作区。额外 21 个非工作区清单均位于插件测试夹具、技能文档模板或 Typert 生成器测试夹具；生成器回归会复制远端模型夹具并读取其中的包清单，不应按废弃包删除。
+当前 Delta `dev` 代码基线为 [PR #170 合并提交](https://github.com/fongap-labs/delta/commit/c241174104758ec7e5c7f45be68c9297951d98ea)，根 Git Tree 为 [`c2eb134ae872d0f17440c226a5df8466d106041c`](https://github.com/fongap-labs/delta/tree/c2eb134ae872d0f17440c226a5df8466d106041c)。完整递归树未截断，包含 11,187 个条目、9,333 个 blob、84,540,261 字节（80.62 MiB）、978 个 Markdown 文件和 364 个工程脚本。pnpm 工作区有 339 个项目，其中 321 个是内部包；330 个 `packages/**/package.json` 清单中有 9 个不属于工作区。额外 21 个非工作区清单分为 12 个插件测试夹具、2 个技能文档模板和 7 个 Typert 生成器测试夹具；生成器回归会复制远端模型夹具并读取其中的包清单，因此这些模板和夹具不能按废弃包删除。
 
 PR #163 至 #167 记录了规模与依赖审计、重试取消语义、Goal Round 回归及中央测试包；PR #168 修复 DeepSeek 按外层 HTTP 状态分类，PR #169 固定其中央回归测试包。PR #170 将 Pi AI HTTP 402 显式映射为 `QUOTA`、HTTP 408 显式映射为 `TIMEOUT`，并固定包含冲突正文回归的 Worker PR #2349 合并版本。PR #170 的 Action Worker Central CI run `47598242409` 中 Windows、Linux 与 Security 均通过；Worker 开发治理及 `validate-merge-dev` run `47599269418` 通过，代码合并提交为 `c241174104758ec7e5c7f45be68c9297951d98ea`。
 
