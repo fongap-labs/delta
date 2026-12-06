@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 维护: 将 Delta 当前代码审计基线更新至 PR #181 合并提交，复算完整 Git Tree，并纠正将 `search.package.json` 测试夹具计作 `package.json` 清单的统计口径。
+
 - 修复: Agent 可见的 plugin_manager 组合包列表省略带 HTTP(S) 查询串的来源，避免可能的签名凭据进入模型上下文。
 
 - 修复: Pi AI 模型目录发现和基于 fetch 的模型请求拒绝 HTTP 重定向，避免认证头及部署标头转发到其他 origin。
