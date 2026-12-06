@@ -39,12 +39,17 @@ export function providerError(raw: unknown, status: number | undefined, headers?
   const type = typeof error.type === 'string' ? error.type : ''
   const detail = `${type} ${typeof error.code === 'string' ? error.code : ''} ${message}`
   let code: BuiltinLlmFailureCode
-  if (status === 401 || status === 403 || ['authentication_error', 'permission_error'].includes(type)) code = 'AUTH'
-  else if (isQuotaExceededError(detail) || status === 402) code = 'QUOTA'
-  else if (status === 429 || type === 'rate_limit_error') code = 'RATE_LIMIT'
+  if (status === 401 || status === 403) code = 'AUTH'
+  else if (status === 402) code = 'QUOTA'
+  else if (status === 400 || status === 413) code = 'INVALID_REQUEST'
+  else if (status === 429) code = 'RATE_LIMIT'
+  else if (status !== undefined && status >= 500) code = 'SERVER'
+  else if (['authentication_error', 'permission_error'].includes(type)) code = 'AUTH'
+  else if (isQuotaExceededError(detail)) code = 'QUOTA'
+  else if (type === 'rate_limit_error') code = 'RATE_LIMIT'
   else if (isContextWindowExceededError(detail)) code = 'CONTEXT_WINDOW_EXCEEDED'
-  else if (status === 400 || status === 413 || type === 'invalid_request_error') code = 'INVALID_REQUEST'
-  else if ((status !== undefined && status >= 500) || ['api_error', 'overloaded_error'].includes(type)) code = 'SERVER'
+  else if (type === 'invalid_request_error') code = 'INVALID_REQUEST'
+  else if (['api_error', 'overloaded_error'].includes(type)) code = 'SERVER'
   else code = status === undefined ? 'SERVER' : `HTTP_${status}`
   const delay = retryAfterMs(headers)
   const id = headers?.get('request-id') ?? headers?.get('x-request-id') ?? headers?.get('x-deepseek-request-id')
