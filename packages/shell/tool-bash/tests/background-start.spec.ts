@@ -76,6 +76,19 @@ describe('background job ownership during asynchronous shell startup', () => {
     expect(await hooks.done).toEqual({ status: 'killed', detail: 'signal: SIGTERM' })
   })
 
+  it('retries a published process termination after a failed request', async () => {
+    const child = processHandle()
+    vi.mocked(child.kill).mockImplementationOnce(() => { throw new Error('termination failed') })
+    const hooks = processJob(async () => child.process, processOutcome)
+    await Promise.resolve()
+    expect(() => hooks.cancel('first stop')).toThrow('termination failed')
+    expect(() => hooks.cancel('retry stop')).not.toThrow()
+    await child.killed.promise
+    expect(child.kill).toHaveBeenCalledTimes(2)
+    child.exited.resolve(undefined)
+    expect(await hooks.done).toEqual({ status: 'killed', detail: 'signal: SIGTERM' })
+  })
+
   it('cancels a published process once and keeps done pending until exit', async () => {
     const child = processHandle()
     const hooks = processJob(async () => child.process, processOutcome)
