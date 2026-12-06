@@ -9,7 +9,7 @@
  */
 
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { CONTEXT_WINDOW_EXCEEDED_CODE, EMPTY_RESPONSE_CODE, isContextWindowExceededError, isQuotaExceededError, LlmError, QUOTA_EXCEEDED_CODE } from '@deepseek-ai/dsh-llm'
+import { classifyCommonHttpStatus, CONTEXT_WINDOW_EXCEEDED_CODE, EMPTY_RESPONSE_CODE, isContextWindowExceededError, isQuotaExceededError, LlmError, QUOTA_EXCEEDED_CODE } from '@deepseek-ai/dsh-llm'
 import type { BuiltinLlmFailureCode, FinishReason, StreamChunk, TokenUsage, ToolCallId } from '@deepseek-ai/dsh-llm'
 import { isContextOverflow } from '@earendil-works/pi-ai/utils/overflow'
 import type { AssistantMessage, AssistantMessageEvent, Usage as PiUsage } from '@earendil-works/pi-ai'
@@ -33,6 +33,7 @@ export function mapUsage(usage: PiUsage): TokenUsage {
 
 const LEADING_HTTP_STATUS = /^[45]\d\d\b/
 const MISTRAL_HTTP_STATUS = /^Mistral API error \(([45]\d\d)\):/i
+const HTTP_STATUS_PREFIX = /^HTTP\s+([45]\d\d)\b/i
 
 // XXX(pi-ai upstream): pi-ai flattens the caught error to `error.message`
 // (api/anthropic-messages.js: `errorMessage = error instanceof Error ?
@@ -44,14 +45,11 @@ const MISTRAL_HTTP_STATUS = /^Mistral API error \(([45]\d\d)\):/i
 // us capture the cause ourselves), classify on `code`/`cause` instead of text.
 function classifyPiAiError(message: string): BuiltinLlmFailureCode {
   const leadingStatus = LEADING_HTTP_STATUS.exec(message)?.[0]
-  const outerStatus = leadingStatus ?? MISTRAL_HTTP_STATUS.exec(message)?.[1]
+  const outerStatus = leadingStatus ?? MISTRAL_HTTP_STATUS.exec(message)?.[1] ?? HTTP_STATUS_PREFIX.exec(message)?.[1]
   const statusCode = outerStatus === undefined ? undefined : Number(outerStatus)
-  if (statusCode === 401 || statusCode === 403) return 'AUTH'
-  if (statusCode === 402) return 'QUOTA'
-  if (statusCode === 408) return 'TIMEOUT'
-  if (statusCode === 429) return 'RATE_LIMIT'
-  if (statusCode === 400 || statusCode === 413) return 'INVALID_REQUEST'
-  if (statusCode !== undefined && statusCode >= 500) return 'SERVER'
+  if (statusCode === 429 && isQuotaExceededError(message)) return QUOTA_EXCEEDED_CODE
+  const statusFailure = statusCode === undefined ? undefined : classifyCommonHttpStatus(statusCode)
+  if (statusFailure !== undefined) return statusFailure
 
   const statusSource = leadingStatus ?? message
   if (isQuotaExceededError(message)) return QUOTA_EXCEEDED_CODE
