@@ -131,9 +131,15 @@ export function apply(ctx: Context): void {
           const entries = rows.slice(offset, offset + limit).map(({ meta: _meta, ...row }) =>
             'rows' in row
               // GUI listing and update eligibility do not change the tool's management operations.
-              ? (({ update: _update, listedByDefault: _listedByDefault, ...bundle }) => ({
-                ...bundle, rows: bundle.rows.map(({ meta: _rowMeta, ...declared }) => declared),
-              }))(row)
+              ? (({ update: _update, listedByDefault: _listedByDefault, ...bundle }) => {
+                const hasHttpQuery = bundle.source !== undefined
+                  && /(?:git\\+)?https?:\\/\\/[^#\\s]*\\?/i.test(bundle.source)
+                const { source: _source, ...bundleWithoutSource } = bundle
+                return {
+                  ...(hasHttpQuery ? bundleWithoutSource : bundle),
+                  rows: bundle.rows.map(({ meta: _rowMeta, ...declared }) => declared),
+                }
+              })(row)
               : row)
           return JSON.stringify({ entries, total: rows.length,
             nextOffset: offset + entries.length < rows.length ? offset + entries.length : null })
