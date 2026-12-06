@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 维护: 记录本轮按最新 Action Worker 中央治理基线重新检查 PR 门禁。
+
 - 维护: 将通用智能体规范移至 Action Worker 中央政策，根目录保留短入口，并将仓库专属规则集中到 AGENT_CONTEXT.md。
 
 - 维护: 将 Delta 当前代码审计基线更新至 PR #181 合并提交，复算完整 Git Tree，并纠正将 `search.package.json` 测试夹具计作 `package.json` 清单的统计口径。
