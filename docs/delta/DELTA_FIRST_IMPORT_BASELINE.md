@@ -1,6 +1,6 @@
 # Delta 首版实施：基线与已发现事项
 
-> 日期：2026-11-23。本文记录首轮实施前盘点和导入事实；当前开发与产品验收状态见文末“当前开发基线审查”。
+> 日期：2026-11-23。本文记录首轮实施前盘点和导入事实；当前开发与产品验收状态见[持续开发计划](DELTA_V1_DEVELOPMENT_PLAN.md)与[能力矩阵](DELTA_CAPABILITY_MATRIX.md)。
 
 ## 已固定的本次分析输入
 
@@ -48,9 +48,9 @@
 
 曾有一个更早源码版本生成的本地便携包并用于启动界面观察；它不包含当前候选的后续 Forge 等修改，不能作为当前分支的验收证据。根据当时用户要求，该轮未执行本地发行打包。该轮证据不覆盖当前开发基线；完整产品构建、CUA/浏览器实机验收、插件兼容、官方登录、出站流量和最终发布产物均未据此宣告通过。LiveShare 不属于当前产品能力。
 
-## 当前开发基线审查
+## 开发基线审查记录
 
-此前记录的 Delta `dev` 基线为[历史审查提交](https://github.com/fongap-labs/delta/commit/51ceb3a4cabb7cdf9bc9344ce866c47c959edb01)，不代表当前分支。
+本节保留此前代码审查快照，不代表当前分支。当前 Delta `dev` 代码基线为 [PR #170 合并提交](https://github.com/fongap-labs/delta/commit/c241174104758ec7e5c7f45be68c9297951d98ea)，最新规模与依赖审计见[持续开发计划的 P0-1 记录](DELTA_V1_DEVELOPMENT_PLAN.md)。
 
 ### 历史 dev 结构基线（PR #147 合并后，2026-12-05）
 
@@ -68,11 +68,11 @@
 
 `upstream.lock.json` 中 Harness 首轮导入 SHA、Delta 首轮导入提交、文件及包计数和历史验收字段均保持不变。首次导入历史事实不得用当前开发或 CI 结果覆盖。
 
-当前 dev 提交没有绑定的最终 Windows x64 发行产物及 SHA-256，也没有与该产物对应的真实桌面、动态网络和完整隐私验收记录。当前 `scripts/delta-verify.mjs` 静态检查对遥测装配、已删除采集包、部分诊断回传源码及 DeepSeek 模型请求扩展实施防回归；它不能证明所有模型 API、插件、子进程或发行产物均无未授权网络活动。
+截至 PR #147 代码快照，没有绑定的最终 Windows x64 发行产物及 SHA-256，也没有与该产物对应的真实桌面、动态网络和完整隐私验收记录。该快照中的 `scripts/delta-verify.mjs` 静态检查对遥测装配、已删除采集包、部分诊断回传源码及 DeepSeek 模型请求扩展实施防回归；它不能证明所有模型 API、插件、子进程或发行产物均无未授权网络活动。
 
 本次未核验 Action Worker 的中央策略版本、`AW_DELTA_PRUNE_POLICY` 受控变量或中央 CI 激活状态，因此不将 R02 标记为已启用。相关结论须由 Action Worker 受控配置及实际中央执行证据更新。
 
-### 最新 dev 代码结构与依赖基线（PR #165 合并后，2026-12-06）
+### PR #165 历史代码结构与依赖审计（2026-12-06）
 
 本次审计固定到 PR #165 合并后的 Delta `dev` [代码基线](https://github.com/fongap-labs/delta/commit/ed3f7bf9515c46b4ce498ee4653fa6cf108f53ad)，Git Tree 为 [`dd2918797b2fa5763beb292fc849297ad5af51b1`](https://github.com/fongap-labs/delta/tree/dd2918797b2fa5763beb292fc849297ad5af51b1)。递归树返回 `truncated: false`，共 11,187 个条目、9,333 个 blob，总计 84,538,412 字节（80.62 MiB）。
 
@@ -101,4 +101,4 @@ PR #153 为 Goal Round 驱动器增加无进展保护：仅对连续三轮相同
 
 PR #157 将 Bash 与 PowerShell 后台进程的提供方启动失败和沙箱 runner 故障标记为失败，保留普通非零退出为完成及信号终止为用户取消；Action Worker PR #2338 的中央回归测试与 Delta 中央 Windows、Linux 和 Security 检查均通过。
 
-PR #165 修复 Pi AI 适配器按外层 HTTP 状态优先分类的错误；Action Worker 测试包固定于提交 `7ce176ae621f8e0ed1ae8de84936032968266025`，中央回归覆盖 Mistral 网关 5xx 响应包含上游 401、quota 或 invalid 文案，以及 429/400 状态优先级。Action Worker Central CI run `47584906113` 的 Windows、Linux 与 Security 检查通过，开发 PR 治理 run `47586176226` 通过，随后 PR #165 squash 合并为 `ed3f7bf9515c46b4ce498ee4653fa6cf108f53ad`。这些检查不等于真实桌面或发行验收；当前 dev 仍无绑定发行包 SHA-256 或同环境性能前后数据。
+PR #165 修复 Pi AI 适配器按外层 HTTP 状态优先分类；Action Worker 测试包固定于提交 `7ce176ae621f8e0ed1ae8de84936032968266025`，中央回归覆盖 Mistral 网关 5xx 响应包含上游 401、quota 或 invalid 文案，以及 429/400 状态优先级。Action Worker Central CI run `47584906113` 的 Windows、Linux 与 Security 检查通过，开发 PR 治理 run `47586176226` 通过，随后 PR #165 squash 合并为 `ed3f7bf9515c46b4ce498ee4653fa6cf108f53ad`。这些检查不等于该代码快照的真实桌面或发行验收；当前代码基线的状态见持续开发计划。
