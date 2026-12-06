@@ -5,10 +5,10 @@
 ## 当前开发基线
 
 - 规模审计起始时（2026-12-04）远程 Delta `dev` 为[基线提交](https://github.com/fongap-labs/delta/commit/fc49c2c08ab116ad1cc26e692fa2dd455ca8f960)；后续合并不改变该快照。
-- 最近一次代码基线为 [PR #157 合并提交](https://github.com/fongap-labs/delta/commit/3bfd0c32df2ae792332555f3e5832058cdf15392)；该基线的结构与依赖审计见[最新 dev 基线](DELTA_FIRST_IMPORT_BASELINE.md)。
+- 最近一次代码基线为 [PR #165 合并提交](https://github.com/fongap-labs/delta/commit/ed3f7bf9515c46b4ce498ee4653fa6cf108f53ad)；该基线的结构与依赖审计见[最新 dev 基线](DELTA_FIRST_IMPORT_BASELINE.md)。
 - Harness 首轮导入基线仍为[已锁定的候选提交](https://github.com/deepseek-ai/deepseek-harness/commit/4b399c39a6d1479cd84ca591b4d7c88e24d38a96)，其历史记录见 [首次导入基线](DELTA_FIRST_IMPORT_BASELINE.md) 和 [`upstream.lock.json`](../../upstream.lock.json)。
 - `upstream.lock.json` 中首轮来源与验收字段保持原值；不得用当前 dev CI 或新文档覆盖首次导入的历史事实。
-- 当前没有绑定 PR #157 代码基线的最终发行产物和产物 SHA-256；中央 Windows 构建不等于用户设备上的真实桌面发行验收。
+- 当前没有绑定 PR #165 代码基线的最终发行产物和产物 SHA-256；中央 Windows 构建不等于用户设备上的真实桌面发行验收。
 - `scripts/delta-verify.mjs` 提供 Delta 本地静态源码及隐私门禁；通过它不能证明运行期网络行为、完整依赖闭包、中央策略或发行包已验收。
 - 内置产品源码和 Bundle 不含遥测采集包或默认遥测装配行；CLI 不再读取 `DSH_TELEMETRY_DISABLED`。Profile 组合 API 保留显式传入的旧 opt-out 字段，以兼容调用方自行装配的扩展；这不等于对第三方插件实施统一网络控制。
 - 当前源码的模型扩展注册表不批准辅助请求字段，DeepSeek 适配器对基础字段及扩展字段实施白名单；该控制不覆盖其他模型提供方、插件或子进程的所有网络行为。

@@ -30,9 +30,14 @@ Delta 的长期目标是本地优先、开放扩展、隐私受控的通用智�
 
 本次 Git 树盘点不提供冷启动、空闲内存、本地工具调度、上下文 token、CI 时长或跨平台运行基线。起始基线之外的扫描或构建结果不作为本轮验收证据；这些指标须按对应环境和源码 SHA 单独建立。
 
-### P0-1 当前 dev 审计状态（PR #162 合并后，2026-12-05）
+### P0-1 当前 dev 审计状态（PR #165 合并后，2026-12-06）
 
-当前代码提交和 Git Tree、完整结构计数及增量依赖图见[首次导入基线的最新 dev 审计](DELTA_FIRST_IMPORT_BASELINE.md)。PR #158 恢复文档预检；PR #159 合并 14 份重复的界面回归快照并保留场景断言；PR #160 让后台等待只在明确的转向操作时让位；PR #161 限制工作区指令的累计源码读取；PR #162 为本地工作区记忆加入中文分词和部分词项匹配。PR #158 至 #162 未更改 `package.json` 或 `pnpm-workspace.yaml`，因此上一轮完整解析的 339 个工作区项目、依赖边和运行依赖图结论沿用：包名均唯一、`workspace:` 引用均可解析，运行依赖图无有向环；Cordis、Loader 与 Include 的 peer 环仍来自既有插件契约。静态图没有提供安全删除内部包的证据，P0-2 包数量目标仍未完成。PR #162 的 Action Worker 中央 Windows、Linux 与 Security 检查（run `47577978157`）及开发 PR 治理（run `47579259894`）均通过。这些中央检查不替代真实用户设备、macOS/Linux 产品运行、插件现场兼容、动态网络抓取或发行产物验收；性能目标仍没有同环境前后数据。
+当前 Delta `dev` 基线为 [PR #165 合并提交](https://github.com/fongap-labs/delta/commit/ed3f7bf9515c46b4ce498ee4653fa6cf108f53ad)，根 Git Tree 为 [`dd2918797b2fa5763beb292fc849297ad5af51b1`](https://github.com/fongap-labs/delta/tree/dd2918797b2fa5763beb292fc849297ad5af51b1)。完整递归树未截断，包含 11,187 个条目、9,333 个 blob、84,538,412 字节（80.62 MiB）、978 个 Markdown 文件和 364 个工程脚本。pnpm 工作区仍为 339 个项目（321 个内部包）；330 个 `packages/**/package.json` 清单中有 9 个不匹配工作区范围。
+
+PR #163 更新审计记录，PR #164 更正重试取消的持久化说明，PR #165 修复 Pi AI 适配器按外层 HTTP 状态优先分类网关错误。自 PR #155 完整依赖解析以来，PR #158 至 #165 均未更改 `package.json` 或 `pnpm-workspace.yaml`，因此包名唯一、`workspace:` 引用可解析、运行依赖无有向环和 Cordis 三节点 peer 兼容环的结论仍适用。静态入边与相同 blob 审计没有提供安全删除内部包、配置或测试夹具的依据；P0-2 包数量与仓库规模目标仍未完成。
+
+PR #165 的 Action Worker Central CI run `47584906113` 中 Windows、Linux 与 Security 检查通过；PR 治理 run `47586176226` 通过，PR 合并提交为 `ed3f7bf9515c46b4ce498ee4653fa6cf108f53ad`。这些检查不替代真实 Windows 用户设备、macOS/Linux 产品运行、动态网络抓取、插件现场兼容和绑定当前源码的发行验收；性能目标仍没有同环境前后数据。
+
 ## 三、实施阶段
 
 | 阶段 | 范围 | 完成证据 |
