@@ -78,6 +78,10 @@ flowchart LR
   cfg --> plugin_dsh_base_session_projection_cache
   plugin_dsh_base_subprocess["subprocess<br/>@deepseek-ai/dsh-subprocess-local"]
   cfg --> plugin_dsh_base_subprocess
+  plugin_dsh_base_lsp["lsp<br/>@deepseek-ai/dsh-lsp"]
+  cfg --> plugin_dsh_base_lsp
+  plugin_dsh_base_lsp_stdio["lsp-stdio<br/>@deepseek-ai/dsh-lsp-stdio"]
+  cfg --> plugin_dsh_base_lsp_stdio
   plugin_dsh_base_cli_account["cli-account<br/>@deepseek-ai/dsh-cli-account"]
   cfg --> plugin_dsh_base_cli_account
   plugin_dsh_base_sandbox["sandbox<br/>@deepseek-ai/dsh-sandbox-local"]
@@ -106,6 +110,8 @@ flowchart LR
   cfg --> plugin_dsh_base_tool_fs
   plugin_dsh_base_tool_fs_search["tool-fs-search<br/>@deepseek-ai/dsh-tool-fs-search"]
   cfg --> plugin_dsh_base_tool_fs_search
+  plugin_dsh_base_tool_lsp["tool-lsp<br/>@deepseek-ai/dsh-tool-lsp"]
+  cfg --> plugin_dsh_base_tool_lsp
   plugin_dsh_base_agent_instructions["agent-instructions<br/>@deepseek-ai/dsh-agent-instructions"]
   cfg --> plugin_dsh_base_agent_instructions
   plugin_dsh_base_skill["skill<br/>@deepseek-ai/dsh-skill"]
@@ -249,6 +255,8 @@ flowchart LR
 | `storage-domain` | `@deepseek-ai/dsh-storage-domain` |
 | `session-projection-cache` | `@deepseek-ai/dsh-session-projection-cache` |
 | `subprocess` | `@deepseek-ai/dsh-subprocess-local` |
+| `lsp` | `@deepseek-ai/dsh-lsp` |
+| `lsp-stdio` | `@deepseek-ai/dsh-lsp-stdio` |
 | `cli-account` | `@deepseek-ai/dsh-cli-account` |
 | `sandbox` | `@deepseek-ai/dsh-sandbox-local` |
 | `sandbox-policy` | `@deepseek-ai/dsh-sandbox-policy` |
@@ -263,6 +271,7 @@ flowchart LR
 | `fs-observation-policy` | `@deepseek-ai/dsh-fs-observation-policy` |
 | `tool-fs` | `@deepseek-ai/dsh-tool-fs` |
 | `tool-fs-search` | `@deepseek-ai/dsh-tool-fs-search` |
+| `tool-lsp` | `@deepseek-ai/dsh-tool-lsp` |
 | `agent-instructions` | `@deepseek-ai/dsh-agent-instructions` |
 | `skill` | `@deepseek-ai/dsh-skill` |
 | `skill-filesystem` | `@deepseek-ai/dsh-skill-filesystem` |
