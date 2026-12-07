@@ -1,8 +1,10 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
-import sharp from 'sharp'
 
-const root = resolve(import.meta.dirname, '../../..')
+const root = resolve(import.meta.dirname, '..')
+const require = createRequire(resolve(root, 'apps/desktop/package.json'))
+const sharp = require('sharp')
 const mode = process.argv[2]
 if (mode !== '--generate' && mode !== '--check') throw new Error('Usage: rasterize-brand-assets.mjs <--generate|--check>.')
 

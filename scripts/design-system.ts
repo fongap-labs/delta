@@ -398,7 +398,7 @@ function rasterizeInstallerBrand(check: boolean): void {
 }
 
 function rasterizeBrandAssets(check: boolean): void {
-  execFileSync(process.execPath, [join(root, 'apps/desktop/scripts/rasterize-brand-assets.mjs'), check ? '--check' : '--generate'], {
+  execFileSync(process.execPath, [join(root, 'scripts/rasterize-brand-assets.mjs'), check ? '--check' : '--generate'], {
     cwd: root,
     stdio: 'inherit',
   })

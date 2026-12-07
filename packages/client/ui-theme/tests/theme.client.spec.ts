@@ -3,24 +3,31 @@ import { runInNewContext } from 'node:vm'
 import { bootThemeInjections } from '../src/boot-theme.ts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
+import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { stubConfigForm, type StubConfigForm } from '@deepseek-ai/dsh-client-test-runtime'
 import type {
   ThemeSettings,
   ThemeSnapshot,
   ThemeTokenOverrides,
 } from '@deepseek-ai/dsh-client-ui-theme/client'
-import { ThemeRuntime } from '@deepseek-ai/dsh-client-ui-theme/client'
+import { SETTINGS_NS, ThemeRuntime } from '@deepseek-ai/dsh-client-ui-theme/client'
+import { en, zh } from '../src/client/locales.ts'
 
 const make = (host = stubConfigForm<ThemeSettings>()): {
   ctx: Context
   theme: ThemeRuntime
   events: ThemeSnapshot[]
   host: StubConfigForm<ThemeSettings>
+  locale: LocaleRuntime
 } => {
   const ctx = new Context()
+  const locale = new LocaleRuntime(ctx)
+  locale.register(SETTINGS_NS, { zh, en })
+  locale.setLocale('zh')
+  ctx.provide('locale', locale)
   const events: ThemeSnapshot[] = []
   ctx.on('theme/change', (snapshot) => { events.push(snapshot) })
-  return { ctx, theme: new ThemeRuntime(ctx, host.scope), events, host }
+  return { ctx, theme: new ThemeRuntime(ctx, host.scope), events, host, locale }
 }
 
 describe('ThemeRuntime', () => {
@@ -296,7 +303,7 @@ describe('ThemeRuntime', () => {
   })
 
   it('exports sorted built-in, registered, and override-only token descriptions as copies', () => {
-    const { theme } = make()
+    const { theme, locale } = make()
     theme.register({
       id: 'custom',
       colorScheme: 'light',
@@ -313,14 +320,28 @@ describe('ThemeRuntime', () => {
     const tokens = theme.exportInspectTokens()
     expect(tokens.map(token => token.name)).toEqual([...tokens.map(token => token.name)].sort())
     expect(tokens.find(token => token.name === '--delta-alias-illustration-background')).toMatchObject({
-      valueType: 'CSS value',
+      valueType: 'CSS 值',
       cssVariable: '--delta-alias-illustration-background',
     })
     expect(tokens.find(token => token.name === '--delta-alias-illustration-surface')).toMatchObject({
-      valueType: 'CSS value',
+      valueType: 'CSS 值',
       cssVariable: '--delta-alias-illustration-surface',
     })
     expect(tokens.filter(token => token.name === '--delta-alias-bg-base')).toHaveLength(1)
+
+    expect(tokens.find(token => token.name === '--delta-alias-bg-base')).toMatchObject({
+      description: '应用基础背景。',
+      valueType: 'CSS 颜色',
+    })
+    expect(tokens.find(token => token.name === '--delta-alias-illustration-surface')).toMatchObject({
+      description: '由当前客户端组合注册的主题 Token。',
+      valueType: 'CSS 值',
+    })
+    locale.setLocale('en')
+    expect(theme.exportInspectTokens().find(token => token.name === '--delta-alias-bg-base')).toMatchObject({
+      description: 'Application base background.',
+      valueType: 'CSS color',
+    })
 
     tokens[0]!.description = 'caller mutation'
     expect(theme.exportInspectTokens()[0]!.description).not.toBe('caller mutation')

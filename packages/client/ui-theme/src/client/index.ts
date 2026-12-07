@@ -86,15 +86,15 @@ export interface ThemeDefinition {
   /**
    * Product icon replacements: ui-primitives `ICON_SYMBOLS` ids to complete
    * SVG documents, trusted like the registering plugin's code. The icon
-   * sprite renders each replacement as that id's `<symbol>`: the root's
+   * sprite renders each replacement as that id's symbol element: the root's
    * `viewBox` and presentation attributes carry over, its `width`, `height`,
    * `class`, and `aria-hidden` are ignored because the use site sizes the
    * icon, and painted elements inherit `currentColor` and CSS variables from
    * the use site. Gradients and other paint servers resolve their stops in
    * the sprite, which sits in `body`, so they follow palette tokens but not
-   * use-site overrides. Each document needs an SVG-namespace root with a
-   * `viewBox`, no `<style>` or `<script>` (they would apply to the whole
-   * document), and element ids prefixed with `<symbol id>-`.
+   * use-site overrides. Each document needs an SVG namespace root with a
+   * `viewBox`, no style or script elements (they would apply to the whole
+   * document), and element ids prefixed with the symbol id plus a hyphen.
    */
   icons?: IconReplacements | undefined
 }
@@ -133,6 +133,16 @@ export interface ThemeTokenInspection {
   cssVariable?: string
 }
 
+type ThemeTokenInspectionKey = Extract<ThemeKey, `token.${string}`>
+
+interface ThemeTokenInspectionDefinition {
+  name: string
+  localeDescriptionKey: ThemeTokenInspectionKey
+  localeValueTypeKey: ThemeTokenInspectionKey
+  requiresLightAndDark: boolean
+  cssVariable?: string
+}
+
 declare module '@deepseek-ai/cordis' {
   interface Context {
     theme: ThemeRuntime
@@ -153,22 +163,22 @@ const BUILTIN_THEMES: readonly ThemeDefinition[] = Object.freeze([
   Object.freeze({ id: 'dark', colorScheme: 'dark' as const, tokens: Object.freeze({}) }),
 ])
 
-const BUILTIN_INSPECT_TOKENS: readonly ThemeTokenInspection[] = Object.freeze([
-  { name: '--delta-color-brand-primary', description: 'Primary Delta brand color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--delta-color-brand-primary' },
-  { name: '--delta-alias-bg-base', description: 'Application base background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--delta-alias-bg-base' },
-  { name: '--delta-alias-bg-layer-1', description: 'Primary raised surface background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--delta-alias-bg-layer-1' },
-  { name: '--delta-alias-bg-layer-2', description: 'Secondary nested surface background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--delta-alias-bg-layer-2' },
-  { name: '--delta-alias-bg-overlay', description: 'Overlay and popover background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--delta-alias-bg-overlay' },
-  { name: '--delta-alias-border-l1', description: 'Primary subtle border.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--delta-alias-border-l1' },
-  { name: '--delta-alias-border-l2', description: 'Secondary stronger border.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--delta-alias-border-l2' },
-  { name: '--delta-alias-brand-primary', description: 'Primary brand accent.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--delta-alias-brand-primary' },
-  { name: '--delta-alias-label-primary', description: 'Primary text color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--delta-alias-label-primary' },
-  { name: '--delta-alias-label-secondary', description: 'Secondary text color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--delta-alias-label-secondary' },
-  { name: '--delta-alias-state-error-primary', description: 'Primary error state color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--delta-alias-state-error-primary' },
-  { name: '--delta-alias-state-idle-primary', description: 'Primary inactive state color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--delta-alias-state-idle-primary' },
-  { name: '--delta-alias-state-success-primary', description: 'Primary success state color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--delta-alias-state-success-primary' },
-  { name: '--delta-alias-state-warn-primary', description: 'Primary warning state color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--delta-alias-state-warn-primary' },
-  { name: '--delta-specific-sidebar-fill', description: 'Sidebar column and title-row background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--delta-specific-sidebar-fill' },
+const BUILTIN_INSPECT_TOKENS: readonly ThemeTokenInspectionDefinition[] = Object.freeze([
+  { name: '--delta-color-brand-primary', localeDescriptionKey: 'token.brandPrimary.description', localeValueTypeKey: 'token.value.cssColor', requiresLightAndDark: true, cssVariable: '--delta-color-brand-primary' },
+  { name: '--delta-alias-bg-base', localeDescriptionKey: 'token.baseBackground.description', localeValueTypeKey: 'token.value.cssColor', requiresLightAndDark: true, cssVariable: '--delta-alias-bg-base' },
+  { name: '--delta-alias-bg-layer-1', localeDescriptionKey: 'token.raisedSurface.description', localeValueTypeKey: 'token.value.cssColor', requiresLightAndDark: true, cssVariable: '--delta-alias-bg-layer-1' },
+  { name: '--delta-alias-bg-layer-2', localeDescriptionKey: 'token.nestedSurface.description', localeValueTypeKey: 'token.value.cssColor', requiresLightAndDark: true, cssVariable: '--delta-alias-bg-layer-2' },
+  { name: '--delta-alias-bg-overlay', localeDescriptionKey: 'token.overlayBackground.description', localeValueTypeKey: 'token.value.cssColor', requiresLightAndDark: true, cssVariable: '--delta-alias-bg-overlay' },
+  { name: '--delta-alias-border-l1', localeDescriptionKey: 'token.subtleBorder.description', localeValueTypeKey: 'token.value.cssColor', requiresLightAndDark: true, cssVariable: '--delta-alias-border-l1' },
+  { name: '--delta-alias-border-l2', localeDescriptionKey: 'token.strongBorder.description', localeValueTypeKey: 'token.value.cssColor', requiresLightAndDark: true, cssVariable: '--delta-alias-border-l2' },
+  { name: '--delta-alias-brand-primary', localeDescriptionKey: 'token.brandAccent.description', localeValueTypeKey: 'token.value.cssColor', requiresLightAndDark: true, cssVariable: '--delta-alias-brand-primary' },
+  { name: '--delta-alias-label-primary', localeDescriptionKey: 'token.primaryText.description', localeValueTypeKey: 'token.value.cssColor', requiresLightAndDark: true, cssVariable: '--delta-alias-label-primary' },
+  { name: '--delta-alias-label-secondary', localeDescriptionKey: 'token.secondaryText.description', localeValueTypeKey: 'token.value.cssColor', requiresLightAndDark: true, cssVariable: '--delta-alias-label-secondary' },
+  { name: '--delta-alias-state-error-primary', localeDescriptionKey: 'token.errorState.description', localeValueTypeKey: 'token.value.cssColor', requiresLightAndDark: true, cssVariable: '--delta-alias-state-error-primary' },
+  { name: '--delta-alias-state-idle-primary', localeDescriptionKey: 'token.inactiveState.description', localeValueTypeKey: 'token.value.cssColor', requiresLightAndDark: true, cssVariable: '--delta-alias-state-idle-primary' },
+  { name: '--delta-alias-state-success-primary', localeDescriptionKey: 'token.successState.description', localeValueTypeKey: 'token.value.cssColor', requiresLightAndDark: true, cssVariable: '--delta-alias-state-success-primary' },
+  { name: '--delta-alias-state-warn-primary', localeDescriptionKey: 'token.warningState.description', localeValueTypeKey: 'token.value.cssColor', requiresLightAndDark: true, cssVariable: '--delta-alias-state-warn-primary' },
+  { name: '--delta-specific-sidebar-fill', localeDescriptionKey: 'token.sidebarBackground.description', localeValueTypeKey: 'token.value.cssColor', requiresLightAndDark: true, cssVariable: '--delta-specific-sidebar-fill' },
 ])
 
 /**
@@ -250,7 +260,12 @@ export class ThemeRuntime {
         if (!tokens.has(name)) tokens.set(name, dynamicToken(name))
       }
     }
-    return [...tokens.values()].map(token => ({ ...token })).sort((left, right) => left.name.localeCompare(right.name))
+    const t = this.ctx.locale.bind(SETTINGS_NS)
+    return [...tokens.values()].map(({ localeDescriptionKey, localeValueTypeKey, ...token }) => ({
+      ...token,
+      description: t(localeDescriptionKey),
+      valueType: t(localeValueTypeKey),
+    })).sort((left, right) => left.name.localeCompare(right.name))
   }
 
   /**
@@ -536,9 +551,9 @@ const SVG_NS = 'http://www.w3.org/2000/svg'
 /**
  * Reject icon replacements a sprite cannot render (untyped dynamic-package
  * callers reach this boundary, as with {@link validateOverrides}): unknown
- * symbol ids, documents without an SVG-namespace `<svg viewBox>` root,
- * document-wide `<style>` or `<script>`, and element ids outside the
- * symbol's own `<symbol id>-` namespace.
+ * symbol ids, documents without an SVG namespace root or viewBox,
+ * documents containing document-wide style or script elements, and element
+ * ids outside their symbol's own namespace.
  * @returns a frozen copy of the replacements, or undefined when there are none.
  */
 function validateIcons({ id, icons }: ThemeDefinition): IconReplacements | undefined {
@@ -553,9 +568,9 @@ function validateIcons({ id, icons }: ThemeDefinition): IconReplacements | undef
     /* v8 ignore next -- needs a documentless run (node e2e booting the client tree), where no sprite renders either */
     if (typeof DOMParser === 'undefined') continue
     const root = new DOMParser().parseFromString(markup as string, 'image/svg+xml').documentElement
-    if (root.namespaceURI !== SVG_NS || root.localName !== 'svg' || root.querySelector('parsererror') !== null) fail('is not a well-formed SVG-namespace <svg> document')
+    if (root.namespaceURI !== SVG_NS || root.localName !== 'svg' || root.querySelector('parsererror') !== null) fail('is not a well-formed SVG document')
     if (!root.hasAttribute('viewBox')) fail('needs a viewBox')
-    if (root.querySelector('style, script') !== null) fail('must not contain <style> or <script>')
+    if (root.querySelector('style, script') !== null) fail('must not contain style or script elements')
     for (const element of root.querySelectorAll('[id]')) {
       if (!element.id.startsWith(`${name}-`)) fail(`element id "${element.id}" must start with "${name}-"`)
     }
@@ -563,11 +578,11 @@ function validateIcons({ id, icons }: ThemeDefinition): IconReplacements | undef
   return Object.freeze(copy)
 }
 
-function dynamicToken(name: string): ThemeTokenInspection {
+function dynamicToken(name: string): ThemeTokenInspectionDefinition {
   return {
     name,
-    description: 'Theme token registered by the current Client composition.',
-    valueType: 'CSS value',
+    localeDescriptionKey: 'token.dynamic.description',
+    localeValueTypeKey: 'token.value.css',
     requiresLightAndDark: true,
     ...(name.startsWith('--') ? { cssVariable: name } : {}),
   }
