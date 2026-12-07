@@ -19,8 +19,8 @@
 }
 
 .document:focus-visible {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
-  outline-offset: 3px;
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
+  outline-offset: var(--delta-border-width-3);
 }
 
 .failure {
@@ -47,14 +47,14 @@
 
 .bar {
   display: block;
-  height: 12px;
+  height: var(--delta-size-12);
   border-radius: var(--delta-radius-xs);
   background: var(--delta-alias-bg-skeleton);
   animation: dsh-plugin-detail-skeleton var(--delta-transition-duration-2000ms) cubic-bezier(0.36, 0, 0.64, 1) infinite;
 }
 
-.long { width: min(480px, 90%); }
-.short { width: min(240px, 50%); }
+.long { width: min(var(--delta-size-480), 90%); }
+.short { width: min(var(--delta-size-240), 50%); }
 
 @keyframes dsh-plugin-detail-skeleton {
   0% { opacity: 1; }

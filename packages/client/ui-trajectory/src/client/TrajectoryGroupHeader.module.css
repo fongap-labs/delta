@@ -4,7 +4,7 @@
   display: flex;
   align-items: center;
   box-sizing: border-box;
-  height: 36px;
+  height: var(--delta-size-36);
   padding: 0 var(--delta-space-5);
   gap: var(--delta-space-6);
   min-width: 0;

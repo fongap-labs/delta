@@ -823,7 +823,7 @@ describe.skipIf(MODE === 'record')('web e2e: active Schedule catalog', () => {
     tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
-    await page.evaluate(() => { document.body.removeAttribute('data-ds-dark-theme') })
+    await page.evaluate(() => { document.body.removeAttribute('data-delta-dark-theme') })
     const openSidebar = page.getByRole('button', { name: 'Open sidebar' })
     if (await openSidebar.isVisible()) {
       await openSidebar.click()
@@ -1106,7 +1106,7 @@ describe.skipIf(MODE === 'record')('web e2e: active Schedule catalog', () => {
       fullPage: true,
     })
 
-    await page.evaluate(() => { document.body.setAttribute('data-ds-dark-theme', '') })
+    await page.evaluate(() => { document.body.setAttribute('data-delta-dark-theme', '') })
     const darkBackground = await catalog.evaluate(element => getComputedStyle(element).backgroundColor)
     expect(darkBackground).not.toBe('rgba(0, 0, 0, 0)')
     expect(darkBackground).not.toBe(lightLayout.background)

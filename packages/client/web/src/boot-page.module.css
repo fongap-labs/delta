@@ -9,7 +9,7 @@
 }
 
 .failed {
-  max-width: 360px;
+  max-width: var(--delta-size-360);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -22,9 +22,9 @@
 }
 
 .retry {
-  min-height: 32px;
+  min-height: var(--delta-size-32);
   padding: 0 var(--delta-space-3);
-  border: 1px solid var(--delta-alias-border-l3, currentColor);
+  border: var(--delta-border-width-1) solid var(--delta-alias-border-l3, currentColor);
   border-radius: var(--delta-radius-md);
   background: var(--delta-alias-bg-layer-2, Canvas);
   color: var(--delta-alias-label-primary, CanvasText);
@@ -32,4 +32,4 @@
   cursor: pointer;
 }
 
-.retry:focus-visible { outline: 2px solid var(--delta-alias-state-business-primary, Highlight); outline-offset: 2px; }
+.retry:focus-visible { outline: var(--delta-border-width-2) solid var(--delta-alias-state-focus-ring, Highlight); outline-offset: var(--delta-border-width-2); }

@@ -12,7 +12,7 @@
   position: relative;
   color: var(--delta-alias-label-primary);
   background: var(--delta-alias-bg-layer-1);
-  font: 12px/16px var(--delta-font-family-code);
+  font: var(--delta-font-size-12)/var(--delta-line-height-16) var(--delta-font-family-code);
   overscroll-behavior-x: contain;
   overscroll-behavior-y: auto;
 }
@@ -62,7 +62,7 @@
   position: relative;
   box-sizing: border-box;
   min-width: 0;
-  min-height: 16px;
+  min-height: var(--delta-size-16);
   margin: 0;
   padding: 0 0 0 var(--delta-space-2-5);
   list-style: none;
@@ -77,7 +77,7 @@
   top: 0;
   right: 0;
   left: 0;
-  height: var(--json-tree-row-height, 16px);
+  height: var(--json-tree-row-height, var(--delta-size-16));
   background: var(--json-tree-hover);
   content: '';
   pointer-events: none;
@@ -90,7 +90,7 @@
     top: 0;
     right: 0;
     left: 0;
-    height: var(--json-tree-row-height, 16px);
+    height: var(--json-tree-row-height, var(--delta-size-16));
     background: var(--json-tree-hover);
     content: '';
     pointer-events: none;
@@ -99,11 +99,11 @@
 
 .row > span:not(.expander, .copySlot) {
   position: relative;
-  z-index: 1;
+  z-index: var(--delta-layer-local-1);
 }
 
 .label {
-  margin-right: 3px;
+  margin-right: var(--delta-size-3);
   color: var(--json-tree-property);
   font-weight: var(--delta-font-weight-regular);
 }
@@ -118,16 +118,16 @@
 
 .stringField {
   position: relative;
-  z-index: 1;
+  z-index: var(--delta-layer-local-1);
   display: flow-root;
 }
 
 .stringText {
   display: block;
-  max-height: calc(var(--json-tree-collapsed-lines) * 16px);
+  max-height: calc(var(--json-tree-collapsed-lines) * var(--delta-size-16));
   padding-left: var(--delta-space-3);
   overflow: hidden;
-  text-indent: -12px;
+  text-indent: var(--delta-space-negative-3);
   word-break: break-all;
 }
 
@@ -143,14 +143,14 @@
 
 .stringActions {
   position: absolute;
-  top: 1px;
-  right: 4px;
+  top: var(--delta-size-1);
+  right: var(--delta-size-4);
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: var(--delta-space-1);
   width: fit-content;
-  height: 16px;
+  height: var(--delta-size-16);
 }
 
 .stringRaw[data-wrap='true'] {
@@ -168,7 +168,7 @@
   display: flex;
   float: right;
   align-items: flex-end;
-  height: calc(var(--json-tree-collapsed-lines) * 16px);
+  height: calc(var(--json-tree-collapsed-lines) * var(--delta-size-16));
   margin-left: var(--delta-space-0-5);
   shape-outside: inset(calc((var(--json-tree-collapsed-lines) - 1) * 16px) 0 0);
   pointer-events: none;
@@ -197,8 +197,8 @@
 }
 
 .stringToggle:focus-visible {
-  outline: 1px solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
-  outline-offset: 1px;
+  outline: var(--delta-border-width-1) solid var(--delta-alias-state-focus-ring);
+  outline-offset: var(--delta-border-width-1);
 }
 
 .row:has(> .stringField) {
@@ -242,15 +242,15 @@
 
 .copySlot {
   display: inline-flex;
-  width: 20px;
-  height: 16px;
+  width: var(--delta-size-20);
+  height: var(--delta-size-16);
   opacity: 0;
   pointer-events: none;
 }
 
 .row > .copySlot {
   position: absolute;
-  z-index: 2;
+  z-index: var(--delta-layer-local-2);
   top: 0;
   right: 0;
 }
@@ -282,8 +282,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 16px;
+  width: var(--delta-size-20);
+  height: var(--delta-size-16);
   margin: 0;
   padding: 0;
   border: 0;
@@ -304,7 +304,7 @@
 }
 
 .actionButton:focus-visible {
-  outline: 1px solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  outline: var(--delta-border-width-1) solid var(--delta-alias-state-focus-ring);
   outline-offset: -1px;
 }
 
@@ -314,15 +314,15 @@
 
 .expander {
   position: absolute;
-  z-index: 2;
+  z-index: var(--delta-layer-local-2);
   top: 0;
   left: 0;
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
   box-sizing: border-box;
-  width: 8px;
-  height: 16px;
+  width: var(--delta-size-8);
+  height: var(--delta-size-16);
   margin: 0;
   color: var(--json-tree-icon);
   cursor: pointer;
@@ -341,7 +341,7 @@
 }
 
 .collapseIcon::before {
-  transform: rotate(90deg) scale(0.75);
+  transform: rotate(var(--delta-angle-quarter-turn)) scale(0.75);
 }
 
 @media (hover: hover) {
@@ -355,7 +355,7 @@
 }
 
 .collapsedContent {
-  margin: 0 1px;
+  margin: 0 var(--delta-space-0-25);
   color: var(--json-tree-punctuation);
   cursor: pointer;
 }

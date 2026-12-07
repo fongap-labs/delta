@@ -26,13 +26,13 @@
   --turn-rail-band: calc(
     var(--delta-conversation-viewport-height, 100dvh) - var(--delta-composer-height, 152px)
   );
-  --turn-preview-height: 100px;
+  --turn-preview-height: var(--delta-size-100);
 
   position: absolute;
   top: calc(var(--turn-rail-band) / 2);
   /* The start edge: the end gutter belongs to the Session panel. */
   left: 12px;
-  width: 28px;
+  width: var(--delta-size-28);
   /* Fixed-pitch marks never compress: a ladder taller than the band scrolls
      inside this frame instead of pushing marks under the composer or above
      the scrollport. */
@@ -87,7 +87,7 @@
   top: 0;
   right: 0;
   left: 0;
-  height: 10px;
+  height: var(--delta-size-10);
   padding: 0;
   border: 0;
   border-radius: var(--delta-radius-sm);
@@ -99,20 +99,20 @@
   position: absolute;
   top: 50%;
   left: 0;
-  width: 20px;
-  height: 2px;
-  border-radius: 2px;
+  width: var(--delta-size-20);
+  height: var(--delta-size-2);
+  border-radius: var(--delta-radius-2);
   background: var(--delta-alias-border-l4);
   content: '';
   transform: translateY(-50%) scaleX(0.6);
   transform-origin: left center;
-  transition: transform var(--delta-transition-duration-140ms) ease, background-color var(--delta-transition-duration-140ms) ease;
+  transition: transform var(--delta-transition-duration-140ms) var(--delta-ease-standard), background-color var(--delta-transition-duration-140ms) var(--delta-ease-standard);
 }
 
 /* Ordered before hover/active so those states keep their stronger tick. */
 .markUnloaded::before {
   transform: translateY(-50%) scaleX(0.4);
-  opacity: 0.6;
+  opacity: var(--delta-opacity-60);
 }
 
 .markPreview::before {
@@ -121,7 +121,7 @@
 }
 
 .markBusy::before {
-  animation: dsh-turn-mark-busy var(--delta-transition-duration-1000ms) ease-in-out infinite;
+  animation: dsh-turn-mark-busy var(--delta-transition-duration-1000ms) var(--delta-ease-standard-in-out) infinite;
 }
 
 .markActive::before {
@@ -134,7 +134,7 @@
    against a busy transcript. */
 .mark:focus-visible::before {
   transform: translateY(-50%) scaleX(1);
-  background: var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  background: var(--delta-alias-state-focus-ring);
 }
 
 .mark:focus-visible {
@@ -144,9 +144,9 @@
 .mark:focus-visible::after {
   position: absolute;
   inset: 0 auto 0 0;
-  width: 20px;
+  width: var(--delta-size-20);
   border-radius: inherit;
-  outline: 1px solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  outline: var(--delta-border-width-1) solid var(--delta-alias-state-focus-ring);
   /* The scroller clips the left edge; keep the marker's ring inside it. */
   outline-offset: -1px;
   content: '';
@@ -159,9 +159,9 @@
     calc(var(--turn-preview-center) - var(--turn-preview-height) / 2),
     calc(100% - var(--turn-preview-height))
   );
-  left: calc(100% + 10px);
+  left: calc(100% + var(--delta-size-10));
   box-sizing: border-box;
-  width: min(300px, calc(100cqw - 120px));
+  width: min(var(--delta-size-300), calc(100cqw - var(--delta-size-120)));
   max-height: var(--turn-preview-height);
   overflow: hidden;
   padding: var(--delta-space-2-5) var(--delta-space-3);
@@ -171,7 +171,7 @@
   background: var(--delta-alias-bg-layer-1);
   box-shadow: var(--delta-elevation-panel);
   pointer-events: none;
-  animation: dsh-turn-preview-enter var(--delta-transition-duration-120ms) ease-out;
+  animation: dsh-turn-preview-enter var(--delta-transition-duration-120ms) var(--delta-ease-standard-out);
   transition: top var(--delta-transition-duration-140ms) cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 

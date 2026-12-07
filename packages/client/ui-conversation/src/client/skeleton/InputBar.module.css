@@ -25,7 +25,7 @@
    padding (ui-chat StatsPills `.pill`, ContextMeter `.trigger`). A minimum,
    not a fixed height, so taller readings still size the row. */
 .root:not(.hero) > .dock {
-  min-height: calc(22px + var(--delta-content-font-delta-secondary, 0px));
+  min-height: calc(var(--delta-size-22) + var(--delta-content-font-delta-secondary, 0px));
 }
 
 .hero .dock:empty {
@@ -75,7 +75,7 @@
      step); the line height keeps the default 10px leading via the shared px
      delta. */
   font-size: var(--delta-content-font-size, 14px);
-  line-height: calc(24px + var(--delta-content-font-delta, 0px));
+  line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px));
   /* Elevated surface in dark, same as the menus: the draft scrollport inside
      scrolls once the composer hits its height cap, so the thumb takes the l2
      pair. Declared on the card because the elevation belongs to the surface,
@@ -87,7 +87,7 @@
 
 @media (pointer: coarse) {
   .card {
-    font-size: max(16px, var(--delta-content-font-size, 14px));
+    font-size: max(var(--delta-font-size-16), var(--delta-content-font-size, var(--delta-font-size-14)));
   }
 }
 
@@ -104,10 +104,10 @@
   position: absolute;
   inset: 0;
   box-sizing: border-box;
-  border: 1px dashed currentColor;
+  border: var(--delta-border-width-1) dashed currentColor;
   border-radius: var(--delta-radius-panel);
   color: var(--delta-alias-border-l4);
-  transition: color var(--delta-transition-duration-fast) ease;
+  transition: color var(--delta-transition-duration-fast) var(--delta-ease-standard);
   pointer-events: none;
 }
 
@@ -166,12 +166,12 @@
 
 /* Machine pending dot (adjudicating / submitting). */
 .pending {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+  width: var(--delta-size-8);
+  height: var(--delta-size-8);
+  border-radius: var(--delta-radius-circle);
   corner-shape: round;
   background: var(--delta-alias-state-business-primary);
-  animation: input-pending var(--delta-transition-duration-1000ms) ease-in-out infinite alternate;
+  animation: input-pending var(--delta-transition-duration-1000ms) var(--delta-ease-standard-in-out) infinite alternate;
 }
 
 @keyframes input-pending {
@@ -234,7 +234,7 @@
    36px floor. */
 .placeholder {
   position: absolute;
-  inset: 4px 8px auto 14px;
+  inset: var(--delta-size-4) var(--delta-size-8) auto var(--delta-size-14);
   color: var(--delta-alias-label-caption);
   white-space: nowrap;
   overflow: hidden;
@@ -255,7 +255,7 @@
 /* Hero (centered empty-state) keeps the 2-line floor (figma min-h 52 = ~2 × 24
    line + 4pt); the docked composer collapses to the content height. */
 .hero .input {
-  min-height: 52px;
+  min-height: var(--delta-size-52);
 }
 
 /* The hero's 52px floor fits two lines, so its placeholder clamps at two
@@ -334,10 +334,10 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: var(--delta-size-32);
+  height: var(--delta-size-32);
   border: none;
-  border-radius: 999px;
+  border-radius: var(--delta-radius-full);
   corner-shape: round;
   background: var(--delta-specific-selector);
   color: var(--delta-alias-label-primary);
@@ -351,15 +351,15 @@
 }
 
 .add:disabled {
-  opacity: 0.5;
+  opacity: var(--delta-opacity-50);
   cursor: default;
 }
 
 /* Plan / Read-only / model — native <select>, chip-like closed chrome
    (figma ToggleButton: 13/20 medium secondary, 12px chevron). */
 .select {
-  max-width: 220px;
-  height: 28px;
+  max-width: var(--delta-size-220);
+  height: var(--delta-size-28);
   padding: 0 var(--delta-space-5) 0 var(--delta-space-2);
   border: none;
   border-radius: var(--delta-radius-sm);
@@ -367,8 +367,8 @@
   background-color: transparent;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%2381858C' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 4px center;
-  background-size: 12px 12px;
+  background-position: right var(--delta-size-4) center;
+  background-size: var(--delta-size-12) var(--delta-size-12);
   color: var(--delta-alias-label-secondary);
   font-size: var(--delta-font-size-13);
   line-height: var(--delta-line-height-20);
@@ -385,7 +385,7 @@
 }
 
 .select:disabled {
-  opacity: 0.5;
+  opacity: var(--delta-opacity-50);
   cursor: default;
 }
 
@@ -394,15 +394,15 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: var(--delta-size-32);
+  height: var(--delta-size-32);
   border: none;
-  border-radius: 999px;
+  border-radius: var(--delta-radius-full);
   corner-shape: round;
   background: var(--delta-alias-button-primary-fill);
   color: var(--delta-alias-label-primary-foreground);
   cursor: pointer;
-  transition: background-color var(--delta-transition-duration-fast) ease;
+  transition: background-color var(--delta-transition-duration-fast) var(--delta-ease-standard);
 }
 
 /* Solid artwork uses a smaller footprint than the thin send arrow. */
@@ -417,7 +417,7 @@
 }
 
 .primary:disabled {
-  opacity: 0.4;
+  opacity: var(--delta-opacity-40);
   cursor: default;
 }
 
@@ -429,7 +429,7 @@
 }
 
 .sendingSpinner {
-  animation: input-sending var(--delta-transition-duration-800ms) linear infinite;
+  animation: input-sending var(--delta-transition-duration-800ms) var(--delta-ease-linear) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -444,8 +444,8 @@
 
 .retry {
   margin-left: var(--delta-space-2);
-  padding: 1px var(--delta-space-2);
-  border: 1px solid currentColor;
+  padding: var(--delta-space-0-25) var(--delta-space-2);
+  border: var(--delta-border-width-1) solid currentColor;
   border-radius: var(--delta-radius-sm);
   background: transparent;
   color: inherit;

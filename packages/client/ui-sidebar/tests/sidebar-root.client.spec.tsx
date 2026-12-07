@@ -582,5 +582,5 @@ it.each([false, true])('moves hidden sidebar focus only to an available opener (
   h.rerender({ drawer: true })
   const expected = hasOpener ? screen.getByRole('button', { name: 'Open navigation' }) : previous
   expect(document.activeElement).toBe(expected)
-  if (hasOpener) expect(expected.hasAttribute('data-dsh-automatic-focus')).toBe(true)
+  if (hasOpener) expect(expected.hasAttribute('data-delta-automatic-focus')).toBe(true)
 })

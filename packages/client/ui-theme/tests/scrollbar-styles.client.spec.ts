@@ -22,9 +22,12 @@ const SCROLLBAR_SHEET = fileURLToPath(new URL('scrollbar.css', STYLES)).replaceA
 
 const platformCss = read('design-platform.css')
 const scrollbarCss = read('scrollbar.css')
+const terminalSource = readFileSync(fileURLToPath(new URL(
+  '../../ui-sidebar-terminal/src/client/terminal.tsx', import.meta.url,
+)), 'utf8')
 
 /** Body attribute selecting the dark palette; ui-layout's ThemePresenter sets it. */
-const DARK_ATTRIBUTE = '[data-ds-dark-theme]'
+const DARK_ATTRIBUTE = '[data-delta-dark-theme]'
 /** Alias tokens under test: the prefix the elevation pairs share. */
 const TOKEN_PREFIX = '--delta-alias-scrollbar-'
 /** Prefix of the rebindable indirection scrollbar.css owns. */
@@ -526,6 +529,16 @@ describe('elevated surface rebinds', () => {
     // call — a floating button carries a radius, a shadow, and a fixed size.
     for (const [file, surfaces] of sheetSurfaces) {
       if (!surfaces.scrolls || surfaces.rebindsElevation) continue
+      if (file.endsWith('/packages/client/ui-sidebar-terminal/src/client/terminal.module.css')) {
+        // The only scroll container is the missing-terminal empty state. It
+        // returns before the layer-2 status and error surfaces are rendered.
+        const emptyState = terminalSource.indexOf("if (state.issue === 'missingTerminal') return")
+        const elevatedStates = terminalSource.indexOf('const error =')
+        expect(emptyState).toBeGreaterThanOrEqual(0)
+        expect(elevatedStates).toBeGreaterThan(emptyState)
+        expect([...surfaces.elevated]).toEqual(['--delta-alias-bg-layer-2'])
+        continue
+      }
       expect([...surfaces.elevated], `${file} scrolls on an elevated surface without rebinding`).toEqual([])
     }
   })

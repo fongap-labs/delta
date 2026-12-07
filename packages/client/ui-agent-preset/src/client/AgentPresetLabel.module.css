@@ -4,11 +4,11 @@
   display: inline-flex;
   align-items: center;
   gap: var(--delta-space-1);
-  max-width: 180px;
+  max-width: var(--delta-size-180);
   padding: 0 var(--delta-space-0-5) 0 0;
-  height: 22px;
+  height: var(--delta-size-22);
   border-radius: var(--delta-radius-xs);
-  background: var(--delta-alias-fill-tsp-secondary);
+  background: var(--delta-alias-bg-layer-2);
   font-size: var(--delta-font-size-12);
   line-height: var(--delta-line-height-22);
   color: var(--delta-alias-label-tertiary);

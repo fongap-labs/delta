@@ -4,7 +4,7 @@
  *
  * The rules sit on `body`, not `html`: design-platform.css declares the
  * --delta-alias-* tokens on `body` (and the dark overrides on
- * `body[data-ds-dark-theme]`), and custom properties only inherit downward,
+ * `body[data-delta-dark-theme]`), and custom properties only inherit downward,
  * so an `html` rule resolves them to the guaranteed-invalid value and the
  * registered indirection below to its `transparent` initial value, hiding
  * every thumb.
@@ -93,7 +93,7 @@ body {
 
 ::-webkit-scrollbar-thumb {
   border: var(--delta-scrollbar-thumb-border) solid transparent;
-  border-radius: 999px;
+  border-radius: var(--delta-radius-full);
   corner-shape: round;
   background: var(--delta-scrollbar-thumb);
   background-clip: content-box;

@@ -7,14 +7,14 @@
    mid-slide. */
 
 .root {
-  --delta-sidebar-inline-padding: 8px;
+  --delta-sidebar-inline-padding: var(--delta-space-2);
   --delta-sidebar-row-padding: var(--delta-space-3);
-  --delta-sidebar-label-gap: 6px;
-  --delta-sidebar-paint-inset: 3px;
+  --delta-sidebar-label-gap: var(--delta-space-1-5);
+  --delta-sidebar-paint-inset: var(--delta-size-3);
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 6px var(--delta-sidebar-inline-padding) var(--delta-space-1);
+  padding: var(--delta-space-1-5) var(--delta-sidebar-inline-padding) var(--delta-space-1);
   box-sizing: border-box;
   background: var(--delta-specific-sidebar-fill);
   color: var(--delta-alias-label-primary);
@@ -37,7 +37,7 @@
 
 /* Rail geometry: 36px controls centered in the 56px rail. */
 .root.collapsed {
-  padding: 18px var(--delta-space-2-5) var(--delta-space-1-5);
+  padding: var(--delta-space-4-5) var(--delta-space-2-5) var(--delta-space-1-5);
 }
 
 :global([data-windows-titlebar]) .root .headerRow {
@@ -48,11 +48,11 @@
 
 :global([data-windows-titlebar]) .toggle {
   position: fixed;
-  top: calc((var(--delta-windows-titlebar-height) - 40px) / 2);
-  left: 12px;
-  z-index: 30;
-  width: 40px;
-  height: 40px;
+  top: calc((var(--delta-windows-titlebar-height) - var(--delta-size-40)) / 2);
+  left: var(--delta-size-12);
+  z-index: var(--delta-layer-local-30);
+  width: var(--delta-size-40);
+  height: var(--delta-size-40);
   border-radius: var(--delta-radius-md);
   -webkit-app-region: no-drag;
 }
@@ -60,7 +60,7 @@
 :global([data-windows-titlebar]) .historyButton {
   position: fixed;
   top: 0;
-  z-index: 30;
+  z-index: var(--delta-layer-local-30);
   width: var(--delta-windows-titlebar-height);
   height: var(--delta-windows-titlebar-height);
   color: var(--delta-alias-label-tertiary);
@@ -68,7 +68,7 @@
   -webkit-app-region: no-drag;
 }
 
-:global([data-windows-titlebar]) .historyButton:disabled:hover {
+:global([data-windows-titlebar]) .historyButton:disabled {
   background: transparent;
 }
 
@@ -106,8 +106,8 @@
 }
 
 :global([data-windows-titlebar]) .collapsed .toggle {
-  width: 40px;
-  height: 40px;
+  width: var(--delta-size-40);
+  height: var(--delta-size-40);
   border-radius: var(--delta-radius-md);
   color: var(--delta-alias-label-secondary);
 }
@@ -134,8 +134,8 @@
   --delta-scrollbar-thumb: transparent;
   --delta-scrollbar-thumb-hover: transparent;
   transition:
-    --delta-scrollbar-thumb var(--delta-transition-duration) linear var(--delta-transition-duration-500ms),
-    --delta-scrollbar-thumb-hover var(--delta-transition-duration) linear var(--delta-transition-duration-500ms);
+    --delta-scrollbar-thumb var(--delta-transition-duration) var(--delta-ease-linear) var(--delta-transition-duration-500ms),
+    --delta-scrollbar-thumb-hover var(--delta-transition-duration) var(--delta-ease-linear) var(--delta-transition-duration-500ms);
 }
 
 /* Collapse phase 1: the whole frozen-width content fades out in place over
@@ -196,9 +196,9 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  height: 52px;
+  height: var(--delta-size-52);
   box-sizing: border-box;
-  margin: -6px calc(-1 * var(--delta-sidebar-inline-padding)) 0;
+  margin: var(--delta-space-negative-1-5) calc(-1 * var(--delta-sidebar-inline-padding)) 0;
   /* The 2px foot centres the 28px toggle at y 25, level with the collapsed
      seat (ui-layout .leadingSeat, top 11) and the conversation title row, so
      collapse/expand never shifts it vertically. */
@@ -206,7 +206,7 @@
 }
 
 :global(html[data-platform='darwin']:not([data-fullscreen])) .root:not(.collapsed) > .topStrip > .toggle {
-  transform: translateX(4px);
+  transform: translateX(var(--delta-size-4));
 }
 
 /* Window fullscreen hides the traffic lights (html[data-fullscreen], desktop
@@ -226,7 +226,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--delta-space-2);
-  height: 60px;
+  height: var(--delta-size-60);
   padding: var(--delta-space-2) 0 var(--delta-space-2) var(--delta-space-2);
   margin-bottom: 0;
   box-sizing: border-box;
@@ -234,7 +234,7 @@
 }
 
 .collapsed .headerRow {
-  height: 36px;
+  height: var(--delta-size-36);
   padding: 0;
   margin-bottom: var(--delta-space-3);
   justify-content: flex-start;
@@ -249,8 +249,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--delta-size-28);
+  height: var(--delta-size-28);
   border: none;
   border-radius: var(--delta-radius-sm);
   padding: 0;
@@ -268,13 +268,13 @@
 /* The toggle is flush with .headerRow, which clips its own overflow, so an outward ring loses
    the pixels that leave the row. Draw this control's ring inside its own box instead. */
 .iconButton.toggle:focus-visible {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
   outline-offset: -2px;
 }
 
 .collapsed .iconButton {
-  width: 36px;
-  height: 36px;
+  width: var(--delta-size-36);
+  height: var(--delta-size-36);
   /* Rail hovers share the panel rows' and New Session's 12px rounding. */
   border-radius: var(--delta-radius-md);
 }
@@ -287,15 +287,15 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  height: 10px;
-  padding: 0 3px;
-  border-radius: 2px;
+  height: var(--delta-size-10);
+  padding: 0 var(--delta-space-0-75);
+  border-radius: var(--delta-radius-2);
   color: var(--delta-alias-label-primary-inverted);
   background: var(--delta-alias-label-primary);
   font-family: var(--delta-font-family-code);
-  font-size: 6px;
+  font-size: var(--delta-font-size-6);
   font-weight: var(--delta-font-weight-medium);
-  line-height: 10px;
+  line-height: var(--delta-line-height-10);
   white-space: nowrap;
 }
 
@@ -317,7 +317,7 @@
   align-items: center;
   justify-content: flex-start;
   gap: 0;
-  height: 38px;
+  height: var(--delta-size-38);
   padding: 0 calc(var(--delta-sidebar-row-padding) - var(--delta-sidebar-paint-inset));
   padding-left: var(--delta-sidebar-row-padding);
   margin: 0;
@@ -359,8 +359,8 @@
 
 .collapsed .newSession {
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: var(--delta-size-36);
+  height: var(--delta-size-36);
   padding: 0;
   margin: 0;
   gap: 0;
@@ -385,7 +385,7 @@
 }
 
 .newSessionLabel {
-  max-width: 200px;
+  max-width: var(--delta-size-200);
   overflow: hidden;
   white-space: nowrap;
 }
@@ -453,7 +453,7 @@
   grid-template-rows: 8px max-content 2px max-content;
   align-content: start;
   margin-left: calc(-1 * var(--delta-space-1));
-  margin-right: calc(2px - var(--delta-sidebar-inline-padding));
+  margin-right: calc(var(--delta-size-2) - var(--delta-sidebar-inline-padding));
   overflow-x: hidden;
   overflow-y: auto;
 }
@@ -485,7 +485,7 @@
   position: absolute;
   inset-inline: 0;
   bottom: 0;
-  height: 24px;
+  height: var(--delta-size-24);
   background: linear-gradient(to bottom, transparent, var(--delta-specific-sidebar-fill));
   pointer-events: none;
 }
@@ -528,7 +528,7 @@
   width: 100%;
   margin: 0;
   border-inline: 0;
-  padding-right: 38px;
+  padding-right: var(--delta-size-38);
   background: transparent;
 }
 
@@ -540,12 +540,12 @@
 .panelUnpin {
   position: absolute;
   right: 0;
-  top: 2px;
+  top: var(--delta-size-2);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--delta-size-28);
+  height: var(--delta-size-28);
   padding: 0;
   border: 0;
   border-radius: var(--delta-radius-sm);
@@ -555,7 +555,7 @@
 }
 
 .panelUnpin:focus-visible {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
   outline-offset: -2px;
 }
 
@@ -576,8 +576,8 @@
 
 .collapsed .panelTrailing {
   position: absolute;
-  right: 5px;
-  top: 5px;
+  right: var(--delta-size-5);
+  top: var(--delta-size-5);
 }
 
 @media (hover: hover) {
@@ -591,7 +591,7 @@
   /* The unpin action shows only while its row is hovered or holds keyboard focus, so trailing content rests in the
      action's place, as a Session row's time rests in the place of its actions: its trailing edge is the unpin glyph's,
      7px from the row's, and its box fills the rest of the 38px the row keeps for the action. */
-  .panelEntryWide .panelRow { padding-right: 7px; }
+  .panelEntryWide .panelRow { padding-right: var(--delta-size-7); }
   .panelEntryWide .panelTrailing {
     justify-content: flex-end;
     min-width: 31px;
@@ -617,8 +617,8 @@
   align-items: center;
   gap: var(--delta-sidebar-label-gap);
   margin: 0;
-  min-height: 38px;
-  padding: 10px calc(var(--delta-sidebar-row-padding) - var(--delta-sidebar-paint-inset));
+  min-height: var(--delta-size-38);
+  padding: var(--delta-space-2-5) calc(var(--delta-sidebar-row-padding) - var(--delta-sidebar-paint-inset));
   box-sizing: border-box;
   border: none;
   border-inline: var(--delta-sidebar-paint-inset) solid transparent;
@@ -639,7 +639,7 @@
 }
 
 .panelRow:focus-visible {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
   outline-offset: -2px;
 }
 
@@ -654,8 +654,8 @@
 }
 
 .moreMenu {
-  width: 288px;
-  max-width: calc(100vw - 24px);
+  width: var(--delta-size-288);
+  max-width: calc(100vw - var(--delta-size-24));
 }
 
 .panelGlyph {
@@ -682,8 +682,8 @@
 }
 
 .collapsed .panelRow {
-  width: 36px;
-  height: 36px;
+  width: var(--delta-size-36);
+  height: var(--delta-size-36);
   justify-content: center;
   margin: 0;
   border-inline: 0;

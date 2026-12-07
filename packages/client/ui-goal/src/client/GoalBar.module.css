@@ -25,9 +25,9 @@
   gap: var(--delta-space-2-5);
   width: 100%;
   max-width: calc(var(--delta-composer-card-max-width) - 4 * var(--delta-composer-dock-inset));
-  height: 36px;
+  height: var(--delta-size-36);
   margin: 0 auto;
-  padding: var(--delta-space-1) 5px var(--delta-space-1) var(--delta-space-3);
+  padding: var(--delta-space-1) var(--delta-space-1-25) var(--delta-space-1) var(--delta-space-3);
   border: 0;
   --delta-elevation-stroke-color: var(--delta-alias-border-l1);
   border-radius: var(--delta-radius-md);
@@ -36,7 +36,7 @@
 
 .bar::before {
   position: absolute;
-  z-index: -1;
+  z-index: var(--delta-layer-underlay);
   inset: 0;
   border-radius: inherit;
   background: var(--delta-specific-menu);
@@ -88,7 +88,7 @@
 /* The edit strip grows with a multi-line objective; actions stay on the last line. */
 .editBar {
   height: auto;
-  min-height: 36px;
+  min-height: var(--delta-size-36);
   align-items: flex-end;
   /* The editor scrolls inside this elevated menu-surface strip. */
   --delta-scrollbar-thumb: var(--delta-alias-scrollbar-bg-l2);
@@ -108,11 +108,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--delta-size-28);
+  height: var(--delta-size-28);
   padding: 0;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--delta-radius-full);
   corner-shape: round;
   background: transparent;
   color: var(--delta-alias-label-tertiary);
@@ -127,6 +127,6 @@
 }
 
 .iconBtn:disabled {
-  opacity: 0.4;
+  opacity: var(--delta-opacity-40);
   cursor: default;
 }

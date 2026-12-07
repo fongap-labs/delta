@@ -28,11 +28,11 @@
   --delta-scrollbar-thumb: var(--delta-alias-scrollbar-bg-l2);
   --delta-scrollbar-thumb-hover: var(--delta-alias-scrollbar-hover-l2);
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + var(--delta-size-4));
   left: 0;
   z-index: var(--delta-layer-popover);
-  min-width: min(144px, calc(100vw - 24px));
-  max-width: min(360px, calc(100vw - 24px));
+  min-width: min(var(--delta-size-144), calc(100vw - var(--delta-size-24)));
+  max-width: min(var(--delta-size-360), calc(100vw - var(--delta-size-24)));
 }
 
 /* CSS anchors follow layout changes without constraining pinch zoom. */
@@ -40,10 +40,10 @@
   position: fixed;
   position-area: none;
   position-try-fallbacks: --delta-schedule-task-above, --delta-schedule-task-end, --delta-schedule-task-above-end, --delta-schedule-task-window, --delta-schedule-task-viewport;
-  top: max(12px, calc(anchor(bottom) + 4px));
-  bottom: 12px;
-  left: max(12px, anchor(left));
-  right: 12px;
+  top: max(var(--delta-size-12), calc(anchor(bottom) + var(--delta-size-4)));
+  bottom: var(--delta-size-12);
+  left: max(var(--delta-size-12), anchor(left));
+  right: var(--delta-size-12);
   margin: 0;
   width: max-content;
   height: fit-content;
@@ -58,15 +58,15 @@
 }
 
 .portal.alignEnd {
-  left: 12px;
-  right: max(12px, anchor(right));
+  left: var(--delta-size-12);
+  right: max(var(--delta-size-12), anchor(right));
   justify-self: end;
   position-try-fallbacks: --delta-schedule-task-above, --delta-schedule-task-start, --delta-schedule-task-above-start, --delta-schedule-task-window, --delta-schedule-task-viewport;
 }
 
 /* Tall lists scroll inside the window's layout bounds. */
 .scrollable {
-  max-height: calc(100dvh - 12px - max(12px, var(--delta-frame-overlay-top, 12px)));
+  max-height: calc(100dvh - var(--delta-size-12) - max(var(--delta-size-12), var(--delta-frame-overlay-top, var(--delta-size-12))));
 }
 
 .viewport {
@@ -84,7 +84,7 @@
  * near-invisible on the menu surface) mirrors the .separator spacing. */
 .header {
   flex: none;
-  padding: 5px;
+  padding: var(--delta-space-1-25);
   border-bottom: 0.5px solid var(--delta-alias-border-l2);
 }
 
@@ -98,7 +98,7 @@
   align-items: center;
   gap: var(--delta-space-1-5);
   width: 100%;
-  min-height: 34px;
+  min-height: var(--delta-size-34);
   padding: var(--delta-space-1-5) var(--delta-space-2);
   border: none;
   border-radius: var(--delta-radius-md);
@@ -125,15 +125,15 @@
 }
 
 .item:disabled {
-  opacity: 0.4;
+  opacity: var(--delta-opacity-40);
   cursor: not-allowed;
 }
 
 .itemIcon {
   display: inline-flex;
   flex: none;
-  width: 14px;
-  height: 14px;
+  width: var(--delta-size-14);
+  height: var(--delta-size-14);
   align-items: center;
   justify-content: center;
   color: var(--delta-alias-label-tertiary);
@@ -141,8 +141,8 @@
 
 .itemIcon svg,
 .check {
-  width: 14px;
-  height: 14px;
+  width: var(--delta-size-14);
+  height: var(--delta-size-14);
 }
 
 .itemLabel {
@@ -188,15 +188,15 @@
 .label {
   padding: var(--delta-space-1-5) var(--delta-space-2);
   font-size: var(--delta-font-size-11);
-  line-height: 15px;
+  line-height: var(--delta-line-height-15);
   color: var(--delta-alias-label-tertiary);
 }
 
 /* Separator cell (figma 122:9481): py 4 / px 2 around the hairline. l2, not
  * l1, for the same reason as .header: l1 is near-invisible on this surface. */
 .separator {
-  height: 0.5px;
-  margin: 3px var(--delta-space-0-5);
+  height: var(--delta-size-0-5);
+  margin: var(--delta-space-0-75) var(--delta-space-0-5);
   background: var(--delta-alias-border-l2);
 }
 

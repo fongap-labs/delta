@@ -64,11 +64,11 @@
   display: grid;
   gap: var(--delta-space-1-5);
   min-width: 0;
-  max-height: 280px;
+  max-height: var(--delta-size-280);
   margin: 0;
   padding: var(--delta-space-2-5);
   overflow: auto;
-  border: 0.5px solid var(--delta-alias-border-l4);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l4);
   border-radius: var(--delta-radius-lg);
 }
 
@@ -109,7 +109,7 @@
 
 @media (hover: hover) {
   .model:hover {
-    background: var(--delta-alias-bg-layer-4);
+    background: var(--delta-alias-interactive-bg-hover);
   }
 }
 

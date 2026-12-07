@@ -8,8 +8,8 @@
      Both bounds yield to a viewport narrower than themselves (12px margins),
      so a fixed floor cannot push the panel past the placement clamp. */
   width: max-content;
-  min-width: min(300px, calc(100vw - 24px));
-  max-width: min(440px, calc(100vw - 24px));
+  min-width: min(var(--delta-size-300), calc(100vw - var(--delta-size-24)));
+  max-width: min(var(--delta-size-440), calc(100vw - var(--delta-size-24)));
   padding: var(--delta-space-4);
   border: 0;
   border-radius: var(--delta-radius-lg);
@@ -21,16 +21,16 @@
   line-height: var(--delta-line-height-18);
   color: var(--delta-alias-label-secondary);
   cursor: default;
-  max-height: calc(100dvh - 12px - max(12px, var(--delta-frame-overlay-top, 12px)));
+  max-height: calc(100dvh - var(--delta-size-12) - max(var(--delta-size-12), var(--delta-frame-overlay-top, var(--delta-size-12))));
   overflow-x: hidden;
   overflow-y: auto;
   --delta-scrollbar-thumb: var(--delta-alias-scrollbar-bg-l2);
   --delta-scrollbar-thumb-hover: var(--delta-alias-scrollbar-hover-l2);
   position-area: none;
-  top: max(12px, var(--delta-frame-overlay-top, 12px));
-  bottom: max(12px, calc(anchor(top) + 8px));
-  left: max(12px, anchor(left));
-  right: 12px;
+  top: max(var(--delta-size-12), var(--delta-frame-overlay-top, var(--delta-size-12)));
+  bottom: max(var(--delta-size-12), calc(anchor(top) + var(--delta-size-8)));
+  left: max(var(--delta-size-12), anchor(left));
+  right: var(--delta-size-12);
   position-try-fallbacks: --delta-stat-window, --delta-stat-opposite, --delta-stat-wide-opposite, --delta-stat-tall, --delta-stat-viewport;
   align-self: end;
   justify-self: start;
@@ -69,8 +69,8 @@
 }
 
 .titleLabel svg {
-  width: 14px;
-  height: 14px;
+  width: var(--delta-size-14);
+  height: var(--delta-size-14);
   flex: none;
 }
 

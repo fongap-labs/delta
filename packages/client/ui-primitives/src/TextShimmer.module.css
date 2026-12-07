@@ -61,7 +61,7 @@
 .sweep,
 .highlight {
   animation-duration: var(--delta-transition-duration-1500ms);
-  animation-delay: 0.3s;
+  animation-delay: var(--delta-transition-duration-slow);
   animation-timing-function: steps(48, end);
   animation-iteration-count: infinite;
 }

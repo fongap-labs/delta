@@ -168,9 +168,9 @@ it('browses workspace files in tabs that share one pane tree', async () => {
 
   await toggle.focus()
   // In dark mode the card is raised by a lighter background layer than the filled tree, and its soft shadow stays black.
-  const theme = await page.locator('body').getAttribute('data-ds-dark-theme')
+  const theme = await page.locator('body').getAttribute('data-delta-dark-theme')
   try {
-    await page.evaluate(() => { document.body.setAttribute('data-ds-dark-theme', '') })
+    await page.evaluate(() => { document.body.setAttribute('data-delta-dark-theme', '') })
     const cardPaint = await navigator.evaluate(node => ({
       background: getComputedStyle(node).backgroundColor,
       shadow: getComputedStyle(node).boxShadow,
@@ -183,8 +183,8 @@ it('browses workspace files in tabs that share one pane tree', async () => {
     await navigator.getByRole('separator').waitFor()
   } finally {
     await page.evaluate((value) => {
-      if (value === null) document.body.removeAttribute('data-ds-dark-theme')
-      else document.body.setAttribute('data-ds-dark-theme', value)
+      if (value === null) document.body.removeAttribute('data-delta-dark-theme')
+      else document.body.setAttribute('data-delta-dark-theme', value)
     }, theme)
   }
 

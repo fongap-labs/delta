@@ -37,8 +37,8 @@
    px+delta size followed only the bubble axis and left the glyph oversized in
    the queue row. */
 .refIcon {
-  width: 1em;
-  height: 1em;
+  width: var(--delta-size-1-em);
+  height: var(--delta-size-1-em);
   margin-right: var(--delta-space-1);
   /* Optical centering against the text: drops the glyph below the baseline by
      a font-relative amount, so it holds across the font axis. */

@@ -59,7 +59,7 @@ it('shows complete English settings navigation across sidebar and narrow layouts
     await page.setViewportSize({ width: 1200, height: 1000 })
     await navigation.getByRole('button', { name: 'General', exact: true }).click()
     await dialog.getByRole('button', { name: palette === 'light' ? 'Light' : 'Dark', exact: true }).click()
-    await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme'))).toBe(palette === 'dark')
+    await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-delta-dark-theme'))).toBe(palette === 'dark')
     const themeTops = await Promise.all(['Light', 'Dark', 'System'].map(name =>
       dialog.getByRole('button', { name, exact: true }).evaluate(button => button.getBoundingClientRect().top)))
     expect(Math.max(...themeTops) - Math.min(...themeTops), `${palette} desktop appearance row`).toBeLessThan(1)
@@ -217,7 +217,7 @@ it('keeps general and custom API controls consistent in both palettes', async ()
   for (const [palette, label] of [['light', '浅色'], ['dark', '深色']] as const) {
     await dialog.getByRole('button', { name: '通用设置', exact: true }).click()
     await dialog.getByRole('button', { name: label, exact: true }).click()
-    await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme'))).toBe(palette === 'dark')
+    await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-delta-dark-theme'))).toBe(palette === 'dark')
     const selector = await appearance(dialog.getByRole('button', { name: '工作区内修改', exact: true }))
     expect(selector.radius).toBe('12px')
     expect((await appearance(dialog)).radius).toBe('28px')

@@ -853,10 +853,10 @@ describe('web e2e: resident question composer round trip', () => {
 
       // The toggle's icon keeps non-text contrast on the card in both themes.
       const palette: string[] = []
-      const originalDarkTheme = await page.locator('body').getAttribute('data-ds-dark-theme')
+      const originalDarkTheme = await page.locator('body').getAttribute('data-delta-dark-theme')
       try {
         for (const dark of [false, true]) {
-          await page.evaluate((value) => { document.body.toggleAttribute('data-ds-dark-theme', value) }, dark)
+          await page.evaluate((value) => { document.body.toggleAttribute('data-delta-dark-theme', value) }, dark)
           const colors = await descriptionToggle.evaluate((toggle) => {
             const card = toggle.closest('section')
             return card === null ? null : { text: getComputedStyle(toggle).color, surface: getComputedStyle(card).backgroundColor }
@@ -877,8 +877,8 @@ describe('web e2e: resident question composer round trip', () => {
         expect(palette[0]).not.toBe(palette[1])
       } finally {
         await page.evaluate((previous) => {
-          if (previous === null) document.body.removeAttribute('data-ds-dark-theme')
-          else document.body.setAttribute('data-ds-dark-theme', previous)
+          if (previous === null) document.body.removeAttribute('data-delta-dark-theme')
+          else document.body.setAttribute('data-delta-dark-theme', previous)
         }, originalDarkTheme)
       }
       await descriptionToggle.click()

@@ -411,7 +411,7 @@ describe('web e2e: settings modal and General preferences', () => {
         const boot = element.parentElement?.parentElement
         if (boot === undefined || boot === null) throw new Error('loading hint is detached from the boot page')
         return {
-          attr: document.body.hasAttribute('data-ds-dark-theme'),
+          attr: document.body.hasAttribute('data-delta-dark-theme'),
           background: getComputedStyle(boot).backgroundColor,
           colorScheme: getComputedStyle(document.documentElement).colorScheme,
         }
@@ -437,7 +437,7 @@ describe('web e2e: settings modal and General preferences', () => {
     await expect.poll(() => restoredDarkCube.getAttribute('aria-pressed'), { timeout: 5_000 }).toBe('true')
     await selectTheme(systemCube, 'system')
     await expect.poll(() => systemCube.getAttribute('aria-pressed'), { timeout: 5_000 }).toBe('true')
-    await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme')), {
+    await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-delta-dark-theme')), {
       timeout: 5_000,
     }).toBe(false)
     await page.keyboard.press('Escape')
@@ -462,7 +462,7 @@ describe('web e2e: settings modal and General preferences', () => {
       const icons = [...document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]')]
       return {
         faviconPaths: icons.filter(icon => icon.media === '' || matchMedia(icon.media).matches).map(icon => new URL(icon.href).pathname),
-        attr: document.body.hasAttribute('data-ds-dark-theme'),
+        attr: document.body.hasAttribute('data-delta-dark-theme'),
         background: computed.backgroundColor,
         legacy: localStorage.getItem('dsh.theme'),
         themeColor: metas[0]?.content ?? null,
@@ -1036,7 +1036,7 @@ describe('web e2e: Host-backed collapse timing preference', () => {
     await page.getByRole('menuitem', { name: copy.detailed, exact: true }).click()
     await expect.poll(() => scaffold.ctx.settings.describe().find(row => row.ns === 'ui-chat')?.value, uiWait)
       .toMatchObject({ transcriptView: 'detailed' })
-    await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme')), uiWait)
+    await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-delta-dark-theme')), uiWait)
       .toBe(copy.theme === 'dark')
     const timing = dialog.getByText(copy.title, { exact: true }).locator('../..')
     expect(await timing.count()).toBe(1)

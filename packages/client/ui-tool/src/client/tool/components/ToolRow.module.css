@@ -25,9 +25,9 @@
 
 .sep {
   flex: none;
-  width: 2px;
-  height: 2px;
-  border-radius: 1px;
+  width: var(--delta-size-2);
+  height: var(--delta-size-2);
+  border-radius: var(--delta-radius-1);
   margin: 0 var(--delta-space-2);
   background: var(--delta-alias-label-caption);
 }
@@ -38,8 +38,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(24px + var(--delta-content-font-delta, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px));
 }
 
 /* Trailing summary fragment kept out of .summary's ellipsis, for a count whose
@@ -51,8 +51,8 @@
   flex: none;
   margin-left: var(--delta-space-1);
   white-space: nowrap;
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(24px + var(--delta-content-font-delta, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px));
 }
 
 /* Diff-row +/- totals: the code font, matching the diff body the numbers
@@ -64,8 +64,8 @@
 .diffStat {
   margin-left: var(--delta-space-2-5);
   font-family: var(--delta-font-family-code);
-  font-size: calc(var(--delta-content-font-size-secondary, 13px) - 2px);
-  transform: translateY(0.5px);
+  font-size: calc(var(--delta-content-font-size-secondary, var(--delta-font-size-13)) - var(--delta-font-size-2));
+  transform: translateY(var(--delta-size-0-5));
 }
 
 .row[aria-expanded='true'] .diffAdded {
@@ -105,8 +105,8 @@
   background: none;
   font: inherit;
   text-align: left;
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(24px + var(--delta-content-font-delta, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px));
   color: inherit;
 }
 
@@ -119,8 +119,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(24px + var(--delta-content-font-delta, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px));
 }
 
 /* One file inside .fileLinks: .fileLink's affordance without its own box, so the
@@ -141,7 +141,7 @@
   text-decoration: underline dotted;
   text-decoration-color: currentColor;
   text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+  text-underline-offset: var(--delta-space-0-75);
   cursor: pointer;
 }
 
@@ -189,8 +189,8 @@
   gap: var(--delta-space-1);
   margin: var(--delta-space-1) 0 var(--delta-space-0-5) var(--delta-space-1);
   padding: var(--delta-space-0-5) var(--delta-space-2);
-  border: 0.5px solid var(--delta-alias-border-l3);
-  border-radius: 999px;
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l3);
+  border-radius: var(--delta-radius-full);
   corner-shape: round;
   /* Base background, not bg-overlay: the overlay token is a raised dark
      surface and reads too heavy for a quiet in-flow affordance. */
@@ -200,7 +200,7 @@
   line-height: var(--delta-line-height-16);
   cursor: pointer;
   opacity: 0;
-  transition: opacity var(--delta-transition-duration-fast) ease;
+  transition: opacity var(--delta-transition-duration-fast) var(--delta-ease-standard);
 }
 
 .inspectButton:focus-visible {
@@ -219,8 +219,8 @@
 
 .detailsBodyWrap .inspectButton {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: var(--delta-size-12);
+  right: var(--delta-size-12);
   margin: 0;
 }
 
@@ -236,7 +236,7 @@
    and the terminal card scroll INSIDE their own surface instead, so the
    scrollbar sits within the rounded card. */
 .bodyScroll {
-  max-height: 260px;
+  max-height: var(--delta-size-260);
   overflow-y: auto;
 }
 
@@ -249,7 +249,7 @@
   grid-template-columns: max-content minmax(0, 1fr);
   column-gap: var(--delta-space-3-5);
   margin: var(--delta-space-1) 0 var(--delta-space-1) var(--delta-space-1);
-  border: 0.5px solid var(--delta-alias-border-l1);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l1);
   border-radius: var(--delta-radius-lg);
   background: var(--delta-alias-markdown-code-block);
   font: var(--delta-font-markdown-code-block-small);
@@ -263,7 +263,7 @@
   grid-template-columns: subgrid;
   align-items: baseline;
   padding: var(--delta-space-3) var(--delta-space-4);
-  max-height: 150px;
+  max-height: var(--delta-size-150);
   overflow-y: auto;
 }
 
@@ -271,7 +271,7 @@
    it floats off the rounded card edge instead of hugging it (the terminal
    card's own output scroller carries the same treatment in TerminalBlock). */
 .ioSection::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
+  border: var(--delta-border-width-2) solid transparent;
   background-clip: padding-box;
   border-radius: var(--delta-radius-sm);
 }
@@ -297,7 +297,7 @@
    (it sits between the padded sections, not inside their grid). */
 .ioDivider {
   grid-column: 1 / -1;
-  height: 0.5px;
+  height: var(--delta-size-0-5);
   background: var(--delta-alias-border-l2);
 }
 
@@ -370,10 +370,10 @@
    never rides over it. 224px = the 260px card cap minus the ~36px banner. */
 .terminalBody {
   --delta-terminal-font: var(--delta-font-markdown-code-block-small);
-  --delta-terminal-line-height: 18px;
-  --delta-terminal-output-max-height: 224px;
+  --delta-terminal-line-height: var(--delta-line-height-18);
+  --delta-terminal-output-max-height: var(--delta-size-224);
   --delta-terminal-command-whitespace: pre-wrap;
-  border: 0.5px solid var(--delta-alias-border-l1);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l1);
 }
 
 /* Visually hidden run-state label for assistive technology: the business icon
@@ -381,8 +381,8 @@
    running/failed/interrupted state to a screen reader. */
 .visuallyHidden {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: var(--delta-size-1);
+  height: var(--delta-size-1);
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;

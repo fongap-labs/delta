@@ -14,8 +14,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--delta-size-28);
+  height: var(--delta-size-28);
   padding: 0;
   border: none;
   border-radius: var(--delta-radius-sm);

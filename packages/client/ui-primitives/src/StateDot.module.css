@@ -9,7 +9,7 @@
   content: '';
   position: absolute;
   inset: 20%;
-  border-radius: 50%;
+  border-radius: var(--delta-radius-circle);
   corner-shape: round;
   background: currentColor;
 }
@@ -41,7 +41,7 @@
 
 .spinnerMotion {
   transform-origin: center;
-  animation: dsh-state-dot-spin var(--delta-transition-duration-1500ms) linear infinite;
+  animation: dsh-state-dot-spin var(--delta-transition-duration-1500ms) var(--delta-ease-linear) infinite;
 }
 
 .spinnerTrack,
@@ -53,12 +53,12 @@
 }
 
 .spinnerTrack {
-  opacity: 0.25;
+  opacity: var(--delta-opacity-25);
 }
 
 .spinnerArc {
   stroke-dasharray: 12 150;
-  animation: dsh-state-dot-dash var(--delta-transition-duration-1500ms) ease-in-out infinite;
+  animation: dsh-state-dot-dash var(--delta-transition-duration-1500ms) var(--delta-ease-standard-in-out) infinite;
 }
 
 @keyframes dsh-state-dot-spin {
@@ -94,7 +94,7 @@
   }
 }
 
-.step { display: inline-flex; flex: none; align-items: center; justify-content: center; box-sizing: border-box; border-radius: 50%; corner-shape: round; border: 1.5px solid var(--delta-alias-label-tertiary); color: var(--delta-alias-label-primary-foreground); }
+.step { display: inline-flex; flex: none; align-items: center; justify-content: center; box-sizing: border-box; border-radius: var(--delta-radius-circle); corner-shape: round; border: var(--delta-border-width-1-5) solid var(--delta-alias-label-tertiary); color: var(--delta-alias-label-primary-foreground); }
 .step[data-state='done'] { border-color: var(--delta-alias-state-success-primary); background: var(--delta-alias-state-success-primary); }
 .step[data-state='error'] { border-color: var(--delta-alias-state-error-primary); background: var(--delta-alias-state-error-primary); }
 .step[data-state='warning'] { border-color: var(--delta-alias-state-warn-primary); }

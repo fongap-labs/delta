@@ -15,8 +15,8 @@
 }
 
 .folder:focus-visible {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
-  outline-offset: 1px;
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
+  outline-offset: var(--delta-border-width-1);
 }
 
 .name {

@@ -19,7 +19,7 @@
 
 /* Narrow settings panel: the 48px gutter separates the label from its control
    across a wide row and only squeezes the label here. */
-@media (max-width: 767px) {
+@media (--delta-breakpoint-mobile) {
   :global(html:not([data-windows-titlebar]):not([data-platform='darwin'])) .rowText {
     padding-right: var(--delta-space-4);
   }
@@ -43,7 +43,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--delta-space-3);
-  height: 36px;
+  height: var(--delta-size-36);
   padding: 0 var(--delta-space-3-5);
   border: none;
   border-radius: var(--delta-radius-md);

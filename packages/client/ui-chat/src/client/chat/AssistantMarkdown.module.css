@@ -9,13 +9,13 @@
 .root {
   display: flex;
   flex-direction: column;
-  font-size: var(--delta-content-font-size, 14px);
-  line-height: calc(24px + var(--delta-content-font-delta, 0px));
+  font-size: var(--delta-content-font-size, var(--delta-font-size-14));
+  line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px));
   color: var(--delta-alias-label-primary);
 }
 
 .body {
-  --delta-assistant-block-gap: 16px;
+  --delta-assistant-block-gap: var(--delta-space-4);
   display: flex;
   flex-direction: column;
   gap: var(--delta-assistant-block-gap);
@@ -25,7 +25,7 @@
    holds only reasoning rows, which are process rows: they sit 4px apart, like
    rows of different steps. */
 :global([data-chat-group-part="reasoning"]) .body {
-  --delta-assistant-block-gap: 4px;
+  --delta-assistant-block-gap: var(--delta-space-1);
 }
 
 /* Wide markdown tables (the renderer's ≥4-column md-table-wide hook) span
@@ -55,7 +55,7 @@
    so a fitting four-column table does not disable the surrounding gutter. */
 .body :global(.md-table-wide) > table {
   position: relative;
-  z-index: 1;
+  z-index: var(--delta-layer-local-1);
 }
 
 /* hidden="until-found" keeps a zero-height reasoning box in flex layout, and

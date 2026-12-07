@@ -21,8 +21,8 @@
 }
 .referenceSummary {
   color: var(--delta-alias-label-tertiary);
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(18px + var(--delta-content-font-delta-secondary, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-18) + var(--delta-content-font-delta-secondary, 0px));
 }
 .contextRow {
   padding: var(--delta-space-0-5) 0;
@@ -40,7 +40,7 @@
 
 .inheritedHistoryLine {
   flex: 1 1 0;
-  min-width: 16px;
+  min-width: var(--delta-size-16);
   border-top: 0.5px solid var(--delta-alias-border-l2);
 }
 
@@ -61,16 +61,16 @@
    delta. */
 .inheritedHistoryIcon {
   flex: none;
-  width: calc(14px + var(--delta-content-font-delta, 0px));
-  height: calc(14px + var(--delta-content-font-delta, 0px));
+  width: calc(var(--delta-size-14) + var(--delta-content-font-delta, 0px));
+  height: calc(var(--delta-size-14) + var(--delta-content-font-delta, 0px));
 }
 
 .inheritedHistoryLabel {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(24px + var(--delta-content-font-delta, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -85,14 +85,14 @@
   display: flex;
   align-items: center;
   width: 100%;
-  height: calc(24px + var(--delta-content-font-delta, 0px));
+  height: calc(var(--delta-size-24) + var(--delta-content-font-delta, 0px));
   min-width: 0;
   padding: 0;
   border: none;
   border-radius: var(--delta-radius-sm);
   background: none;
   color: var(--delta-alias-label-tertiary);
-  transition: color var(--delta-transition-duration-fast) ease;
+  transition: color var(--delta-transition-duration-fast) var(--delta-ease-standard);
   font: inherit;
   text-align: left;
 }
@@ -115,8 +115,8 @@
   flex: none;
   display: inline-grid;
   place-items: center;
-  width: calc(16px + var(--delta-content-font-delta, 0px));
-  height: calc(16px + var(--delta-content-font-delta, 0px));
+  width: calc(var(--delta-size-16) + var(--delta-content-font-delta, 0px));
+  height: calc(var(--delta-size-16) + var(--delta-content-font-delta, 0px));
   margin-right: var(--delta-space-1-5);
   color: inherit;
 }
@@ -124,8 +124,8 @@
 /* Same glyph-scaling rule as DisclosureRow's leading: the CSS edge overrides
    the svg attributes so the 14px glyphs follow the font-size delta. */
 .compactionLeading svg {
-  width: calc(14px + var(--delta-content-font-delta, 0px));
-  height: calc(14px + var(--delta-content-font-delta, 0px));
+  width: calc(var(--delta-size-14) + var(--delta-content-font-delta, 0px));
+  height: calc(var(--delta-size-14) + var(--delta-content-font-delta, 0px));
 }
 
 .compactionContextIcon,
@@ -162,17 +162,17 @@
 
 .compactionTitle {
   flex: none;
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(24px + var(--delta-content-font-delta, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px));
   color: inherit;
 }
 
 .compactionSep {
   flex: none;
-  width: 2px;
-  height: 2px;
+  width: var(--delta-size-2);
+  height: var(--delta-size-2);
   margin: 0 var(--delta-space-2);
-  border-radius: 1px;
+  border-radius: var(--delta-radius-1);
   background: var(--delta-alias-label-caption);
 }
 
@@ -181,16 +181,16 @@
   min-width: 0;
   overflow: hidden;
   color: inherit;
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(24px + var(--delta-content-font-delta, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .retryRow {
   color: var(--delta-alias-label-tertiary);
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(20px + var(--delta-content-font-delta-secondary, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-20) + var(--delta-content-font-delta-secondary, 0px));
 }
 
 .retrySummary {
@@ -199,7 +199,7 @@
   width: fit-content;
   max-width: 100%;
   padding: var(--delta-space-0-5) 0;
-  gap: 7px;
+  gap: var(--delta-space-1-75);
   border-radius: var(--delta-radius-sm);
   color: inherit;
   cursor: pointer;
@@ -213,14 +213,14 @@
 
 .retrySummary::after {
   flex: none;
-  width: 6px;
-  height: 6px;
+  width: var(--delta-size-6);
+  height: var(--delta-size-6);
   margin-right: var(--delta-space-0-5);
   border-right: 1.5px solid currentcolor;
   border-bottom: 1.5px solid currentcolor;
   content: '';
-  transform: rotate(-45deg);
-  transition: transform var(--delta-transition-duration-120ms) ease;
+  transform: rotate(var(--delta-angle-negative-45deg));
+  transition: transform var(--delta-transition-duration-120ms) var(--delta-ease-standard);
 }
 
 @media (hover: hover) {
@@ -236,8 +236,8 @@
 }
 
 .retrySummary:focus-visible {
-  outline: 1.5px solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
-  outline-offset: 2px;
+  outline: var(--delta-border-width-1-5) solid var(--delta-alias-state-focus-ring);
+  outline-offset: var(--delta-border-width-2);
 }
 
 .retryText {
@@ -246,17 +246,17 @@
 }
 
 .retryRow[open] .retrySummary::after {
-  transform: rotate(45deg);
+  transform: rotate(var(--delta-angle-45deg));
 }
 
 .retryDetails {
   display: grid;
   gap: var(--delta-space-0-5);
-  margin-top: 3px;
+  margin-top: var(--delta-size-3);
   padding-left: var(--delta-space-3-5);
   overflow-wrap: anywhere;
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(18px + var(--delta-content-font-delta-secondary, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-18) + var(--delta-content-font-delta-secondary, 0px));
 }
 
 .retryDetailLabel {
@@ -269,12 +269,12 @@
   gap: var(--delta-space-2);
   align-items: start;
   padding: var(--delta-space-0-5) 0;
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(20px + var(--delta-content-font-delta-secondary, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-20) + var(--delta-content-font-delta-secondary, 0px));
 }
 
 .turnErrorDot {
-  margin-top: 5px;
+  margin-top: var(--delta-size-5);
 }
 
 .turnErrorCopy {
@@ -316,10 +316,10 @@
   flex: 0 0 240px;
   align-items: center;
   gap: var(--delta-space-2-5);
-  width: 240px;
-  min-height: 64px;
+  width: var(--delta-size-240);
+  min-height: var(--delta-size-64);
   padding: var(--delta-space-2) var(--delta-space-3);
-  border: 0.5px solid var(--delta-alias-border-l2);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l2);
   border-radius: var(--delta-radius-lg);
   background: var(--delta-specific-input-major, transparent);
   box-sizing: border-box;
@@ -327,8 +327,8 @@
 
 .fileIcon {
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: var(--delta-size-28);
+  height: var(--delta-size-28);
 }
 
 .fileContent {
@@ -354,5 +354,5 @@
   text-overflow: ellipsis;
   color: var(--delta-alias-label-tertiary);
   font-size: var(--delta-font-size-12);
-  line-height: 15px;
+  line-height: var(--delta-line-height-15);
 }

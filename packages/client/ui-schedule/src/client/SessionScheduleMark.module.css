@@ -5,8 +5,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 20px;
+  width: var(--delta-size-16);
+  height: var(--delta-size-20);
   color: var(--delta-alias-label-tertiary);
 }
 
@@ -28,7 +28,7 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  height: 16px;
+  height: var(--delta-size-16);
   color: var(--delta-alias-hovercard-label-secondary);
 }
 
@@ -69,8 +69,8 @@
  * dot labels). */
 .visuallyHidden {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: var(--delta-size-1);
+  height: var(--delta-size-1);
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;

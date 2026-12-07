@@ -3,8 +3,8 @@
 .chip {
   display: inline-flex;
   align-items: baseline;
-  gap: 3px;
-  max-width: 240px;
+  gap: var(--delta-space-0-75);
+  max-width: var(--delta-size-240);
   color: var(--delta-alias-state-business-primary);
   user-select: none;
 }
@@ -28,5 +28,5 @@
 .invalid {
   color: var(--delta-alias-state-error-primary);
   text-decoration: line-through;
-  opacity: 0.7;
+  opacity: var(--delta-opacity-70);
 }

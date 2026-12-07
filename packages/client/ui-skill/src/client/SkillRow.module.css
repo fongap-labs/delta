@@ -10,10 +10,10 @@
   overflow: hidden;
   display: flex;
   align-items: center;
-  height: calc(24px + var(--delta-content-font-delta, 0px));
+  height: calc(var(--delta-size-24) + var(--delta-content-font-delta, 0px));
   min-width: 0;
   color: var(--delta-alias-label-tertiary);
-  transition: color var(--delta-transition-duration-fast) ease;
+  transition: color var(--delta-transition-duration-fast) var(--delta-ease-standard);
 }
 
 @media (hover: hover) {
@@ -29,8 +29,8 @@
 .leading {
   position: relative;
   flex: none;
-  width: calc(16px + var(--delta-content-font-delta, 0px));
-  height: calc(16px + var(--delta-content-font-delta, 0px));
+  width: calc(var(--delta-size-16) + var(--delta-content-font-delta, 0px));
+  height: calc(var(--delta-size-16) + var(--delta-content-font-delta, 0px));
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -39,8 +39,8 @@
 }
 
 .leading svg {
-  width: calc(14px + var(--delta-content-font-delta, 0px));
-  height: calc(14px + var(--delta-content-font-delta, 0px));
+  width: calc(var(--delta-size-14) + var(--delta-content-font-delta, 0px));
+  height: calc(var(--delta-size-14) + var(--delta-content-font-delta, 0px));
 }
 
 .chevron {
@@ -50,7 +50,7 @@
 .iconIdle {
   display: inline-flex;
   opacity: 1;
-  transition: opacity var(--delta-transition-duration-fast) ease;
+  transition: opacity var(--delta-transition-duration-fast) var(--delta-ease-standard);
 }
 
 .chevronHover {
@@ -58,7 +58,7 @@
   inset: 0;
   margin: auto;
   opacity: 0;
-  transition: opacity var(--delta-transition-duration-fast) ease;
+  transition: opacity var(--delta-transition-duration-fast) var(--delta-ease-standard);
 }
 
 @media (hover: hover) {
@@ -73,15 +73,15 @@
 
 .title {
   flex: none;
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(24px + var(--delta-content-font-delta, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px));
 }
 
 .separator {
   flex: none;
-  width: 2px;
-  height: 2px;
-  border-radius: 1px;
+  width: var(--delta-size-2);
+  height: var(--delta-size-2);
+  border-radius: var(--delta-radius-1);
   margin: 0 var(--delta-space-2);
   background: var(--delta-alias-label-caption);
 }
@@ -92,8 +92,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(24px + var(--delta-content-font-delta, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px));
 }
 
 .errorSummary {
@@ -112,10 +112,10 @@
 .instructionsCard {
   display: flex;
   flex-direction: column;
-  max-height: 260px;
+  max-height: var(--delta-size-260);
   margin: var(--delta-space-1) 0 var(--delta-space-1) var(--delta-space-1);
   overflow: hidden;
-  border: 0.5px solid var(--delta-alias-border-l1);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l1);
   border-radius: var(--delta-radius-lg);
   background: var(--delta-alias-markdown-code-block);
 }
@@ -130,7 +130,7 @@
   line-height: var(--delta-line-height-16);
   color: var(--delta-alias-label-caption);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--delta-letter-spacing-0-04-em);
 }
 
 .instructions {
@@ -149,7 +149,7 @@
 }
 
 .instructions::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
+  border: var(--delta-border-width-2) solid transparent;
   background-clip: padding-box;
   border-radius: var(--delta-radius-sm);
 }
@@ -165,8 +165,8 @@
   gap: var(--delta-space-1);
   margin: var(--delta-space-1) 0 var(--delta-space-0-5) var(--delta-space-1);
   padding: var(--delta-space-0-5) var(--delta-space-2);
-  border: 0.5px solid var(--delta-alias-border-l4);
-  border-radius: 999px;
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l4);
+  border-radius: var(--delta-radius-full);
   corner-shape: round;
   background: var(--delta-alias-bg-base);
   color: var(--delta-alias-label-secondary);
@@ -174,7 +174,7 @@
   line-height: var(--delta-line-height-16);
   cursor: pointer;
   opacity: 0;
-  transition: opacity var(--delta-transition-duration-fast) ease;
+  transition: opacity var(--delta-transition-duration-fast) var(--delta-ease-standard);
 }
 
 .inspectButton:focus-visible {
@@ -194,8 +194,8 @@
 
 .visuallyHidden {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: var(--delta-size-1);
+  height: var(--delta-size-1);
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;

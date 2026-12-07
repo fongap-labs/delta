@@ -38,8 +38,8 @@ function bootThemeBodyScript(preference: ThemePreference, fontSizes: FontSizes, 
     && typeof matchMedia !== 'undefined'
     && matchMedia('(prefers-color-scheme: dark)').matches
   const dark = preference === 'dark' || systemDark
-  document.documentElement.dataset.dsThemeSource = preference
-  document.body.toggleAttribute('data-ds-dark-theme', dark)${sizes}${families}
+  document.documentElement.dataset.deltaThemeSource = preference
+  document.body.toggleAttribute('data-delta-dark-theme', dark)${sizes}${families}
 })()`
 }
 

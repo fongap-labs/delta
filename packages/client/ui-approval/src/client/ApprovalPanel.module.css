@@ -2,14 +2,14 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 8px calc(var(--delta-composer-side-clearance) + 16px) 12px;
+  padding: var(--delta-space-2) calc(var(--delta-composer-side-clearance) + var(--delta-space-4)) var(--delta-space-3);
 }
 
 .card {
   overflow: hidden;
   width: 100%;
   max-width: var(--delta-chat-content-width);
-  border: 1px solid var(--delta-alias-state-warn-secondary);
+  border: var(--delta-border-width-1) solid var(--delta-alias-state-warn-secondary);
   border-radius: var(--delta-radius-xl);
   background: var(--delta-specific-input-major);
   box-shadow: var(--delta-shadow-lv2);
@@ -65,16 +65,16 @@
 @media (hover: hover) {
   .heading .warningTrigger:hover:not(:disabled) { background: transparent; }
   .warningTrigger:hover:not(:disabled) .warningTag {
-    background: color-mix(in srgb, var(--delta-alias-state-warn-primary) 18%, transparent);
+    background: var(--delta-alias-state-warn-surface-emphasis);
   }
 }
 
 .warningTrigger:active:not(:disabled) .warningTag {
-  background: color-mix(in srgb, var(--delta-alias-state-warn-primary) 22%, transparent);
+  background: var(--delta-alias-state-warn-surface-strong);
 }
 
 .warningPopover {
-  --delta-warning-window-top: max(12px, var(--delta-frame-overlay-top, 12px));
+  --delta-warning-window-top: max(var(--delta-size-12), var(--delta-frame-overlay-top, var(--delta-size-12)));
   --delta-scrollbar-thumb: var(--delta-alias-scrollbar-bg-l2);
   --delta-scrollbar-thumb-hover: var(--delta-alias-scrollbar-hover-l2);
   border: 0;
@@ -82,19 +82,19 @@
   position: fixed;
   position-area: none;
   top: var(--delta-warning-window-top);
-  bottom: max(12px, calc(anchor(top) + 8px));
-  left: 12px;
-  right: max(12px, anchor(right));
+  bottom: max(var(--delta-size-12), calc(anchor(top) + var(--delta-size-8)));
+  left: var(--delta-size-12);
+  right: max(var(--delta-size-12), anchor(right));
   align-self: end;
   justify-self: end;
   margin: 0;
   position-try-fallbacks: --delta-warning-wide-above, --delta-warning-below, --delta-warning-wide-below, --delta-warning-window, --delta-warning-wide-window;
   z-index: var(--delta-layer-overlay);
   box-sizing: border-box;
-  width: 420px;
-  max-width: calc(100vw - 24px);
+  width: var(--delta-size-420);
+  max-width: calc(100vw - var(--delta-size-24));
   height: fit-content;
-  max-height: calc(100dvh - 12px - var(--delta-warning-window-top));
+  max-height: calc(100dvh - var(--delta-size-12) - var(--delta-warning-window-top));
   overflow-y: auto;
   padding: var(--delta-space-6);
   color: var(--delta-alias-label-secondary);

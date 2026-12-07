@@ -5,8 +5,8 @@
 
 .visuallyHidden {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: var(--delta-size-1);
+  height: var(--delta-size-1);
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
@@ -29,7 +29,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 24px;
+  min-height: var(--delta-size-24);
   margin-top: var(--delta-space-1);
   padding: 0 var(--delta-space-1-5);
   border-top: 0.5px solid var(--delta-alias-border-l1);
@@ -69,7 +69,7 @@
 
 .sectionChevron {
   transform: rotate(-90deg);
-  transition: transform var(--delta-transition-duration-120ms) ease;
+  transition: transform var(--delta-transition-duration-120ms) var(--delta-ease-standard);
 }
 
 .sectionChevronOpen {
@@ -90,7 +90,7 @@
   display: flex;
   align-items: center;
   gap: var(--delta-space-2);
-  min-height: 28px;
+  min-height: var(--delta-size-28);
   box-sizing: border-box;
   padding: var(--delta-space-1) var(--delta-space-1-5);
   border-radius: var(--delta-radius-sm);
@@ -103,7 +103,7 @@
 }
 
 .rowLine:has(> .row:focus-visible) {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
   outline-offset: -2px;
 }
 
@@ -140,8 +140,8 @@ button.row:focus-visible {
   display: grid;
   flex: none;
   place-items: center;
-  width: 16px;
-  height: 20px;
+  width: var(--delta-size-16);
+  height: var(--delta-size-20);
 }
 
 .label {
@@ -167,27 +167,27 @@ button.row:focus-visible {
   flex: none;
   align-self: center;
   place-items: center;
-  width: 16px;
-  height: 20px;
+  width: var(--delta-size-16);
+  height: var(--delta-size-20);
   color: var(--delta-alias-label-tertiary);
 }
 
 .chevronOpen {
-  transform: rotate(180deg);
+  transform: rotate(var(--delta-angle-half-turn));
 }
 
 /* Two-press kill: a plain glyph like the row's other trailing icons, with a 24px
    target that overhangs the 20px line, so a running row keeps its 28px. */
 .stop {
   position: relative;
-  z-index: 1;
+  z-index: var(--delta-layer-local-1);
   display: inline-flex;
   flex: none;
   align-items: center;
   align-self: center;
   justify-content: center;
-  min-width: 24px;
-  height: 24px;
+  min-width: var(--delta-size-24);
+  height: var(--delta-size-24);
   margin: calc(-1 * var(--delta-space-0-5)) calc(-1 * var(--delta-space-1));
   padding: 0;
   border: 0;
@@ -213,11 +213,11 @@ button.row:focus-visible {
    pill is the 20px the row's padding leaves, so arming keeps the 28px line. */
 .stopArmed {
   gap: var(--delta-space-1);
-  height: 20px;
+  height: var(--delta-size-20);
   margin: 0;
   padding: 0 var(--delta-space-1-5);
   border-radius: var(--delta-radius-sm);
-  background: color-mix(in srgb, var(--delta-alias-state-error-primary) 12%, transparent);
+  background: var(--delta-alias-state-error-surface-muted);
   color: var(--delta-alias-state-error-primary);
 }
 
@@ -238,7 +238,7 @@ button.row:focus-visible {
      instead of folding its middle lines. */
   --delta-terminal-command-whitespace: pre-wrap;
   --delta-terminal-line-whitespace: pre-wrap;
-  --delta-terminal-output-max-height: 288px;
+  --delta-terminal-output-max-height: var(--delta-size-288);
 }
 
 /* The row carries the state dot, so the panel omits its own and reclaims the
@@ -247,11 +247,11 @@ button.row:focus-visible {
    these variables are declared on it — a value inherited from this container
    would lose to that declaration. */
 .panel :global([data-terminal]) {
-  --delta-terminal-gutter: 12px;
+  --delta-terminal-gutter: var(--delta-size-12);
   --delta-terminal-font: var(--delta-font-markdown-code-block-small);
-  --delta-terminal-line-height: 18px;
+  --delta-terminal-line-height: var(--delta-line-height-18);
   margin: 0;
-  border: 0.5px solid var(--delta-alias-border-l1);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l1);
 }
 
 .notice {

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { bootThemeInjections } from '../src/boot-theme.ts'
 import type { FontSizes, ThemePreference } from '../src/theme-settings.ts'
 
-const DARK_ATTRIBUTE = 'data-ds-dark-theme'
+const DARK_ATTRIBUTE = 'data-delta-dark-theme'
 
 function mockSystemDark(matches: boolean): void {
   vi.stubGlobal('matchMedia', vi.fn(() => ({ matches }) as MediaQueryList))
@@ -20,7 +20,7 @@ function executeBootstrap(preference?: ThemePreference, fontSizes?: FontSizes): 
 afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
-  delete document.documentElement.dataset.dsThemeSource
+  delete document.documentElement.dataset.deltaThemeSource
   document.body.removeAttribute(DARK_ATTRIBUTE)
   for (const name of ['--delta-content-font-size', '--delta-code-font-size', '--delta-terminal-font-size']) document.body.style.removeProperty(name)
   for (const kind of ['text', 'code', 'terminal']) document.body.style.removeProperty(`--delta-font-family-user-${kind}`)
@@ -37,7 +37,7 @@ describe('theme bootstrap row', () => {
     expect(document.body.hasAttribute(DARK_ATTRIBUTE)).toBe(false)
     if (body?.kind !== 'script') throw new Error('theme body bootstrap row is not a script')
     runInNewContext(body.text, { document, matchMedia: globalThis.matchMedia })
-    expect(document.documentElement.dataset.dsThemeSource).toBe('dark')
+    expect(document.documentElement.dataset.deltaThemeSource).toBe('dark')
     expect(document.body.hasAttribute(DARK_ATTRIBUTE)).toBe(true)
   })
 
@@ -57,7 +57,7 @@ describe('theme bootstrap row', () => {
   ] as const)('resolves system=%s for the body palette', (matches, dark) => {
     mockSystemDark(matches)
     executeBootstrap('system')
-    expect(document.documentElement.dataset.dsThemeSource).toBe('system')
+    expect(document.documentElement.dataset.deltaThemeSource).toBe('system')
     expect(document.body.hasAttribute(DARK_ATTRIBUTE)).toBe(dark)
   })
 

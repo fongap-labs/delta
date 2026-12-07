@@ -9,7 +9,7 @@ const preload = (name: string): string => fileURLToPath(new URL(`../lib/${name}.
 /**
  * Browser globals a sandboxed Electron preload sees. A preload runs while the
  * document is still loading, so the theme preload defers its first read to
- * `DOMContentLoaded` and observes later `html[data-ds-theme-source]` changes.
+ * `DOMContentLoaded` and observes later `html[data-delta-theme-source]` changes.
  * @returns context globals plus the root attribute transitions the Web UI performs.
  */
 function browserEnvironment() {
@@ -37,12 +37,12 @@ function browserEnvironment() {
     globals: { document, window, MutationObserver: SandboxMutationObserver },
     /** Writes the theme root attribute and settles the document, as the theme bootstrap does before DOMContentLoaded. */
     loadTheme(value: string): void {
-      attributes.set('data-ds-theme-source', value)
+      attributes.set('data-delta-theme-source', value)
       for (const listener of listeners.get('DOMContentLoaded') ?? []) listener()
     },
     /** Applies a later theme preference change through the observer the preload registered. */
     changeTheme(value: string): void {
-      attributes.set('data-ds-theme-source', value)
+      attributes.set('data-delta-theme-source', value)
       for (const observer of observers) observer()
     },
   }

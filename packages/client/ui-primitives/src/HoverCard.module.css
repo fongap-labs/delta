@@ -10,7 +10,7 @@
   position: fixed;
   z-index: var(--delta-layer-popover);
   box-sizing: border-box;
-  width: 244px;
+  width: var(--delta-size-244);
   padding: var(--delta-space-3) var(--delta-space-4);
   border-radius: var(--delta-radius-lg);
   background: var(--delta-alias-hovercard-bg);
@@ -28,7 +28,7 @@
    keeps such a card inside the viewport instead, against its edges. */
 .compact {
   position-area: inline-end span-block-end;
-  inset: 0 8px 8px;
+  inset: 0 var(--delta-size-8) var(--delta-size-8);
   position-try-fallbacks:
     flip-inline,
     --delta-hover-card-low,
@@ -64,8 +64,8 @@
 }
 
 .copyable:focus-visible {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
-  outline-offset: 2px;
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
+  outline-offset: var(--delta-border-width-2);
 }
 
 .feedback {
@@ -83,8 +83,8 @@
 
 .status {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: var(--delta-size-1);
+  height: var(--delta-size-1);
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
@@ -101,7 +101,7 @@
   color: var(--delta-alias-label-primary);
   box-shadow: var(--delta-elevation-panel);
   opacity: 1;
-  transition: opacity var(--delta-hover-preview-fade) linear;
+  transition: opacity var(--delta-hover-preview-fade) var(--delta-ease-linear);
 }
 
 @starting-style {

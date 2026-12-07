@@ -8,7 +8,13 @@ kind: "package-reference"
 
 ## 概述
 
-`dsh-client-ui-theme` 让 Web GUI 用户在设置中选择 `light`、`dark` 或 `system`，并分别设置正文、代码与终端的字体和字号。每个已认证浏览器都把这些值存入 `ui-theme` 设置命名空间，本地提供方默认将其持久化到 `$DSH_HOME/cordis.patch.yml`。插件通过 `prefers-color-scheme` 解析 `system` 并发布不可变的 `ThemeSnapshot`；ui-layout 把每份快照应用到文档。本包还提供 `--delta-*` token 样式表，并注入同步引导，使所选调色板、字号与字体在外壳加载前生效。第三方主题可通过 `ctx.theme` 注册别名 token 覆盖。
+`dsh-client-ui-theme` 让 Web GUI 用户在设置中选择 `light`、`dark` 或 `system`，并分别设置正文、代码与终端的字体和字号。每个已认证浏览器都把这些值存入 `ui-theme` 设置命名空间，本地提供方默认将其持久化到 `$DSH_HOME/cordis.patch.yml`。插件通过 `prefers-color-scheme` 解析 `system` 并发布不可变的 `ThemeSnapshot`；ui-layout 把每份快照应用到文档。本包还提供 `--delta-*` token 样式表，并注入同步引导，使所选主题、字号与字体在外壳加载前生效。第三方主题通过 `ctx.theme` 覆盖公开 Token。
+
+## 设计系统源码
+
+`tokens/primitive.json`、`tokens/semantic.json`、`tokens/component.json`、`tokens/platform/platform.json`、`themes/light.json`、`themes/dark.json` 与 `brand/delta-logo-source.png` 共同构成唯一设计注册表。桌面、安装器和客户端品牌资源都由此注册表生成。客户端只从 `@deepseek-ai/dsh-client-ui-theme/client` 使用主题运行时与类型安全的 Token 查询接口；CSS 通过本包提供的全局样式消费生成变量。业务包不得深层导入设计源或维护局部色板。
+
+运行 `pnpm run design:generate` 生成公共 CSS、TypeScript 查询接口、桌面与 NSIS 适配值、品牌和安装器图稿；运行 `pnpm run design:verify` 检查来源、依赖关系、审计门禁与生成文件；运行 `pnpm run design:audit` 刷新 `generated/design-audit.json`，记录文件、行号、属性、值及分类。新增可复用设计值先定义 Primitive，再由 Semantic 或 Component 引用，并在浅色、深色主题中提供完整契约。
 
 ## 目录
 
@@ -42,11 +48,11 @@ Desktop 的固定快捷键 `Cmd`/`Ctrl` + `+`（或 `=`）和 `Cmd`/`Ctrl` + `-`
 
 组合可以通过 `ctx.theme` 注册带别名 token 覆盖的第三方主题 id；覆盖层按注册顺序折入活动快照的 token 中。主题还可以替换产品图标：`ThemeDefinition.icons` 把 ui-primitives `ICON_SYMBOLS` 的 id 映射到完整的 SVG 文档。插件在 `body` 开头保留一个隐藏的图标 sprite，其 `<symbol>` 子元素采用活动主题的替换项，缺省时回退到默认值，因此替换图形可以是多色的，并可使用跟随调色板的 `currentColor` 或 `--delta-*` 变量绘制。替换标记与注册它的插件代码同等受信任。`register` 会拒绝未知 id、根元素不是带 `viewBox` 且格式正确的 SVG 命名空间 `<svg>` 的文档、会作用于整个文档的 `<style>` 或 `<script>` 元素，以及不以 `<symbol id>-` 开头的元素 id。根元素的 `width`、`height`、`class` 和 `aria-hidden` 会被忽略，因为图标尺寸由使用处决定。渐变及其他绘制服务器在 sprite 中解析其色标，因此会跟随调色板 token，但不跟随使用处的颜色覆盖。移除其中一个绝不会覆盖最后一个持久化的内置偏好。第三方主题 id 仍是进程内扩展，不会跨越内置 settings schema。
 
-新插件与主题应使用 `--delta-` 前缀命名 token。以早期 `--dsw-`、`--dsh-`、`--dsl-` 与 `--ds-` 前缀书写的 token 名仍受支持。`register` 与 `overrideTokens` 会把旧键改写为对应的 `--delta-*` 名称；同一层同时给出两种写法时，`--delta-*` 的值优先。用户字体偏好映射到 `--delta-font-family-user-text`、`-code` 与 `-terminal`。`legacy-plugin-aliases.css` 使读取旧名称的插件 CSS 在两种调色板下都解析到当前 token。宿主在后代元素上重声明的名称（如插槽变量，以及 elevation、focus-ring 与滚动条 token）逐元素解析。受支持的名称冻结在 [`src/legacy-tokens.json`](src/legacy-tokens.json) 中，该列表只能缩减。`pnpm run gen-legacy-token-aliases` 重新生成该样式表，`verify-legacy-token-aliases` 校验其是否为最新。
+主题覆盖只接受设计注册表中的规范 `--delta-*` 名称；未知名称会被拒绝，旧命名空间不再转换或回退。用户字体偏好映射到 `--delta-font-family-user-text`、`-code` 与 `-terminal`。宿主在后代元素上重声明的插槽、elevation、focus-ring 与滚动条变量仍按使用位置解析。
 
 ### 插件前调色板
 
-当主机组合包含 HTTP 服务器时，宿主侧会把已注册的 `ui-theme` 设置或 schema 默认值嵌入每份 index 响应。head CSS 会在任何脚本运行前选择文档画布的配色方案，其中 `system` 偏好使用 `prefers-color-scheme` 查询；随后，body 脚本会在加载页面和应用脚本之前设置 `body[data-ds-dark-theme]`、`--delta-content-font-size`、`--delta-code-font-size`、`--delta-terminal-font-size` 以及每个非空的 `--delta-font-family-user-<role>` 列表，因此首帧绘制就采用所选调色板与正文、代码字号，`ThemeRuntime` 也从已保存的主题偏好、字号与字体开始，不会先渲染默认值。
+当主机组合包含 HTTP 服务器时，宿主侧会把已注册的 `ui-theme` 设置或 schema 默认值嵌入每份 index 响应。head CSS 会在任何脚本运行前选择文档画布的配色方案，其中 `system` 偏好使用 `prefers-color-scheme` 查询；随后，body 脚本会在加载页面和应用脚本之前设置 `body[data-delta-dark-theme]`、`--delta-content-font-size`、`--delta-code-font-size`、`--delta-terminal-font-size` 以及每个非空的 `--delta-font-family-user-<role>` 列表，因此首帧绘制就采用所选调色板与正文、代码字号，`ThemeRuntime` 也从已保存的主题偏好、字号与字体开始，不会先渲染默认值。
 
 -----
 
@@ -64,27 +70,27 @@ Desktop 的固定快捷键 `Cmd`/`Ctrl` + `+`（或 `=`）和 `Cmd`/`Ctrl` + `-`
 
 ### 样式表
 
-`base.css` 还在 `:root` 上持有 `--delta-*` 设计刻度：字重（`--delta-font-weight-light` 至 `-bold`，300–700）、字号（`--delta-font-size-10` 至 `-28`，单位 px）、行高（`--delta-line-height-16` 至 `-32`，单位 px，另有无单位的 `-none`、`-snug`、`-normal`、`-relaxed` 与 `-loose`）、间距（`--delta-space-0-25` 至 `-12`，基于 4px `--delta-space-unit`）以及页面级层叠层（`--delta-layer-popover`、`-modal`、`-modal-raised`、`-overlay` 与 `-overlay-raised`）。design-literals 规范确保功能样式表使用这些刻度。独立的桌面入口页会在 ui-theme 加载前使用共享平台令牌表。
+`tokens/primitive.json` 管理字重、字号、行高、间距、尺寸、层叠层及其他基础刻度；`design:generate` 将其连同语义和组件映射写入 `src/styles/design-platform.css`。`base.css` 负责基础样式适配，不定义第二份设计刻度。桌面入口页和原生资源使用同一注册表生成的静态适配值。
 
 当 document 有关联的 window 时，样式安装器在 document 根节点发布 `--delta-hairline-width`，并通过一个设备像素比监听器更新它。没有 window 的文档仍安装样式表，并使用 CSS fallback 宽度。该宽度对应 0.5px 边框向下取整到整物理像素后的结果，最小为一个物理像素。只有显式读取该变量的样式会使用这一宽度；插件卸载时释放监听器并恢复根节点上原有的声明。
 
-`base.css` 持有共享圆角尺度、字体 token 与设置卡片材质别名。`--delta-font-family-text-default` 与 `--delta-font-family-code-default` 在 `:root` 上保存内置字体栈；在 `body` 上，`--delta-font-family` 与 `--delta-font-family-code` 把 `--delta-font-family-user-text` 与 `--delta-font-family-user-code` 排在这些字体栈之前，未设置的列表解析为内置字体栈（重复一次，字体匹配会忽略重复项）。材质别名在 `body` 上随当前色板解析。组件圆角选择遵循 [Web 样式参考](../../../docs/web-styling.md#corner-radii-and-settings-cards)。
+生成的 Token 样式表提供共享圆角、字体与设置卡片材质值。`--delta-font-family-text-default` 与 `--delta-font-family-code-default` 保存内置字体栈；在 `body` 上，`--delta-font-family` 与 `--delta-font-family-code` 把用户选项排在默认栈之前。材质别名随活动主题解析。组件圆角选择遵循 [Web 样式参考](../../../docs/web-styling.md#corner-radii-and-settings-cards)。
 
-`src/styles/` 下有八张样式表，由 ui-theme 的动态客户端 entry 依次导入：`base.css`、`corner-shape.css`、`design-platform.css`、`focus.css`、`scrollbar.css`、`gradient-shadow-text.css`、`shiki.css` 与生成的 `legacy-plugin-aliases.css`。客户端 bundle 将其编译并注入为插件持有的全局样式，因此卸载与 HMR（热模块替换）会随 ui-theme 一同移除。`scrollbar.css` 消费 `--delta-alias-scrollbar-*` token，必须排在声明这些 token 的 `design-platform.css` 之后。状态标记使用各自的语义状态 token；`--delta-alias-state-done-primary` 标记已完成的工作（例如已合并的变更请求），浅色主题为 violet-600，深色主题为 violet-400。`--delta-alias-bg-document-selection` 在两种主题中均使用 40% 不透明度的 blue-500，供保留文档原色的选区使用。`design-platform.css` 还负责代码差异底色的别名及其静态透明度色阶，以及文件对比所用的 `--delta-alias-file-diff-*` 代码区、行号区和标记配色；`shiki.css` 负责语法颜色。
+`src/styles/` 下的基础、形状、设计变量、焦点、滚动条、文本效果与 Shiki 适配样式由 ui-theme 的客户端入口统一导入。`design-platform.css` 是 `design:generate` 的产物，不得手工编辑；组件通过语义变量消费状态、文档选区、差异、终端与语法高亮配色。
 
-[`focus.css`](src/styles/focus.css) 提供 `:focus-visible` 兜底：通过 `var(--delta-focus-ring-color, var(--delta-alias-state-business-primary))` 声明焦点环颜色，并通过 `--delta-focus-ring-width` 声明标准宽度，但不声明轮廓样式——因此禁用轮廓的控件仍然不绘制，而没有自有焦点环的控件保持标准几何，而不是落到 Chromium 的 `auto 1px`。主题将该蓝色解析为浅色模式的 `#4176E6` 和深色模式的 `#7AAAFF`。组件轮廓与焦点环阴影使用同一颜色表达式，包括后代和伪元素上的环。`--delta-focus-ring-width`（2px）是标准宽度；密集表格与工具栏可以保留 1px，offset 仍由组件决定。
+[`focus.css`](src/styles/focus.css) 提供 `:focus-visible` 兜底：通过 `var(--delta-focus-ring-color, var(--delta-alias-state-business-primary))` 声明焦点环颜色，并通过 `--delta-focus-ring-width` 声明标准宽度，但不声明轮廓样式——因此禁用轮廓的控件仍然不绘制，而没有自有焦点环的控件保持标准几何，而不是落到 Chromium 的 `auto 1px`。焦点环继承主题中的 Delta 品牌语义色。组件轮廓与焦点环阴影使用同一颜色表达式，包括后代和伪元素上的环。`--delta-focus-ring-width` 是标准宽度；密集表格与工具栏可以使用组件 Token 定义的紧凑宽度。
 
 指针模态下，`html[data-input-modality='pointer'] body :focus-visible:not(:read-write)` 将焦点环颜色设为透明。后代与伪元素继承该值；规则不清除 `box-shadow`，因此 elevation 阴影与选中态边框独立于焦点环可见性。匹配 `:read-write` 的可编辑文本控件在点击时保留自身焦点反馈。[输入模态](../ui-primitives/README.md#input-modality)决定何时恢复键盘焦点样式；它不移动 DOM 焦点。
 
 菜单图标使用 `--delta-alias-menu-icon`：浅色模式为 neutral-bluish 800，深色模式为 `label-primary-dimmed`。
 
-`--delta-alias-illustration-*` token 分别定义分层装饰插画的背景、前层表面、后层、投影、内嵌填充与细节配色。表盘使用内嵌填充。深色配色让前层表面比后层和背景更亮；内嵌填充与投影沿用后层色调。
+插画与品牌图稿使用注册表中的品牌、状态和中性色 Token；新增图稿不得在 JSX、SVG 或 CSS 中单独声明色板。
 
-`base.css` 仅抑制[基础控件焦点工具](../ui-primitives/README.md)通过 `data-dsh-automatic-focus` 标记的聚焦元素外轮廓线；正常键盘焦点样式、边框、阴影及错误状态保持不变。
+`base.css` 仅抑制[基础控件焦点工具](../ui-primitives/README.md)通过 `data-delta-automatic-focus` 标记的聚焦元素外轮廓线；正常键盘焦点样式、边框、阴影及错误状态保持不变。
 
 系统提示使用 `--delta-alias-toast-bg`、`--delta-alias-toast-label` 和 `--delta-alias-toast-action`，在各调用方之间统一背景、文字与操作颜色。悬停卡片使用 `--delta-alias-hovercard-bg`、三档 `--delta-alias-hovercard-label-*`，以及 `--delta-alias-hovercard-state-done` 和 `--delta-alias-hovercard-state-error` 状态颜色；该表面在两套配色中均保持深色。`--delta-alias-label-on-color` 是饱和填充（如发送按钮）上的白色文字。计划、日程和交付物卡片共用 `--delta-alias-card-fill`、`--delta-alias-card-fill-hover` 和 `--delta-alias-card-tile-fill`；`--delta-alias-json-tree-*` 为 JSON 树语法着色，`--delta-alias-chart-*` 为上下文占用各类别着色，`--delta-alias-border-selected` 用于选中的选项卡片，`--delta-alias-trajectory-accent` 用于轨迹轮次高亮。组件专属值使用 `--delta-specific-*`：引导页主视觉文字、文件上传进度轨道、右侧边栏显现闪烁颜色，以及 macOS 上侧边栏的玻璃控件、底色层和色调。文档预览配对使用 `--delta-alias-bg-document-preview` 与 `--delta-alias-label-document-preview`，使底色与状态文字遵循相同主题。Tooltip 键帽使用 `--delta-alias-tooltip-key-bg`，由各主题的 tooltip 背景派生稍浅的填充。开关滑块读取 `--delta-alias-switch-thumb`：浅色模式为纯白，深色模式为 neutral-bluish 400，使关闭态滑块比轨道更亮，同时避免纯白在暗色下过亮。
 
-`--delta-alias-label-shimmer` 为共享文字扫光提供叠加色：浅色配色使用 30% alpha 的黑色，深色配色使用 45% alpha 的白色。`--delta-alias-label-deep-diving` 和 `--delta-alias-label-deep-diving-shimmer` 提供蓝色活动文本和扫光颜色；深色主题使用更亮、饱和度更低的文字，并以更亮的蓝色扫光。
+`--delta-alias-label-shimmer` 为共享文字扫光提供叠加色：浅色配色使用 30% alpha 的黑色，深色配色使用 45% alpha 的白色。`--delta-alias-label-analysis` 和 `--delta-alias-label-analysis-shimmer` 提供蓝色活动文本和扫光颜色；深色主题使用更亮、饱和度更低的文字，并以更亮的蓝色扫光。
 
 `--delta-alias-turn-trigger-*` token 分别定义深浅主题下轮次触发通知的常态和悬停底色。 深色提示使用更亮的交互层色，使静止卡片与文本记录背景保持区分。
 
@@ -138,7 +144,7 @@ Desktop 的固定快捷键 `Cmd`/`Ctrl` + `+`（或 `=`）和 `Cmd`/`Ctrl` + `-`
 这些限制定义主题扩展表面与颜色权威；它们是当前包约束。
 
 - **第三方主题是扩展点，不是产品**：注册主题意味着覆盖同名别名变量；目前不会验证一组覆盖是否完整。
-- **token 样式表是颜色值的唯一权威来源**：设计系统中缺失的值会有意不补入；一律采用最接近的语义 token，设计负责人批准的新增值须在同一变更中以一个静态尺度层级与一个语义别名的形式进入。
+- **设计注册表是设计值的唯一权威来源**：新增值必须纳入对应层级、主题映射与生成流程；消费端不增加局部色板或 CSS 回退值。
 - **只有产品图标可替换**：`ThemeDefinition.icons` 覆盖 ui-primitives 的产品图标集；文件类型、插件、站点与品牌图稿仍渲染固定的内联 SVG。
 
 <a id="dev-note"></a>

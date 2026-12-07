@@ -18,13 +18,13 @@
 }
 
 .block:not(:last-child) {
-  margin-bottom: 11px;
+  margin-bottom: var(--delta-size-11);
 }
 
 .bannerWrap {
   position: sticky;
   top: 0;
-  z-index: 6;
+  z-index: var(--delta-layer-local-6);
   background-color: var(--delta-alias-bg-base);
   border-top-left-radius: var(--delta-code-block-border-radius);
   border-top-right-radius: var(--delta-code-block-border-radius);
@@ -32,7 +32,7 @@
 
 .banner {
   background: var(--delta-code-block-banner-background-color);
-  padding: 9px var(--delta-space-3-5);
+  padding: var(--delta-space-2-25) var(--delta-space-3-5);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -60,7 +60,7 @@
 }
 
 .copyButton {
-  background-color: rgb(255 255 255 / 0);
+  background-color: transparent;
   border: none;
   padding: 0;
   margin: 0;
@@ -105,7 +105,7 @@
 }
 
 .card :where(pre) {
-  padding: var(--delta-space-1-5) 22px var(--delta-space-5);
+  padding: var(--delta-space-1-5) var(--delta-space-5-5) var(--delta-space-5);
   word-break: normal;
   overflow-wrap: anywhere;
 }
@@ -176,12 +176,12 @@
 
 .diffAdd {
   background: var(--delta-alias-file-diff-added-bg);
-  box-shadow: inset 3px 0 0 var(--delta-alias-file-diff-added-marker);
+  box-shadow: inset var(--delta-size-3) 0 0 var(--delta-alias-file-diff-added-marker);
 }
 
 .diffDel {
   background: var(--delta-alias-file-diff-deleted-bg);
-  box-shadow: inset 3px 0 0 var(--delta-alias-file-diff-deleted-marker);
+  box-shadow: inset var(--delta-size-3) 0 0 var(--delta-alias-file-diff-deleted-marker);
 }
 
 .diffMarker {

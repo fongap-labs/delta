@@ -9,7 +9,7 @@
 }
 
 .triggerRow.railRow {
-  width: 36px;
+  width: var(--delta-size-36);
   margin: var(--delta-space-2) 0 var(--delta-space-2-5);
 }
 
@@ -20,7 +20,7 @@
   align-items: center;
   gap: var(--delta-sidebar-label-gap);
   width: auto;
-  height: 42px;
+  height: var(--delta-size-42);
   margin: 0;
   padding: 0 calc(var(--delta-sidebar-row-padding) - var(--delta-sidebar-paint-inset));
   box-sizing: border-box;
@@ -47,8 +47,8 @@
    controls. */
 .trigger.rail {
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: var(--delta-size-36);
+  height: var(--delta-size-36);
   margin: 0;
   justify-content: center;
   gap: 0;
@@ -94,7 +94,7 @@
    rearrange these areas into a horizontal layout. */
 .panel {
   position: relative;
-  z-index: 1;
+  z-index: var(--delta-layer-local-1);
   display: grid;
   grid-template-columns: 212px minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
@@ -102,8 +102,8 @@
     'title header'
     'nav options';
   width: 824px;
-  height: min(800px, calc(100vh - 2 * max(24px, var(--delta-frame-overlay-top, 24px))));
-  max-width: calc(100vw - 48px);
+  height: min(var(--delta-size-800), calc(100vh - 2 * max(var(--delta-size-24), var(--delta-frame-overlay-top, var(--delta-size-24)))));
+  max-width: calc(100vw - var(--delta-size-48));
   border-radius: var(--delta-radius-panel);
   overflow: hidden;
   background: var(--delta-alias-bg-layer-2);
@@ -138,7 +138,7 @@
    10px before the first cell. */
 .navTitle {
   grid-area: title;
-  padding: 22px var(--delta-space-3) var(--delta-space-2) var(--delta-space-6);
+  padding: var(--delta-space-5-5) var(--delta-space-3) var(--delta-space-2) var(--delta-space-6);
   font-size: var(--delta-font-size-16);
   line-height: var(--delta-line-height-24);
   font-weight: var(--delta-font-weight-medium);
@@ -160,8 +160,8 @@
   display: flex;
   align-items: center;
   gap: var(--delta-space-2);
-  height: 40px;
-  padding: 9px var(--delta-space-4) 9px var(--delta-space-3);
+  height: var(--delta-size-40);
+  padding: var(--delta-space-2-25) var(--delta-space-4) var(--delta-space-2-25) var(--delta-space-3);
   box-sizing: border-box;
   border: none;
   border-radius: var(--delta-radius-md);
@@ -205,7 +205,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--delta-space-2);
-  height: 54px;
+  height: var(--delta-size-54);
   padding: var(--delta-space-5) var(--delta-space-3-5) var(--delta-space-2) var(--delta-space-2-5);
   box-sizing: border-box;
 }
@@ -225,8 +225,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--delta-size-28);
+  height: var(--delta-size-28);
   padding: 0;
   border: none;
   border-radius: var(--delta-radius-sm);
@@ -255,7 +255,7 @@
    their independent root markers exclude both window-chrome layouts. Linux
    follows the browser layout. The selected cell receives initial focus and
    scrolls into view when the panel opens. */
-@media (max-width: 767px) {
+@media (--delta-breakpoint-mobile) {
   :global(html:not([data-windows-titlebar]):not([data-platform='darwin'])) .overlay {
     position: absolute;
     height: 100%;
@@ -276,7 +276,7 @@
   }
 
   :global(html:not([data-windows-titlebar]):not([data-platform='darwin'])) .navTitle {
-    padding: 22px 0 0 var(--delta-space-4);
+    padding: var(--delta-space-5-5) 0 0 var(--delta-space-4);
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -313,7 +313,7 @@
   :global(html:not([data-windows-titlebar]):not([data-platform='darwin'])) .navCell {
     flex: 1 0 auto;
     justify-content: center;
-    min-width: 108px;
+    min-width: var(--delta-size-108);
     padding: 0 var(--delta-space-3-5);
   }
 
@@ -329,8 +329,8 @@
 /* Visually-hidden text seat (close button accessible name from slot content). */
 .hiddenLabel {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: var(--delta-size-1);
+  height: var(--delta-size-1);
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;

@@ -7,7 +7,7 @@
 
 /* Every nested level indents by one step; the root level sits flush. */
 .level .level {
-  padding-left: calc(16px + 6px);
+  padding-left: calc(var(--delta-size-16) + var(--delta-size-6));
 }
 
 .item {
@@ -107,7 +107,7 @@
 
 .note {
   margin: 0;
-  padding: 3px var(--delta-space-2-5);
+  padding: var(--delta-space-0-75) var(--delta-space-2-5);
   color: var(--delta-alias-label-tertiary);
   font-size: var(--delta-font-size-12);
 }

@@ -160,7 +160,7 @@ describe('web e2e: sidebar search alignment and row action targets', () => {
       }
     }
     for (const dark of [false, true]) {
-      await page.evaluate(dark => document.body.toggleAttribute('data-ds-dark-theme', dark), dark)
+      await page.evaluate(dark => document.body.toggleAttribute('data-delta-dark-theme', dark), dark)
       await expect.poll(async () => {
         const reference = await newSession.boundingBox()
         if (reference === null) throw new Error('New session has no layout box')

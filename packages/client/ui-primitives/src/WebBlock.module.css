@@ -39,11 +39,11 @@
    case already had. */
 .sources {
   margin: 0;
-  padding-left: 2.5em;
+  padding-left: var(--delta-size-2-5-em);
   display: flex;
   flex-direction: column;
   gap: var(--delta-space-2-5);
-  max-height: 320px;
+  max-height: var(--delta-size-320);
   overflow-y: auto;
 }
 
@@ -63,21 +63,21 @@
 /* Leading URL glyph inside source and fetch links; rides the link color.
    1.1em follows each link's own font size. */
 .linkIcon {
-  width: 1.1em;
-  height: 1.1em;
+  width: var(--delta-size-1-1-em);
+  height: var(--delta-size-1-1-em);
   vertical-align: -0.25em;
-  margin-right: 5px;
+  margin-right: var(--delta-size-5);
 }
 
 .sourceLink:focus-visible {
   text-decoration: underline dotted;
-  text-underline-offset: 3px;
+  text-underline-offset: var(--delta-space-0-75);
 }
 
 @media (hover: hover) {
   .sourceLink:hover {
     text-decoration: underline dotted;
-    text-underline-offset: 3px;
+    text-underline-offset: var(--delta-space-0-75);
   }
 }
 
@@ -85,7 +85,7 @@
   margin-top: var(--delta-space-0-5);
   color: var(--delta-alias-label-secondary);
   font-size: var(--delta-font-size-13);
-  line-height: 19px;
+  line-height: var(--delta-line-height-19);
   word-break: break-word;
 }
 
@@ -118,20 +118,20 @@
   font-family: var(--delta-font-family-code);
   font-size: var(--delta-font-size-13);
   font-weight: var(--delta-font-weight-medium);
-  line-height: 19px;
+  line-height: var(--delta-line-height-19);
   word-break: break-all;
   text-decoration: none;
 }
 
 .fetchUrl:focus-visible {
   text-decoration: underline dotted;
-  text-underline-offset: 3px;
+  text-underline-offset: var(--delta-space-0-75);
 }
 
 @media (hover: hover) {
   .fetchUrl:hover {
     text-decoration: underline dotted;
-    text-underline-offset: 3px;
+    text-underline-offset: var(--delta-space-0-75);
   }
 }
 

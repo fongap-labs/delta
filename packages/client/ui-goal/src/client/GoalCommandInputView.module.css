@@ -28,6 +28,6 @@
      default); the `/goal` command chip, set in the code face by the shared
      projection, is what marks the line as a command. */
   font-size: var(--delta-content-font-size, 14px);
-  line-height: calc(22px + var(--delta-content-font-delta, 0px));
+  line-height: calc(var(--delta-line-height-22) + var(--delta-content-font-delta, 0px));
   white-space: pre-wrap;
 }

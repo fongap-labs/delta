@@ -27,7 +27,7 @@ import { createAppearanceRowStore, createFontRowStore } from './settings-store.t
 import { ICON_SYMBOLS, type IconSymbolId } from '@deepseek-ai/dsh-client-ui-primitives'
 import { installIconSprite, type IconReplacements } from './icon-sprite.ts'
 import { installThemeStyles } from './styles.ts'
-import { normalizeLegacyTokens } from '../legacy-tokens.ts'
+import { DESIGN_TOKEN_NAMES, type DesignTokenName } from '../generated/design-tokens.ts'
 import { en, zh, type ThemeKey } from './locales.ts'
 import {
   DEFAULT_FONT_SIZES, DEFAULT_PREFERENCE, FONT_FAMILY_FIELDS, FONT_ROLES, FONT_SIZE_SPECS,
@@ -41,6 +41,8 @@ export type { FontSettingsGroupProps, FontSettingsInjected } from './FontSetting
 export type { AppearanceRowState, FontRowState } from './settings-store.ts'
 export type { ThemeKey } from './locales.ts'
 export type { FontFamilies, FontRole, FontSizes, ThemePreference, ThemeSettings } from '../theme-settings.ts'
+export type { DesignTokenName } from '../generated/design-tokens.ts'
+export { fontFamilyVariable }
 
 /** Namespace owning this feature's settings-row copy. */
 export const SETTINGS_NS = 'settings.theme'
@@ -52,8 +54,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
   }
 }
 
-/** Theme token dictionary: --delta-alias-* overrides keyed by variable name. */
-export type ThemeTokens = Record<string, string>
+/** Theme token dictionary restricted to the public design token contract. */
+export type ThemeTokens = Partial<Record<DesignTokenName, string>>
 
 /**
  * One override-layer token value: both palette modes are mandatory (repeat
@@ -68,7 +70,7 @@ export interface ThemeTokenModes {
 }
 
 /** Override-layer dictionary: token names to per-mode value pairs. */
-export type ThemeTokenOverrides = Record<string, ThemeTokenModes>
+export type ThemeTokenOverrides = Partial<Record<DesignTokenName, ThemeTokenModes>>
 
 /** One selectable theme: id, dark/light semantics, and alias-token overrides. */
 export interface ThemeDefinition {
@@ -76,7 +78,7 @@ export interface ThemeDefinition {
   id: string
   /**
    * Which base palette this theme builds on. The presenter switches
-   * `body[data-ds-dark-theme]` from this field — never from the id.
+   * `body[data-delta-dark-theme]` from this field — never from the id.
    */
   colorScheme: 'light' | 'dark'
   /** Alias-layer overrides applied as inline CSS variables over the base palette. */
@@ -152,6 +154,7 @@ const BUILTIN_THEMES: readonly ThemeDefinition[] = Object.freeze([
 ])
 
 const BUILTIN_INSPECT_TOKENS: readonly ThemeTokenInspection[] = Object.freeze([
+  { name: '--delta-color-brand-primary', description: 'Primary Delta brand color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--delta-color-brand-primary' },
   { name: '--delta-alias-bg-base', description: 'Application base background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--delta-alias-bg-base' },
   { name: '--delta-alias-bg-layer-1', description: 'Primary raised surface background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--delta-alias-bg-layer-1' },
   { name: '--delta-alias-bg-layer-2', description: 'Secondary nested surface background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--delta-alias-bg-layer-2' },
@@ -358,7 +361,7 @@ export class ThemeRuntime {
       throw new Error(`theme "${definition.id}" is already registered`)
     }
     const icons = validateIcons(definition)
-    const tokens = Object.freeze(normalizeLegacyTokens(definition.tokens))
+    const tokens = Object.freeze(validateThemeTokens(definition.tokens))
     this.themes = [...this.themes, Object.freeze({ ...definition, tokens, icons })]
     this.publish()
     return () => {
@@ -428,7 +431,7 @@ export class ThemeRuntime {
     const tokens: ThemeTokens = { ...active.tokens }
     for (const layer of [...this.overrides.values()].sort((a, b) => a.seq - b.seq)) {
       for (const [name, modes] of Object.entries(layer.tokens)) {
-        tokens[name] = modes[active.colorScheme]
+        tokens[name as DesignTokenName] = modes[active.colorScheme]
       }
     }
     return Object.freeze({ ...active, tokens: Object.freeze(tokens) })
@@ -445,7 +448,7 @@ export class ThemeRuntime {
 function bootstrapPreference(): ThemePreference {
   /* v8 ignore next -- documentless client compositions have no boot injection */
   if (typeof document === 'undefined') return DEFAULT_PREFERENCE
-  const preference = document.documentElement.dataset.dsThemeSource
+  const preference = document.documentElement.dataset.deltaThemeSource
   return isThemePreference(preference) ? preference : DEFAULT_PREFERENCE
 }
 
@@ -488,11 +491,8 @@ function durableFontFamilies(section: ThemeSettings): FontFamilies {
 }
 
 /**
- * Runtime shape check for one override layer (model-authored callers pass
- * untyped JS through the dynamic-package façade, so the static type cannot
- * enforce the pair shape there). Returns a defensive per-token copy so later
- * caller mutation cannot reach the stored layer; legacy token names
- * (`--dsw-*`, `--dsh-*`, ...) are rewritten to their `--delta-*` names.
+ * Validate values from the dynamic package boundary and return a defensive
+ * copy so caller mutation cannot reach the stored layer.
  */function validateOverrides(source: string, tokens: ThemeTokenOverrides): ThemeTokenOverrides {
   const validated: ThemeTokenOverrides = {}
   for (const [name, value] of Object.entries<unknown>(tokens)) {
@@ -509,10 +509,26 @@ function durableFontFamilies(section: ThemeSettings): FontFamilies {
         `theme override "${name}" from "${source}" must map to a { light, dark } pair of strings — one value per color scheme`,
       )
     }
+    if (!DESIGN_TOKEN_NAME_SET.has(name)) {
+      throw new TypeError(`theme override "${name}" from "${source}" is not a registered design token`)
+    }
     const modes = value as ThemeTokenModes
-    validated[name] = { light: modes.light, dark: modes.dark }
+    validated[name as DesignTokenName] = { light: modes.light, dark: modes.dark }
   }
-  return normalizeLegacyTokens(validated)
+  return validated
+}
+
+const DESIGN_TOKEN_NAME_SET = new Set<string>(DESIGN_TOKEN_NAMES)
+
+/** Reject theme definitions that are outside the public token contract. */
+function validateThemeTokens(tokens: ThemeTokens): ThemeTokens {
+  const validated: ThemeTokens = {}
+  for (const [name, value] of Object.entries(tokens)) {
+    if (!DESIGN_TOKEN_NAME_SET.has(name)) throw new TypeError(`theme token "${name}" is not registered`)
+    if (typeof value !== 'string') throw new TypeError(`theme token "${name}" must be a CSS value string`)
+    validated[name as DesignTokenName] = value
+  }
+  return validated
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
@@ -606,7 +622,7 @@ export const inject = ['slots', 'locale', 'remote', 'configForms']
  */
 export function apply(ctx: ClientContext): void {
   installThemeStyles(ctx)
-  ctx.effect(() => ctx.locale.register(SETTINGS_NS, { zh, en, }), 'ui-theme: settings row dictionaries')
+  ctx.effect(() => ctx.locale.register(SETTINGS_NS, { zh, en }), 'ui-theme: settings row dictionaries')
   const host = ctx.configForms.get<ThemeSettings>(THEME_SETTINGS_NAMESPACE)
   const theme = new ThemeRuntime(ctx, host)
   ctx.provide('theme', theme)

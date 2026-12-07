@@ -77,10 +77,10 @@ async function scrollToGroup(viewport: Locator, index: number, inside = 1): Prom
 async function headingMaterial(viewport: Locator) {
   return viewport.locator('[data-menu-group-heading]').first().evaluate((heading) => {
     const body = heading.ownerDocument.body
-    const theme = body.getAttribute('data-ds-dark-theme')
+    const theme = body.getAttribute('data-delta-dark-theme')
     try {
       return [false, true].map((dark) => {
-        body.toggleAttribute('data-ds-dark-theme', dark)
+        body.toggleAttribute('data-delta-dark-theme', dark)
         const style = getComputedStyle(heading)
         return {
           fill: style.backgroundColor, radius: style.borderRadius, position: style.position,
@@ -88,8 +88,8 @@ async function headingMaterial(viewport: Locator) {
         }
       })
     } finally {
-      if (theme === null) body.removeAttribute('data-ds-dark-theme')
-      else body.setAttribute('data-ds-dark-theme', theme)
+      if (theme === null) body.removeAttribute('data-delta-dark-theme')
+      else body.setAttribute('data-delta-dark-theme', theme)
     }
   })
 }

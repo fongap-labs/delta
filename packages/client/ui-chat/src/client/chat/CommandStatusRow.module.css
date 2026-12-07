@@ -13,10 +13,10 @@
 
 .separator {
   flex: none;
-  width: 2px;
-  height: 2px;
+  width: var(--delta-size-2);
+  height: var(--delta-size-2);
   margin: 0 var(--delta-space-2);
-  border-radius: 1px;
+  border-radius: var(--delta-radius-1);
   background: var(--delta-alias-label-caption);
 }
 
@@ -24,8 +24,8 @@
   min-width: 0;
   overflow: hidden;
   flex: 1 1 auto;
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(24px + var(--delta-content-font-delta, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -36,11 +36,11 @@
 }
 
 .body {
-  max-height: 260px;
+  max-height: var(--delta-size-260);
   margin: var(--delta-space-1) 0 var(--delta-space-1) var(--delta-space-1);
   padding: var(--delta-space-3) var(--delta-space-4);
   overflow: auto;
-  border: 0.5px solid var(--delta-alias-border-l1);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l1);
   border-radius: var(--delta-radius-lg);
   background: var(--delta-alias-markdown-code-block);
   color: var(--delta-alias-label-primary);

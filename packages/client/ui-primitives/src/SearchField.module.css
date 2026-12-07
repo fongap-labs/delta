@@ -4,10 +4,10 @@
   align-items: center;
   gap: var(--delta-space-1-5);
   width: 100%;
-  height: calc(var(--delta-search-field-height, 32px) + 3px + 0.5px);
+  height: calc(var(--delta-search-field-height, var(--delta-size-32)) + var(--delta-size-3) + var(--delta-size-0-5));
   margin: 0;
   margin-block-end: 3px;
-  padding: 0 var(--delta-space-2) 3px;
+  padding: 0 var(--delta-space-2) var(--delta-space-0-75);
   box-sizing: border-box;
   border-block-end: 0.5px solid var(--delta-alias-border-l2);
   background: transparent;
@@ -29,19 +29,19 @@
 }
 
 .leading {
-  width: 14px;
+  width: var(--delta-size-14);
   color: var(--delta-alias-menu-icon);
 }
 
 .clear {
   cursor: pointer;
-  width: 24px;
-  height: 24px;
+  width: var(--delta-size-24);
+  height: var(--delta-size-24);
   color: var(--delta-alias-label-secondary);
 }
 
 .clear:focus-visible {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
   outline-offset: -2px;
 }
 

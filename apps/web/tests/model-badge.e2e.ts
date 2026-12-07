@@ -161,16 +161,16 @@ describe.skipIf(MODE === 'record')('web e2e: catalog model badges', () => {
       expect(await option.getByText(LONG_NAME, { exact: true }).evaluate(node => node.scrollWidth > node.clientWidth)).toBe(true)
       const colors = await badge.evaluate((node) => {
         const body = node.ownerDocument.body
-        const previous = body.getAttribute('data-ds-dark-theme')
+        const previous = body.getAttribute('data-delta-dark-theme')
         try {
           return [false, true].map((dark) => {
-            body.toggleAttribute('data-ds-dark-theme', dark)
+            body.toggleAttribute('data-delta-dark-theme', dark)
             const style = getComputedStyle(node)
             return { color: style.color, background: style.backgroundColor }
           })
         } finally {
-          if (previous === null) body.removeAttribute('data-ds-dark-theme')
-          else body.setAttribute('data-ds-dark-theme', previous)
+          if (previous === null) body.removeAttribute('data-delta-dark-theme')
+          else body.setAttribute('data-delta-dark-theme', previous)
         }
       })
       expect(colors[0]).not.toEqual(colors[1])

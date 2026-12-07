@@ -4,10 +4,10 @@
   position: fixed;
   position-area: none;
   position-try-fallbacks: --delta-schedule-picker-above, --delta-schedule-picker-end, --delta-schedule-picker-above-end, --delta-schedule-picker-window, --delta-schedule-picker-viewport;
-  top: max(12px, calc(anchor(bottom) + 4px));
-  bottom: 12px;
-  left: max(12px, anchor(left));
-  right: 12px;
+  top: max(var(--delta-size-12), calc(anchor(bottom) + var(--delta-size-4)));
+  bottom: var(--delta-size-12);
+  left: max(var(--delta-size-12), anchor(left));
+  right: var(--delta-size-12);
   margin: 0;
   width: max-content;
   height: fit-content;
@@ -26,8 +26,8 @@
      every other menu card (see ui-theme styles/scrollbar.css). */
   --delta-scrollbar-thumb: var(--delta-alias-scrollbar-bg-l2);
   --delta-scrollbar-thumb-hover: var(--delta-alias-scrollbar-hover-l2);
-  max-width: calc(100vw - 24px);
-  max-height: calc(100dvh - 12px - max(12px, var(--delta-frame-overlay-top, 12px)));
+  max-width: calc(100vw - var(--delta-size-24));
+  max-height: calc(100dvh - var(--delta-size-12) - max(var(--delta-size-12), var(--delta-frame-overlay-top, var(--delta-size-12))));
   overflow-x: hidden;
   overflow-y: auto;
 }

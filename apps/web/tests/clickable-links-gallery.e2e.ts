@@ -401,7 +401,7 @@ describe('web e2e: clickable links gallery', () => {
     try {
       for (const colorScheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme })
-        await expect.poll(() => page.locator('body').evaluate(element => element.hasAttribute('data-ds-dark-theme'))).toBe(colorScheme === 'dark')
+        await expect.poll(() => page.locator('body').evaluate(element => element.hasAttribute('data-delta-dark-theme'))).toBe(colorScheme === 'dark')
         for (const { row, long } of failedCommands) {
           const exitBadge = row.getByText('exit code 1', { exact: true })
           await exitBadge.waitFor()

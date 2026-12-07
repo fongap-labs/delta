@@ -31,12 +31,12 @@
   /* A 9px rail carries the 5px thumb inset 2px from the pane edge (rendered by
      ui-theme styles/scrollbar.css). */
   --delta-scrollbar-width: 9px;
-  --delta-scrollbar-thumb-border: 2px;
+  --delta-scrollbar-thumb-border: var(--delta-size-2);
 }
 
 /* Matches the Plugins page's 960px column and responsive inline insets. */
 .pageContent {
-  max-width: calc(960px + 2 * clamp(24px, 4vw, 48px));
+  max-width: calc(var(--delta-size-960) + 2 * clamp(var(--delta-size-24), 4vw, var(--delta-size-48)));
   margin: 0 auto;
   /* Inline and bottom insets only: the 28px top inset belongs to the heading
      row, which starts at the window's top edge. */
@@ -47,7 +47,7 @@
   min-height: 100%;
 }
 
-@media (max-width: 767px) {
+@media (--delta-breakpoint-mobile) {
   .pageContent {
     padding-inline: var(--delta-space-5);
   }
@@ -69,7 +69,7 @@
 /* macOS hiddenInset titlebar: the Plugins page's head carries the frame's top
    clearance above its own 28px inset, so both pages keep the same 76px total. */
 :global([data-platform='darwin']) .pageHeading {
-  padding-top: calc(28px + var(--delta-frame-top-clearance, 0px));
+  padding-top: calc(var(--delta-size-28) + var(--delta-frame-top-clearance, 0px));
 }
 
 /* The first-level page title, on the Plugins page's own `pageTitle` step
@@ -97,7 +97,7 @@
 
 /* Header actions use the standard-control radius at their compact page height. */
 .headerAction {
-  height: 32px;
+  height: var(--delta-size-32);
   font-size: var(--delta-font-size-13);
   line-height: var(--delta-line-height-20);
   padding: 0 var(--delta-space-3);
@@ -108,19 +108,19 @@
 .createGroup { display: inline-flex; align-items: stretch; }
 .createPrimary { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .createMore {
-  height: 32px;
-  width: 32px;
+  height: var(--delta-size-32);
+  width: var(--delta-size-32);
   padding: 0;
   border-radius: 0 var(--delta-radius-md) var(--delta-radius-md) 0;
   border-left: 0.5px solid color-mix(in srgb, var(--delta-alias-label-primary-foreground) 30%, transparent);
 }
 .createMenu [role='menuitem'] { gap: var(--delta-space-2-5); padding: var(--delta-space-1-5) var(--delta-space-3); }
-.targetMenu { width: 320px; max-width: calc(100vw - 48px); }
-.targetMenu [role='menuitem'] { height: 72px; box-sizing: border-box; gap: var(--delta-space-2-5); padding: var(--delta-space-1-5) var(--delta-space-3); }
+.targetMenu { width: var(--delta-size-320); max-width: calc(100vw - var(--delta-size-48)); }
+.targetMenu [role='menuitem'] { height: var(--delta-size-72); box-sizing: border-box; gap: var(--delta-space-2-5); padding: var(--delta-space-1-5) var(--delta-space-3); }
 .targetMenuItem { display: flex; flex-direction: column; gap: var(--delta-space-0-5); white-space: normal; }
 .targetMenuDescription {
   display: -webkit-box;
-  max-height: 36px;
+  max-height: var(--delta-size-36);
   overflow: hidden;
   overflow-wrap: anywhere;
   font-size: var(--delta-font-size-12);
@@ -129,7 +129,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-.workspaceMenu { width: 320px; max-width: calc(100vw - 48px); }
+.workspaceMenu { width: var(--delta-size-320); max-width: calc(100vw - var(--delta-size-48)); }
 .workspaceMenu [role='menuitem'] { gap: var(--delta-space-2-5); padding: var(--delta-space-1-5) var(--delta-space-3); }
 .workspaceMenuItem { display: flex; flex-direction: column; gap: var(--delta-space-0-5); min-width: 0; }
 .workspaceMenuItem > span:first-child { overflow: hidden; text-overflow: ellipsis; }
@@ -139,7 +139,7 @@
 .editorField > h3 { margin: 0; font: inherit; }
 .editorField input::placeholder,
 .instruction::placeholder { color: var(--delta-alias-label-secondary); }
-.hostSessionFooter { display: flex; justify-content: space-between; align-items: center; gap: var(--delta-space-4); padding: 16px var(--detail-gutter); font-size: var(--delta-font-size-13); }
+.hostSessionFooter { display: flex; justify-content: space-between; align-items: center; gap: var(--delta-space-4); padding: var(--delta-space-4) var(--detail-gutter); font-size: var(--delta-font-size-13); }
 .hostSessionFooter button { min-width: 0; max-width: 75%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; }
 .hostSessionEmpty { color: var(--delta-alias-label-tertiary); }
 
@@ -165,7 +165,7 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  height: 28px;
+  height: var(--delta-size-28);
   padding: 0 var(--delta-space-2-5);
   border: 0;
   border-radius: var(--delta-radius-sm);
@@ -194,7 +194,7 @@
    mock brightens the border on hover and takes the brand stroke on focus
    rather than drawing a ring around the control. */
 .searchTools {
-  --task-search-height: 36px;
+  --task-search-height: var(--delta-size-36);
   display: flex;
   align-items: center;
   gap: var(--delta-space-2);
@@ -220,7 +220,7 @@
   height: var(--task-search-height);
   margin: 0;
   padding: 0 var(--delta-space-2-5);
-  border: 0.5px solid var(--delta-alias-border-l3);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l3);
   border-radius: var(--delta-radius-md);
   color: var(--delta-alias-label-tertiary);
   transition: border-color var(--delta-transition-duration-150ms);
@@ -253,8 +253,8 @@
 }
 
 .searchField > :first-child svg {
-  width: 14px;
-  height: 14px;
+  width: var(--delta-size-14);
+  height: var(--delta-size-14);
 }
 
 .searchField input::placeholder {
@@ -274,16 +274,16 @@
    target and pulls back into the field's 12px inset. */
 .searchClear {
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: var(--delta-size-28);
+  height: var(--delta-size-28);
   margin-right: calc(-1 * var(--delta-space-1-5));
   padding: 0;
   color: var(--delta-alias-label-tertiary);
 }
 
 .searchClear svg {
-  width: 14px;
-  height: 14px;
+  width: var(--delta-size-14);
+  height: var(--delta-size-14);
 }
 
 /* The mock's `#rule-list`: the catalog notices and the rows share one column
@@ -327,8 +327,8 @@
 
 .rowGlyph {
   flex: none;
-  width: 16px;
-  height: 20px;
+  width: var(--delta-size-16);
+  height: var(--delta-size-20);
   margin-top: var(--delta-space-0-5);
   color: var(--delta-alias-label-tertiary);
 }
@@ -345,7 +345,7 @@
 .rowTitle {
   overflow: hidden;
   font-weight: var(--delta-font-weight-medium);
-  line-height: 23px;
+  line-height: var(--delta-line-height-23);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -357,14 +357,14 @@
   margin-top: var(--delta-space-0-5);
   color: var(--delta-alias-label-tertiary);
   font-size: var(--delta-font-size-13);
-  line-height: 21px;
+  line-height: var(--delta-line-height-21);
   overflow-wrap: anywhere;
 }
 
 .metadata {
   color: inherit;
   font-size: var(--delta-font-size-13);
-  line-height: 21px;
+  line-height: var(--delta-line-height-21);
   overflow-wrap: anywhere;
 }
 
@@ -417,7 +417,7 @@
   display: flex;
   align-items: flex-start;
   flex-wrap: wrap;
-  gap: 9px;
+  gap: var(--delta-space-2-25);
   margin: 0 0 var(--delta-space-5);
   padding: var(--delta-space-3) var(--delta-space-3-5);
   border-radius: var(--delta-radius-lg);
@@ -503,7 +503,7 @@
 /* The mock's `.detail` override: the panel's left edge is the `l4` hairline,
    while the width stays the repository's 0.5px invariant. */
 .detail {
-  --detail-gutter: 24px;
+  --detail-gutter: var(--delta-size-24);
   position: relative;
   display: flex;
   flex: 0 0 47%;
@@ -548,19 +548,19 @@
    rule; the Tasks page's own detail column keeps the mock's 44px without a pane
    above it. */
 .tabBody > .detail .detailTabsBar {
-  height: 37px;
-  min-height: 37px;
+  height: var(--delta-size-37);
+  min-height: var(--delta-size-37);
 }
 
 .tabBody > .detail .detailTab {
-  padding-bottom: 9px;
+  padding-bottom: var(--delta-size-9);
 }
 
 /* Centers the strip-end 28px icon controls on the pane strip's own controls
    above: dockkit `.strip` keeps a 6px end inset, so the actions give back all
    of the bar's stepped gutter beyond those 6px at every breakpoint. */
 .tabBody > .detail .detailActions {
-  margin-right: calc(6px - var(--detail-gutter));
+  margin-right: calc(var(--delta-size-6) - var(--detail-gutter));
 }
 
 /* The mock's `.detail-heading`: the task name is the first content of the
@@ -593,7 +593,7 @@
   display: flex;
   align-items: center;
   gap: var(--delta-space-1-5);
-  min-height: 20px;
+  min-height: var(--delta-size-20);
   margin-bottom: var(--delta-space-5);
   color: var(--delta-alias-label-tertiary);
   font-size: var(--delta-font-size-13);
@@ -631,8 +631,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--delta-space-5);
-  height: 44px;
-  min-height: 44px;
+  height: var(--delta-size-44);
+  min-height: var(--delta-size-44);
   padding: 0 var(--detail-gutter);
   border-bottom: 0.5px solid var(--delta-alias-border-l3);
 }
@@ -646,10 +646,10 @@
      bottom-aligned, and the padding/margin pair reserving the selected tab's
      1px underline overhang so `overflow-x` never reads it as a second axis. */
   align-self: flex-end;
-  gap: 36px;
+  gap: var(--delta-space-9);
   min-width: 0;
-  padding-bottom: 1px;
-  margin-bottom: -1px;
+  padding-bottom: var(--delta-size-1);
+  margin-bottom: var(--delta-size-negative-1);
   overflow-x: auto;
   /* A narrow strip still scrolls its tabs, without a visible bar (both engines). */
   scrollbar-width: none;
@@ -670,8 +670,8 @@
    quiet tertiary ink. */
 .detailIconButton {
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: var(--delta-size-28);
+  height: var(--delta-size-28);
   padding: 0;
   color: var(--delta-alias-label-tertiary);
 }
@@ -682,7 +682,7 @@
 .detailTab {
   flex: none;
   position: relative;
-  padding: 0 0 13px;
+  padding: 0 0 var(--delta-space-3-25);
   border: none;
   background: transparent;
   font-size: var(--delta-font-size-13);
@@ -696,10 +696,10 @@
   content: '';
   position: absolute;
   right: 0;
-  bottom: -1px;
+  bottom: var(--delta-size-negative-1);
   left: 0;
-  height: 2px;
-  border-radius: 2px;
+  height: var(--delta-size-2);
+  border-radius: var(--delta-radius-2);
   background: transparent;
 }
 
@@ -719,11 +719,11 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 24px var(--detail-gutter) 28px;
+  padding: var(--delta-space-6) var(--detail-gutter) var(--delta-space-7);
   padding-right: max(0px, calc(var(--detail-gutter) - var(--detail-scrollbar-space, 0px)));
   scrollbar-gutter: stable;
-  --delta-scrollbar-width: 9px;
-  --delta-scrollbar-thumb-border: 2px;
+  --delta-scrollbar-width: var(--delta-size-9);
+  --delta-scrollbar-thumb-border: var(--delta-size-2);
 }
 
 .detailRecords {
@@ -735,7 +735,7 @@
 }
 
 .detailRecords > .notice {
-  margin: 24px var(--detail-gutter) 0;
+  margin: var(--delta-space-6) var(--detail-gutter) 0;
 }
 
 .deliveryHistory {
@@ -747,7 +747,7 @@
 
 .retentionEnd {
   flex: none;
-  padding: 0 var(--detail-gutter) 16px;
+  padding: 0 var(--detail-gutter) var(--delta-space-4);
   color: var(--delta-alias-label-tertiary);
   font-size: var(--delta-font-size-12);
   line-height: var(--delta-line-height-20);
@@ -765,11 +765,11 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 24px;
-  height: 24px;
-  padding: 5px;
+  width: var(--delta-size-24);
+  height: var(--delta-size-24);
+  padding: var(--delta-space-1-25);
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--delta-radius-xs);
   background: transparent;
   color: var(--delta-alias-label-tertiary);
   cursor: pointer;
@@ -782,8 +782,8 @@
 }
 
 .retentionInfo:focus-visible {
-  outline: 2px solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
-  outline-offset: 2px;
+  outline: var(--delta-border-width-2) solid var(--delta-alias-state-focus-ring);
+  outline-offset: var(--delta-border-width-2);
 }
 
 .retentionRule {
@@ -806,20 +806,20 @@
   flex-direction: column;
   min-width: 0;
   padding: 0 var(--delta-space-3);
-  border: 0.5px solid var(--delta-alias-border-l3);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l3);
   border-radius: var(--delta-radius-lg);
 }
 
 /* The searchable zone inventory is intentionally shorter than a general menu:
    recent choices stay visible without letting the global list dominate the detail. */
 .zoneMenu.zoneMenu {
-  height: min(420px, calc(100dvh - 48px));
-  max-height: min(420px, calc(100dvh - 48px));
+  height: min(var(--delta-size-420), calc(100dvh - var(--delta-size-48)));
+  max-height: min(var(--delta-size-420), calc(100dvh - var(--delta-size-48)));
 }
 
 /* A stronger rule makes the unlabeled recent block read as a distinct section. */
 .zoneMenu [role='separator'] {
-  height: 0.5px;
+  height: var(--delta-size-0-5);
   margin: var(--delta-space-1-5) var(--delta-space-1);
   background: var(--delta-alias-border-l3);
 }
@@ -835,7 +835,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--delta-space-3);
-  min-height: 48px;
+  min-height: var(--delta-size-48);
 }
 
 .ruleRows > :last-child {
@@ -857,8 +857,8 @@
 }
 
 .ruleRows .ruleControl:focus-visible {
-  outline: 2px solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
-  outline-offset: 1px;
+  outline: var(--delta-border-width-2) solid var(--delta-alias-state-focus-ring);
+  outline-offset: var(--delta-border-width-1);
 }
 
 /* The menu trigger is the whole row so the row stays one click target, so the
@@ -870,7 +870,7 @@
   justify-content: space-between;
   gap: var(--delta-space-3);
   width: 100%;
-  min-height: 48px;
+  min-height: var(--delta-size-48);
   padding: 0;
   margin: 0;
   border: none;
@@ -890,7 +890,7 @@
   align-items: center;
   gap: var(--delta-space-1-5);
   min-width: 0;
-  min-height: 32px;
+  min-height: var(--delta-size-32);
   padding: 0 var(--delta-space-2);
   border-radius: var(--delta-radius-md);
   transition: background var(--delta-transition-duration-150ms);
@@ -909,8 +909,8 @@
 }
 
 .ruleValue:focus-visible .ruleValueFace {
-  outline: 2px solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
-  outline-offset: 1px;
+  outline: var(--delta-border-width-2) solid var(--delta-alias-state-focus-ring);
+  outline-offset: var(--delta-border-width-1);
 }
 
 .ruleValueFace > svg {
@@ -938,7 +938,7 @@
   box-sizing: border-box;
   width: 100%;
   padding: var(--delta-space-1-5) var(--delta-space-2);
-  border: 0.5px solid var(--delta-alias-border-l2);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l2);
   border-radius: var(--delta-radius-md);
   outline: none;
   background: var(--delta-alias-bg-base);
@@ -963,7 +963,7 @@
 .ruleInput {
   flex: 0 1 58%;
   min-width: 0;
-  padding: 5px var(--delta-space-2);
+  padding: var(--delta-space-1-25) var(--delta-space-2);
   margin-right: 0;
   border: none;
   border-radius: var(--delta-radius-md);
@@ -993,8 +993,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 72px;
-  height: 36px;
+  min-width: var(--delta-size-72);
+  height: var(--delta-size-36);
   border-radius: var(--delta-radius-md);
   background: var(--delta-alias-bg-module-platform);
 }
@@ -1005,10 +1005,10 @@
 .ruleIntervalInput {
   flex: 0 1 auto;
   box-sizing: border-box;
-  width: calc(var(--interval-digits, 1) * 1ch + 52px);
-  min-width: 72px;
+  width: calc(var(--interval-digits, 1) * 1ch + var(--delta-size-52));
+  min-width: var(--delta-size-72);
   height: 100%;
-  padding: 0 26px;
+  padding: 0 var(--delta-space-6-5);
   appearance: textfield;
   border-radius: inherit;
   font-variant-numeric: tabular-nums;
@@ -1036,7 +1036,7 @@
 
 .ruleIntervalArrows {
   position: absolute;
-  right: 8px;
+  right: var(--delta-size-8);
   display: flex;
   flex-direction: column;
   gap: var(--delta-space-0-5);
@@ -1061,12 +1061,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 17px;
-  height: 12px;
+  width: var(--delta-size-17);
+  height: var(--delta-size-12);
   padding: 0;
   border: none;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--delta-alias-bg-layer-1) 75%, transparent);
+  border-radius: var(--delta-radius-3);
+  background: var(--delta-alias-bg-layer-1-translucent);
   color: var(--delta-alias-label-primary);
   cursor: pointer;
 }
@@ -1116,11 +1116,11 @@
      to 160px, where its own scrollbar takes over; without field-sizing support
      it stays at the resting height and scrolls. */
   min-height: 112px;
-  max-height: 160px;
+  max-height: var(--delta-size-160);
   field-sizing: content;
   margin: 0;
   padding: var(--delta-space-3);
-  border: 0.5px solid var(--delta-alias-border-l3);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l3);
   border-radius: var(--delta-radius-lg);
   outline: 0;
   background: var(--delta-alias-bg-base);
@@ -1133,8 +1133,8 @@
   /* The inset thumb and the vertical track margin keep the bar inside the
      box's rounded corners (rendered by ui-theme styles/scrollbar.css). */
   --delta-scrollbar-width: 9px;
-  --delta-scrollbar-thumb-border: 2px;
-  --delta-scrollbar-track-margin: 12px;
+  --delta-scrollbar-thumb-border: var(--delta-size-2);
+  --delta-scrollbar-track-margin: var(--delta-space-3);
 }
 
 @media (hover: hover) {
@@ -1182,24 +1182,24 @@
   /* The glyph centre (8px row padding + half the 16px glyph) minus half the
      hairline's own 0.5px, so the line sits exactly on the centre. */
   left: 15.75px;
-  width: 0.5px;
+  width: var(--delta-size-0-5);
   background: var(--delta-alias-border-l3);
 }
 
 .delivery:not(:first-of-type)::before {
   content: '';
   top: 0;
-  height: 14px;
+  height: var(--delta-size-14);
 }
 
 .delivery:not(:last-of-type)::after {
   content: '';
-  top: 42px;
+  top: var(--delta-size-42);
   bottom: 0;
 }
 
 .delivery:first-of-type:not(:last-of-type)::after {
-  top: 28px;
+  top: var(--delta-size-28);
 }
 
 .deliveryGlyph {
@@ -1275,8 +1275,8 @@
 }
 
 .savedPromptToggle:focus-visible {
-  outline: 2px solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
-  outline-offset: 2px;
+  outline: var(--delta-border-width-2) solid var(--delta-alias-state-focus-ring);
+  outline-offset: var(--delta-border-width-2);
 }
 
 .detailActions,
@@ -1299,13 +1299,13 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--delta-space-2);
-  padding: 20px var(--detail-gutter);
+  padding: var(--delta-space-5) var(--detail-gutter);
   border-top: 0.5px solid var(--delta-alias-border-l4);
   background: var(--delta-alias-bg-base);
 }
 
 .saveFooter > button {
-  height: 32px;
+  height: var(--delta-size-32);
   font-size: var(--delta-font-size-13);
 }
 
@@ -1343,7 +1343,7 @@
 
 .confirmDialog {
   box-sizing: border-box;
-  max-height: calc(100dvh - 48px);
+  max-height: calc(100dvh - var(--delta-size-48));
 }
 
 .confirmContent {
@@ -1385,8 +1385,8 @@
 }
 
 .page :focus-visible {
-  outline: 2px solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
-  outline-offset: 2px;
+  outline: var(--delta-border-width-2) solid var(--delta-alias-state-focus-ring);
+  outline-offset: var(--delta-border-width-2);
 }
 
 /* Text fields match :focus-visible on pointer focus too, so the page ring
@@ -1399,13 +1399,13 @@
 
 /* The mock's `.automation-detail` gutter steps: 24px by default, 20px from the
    `1100px` breakpoint down, and 16px at the narrowest one. */
-@media (max-width: 1100px) {
+@media (--delta-breakpoint-wide) {
   .detail {
-    --detail-gutter: 20px;
+    --detail-gutter: var(--delta-size-20);
   }
 }
 
-@media (max-width: 760px) {
+@media (--delta-breakpoint-compact) {
   .hasDetails .listPane {
     display: none;
   }
@@ -1424,9 +1424,9 @@
   }
 }
 
-@media (max-width: 400px) {
+@media (--delta-breakpoint-phone-narrow) {
   .detail {
-    --detail-gutter: 16px;
+    --detail-gutter: var(--delta-size-16);
   }
 
   /* The mock narrows the title strip's gap at this width and closes the
@@ -1508,8 +1508,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: var(--delta-size-40);
+  height: var(--delta-size-40);
   border-radius: var(--delta-radius-md);
   background: var(--delta-alias-illustration-background);
   color: var(--delta-alias-state-business-primary);
@@ -1517,13 +1517,13 @@
 
 .tile [data-fill] {
   fill: currentColor;
-  fill-opacity: 0.16;
+  fill-opacity: var(--delta-opacity-16);
 }
 
 .tileGlyph {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: var(--delta-size-20);
+  height: var(--delta-size-20);
 }
 
 .tilePlus {
@@ -1584,13 +1584,13 @@
 
 .whenGlyph {
   flex: none;
-  width: 14px;
-  height: 14px;
+  width: var(--delta-size-14);
+  height: var(--delta-size-14);
 }
 
 .list:not(.listWithRecommendations) > .empty {
   flex: 1;
   justify-content: center;
-  min-height: 280px;
+  min-height: var(--delta-size-280);
   box-sizing: border-box;
 }

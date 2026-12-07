@@ -8,7 +8,7 @@
  * follows the embedder's content axis (`--delta-content-font-size` and its
  * secondary step) so a surface reads at the same size as the page around it.
  * Emphasis — the drop caret, the drop-zone hint — takes the platform's accent
- * (`--delta-alias-brand-primary-new-colorprimary-new-color`), not
+ * (`--delta-color-brand-primary`), not
  * `--delta-alias-brand-primary`, which this platform binds to its near-black
  * (light) or near-white (dark) foreground. A hovered divider takes the
  * caption label ink instead, reading as a handle rather than a highlight.
@@ -45,7 +45,7 @@
    take the hit. */
 .divider {
   position: relative;
-  z-index: 1;
+  z-index: var(--delta-layer-local-1);
   flex: none;
   touch-action: none;
 }
@@ -68,15 +68,15 @@
 .splitRow > .divider::before {
   top: 0;
   bottom: 0;
-  left: -0.25px;
-  width: 0.5px;
+  left: var(--delta-size-negative-0-25);
+  width: var(--delta-size-0-5);
 }
 
 .splitRow > .divider::after {
   top: 0;
   bottom: 0;
-  left: -4px;
-  right: -4px;
+  left: var(--delta-size-negative-4);
+  right: var(--delta-size-negative-4);
 }
 
 .splitColumn > .divider {
@@ -87,15 +87,15 @@
 .splitColumn > .divider::before {
   left: 0;
   right: 0;
-  top: -0.25px;
-  height: 0.5px;
+  top: var(--delta-size-negative-0-25);
+  height: var(--delta-size-0-5);
 }
 
 .splitColumn > .divider::after {
   left: 0;
   right: 0;
-  top: -4px;
-  bottom: -4px;
+  top: var(--delta-size-negative-4);
+  bottom: var(--delta-size-negative-4);
 }
 
 /* Hover: a 1px grip fades in over the hairline, its caption ink deepest at
@@ -104,7 +104,7 @@
    gradient cannot transition from the hairline's solid colour. */
 .divider::after {
   opacity: 0;
-  transition: opacity var(--delta-transition-duration-120ms) ease-out;
+  transition: opacity var(--delta-transition-duration-120ms) var(--delta-ease-standard-out);
 }
 
 @media (hover: hover) {
@@ -114,11 +114,11 @@
 }
 
 .splitRow > .divider::after {
-  background: linear-gradient(to bottom, transparent, var(--delta-alias-label-caption) 50%, transparent) center / 1px 100% no-repeat;
+  background: linear-gradient(to bottom, transparent, var(--delta-alias-label-caption) 50%, transparent) center / var(--delta-size-1) 100% no-repeat;
 }
 
 .splitColumn > .divider::after {
-  background: linear-gradient(to right, transparent, var(--delta-alias-label-caption) 50%, transparent) center / 100% 1px no-repeat;
+  background: linear-gradient(to right, transparent, var(--delta-alias-label-caption) 50%, transparent) center / 100% var(--delta-size-1) no-repeat;
 }
 
 /* Both floors: a flex item's minimum is its content's, and a body's longest
@@ -195,16 +195,16 @@
 .tabLayoutDivider::before {
   top: 0;
   bottom: 0;
-  left: -0.25px;
-  width: 0.5px;
+  left: var(--delta-size-negative-0-25);
+  width: var(--delta-size-0-5);
 }
 
 .tabLayoutDivider::after {
   top: 0;
   bottom: 0;
-  left: -4px;
-  right: -4px;
-  background: linear-gradient(to bottom, transparent, var(--delta-alias-label-caption) 50%, transparent) center / 1px 100% no-repeat;
+  left: var(--delta-size-negative-4);
+  right: var(--delta-size-negative-4);
+  background: linear-gradient(to bottom, transparent, var(--delta-alias-label-caption) 50%, transparent) center / var(--delta-size-1) 100% no-repeat;
 }
 
 /* A body that overflows scrolls inside its pane; nothing escapes the pane. */
@@ -241,11 +241,11 @@
   flex: none;
   gap: var(--delta-space-1);
   align-items: center;
-  height: 28px;
+  height: var(--delta-size-28);
   /* The start inset is a published variable so a host that pins the surface
      against window chrome (the right sidebar fullscreen under macOS traffic
      lights) can widen it per pane; the fallback is the design's own 10px. */
-  padding: 10px 6px 0 var(--delta-dockkit-strip-inline-start, 10px);
+  padding: var(--delta-space-2-5) var(--delta-space-1-5) 0 var(--delta-dockkit-strip-inline-start, var(--delta-size-10));
   touch-action: none;
 }
 
@@ -299,7 +299,7 @@
   flex: none;
   gap: var(--delta-space-1);
   align-items: center;
-  height: 28px;
+  height: var(--delta-size-28);
   margin-left: 0;
 }
 
@@ -325,14 +325,14 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 10px;
-  height: 28px;
+  width: var(--delta-size-10);
+  height: var(--delta-size-28);
 }
 
 .slot::before {
   content: '';
-  width: 0.5px;
-  height: 14px;
+  width: var(--delta-size-0-5);
+  height: var(--delta-size-14);
   background: var(--delta-alias-border-l4);
 }
 
@@ -345,9 +345,9 @@
 }
 
 .slotCaret::before {
-  width: 2px;
-  height: 20px;
-  background: var(--delta-alias-brand-primary-new-colorprimary-new-color);
+  width: var(--delta-size-2);
+  height: var(--delta-size-20);
+  background: var(--delta-color-brand-primary);
 }
 
 /* The chip: a 28px tab whose title runs to the right inset. The close
@@ -359,12 +359,12 @@
   display: flex;
   flex: 0 1 auto;
   align-items: center;
-  min-width: 80px;
+  min-width: var(--delta-size-80);
   max-width: 170px;
-  height: 28px;
+  height: var(--delta-size-28);
   padding: 0 var(--delta-space-2-5);
   color: var(--delta-alias-label-secondary);
-  font-size: var(--delta-content-font-size-secondary, 13px);
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
   line-height: var(--delta-line-height-none);
   white-space: nowrap;
   border-radius: var(--delta-radius-sm);
@@ -382,7 +382,7 @@
 .tabTitle {
   display: flex;
   flex: 1 1 auto;
-  gap: 5px;
+  gap: var(--delta-space-1-25);
   align-items: center;
   min-width: 0;
   overflow: hidden;
@@ -409,13 +409,13 @@
    the tertiary ink, so it sits back from the title beside it. */
 .tabClose {
   position: absolute;
-  top: 4px;
-  right: 4px;
+  top: var(--delta-size-4);
+  right: var(--delta-size-4);
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: var(--delta-size-20);
+  height: var(--delta-size-20);
   padding: 0;
   color: var(--delta-alias-label-tertiary);
   line-height: var(--delta-line-height-none);
@@ -450,8 +450,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--delta-size-28);
+  height: var(--delta-size-28);
   padding: 0;
   color: var(--delta-alias-label-secondary);
   line-height: var(--delta-line-height-none);
@@ -501,7 +501,7 @@
 }
 
 .tabDragging {
-  opacity: 0.5;
+  opacity: var(--delta-opacity-50);
 }
 
 /* The geometry of a message's action row button (ui-chat MessageIconActions):
@@ -511,8 +511,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--delta-size-28);
+  height: var(--delta-size-28);
   padding: var(--delta-space-1-5);
   color: var(--delta-alias-label-secondary);
   line-height: var(--delta-line-height-none);
@@ -523,8 +523,8 @@
 }
 
 .iconButton svg {
-  width: 15px;
-  height: 15px;
+  width: var(--delta-size-15);
+  height: var(--delta-size-15);
 }
 
 @media (hover: hover) {
@@ -534,7 +534,7 @@
 }
 
 .iconButton:disabled {
-  opacity: 0.4;
+  opacity: var(--delta-opacity-40);
   cursor: default;
 }
 
@@ -550,12 +550,12 @@
  */
 .menu {
   position: fixed;
-  z-index: 70;
+  z-index: var(--delta-layer-local-70);
   display: flex;
   flex-direction: column;
-  min-width: 96px;
+  min-width: var(--delta-size-96);
   padding: var(--delta-space-1);
-  border: 0.5px solid var(--delta-alias-border-l2);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l2);
 }
 
 .menu:not(:has([role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio'])) {
@@ -563,9 +563,9 @@
 }
 
 .menuItem {
-  padding: var(--delta-space-1) 7px;
+  padding: var(--delta-space-1) var(--delta-space-1-75);
   color: var(--delta-alias-label-primary);
-  font-size: calc(var(--delta-content-font-size-secondary, 13px) - 1px);
+  font-size: calc(var(--delta-content-font-size-secondary, var(--delta-font-size-13)) - var(--delta-font-size-1));
   text-align: left;
   background: transparent;
   border: none;
@@ -598,7 +598,7 @@
   margin: 0;
   padding: var(--delta-space-3);
   color: var(--delta-alias-label-tertiary);
-  font-size: var(--delta-content-font-size-secondary, 13px);
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
 }
 
 /* The drop hint is a scrim and, over it, one box pair per landing region.
@@ -616,19 +616,19 @@
 .dockScrim {
   position: absolute;
   inset: 0;
-  z-index: 10;
+  z-index: var(--delta-layer-local-10);
   pointer-events: none;
   /* The ground the panes sit on, not a raised layer: in dark mode `bg-layer-2`
      is a lighter bluish step than the column's `bg-base`, which tinted the
      whole scrim away from the content beneath it. */
-  background: color-mix(in srgb, var(--delta-alias-bg-base) 72%, transparent);
-  backdrop-filter: blur(6px);
-  animation: dockScrimIn var(--delta-transition-duration-140ms) ease-out;
+  background: var(--delta-alias-bg-base-translucent);
+  backdrop-filter: blur(var(--delta-blur-6));
+  animation: dockScrimIn var(--delta-transition-duration-140ms) var(--delta-ease-standard-out);
 }
 
 .dockHint {
   position: absolute;
-  z-index: 10;
+  z-index: var(--delta-layer-local-10);
   display: flex;
   box-sizing: border-box;
   padding: var(--delta-space-2);
@@ -675,24 +675,24 @@
   padding: var(--delta-space-3);
   overflow: hidden;
   color: var(--delta-alias-label-tertiary);
-  border: 1.5px dashed var(--delta-alias-border-l2);
+  border: var(--delta-border-width-1-5) dashed var(--delta-alias-border-l2);
   border-radius: var(--delta-radius-lg);
-  transition: color var(--delta-transition-duration-120ms) ease-out, background-color var(--delta-transition-duration-120ms) ease-out, border-color var(--delta-transition-duration-120ms) ease-out;
-  animation: dockHintIn var(--delta-transition-duration-140ms) ease-out;
+  transition: color var(--delta-transition-duration-120ms) var(--delta-ease-standard-out), background-color var(--delta-transition-duration-120ms) var(--delta-ease-standard-out), border-color var(--delta-transition-duration-120ms) var(--delta-ease-standard-out);
+  animation: dockHintIn var(--delta-transition-duration-140ms) var(--delta-ease-standard-out);
 }
 
 /* The card under the pointer takes the accent: a tinted ground over the scrim,
    an accent dashed frame, and secondary ink for the glyph and caption. */
 .dockHint[data-dockkit-drop-active] .dockHintCard {
   color: var(--delta-alias-label-secondary);
-  background: color-mix(in srgb, var(--delta-alias-brand-primary-new-colorprimary-new-color) 8%, transparent);
-  border-color: var(--delta-alias-brand-primary-new-colorprimary-new-color);
+  background: var(--delta-alias-brand-surface-subtle);
+  border-color: var(--delta-color-brand-primary);
 }
 
 .dockHintCard svg {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: var(--delta-size-20);
+  height: var(--delta-size-20);
 }
 
 /* One line, clipped rather than wrapped: the card in a narrow half is still
@@ -700,7 +700,7 @@
 .dockHintLabel {
   max-width: 100%;
   overflow: hidden;
-  font-size: var(--delta-content-font-size-secondary, 13px);
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
   font-weight: var(--delta-font-weight-medium);
   line-height: var(--delta-line-height-snug);
   white-space: nowrap;
@@ -746,11 +746,11 @@
 }
 
 :global(html[data-windows-titlebar]) .float {
-  --delta-dockkit-float-top: calc(var(--delta-windows-titlebar-height) + 20px);
+  --delta-dockkit-float-top: calc(var(--delta-windows-titlebar-height) + var(--delta-size-20));
 }
 
 :global(html[data-windows-titlebar][data-fullscreen]) .float {
-  --delta-dockkit-float-top: 20px;
+  --delta-dockkit-float-top: var(--delta-size-20);
 }
 
 .float {
@@ -823,8 +823,8 @@
   position: absolute;
   right: 0;
   bottom: 0;
-  width: 20px;
-  height: 20px;
+  width: var(--delta-size-20);
+  height: var(--delta-size-20);
   cursor: nwse-resize;
   touch-action: none;
 }
@@ -834,15 +834,15 @@
 .floatResize::after {
   content: '';
   position: absolute;
-  right: 4px;
-  bottom: 4px;
-  width: calc(var(--delta-radius-panel) - 4px);
-  height: calc(var(--delta-radius-panel) - 4px);
+  right: var(--delta-size-4);
+  bottom: var(--delta-size-4);
+  width: calc(var(--delta-radius-panel) - var(--delta-size-4));
+  height: calc(var(--delta-radius-panel) - var(--delta-size-4));
   border-right: 1.5px solid var(--delta-alias-label-caption);
   border-bottom: 1.5px solid var(--delta-alias-label-caption);
-  border-bottom-right-radius: calc(var(--delta-radius-panel) - 4px);
+  border-bottom-right-radius: calc(var(--delta-radius-panel) - var(--delta-radius-xs));
   opacity: 0;
-  transition: opacity var(--delta-transition-duration-120ms) ease-out;
+  transition: opacity var(--delta-transition-duration-120ms) var(--delta-ease-standard-out);
 }
 
 .floatResize:active::after {

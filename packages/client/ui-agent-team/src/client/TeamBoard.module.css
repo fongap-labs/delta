@@ -34,7 +34,7 @@
   gap: var(--delta-space-2);
   width: 100%;
   min-width: 0;
-  min-height: 28px;
+  min-height: var(--delta-size-28);
   padding: var(--delta-space-1) var(--delta-space-1-5);
   border: 0;
   border-radius: var(--delta-radius-sm);
@@ -61,8 +61,8 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 16px;
-  height: 20px;
+  width: var(--delta-size-16);
+  height: var(--delta-size-20);
   color: var(--delta-alias-label-tertiary);
 }
 
@@ -85,11 +85,11 @@
 }
 
 .task[data-expanded='true'] .chevron {
-  transform: rotate(180deg);
+  transform: rotate(var(--delta-angle-half-turn));
 }
 
 .details {
-  padding: 0 var(--delta-space-1-5) var(--delta-space-2) 30px;
+  padding: 0 var(--delta-space-1-5) var(--delta-space-2) var(--delta-space-7-5);
   color: var(--delta-alias-label-secondary);
   font-size: var(--delta-font-size-12);
   line-height: var(--delta-line-height-18);
@@ -127,7 +127,7 @@
   display: flex;
   align-items: flex-start;
   gap: var(--delta-space-2);
-  padding: 5px var(--delta-space-1-5);
+  padding: var(--delta-space-1-25) var(--delta-space-1-5);
   color: var(--delta-alias-state-error-primary);
   font-size: var(--delta-font-size-12);
   line-height: var(--delta-line-height-18);

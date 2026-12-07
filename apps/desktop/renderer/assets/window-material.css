@@ -5,7 +5,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-ds-theme-source]) { --delta-desktop-window-tint: color-mix(in srgb, rgb(24 25 28) 50%, transparent); }
+  :root:not([data-delta-theme-source]) { --delta-desktop-window-tint: color-mix(in srgb, rgb(24 25 28) 50%, transparent); }
 }
 
-body[data-ds-dark-theme] { --delta-desktop-window-tint: color-mix(in srgb, rgb(24 25 28) 50%, transparent); }
+body[data-delta-dark-theme] { --delta-desktop-window-tint: color-mix(in srgb, rgb(24 25 28) 50%, transparent); }

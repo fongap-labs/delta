@@ -1,19 +1,19 @@
 .entryName { display: flex; align-items: center; gap: var(--delta-space-2); }
 .entryTitle { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 .activeMark { flex: none; margin-left: auto; }
-.entryIcon { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; flex: none; }
+.entryIcon { display: inline-flex; align-items: center; justify-content: center; width: var(--delta-size-16); height: var(--delta-size-16); flex: none; }
 .sidebarEntry { position: relative; }
 .sidebarEntry .entryName { padding-right: var(--delta-space-7); }
 .sidebarEntry .activeMark {
   position: absolute;
-  right: 9px;
+  right: var(--delta-size-9);
   top: 50%;
   transform: translateY(-50%);
   opacity: 0;
   pointer-events: none;
 }
-.pinAnchor { position: absolute; right: 6px; top: 0; bottom: 0; display: flex; align-items: center; }
-.pinButton { width: 22px; height: 22px; padding: 0; color: var(--delta-alias-label-tertiary); }
+.pinAnchor { position: absolute; right: var(--delta-size-6); top: 0; bottom: 0; display: flex; align-items: center; }
+.pinButton { width: var(--delta-size-22); height: var(--delta-size-22); padding: 0; color: var(--delta-alias-label-tertiary); }
 
 .sidebarEntry .pinButton:active:not(:disabled) { background: transparent; }
 

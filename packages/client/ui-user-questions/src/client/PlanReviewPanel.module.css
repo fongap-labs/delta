@@ -48,7 +48,7 @@
 }
 
 .feedback {
-  min-height: 16px;
+  min-height: var(--delta-size-16);
   color: var(--delta-alias-state-error-primary);
   font-size: var(--delta-font-size-11);
   line-height: var(--delta-line-height-16);
@@ -91,7 +91,7 @@
   gap: var(--delta-space-1-5);
 }
 
-@media (max-width: 720px) {
+@media (--delta-breakpoint-narrow) {
   .card {
     border-radius: var(--delta-radius-xl);
   }

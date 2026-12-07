@@ -13,8 +13,10 @@ const ROLES = ['background', 'backing', 'detail', 'inset', 'shadow', 'surface'] 
 type Rgb = [number, number, number]
 
 function definitions(dark: boolean): Map<string, string> {
-  const selector = dark ? 'body[data-ds-dark-theme]' : 'body'
-  return new Map(rules.filter(rule => rule.selectors.includes(selector)).flatMap(rule => rule.declarations))
+  const selector = dark ? 'body[data-delta-dark-theme]' : 'body'
+  const global = rules.filter(rule => rule.selectors.includes(':root')).flatMap(rule => rule.declarations)
+  const palette = rules.filter(rule => rule.selectors.includes(selector)).flatMap(rule => rule.declarations)
+  return new Map([...global, ...palette])
 }
 
 function resolveColor(palette: Map<string, string>, name: string): Rgb {

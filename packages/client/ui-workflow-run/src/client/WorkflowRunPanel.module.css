@@ -1,6 +1,6 @@
 .root {
-  --workflow-leading: calc(16px + var(--delta-content-font-delta, 0px));
-  --workflow-indent: calc(var(--workflow-leading) + 6px);
+  --workflow-leading: calc(var(--delta-size-16) + var(--delta-content-font-delta, 0px));
+  --workflow-indent: calc(var(--workflow-leading) + var(--delta-space-1-5));
   width: 100%;
   min-width: 0;
 }
@@ -12,22 +12,22 @@
   gap: var(--delta-space-1-5);
   width: 100%;
   min-width: 0;
-  height: 32px;
+  height: var(--delta-size-32);
   padding: 0 var(--delta-space-2);
   border-radius: var(--delta-radius-md);
   background: var(--delta-alias-bg-module-platform);
 }
 
 .runHeader:focus-visible {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
   outline-offset: -2px;
 }
 
 .runLeading {
   display: inline-flex;
   flex: none;
-  width: calc(16px + var(--delta-content-font-delta, 0px));
-  height: calc(16px + var(--delta-content-font-delta, 0px));
+  width: calc(var(--delta-size-16) + var(--delta-content-font-delta, 0px));
+  height: calc(var(--delta-size-16) + var(--delta-content-font-delta, 0px));
   align-items: center;
   justify-content: center;
   margin-right: 0;
@@ -39,9 +39,9 @@
   flex: none;
   max-width: 42%;
   color: inherit;
-  font-size: var(--delta-content-font-size-secondary, 13px);
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
   font-weight: var(--delta-font-weight-medium);
-  line-height: calc(24px + var(--delta-content-font-delta, 0px));
+  line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -51,8 +51,8 @@
   flex: 1;
   min-width: 0;
   color: inherit;
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(18px + var(--delta-content-font-delta-secondary, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-18) + var(--delta-content-font-delta-secondary, 0px));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -60,7 +60,7 @@
 .statusTail {
   display: inline-flex;
   flex: none;
-  height: 20px;
+  height: var(--delta-size-20);
   align-items: center;
   gap: var(--delta-space-1);
   overflow: hidden;
@@ -78,11 +78,11 @@
   gap: var(--delta-space-1-5);
   width: 100%;
   min-width: 0;
-  height: 32px;
+  height: var(--delta-size-32);
 }
 
 .phaseHeader:focus-visible {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
   outline-offset: -2px;
   border-radius: var(--delta-radius-md);
 }
@@ -90,8 +90,8 @@
 .phaseLeading {
   display: inline-flex;
   flex: none;
-  width: calc(16px + var(--delta-content-font-delta, 0px));
-  height: calc(16px + var(--delta-content-font-delta, 0px));
+  width: calc(var(--delta-size-16) + var(--delta-content-font-delta, 0px));
+  height: calc(var(--delta-size-16) + var(--delta-content-font-delta, 0px));
   align-items: center;
   justify-content: center;
   margin-right: 0;
@@ -104,8 +104,8 @@
   min-width: 0;
   max-width: 42%;
   color: inherit;
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(24px + var(--delta-content-font-delta, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -115,8 +115,8 @@
   flex: 1;
   min-width: 0;
   color: inherit;
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(20px + var(--delta-content-font-delta-secondary, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-20) + var(--delta-content-font-delta-secondary, 0px));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -128,8 +128,8 @@
      larger sizes keep the same status text visible instead of truncating. */
   width: calc(132px + var(--delta-content-font-delta-secondary, 0px) * 10);
   color: inherit;
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(20px + var(--delta-content-font-delta-secondary, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-20) + var(--delta-content-font-delta-secondary, 0px));
   text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -137,9 +137,9 @@
 
 .separator {
   flex: none;
-  width: 2px;
-  height: 2px;
-  border-radius: 50%;
+  width: var(--delta-size-2);
+  height: var(--delta-size-2);
+  border-radius: var(--delta-radius-circle);
   corner-shape: round;
   background: var(--delta-alias-label-tertiary);
 }
@@ -149,7 +149,7 @@
   flex-direction: column;
   gap: var(--delta-space-1);
   min-width: 0;
-  padding: 4px 0 0 calc(8px + var(--workflow-indent));
+  padding: var(--delta-space-1) 0 0 calc(var(--delta-space-2) + var(--workflow-indent));
 }
 
 .phase {
@@ -171,7 +171,7 @@
   gap: var(--delta-space-3);
   width: 100%;
   min-width: 0;
-  min-height: calc(24px + var(--delta-content-font-delta, 0px));
+  min-height: calc(var(--delta-size-24) + var(--delta-content-font-delta, 0px));
   padding: 0;
   border: 0;
   border-radius: var(--delta-radius-sm);
@@ -193,21 +193,21 @@
 
 .memberButton:focus-visible .memberLabel {
   text-decoration: underline dotted;
-  text-underline-offset: 3px;
+  text-underline-offset: var(--delta-space-0-75);
 }
 
 @media (hover: hover) {
   .memberButton:hover .memberLabel {
     text-decoration: underline dotted;
-    text-underline-offset: 3px;
+    text-underline-offset: var(--delta-space-0-75);
   }
 }
 
 .dotSlot {
   display: inline-flex;
   flex: none;
-  width: 16px;
-  height: calc(24px + var(--delta-content-font-delta, 0px));
+  width: var(--delta-size-16);
+  height: calc(var(--delta-size-24) + var(--delta-content-font-delta, 0px));
   align-items: center;
   justify-content: center;
   overflow: hidden;
@@ -218,7 +218,7 @@
 }
 
 .memberButton:focus-visible .memberLabelWrap {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
   outline-offset: -1px;
 }
 
@@ -227,7 +227,7 @@
   overflow: hidden;
   flex: 1;
   min-width: 0;
-  height: calc(24px + var(--delta-content-font-delta, 0px));
+  height: calc(var(--delta-size-24) + var(--delta-content-font-delta, 0px));
   align-items: center;
   padding: 0 var(--delta-space-0-5);
   border-radius: var(--delta-radius-sm);
@@ -242,7 +242,7 @@
      content (an agent's task), while the run/phase headers, counts, and
      statuses around it are chrome one step down. */
   font-size: var(--delta-content-font-size, 14px);
-  line-height: calc(24px + var(--delta-content-font-delta, 0px));
+  line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -250,10 +250,10 @@
 .memberStatus {
   flex: none;
   overflow: hidden;
-  width: 64px;
+  width: var(--delta-size-64);
   color: var(--delta-alias-label-secondary);
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(20px + var(--delta-content-font-delta-secondary, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-20) + var(--delta-content-font-delta-secondary, 0px));
   text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -261,8 +261,8 @@
 
 .empty {
   color: var(--delta-alias-label-tertiary);
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(20px + var(--delta-content-font-delta-secondary, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-20) + var(--delta-content-font-delta-secondary, 0px));
   padding: 0;
 }
 

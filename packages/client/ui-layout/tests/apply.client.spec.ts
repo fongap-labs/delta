@@ -24,7 +24,7 @@ let originalThemeMetadata: Element[]
 beforeEach(() => {
   originalRootStyle = document.documentElement.getAttribute('style')
   originalBodyStyle = document.body.getAttribute('style')
-  originalDarkTheme = document.body.getAttribute('data-ds-dark-theme')
+  originalDarkTheme = document.body.getAttribute('data-delta-dark-theme')
   originalThemeMetadata = [...document.head.querySelectorAll('meta[name="theme-color"]')]
   originalThemeMetadata.forEach((node) => { node.remove() })
   vi.stubGlobal('innerWidth', 1920)
@@ -37,7 +37,7 @@ afterEach(async () => {
     owners.clear()
     restoreAttribute(document.documentElement, 'style', originalRootStyle)
     restoreAttribute(document.body, 'style', originalBodyStyle)
-    restoreAttribute(document.body, 'data-ds-dark-theme', originalDarkTheme)
+    restoreAttribute(document.body, 'data-delta-dark-theme', originalDarkTheme)
     document.head.querySelectorAll('meta[name="theme-color"]').forEach((node) => { node.remove() })
     document.head.append(...originalThemeMetadata)
     vi.unstubAllGlobals()
@@ -154,23 +154,23 @@ describe('ui-layout client apply', () => {
     await fiber.await()
     // Initial getter application: jsdom has no matchMedia, system resolves light.
     expect(document.documentElement.style.colorScheme).toBe('light')
-    expect(document.body.hasAttribute('data-ds-dark-theme')).toBe(false)
+    expect(document.body.hasAttribute('data-delta-dark-theme')).toBe(false)
     const themeColorMeta = document.head.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
     expect(themeColorMeta).not.toBeNull()
     const theme = ctx.get('theme') as ThemeRuntime
     theme.setTheme('dark')
     expect(document.documentElement.style.colorScheme).toBe('dark')
-    expect(document.body.hasAttribute('data-ds-dark-theme')).toBe(true)
+    expect(document.body.hasAttribute('data-delta-dark-theme')).toBe(true)
     expect(document.head.querySelector('meta[name="theme-color"]')).toBe(themeColorMeta)
     await fiber.dispose()
     expect(document.documentElement.style.colorScheme).toBe('')
-    expect(document.body.hasAttribute('data-ds-dark-theme')).toBe(false)
+    expect(document.body.hasAttribute('data-delta-dark-theme')).toBe(false)
     expect(themeColorMeta?.isConnected).toBe(false)
     // Listener is off: further theme changes no longer reach the document.
     theme.setTheme('light')
     theme.setTheme('dark')
     expect(document.documentElement.style.colorScheme).toBe('')
-    expect(document.body.hasAttribute('data-ds-dark-theme')).toBe(false)
+    expect(document.body.hasAttribute('data-delta-dark-theme')).toBe(false)
   })
 
   it('injects one live folded-landscape source and releases each subscription', async () => {

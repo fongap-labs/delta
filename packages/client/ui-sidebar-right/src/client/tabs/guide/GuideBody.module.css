@@ -48,15 +48,15 @@
   gap: var(--delta-space-3-5);
   align-items: center;
   box-sizing: border-box;
-  width: 380px;
+  width: var(--delta-size-380);
   max-width: 100%;
-  min-height: 56px;
+  min-height: var(--delta-size-56);
   padding: var(--delta-space-3-5) var(--delta-space-5);
   color: var(--delta-alias-label-primary);
   font: inherit;
   text-align: left;
   background: var(--delta-alias-bg-layer-1);
-  border: 0.5px solid var(--delta-alias-border-l3);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l3);
   border-radius: var(--delta-guide-entry-radius);
   cursor: pointer;
 }
@@ -83,8 +83,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: var(--delta-size-26);
+  height: var(--delta-size-26);
   color: var(--delta-alias-label-secondary);
 }
 
@@ -102,7 +102,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--delta-space-0-75);
   min-width: 0;
 }
 
@@ -131,11 +131,11 @@
   color: var(--delta-alias-label-tertiary);
 }
 
-.entryCell { width: 380px; max-width: 100%; }
+.entryCell { width: var(--delta-size-380); max-width: 100%; }
 
 /* The More card keeps the capsule width inside the menu's anchor wrapper. */
-.moreAnchor { display: flex; width: 380px; max-width: 100%; }
+.moreAnchor { display: flex; width: var(--delta-size-380); max-width: 100%; }
 
 .moreAnchor .entry[aria-expanded='true'] { background: var(--delta-alias-interactive-bg-hover); }
 
-.moreMenu { width: max-content; max-width: min(480px, calc(100vw - 24px)); }
+.moreMenu { width: max-content; max-width: min(var(--delta-size-480), calc(100vw - var(--delta-size-24))); }

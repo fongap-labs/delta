@@ -107,7 +107,7 @@ it.each([
       expect(await card.getByRole('button', { name: 'Inspect', exact: true }).count()).toBe(1)
       for (const colorScheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme })
-        await expect.poll(() => page.locator('body').evaluate(element => element.hasAttribute('data-ds-dark-theme'))).toBe(colorScheme === 'dark')
+        await expect.poll(() => page.locator('body').evaluate(element => element.hasAttribute('data-delta-dark-theme'))).toBe(colorScheme === 'dark')
         for (const width of ['', '380px', '']) {
           await card.evaluate((element, value) => { element.style.width = value }, width)
           if (!background && width === '380px') await expectFirstLineTerminalState(card.locator('[data-terminal]'), 'done')
@@ -208,7 +208,7 @@ it.each([
         for (const colorScheme of ['light', 'dark'] as const) {
           await page.emulateMedia({ colorScheme })
           await expect.poll(() => page.locator('body').evaluate(element =>
-            element.hasAttribute('data-ds-dark-theme'))).toBe(colorScheme === 'dark')
+            element.hasAttribute('data-delta-dark-theme'))).toBe(colorScheme === 'dark')
           if (background && state === 'done') {
             await expect.poll(() => card.getAttribute('data-running')).toBeNull()
             expect(await card.evaluate((element, previous) => element === previous, mountedCard)).toBe(true)

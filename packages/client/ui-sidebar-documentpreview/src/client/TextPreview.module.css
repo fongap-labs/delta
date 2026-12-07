@@ -45,7 +45,7 @@
   gap: var(--delta-space-1);
   align-items: center;
   box-sizing: border-box;
-  height: 38px;
+  height: var(--delta-size-38);
   padding: 0 var(--delta-space-1-5) 0 var(--delta-space-4);
   border-bottom: 0.5px solid var(--delta-alias-border-l3);
 }
@@ -95,7 +95,7 @@
   --delta-scrollbar-thumb: var(--delta-alias-scrollbar-bg-l2);
   --delta-scrollbar-thumb-hover: var(--delta-alias-scrollbar-hover-l2);
   color: var(--delta-alias-label-primary);
-  font-size: var(--delta-content-font-size-secondary, 13px);
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
   font-family: var(--delta-font-mono, ui-monospace, monospace);
   line-height: var(--delta-line-height-relaxed);
   white-space: pre;
@@ -152,7 +152,7 @@
   left: 0;
   background: var(--delta-alias-interactive-bg-hover-accent);
   pointer-events: none;
-  animation: line-mark-fade var(--delta-transition-duration-2000ms) ease-in forwards;
+  animation: line-mark-fade var(--delta-transition-duration-2000ms) var(--delta-ease-standard-in) forwards;
 }
 
 @keyframes line-mark-fade {
@@ -180,7 +180,7 @@
   height: 100%;
   padding: 0 var(--delta-space-6);
   color: var(--delta-alias-label-secondary);
-  font-size: var(--delta-content-font-size-secondary, 13px);
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
   font-family: var(--delta-font-family);
   line-height: var(--delta-line-height-relaxed);
   text-align: center;
@@ -198,7 +198,7 @@
 /* The type's sheet keeps its shape but gives up its colour. */
 .emptyIcon {
   flex: none;
-  opacity: 0.6;
+  opacity: var(--delta-opacity-60);
   filter: grayscale(1);
 }
 
@@ -213,13 +213,13 @@
   flex: none;
   gap: var(--delta-space-1-5);
   align-items: center;
-  height: 32px;
+  height: var(--delta-size-32);
   padding: 0 var(--delta-space-3-5) 0 var(--delta-space-3);
   color: var(--delta-alias-label-primary);
-  font-size: var(--delta-content-font-size-secondary, 13px);
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
   font-family: inherit;
   background: transparent;
-  border: 0.5px solid var(--delta-alias-border-l2);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l2);
   border-radius: var(--delta-radius-md);
   cursor: pointer;
 }
@@ -243,7 +243,7 @@
   margin: 0;
   padding: var(--delta-space-1-5) var(--delta-space-2-5);
   color: var(--delta-alias-label-secondary);
-  font-size: var(--delta-content-font-size-secondary, 13px);
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
   line-height: var(--delta-line-height-relaxed);
   white-space: normal;
 }
@@ -266,11 +266,11 @@
 .action {
   padding: var(--delta-space-1) var(--delta-space-2-5);
   color: var(--delta-alias-label-primary);
-  font-size: var(--delta-content-font-size-secondary, 13px);
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
   font-family: var(--delta-font, inherit);
   white-space: normal;
   background: var(--delta-alias-bg-layer-2);
-  border: 0.5px solid var(--delta-alias-border-l2);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l2);
   border-radius: var(--delta-radius-sm);
   cursor: pointer;
 }
@@ -291,7 +291,7 @@
   font-family: var(--delta-font, inherit);
   white-space: normal;
   background: var(--delta-alias-bg-layer-2);
-  border: 0.5px solid var(--delta-alias-border-l2);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l2);
   border-radius: var(--delta-radius-sm);
   cursor: pointer;
 }
@@ -316,8 +316,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--delta-size-28);
+  height: var(--delta-size-28);
   padding: var(--delta-space-1-5);
   color: var(--delta-alias-label-secondary);
   line-height: var(--delta-line-height-none);
@@ -328,8 +328,8 @@
 }
 
 .tool svg {
-  width: 15px;
-  height: 15px;
+  width: var(--delta-size-15);
+  height: var(--delta-size-15);
 }
 
 @media (hover: hover) {
@@ -346,7 +346,7 @@
 .viewerTool {
   flex: none;
   width: auto;
-  max-width: 160px;
+  max-width: var(--delta-size-160);
   padding: 0 var(--delta-space-1-5);
   overflow: hidden;
   color: var(--delta-alias-label-secondary);

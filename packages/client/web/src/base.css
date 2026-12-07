@@ -32,8 +32,8 @@ body {
      Firefox macOS equivalent; other engines ignore both lines. */
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  color: var(--delta-alias-label-primary, #0f1115);
-  background: var(--delta-alias-bg-base, #fff);
+  color: var(--delta-alias-label-primary);
+  background: var(--delta-alias-bg-base);
   /* Supporting browsers insert CJK/Latin spacing in inherited prose. */
   text-autospace: normal;
 }

@@ -1,14 +1,14 @@
 .badge {
   flex: none;
   margin-left: var(--delta-space-2);
-  gap: 5px;
+  gap: var(--delta-space-1-25);
 }
 
 .dot {
   flex: none;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
+  width: var(--delta-size-4);
+  height: var(--delta-size-4);
+  border-radius: var(--delta-radius-circle);
   corner-shape: round;
   background: var(--delta-alias-state-error-primary);
 }

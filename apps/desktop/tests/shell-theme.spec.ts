@@ -14,14 +14,14 @@ it.each(['update-dialog', 'mandatory-update'].flatMap(document => [false, true].
       expect(dom.window.document.querySelectorAll('script[src="shell-theme.js"]')).toHaveLength(1)
       runInContext(readFileSync(new URL('../renderer/shell-theme.js', import.meta.url), 'utf8'), dom.getInternalVMContext())
       expect(dom.window.matchMedia).toHaveBeenCalledWith('(prefers-color-scheme: dark)')
-      expect(dom.window.document.body.hasAttribute('data-ds-dark-theme')).toBe(dark)
+      expect(dom.window.document.body.hasAttribute('data-delta-dark-theme')).toBe(dark)
       palette.matches = !dark
       palette.dispatchEvent(new dom.window.Event('change'))
-      expect(dom.window.document.body.hasAttribute('data-ds-dark-theme')).toBe(!dark)
+      expect(dom.window.document.body.hasAttribute('data-delta-dark-theme')).toBe(!dark)
       dom.window.dispatchEvent(new dom.window.Event('pagehide'))
       expect(remove).toHaveBeenCalledWith('change', expect.any(Function))
       palette.matches = dark
       palette.dispatchEvent(new dom.window.Event('change'))
-      expect(dom.window.document.body.hasAttribute('data-ds-dark-theme')).toBe(!dark)
+      expect(dom.window.document.body.hasAttribute('data-delta-dark-theme')).toBe(!dark)
     } finally { dom.window.close() }
   })

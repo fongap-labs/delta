@@ -6,14 +6,14 @@
   display: flex;
   align-items: center;
   gap: var(--delta-space-2);
-  height: calc(28px + var(--delta-content-font-delta, 0px));
+  height: calc(var(--delta-size-28) + var(--delta-content-font-delta, 0px));
 }
 
 /* The user clock keeps the secondary tier. */
 .timeStart {
   padding-right: var(--delta-space-3);
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(24px + var(--delta-content-font-delta, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px));
   color: var(--delta-alias-label-tertiary);
   white-space: nowrap;
 }
@@ -21,8 +21,8 @@
 /* Assistant-tail metadata keeps the smaller information size while sharing
    the action icons' resting color. */
 .timeEnd {
-  font-size: calc(var(--delta-content-font-size-secondary, 13px) - 1px);
-  line-height: calc(24px + var(--delta-content-font-delta, 0px));
+  font-size: calc(var(--delta-content-font-size-secondary, var(--delta-font-size-13)) - var(--delta-font-size-1));
+  line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px));
   color: inherit;
   white-space: nowrap;
 }
@@ -45,7 +45,7 @@
     ~ :is([data-chat-flow-kind='user'], [data-chat-flow-kind='steering'])
   ) .actions {
     opacity: 0;
-    transition: opacity var(--delta-transition-duration-80ms) ease;
+    transition: opacity var(--delta-transition-duration-80ms) var(--delta-ease-standard);
   }
 
   [data-actions-reveal='hover']:hover .actions,
@@ -64,8 +64,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: calc(28px + var(--delta-content-font-delta, 0px));
-  height: calc(28px + var(--delta-content-font-delta, 0px));
+  width: calc(var(--delta-size-28) + var(--delta-content-font-delta, 0px));
+  height: calc(var(--delta-size-28) + var(--delta-content-font-delta, 0px));
   padding: var(--delta-space-1-5);
   border: none;
   border-radius: var(--delta-radius-sm);
@@ -76,14 +76,14 @@
 
 /* Action glyphs follow the content font-size delta. */
 .action svg {
-  width: calc(15px + var(--delta-content-font-delta, 0px));
-  height: calc(15px + var(--delta-content-font-delta, 0px));
+  width: calc(var(--delta-size-15) + var(--delta-content-font-delta, 0px));
+  height: calc(var(--delta-size-15) + var(--delta-content-font-delta, 0px));
 }
 
 .actions[data-clock='end'] .action svg {
   flex: none;
-  width: calc(16px + var(--delta-content-font-delta, 0px));
-  height: calc(16px + var(--delta-content-font-delta, 0px));
+  width: calc(var(--delta-size-16) + var(--delta-content-font-delta, 0px));
+  height: calc(var(--delta-size-16) + var(--delta-content-font-delta, 0px));
 }
 
 @media (hover: hover) {
@@ -96,7 +96,7 @@
 /* Unavailable stays focusable and hoverable so Tooltip can explain why. */
 .action[data-unavailable] {
   cursor: default;
-  opacity: 0.4;
+  opacity: var(--delta-opacity-40);
 }
 
 @media (hover: hover) {
@@ -108,8 +108,8 @@
 
 .visuallyHidden {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: var(--delta-size-1);
+  height: var(--delta-size-1);
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;

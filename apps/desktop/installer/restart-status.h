@@ -93,6 +93,7 @@ extern "C" __declspec(dllexport) HANDLE __cdecl InstallerStartRestartStatus(LPCW
 #else
 #pragma comment(linker, "/EXPORT:ShowRestartStatusW")
 #endif
+#include "design-tokens.h"
 extern "C" void CALLBACK ShowRestartStatusW(HWND, HINSTANCE instance, LPWSTR raw, int) {
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
     if (!raw || *raw != L'"') return;
@@ -122,7 +123,7 @@ extern "C" void CALLBACK ShowRestartStatusW(HWND, HINSTANCE instance, LPWSTR raw
     layout.dialog.cy = 50;
     HWND window = CreateDialogIndirectParamW(instance, &layout.dialog, nullptr, restart_status::Dialog, 0);
     if (!window) return;
-    SetWindowTextW(window, L"DeepSeek Harness");
+    SetWindowTextW(window, L"Delta");
     const DWORD style = WS_CHILD | WS_VISIBLE;
     HWND image = CreateWindowW(L"STATIC", L"", style | SS_ICON, 0,0,0,0, window,
         reinterpret_cast<HMENU>(restart_banner::iconId), instance, nullptr);
@@ -135,7 +136,8 @@ extern "C" void CALLBACK ShowRestartStatusW(HWND, HINSTANCE instance, LPWSTR raw
     SendMessageW(window, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(large));
     SendMessageW(window, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(smallIcon));
     InstallerStyleRestartBanner(window, text, locale, L"Microsoft YaHei UI", 14,
-        dark ? RGB(21,21,23) : RGB(255,255,255), dark ? RGB(255,255,255) : RGB(15,17,21));
+        dark ? DELTA_INSTALLER_DARK_COLOR_BACKGROUND_COLORREF : DELTA_INSTALLER_LIGHT_COLOR_BACKGROUND_COLORREF,
+        dark ? DELTA_INSTALLER_DARK_COLOR_TEXT_COLORREF : DELTA_INSTALLER_LIGHT_COLOR_TEXT_COLORREF);
     if (GetPropW(window, restart_banner::stateKey)) {
         ShowWindow(window, SW_SHOWNOACTIVATE);
         MSG message{};

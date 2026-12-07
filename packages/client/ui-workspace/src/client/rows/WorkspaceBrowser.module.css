@@ -1,5 +1,5 @@
 .root {
-  --workspace-toolbar-height: 36px;
+  --workspace-toolbar-height: var(--delta-size-36);
   --workspace-toolbar-gap: 0px;
   position: relative;
   flex: 1;
@@ -30,8 +30,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--delta-size-28);
+  height: var(--delta-size-28);
   border: none;
   border-radius: var(--delta-radius-sm);
   padding: 0;
@@ -45,7 +45,7 @@
 .iconButton:focus-visible,
 .searchButton:focus-visible,
 .clearButton:focus-visible {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
   outline-offset: -2px;
 }
 
@@ -58,7 +58,7 @@
 /* View-options dropdown card: labels are short, so a content-sized card reads
    cramped and its width shifts with the locale — hold a stable floor. */
 .viewOptionsMenu {
-  min-width: 200px;
+  min-width: var(--delta-size-200);
 }
 
 /* Section header: title, an inline search control, and the two trailing
@@ -87,12 +87,12 @@
 
 .root:not(.rail) .sectionHeader:not(:has(.searchExpanded)) {
   margin-right: calc(-1 * var(--delta-space-1));
-  padding-right: 1px;
+  padding-right: var(--delta-size-1);
 }
 
 .sectionLabel {
   position: relative;
-  left: -1px;
+  left: var(--delta-size-negative-1);
   flex: none;
   max-width: 45%;
   min-width: 0;
@@ -106,21 +106,21 @@
     margin-right var(--delta-transition-duration-180ms) var(--delta-ease-in-out),
     opacity var(--delta-transition-duration-120ms) var(--delta-ease-in-out),
     transform var(--delta-transition-duration-180ms) var(--delta-ease-in-out),
-    visibility 0s linear;
+    visibility 0s var(--delta-ease-linear);
 }
 
 .sectionLabelHidden {
   max-width: 0;
   margin-right: calc(-1 * var(--delta-space-1));
   opacity: 0;
-  transform: translateX(-4px);
+  transform: translateX(var(--delta-size-negative-4));
   visibility: hidden;
-  transition-delay: 0s, 0s, 0s, 0s, 180ms;
+  transition-delay: 0s, 0s, 0s, 0s, var(--delta-transition-duration-180ms);
 }
 
 .searchSlot {
   flex: 1;
-  max-width: 28px;
+  max-width: var(--delta-size-28);
   min-width: 0;
   display: flex;
   align-items: center;
@@ -142,7 +142,7 @@
   display: flex;
   align-items: center;
   gap: var(--delta-space-1);
-  max-width: 60px;
+  max-width: var(--delta-size-60);
   opacity: 1;
   overflow: hidden;
   visibility: visible;
@@ -150,16 +150,16 @@
     max-width var(--delta-transition-duration-180ms) var(--delta-ease-in-out),
     opacity var(--delta-transition-duration-120ms) var(--delta-ease-in-out),
     transform var(--delta-transition-duration-180ms) var(--delta-ease-in-out),
-    visibility 0s linear;
+    visibility 0s var(--delta-ease-linear);
 }
 
 .headerActionsHidden {
   max-width: 0;
   opacity: 0;
-  transform: translateX(4px);
+  transform: translateX(var(--delta-size-4));
   visibility: hidden;
   pointer-events: none;
-  transition-delay: 0s, 0s, 0s, 180ms;
+  transition-delay: 0s, 0s, 0s, var(--delta-transition-duration-180ms);
 }
 
 /* Inline search always fills the room between the title and trailing actions;
@@ -170,7 +170,7 @@
   align-items: center;
   gap: 0;
   width: 100%;
-  height: 28px;
+  height: var(--delta-size-28);
   margin: 0;
   padding: 0;
   box-sizing: border-box;
@@ -199,10 +199,10 @@
 
 .searchExpanded {
   width: 100%;
-  height: 32px;
+  height: var(--delta-size-32);
   margin-inline: 0;
   padding: 0 var(--delta-space-1) 0 0;
-  border: 0.5px solid var(--delta-alias-border-l4);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l4);
   border-radius: var(--delta-radius-md);
   background: transparent;
   color: var(--delta-alias-label-tertiary);
@@ -213,8 +213,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--delta-size-28);
+  height: var(--delta-size-28);
   border: none;
   border-radius: var(--delta-radius-sm);
   padding: 0;
@@ -224,8 +224,8 @@
 }
 
 .searchExpanded .searchButton {
-  width: 28px;
-  height: 32px;
+  width: var(--delta-size-28);
+  height: var(--delta-size-32);
 }
 
 @media (hover: hover) {
@@ -268,8 +268,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: var(--delta-size-24);
+  height: var(--delta-size-24);
   border: none;
   border-radius: var(--delta-radius-sm);
   padding: 0;
@@ -300,16 +300,16 @@
 }
 
 .rail .iconButton {
-  width: 36px;
-  height: 36px;
+  width: var(--delta-size-36);
+  height: var(--delta-size-36);
   /* Rail hovers share the shell rail's 12px rounding. */
   border-radius: var(--delta-radius-md);
   color: var(--delta-alias-label-primary);
 }
 
 .rail .search {
-  width: 36px;
-  height: 36px;
+  width: var(--delta-size-36);
+  height: var(--delta-size-36);
   padding: 0;
   margin: 0 0 var(--delta-space-3);
   gap: 0;
@@ -321,8 +321,8 @@
 }
 
 .rail .searchButton {
-  width: 36px;
-  height: 36px;
+  width: var(--delta-size-36);
+  height: var(--delta-size-36);
   border-radius: var(--delta-radius-md);
   color: var(--delta-alias-label-primary);
 }
@@ -350,9 +350,9 @@
 .root:not(.rail) .listArea {
   display: block;
   margin-left: calc(-1 * var(--delta-space-1));
-  margin-right: calc(2px - var(--delta-sidebar-inline-padding));
+  margin-right: calc(var(--delta-size-2) - var(--delta-sidebar-inline-padding));
   padding-left: var(--delta-space-1);
-  padding-right: calc(var(--delta-sidebar-inline-padding) - var(--delta-scrollbar-width) - 2px);
+  padding-right: calc(var(--delta-sidebar-inline-padding) - var(--delta-scrollbar-width) - var(--delta-size-2));
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-gutter: stable;
@@ -416,15 +416,15 @@
   align-items: flex-start;
   gap: var(--delta-sidebar-label-gap);
   box-sizing: border-box;
-  min-height: 48px;
-  padding: 6px var(--delta-sidebar-row-padding) 7px;
+  min-height: var(--delta-size-48);
+  padding: var(--delta-space-1-5) var(--delta-sidebar-row-padding) var(--delta-space-1-75);
 }
 
 .skeletonDot {
   flex: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
+  width: var(--delta-size-16);
+  height: var(--delta-size-16);
+  border-radius: var(--delta-radius-circle);
   corner-shape: round;
 }
 
@@ -444,13 +444,13 @@
 
 .skeletonBar {
   width: 65%;
-  height: 16px;
+  height: var(--delta-size-16);
   border-radius: var(--delta-radius-xs);
 }
 
 .skeletonBarWide {
   width: 90%;
-  height: 13px;
+  height: var(--delta-size-13);
 }
 
 @keyframes search-skeleton {
@@ -473,33 +473,33 @@
 .workspaceDropAfter::after {
   content: '';
   position: absolute;
-  z-index: 1;
+  z-index: var(--delta-layer-local-1);
   left: 0;
   right: 0;
-  height: 12px;
+  height: var(--delta-size-12);
   background:
     linear-gradient(
-      55deg,
-      transparent calc(50% - 1px),
-      var(--delta-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),
-      transparent calc(50% + 1px)
-    ) 0 0 / 5px 7px no-repeat,
+      var(--delta-angle-55deg),
+      transparent calc(50% - var(--delta-size-1)),
+      var(--delta-alias-state-business-primary) calc(50% - var(--delta-size-1)) calc(50% + var(--delta-size-1)),
+      transparent calc(50% + var(--delta-size-1))
+    ) 0 0 / var(--delta-size-5) var(--delta-size-7) no-repeat,
     linear-gradient(
-      125deg,
-      transparent calc(50% - 1px),
-      var(--delta-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),
-      transparent calc(50% + 1px)
-    ) 0 5px / 5px 7px no-repeat,
+      var(--delta-angle-125deg),
+      transparent calc(50% - var(--delta-size-1)),
+      var(--delta-alias-state-business-primary) calc(50% - var(--delta-size-1)) calc(50% + var(--delta-size-1)),
+      transparent calc(50% + var(--delta-size-1))
+    ) 0 var(--delta-size-5) / var(--delta-size-5) var(--delta-size-7) no-repeat,
     linear-gradient(
       var(--delta-alias-state-business-primary) 0 0
-    ) 4px 5px / calc(100% - 4px) 2px no-repeat;
+    ) var(--delta-size-4) var(--delta-size-5) / calc(100% - var(--delta-size-4)) var(--delta-size-2) no-repeat;
   pointer-events: none;
 }
 
 /* The first insertion boundary keeps the same -8px coordinate as every
    Workspace boundary, but lives outside the scrolling clip. */
 .listTopDropIndicator {
-  top: -8px;
+  top: var(--delta-size-negative-8);
 }
 
 .listTopDropActive > .workspaceDropBefore:first-child::before {
@@ -507,19 +507,19 @@
 }
 
 .workspaceDropBefore::before {
-  top: -8px;
+  top: var(--delta-size-negative-8);
 }
 
 .workspaceDropAfter::after {
-  bottom: -8px;
+  bottom: var(--delta-size-negative-8);
 }
 
 .sessionOverflowButton {
   width: 100%;
-  height: 28px;
+  height: var(--delta-size-28);
   border: none;
   border-radius: var(--delta-radius-sm);
-  padding: 0 var(--delta-sidebar-row-padding) 0 calc(var(--delta-sidebar-row-padding) + 16px + var(--delta-sidebar-label-gap) + var(--delta-workspace-indent, 0px));
+  padding: 0 var(--delta-sidebar-row-padding) 0 calc(var(--delta-sidebar-row-padding) + var(--delta-space-4) + var(--delta-sidebar-label-gap) + var(--delta-workspace-indent, 0px));
   background: transparent;
   cursor: pointer;
   text-align: left;
@@ -549,7 +549,7 @@
   flex-direction: column;
   align-items: center;
   gap: var(--delta-space-2);
-  margin-top: 80px;
+  margin-top: var(--delta-size-80);
   padding: 0 var(--delta-space-3);
   color: var(--delta-alias-label-tertiary);
   font-size: var(--delta-font-size-13);
@@ -575,9 +575,9 @@
 .renameInput {
   box-sizing: border-box;
   width: 100%;
-  height: 44px;
-  padding: 7px var(--delta-space-3-5);
-  border: 0.5px solid var(--delta-alias-border-l4);
+  height: var(--delta-size-44);
+  padding: var(--delta-space-1-75) var(--delta-space-3-5);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l4);
   border-radius: var(--delta-radius-lg);
   outline: none;
   background: transparent;
@@ -611,7 +611,7 @@
 /* The stop-and-archive dialog's list of work that will be stopped. */
 .archiveActivity {
   margin: 0 0 var(--delta-space-2);
-  padding-left: 18px;
+  padding-left: var(--delta-size-18);
   font-size: var(--delta-font-size-13);
   line-height: var(--delta-line-height-20);
   color: var(--delta-alias-label-primary);
