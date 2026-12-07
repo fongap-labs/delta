@@ -1638,6 +1638,26 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'lsp',
+    summary: '`ctx.lsp`.',
+    description: '`ctx.lsp`. Holds the id reservations and the extension→route table; both are populated and cleared together per provider so a route always has a live provider.',
+    methods: [
+      {
+        signature: 'registerProvider(provider: LspProvider): () => void',
+        description: 'Register a provider, atomically reserving its id and every normalized extension. Any conflict or invalid input publishes nothing and throws LspError; the returned disposer releases all reservations. Registration lifetime belongs to the calling fiber.',
+        parameters: [{ name: 'provider', description: 'The backend to register.' }],
+        returns: 'A synchronous disposer releasing the id and all extension reservations.',
+      },
+      {
+        signature: 'async query(request: LspQueryRequest, signal?: AbortSignal): Promise<LspQueryResult>',
+        description: 'Select a provider by the file extension and run one normalized semantic query. Selection is per query and independent of registration order.',
+        parameters: [{ name: 'request', description: 'The normalized query.' }, { name: 'signal', description: 'Optional cancellation forwarded to the selected provider.' }],
+        returns: 'The normalized, closed-union result.',
+        throws: ['LspError with code LSP_UNAVAILABLE when no provider handles the source extension.'],
+      },
+    ],
+  },
+  {
     key: 'mcpAccounts',
     summary: 'Shows each connector\'s MCP server account in the connector account registry.',
     description: 'Shows each connector\'s MCP server account in the connector account registry.',
@@ -6493,6 +6513,46 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'LocalizedText',
     declaration: 'export type LocalizedText = string | {\n    readonly en: string;\n    readonly [locale: string]: string;\n};',
+  },
+  {
+    name: 'LspHover',
+    declaration: 'export interface LspHover {\n    readonly contents: string;\n    readonly range?: LspRange;\n}',
+  },
+  {
+    name: 'LspLocation',
+    declaration: 'export interface LspLocation {\n    readonly uri: string;\n    readonly range: LspRange;\n}',
+  },
+  {
+    name: 'LspOperation',
+    declaration: 'export type LspOperation = \'goToDefinition\' | \'findReferences\' | \'goToImplementation\' | \'hover\';',
+  },
+  {
+    name: 'LspPosition',
+    declaration: 'export interface LspPosition {\n    readonly line: number;\n    readonly character: number;\n}',
+  },
+  {
+    name: 'LspProvider',
+    declaration: 'export interface LspProvider {\n    readonly id: LspProviderId;\n    readonly extensionToLanguage: Readonly<Record<string, string>>;\n    query(request: LspProviderQuery, signal?: AbortSignal): Promise<LspQueryResult>;\n}',
+  },
+  {
+    name: 'LspProviderId',
+    declaration: 'export type LspProviderId = Branded<\'LspProviderId\'>;',
+  },
+  {
+    name: 'LspProviderQuery',
+    declaration: 'export interface LspProviderQuery extends LspQueryRequest {\n    readonly languageId: string;\n}',
+  },
+  {
+    name: 'LspQueryRequest',
+    declaration: 'export interface LspQueryRequest {\n    readonly operation: LspOperation;\n    readonly filePath: string;\n    readonly position: LspPosition;\n    readonly workspaceRoot: string;\n}',
+  },
+  {
+    name: 'LspQueryResult',
+    declaration: 'export type LspQueryResult = {\n    readonly kind: \'locations\';\n    readonly locations: readonly LspLocation[];\n    readonly resolvedWorkspaceUri: string;\n} | {\n    readonly kind: \'hover\';\n    readonly hover: LspHover | null;\n};',
+  },
+  {
+    name: 'LspRange',
+    declaration: 'export interface LspRange {\n    readonly start: LspPosition;\n    readonly end: LspPosition;\n}',
   },
   {
     name: 'ManagementError',

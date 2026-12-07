@@ -193,6 +193,17 @@
     - id: subprocess
       name: '@deepseek-ai/dsh-subprocess-local'
 
+    # Semantic navigation is opt-in; servers are explicit user-installed executables.
+    - id: lsp
+      name: '@deepseek-ai/dsh-lsp'
+      disabled: true
+
+    - id: lsp-stdio
+      name: '@deepseek-ai/dsh-lsp-stdio'
+      disabled: true
+      config:
+        servers: {}
+
     # CLI app plugins register their vendor CLI and account with this Service,
     # which adds nothing to a composition until one registers.
     - id: cli-account
@@ -267,6 +278,10 @@
       name: '@deepseek-ai/dsh-tool-fs-search'
       config:
         sampleOverCapGlobResults: false
+
+    - id: tool-lsp
+      name: '@deepseek-ai/dsh-tool-lsp'
+      disabled: true
 
     - id: agent-instructions
       name: '@deepseek-ai/dsh-agent-instructions'

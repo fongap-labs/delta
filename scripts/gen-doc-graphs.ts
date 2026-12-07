@@ -197,6 +197,14 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: '一个 Session 投影维护当前执行目录，只有 Host 操作能移动它。文件系统验证变更，用户上下文报告变更。模型工具基于当前目录解析路径，沙箱边界、文件视图和文件发现也随目录更新。原始元数据保持不变。',
   },
   {
+    key: 'lsp',
+    pkg: 'lsp',
+    mode: 'seam',
+    implementations: ['lsp-stdio'],
+    consumers: ['tool-lsp'],
+    note: 'ctx.lsp 按文件扩展名路由四种只读语义查询；stdio 提供方管理显式配置的服务器进程，工具负责坐标约定与有界模型输出。',
+  },
+  {
     key: 'mcpResources',
     pkg: 'mcp-resources',
     mode: 'seam',

@@ -59,6 +59,7 @@ export const SERVICE_PAGE: Record<string, string> = {
   configEditor: 'boot.md',
   profileContext: 'boot.md',
   hmr: 'boot.md',
+  lsp: 'lsp.md',
   mcpResources: 'mcp.md',
   agentLoop: 'core.md',
   mcpManager: 'mcp.md',
