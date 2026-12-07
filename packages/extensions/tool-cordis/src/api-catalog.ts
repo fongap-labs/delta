@@ -2073,7 +2073,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         parameters: [],
       },
       {
-        signature: 'readonly telemetryDisabledEnv?: string',
+        signature: 'readonly telemetryDisabledEnv?: string | undefined',
         description: 'Explicit legacy opt-out input for profile callers; the CLI no longer reads this value from its environment.',
         parameters: [],
       },

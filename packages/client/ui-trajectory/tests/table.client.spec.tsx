@@ -1,4 +1,3 @@
-import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 // @vitest-environment jsdom
 /** Trajectory ledger selection, details, status, and fold behavior. */
 
