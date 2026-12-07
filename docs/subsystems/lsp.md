@@ -12,6 +12,7 @@ Delta 的 LSP 能力分为三个包：[dsh-lsp](../../packages/lsp/lsp) 提供 *
 
 基础组合包含三个插件行，但都默认关闭。仓库不附带语言服务器；启用前，用户需要自行安装所需的可执行文件，并通过 profile 的 cordis.patch.yml 显式开启 seam、stdio 提供方和工具，例如：
 
+```yaml
     - insert:
         - id: lsp
           disabled: false
@@ -27,8 +28,9 @@ Delta 的 LSP 能力分为三个包：[dsh-lsp](../../packages/lsp/lsp) 提供 *
                   .tsx: typescriptreact
         - id: tool-lsp
           disabled: false
+```
 
-命令通过 argv 启动，不经 shell；每个服务器的 id、命令、参数、扩展名映射、可选环境变量和协议上限都由 profile 配置。servers 至少需要一个配置项。实际 profile 应按所安装服务器填写 language id 与扩展名，不要假定仓库中存在服务器。
+命令通过 argv 启动，不经 shell；每个服务器的 id、命令、参数、扩展名映射、可选环境变量和协议上限都由 profile 配置。servers 至少需要一个配置项。实际 profile 应按所安装服务器填写 语言标识与扩展名，不要假定仓库中存在服务器。
 
 ## 文件与进程边界
 
@@ -38,7 +40,7 @@ stdio 提供方用 **ctx.fs** 解析工作区和查询源文件，并拒绝解�
 
 ## 错误与生命周期
 
-**ctx.lsp** 对 provider id 和扩展名路由执行冲突检查。stdio 提供方按规范工作区管理语言服务器实例，同一实例串行处理查询；每次查询读取当前源文本，临时打开、查询并关闭文档，服务释放时关闭已运行实例。失败时可能报告 **FsError**，或 **LSP_INVALID_PROVIDER**、**LSP_CONFLICT**、**LSP_UNAVAILABLE**、**LSP_FILE_OUTSIDE_WORKSPACE**、**LSP_UNSUPPORTED_OPERATION**、**LSP_UNSUPPORTED_ENCODING**、**LSP_MALFORMED_RESPONSE**、**LSP_SERVER_ERROR**、**LSP_SPAWN_FAILED**、**LSP_SERVER_EXITED**、**LSP_PROTOCOL_ERROR**、**LSP_MESSAGE_TOO_LARGE** 和 **LSP_DISPOSED**。每种失败及其触发条件见对应包 README。
+**ctx.lsp** 对提供方标识 和扩展名路由执行冲突检查。stdio 提供方按规范工作区管理语言服务器实例，同一实例串行处理查询；每次查询读取当前源文本，临时打开、查询并关闭文档，服务释放时关闭已运行实例。失败时可能报告 **FsError**，或 **LSP_INVALID_PROVIDER**、**LSP_CONFLICT**、**LSP_UNAVAILABLE**、**LSP_FILE_OUTSIDE_WORKSPACE**、**LSP_UNSUPPORTED_OPERATION**、**LSP_UNSUPPORTED_ENCODING**、**LSP_MALFORMED_RESPONSE**、**LSP_SERVER_ERROR**、**LSP_SPAWN_FAILED**、**LSP_SERVER_EXITED**、**LSP_PROTOCOL_ERROR**、**LSP_MESSAGE_TOO_LARGE** 和 **LSP_DISPOSED**。每种失败及其触发条件见对应包 README。
 
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 

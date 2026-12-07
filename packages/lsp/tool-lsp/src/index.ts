@@ -70,6 +70,13 @@ export const Config: z<Config> = z.object({
 
 type ResolvedConfig = Required<Config>
 
+const LSP_ARGUMENT_GUIDANCE = {
+  operation: 'goToDefinition, findReferences, goToImplementation, or hover.',
+  filePath: 'The source file to query, relative to the workspace or absolute.',
+  line: 'One-based line of the cursor.',
+  character: 'One-based UTF-16 column of the cursor.',
+} as const
+
 const LSP_POSITION_OUTPUT_SCHEMA = {
   type: 'object',
   additionalProperties: false,
@@ -115,11 +122,11 @@ export function apply(ctx: Context, config: Config): void {
         type: 'string',
         required: true,
         enum: [...LSP_OPERATIONS],
-        description: 'goToDefinition, findReferences, goToImplementation, or hover.',
+        description: LSP_ARGUMENT_GUIDANCE.operation,
       },
-      file_path: { type: 'string', required: true, description: 'The source file to query, relative to the workspace or absolute.' },
-      line: { type: 'number', required: true, description: 'One-based line of the cursor.' },
-      character: { type: 'number', required: true, description: 'One-based UTF-16 column of the cursor.' },
+      file_path: { type: 'string', required: true, description: LSP_ARGUMENT_GUIDANCE.filePath },
+      line: { type: 'number', required: true, description: LSP_ARGUMENT_GUIDANCE.line },
+      character: { type: 'number', required: true, description: LSP_ARGUMENT_GUIDANCE.character },
     },
     output: {
       schema: {

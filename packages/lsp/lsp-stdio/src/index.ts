@@ -45,7 +45,7 @@ const DEFAULT_KILL_GRACE_MS = 2_000
 export interface LspLocalServerConfig {
   /** Executable to spawn (absolute, or resolved on PATH at load). */
   command: string
-  /** Lowercase leading-dot extension → LSP language id (e.g. `{ '.ts': 'typescript' }`). */
+  /** Maps lowercase file extensions, including the leading dot, to language identifiers. */
   extensionToLanguage: Record<string, string>
   /** Arguments passed to the executable (no shell). Default `[]`. */
   args?: string[]
@@ -235,7 +235,7 @@ class LocalLspProvider implements LspProvider {
   readonly extensionToLanguage: Readonly<Record<string, string>>
   /** One live instance per stable canonical workspace identity. */
   private readonly instances = new Map<WorkspaceKey, LspInstance>()
-  /** One complete source-read→open→query→close serialization tail per canonical workspace. */
+  /** Tracks the queued query lifecycle for each canonical workspace. */
   private readonly queues = new Map<WorkspaceKey, Promise<void>>()
   /** Workspace canonicalizations that have not entered a provider-owned queue yet. */
   private readonly workspaceLookups = new Set<Promise<void>>()

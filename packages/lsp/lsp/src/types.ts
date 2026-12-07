@@ -95,7 +95,7 @@ export type LspQueryResult =
 export interface LspProvider {
   /** Stable provider identity, reserved atomically with the extension mappings. */
   readonly id: LspProviderId
-  /** Lowercase leading-dot extension → LSP language id (e.g. `{ '.ts': 'typescript' }`). */
+  /** Maps lowercase file extensions, including the leading dot, to language identifiers. */
   readonly extensionToLanguage: Readonly<Record<string, string>>
   /**
    * Run one query. The seam has already selected this provider and derived `languageId`.

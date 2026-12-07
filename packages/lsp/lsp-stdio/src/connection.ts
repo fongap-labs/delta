@@ -364,7 +364,8 @@ function spawnFailure(error: unknown): Error {
 /** Convert a JSON-RPC error response, keeping its numeric code and message in `message`. */
 function responseError(method: string, error: Record<string, unknown>): LspError {
   const code = typeof error.code === 'number' ? ` ${error.code}` : ''
-  const detail = typeof error.message === 'string' ? error.message : 'no message'
+  const serverMessage = error.message
+  const detail = typeof serverMessage === 'string' ? serverMessage : 'no message'
   return new LspError(`language server rejected ${method} with JSON-RPC error${code}: ${detail}`, 'LSP_SERVER_ERROR')
 }
 
