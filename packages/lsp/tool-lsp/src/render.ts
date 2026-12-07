@@ -166,9 +166,9 @@ export function renderUri(uri: string, workspaceUri: string): string {
 }
 
 /** Decode a file URL for its execution world while containing malformed URL failures. */
-function filePath(url: URL, windows: boolean): string | undefined {
+function filePath(url: URL, isWindows: boolean): string | undefined {
   try {
-    const path = fileURLToPath(url, { windows })
+    const path = fileURLToPath(url, { windows: isWindows })
     return path.includes('\0') ? undefined : path
   } catch {
     // `fileURLToPath` rejects malformed escapes, authorities, and encoded path separators.

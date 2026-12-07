@@ -150,7 +150,7 @@ export class LspInstance {
     }
 
     const uri = source.fileUrl
-    let opened = false
+    let isOpened = false
     try {
       /* v8 ignore next -- guards an abort landing between the ready wait and didOpen; not deterministically reproducible. */
       if (signal?.aborted) throw abortError(signal)
@@ -160,18 +160,18 @@ export class LspInstance {
         }), signal)
       } catch (error) {
         // A canceled backpressured write or failed stdin leaves the protocol stream unusable before
-        // `opened` can arm the didClose cleanup. Teardown here makes the pool evict the instance.
+        // `isOpened` can arm the didClose cleanup. Teardown here makes the pool evict the instance.
         await this.awaitTeardownAttempt()
         throw error
       }
-      opened = true
+      isOpened = true
       const payload = await this.sendRequest(request.operation, uri, request.position, signal)
       return this.normalize(request.operation, payload)
     } finally {
       // A disposed or closed instance (e.g. an aborted request whose server ignored
       // `$/cancelRequest`) is already tearing down; sending didClose would race that teardown and let
       // the next queued query's document lifecycle overlap the still-active request.
-      if (opened && !this.dead) {
+      if (isOpened && !this.dead) {
         try {
           await this.connection.notify('textDocument/didClose', { textDocument: { uri } })
         } catch (_closeFailure: unknown) {
