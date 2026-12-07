@@ -23,7 +23,7 @@
   gap: var(--delta-space-3);
   min-width: 0;
   padding: var(--delta-space-3);
-  border: 0.5px solid var(--delta-alias-border-l2);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l2);
   border-radius: var(--delta-radius-md);
 }
 
@@ -47,7 +47,7 @@
   font-family: var(--delta-font-family-code);
   font-size: var(--delta-font-size-16);
   line-height: var(--delta-line-height-24);
-  letter-spacing: 2px;
+  letter-spacing: var(--delta-letter-spacing-2-px);
   font-variant-numeric: tabular-nums;
 }
 

@@ -1,5 +1,5 @@
 .confirmation {
-  width: min(440px, 100%);
+  width: min(var(--delta-size-440), 100%);
   max-height: 100%;
   overflow: hidden;
 }
@@ -12,7 +12,7 @@
 
 @supports (height: 100dvh) {
   .confirmation {
-    max-height: calc(100dvh - 48px);
+    max-height: calc(100dvh - var(--delta-size-48));
   }
 }
 
@@ -34,17 +34,17 @@
 }
 
 .confirmation .acknowledgement > :first-child {
-  margin-top: 3px;
+  margin-top: var(--delta-size-3);
 }
 
 .confirmation .acknowledgement input {
-  width: 14px;
-  height: 14px;
+  width: var(--delta-size-14);
+  height: var(--delta-size-14);
   margin: 0;
 }
 
 .modalAction {
-  min-width: 72px;
+  min-width: var(--delta-size-72);
 }
 
 .confirmAction {

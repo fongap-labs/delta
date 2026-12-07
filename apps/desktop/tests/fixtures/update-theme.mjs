@@ -56,7 +56,7 @@ async function main() {
             const deadline = setTimeout(() => { observer.disconnect(); reject(new Error('Palette did not settle')); }, 10000);
             const observer = new MutationObserver(check);
             function check() {
-              if (!document.body.classList.contains('visible') || document.body.hasAttribute('data-ds-dark-theme') !== dark) return;
+              if (!document.body.classList.contains('visible') || document.body.hasAttribute('data-delta-dark-theme') !== dark) return;
               observer.disconnect(); clearTimeout(deadline);
               const card = getComputedStyle(document.querySelector('main'));
               const primary = getComputedStyle(document.querySelector('.primary'));

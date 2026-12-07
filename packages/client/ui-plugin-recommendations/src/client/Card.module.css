@@ -1,9 +1,9 @@
 .header { display: flex; align-items: center; justify-content: space-between; gap: var(--delta-space-3); padding: var(--delta-space-2-5) var(--delta-space-5); background: var(--delta-alias-bg-module-platform); font-size: var(--delta-font-size-12); line-height: var(--delta-line-height-normal); color: var(--delta-alias-label-secondary); }
 .badge { font-size: var(--delta-font-size-12); }
 .body { padding: var(--delta-space-5); }
-.details { display: block; box-sizing: border-box; width: calc(100% + 16px); margin: calc(-1 * var(--delta-space-2)); padding: var(--delta-space-2); border: 0; border-radius: var(--delta-radius-sm); background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; transition: background-color var(--delta-transition-duration-120ms) ease; }
+.details { display: block; box-sizing: border-box; width: calc(100% + var(--delta-size-16)); margin: calc(-1 * var(--delta-space-2)); padding: var(--delta-space-2); border: 0; border-radius: var(--delta-radius-sm); background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; transition: background-color var(--delta-transition-duration-120ms) var(--delta-ease-standard); }
 @media (hover: hover) { .details:hover { background: var(--delta-alias-interactive-bg-hover); } }
-.details:focus-visible { outline: none; background: var(--delta-alias-interactive-bg-hover); box-shadow: inset 0 0 0 2px var(--delta-focus-ring-color, var(--delta-alias-state-business-primary)); }
+.details:focus-visible { outline: none; background: var(--delta-alias-interactive-bg-hover); box-shadow: inset 0 0 0 var(--delta-size-2) var(--delta-alias-state-focus-ring); }
 .title { display: block; font-size: var(--delta-font-size-16); font-weight: var(--delta-font-weight-medium); line-height: var(--delta-line-height-normal); overflow-wrap: anywhere; }
 .description { display: block; margin: var(--delta-space-2) 0 0; font-size: var(--delta-font-size-13); line-height: var(--delta-line-height-loose); color: var(--delta-alias-label-secondary); overflow-wrap: anywhere; }
 .placeholder { display: inline-block; width: 50%; height: 0.8em; vertical-align: middle; border-radius: var(--delta-radius-xs); background: var(--delta-alias-bg-skeleton); }

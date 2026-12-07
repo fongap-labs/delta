@@ -1,12 +1,13 @@
 // Manual uninstall diagnostics and native dialogs. The NSIS caller owns one session until process exit.
 #pragma once
 #include <commdlg.h>
+#include "design-tokens.h"
 #include "uninstall-data.h"
 #include "extract-report.h"
 
 namespace uninstall_report {
 struct Session {
-    std::wstring text = L"DeepSeek Harness uninstall report\r\n";
+    std::wstring text = L"Delta uninstall report\r\n";
     std::wstring path;
     bool issues = false;
     bool mainBlocked = false;
@@ -45,7 +46,7 @@ inline UINT Width(HWND parent) {
                 width = static_cast<UINT>(MulDiv(characters.cx, 4, base) + 24);
                 MONITORINFO monitor{sizeof(monitor)};
                 if (GetMonitorInfoW(MonitorFromWindow(parent, MONITOR_DEFAULTTONEAREST), &monitor)) {
-                    const int available = monitor.rcWork.right - monitor.rcWork.left - MulDiv(48, GetDeviceCaps(dc, LOGPIXELSX), 96);
+                    const int available = monitor.rcWork.right - monitor.rcWork.left - MulDiv(DELTA_INSTALLER_REPORT_MONITOR_GUTTER, GetDeviceCaps(dc, LOGPIXELSX), 96);
                     if (available > 0) width = std::min(width, static_cast<UINT>(MulDiv(available, 4, base)));
                 }
             }

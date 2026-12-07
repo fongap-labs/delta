@@ -1,6 +1,6 @@
 .block {
   --delta-search-radius: var(--delta-radius-lg);
-  --delta-search-line-height: 22px;
+  --delta-search-line-height: var(--delta-line-height-22);
 
   position: relative;
   margin: var(--delta-space-4) 0;
@@ -13,7 +13,7 @@
   display: flex;
   align-items: center;
   gap: var(--delta-space-3);
-  padding: 9px var(--delta-space-3-5);
+  padding: var(--delta-space-2-25) var(--delta-space-3-5);
   background: var(--delta-alias-markdown-code-block-banner);
   border-top-left-radius: var(--delta-search-radius);
   border-top-right-radius: var(--delta-search-radius);

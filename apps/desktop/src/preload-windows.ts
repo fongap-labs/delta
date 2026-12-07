@@ -45,7 +45,7 @@ export function syncWindowsAppearance(): void {
     }
     const observer = new MutationObserver(send)
     observer.observe(root, { attributes: true, attributeFilter: ['lang'] })
-    observer.observe(document.body, { attributes: true, attributeFilter: ['data-ds-dark-theme', 'style'] })
+    observer.observe(document.body, { attributes: true, attributeFilter: ['data-delta-dark-theme', 'style'] })
     observer.observe(document.head, { childList: true, subtree: true, characterData: true })
     document.head.addEventListener('load', send, true)
     window.addEventListener('pagehide', () => {

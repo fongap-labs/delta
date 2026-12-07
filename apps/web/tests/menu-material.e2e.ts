@@ -77,7 +77,7 @@ it('shares menu transparency and blur across palettes and follows native menu bo
       await page.evaluate(({ platform, dark }) => {
         if (platform === 'darwin') document.documentElement.dataset.platform = platform
         else delete document.documentElement.dataset.platform
-        document.body.toggleAttribute('data-ds-dark-theme', dark)
+        document.body.toggleAttribute('data-delta-dark-theme', dark)
       }, { platform, dark })
       const overlayFill = await page.evaluate(() => {
         const overlay = document.createElement('div')

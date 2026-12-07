@@ -22,10 +22,10 @@
 .body {
   margin: var(--delta-space-1) 0 0;
   padding: var(--delta-space-2);
-  max-height: 200px;
+  max-height: var(--delta-size-200);
   overflow: auto;
   background: var(--delta-alias-markdown-code-block);
-  border: 0.5px solid var(--delta-alias-border-l1);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l1);
   border-radius: var(--delta-radius-lg);
   font-family: var(--delta-font-family-code);
   font-size: var(--delta-font-size-11);

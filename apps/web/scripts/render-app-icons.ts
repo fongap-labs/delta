@@ -2,7 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export const BRAND_SOURCE = fileURLToPath(new URL('../../desktop/resources/delta-brand/delta-logo-512x512.png', import.meta.url))
+export const BRAND_SOURCE = fileURLToPath(new URL('../../../packages/client/ui-theme/generated/brand/delta-logo.png', import.meta.url))
 export const ICON_OUTPUT_DIRECTORY = fileURLToPath(new URL('../public/', import.meta.url))
 export const MASKABLE_ARTWORK_SCALE = 0.82
 export const MASKABLE_SAFE_RADIUS_RATIO = 0.4

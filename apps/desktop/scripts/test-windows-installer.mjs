@@ -75,18 +75,18 @@ try {
     await execute(progressTest, [], childOptions)
     await execute(presentationTest, [], childOptions)
     const renderResults = []
-    const themeSource = await readFile(join(appRoot, 'installer', 'theme.nsh'), 'utf8')
+    const themeSource = await readFile(join(appRoot, 'installer', 'design-tokens.nsh'), 'utf8')
     const captionColor = (name) => {
-      const match = themeSource.match(new RegExp(`^!define ${name} (0x[0-9A-Fa-f]{8})\\r?$`, 'm'))
+      const match = themeSource.match(new RegExp(`^!define ${name} 0x([0-9A-Fa-f]{8})\\r?$`, 'm'))
       if (!match) throw new Error(`Missing installer caption color: ${name}`)
-      return match[1]
+      return `0x${match[1]}`
     }
     for (const dpi of [96, 192]) {
       for (const theme of ['light', 'dark']) {
         const brand = theme === 'dark' ? 'brand-dark-2x.bmp' : 'brand-2x.bmp'
-        const prefix = theme === 'dark' ? 'INSTALLER_DARK_CONTROL' : 'INSTALLER_CONTROL'
+        const prefix = theme === 'dark' ? 'DELTA_INSTALLER_DARK_COLOR_CONTROL' : 'DELTA_INSTALLER_LIGHT_COLOR_CONTROL'
         const result = await execute(renderTest, [join(output, 'ui', brand), String(dpi), theme,
-          captionColor(`${prefix}_HOVER`), captionColor(`${prefix}_PRESSED`)], childOptions)
+          captionColor(`${prefix}_HOVER_ARGB`), captionColor(`${prefix}_PRESSED_ARGB`)], childOptions)
         renderResults.push(result.stdout)
       }
     }

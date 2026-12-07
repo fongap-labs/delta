@@ -22,17 +22,17 @@
      ui-theme styles/scrollbar.css for the rebinding contract). */
   --delta-scrollbar-thumb: var(--delta-alias-scrollbar-bg-l2);
   --delta-scrollbar-thumb-hover: var(--delta-alias-scrollbar-hover-l2);
-  --delta-menu-row-height: 34px;
+  --delta-menu-row-height: var(--delta-size-34);
 }
 
 /* Primary cards grow with their content between compact and readable bounds. */
 .list {
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + var(--delta-size-4));
   left: 0;
   z-index: var(--delta-layer-popover);
-  min-width: min(144px, calc(100vw - 24px));
-  max-width: min(360px, calc(100vw - 24px));
+  min-width: min(var(--delta-size-144), calc(100vw - var(--delta-size-24)));
+  max-width: min(var(--delta-size-360), calc(100vw - var(--delta-size-24)));
 }
 
 /* Legacy slots can render no rows; keep empty context popups out of layout. */
@@ -42,13 +42,13 @@
 
 /* Every candidate reserves layout-window margins while browser zoom moves the page. */
 .portal {
-  --delta-menu-window-top: max(12px, var(--delta-frame-overlay-top, 12px));
+  --delta-menu-window-top: max(var(--delta-size-12), var(--delta-frame-overlay-top, var(--delta-size-12)));
   position: fixed;
   position-area: none;
-  top: max(var(--delta-menu-window-top), calc(anchor(bottom) + 4px));
-  bottom: 12px;
-  left: max(12px, anchor(left));
-  right: 12px;
+  top: max(var(--delta-menu-window-top), calc(anchor(bottom) + var(--delta-size-4)));
+  bottom: var(--delta-size-12);
+  left: max(var(--delta-size-12), anchor(left));
+  right: var(--delta-size-12);
   justify-self: start;
   align-self: start;
   margin: 0;
@@ -59,25 +59,25 @@
 }
 .portal[data-anchor-side='top'] {
   top: var(--delta-menu-window-top);
-  bottom: max(12px, calc(anchor(top) + 4px));
+  bottom: max(var(--delta-size-12), calc(anchor(top) + var(--delta-size-4)));
   align-self: end;
   position-try-fallbacks: --delta-menu-wide-above, --delta-menu-below, --delta-menu-wide-below, --delta-menu-window, --delta-menu-wide-window;
 }
 .portal[data-anchor-side='right'] {
   top: max(var(--delta-menu-window-top), anchor(top));
-  bottom: 12px;
-  left: max(12px, calc(anchor(right) + 4px));
-  right: 12px;
+  bottom: var(--delta-size-12);
+  left: max(var(--delta-size-12), calc(anchor(right) + var(--delta-size-4)));
+  right: var(--delta-size-12);
   position-try-fallbacks: --delta-menu-left, --delta-menu-wide-below, --delta-menu-window, --delta-menu-wide-window;
 }
 .portal[data-anchor-align='end']:not([data-anchor-side='right']) {
-  left: 12px;
-  right: max(12px, anchor(right));
+  left: var(--delta-size-12);
+  right: max(var(--delta-size-12), anchor(right));
   justify-self: end;
   --delta-menu-wide-align: start;
 }
-.portal[data-match-anchor-width] { min-width: min(anchor-size(width), calc(100vw - 24px)); }
-.portal[data-context-menu] { --delta-menu-window-top: 12px; }
+.portal[data-match-anchor-width] { min-width: min(anchor-size(width), calc(100vw - var(--delta-size-24))); }
+.portal[data-context-menu] { --delta-menu-window-top: var(--delta-size-12); }
 
 @position-try --delta-menu-below {
   top: max(var(--delta-menu-window-top), calc(anchor(bottom) + 4px));
@@ -129,7 +129,7 @@
 /* Open above the anchor (empty-state workspace chip: figma 122:9481). */
 .sideTop {
   top: auto;
-  bottom: calc(100% + 4px);
+  bottom: calc(100% + var(--delta-size-4));
 }
 
 .alignEnd {
@@ -140,8 +140,8 @@
 /* Tall lists scroll within the layout viewport, independently of pinch zoom.
  * Child cards use their own body portal, so a scrolling parent never clips them. */
 .scrollable {
-  max-height: calc(100vh - 12px - max(12px, var(--delta-frame-overlay-top, 12px)));
-  max-height: calc(100dvh - 12px - max(12px, var(--delta-frame-overlay-top, 12px)));
+  max-height: calc(100vh - var(--delta-size-12) - max(var(--delta-size-12), var(--delta-frame-overlay-top, var(--delta-size-12))));
+  max-height: calc(100dvh - var(--delta-size-12) - max(var(--delta-size-12), var(--delta-frame-overlay-top, var(--delta-size-12))));
 }
 
 .viewport {
@@ -161,8 +161,8 @@
   flex: none;
   display: flex;
   flex-direction: column;
-  margin-top: 3px;
-  padding-top: 3px;
+  margin-top: var(--delta-size-3);
+  padding-top: var(--delta-size-3);
   border-top: 0.5px solid var(--delta-alias-border-l2);
 }
 
@@ -179,7 +179,7 @@
 }
 
 .list:has(> .search) {
-  min-width: min(216px, calc(100vw - 24px));
+  min-width: min(var(--delta-size-216), calc(100vw - var(--delta-size-24)));
 }
 
 .search {
@@ -234,7 +234,7 @@
 }
 
 .denseList {
-  --delta-menu-row-height: 30px;
+  --delta-menu-row-height: var(--delta-size-30);
 }
 
 .denseList .item {
@@ -247,22 +247,22 @@
 
 .list.compactList,
 .submenu.compactList {
-  --delta-menu-row-height: 24px;
-  min-width: min(156px, calc(100vw - 24px));
+  --delta-menu-row-height: var(--delta-size-24);
+  min-width: min(156px, calc(100vw - var(--delta-size-24)));
   padding: var(--delta-space-1);
 }
 
 .compactList .item {
-  gap: 5px;
+  gap: var(--delta-space-1-25);
   padding: var(--delta-space-0-5) var(--delta-space-1-5);
   border-radius: var(--delta-radius-sm);
   font-size: var(--delta-font-size-11);
-  line-height: 17px;
+  line-height: var(--delta-line-height-17);
 }
 
 .compactList .itemIcon {
-  width: 12px;
-  height: 12px;
+  width: var(--delta-size-12);
+  height: var(--delta-size-12);
 }
 
 .compactList .separator {
@@ -270,22 +270,22 @@
 }
 
 .compactList .label {
-  padding: 3px var(--delta-space-1-5);
+  padding: var(--delta-space-0-75) var(--delta-space-1-5);
   font-size: var(--delta-font-size-10);
-  line-height: 15px;
+  line-height: var(--delta-line-height-15);
 }
 
 .item:disabled,
 .item[aria-disabled='true'] {
-  opacity: 0.4;
+  opacity: var(--delta-opacity-40);
   cursor: not-allowed;
 }
 
 .itemIcon {
   display: inline-flex;
   flex: none;
-  width: 14px;
-  height: 14px;
+  width: var(--delta-size-14);
+  height: var(--delta-size-14);
   align-items: center;
   justify-content: center;
   color: var(--delta-alias-menu-icon);
@@ -293,14 +293,14 @@
 
 .itemIcon svg,
 .check {
-  width: 14px;
-  height: 14px;
+  width: var(--delta-size-14);
+  height: var(--delta-size-14);
 }
 
 .compactList .itemIcon svg,
 .compactList .check {
-  width: 12px;
-  height: 12px;
+  width: var(--delta-size-12);
+  height: var(--delta-size-12);
 }
 
 .itemLabel {
@@ -368,15 +368,15 @@
 .label {
   padding: var(--delta-space-1-5) var(--delta-space-2);
   font-size: var(--delta-font-size-11);
-  line-height: 15px;
+  line-height: var(--delta-line-height-15);
   color: var(--delta-alias-label-tertiary);
 }
 
 /* Separator endpoints align with the row content. The l2 stroke stays visible
  * on the menu surface. */
 .separator {
-  height: 0.5px;
-  margin: 3px var(--delta-space-2);
+  height: var(--delta-size-0-5);
+  margin: var(--delta-space-0-75) var(--delta-space-2);
   background: var(--delta-alias-border-l2);
 }
 
@@ -409,18 +409,18 @@
  * supplies the active row's offset within the parent card and the child card's
  * natural height. */
 .submenu {
-  --delta-menu-window-top: max(12px, var(--delta-frame-overlay-top, 12px));
+  --delta-menu-window-top: max(var(--delta-size-12), var(--delta-frame-overlay-top, var(--delta-size-12)));
   position: fixed;
   position-anchor: var(--delta-submenu-parent);
   position-visibility: always;
   margin: 0;
   z-index: var(--delta-layer-overlay-raised);
   width: max-content;
-  min-width: min(163px, calc(100vw - 24px));
-  max-width: min(360px, calc(100vw - 24px));
-  max-height: calc(100dvh - 12px - var(--delta-menu-window-top));
+  min-width: min(163px, calc(100vw - var(--delta-size-24)));
+  max-width: min(var(--delta-size-360), calc(100vw - var(--delta-size-24)));
+  max-height: calc(100dvh - var(--delta-size-12) - var(--delta-menu-window-top));
 }
-.submenu[data-contextual] { --delta-menu-window-top: 12px; }
+.submenu[data-contextual] { --delta-menu-window-top: var(--delta-size-12); }
 
 /* Side card: beside the parent card with a 4px gap, top edge on the active row,
  * moved up when its height does not fit below the row. The only placement
@@ -428,10 +428,10 @@
 .submenu[data-submenu-layout='side'] {
   top: max(var(--delta-menu-window-top), min(
     calc(anchor(top) + var(--delta-submenu-row-offset, 0px)),
-    calc(100dvh - 12px - var(--delta-submenu-height, 0px))
+    calc(100dvh - var(--delta-size-12) - var(--delta-submenu-height, 0px))
   ));
-  left: calc(anchor(right) + 4px);
-  right: 12px;
+  left: calc(anchor(right) + var(--delta-size-4));
+  right: var(--delta-size-12);
   justify-self: start;
   height: max-content;
   position-try-fallbacks: --delta-submenu-left;
@@ -445,14 +445,14 @@
 /* Single-panel page: the child takes the parent card's place and at least its width. */
 .submenu[data-submenu-layout='page'] {
   top: max(var(--delta-menu-window-top), anchor(top));
-  bottom: 12px;
-  left: max(12px, anchor(left));
-  right: 12px;
+  bottom: var(--delta-size-12);
+  left: max(var(--delta-size-12), anchor(left));
+  right: var(--delta-size-12);
   align-self: start;
   justify-self: start;
   height: fit-content;
-  min-width: min(anchor-size(width), calc(100vw - 24px));
-  max-width: calc(100vw - 24px);
+  min-width: min(anchor-size(width), calc(100vw - var(--delta-size-24)));
+  max-width: calc(100vw - var(--delta-size-24));
 }
 
 /* Retain the parent's geometry and rows for placement and focus restoration. */
@@ -468,6 +468,6 @@
 .list[data-menu-phase='dismiss'],
 .list[data-menu-phase='replace'] { pointer-events: none; }
 .list[data-context-menu].scrollable {
-  max-height: calc(100vh - 24px);
-  max-height: calc(100dvh - 24px);
+  max-height: calc(100vh - var(--delta-size-24));
+  max-height: calc(100dvh - var(--delta-size-24));
 }

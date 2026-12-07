@@ -2,7 +2,7 @@
 .root { height: 100%; }
 .selector { flex: 0 1 auto; min-width: 0; }
 .selectorLabel { flex: 1 1 auto; min-width: 0; overflow: hidden; font-size: var(--delta-font-size-12); text-overflow: ellipsis; white-space: nowrap; }
-.selectorButton { display: inline-flex; gap: var(--delta-space-1); align-items: center; box-sizing: border-box; max-width: 100%; height: 28px; padding: 0 var(--delta-space-1-5) 0 var(--delta-space-2); border: 0; border-radius: var(--delta-radius-sm); background: transparent; color: var(--delta-alias-label-primary); cursor: pointer; font: inherit; font-size: var(--delta-font-size-12); line-height: var(--delta-line-height-20); }
+.selectorButton { display: inline-flex; gap: var(--delta-space-1); align-items: center; box-sizing: border-box; max-width: 100%; height: var(--delta-size-28); padding: 0 var(--delta-space-1-5) 0 var(--delta-space-2); border: 0; border-radius: var(--delta-radius-sm); background: transparent; color: var(--delta-alias-label-primary); cursor: pointer; font: inherit; font-size: var(--delta-font-size-12); line-height: var(--delta-line-height-20); }
 .selectorButton[aria-expanded='true'] { background: var(--delta-alias-interactive-bg-hover); }
 
 @media (hover: hover) {
@@ -17,11 +17,11 @@
 .deleted { color: var(--delta-alias-state-error-primary); }
 .label { color: var(--delta-alias-label-tertiary); }
 .tools { display: inline-flex; flex: none; gap: var(--delta-space-0-5); align-items: center; margin-left: auto; }
-.tool { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 28px; height: 28px; padding: var(--delta-space-1-5); border: 0; border-radius: var(--delta-radius-sm); background: transparent; color: var(--delta-alias-label-secondary); cursor: pointer; }
-.tool svg { width: 15px; height: 15px; }
+.tool { display: inline-flex; flex: none; align-items: center; justify-content: center; width: var(--delta-size-28); height: var(--delta-size-28); padding: var(--delta-space-1-5); border: 0; border-radius: var(--delta-radius-sm); background: transparent; color: var(--delta-alias-label-secondary); cursor: pointer; }
+.tool svg { width: var(--delta-size-15); height: var(--delta-size-15); }
 @media (hover: hover) {
   .tool:hover:not(:disabled) { color: var(--delta-alias-label-primary); background: var(--delta-alias-interactive-bg-hover); }
 }
-.tool[aria-pressed='true'] .compareIcon { transform: rotate(90deg); }
+.tool[aria-pressed='true'] .compareIcon { transform: rotate(var(--delta-angle-quarter-turn)); }
 .tool:disabled { cursor: progress; }
 .tool[data-error] { color: var(--delta-alias-state-error-primary); }

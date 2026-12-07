@@ -6,21 +6,21 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: 1px;
-  height: 1px;
+  width: var(--delta-size-1);
+  height: var(--delta-size-1);
   opacity: 0;
   pointer-events: none;
 }
 
 .group + .group {
-  margin-top: 3px;
+  margin-top: var(--delta-size-3);
 }
 
 .heading {
   position: sticky;
   top: 0;
-  z-index: 1;
-  padding: var(--delta-space-1) 7px var(--delta-space-0-5);
+  z-index: var(--delta-layer-local-1);
+  padding: var(--delta-space-1) var(--delta-space-1-75) var(--delta-space-0-5);
   background: transparent;
   color: var(--delta-alias-label-tertiary);
   font-size: var(--delta-font-size-11);

@@ -21,7 +21,7 @@
 .material {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: var(--delta-layer-underlay);
   border-radius: inherit;
   background: var(--delta-menu-surface-fill);
   backdrop-filter: var(--delta-menu-backdrop-filter);
@@ -43,7 +43,7 @@
   left: anchor(left);
   width: anchor-size(width, 0px);
   height: anchor-size(height, 0px);
-  z-index: -1;
+  z-index: var(--delta-layer-underlay);
   background: var(--delta-alias-bg-base);
   pointer-events: none;
 }
@@ -51,11 +51,11 @@
 /* Opacity on the container would prevent its material from blurring the page.
  * Enter animations release their compositing layers so nested menus can blur too. */
 .surface[data-menu-phase='enter'] > *,
-.backing[data-menu-phase='enter'] { animation: dsh-context-menu-in var(--delta-menu-enter) ease-out; }
+.backing[data-menu-phase='enter'] { animation: dsh-context-menu-in var(--delta-menu-enter) var(--delta-ease-standard-out); }
 .surface[data-menu-phase='dismiss'] > *,
 .backing[data-menu-phase='dismiss'],
 .surface[data-menu-phase='replace'] > *,
-.backing[data-menu-phase='replace'] { animation: dsh-context-menu-out var(--delta-menu-dismiss) ease-in both; }
+.backing[data-menu-phase='replace'] { animation: dsh-context-menu-out var(--delta-menu-dismiss) var(--delta-ease-standard-in) both; }
 .surface[data-menu-phase='replace'] > *,
 .backing[data-menu-phase='replace'] { animation-duration: var(--delta-menu-replace); }
 @keyframes dsh-context-menu-in { from { opacity: 0; } to { opacity: 1; } }

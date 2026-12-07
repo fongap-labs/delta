@@ -36,8 +36,8 @@ export function TerminalBody({ useTabInfo, useTerminal, useTheme, view, t }: Ter
   if (state.issue === 'missingTerminal') return <section className={css.root} data-sidebar-terminal>
     <div className={css.empty}>
       <svg width="36" height="36" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-        <rect x="3" y="5" width="22" height="19" rx="3" fill="#17191d" />
-        <path d="m8 10 4 4-4 4M15 18h5" stroke="#fff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+        <rect x="3" y="5" width="22" height="19" rx="3" fill="var(--delta-alias-terminal-canvas)" />
+        <path d="m8 10 4 4-4 4M15 18h5" stroke="var(--delta-alias-label-on-color)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <p className={css.emptyMessage} role="alert">{t('missingTerminal')}</p>
       {newTerminal}

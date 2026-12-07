@@ -2,10 +2,10 @@
   display: inline-flex;
   align-items: center;
   gap: var(--delta-space-1);
-  height: 24px;
+  height: var(--delta-size-24);
   padding: 0 var(--delta-space-2);
   border: none;
-  border-radius: 999px;
+  border-radius: var(--delta-radius-full);
   corner-shape: round;
   font-size: var(--delta-font-size-12);
   line-height: var(--delta-line-height-18);
@@ -26,15 +26,15 @@
 .active {
   color: var(--delta-alias-label-primary);
   background: var(--delta-alias-button-ghost-active-fill);
-  box-shadow: inset 0 0 0 1px var(--delta-alias-button-ghost-active-border);
+  box-shadow: inset 0 0 0 var(--delta-size-1) var(--delta-alias-button-ghost-active-border);
 }
 
 .interactive:disabled {
   cursor: default;
-  opacity: 0.4;
+  opacity: var(--delta-opacity-40);
 }
 
 .interactive:focus-visible {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
-  outline-offset: 2px;
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
+  outline-offset: var(--delta-border-width-2);
 }

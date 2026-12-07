@@ -13,7 +13,7 @@
 .line {
   box-sizing: border-box;
   min-height: 1lh;
-  padding: 0 22px;
+  padding: 0 var(--delta-space-5-5);
   white-space: pre;
 }
 
@@ -42,7 +42,7 @@
 .del {
   color: var(--delta-alias-state-error-primary);
   background: var(--delta-alias-code-diff-deleted);
-  box-shadow: inset 3px 0 0 var(--delta-alias-state-error-primary);
+  box-shadow: inset var(--delta-size-3) 0 0 var(--delta-alias-state-error-primary);
 }
 
 .add::before {
@@ -52,7 +52,7 @@
 .add {
   color: var(--delta-alias-state-success-primary);
   background: var(--delta-alias-code-diff-added);
-  box-shadow: inset 3px 0 0 var(--delta-alias-state-success-primary);
+  box-shadow: inset var(--delta-size-3) 0 0 var(--delta-alias-state-success-primary);
 }
 
 .context {
@@ -66,7 +66,7 @@
 .expand {
   display: block;
   width: 100%;
-  padding: 0 22px;
+  padding: 0 var(--delta-space-5-5);
   border: none;
   background: transparent;
   color: var(--delta-alias-label-tertiary);

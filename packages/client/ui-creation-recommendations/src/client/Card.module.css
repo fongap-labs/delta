@@ -1,6 +1,6 @@
 .header { display: flex; align-items: center; justify-content: space-between; gap: var(--delta-space-2) var(--delta-space-3); padding: var(--delta-space-3) var(--delta-space-5) 0; font-size: var(--delta-font-size-12); line-height: var(--delta-line-height-normal); color: var(--delta-alias-label-secondary); flex-wrap: wrap; }
 .heading { display: inline-flex; align-items: center; gap: var(--delta-space-1); }
-.infoButton { width: 28px; padding: 0; color: var(--delta-alias-label-secondary); }
+.infoButton { width: var(--delta-size-28); padding: 0; color: var(--delta-alias-label-secondary); }
 .info { margin: var(--delta-space-3) var(--delta-space-5) 0; padding: var(--delta-space-3); border-radius: var(--delta-radius-md); background: var(--delta-alias-bg-module-platform); font-size: var(--delta-font-size-13); line-height: var(--delta-line-height-loose); overflow-wrap: anywhere; }
 .info p { margin: 0; }
 .info p + p { margin-top: var(--delta-space-1); }
@@ -19,10 +19,10 @@
 .locationRow { display: flex; align-items: center; gap: var(--delta-space-2); min-width: 0; }
 .locationLabel { font-size: var(--delta-font-size-12); line-height: var(--delta-line-height-relaxed); color: var(--delta-alias-label-secondary); }
 .locationButton { gap: var(--delta-space-2); font-size: var(--delta-font-size-13); }
-.locationMenu { width: 264px; max-width: calc(100vw - 24px); }
+.locationMenu { width: var(--delta-size-264); max-width: calc(100vw - var(--delta-size-24)); }
 .locationOption { display: flex; flex-direction: column; gap: var(--delta-space-0-5); white-space: normal; line-height: var(--delta-line-height-normal); }
 .locationOption > span + span { color: var(--delta-alias-label-secondary); font-size: var(--delta-font-size-12); }
 .customLocation { display: flex; flex-direction: column; gap: var(--delta-space-1-5); flex: 1 0 100%; min-width: 0; }
-.customLocation textarea { box-sizing: border-box; width: 100%; min-height: 72px; resize: vertical; padding: var(--delta-space-2) var(--delta-space-2-5); border: 0.5px solid var(--delta-alias-border-l4); border-radius: var(--delta-radius-md); background: var(--delta-alias-bg-layer-1); color: var(--delta-alias-label-primary); font: inherit; font-size: var(--delta-font-size-13); line-height: var(--delta-line-height-loose); }
-.customLocation textarea:focus-visible { outline: 1px solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary)); outline-offset: 1px; }
+.customLocation textarea { box-sizing: border-box; width: 100%; min-height: var(--delta-size-72); resize: vertical; padding: var(--delta-space-2) var(--delta-space-2-5); border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l4); border-radius: var(--delta-radius-md); background: var(--delta-alias-bg-layer-1); color: var(--delta-alias-label-primary); font: inherit; font-size: var(--delta-font-size-13); line-height: var(--delta-line-height-loose); }
+.customLocation textarea:focus-visible { outline: var(--delta-border-width-1) solid var(--delta-alias-state-focus-ring); outline-offset: var(--delta-border-width-1); }
 .customLocation textarea::placeholder { color: var(--delta-alias-label-secondary); }

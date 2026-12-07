@@ -22,6 +22,7 @@
     "apps/desktop/src/ipc.ts",
     "apps/desktop/src/update-overlay.ts",
     "apps/desktop/src/windows-layout.ts",
+    "apps/desktop/src/generated/design-tokens.ts",
     "apps/desktop/tests/**/*.client.spec.tsx",
     // Source-subpath test imports can arrive through workspace links whose
     // realpath semantics vary by host. Load package CSS declarations directly.
@@ -39,6 +40,7 @@
     // Client package outside packages/client with a local CSS module face.
     "packages/extensions/ui-cordis/src/css-modules.d.ts",
     "packages/client/tsdown.client.ts",
+    "scripts/design-system-css.ts",
     "scripts/client-build-environment.ts",
     "scripts/shipped-locales.ts",
     "scripts/bundle-input-isolation.ts",

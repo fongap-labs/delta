@@ -3,8 +3,8 @@
   align-items: center;
   gap: var(--delta-space-1);
   min-width: 0;
-  max-width: 220px;
-  height: 28px;
+  max-width: var(--delta-size-220);
+  height: var(--delta-size-28);
   padding: 0 var(--delta-space-1) 0 var(--delta-space-3);
   border: none;
   /* Rounded chip chrome, matching the sibling model trigger. */
@@ -25,7 +25,7 @@
 }
 
 .trigger:focus-visible {
-  box-shadow: 0 0 0 2px var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  box-shadow: 0 0 0 var(--delta-size-2) var(--delta-alias-state-focus-ring);
 }
 
 .trigger:disabled {
@@ -40,8 +40,8 @@
 
 /* Keep the composer mode visible beside its label. */
 .triggerIcon svg {
-  width: 16px;
-  height: 16px;
+  width: var(--delta-size-16);
+  height: var(--delta-size-16);
 }
 
 .triggerLabel {
@@ -69,10 +69,10 @@
 .badge {
   flex: none;
   color: var(--delta-alias-label-tertiary);
-  font-size: 8px;
-  line-height: 10px;
+  font-size: var(--delta-font-size-8);
+  line-height: var(--delta-line-height-10);
   font-weight: var(--delta-font-weight-medium);
-  letter-spacing: 0.2px;
+  letter-spacing: var(--delta-letter-spacing-0-2-px);
 }
 
 .chevron {
@@ -81,7 +81,7 @@
   display: inline-flex;
   flex: 0 0 auto;
   color: var(--delta-alias-label-caption);
-  transition: transform var(--delta-transition-duration-120ms) ease;
+  transition: transform var(--delta-transition-duration-120ms) var(--delta-ease-standard);
 }
 
 /* Narrow composer: mode text collapses while icons stay visible.
@@ -97,5 +97,5 @@
 }
 
 .chevronOpen {
-  transform: rotate(180deg);
+  transform: rotate(var(--delta-angle-half-turn));
 }

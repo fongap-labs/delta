@@ -24,8 +24,8 @@
 
 .infoButton {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: var(--delta-size-20);
+  height: var(--delta-size-20);
   padding: 0;
   color: var(--delta-alias-label-caption);
 }

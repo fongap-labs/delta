@@ -36,8 +36,8 @@
 
 .panel {
   width: var(--delta-sidebar-right-panel-width);
-  --delta-dockkit-dock-layer: 10;
-  --delta-dockkit-float-layer: 60;
+  --delta-dockkit-dock-layer: var(--delta-layer-local-10);
+  --delta-dockkit-float-layer: var(--delta-layer-local-60);
   position: absolute;
   top: 0;
   right: 0;
@@ -75,7 +75,7 @@
   visibility: hidden;
   transition:
     transform var(--delta-transition-duration-slow) var(--delta-ease-in-out),
-    visibility 0s linear var(--delta-transition-duration-slow);
+    visibility 0s var(--delta-ease-linear) var(--delta-transition-duration-slow);
 }
 
 .panel[data-sidebar-right-open] :global([data-dockkit-host='dock']),
@@ -99,7 +99,7 @@
 }
 
 .panel[data-sidebar-right-panel='fullscreen'] {
-  --delta-dockkit-dock-layer: 40;
+  --delta-dockkit-dock-layer: var(--delta-layer-local-40);
 }
 
 /* Dockkit owns its pane exclusions and marked strip rows. Electron composes
@@ -128,13 +128,13 @@
 }
 
 :global([data-platform='darwin']) .panel[data-sidebar-right-panel='fullscreen'] :global([data-dockkit-host='dock'][data-dockkit-column='1']) {
-  --delta-dockkit-strip-inline-start: 10px;
+  --delta-dockkit-strip-inline-start: var(--delta-size-10);
 }
 
 /* Window fullscreen hides the traffic lights (html[data-fullscreen], desktop
    preload); the first pane's strip keeps only the ordinary inset. */
 :global([data-platform='darwin'][data-fullscreen]) .panel[data-sidebar-right-panel='fullscreen'] :global([data-dockkit-host='dock'][data-dockkit-column='0']) {
-  --delta-dockkit-strip-inline-start: 10px;
+  --delta-dockkit-strip-inline-start: var(--delta-size-10);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -155,8 +155,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--delta-size-28);
+  height: var(--delta-size-28);
   padding: var(--delta-space-1-5);
   color: var(--delta-alias-label-secondary);
   line-height: var(--delta-line-height-none);
@@ -167,8 +167,8 @@
 }
 
 .iconButton svg {
-  width: 15px;
-  height: 15px;
+  width: var(--delta-size-15);
+  height: var(--delta-size-15);
 }
 
 @media (hover: hover) {
@@ -181,13 +181,13 @@
   position: fixed;
   top: 50%;
   left: calc(100vw - var(--delta-sidebar-right-panel-width));
-  z-index: 70;
+  z-index: var(--delta-layer-local-70);
   pointer-events: auto;
-  width: 20px;
-  height: 56px;
+  width: var(--delta-size-20);
+  height: var(--delta-size-56);
   padding: 0;
   background: var(--delta-alias-button-floating-fill);
-  border: 1px solid var(--delta-alias-border-l2);
+  border: var(--delta-border-width-1) solid var(--delta-alias-border-l2);
   border-radius: var(--delta-radius-lg);
   transform: translate(-50%, -50%);
   color: var(--delta-alias-label-secondary);
@@ -195,22 +195,24 @@
   transition: background-color var(--delta-transition-duration-fast) var(--delta-ease-in-out);
 }
 
-.edgeToggle:hover {
-  background: var(--delta-alias-interactive-bg-hover);
+@media (hover: hover) {
+  .edgeToggle:hover {
+    background: var(--delta-alias-interactive-bg-hover);
+  }
 }
 
 .edgeToggle:focus-visible {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
-  outline-offset: 2px;
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
+  outline-offset: var(--delta-border-width-2);
 }
 
 .edgeToggle svg {
-  width: 14px;
-  height: 14px;
+  width: var(--delta-size-14);
+  height: var(--delta-size-14);
 }
 
 .edgeToggleFullscreen {
-  left: 10px;
+  left: var(--delta-size-10);
   transform: translateY(-50%);
 }
 
@@ -254,8 +256,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: var(--delta-size-40);
+  height: var(--delta-size-40);
   padding: 0;
   color: var(--delta-alias-label-secondary);
   background: transparent;
@@ -265,14 +267,20 @@
 }
 
 .compactButton svg {
-  width: 18px;
-  height: 18px;
+  width: var(--delta-size-18);
+  height: var(--delta-size-18);
 }
 
-.compactButton:hover,
 .compactButton[data-active] {
   color: var(--delta-alias-label-primary);
   background: var(--delta-alias-interactive-bg-hover);
+}
+
+@media (hover: hover) {
+  .compactButton:hover {
+    color: var(--delta-alias-label-primary);
+    background: var(--delta-alias-interactive-bg-hover);
+  }
 }
 
 @media (pointer: coarse) {
@@ -286,7 +294,7 @@
   margin: 0;
   padding: var(--delta-space-3);
   color: var(--delta-alias-label-tertiary);
-  font-size: var(--delta-content-font-size-secondary, 13px);
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
 }
 
 /* Keep the title's icon and text in dockkit's flex row while retaining occurrence markers. */
@@ -337,25 +345,25 @@
   content: '';
   position: absolute;
   inset: 0;
-  z-index: 7;
+  z-index: var(--delta-layer-local-7);
   pointer-events: none;
   --sidebar-right-flash-from:
-    inset 0 0 0 1px var(--sidebar-right-flash-ring),
-    inset 0 2px 4px 0 var(--sidebar-right-flash-near),
-    inset 0 0 10px 0 var(--sidebar-right-flash-far);
+    inset 0 0 0 var(--delta-size-1) var(--sidebar-right-flash-ring),
+    inset 0 var(--delta-size-2) var(--delta-size-4) 0 var(--sidebar-right-flash-near),
+    inset 0 0 var(--delta-size-10) 0 var(--sidebar-right-flash-far);
   --sidebar-right-flash-to:
-    inset 0 0 0 1px transparent, inset 0 2px 4px 0 transparent, inset 0 0 10px 0 transparent;
+    inset 0 0 0 var(--delta-size-1) transparent, inset 0 var(--delta-size-2) var(--delta-size-4) 0 transparent, inset 0 0 var(--delta-size-10) 0 transparent;
 }
 
 .panel :global([data-dockkit-float][data-sidebar-right-flash]) {
   --sidebar-right-flash-from:
     var(--delta-elevation-prominent),
-    0 0 0 1px var(--sidebar-right-flash-ring),
-    0 2px 4px 0 var(--sidebar-right-flash-near),
-    0 0 10px 0 var(--sidebar-right-flash-far);
+    0 0 0 var(--delta-size-1) var(--sidebar-right-flash-ring),
+    0 var(--delta-size-2) var(--delta-size-4) 0 var(--sidebar-right-flash-near),
+    0 0 var(--delta-size-10) 0 var(--sidebar-right-flash-far);
   --sidebar-right-flash-to:
     var(--delta-elevation-prominent),
-    0 0 0 1px transparent, 0 2px 4px 0 transparent, 0 0 10px 0 transparent;
+    0 0 0 var(--delta-size-1) transparent, 0 var(--delta-size-2) var(--delta-size-4) 0 transparent, 0 0 var(--delta-size-10) 0 transparent;
 }
 
 .panel :global([data-dockkit-pane][data-sidebar-right-flash])::after,

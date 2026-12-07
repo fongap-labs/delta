@@ -7,7 +7,6 @@ import '../styles/focus.css'
 import '../styles/scrollbar.css'
 import '../styles/gradient-shadow-text.css'
 import '../styles/shiki.css'
-import '../styles/legacy-plugin-aliases.css'
 
 const HAIRLINE_WIDTH = '--delta-hairline-width'
 

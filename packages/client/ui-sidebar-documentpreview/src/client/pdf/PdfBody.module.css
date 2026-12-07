@@ -76,11 +76,11 @@
 }
 
 .text :global(.textLayer)[data-main-rotation="90"] {
-  transform: rotate(90deg) translateY(-100%);
+  transform: rotate(var(--delta-angle-quarter-turn)) translateY(-100%);
 }
 
 .text :global(.textLayer)[data-main-rotation="180"] {
-  transform: rotate(180deg) translate(-100%, -100%);
+  transform: rotate(var(--delta-angle-half-turn)) translate(-100%, -100%);
 }
 
 .text :global(.textLayer)[data-main-rotation="270"] {
@@ -98,7 +98,7 @@
 
 .text :global(.textLayer) > :not(:global(.markedContent)),
 .text :global(.markedContent) span:not(:global(.markedContent)) {
-  z-index: 1;
+  z-index: var(--delta-layer-local-1);
   --font-height: 0;
   --scale-x: 1;
   --rotate: 0deg;

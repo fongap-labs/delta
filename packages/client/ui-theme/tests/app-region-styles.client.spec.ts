@@ -44,7 +44,6 @@ const SIDEBAR = 'client/ui-sidebar/src/client/SidebarRoot.module.css'
 const CONVERSATION = 'client/ui-conversation/src/client/skeleton/ConversationRoot.module.css'
 const DOCKKIT = 'client/ui-dockkit/src/components/dockkit.module.css'
 const PLUGIN_MANAGER = 'client/ui-plugin-manager/src/client/PluginManagerPage.module.css'
-const PLATFORM_OVERLAY = 'client/ui-settings-account/src/client/PlatformOverlay.module.css'
 
 /**
  * One chrome row: the sheet that lays it out, the markup that marks it, and the
@@ -70,26 +69,26 @@ const CHROME_ROWS: readonly ChromeRow[] = [
     file: SIDEBAR,
     selector: '.topStrip',
     markup: 'client/ui-sidebar/src/client/SidebarRoot.tsx',
-    height: ['height', '52px'],
+    height: ['height', 'var(--delta-size-52)'],
   },
   {
     file: SIDEBAR,
-    selector: '.logoRow',
+    selector: '.headerRow',
     markup: 'client/ui-sidebar/src/client/SidebarRoot.tsx',
-    height: ['height', '60px'],
+    height: ['height', 'var(--delta-size-60)'],
   },
   {
     file: CONVERSATION,
     selector: '.header',
     markup: 'client/ui-conversation/src/client/skeleton/ConversationHeader.tsx',
-    height: ['min-height', '76px'],
+    height: ['min-height', 'var(--delta-size-76)'],
   },
   {
     file: DOCKKIT,
     selector: '.tabStrip',
     markup: 'client/ui-dockkit/src/components/TabPanel.tsx',
-    height: ['height', '28px'],
-    inset: ['padding', '10px 6px 0 var(--delta-dockkit-strip-inline-start, 10px)'],
+    height: ['height', 'var(--delta-size-28)'],
+    inset: ['padding', 'var(--delta-space-2-5) var(--delta-space-1-5) 0 var(--delta-dockkit-strip-inline-start, var(--delta-size-10))'],
   },
   {
     file: PLUGIN_MANAGER,
@@ -105,12 +104,6 @@ const CHROME_ROWS: readonly ChromeRow[] = [
     file: PLUGIN_MANAGER,
     selector: '.moreHead',
     markup: 'client/ui-plugin-manager/src/client/PluginManagerPage.tsx',
-  },
-  {
-    file: PLATFORM_OVERLAY,
-    selector: '.header',
-    markup: 'client/ui-settings-account/src/client/PlatformOverlay.tsx',
-    height: ['height', '48px'],
   },
 ]
 

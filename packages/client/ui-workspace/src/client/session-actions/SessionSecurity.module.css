@@ -31,7 +31,7 @@
 
 .codeField input {
   text-align: center;
-  letter-spacing: 0.24em;
+  letter-spacing: var(--delta-letter-spacing-0-24-em);
   font-variant-numeric: tabular-nums;
 }
 
@@ -63,7 +63,7 @@
   align-items: center;
   gap: var(--delta-space-2);
   padding-block: var(--delta-space-2);
-  border-bottom: 1px solid var(--delta-alias-border-l3);
+  border-bottom: var(--delta-border-width-1) solid var(--delta-alias-border-l3);
 }
 
 .lockedTitle {

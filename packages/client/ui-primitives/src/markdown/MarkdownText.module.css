@@ -72,35 +72,35 @@
   border-right: 3px solid rgb(255 255 255 / 0);
   border-top: 2px solid rgb(255 255 255 / 0);
   border-bottom: 2px solid rgb(255 255 255 / 0);
-  margin-left: -3px;
-  margin-right: -3px;
+  margin-left: var(--delta-size-negative-3);
+  margin-right: var(--delta-size-negative-3);
 }
 
 .markdown a:focus {
   outline: none;
   text-decoration: underline dotted var(--delta-alias-link);
-  text-underline-offset: 3px;
+  text-underline-offset: var(--delta-space-0-75);
 }
 
 @media (hover: hover) {
   .markdown a:hover {
     outline: none;
     text-decoration: underline dotted var(--delta-alias-link);
-    text-underline-offset: 3px;
+    text-underline-offset: var(--delta-space-0-75);
   }
 }
 
 .markdown a:focus-visible,
 .fileMention:focus-visible {
-  box-shadow: 0 0 0 2px var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  box-shadow: 0 0 0 var(--delta-size-2) var(--delta-alias-state-focus-ring);
 }
 
 /* Inline icon boxes follow the text middle, preserving their internal whitespace.
    Separate the link from preceding prose more than the icon from its label. */
 .linkIcon {
   flex: none;
-  width: 1.1em;
-  height: 1.1em;
+  width: var(--delta-size-1-1-em);
+  height: var(--delta-size-1-1-em);
   vertical-align: calc(0.5cap - 0.55em);
   margin-inline: 0.25em 0.125em;
 }
@@ -111,7 +111,7 @@
 
 .markdown :where(ul, ol) {
   margin: var(--delta-space-4) 0;
-  padding-left: 18px;
+  padding-left: var(--delta-size-18);
 }
 
 .markdown li:not(:first-child) {
@@ -153,7 +153,7 @@
 .markdown hr {
   display: block;
   border: none;
-  height: 0.5px;
+  height: var(--delta-size-0-5);
   margin: var(--delta-space-8) 0;
   background: var(--delta-alias-border-l2);
 }
@@ -176,11 +176,11 @@
   box-sizing: border-box;
   font: var(--delta-font-markdown-code);
   font-family: var(--delta-font-family-code);
-  font-size: 0.875em !important;
+  font-size: var(--delta-font-size-0-875-em) !important;
   background-color: var(--delta-alias-markdown-inline-code);
-  border: 0.5px solid var(--delta-alias-border-l1);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l1);
   border-radius: var(--delta-radius-sm);
-  padding: 0 5px;
+  padding: 0 var(--delta-space-1-25);
 }
 
 .markdown :where(h1, h2, h3, h4, h5, h6) code {
@@ -223,7 +223,7 @@
 @media (hover: hover) {
   .tableScroll:global(.md-table-wide) {
     overflow-x: hidden;
-    padding-bottom: var(--delta-scrollbar-width, 5px);
+    padding-bottom: var(--delta-scrollbar-width, var(--delta-size-5));
   }
 
   .tableScroll:global(.md-table-wide):hover {
@@ -236,7 +236,7 @@
    the sheet's link focus color. */
 .tableScroll:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  box-shadow: 0 0 0 var(--delta-size-2) var(--delta-alias-state-focus-ring);
 }
 
 /* Many-column tables (the renderer's `md-table-wide` hook) keep their
@@ -263,18 +263,18 @@
   border-bottom: 0.5px solid var(--delta-alias-border-l3);
   border-top: none;
   font: var(--delta-font-markdown-table-head);
-  max-width: 320px;
-  max-width: min(30vw, 320px);
-  min-width: 100px;
+  max-width: var(--delta-size-320);
+  max-width: min(30vw, var(--delta-size-320));
+  min-width: var(--delta-size-100);
 }
 
 .tableScroll td {
   padding: var(--delta-space-2-5) var(--delta-space-4);
   border-bottom: 0.5px solid var(--delta-alias-border-l2);
   font: var(--delta-font-markdown-table);
-  max-width: 320px;
-  max-width: min(30vw, 320px);
-  min-width: 100px;
+  max-width: var(--delta-size-320);
+  max-width: min(30vw, var(--delta-size-320));
+  min-width: var(--delta-size-100);
 }
 
 .tableScroll th:first-child,
@@ -340,21 +340,21 @@
 .fileMention:focus {
   outline: none;
   text-decoration: underline dotted var(--delta-alias-link);
-  text-underline-offset: 3px;
+  text-underline-offset: var(--delta-space-0-75);
 }
 
 @media (hover: hover) {
   .fileMention:hover {
     outline: none;
     text-decoration: underline dotted var(--delta-alias-link);
-    text-underline-offset: 3px;
+    text-underline-offset: var(--delta-space-0-75);
   }
 }
 
 .compact {
   max-width: 100%;
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(20px + var(--delta-content-font-delta-secondary, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-20) + var(--delta-content-font-delta-secondary, 0px));
   color: var(--delta-alias-label-tertiary);
 }
 
@@ -413,9 +413,9 @@
   display: inline;
   font: inherit;
   font-family: var(--delta-font-family-code);
-  font-size: 1em !important;
+  font-size: var(--delta-font-size-1-em) !important;
   border-radius: var(--delta-radius-xs);
-  padding: 0 3px;
+  padding: 0 var(--delta-space-0-75);
   box-decoration-break: clone;
 }
 
@@ -456,7 +456,7 @@
 }
 
 .compact :global(.katex) {
-  font-size: 1em;
+  font-size: var(--delta-font-size-1-em);
 }
 
 /* Keep KaTeX's inline baseline and scroll the containing block only when needed. */
@@ -489,8 +489,8 @@
   vertical-align: middle;
   cursor: zoom-in;
 }
-.imageButton .image { max-width: min(100%, 640px); max-height: 360px; }
-.imageButton:focus-visible { outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary)); outline-offset: 3px; }
+.imageButton .image { max-width: min(100%, var(--delta-size-640)); max-height: var(--delta-size-360); }
+.imageButton:focus-visible { outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring); outline-offset: var(--delta-border-width-3); }
 .previewName {
   display: block;
   margin-top: var(--delta-space-2);
@@ -510,7 +510,7 @@
 }
 
 .fenceSeat:not(:last-child) {
-  margin-bottom: 11px;
+  margin-bottom: var(--delta-size-11);
 }
 
 .markdown.compact .fenceSeat {

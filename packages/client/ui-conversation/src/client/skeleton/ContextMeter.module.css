@@ -11,16 +11,16 @@
   align-items: center;
   gap: var(--delta-space-1-5);
   flex: none;
-  padding: 1px var(--delta-space-2);
+  padding: var(--delta-space-0-25) var(--delta-space-2);
   border: none;
   border-radius: var(--delta-radius-sm);
   background: transparent;
   color: var(--delta-alias-label-tertiary);
   font-family: inherit;
-  font-size: calc(var(--delta-content-font-size-secondary, 13px) - 1px);
+  font-size: calc(var(--delta-content-font-size-secondary, var(--delta-font-size-13)) - var(--delta-font-size-1));
   font-weight: var(--delta-font-weight-regular);
   font-variant-numeric: tabular-nums;
-  line-height: calc(20px + var(--delta-content-font-delta-secondary, 0px));
+  line-height: calc(var(--delta-line-height-20) + var(--delta-content-font-delta-secondary, 0px));
   white-space: nowrap;
   cursor: pointer;
 }
@@ -54,7 +54,7 @@
   position: fixed;
   z-index: var(--delta-layer-overlay);
   box-sizing: border-box;
-  width: min(264px, calc(100vw - 24px));
+  width: min(var(--delta-size-264), calc(100vw - var(--delta-size-24)));
   padding: var(--delta-space-3);
   border: 0;
   border-radius: var(--delta-radius-lg);
@@ -66,17 +66,17 @@
   line-height: var(--delta-line-height-20);
   color: var(--delta-alias-label-secondary);
   cursor: default;
-  max-width: calc(100vw - 24px);
-  max-height: calc(100dvh - 12px - max(12px, var(--delta-frame-overlay-top, 12px)));
+  max-width: calc(100vw - var(--delta-size-24));
+  max-height: calc(100dvh - var(--delta-size-12) - max(var(--delta-size-12), var(--delta-frame-overlay-top, var(--delta-size-12))));
   overflow-x: hidden;
   overflow-y: auto;
   --delta-scrollbar-thumb: var(--delta-alias-scrollbar-bg-l2);
   --delta-scrollbar-thumb-hover: var(--delta-alias-scrollbar-hover-l2);
   position-area: none;
-  top: max(12px, var(--delta-frame-overlay-top, 12px));
-  bottom: max(12px, calc(anchor(top) + 8px));
-  left: max(12px, anchor(left));
-  right: 12px;
+  top: max(var(--delta-size-12), var(--delta-frame-overlay-top, var(--delta-size-12)));
+  bottom: max(var(--delta-size-12), calc(anchor(top) + var(--delta-size-8)));
+  left: max(var(--delta-size-12), anchor(left));
+  right: var(--delta-size-12);
   position-try-fallbacks: --delta-context-window, --delta-context-opposite, --delta-context-wide-opposite, --delta-context-tall, --delta-context-viewport;
   align-self: end;
   justify-self: start;
@@ -115,10 +115,10 @@
 
 .bar {
   display: flex;
-  gap: 1px;
+  gap: var(--delta-space-0-25);
   margin: var(--delta-space-2-5) 0 var(--delta-space-3);
-  height: 4px;
-  border-radius: 999px;
+  height: var(--delta-size-4);
+  border-radius: var(--delta-radius-full);
   corner-shape: round;
   background: var(--delta-alias-interactive-bg-hover);
   overflow: hidden;
@@ -126,18 +126,18 @@
 
 .segment {
   flex: none;
-  min-width: 2px;
+  min-width: var(--delta-size-2);
   height: 100%;
-  border-radius: 1px;
+  border-radius: var(--delta-radius-1);
   background: var(--meter-tint, var(--delta-alias-label-tertiary));
 }
 
 .swatch {
   display: inline-block;
   margin-right: var(--delta-space-1-5);
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
+  width: var(--delta-size-8);
+  height: var(--delta-size-8);
+  border-radius: var(--delta-radius-2);
   background: var(--meter-tint);
   vertical-align: baseline;
 }

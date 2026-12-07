@@ -78,14 +78,14 @@ describe.skipIf(MODE === 'record')('web e2e: trusted remote host preferences', (
     await page.emulateMedia({ colorScheme: 'light' })
     await dialog.getByRole('button', { name: '通用设置', exact: true }).click()
     await dialog.getByRole('button', { name: '深色', exact: true }).click()
-    await expect.poll(() => page.locator('body').getAttribute('data-ds-dark-theme')).toBe('')
+    await expect.poll(() => page.locator('body').getAttribute('data-delta-dark-theme')).toBe('')
     await expect.poll(() => readFile(settingsPath, 'utf8'), { timeout: 10_000 })
       .toContain('preference: dark')
 
     await reloadPage()
     await openModelSettings(page)
     await dialog.getByRole('button', { name: '编辑 remote-custom', exact: true }).waitFor({ timeout: 15_000 })
-    await expect.poll(() => page.locator('body').getAttribute('data-ds-dark-theme'), { timeout: 15_000 }).toBe('')
+    await expect.poll(() => page.locator('body').getAttribute('data-delta-dark-theme'), { timeout: 15_000 }).toBe('')
     expect(tripwire.warnings).toEqual([])
     expect(tripwire.pageErrors).toEqual([])
 
@@ -101,7 +101,7 @@ describe.skipIf(MODE === 'record')('web e2e: trusted remote host preferences', (
       const freshDialog = await openModelSettings(freshPage)
       await freshDialog.getByRole('button', { name: '编辑 remote-custom', exact: true }).waitFor({ timeout: 15_000 })
       await expect.poll(
-        () => freshPage.locator('body').getAttribute('data-ds-dark-theme'),
+        () => freshPage.locator('body').getAttribute('data-delta-dark-theme'),
         { timeout: 15_000 },
       ).toBe('')
       expect(freshTripwire.warnings).toEqual([])

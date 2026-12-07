@@ -26,7 +26,7 @@
 /* Inline at rest, so the ellipsis cuts between characters; a transform needs a box. */
 .text[data-marquee] > .travel {
   display: inline-block;
-  animation: dsh-marquee-travel var(--delta-marquee-duration) linear forwards;
+  animation: dsh-marquee-travel var(--delta-marquee-duration) var(--delta-ease-linear) forwards;
 }
 
 @keyframes dsh-marquee-travel {

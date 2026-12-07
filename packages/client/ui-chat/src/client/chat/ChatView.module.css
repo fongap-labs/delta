@@ -83,18 +83,18 @@
   ~ :not([hidden]):not(.textInteraction):not(.flowItem:is(:empty, :has(> [data-slot="conversation.chat.node"]:empty))),
 .column > .older + :global([data-slot="conversation.chat.flow"])
   > :not([hidden]):not(.textInteraction):not(.flowItem:is(:empty, :has(> [data-slot="conversation.chat.node"]:empty))) {
-  margin-top: var(--delta-chat-flow-gap, 4px);
+  margin-top: var(--delta-chat-flow-gap, var(--delta-size-4));
 }
 
 /* Process rows sit 4px apart; an Assistant response is separated from its
    neighbours by 12px. */
 .flowItem[data-chat-group-part="response"] {
-  --delta-chat-flow-gap: 12px;
+  --delta-chat-flow-gap: var(--delta-space-3);
 }
 
 :is(.column, :global([data-slot="conversation.chat.flow"])) > [data-chat-group-part="response"]:not([hidden]):not(:empty)
   + :not([hidden]):not(.flowItem:is(:empty, :has(> [data-slot="conversation.chat.node"]:empty))):not(.running):not(:has(> [data-slot="conversation.chat.node"] > [data-chat-steering-batch])) {
-  --delta-chat-flow-gap: 12px;
+  --delta-chat-flow-gap: var(--delta-space-3);
 }
 
 /* Settled-flow identity boundary. It is neutral until it becomes the natural
@@ -104,8 +104,8 @@
 }
 
 .column :global([data-chat-search-hit]) {
-  outline: 2px solid color-mix(in srgb, var(--delta-alias-state-business-primary) 55%, transparent);
-  outline-offset: 2px;
+  outline: var(--delta-border-width-2) solid var(--delta-alias-state-business-outline);
+  outline-offset: var(--delta-border-width-2);
   border-radius: var(--delta-radius-sm);
 }
 
@@ -146,7 +146,7 @@
 .flowItem[data-chat-flow-kind="turn-process"],
 :is(.column, :global([data-slot="conversation.chat.flow"])) > [data-chat-flow-kind="turn-process"]:not(:empty, :has(> [data-slot="conversation.chat.node"]:empty)) + :not([hidden]):not(.flowItem:is(:empty, :has(> [data-slot="conversation.chat.node"]:empty))):not(.running):not(:has(> [data-slot="conversation.chat.node"] > [data-chat-steering-batch])),
 :is(.column, :global([data-slot="conversation.chat.flow"])) > [data-chat-flow-kind="turn-process"] + :not([hidden]):not(.flowItem:is(:empty, :has(> [data-slot="conversation.chat.node"]:empty))):not(.running):not([data-submission-echo], [data-pending-steering]):not(:has(> [data-slot="conversation.chat.node"] > [data-chat-steering-batch])) {
-  --delta-chat-flow-gap: 16px;
+  --delta-chat-flow-gap: var(--delta-space-4);
 }
 
 /* Tail slot: the running status and a completed Turn's actions row both take
@@ -159,7 +159,7 @@
    without moving any bubble. Neighbour gap rules exclude the batch start so
    this slot always applies. */
 :is(.column, :global([data-slot="conversation.chat.flow"])) > .flowItem:has(> [data-slot="conversation.chat.node"] > [data-chat-steering-batch="start"]) {
-  --delta-chat-flow-gap: calc(44px + var(--delta-content-font-delta, 0px));
+  --delta-chat-flow-gap: calc(var(--delta-space-11) + var(--delta-content-font-delta, 0px));
 }
 
 .running + [data-pending-steering] {
@@ -217,8 +217,8 @@
 
 .hint {
   color: var(--delta-alias-label-tertiary);
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(18px + var(--delta-content-font-delta-secondary, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-18) + var(--delta-content-font-delta-secondary, 0px));
 }
 
 .running {
@@ -226,11 +226,11 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  --delta-chat-flow-gap: 12px;
-  --delta-alias-label-shimmer: var(--delta-alias-label-deep-diving-shimmer);
-  color: var(--delta-alias-label-deep-diving);
-  font-size: calc(var(--delta-content-font-size, 14px) - 2px);
-  line-height: calc(22px + var(--delta-content-font-delta, 0px));
+  --delta-chat-flow-gap: var(--delta-space-3);
+  --delta-alias-label-shimmer: var(--delta-alias-label-analysis-shimmer);
+  color: var(--delta-alias-label-analysis);
+  font-size: calc(var(--delta-content-font-size, var(--delta-font-size-14)) - var(--delta-font-size-2));
+  line-height: calc(var(--delta-line-height-22) + var(--delta-content-font-delta, 0px));
 }
 
 /* After the Session stops running and before the Turn's actions row arrives, the status keeps its slot
@@ -254,18 +254,18 @@
    never changes the tail slot's height. */
 .runningDivider {
   position: absolute;
-  top: -4px;
+  top: var(--delta-size-negative-4);
   left: 0;
   right: 0;
-  height: 0.5px;
-  background: color-mix(in srgb, var(--delta-alias-border-l1) 75%, var(--delta-alias-border-l2));
+  height: var(--delta-size-0-5);
+  background: var(--delta-alias-border-blended);
   opacity: 0;
   pointer-events: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .runningDivider {
-    transition: opacity var(--delta-transition-duration-160ms) ease;
+    transition: opacity var(--delta-transition-duration-160ms) var(--delta-ease-standard);
   }
 }
 
@@ -276,7 +276,7 @@
   min-width: 0;
   gap: var(--delta-space-1-5);
   margin-top: var(--delta-space-1);
-  height: calc(28px + var(--delta-content-font-delta, 0px));
+  height: calc(var(--delta-size-28) + var(--delta-content-font-delta, 0px));
 }
 
 .runningText {
@@ -284,48 +284,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-.runningIcon {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-  width: calc(14px + var(--delta-content-font-delta, 0px));
-  height: calc(14px + var(--delta-content-font-delta, 0px));
-  /* The fixed footprint contains the animation's layout and paint. */
-  contain: strict;
-  overflow: hidden;
-}
-
-.runningWhaleAnimated {
-  display: none;
-  position: absolute;
-  inset: 0;
-}
-
-.runningWhaleStill {
-  display: initial;
-}
-
-@supports (mask-mode: alpha) and (mask-image: url('')) {
-  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-    .runningWhaleAnimated {
-      display: block;
-      background: currentColor;
-      mask: url('../assets/running-whale-2x.png') center / 100% 100% no-repeat;
-      mask-mode: alpha;
-      /* Keep animated-mask repaints on an icon-sized composited layer. */
-      will-change: transform;
-    }
-
-    .runningWhaleStill {
-      display: none;
-    }
-  }
-}
-
 .openError {
   color: var(--delta-alias-state-error-primary);
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(18px + var(--delta-content-font-delta-secondary, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-18) + var(--delta-content-font-delta-secondary, 0px));
 }
 
 .older {
@@ -357,7 +319,7 @@
 
 .older button:disabled {
   cursor: default;
-  opacity: 0.6;
+  opacity: var(--delta-opacity-60);
 }
 
 /* Floating controls sit outside the clipped transcript. A standalone Chat
@@ -381,7 +343,7 @@
   top: 0;
   right: 0;
   left: 0;
-  z-index: 9;
+  z-index: var(--delta-layer-local-9);
   height: 0;
   margin-inline-end: calc(-1 * var(--delta-chat-end-inset, 0px));
   transition: margin-inline-end var(--delta-chat-end-reserve-transition, 0s);
@@ -399,7 +361,7 @@
 .toBottomSlot {
   position: absolute;
   right: 0;
-  bottom: 16px;
+  bottom: var(--delta-size-16);
   left: 0;
   /* Above transcript sticky chrome (CodeBlock banners 6, the pinned compaction
      header and turn rail 7) and below the composer seat (9, ui-conversation
@@ -410,7 +372,7 @@
   display: flex;
   justify-content: flex-end;
   padding-right: max(
-    calc(var(--delta-composer-side-clearance) + 16px),
+    calc(var(--delta-composer-side-clearance) + var(--delta-size-16)),
     calc((100% - var(--delta-chat-content-width)) / 2)
   );
   pointer-events: none;
@@ -429,13 +391,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  margin-top: -34px;
+  width: var(--delta-size-34);
+  height: var(--delta-size-34);
+  margin-top: var(--delta-size-negative-34);
   padding: 0;
   border: 0;
   --delta-elevation-stroke-color: var(--delta-alias-border-l3);
-  border-radius: 100px;
+  border-radius: var(--delta-radius-pill);
   corner-shape: round;
   color: var(--delta-alias-label-primary);
   background: var(--delta-alias-button-floating-fill);
@@ -452,7 +414,7 @@
 
 /* Host open-path refusal: same dialog family as the workspace folder error. */
 .modalAction {
-  min-width: 72px;
+  min-width: var(--delta-size-72);
 }
 
 /* Local surfaces do not contribute flex spacing or selected message text. */

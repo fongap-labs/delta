@@ -4,7 +4,7 @@
   /* The overlay anchor is a zero-height strip on the composer card's top
      edge; entries float themselves above it (same rule as MenuView). */
   position: absolute;
-  bottom: calc(100% + 4px);
+  bottom: calc(100% + var(--delta-size-4));
   left: 0;
   right: 0;
   box-sizing: border-box;
@@ -12,7 +12,7 @@
   padding: var(--delta-space-1);
   display: flex;
   flex-direction: column;
-  min-width: min(220px, 100%);
+  min-width: min(var(--delta-size-220), 100%);
   /* Never wider than the composer card (the overlay anchor's width): long
      rows truncate instead of pushing the card past the composer's edge. */
   max-width: 100%;
@@ -41,7 +41,7 @@
   display: flex;
   align-items: center;
   gap: var(--delta-space-1-5);
-  padding: 5px 7px;
+  padding: var(--delta-space-1-25) var(--delta-space-1-75);
   border-radius: var(--delta-radius-md);
   cursor: pointer;
   font-size: var(--delta-font-size-12);
@@ -70,12 +70,12 @@
 .badge {
   flex: none;
   align-self: flex-start;
-  margin-top: -1px;
+  margin-top: var(--delta-size-negative-1);
   color: var(--delta-alias-label-tertiary);
-  font-size: 8px;
-  line-height: 10px;
+  font-size: var(--delta-font-size-8);
+  line-height: var(--delta-line-height-10);
   font-weight: var(--delta-font-weight-semibold);
-  letter-spacing: 0.2px;
+  letter-spacing: var(--delta-letter-spacing-0-2-px);
 }
 
 .detail {
@@ -96,19 +96,19 @@
 }
 
 .check svg {
-  width: 14px;
-  height: 14px;
+  width: var(--delta-size-14);
+  height: var(--delta-size-14);
 }
 
 .status {
-  padding: 7px var(--delta-space-2);
+  padding: var(--delta-space-1-75) var(--delta-space-2);
   font-size: var(--delta-font-size-12);
   color: var(--delta-alias-label-tertiary);
 }
 
 .search {
-  margin: var(--delta-space-0-5) 0 3px;
-  padding: 5px 7px;
+  margin: var(--delta-space-0-5) 0 var(--delta-space-0-75);
+  padding: var(--delta-space-1-25) var(--delta-space-1-75);
   border: 0;
   border-radius: var(--delta-radius-md);
   background: transparent;
@@ -121,7 +121,7 @@
   display: flex;
   align-items: center;
   gap: var(--delta-space-1-5);
-  padding: 5px 7px;
+  padding: var(--delta-space-1-25) var(--delta-space-1-75);
   font-size: var(--delta-font-size-11);
   color: var(--delta-alias-state-error-primary);
 }
@@ -133,8 +133,8 @@
 }
 
 .retry {
-  padding: var(--delta-space-0-5) 7px;
-  border: 0.5px solid var(--delta-alias-border-inverted);
+  padding: var(--delta-space-0-5) var(--delta-space-1-75);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-inverted);
   border-radius: var(--delta-radius-sm);
   background: transparent;
   font-size: var(--delta-font-size-11);

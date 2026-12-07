@@ -21,24 +21,24 @@
 
 .indicator {
   position: absolute;
-  top: 4px;
-  left: 4px;
-  width: calc((100% - 8px - 2px * (var(--delta-segment-count) - 1)) / var(--delta-segment-count));
-  height: calc(100% - 8px);
+  top: var(--delta-size-4);
+  left: var(--delta-size-4);
+  width: calc((100% - var(--delta-size-8) - var(--delta-size-2) * (var(--delta-segment-count) - 1)) / var(--delta-segment-count));
+  height: calc(100% - var(--delta-size-8));
   border: 0;
   border-radius: var(--delta-radius-sm);
   background: var(--delta-alias-bg-layer-1);
   box-shadow: var(--delta-elevation-soft);
-  transform: translateX(calc(var(--delta-segment-index) * (100% + 2px)));
-  transition: transform var(--delta-transition-duration-160ms) ease;
+  transform: translateX(calc(var(--delta-segment-index) * (100% + var(--delta-size-2))));
+  transition: transform var(--delta-transition-duration-160ms) var(--delta-ease-standard);
   pointer-events: none;
 }
 
 .tab {
   box-sizing: border-box;
   position: relative;
-  z-index: 1;
-  height: 28px;
+  z-index: var(--delta-layer-local-1);
+  height: var(--delta-size-28);
   padding: 0 var(--delta-space-4);
   border: 0;
   border-radius: var(--delta-radius-sm);
@@ -50,7 +50,7 @@
   font-weight: var(--delta-font-weight-medium);
   white-space: nowrap;
   cursor: pointer;
-  transition: color var(--delta-transition-duration-120ms) ease;
+  transition: color var(--delta-transition-duration-120ms) var(--delta-ease-standard);
 }
 
 .tab[aria-selected='true'] {
@@ -65,11 +65,11 @@
 
 .tab:disabled {
   cursor: default;
-  opacity: 0.4;
+  opacity: var(--delta-opacity-40);
 }
 
 .tab:focus-visible {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
   outline-offset: -2px;
 }
 

@@ -29,7 +29,7 @@
 }
 
 .depthTable th {
-  width: 24px;
+  width: var(--delta-size-24);
   padding-right: var(--delta-space-2);
   font-weight: var(--delta-font-weight-medium);
   font-variant-numeric: tabular-nums;

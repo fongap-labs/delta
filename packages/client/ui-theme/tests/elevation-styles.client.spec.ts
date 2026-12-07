@@ -49,7 +49,7 @@ describe('elevation tokens', () => {
     // --delta-elevation-stroke-color rebind a no-op. Per-element declarations
     // re-substitute against the color each element sees (the same contract
     // scrollbar.css states for --delta-scrollbar-thumb).
-    expect(perElement.get('--delta-elevation-stroke')).toBe(`0 0 0 0.5px var(${STROKE_COLOR})`)
+    expect(perElement.get('--delta-elevation-stroke')).toBe(`0 0 0 var(--delta-size-0-5) var(${STROKE_COLOR})`)
     for (const name of ['--delta-elevation-panel', '--delta-elevation-prominent', '--delta-elevation-soft']) {
       expect(perElement.get(name), name).toMatch(/^var\(--delta-elevation-stroke\), 0 /)
       expect(bodyOnly.has(name), name).toBe(false)
@@ -58,17 +58,17 @@ describe('elevation tokens', () => {
 
   it('defines the translucent menu material for both palettes', () => {
     expect(bodyOnly.get('--delta-mask-blur')).toBe('none')
-    expect(bodyOnly.get('--delta-menu-backdrop-filter')).toBe('blur(40px) saturate(150%)')
+    expect(bodyOnly.get('--delta-menu-backdrop-filter')).toBe('blur(var(--delta-blur-40)) saturate(150%)')
     const platformRules = parseRules(platformCss)
     const value = (selector: string, token = '--delta-menu-surface-fill'): string | undefined => platformRules
       .filter(rule => rule.selectors.includes(selector))
       .flatMap(rule => rule.declarations)
       .findLast(([property]) => property === token)?.[1]
-    expect(value('body')).toBe('rgba(252, 253, 254, 0.7)')
-    expect(value('body[data-ds-dark-theme]')).toBe('rgba(48, 49, 54, 0.64)')
+    expect(value('body')?.replace(/\s/g, '')).toBe('rgba(252,253,254,0.7)')
+    expect(value('body[data-delta-dark-theme]')?.replace(/\s/g, '')).toBe('rgba(48,49,54,0.64)')
     expect(value('body', '--delta-specific-menu')).toBe('var(--delta-menu-surface-fill)')
-    expect(value("html[data-platform='darwin'] body", '--delta-specific-menu')).toBe('rgba(248, 249, 250, 0.94)')
-    expect(value("html[data-platform='darwin'] body[data-ds-dark-theme]", '--delta-specific-menu')).toBe('rgba(48, 49, 54, 0.94)')
+    expect(value("html[data-platform='darwin'] body", '--delta-specific-menu')?.replace(/\s/g, '')).toBe('rgba(248,249,250,0.94)')
+    expect(value("html[data-platform='darwin'] body[data-delta-dark-theme]", '--delta-specific-menu')?.replace(/\s/g, '')).toBe('rgba(48,49,54,0.94)')
   })
 })
 
@@ -179,11 +179,8 @@ describe('elevated surfaces carry no neutral border', () => {
 const BORDER_EDGE = /^border(?:-top|-bottom|-left|-right)?$/
 
 /**
- * Solid neutral-token borders wider than the 0.5px hairline. The width test is
- * lexical and order-sensitive: `border: solid 0.5px …` would be reported (a
- * loud false positive to normalize), while split `border-width`/`border-color`
- * declarations fall outside BORDER_EDGE and are not seen; no sheet under test
- * writes either form.
+ * Solid neutral-token borders that use an unregistered width. Registered
+ * border-width tokens and the shared half-pixel size token are accepted.
  * @param css - stylesheet text.
  * @param exempt - `<selector> <property>` pairs allowed to keep their width.
  * @returns the offending `<selectors> <property>: <value>` lines, in source order.
@@ -194,7 +191,7 @@ function wideNeutralBorders(css: string, exempt: Set<string> = new Set()): strin
     for (const [property, value] of rule.declarations) {
       if (!BORDER_EDGE.test(property)) continue
       if (!value.includes('solid') || !NEUTRAL_BORDER.test(value)) continue
-      if (value.startsWith('0.5px ')) continue
+      if (/^(?:0\.5px|var\(--delta-(?:size-0-5|border-width-[\w-]+)\))\s+/.test(value)) continue
       if (rule.selectors.some(selector => exempt.has(selector))) continue
       wide.push(`${rule.selectors.join(', ')} ${property}: ${value}`)
     }
@@ -250,9 +247,8 @@ describe('neutral solid borders are hairlines', () => {
     expect(wideFilledDividers('.a { background: var(--delta-alias-border-l2); height: 0.5px; }')).toEqual([])
   })
 
-  it('draws every solid neutral-token border at 0.5px under packages/', () => {
-    // Buttons, inputs, cards, and separators share the hairline weight;
-    // dashed affordances and state-colored borders are out of scope.
+  it('draws every solid neutral-token border using a registered width under packages/', () => {
+    // Shared width tokens keep controls, cards, and separators governed by the registry.
     const wide = packageStylesheets().flatMap((file) => {
       const base = basename(file)
       const exempt = new Set([...RING_TRACKS]

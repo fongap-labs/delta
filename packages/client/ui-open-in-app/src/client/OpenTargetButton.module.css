@@ -10,9 +10,9 @@
   display: inline-flex;
   align-items: stretch;
   box-sizing: border-box;
-  height: 24px;
+  height: var(--delta-size-24);
   overflow: hidden;
-  border: 0.5px solid var(--delta-alias-border-l4);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l4);
   border-radius: var(--delta-radius-sm);
   font-family: var(--delta-font-family);
 }
@@ -34,18 +34,18 @@
 /* Keep both compact targets at 24px without spending layout width on the frame. */
 .split[data-size='compact'] {
   border: 0;
-  box-shadow: inset 0 0 0 0.5px var(--delta-alias-border-l4);
+  box-shadow: inset 0 0 0 var(--delta-size-0-5) var(--delta-alias-border-l4);
 }
 
 .main {
   gap: var(--delta-space-1);
-  min-width: 24px;
-  padding: 3px 5px;
+  min-width: var(--delta-size-24);
+  padding: var(--delta-space-0-75) var(--delta-space-1-25);
 }
 
 .chevron {
-  min-width: 24px;
-  padding: 3px var(--delta-space-1) 3px 3px;
+  min-width: var(--delta-size-24);
+  padding: var(--delta-space-0-75) var(--delta-space-1) var(--delta-space-0-75) var(--delta-space-0-75);
   border-left: 0.5px solid var(--delta-alias-border-l4);
   color: var(--delta-alias-label-secondary);
 }
@@ -74,7 +74,7 @@
 
 /* The unavailable preview emphasizes the same actions with a labeled button. */
 .split[data-size='large'] {
-  height: 36px;
+  height: var(--delta-size-36);
   border-radius: var(--delta-radius-md);
   border-color: var(--delta-alias-border-l2);
 }
@@ -89,4 +89,16 @@
   padding: var(--delta-space-1-5) var(--delta-space-2-5);
 }
 
-.skeleton { display: inline-block; flex: none; border-radius: var(--delta-radius-xs); background: var(--delta-alias-interactive-bg-hover); }
+.skeleton {
+  display: inline-block;
+  flex: none;
+  width: var(--delta-size-13);
+  height: var(--delta-size-13);
+  border-radius: var(--delta-radius-xs);
+  background: var(--delta-alias-interactive-bg-hover);
+}
+
+.skeletonProminent {
+  width: var(--delta-size-18);
+  height: var(--delta-size-18);
+}

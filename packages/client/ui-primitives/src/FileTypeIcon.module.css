@@ -1,50 +1,47 @@
 .icon {
-  /* The design platform has no violet token matching the supplied image/video artwork. */
-  --delta-file-type-violet: rgb(139, 118, 246);
-
   color: var(--delta-file-type-icon-color, var(--delta-file-type-default-color));
 }
 
 .code {
-  --delta-file-type-default-color: var(--delta-static-deepseek-500);
+  --delta-file-type-default-color: var(--delta-file-type-code);
 }
 
 .excel {
-  --delta-file-type-default-color: var(--delta-static-green-500);
+  --delta-file-type-default-color: var(--delta-file-type-excel);
 }
 
 .folder {
-  --delta-file-type-default-color: var(--delta-static-amber-400);
+  --delta-file-type-default-color: var(--delta-file-type-folder);
 }
 
 .html {
-  --delta-file-type-default-color: var(--delta-static-deepseek-500);
+  --delta-file-type-default-color: var(--delta-file-type-html);
 }
 
 .image {
-  --delta-file-type-default-color: var(--delta-file-type-violet);
+  --delta-file-type-default-color: var(--delta-file-type-image);
 }
 
 .markdown {
-  --delta-file-type-default-color: var(--delta-static-deepseek-500);
+  --delta-file-type-default-color: var(--delta-file-type-markdown);
 }
 
 .other {
-  --delta-file-type-default-color: var(--delta-static-neutral-bluish-300);
+  --delta-file-type-default-color: var(--delta-file-type-other);
 }
 
 .pdf {
-  --delta-file-type-default-color: var(--delta-static-red-600);
+  --delta-file-type-default-color: var(--delta-file-type-pdf);
 }
 
 .ppt {
-  --delta-file-type-default-color: var(--delta-static-amber-500);
+  --delta-file-type-default-color: var(--delta-file-type-powerpoint);
 }
 
 .video {
-  --delta-file-type-default-color: var(--delta-file-type-violet);
+  --delta-file-type-default-color: var(--delta-file-type-video);
 }
 
 .word {
-  --delta-file-type-default-color: var(--delta-static-deepseek-450);
+  --delta-file-type-default-color: var(--delta-file-type-word);
 }

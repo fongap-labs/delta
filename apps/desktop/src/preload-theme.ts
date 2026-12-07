@@ -4,10 +4,10 @@ import { ipcRenderer } from 'electron'
 import { DESKTOP_IPC } from './ipc.ts'
 
 /** Root attribute written by the Web UI's theme bootstrap and presenter (ui-theme / ui-layout). */
-const THEME_SOURCE_ATTRIBUTE = 'data-ds-theme-source'
+const THEME_SOURCE_ATTRIBUTE = 'data-delta-theme-source'
 
 /**
- * Watches `html[data-ds-theme-source]` and forwards each value to the main
+ * Watches `html[data-delta-theme-source]` and forwards each value to the main
  * process, which sets `nativeTheme.themeSource`. Native chrome and renderer
  * `prefers-color-scheme` queries on every platform then follow the app's
  * theme preference instead of the OS appearance while `system` keeps

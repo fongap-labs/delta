@@ -2,7 +2,7 @@
 .calendar {
   flex-direction: column;
   gap: var(--delta-space-1);
-  width: 232px;
+  width: var(--delta-size-232);
   padding: var(--delta-space-2);
 }
 
@@ -26,8 +26,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: var(--delta-size-26);
+  height: var(--delta-size-26);
   padding: 0;
   border: 0;
   border-radius: var(--delta-radius-sm);
@@ -43,7 +43,7 @@
 }
 
 .nav:focus-visible {
-  outline: 2px solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  outline: var(--delta-border-width-2) solid var(--delta-alias-state-focus-ring);
   outline-offset: -2px;
 }
 
@@ -64,7 +64,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 22px;
+  height: var(--delta-size-22);
   color: var(--delta-alias-label-tertiary);
   font-size: var(--delta-font-size-11);
   line-height: var(--delta-line-height-relaxed);
@@ -74,7 +74,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 28px;
+  height: var(--delta-size-28);
   border-radius: var(--delta-radius-sm);
   color: var(--delta-alias-label-primary);
   font-size: var(--delta-font-size-13);
@@ -91,21 +91,21 @@
 }
 
 .cell:focus-visible {
-  outline: 2px solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  outline: var(--delta-border-width-2) solid var(--delta-alias-state-focus-ring);
   outline-offset: -2px;
 }
 
 /* Today keeps a hairline ring; the picked day takes the active chip fill. */
 .cell[aria-current='date'] {
-  box-shadow: inset 0 0 0 0.5px var(--delta-alias-border-l3);
+  box-shadow: inset 0 0 0 var(--delta-size-0-5) var(--delta-alias-border-l3);
 }
 
 .selected {
   color: var(--delta-alias-label-primary);
   background: var(--delta-alias-button-ghost-active-fill);
-  box-shadow: inset 0 0 0 1px var(--delta-alias-button-ghost-active-border);
+  box-shadow: inset 0 0 0 var(--delta-size-1) var(--delta-alias-button-ghost-active-border);
 }
 
 .blank {
-  height: 28px;
+  height: var(--delta-size-28);
 }

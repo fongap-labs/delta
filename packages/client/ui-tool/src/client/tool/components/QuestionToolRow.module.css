@@ -5,23 +5,23 @@
   gap: var(--delta-space-1);
   margin-left: var(--delta-space-2);
   padding: 0 var(--delta-space-2-5);
-  height: calc(22px + var(--delta-content-font-delta, 0px));
+  height: calc(var(--delta-size-22) + var(--delta-content-font-delta, 0px));
   border: none;
-  border-radius: 999px;
+  border-radius: var(--delta-radius-full);
   corner-shape: round;
   background: var(--delta-alias-button-floating-fill);
   color: var(--delta-alias-label-primary);
   font-family: inherit;
-  font-size: calc(var(--delta-content-font-size-secondary, 13px) - 1px);
+  font-size: calc(var(--delta-content-font-size-secondary, var(--delta-font-size-13)) - var(--delta-font-size-1));
   line-height: var(--delta-line-height-none);
   white-space: nowrap;
   cursor: pointer;
-  transition: background var(--delta-transition-duration-fast) ease;
+  transition: background var(--delta-transition-duration-fast) var(--delta-ease-standard);
 }
 
 .panelButton svg {
-  width: 13px;
-  height: 13px;
+  width: var(--delta-size-13);
+  height: var(--delta-size-13);
 }
 
 @media (hover: hover) {

@@ -1,9 +1,9 @@
 .root {
   min-width: 0;
-  border: 0.5px solid var(--delta-alias-border-l1);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l1);
   border-radius: var(--delta-radius-xl);
   background: var(--delta-alias-turn-trigger-bg, var(--delta-alias-markdown-code-block));
-  transition: background-color var(--delta-transition-duration-fast) ease;
+  transition: background-color var(--delta-transition-duration-fast) var(--delta-ease-standard);
 }
 @media (hover: hover) {
   .root:hover { background: var(--delta-alias-turn-trigger-bg-hover, var(--delta-alias-interactive-bg-hover)); }
@@ -17,7 +17,7 @@
   border: 0;
   background: none;
   color: var(--delta-alias-label-tertiary);
-  transition: color var(--delta-transition-duration-fast) ease;
+  transition: color var(--delta-transition-duration-fast) var(--delta-ease-standard);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -33,17 +33,17 @@
   min-width: 0;
   padding: var(--delta-space-0-5) 0;
   color: var(--delta-alias-label-tertiary);
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(20px + var(--delta-content-font-delta-secondary, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-20) + var(--delta-content-font-delta-secondary, 0px));
   overflow-wrap: anywhere;
 }
-.title { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: var(--delta-content-font-size, 14px); }
+.title { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: var(--delta-content-font-size, var(--delta-font-size-14)); }
 .time { flex: none; margin-left: auto; color: inherit; font: var(--delta-font-xxs-12); }
 .chevron, .openChevron { flex: none; color: inherit; }
-.openChevron { transform: rotate(180deg); }
+.openChevron { transform: rotate(var(--delta-angle-half-turn)); }
 .body { padding: 0 var(--delta-space-4) var(--delta-space-3) var(--delta-space-10); }
 .explanation { margin: var(--delta-space-2) 0; color: var(--delta-alias-label-secondary); font: var(--delta-font-xxs-12); }
-.content { max-height: 240px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--delta-font-xxs-12); }
+.content { max-height: var(--delta-size-240); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--delta-font-xxs-12); }
 
 @media (prefers-reduced-motion: reduce) {
   .root, .header { transition: none; }

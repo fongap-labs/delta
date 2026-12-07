@@ -26,14 +26,14 @@
   margin: 0;
   font-size: var(--delta-font-size-12);
   line-height: var(--delta-line-height-normal);
-  color: var(--delta-alias-label-error);
+  color: var(--delta-alias-state-error-primary);
 }
 
 .save {
   appearance: none;
-  border: 1px solid transparent;
+  border: var(--delta-border-width-1) solid transparent;
   border-radius: var(--delta-radius-md);
-  padding: 5px var(--delta-space-3-5);
+  padding: var(--delta-space-1-25) var(--delta-space-3-5);
   font: inherit;
   font-size: var(--delta-font-size-13);
   line-height: var(--delta-line-height-normal);
@@ -43,11 +43,11 @@
 }
 
 .save:disabled {
-  opacity: 0.4;
+  opacity: var(--delta-opacity-40);
   cursor: default;
 }
 
 .save:focus-visible {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
-  outline-offset: 1px;
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
+  outline-offset: var(--delta-border-width-1);
 }

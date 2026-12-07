@@ -3,10 +3,10 @@
   display: inline-flex;
   align-items: center;
   gap: var(--delta-space-2-5);
-  width: 240px;
-  height: 64px;
+  width: var(--delta-size-240);
+  height: var(--delta-size-64);
   padding: 0 var(--delta-space-3);
-  border: 0.5px solid var(--delta-alias-border-l2);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l2);
   border-radius: var(--delta-radius-lg);
   background: var(--delta-specific-input-major, transparent);
   box-sizing: border-box;
@@ -22,18 +22,18 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--delta-size-28);
+  height: var(--delta-size-28);
 }
 
 .spinner {
-  width: 20px;
-  height: 20px;
-  border: 2px solid currentColor;
+  width: var(--delta-size-20);
+  height: var(--delta-size-20);
+  border: var(--delta-border-width-2) solid currentColor;
   border-top-color: transparent;
-  border-radius: 50%;
+  border-radius: var(--delta-radius-circle);
   corner-shape: round;
-  animation: file-card-spin var(--delta-transition-duration-800ms) linear infinite;
+  animation: file-card-spin var(--delta-transition-duration-800ms) var(--delta-ease-linear) infinite;
 }
 
 @keyframes file-card-spin {
@@ -74,7 +74,7 @@
   text-overflow: ellipsis;
   color: var(--delta-alias-label-tertiary);
   font-size: var(--delta-font-size-12);
-  line-height: 15px;
+  line-height: var(--delta-line-height-15);
 }
 
 .metaFailed {
@@ -83,22 +83,22 @@
 
 .remove {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: var(--delta-size-6);
+  right: var(--delta-size-6);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: var(--delta-size-18);
+  height: var(--delta-size-18);
   padding: 0;
   border: none;
-  border-radius: 50%;
+  border-radius: var(--delta-radius-circle);
   corner-shape: round;
   background: var(--delta-alias-button-contrast-fill);
   color: var(--delta-alias-label-primary-inverted);
   opacity: 0;
   cursor: pointer;
-  transition: opacity var(--delta-transition-duration) ease-in-out;
+  transition: opacity var(--delta-transition-duration) var(--delta-ease-standard-in-out);
 }
 
 .remove:focus-visible {
@@ -124,12 +124,12 @@
 }
 
 .card:focus-within .name {
-  padding-right: 18px;
+  padding-right: var(--delta-size-18);
 }
 
 @media (hover: hover) {
   .card:hover .name {
-    padding-right: 18px;
+    padding-right: var(--delta-size-18);
   }
 }
 
@@ -141,12 +141,12 @@
 
 .progressTrack {
   position: absolute;
-  right: 12px;
-  bottom: 5px;
-  left: 12px;
+  right: var(--delta-size-12);
+  bottom: var(--delta-size-5);
+  left: var(--delta-size-12);
   overflow: hidden;
-  height: 2px;
-  border-radius: 1px;
+  height: var(--delta-size-2);
+  border-radius: var(--delta-radius-1);
   background: var(--delta-specific-file-upload-track);
 }
 
@@ -156,7 +156,7 @@
   height: 100%;
   border-radius: inherit;
   background: var(--delta-alias-brand-primary);
-  animation: file-card-progress var(--delta-transition-duration-1200ms) ease-in-out infinite alternate;
+  animation: file-card-progress var(--delta-transition-duration-1200ms) var(--delta-ease-standard-in-out) infinite alternate;
 }
 
 .progressBar[style] {

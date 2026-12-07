@@ -16,7 +16,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--delta-space-2);
-  min-height: 28px;
+  min-height: var(--delta-size-28);
 }
 
 .label {

@@ -104,17 +104,19 @@ it('keeps feature stylesheets on alias tokens', () => {
 
 it('keeps the product accent on the Delta palette in both themes', () => {
   const theme = readFileSync(new URL('../src/styles/design-platform.css', import.meta.url), 'utf8')
-  expect(theme).toContain('--delta-alias-brand-primary: #286f78;')
-  expect(theme).toContain('--delta-alias-brand-primary-new-colorprimary-new-color: #286f78;')
-  expect(theme).toContain('--delta-alias-brand-primary: #60b4bf;')
-  expect(theme).toContain('--delta-alias-brand-primary-new-colorprimary-new-color: #60b4bf;')
+  expect(theme).toContain('--delta-color-brand-primary-light: #286F78;')
+  expect(theme).toContain('--delta-color-brand-primary-dark: #60B4BF;')
+  expect(theme).toContain('--delta-alias-brand-primary: var(--delta-color-brand-primary-light);')
+  expect(theme).toContain('--delta-alias-brand-primary: var(--delta-color-brand-primary-dark);')
   expect(theme).toContain('--delta-alias-bg-base: var(--delta-static-neutral-bluish-55);')
   expect(theme).toContain('--delta-alias-bg-base: var(--delta-static-neutral-bluish-900);')
   expect(theme.match(/--delta-alias-state-business-primary: var\(--delta-alias-brand-primary\);/g)).toHaveLength(2)
 })
 
 it('keeps static palette steps out of feature scripts', () => {
-  const files = scripts.filter(file => !file.endsWith('.d.ts') && featureSource(file))
+  const files = scripts.filter(file => !file.endsWith('.d.ts')
+    && !file.includes('/packages/client/ui-theme/src/generated/')
+    && featureSource(file))
   expect(files.length).toBeGreaterThan(0)
   expect(files.filter(file => readFileSync(file, 'utf8').includes('--delta-static-'))).toEqual([])
 })

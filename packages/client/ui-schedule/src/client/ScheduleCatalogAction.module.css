@@ -12,8 +12,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--delta-size-28);
+  height: var(--delta-size-28);
   padding: 0;
   border: 0;
   border-radius: var(--delta-radius-panel);
@@ -42,10 +42,10 @@
   position: fixed;
   position-area: none;
   position-try-fallbacks: --delta-schedule-catalog-wide-below, --delta-schedule-catalog-above, --delta-schedule-catalog-wide-above, --delta-schedule-catalog-window, --delta-schedule-catalog-viewport;
-  top: max(16px, calc(anchor(bottom) + 5px));
-  bottom: 16px;
-  left: max(16px, anchor(left));
-  right: 16px;
+  top: max(var(--delta-size-16), calc(anchor(bottom) + var(--delta-size-5)));
+  bottom: var(--delta-size-16);
+  left: max(var(--delta-size-16), anchor(left));
+  right: var(--delta-size-16);
   height: fit-content;
   align-self: start;
   justify-self: start;
@@ -53,12 +53,12 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  width: 336px;
-  max-width: min(336px, calc(100vw - 32px));
-  max-height: min(420px, calc(100vh - 140px));
+  gap: var(--delta-space-0-25);
+  width: var(--delta-size-336);
+  max-width: min(var(--delta-size-336), calc(100vw - var(--delta-size-32)));
+  max-height: min(var(--delta-size-420), calc(100vh - var(--delta-size-140)));
   margin: 0;
-  padding: 3px;
+  padding: var(--delta-space-0-75);
   overflow: auto;
   list-style: none;
   border: 0;
@@ -78,7 +78,7 @@
   gap: var(--delta-space-0-5);
   box-sizing: border-box;
   width: 100%;
-  min-height: 48px;
+  min-height: var(--delta-size-48);
   padding: var(--delta-space-2-5) var(--delta-space-3);
   border-radius: var(--delta-radius-2-5);
   color: var(--delta-alias-label-primary);
@@ -110,7 +110,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--delta-space-0-75);
   min-width: 0;
 }
 
@@ -147,7 +147,7 @@
 }
 
 .openButton:focus-visible::after {
-  outline: 2px solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  outline: var(--delta-border-width-2) solid var(--delta-alias-state-focus-ring);
   outline-offset: -2px;
 }
 
@@ -160,7 +160,7 @@
   min-width: 0;
   color: var(--delta-alias-label-tertiary);
   font-size: var(--delta-font-size-10);
-  line-height: 15px;
+  line-height: var(--delta-line-height-15);
 }
 
 .metadataOverdue {
@@ -182,8 +182,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: var(--delta-size-20);
+  height: var(--delta-size-20);
   padding: 0;
   border: 0;
   border-radius: var(--delta-radius-1-5);

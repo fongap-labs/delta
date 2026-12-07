@@ -8,16 +8,16 @@
 
 .imageItem {
   position: relative;
-  width: 64px;
-  height: 64px;
+  width: var(--delta-size-64);
+  height: var(--delta-size-64);
 }
 
 .thumbnail {
-  width: 64px;
-  height: 64px;
+  width: var(--delta-size-64);
+  height: var(--delta-size-64);
   padding: 0;
   overflow: hidden;
-  border: 0.5px solid var(--delta-alias-border-l2-darkmode-thin);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l2-darkmode-thin);
   border-radius: var(--delta-radius-xl);
   background: var(--delta-alias-interactive-bg-hover);
   cursor: zoom-in;
@@ -36,7 +36,7 @@
 }
 
 .thumbnailFailed img {
-  opacity: 0.4;
+  opacity: var(--delta-opacity-40);
 }
 
 .thumbnailRefused {
@@ -53,12 +53,12 @@
 
 .progressTrack {
   position: absolute;
-  right: 8px;
-  bottom: 6px;
-  left: 8px;
+  right: var(--delta-size-8);
+  bottom: var(--delta-size-6);
+  left: var(--delta-size-8);
   overflow: hidden;
-  height: 2px;
-  border-radius: 1px;
+  height: var(--delta-size-2);
+  border-radius: var(--delta-radius-1);
   background: var(--delta-specific-file-upload-track);
   pointer-events: none;
 }
@@ -69,7 +69,7 @@
   height: 100%;
   border-radius: inherit;
   background: var(--delta-alias-brand-primary);
-  animation: image-upload-progress var(--delta-transition-duration-1200ms) ease-in-out infinite alternate;
+  animation: image-upload-progress var(--delta-transition-duration-1200ms) var(--delta-ease-standard-in-out) infinite alternate;
 }
 
 .progressBar[style] {
@@ -83,22 +83,22 @@
 
 .remove {
   position: absolute;
-  top: 4px;
-  right: 4px;
-  z-index: 1;
+  top: var(--delta-size-4);
+  right: var(--delta-size-4);
+  z-index: var(--delta-layer-local-1);
   display: grid;
   place-items: center;
-  width: 18px;
-  height: 18px;
+  width: var(--delta-size-18);
+  height: var(--delta-size-18);
   padding: 0;
   border: none;
-  border-radius: 50%;
+  border-radius: var(--delta-radius-circle);
   corner-shape: round;
   background: var(--delta-alias-button-contrast-fill);
   color: var(--delta-alias-label-primary-inverted);
   cursor: pointer;
   opacity: 0;
-  transition: opacity var(--delta-transition-duration) ease-in-out;
+  transition: opacity var(--delta-transition-duration) var(--delta-ease-standard-in-out);
 }
 
 .remove:focus-visible {

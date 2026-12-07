@@ -1063,7 +1063,7 @@ describe('web e2e: plugin manager', () => {
       const settings = page.getByRole('dialog', { name: '设置', exact: true })
       await settings.getByRole('button', { name: '通用设置', exact: true }).click()
       await settings.getByRole('button', { name: label, exact: true }).click()
-      await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme'))).toBe(theme === 'dark')
+      await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-delta-dark-theme'))).toBe(theme === 'dark')
       const panel = await openPluginsPanel()
       const toggle = panel.getByRole('switch', { name: '启用 @fixture/bundle', exact: true })
       await expect.poll(() => toggle.getAttribute('aria-checked')).toBe('false')
@@ -1090,7 +1090,7 @@ describe('web e2e: plugin manager', () => {
     const settings = page.getByRole('dialog', { name: '设置', exact: true })
     await settings.getByRole('button', { name: '通用设置', exact: true }).click()
     await settings.getByRole('button', { name: '浅色', exact: true }).click()
-    await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme'))).toBe(false)
+    await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-delta-dark-theme'))).toBe(false)
     await closeSettings()
   })
 

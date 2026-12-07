@@ -4,7 +4,7 @@
   flex-direction: column;
   gap: var(--delta-space-4);
   width: 100%;
-  max-width: 720px;
+  max-width: var(--delta-size-720);
   min-width: 0;
   color: var(--delta-alias-label-primary);
 }
@@ -78,7 +78,7 @@
   min-width: 0;
   box-sizing: border-box;
   padding: var(--delta-space-4);
-  border: 0.5px solid var(--delta-alias-settings-card-stroke);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-settings-card-stroke);
   border-radius: var(--delta-radius-xl);
   background: var(--delta-alias-settings-card-fill);
 }
@@ -94,7 +94,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 240px;
+  width: var(--delta-size-240);
   max-width: 100%;
   aspect-ratio: 1 / 1;
   margin-inline: auto;
@@ -148,11 +148,11 @@
   align-items: center;
   flex: 1;
   box-sizing: border-box;
-  height: 28px;
+  height: var(--delta-size-28);
   min-width: 0;
   overflow: hidden;
   padding: 0 var(--delta-space-2-5);
-  border: 0.5px solid var(--delta-alias-border-l2);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l2);
   border-radius: var(--delta-radius-sm);
 }
 
@@ -192,7 +192,7 @@
   align-items: flex-start;
   gap: var(--delta-space-2);
   padding: var(--delta-space-3);
-  border: 0.5px solid color-mix(in srgb, var(--delta-alias-state-warn-primary) 40%, transparent);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-state-warn-border-subtle);
   border-radius: var(--delta-radius-lg);
   background: var(--delta-alias-state-warn-tertiary);
 }
@@ -226,7 +226,7 @@
 .error {
   padding: var(--delta-space-2-5) var(--delta-space-3);
   border-radius: var(--delta-radius-md);
-  background: color-mix(in srgb, var(--delta-alias-state-error-primary) 10%, transparent);
+  background: var(--delta-alias-state-error-surface-subtle);
 }
 
 .loading,
@@ -237,11 +237,11 @@
 }
 
 .loading {
-  min-height: 160px;
+  min-height: var(--delta-size-160);
 }
 
 .progress {
-  min-height: 32px;
+  min-height: var(--delta-size-32);
 }
 
 @container (max-width: 480px) {

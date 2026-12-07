@@ -36,7 +36,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--delta-space-2);
-  min-height: 36px;
+  min-height: var(--delta-size-36);
   padding: 0 var(--delta-space-3-5);
   border: 0;
   border-radius: var(--delta-radius-md);
@@ -50,7 +50,7 @@
 .selector:disabled,
 .apply:disabled {
   cursor: default;
-  opacity: 0.55;
+  opacity: var(--delta-opacity-55);
 }
 
 .chevron,
@@ -59,7 +59,7 @@
 }
 
 .spinner {
-  animation: spin var(--delta-transition-duration-1000ms) linear infinite;
+  animation: spin var(--delta-transition-duration-1000ms) var(--delta-ease-linear) infinite;
 }
 
 .proxyInput {
@@ -81,9 +81,9 @@
 .proxyInput input {
   flex: 1;
   min-width: 0;
-  height: 36px;
+  height: var(--delta-size-36);
   padding: 0 var(--delta-space-3);
-  border: 1px solid var(--delta-alias-border-l2);
+  border: var(--delta-border-width-1) solid var(--delta-alias-border-l2);
   border-radius: var(--delta-radius-md);
   background: var(--delta-alias-bg-module-platform);
   color: var(--delta-alias-label-primary);
@@ -108,7 +108,7 @@
   }
 }
 
-@media (max-width: 767px) {
+@media (--delta-breakpoint-mobile) {
   .row {
     align-items: flex-start;
     flex-direction: column;

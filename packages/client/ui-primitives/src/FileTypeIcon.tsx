@@ -161,7 +161,7 @@ function FileGlyph({
       <path d={FILE_BODY} fill="currentColor" />
       {muted
         ? <path d={FILE_FOLD} fill="var(--delta-static-neutral-400)" />
-        : <path d={FILE_FOLD} fill="var(--delta-static-neutral-00)" fillOpacity=".7" />}
+        : <path d={FILE_FOLD} fill="var(--delta-static-neutral-00)" fillOpacity="var(--delta-opacity-70)" />}
       {children !== undefined && (
         <g color="var(--delta-static-neutral-00)" data-file-type-mark transform={markTransform}>{children}</g>
       )}

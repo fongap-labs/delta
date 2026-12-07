@@ -4,12 +4,12 @@
   overflow: hidden;
   color: var(--delta-alias-label-primary);
   background: var(--delta-alias-bg-layer-1);
-  border: 1px solid var(--delta-alias-border-l2);
+  border: var(--delta-border-width-1) solid var(--delta-alias-border-l2);
   border-radius: var(--delta-radius-xl);
 }
 
 .action {
-  min-height: 36px;
+  min-height: var(--delta-size-36);
   padding: var(--delta-space-2) var(--delta-space-3);
   color: inherit;
   font: var(--delta-font-xs-13);
@@ -20,16 +20,18 @@
 }
 
 .action + .action {
-  border-left: 1px solid var(--delta-alias-border-l1);
+  border-left: var(--delta-border-width-1) solid var(--delta-alias-border-l1);
 }
 
-.action:hover {
-  background: var(--delta-alias-interactive-bg-hover);
+@media (hover: hover) {
+  .action:hover {
+    background: var(--delta-alias-interactive-bg-hover);
+  }
 }
 
 .action:focus-visible {
   position: relative;
-  outline: 2px solid var(--delta-alias-border-selected);
+  outline: var(--delta-border-width-2) solid var(--delta-alias-state-focus-ring);
   outline-offset: -2px;
 }
 

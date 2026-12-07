@@ -3,7 +3,7 @@
    stacked above the view still paints its active bar over the view's top
    edge. */
 .root {
-  --delta-trajectory-toolbar-height: 32px;
+  --delta-trajectory-toolbar-height: var(--delta-size-32);
 
   isolation: isolate;
   display: flex;

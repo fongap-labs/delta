@@ -17,10 +17,10 @@
    so the two disclosure rows keep one 24px rhythm and one separator shape. */
 .sep {
   flex: none;
-  width: 2px;
-  height: 2px;
+  width: var(--delta-size-2);
+  height: var(--delta-size-2);
   margin: 0 var(--delta-space-2);
-  border-radius: 1px;
+  border-radius: var(--delta-radius-1);
   background: var(--delta-alias-label-caption);
 }
 
@@ -29,8 +29,8 @@
   min-width: 0;
   overflow: hidden;
   color: var(--delta-alias-label-tertiary);
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(24px + var(--delta-content-font-delta, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -41,8 +41,8 @@
   min-width: 0;
   overflow: hidden;
   color: var(--delta-alias-label-tertiary);
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(24px + var(--delta-content-font-delta, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -52,7 +52,7 @@
   /* Indent under the title, which starts at leading (16 + delta) + gap 6. */
   width: calc(100% - 22px - var(--delta-content-font-delta, 0px));
   max-height: 141px;
-  margin: 4px 0 0 calc(22px + var(--delta-content-font-delta, 0px));
+  margin: var(--delta-space-1) 0 0 calc(var(--delta-space-5-5) + var(--delta-content-font-delta, 0px));
   overflow: auto;
   padding: var(--delta-space-2-5) var(--delta-space-4) var(--delta-space-3) var(--delta-space-3);
   border: none;

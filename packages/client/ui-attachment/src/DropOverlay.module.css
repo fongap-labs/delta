@@ -9,8 +9,8 @@
   justify-content: center;
   pointer-events: none;
   background-color: var(--delta-alias-bg-mask-drop);
-  backdrop-filter: blur(10px);
-  animation: fade-in var(--delta-transition-duration-160ms) ease-out;
+  backdrop-filter: blur(var(--delta-blur-10));
+  animation: fade-in var(--delta-transition-duration-160ms) var(--delta-ease-standard-out);
 }
 
 @keyframes fade-in {
@@ -36,7 +36,7 @@
 
 .illustration {
   width: 115px;
-  height: 84px;
+  height: var(--delta-size-84);
 }
 
 .title {

@@ -4,7 +4,7 @@
 .frame {
   display: flex;
   justify-content: center;
-  padding: 6px calc(var(--delta-composer-side-clearance) + 16px) 10px;
+  padding: var(--delta-space-1-5) calc(var(--delta-composer-side-clearance) + var(--delta-space-4)) var(--delta-space-2-5);
 }
 
 /* Figma Input 973:36348 body over the 1019:36938 header: no banner strip —
@@ -116,7 +116,7 @@
 .questionTitle {
   position: relative;
   flex-shrink: 0;
-  margin: 5px var(--delta-space-6) 0;
+  margin: var(--delta-space-1-25) var(--delta-space-6) 0;
   timeline-scope: --question-copy;
 }
 
@@ -152,8 +152,8 @@
 
 .questionToggle {
   position: absolute;
-  right: -4px;
-  bottom: -1px;
+  right: var(--delta-size-negative-4);
+  bottom: var(--delta-size-negative-1);
   animation-name: copy-toggle-shown;
   animation-fill-mode: both;
   animation-timeline: --question-copy;
@@ -199,8 +199,8 @@
 .iconButton {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: var(--delta-size-24);
+  height: var(--delta-size-24);
   padding: 0;
   border: none;
   border-radius: var(--delta-radius-sm);
@@ -233,7 +233,7 @@
 .options {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: var(--delta-space-0-25);
   margin: var(--delta-space-2) 0 0;
   padding: var(--delta-space-1) var(--delta-space-3);
 }
@@ -241,12 +241,12 @@
 .optionRow {
   position: relative;
   width: 100%;
-  min-height: 40px;
+  min-height: var(--delta-size-40);
   flex-shrink: 0;
-  border: 0.5px solid transparent;
+  border: var(--delta-border-width-hairline) solid transparent;
   border-radius: var(--delta-radius-md);
   background: transparent;
-  transition: background-color var(--delta-transition-duration-120ms) ease, border-color var(--delta-transition-duration-120ms) ease;
+  transition: background-color var(--delta-transition-duration-120ms) var(--delta-ease-standard), border-color var(--delta-transition-duration-120ms) var(--delta-ease-standard);
   timeline-scope: --description-copy;
 }
 
@@ -257,7 +257,7 @@
   gap: var(--delta-space-2);
   width: 100%;
   min-width: 0;
-  min-height: 40px;
+  min-height: var(--delta-size-40);
   padding: var(--delta-space-2) var(--delta-space-3) var(--delta-space-2) var(--delta-space-2);
   border: 0;
   background: transparent;
@@ -291,8 +291,8 @@
   display: grid;
   place-items: center;
   flex: 0 0 20px;
-  width: 20px;
-  height: 20px;
+  width: var(--delta-size-20);
+  height: var(--delta-size-20);
   /* (24px first-line box − 20px indicator) / 2: centers the indicator against
      the first text line under the row's flex-start alignment. */
   margin-top: var(--delta-space-0-5);
@@ -311,8 +311,8 @@
   display: grid;
   place-items: center;
   flex: 0 0 20px;
-  width: 20px;
-  height: 20px;
+  width: var(--delta-size-20);
+  height: var(--delta-size-20);
   /* Same first-line centering as .number under flex-start alignment. */
   margin-top: var(--delta-space-0-5);
 }
@@ -320,11 +320,11 @@
 .checkbox::before {
   content: '';
   grid-area: 1 / 1;
-  width: 14px;
-  height: 14px;
-  border: 0.5px solid var(--delta-alias-border-l4);
+  width: var(--delta-size-14);
+  height: var(--delta-size-14);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l4);
   border-radius: var(--delta-radius-xs);
-  transition: background-color var(--delta-transition-duration-120ms) ease, border-color var(--delta-transition-duration-120ms) ease;
+  transition: background-color var(--delta-transition-duration-120ms) var(--delta-ease-standard), border-color var(--delta-transition-duration-120ms) var(--delta-ease-standard);
 }
 
 .checkbox > svg {
@@ -408,8 +408,8 @@
 
 .descriptionToggle {
   position: absolute;
-  right: 8px;
-  bottom: 6px;
+  right: var(--delta-size-8);
+  bottom: var(--delta-size-6);
   animation-name: copy-toggle-shown;
   animation-fill-mode: both;
   animation-timeline: --description-copy;
@@ -477,14 +477,14 @@
   align-items: flex-start;
   gap: var(--delta-space-2);
   width: 100%;
-  min-height: 40px;
+  min-height: var(--delta-size-40);
   /* Same reason as .option: the custom row is scroll content, and shrinking
      it pushes the inline input past the footer. */
   flex-shrink: 0;
   padding: var(--delta-space-2) var(--delta-space-3) var(--delta-space-2) var(--delta-space-2);
-  border: 0.5px solid transparent;
+  border: var(--delta-border-width-hairline) solid transparent;
   border-radius: var(--delta-radius-md);
-  transition: background-color var(--delta-transition-duration-120ms) ease, border-color var(--delta-transition-duration-120ms) ease;
+  transition: background-color var(--delta-transition-duration-120ms) var(--delta-ease-standard), border-color var(--delta-transition-duration-120ms) var(--delta-ease-standard);
 }
 
 .customRow:focus-within:not(.customRowYielded),
@@ -536,7 +536,7 @@
    track, not from this box-sizing. */
 .fieldMirror {
   box-sizing: content-box;
-  max-height: 144px;
+  max-height: var(--delta-size-144);
   overflow: hidden;
   visibility: hidden;
 }
@@ -567,13 +567,13 @@
    edges align with the title's 24px inset; two lines are reserved before the
    answer starts growing. */
 .customBlock {
-  min-height: 64px;
+  min-height: var(--delta-size-64);
   flex-shrink: 0;
   margin: 0 var(--delta-space-3);
-  border: 0.5px solid var(--delta-alias-border-l4);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l4);
   border-radius: var(--delta-radius-lg);
   background: var(--delta-alias-bg-module-platform);
-  --delta-answer-field-padding: 8px 12px;
+  --delta-answer-field-padding: var(--delta-space-2) var(--delta-space-3);
 }
 
 .customBlock:focus-within {
@@ -587,25 +587,25 @@
   gap: var(--delta-space-3);
   flex-shrink: 0;
   margin-top: var(--delta-space-3);
-  padding: 0 var(--delta-space-6) 0 19px;
+  padding: 0 var(--delta-space-6) 0 var(--delta-space-4-75);
 }
 
 .feedback {
   flex: 1;
-  min-height: 16px;
+  min-height: var(--delta-size-16);
   color: var(--delta-alias-state-error-primary);
   font-size: var(--delta-font-size-11);
   line-height: var(--delta-line-height-16);
   text-align: right;
 }
 
-@media (max-width: 720px) {
+@media (--delta-breakpoint-narrow) {
   .card {
     border-radius: var(--delta-radius-xl);
   }
 
   .header {
-    padding: var(--delta-space-2-5) var(--delta-space-3) 0 18px;
+    padding: var(--delta-space-2-5) var(--delta-space-3) 0 var(--delta-space-4-5);
   }
 
   .options {
@@ -614,7 +614,7 @@
 
   .title {
     font-size: var(--delta-font-size-15);
-    line-height: 21px;
+    line-height: var(--delta-line-height-21);
   }
 
   .option,
@@ -623,7 +623,7 @@
   }
 
   .descriptionToggle {
-    right: 2px;
+    right: var(--delta-size-2);
   }
 
   .footer {

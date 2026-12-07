@@ -6,7 +6,7 @@
 }
 
 .bubbleWidth {
-  max-width: min(calc(var(--delta-chat-content-width, 748px) * 0.702), 82%);
+  max-width: min(calc(var(--delta-chat-content-width, var(--delta-size-748)) * 0.702), 82%);
   min-width: 0;
 }
 
@@ -26,12 +26,12 @@
 
 .question {
   display: grid;
-  gap: 3px;
+  gap: var(--delta-space-0-75);
   color: var(--delta-alias-label-secondary);
 }
 
 .header {
-  font-size: var(--delta-content-font-size-secondary, 13px);
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
 }
 
 .answer {
@@ -42,7 +42,7 @@
   display: flex;
   align-items: center;
   gap: var(--delta-space-2);
-  height: 28px;
+  height: var(--delta-size-28);
   padding-right: var(--delta-space-1);
   color: var(--delta-alias-label-tertiary);
 }
@@ -58,8 +58,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--delta-size-28);
+  height: var(--delta-size-28);
   padding: var(--delta-space-1-5);
   border: none;
   border-radius: var(--delta-radius-sm);
@@ -69,8 +69,8 @@
 }
 
 .action svg {
-  width: 15px;
-  height: 15px;
+  width: var(--delta-size-15);
+  height: var(--delta-size-15);
 }
 
 @media (hover: hover) {

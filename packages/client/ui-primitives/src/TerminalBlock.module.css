@@ -1,6 +1,6 @@
 .block {
   --delta-terminal-radius: var(--delta-radius-lg);
-  --delta-terminal-line-height: 22px;
+  --delta-terminal-line-height: var(--delta-line-height-22);
   /* Rebindable by consumers (CodeBlock's --delta-code-block-content-font
      pattern): a surface wanting the smaller code size rebinds this together
      with --delta-terminal-line-height on its own container. */
@@ -38,7 +38,7 @@
      keep their positions. The banner shares the card's own surface (no banner
      token): the l2 divider below is the section boundary. */
   margin-left: calc(-1 * var(--delta-terminal-gutter));
-  padding: 9px 14px 9px var(--delta-terminal-gutter);
+  padding: var(--delta-space-2-25) var(--delta-space-3-5) var(--delta-space-2-25) var(--delta-terminal-gutter);
   border-top-left-radius: var(--delta-terminal-radius);
   border-top-right-radius: var(--delta-terminal-radius);
   /* A long multi-line command scrolls inside the banner (same cap as the
@@ -49,7 +49,7 @@
 
 /* Banner scrollbar floats off the card edge like the output's. */
 .header::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
+  border: var(--delta-border-width-2) solid transparent;
   background-clip: padding-box;
   border-radius: var(--delta-radius-sm);
 }
@@ -90,7 +90,7 @@
    Centered against the first visual line box, not the code font's baseline. */
 .runState {
   position: absolute;
-  left: calc(-1 * var(--delta-terminal-gutter) + 8px);
+  left: calc(-1 * var(--delta-terminal-gutter) + var(--delta-size-8));
   top: calc(var(--delta-terminal-line-height) / 2);
   transform: translateY(-50%);
 }
@@ -98,8 +98,8 @@
 /* The dot is aria-hidden; this is its text label for assistive technology. */
 .runStateLabel {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: var(--delta-size-1);
+  height: var(--delta-size-1);
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
@@ -161,7 +161,7 @@
    off the card edge: a transparent border clips the thumb inward so it never
    hugs the rounded corner. */
 .output::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
+  border: var(--delta-border-width-2) solid transparent;
   background-clip: padding-box;
   border-radius: var(--delta-radius-sm);
 }

@@ -14,7 +14,7 @@ describe('BootPage', () => {
   it('does not draw a transition page while the application loads', () => {
     const { el } = mount()
     expect(el.childNodes).toHaveLength(0)
-    expect(el.querySelector('[data-dsh-boot-spinner]')).toBeNull()
+    expect(el.querySelector('[data-delta-boot-spinner]')).toBeNull()
   })
 
   it('shows a localized retry action without exposing internal failure text', () => {

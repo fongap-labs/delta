@@ -1,5 +1,5 @@
 .dialog {
-  width: min(480px, 100%);
+  width: min(var(--delta-size-480), 100%);
 }
 
 .transitions {
@@ -33,14 +33,14 @@
 .line {
   position: relative;
   height: 0;
-  border-top-width: 1px;
+  border-top-width: var(--delta-border-width-1);
 }
 
 /* Arrowhead at the end of the connector, centered on its stroke. */
 .line::after {
   position: absolute;
   top: -3.5px;
-  right: -1px;
+  right: var(--delta-size-negative-1);
   border-top: 3px solid transparent;
   border-bottom: 3px solid transparent;
   border-left: 5px solid currentColor;

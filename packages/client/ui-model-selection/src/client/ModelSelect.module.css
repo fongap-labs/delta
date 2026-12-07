@@ -17,7 +17,7 @@
      A row-relative cap would let the measured demand fall with the available
      width, and the expanded text would then always fit. */
   max-width: 360px;
-  height: 28px;
+  height: var(--delta-size-28);
   padding: 0 var(--delta-space-1) 0 var(--delta-space-2);
   border: none;
   /* Rounded chip chrome, matching the sibling permission trigger. */
@@ -38,7 +38,7 @@
 }
 
 .trigger:focus-visible:not([data-selection-focus]) {
-  box-shadow: 0 0 0 2px var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  box-shadow: 0 0 0 var(--delta-size-2) var(--delta-alias-state-focus-ring);
 }
 
 .trigger:disabled {
@@ -82,11 +82,11 @@
 .chevron {
   flex: 0 0 auto;
   color: var(--delta-alias-label-caption);
-  transition: transform var(--delta-transition-duration-120ms) ease;
+  transition: transform var(--delta-transition-duration-120ms) var(--delta-ease-standard);
 }
 
 .chevronOpen {
-  transform: rotate(180deg);
+  transform: rotate(var(--delta-angle-half-turn));
 }
 
 /* The body portal escapes overflow ancestors. CSS anchors keep the card above
@@ -95,11 +95,11 @@
   box-sizing: border-box;
   position: fixed;
   position-anchor: var(--delta-model-anchor);
-  top: max(12px, var(--delta-frame-overlay-top, 12px));
-  left: 12px;
+  top: max(var(--delta-size-12), var(--delta-frame-overlay-top, var(--delta-size-12)));
+  left: var(--delta-size-12);
   /* Anchor insets stay linear because scroll compensation runs after layout. */
   right: anchor(right);
-  bottom: calc(anchor(top) + 8px);
+  bottom: calc(anchor(top) + var(--delta-size-8));
   align-self: safe end;
   justify-self: safe end;
   margin: 0;
@@ -109,9 +109,9 @@
   /* Rows size the card up to its visible bounds; longer names ellipsize. */
   width: fit-content;
   height: fit-content;
-  min-width: min(240px, calc(100vw - 24px));
-  max-width: min(420px, calc(100vw - 24px));
-  max-height: min(360px, calc(100dvh - 96px));
+  min-width: min(var(--delta-size-240), calc(100vw - var(--delta-size-24)));
+  max-width: min(var(--delta-size-420), calc(100vw - var(--delta-size-24)));
+  max-height: min(var(--delta-size-360), calc(100dvh - var(--delta-size-96)));
   overflow: hidden;
   padding: var(--delta-space-1);
   /* Surface tokens match the Menu primitive card (ui-primitives
@@ -130,7 +130,7 @@
 }
 
 .settingsMenu {
-  width: min(240px, calc(100vw - 24px));
+  width: min(var(--delta-size-240), calc(100vw - var(--delta-size-24)));
 }
 
 .status,
@@ -147,8 +147,8 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--delta-space-1-5);
-  margin-bottom: 3px;
-  padding: var(--delta-space-1-5) 7px;
+  margin-bottom: var(--delta-size-3);
+  padding: var(--delta-space-1-5) var(--delta-space-1-75);
   border-radius: var(--delta-radius-md);
   background: var(--delta-alias-interactive-bg-hover-danger);
   color: var(--delta-alias-state-error-primary);
@@ -175,35 +175,35 @@
 .searchRow {
   position: relative;
   flex-shrink: 0;
-  margin: var(--delta-space-0-5) 0 3px;
+  margin: var(--delta-space-0-5) 0 var(--delta-space-0-75);
 }
 
 .searchRow .search {
   display: flex;
   height: auto;
-  padding: 5px 7px;
+  padding: var(--delta-space-1-25) var(--delta-space-1-75);
   border: 0 solid transparent;
   border-radius: var(--delta-radius-md);
   background: transparent;
 }
 
 .searchRow .searchWithQuery {
-  padding-right: 34px;
+  padding-right: var(--delta-size-34);
 }
 
 .searchClear {
   position: absolute;
   top: 50%;
-  right: 4px;
+  right: var(--delta-size-4);
   transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: var(--delta-size-24);
+  height: var(--delta-size-24);
   padding: 0;
   border: none;
-  border-radius: 50%;
+  border-radius: var(--delta-radius-circle);
   corner-shape: round;
   background: transparent;
   color: var(--delta-alias-label-secondary);
@@ -255,8 +255,8 @@
   gap: var(--delta-space-1-5);
   width: auto;
   min-width: 100%;
-  min-height: 34px;
-  padding: 5px 7px;
+  min-height: var(--delta-size-34);
+  padding: var(--delta-space-1-25) var(--delta-space-1-75);
   border: none;
   border-radius: var(--delta-radius-md);
   outline: none;
@@ -336,8 +336,8 @@
 }
 
 .check svg {
-  width: 14px;
-  height: 14px;
+  width: var(--delta-size-14);
+  height: var(--delta-size-14);
 }
 
 /* Two-level root cells use the same compact rhythm as the model rows. */
@@ -348,7 +348,7 @@
   gap: var(--delta-space-1-5);
   width: auto;
   min-width: 100%;
-  height: 34px;
+  height: var(--delta-size-34);
   padding: 0 var(--delta-space-2);
   border: none;
   border-radius: var(--delta-radius-md);
@@ -388,7 +388,7 @@
 
 .cellChevron {
   flex: 0 0 auto;
-  width: 12px;
-  height: 12px;
+  width: var(--delta-size-12);
+  height: var(--delta-size-12);
   color: var(--delta-alias-label-tertiary);
 }

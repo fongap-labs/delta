@@ -125,7 +125,7 @@ describe('web e2e: code-card layout', () => {
 
   it.each([false, true])('fills long diff rows through horizontal scrolling with dark=%s', async (dark) => {
     onTestFailed(() => saveFailureShot(page, `code-card-diff-${dark}`))
-    await page.evaluate(value => document.body.toggleAttribute('data-ds-dark-theme', value), dark)
+    await page.evaluate(value => document.body.toggleAttribute('data-delta-dark-theme', value), dark)
     const card = page.locator('[data-diff]')
     const body = card.locator(':scope > div').nth(1)
     const wrap = card.getByRole('button', { name: 'Wrap lines', exact: true })

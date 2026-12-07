@@ -10,8 +10,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--delta-space-1);
-  height: 28px;
-  min-width: 34px;
+  height: var(--delta-size-28);
+  min-width: var(--delta-size-34);
   padding: 0 var(--delta-space-2);
   border: none;
   border-radius: var(--delta-radius-sm);
@@ -25,21 +25,17 @@
 
 @media (hover: hover) {
   .chip:hover:not(:disabled) {
-    background: color-mix(
-      in srgb,
-      var(--delta-alias-state-business-tertiary),
-      var(--delta-alias-state-business-primary) 6%
-    );
+    background: var(--delta-plan-mode-surface-highlight);
   }
 }
 
 .chip:focus-visible {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
-  outline-offset: 2px;
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
+  outline-offset: var(--delta-border-width-2);
 }
 
 .chip:disabled {
-  opacity: 0.6;
+  opacity: var(--delta-opacity-60);
   cursor: default;
 }
 
@@ -49,8 +45,8 @@
 .glyph {
   display: inline-flex;
   flex: 0 0 auto;
-  width: 14px;
-  height: 14px;
+  width: var(--delta-size-14);
+  height: var(--delta-size-14);
   color: currentColor;
 }
 

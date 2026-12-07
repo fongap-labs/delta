@@ -12,9 +12,9 @@
 :global([data-conversation-content]),
 .panel,
 .dockProbe {
-  --panel-clear: 40px;
-  --panel-edge: 8px;
-  --panel-min-width: 300px;
+  --panel-clear: var(--delta-size-40);
+  --panel-edge: var(--delta-size-8);
+  --panel-min-width: var(--delta-size-300);
 }
 
 /* Whether the Conversation body's largest end reserve covers the docked
@@ -31,8 +31,8 @@
 :global([data-conversation-content]) {
   --delta-session-panel-reserve-room: clamp(
     0px,
-    calc((var(--delta-chat-end-reserve-max, 0px) - var(--panel-clear) - var(--panel-edge) - var(--panel-min-width)) * 10000000 + 1px),
-    1px
+    calc((var(--delta-chat-end-reserve-max, 0px) - var(--panel-clear) - var(--panel-edge) - var(--panel-min-width)) * 10000000 + var(--delta-size-1)),
+    var(--delta-size-1)
   );
 }
 
@@ -54,13 +54,13 @@
 
 .panel {
   position: absolute;
-  top: 12px;
+  top: var(--delta-size-12);
   right: var(--panel-edge);
   box-sizing: border-box;
   width: clamp(
     var(--panel-min-width),
     calc(var(--delta-chat-aside-gutter, 0px) - var(--panel-clear) - var(--panel-edge)),
-    360px
+    var(--delta-size-360)
   );
   /* Stops above the composer stack, whose seat fades and takes presses across the body's full width. */
   max-height: calc(var(--delta-conversation-viewport-height, 100dvh) - var(--delta-composer-height, 152px) - 24px);
@@ -73,8 +73,8 @@
   scrollbar-gutter: stable;
   --delta-scrollbar-thumb: var(--delta-alias-scrollbar-bg-l2);
   --delta-scrollbar-thumb-hover: var(--delta-alias-scrollbar-hover-l2);
-  --delta-scrollbar-track-margin: 12px;
-  padding: 6px calc(8px - 2px - var(--delta-scrollbar-width)) 6px 8px;
+  --delta-scrollbar-track-margin: var(--delta-space-3);
+  padding: var(--delta-space-1-5) calc(var(--delta-space-2) - var(--delta-space-0-5) - var(--delta-scrollbar-width)) var(--delta-space-1-5) var(--delta-space-2);
   border: 0;
   border-right: 2px solid transparent;
   /* The standard menu tier: a compact summary surface, not an enclosing panel. */
@@ -110,7 +110,7 @@
 /* Over the transcript the panel is narrower than docked, so it covers less of
    the transcript, and takes the prominent elevation. */
 .panel[data-session-panel='overlay'] {
-  width: min(280px, calc(100% - 2 * var(--panel-edge)));
+  width: min(var(--delta-size-280), calc(100% - 2 * var(--panel-edge)));
   box-shadow: var(--delta-elevation-prominent);
 }
 
@@ -130,10 +130,10 @@
   top: 0;
   right: 0;
   width: max(
-    calc(var(--delta-chat-aside-gutter, 0px) - var(--panel-clear) - var(--panel-edge) - var(--panel-min-width) + 1px),
+    calc(var(--delta-chat-aside-gutter, 0px) - var(--panel-clear) - var(--panel-edge) - var(--panel-min-width) + var(--delta-size-1)),
     var(--delta-session-panel-reserve-room)
   );
-  max-width: 1px;
+  max-width: var(--delta-size-1);
   height: 0;
   visibility: hidden;
   pointer-events: none;
@@ -152,26 +152,26 @@
    shows a 2px line on the edge the dragged one would land at: on the
    hairline between two sections, or 1px outside the first and last. */
 .section[data-dragging] {
-  opacity: 0.5;
+  opacity: var(--delta-opacity-50);
 }
 
 .section[data-drop-target]::after {
   position: absolute;
-  right: 6px;
-  left: 6px;
-  height: 2px;
-  border-radius: 1px;
+  right: var(--delta-size-6);
+  left: var(--delta-size-6);
+  height: var(--delta-size-2);
+  border-radius: var(--delta-radius-1);
   background: var(--delta-alias-state-business-primary);
   content: '';
   pointer-events: none;
 }
 
 .section[data-drop-target='before']::after {
-  top: -1px;
+  top: var(--delta-size-negative-1);
 }
 
 .section[data-drop-target='after']::after {
-  bottom: -2px;
+  bottom: var(--delta-size-negative-2);
 }
 
 /* The copy of a title row that follows the pointer during a drag. */
@@ -200,7 +200,7 @@
   display: flex;
   align-items: center;
   gap: var(--delta-space-2);
-  min-height: 24px;
+  min-height: var(--delta-size-24);
   padding: 0 var(--delta-space-1-5);
   cursor: var(--section-head-cursor);
 }
@@ -262,12 +262,12 @@
 .grip {
   position: absolute;
   top: 0;
-  right: 2px;
+  right: var(--delta-size-2);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: var(--delta-size-24);
+  height: var(--delta-size-24);
   color: var(--delta-alias-label-tertiary);
   opacity: 0;
   pointer-events: none;
@@ -330,7 +330,7 @@
   gap: var(--delta-space-2);
   box-sizing: border-box;
   min-width: 0;
-  min-height: 28px;
+  min-height: var(--delta-size-28);
   padding: 0 var(--delta-space-1-5);
   border-radius: var(--delta-radius-sm);
   color: var(--delta-alias-label-primary);
@@ -343,7 +343,7 @@
   align-items: center;
   gap: var(--delta-space-2);
   min-width: 0;
-  height: 28px;
+  height: var(--delta-size-28);
 }
 
 .panel :where([data-session-panel-row] > button[data-row-part='body']) {
@@ -369,7 +369,7 @@
 }
 
 .panel :where([data-session-panel-row]:has(> button[data-row-part='body']:focus-visible)) {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
   outline-offset: -2px;
 }
 
@@ -378,13 +378,13 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: var(--delta-size-16);
+  height: var(--delta-size-16);
 }
 
 .panel :where([data-session-panel-row] [data-row-part='icon']) svg {
-  width: 16px;
-  height: 16px;
+  width: var(--delta-size-16);
+  height: var(--delta-size-16);
 }
 
 .panel :where([data-session-panel-row] [data-row-part='content']) {
@@ -405,7 +405,7 @@
 }
 
 .panel :where([data-session-panel-row] > [data-row-part='body']:has([data-row-part='detail']) > [data-row-part='icon']) {
-  height: 20px;
+  height: var(--delta-size-20);
 }
 
 .panel :where([data-session-panel-row] [data-row-part='lines']) {
@@ -420,14 +420,14 @@
   overflow: hidden;
   color: var(--delta-alias-label-tertiary);
   font-size: var(--delta-font-size-12);
-  line-height: 17px;
+  line-height: var(--delta-line-height-17);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .panel :where([data-session-panel-row] > [data-row-part='trailing'], [data-session-panel-row] > [data-row-part='menu']) {
   position: relative;
-  z-index: 1;
+  z-index: var(--delta-layer-local-1);
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -441,7 +441,7 @@
 /* A 16px column, so the action's 24px target reaches past it without moving the glyph. */
 .panel :where([data-session-panel-row] > [data-row-part='menu']) {
   justify-content: center;
-  width: 16px;
+  width: var(--delta-size-16);
 }
 
 /* A shared menu button renders nothing while its target has no menu entries. */
@@ -455,8 +455,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: var(--delta-size-24);
+  height: var(--delta-size-24);
   margin: calc(-1 * var(--delta-space-1));
   padding: 0;
   border: 0;
@@ -521,8 +521,8 @@
 }
 
 .panel :where([data-session-panel-row='fold'] [data-row-part='icon']) svg {
-  width: 14px;
-  height: 14px;
+  width: var(--delta-size-14);
+  height: var(--delta-size-14);
 }
 
 .panel :where([data-session-panel-row='fold']:has(> button:focus-visible)) {

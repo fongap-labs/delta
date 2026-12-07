@@ -3,8 +3,8 @@
  * columns scroll, so shrinking the height keeps Open/Cancel reachable
  * instead of clipping them below a fixed overlay. */
 .dialog.dialog {
-  width: min(680px, 100%);
-  height: min(500px, calc(100dvh - 32px));
+  width: min(var(--delta-size-680), 100%);
+  height: min(500px, calc(100dvh - var(--delta-size-32)));
   padding: 0;
   gap: 0;
   /* The Modal card is an l2 surface and the columns below scroll on it:
@@ -35,7 +35,7 @@
 .title {
   display: flex;
   align-items: flex-end;
-  min-height: 28px;
+  min-height: var(--delta-size-28);
   margin: 0;
   font-size: var(--delta-font-size-16);
   line-height: var(--delta-line-height-24);
@@ -53,10 +53,10 @@
   align-items: center;
   gap: var(--delta-space-1);
   box-sizing: border-box;
-  min-height: 24px;
-  margin-left: -9px;
+  min-height: var(--delta-size-24);
+  margin-left: var(--delta-size-negative-9);
   padding: 0 var(--delta-space-2);
-  border: 1px solid transparent;
+  border: var(--delta-border-width-1) solid transparent;
   border-radius: var(--delta-radius-sm);
 }
 
@@ -115,7 +115,7 @@
   border: none;
   background: transparent;
   padding: 0;
-  max-width: 160px;
+  max-width: var(--delta-size-160);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -128,7 +128,7 @@
 
 .crumb:focus-visible {
   /* The trail scrolls, so an outer ring would be clipped; keep it inside. */
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
   outline-offset: -2px;
 }
 
@@ -152,8 +152,8 @@
   align-items: center;
   justify-content: flex-end;
   flex: 1 0 34px;
-  min-width: 34px;
-  height: 22px;
+  min-width: var(--delta-size-34);
+  height: var(--delta-size-22);
   padding: 0;
   border: none;
   background: transparent;
@@ -189,7 +189,7 @@
   box-sizing: border-box;
   flex: 1 1 0;
   min-width: 0;
-  height: 22px;
+  height: var(--delta-size-22);
   padding: 0;
   border: none;
   outline: none;
@@ -233,7 +233,7 @@
 
 .divider {
   flex: none;
-  width: 0.5px;
+  width: var(--delta-size-0-5);
   background: var(--delta-alias-border-l3);
 }
 
@@ -247,7 +247,7 @@
   display: flex;
   align-items: center;
   gap: var(--delta-space-1);
-  height: 28px;
+  height: var(--delta-size-28);
   flex: none;
   padding: var(--delta-space-1);
   border: none;
@@ -259,7 +259,7 @@
 
 .row:focus-visible {
   /* The column scrolls and its left edge carries no padding; keep the ring inside. */
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
   outline-offset: -2px;
 }
 
@@ -337,8 +337,8 @@
  * same-specificity race. */
 .loadingFloat {
   position: absolute;
-  right: 16px;
-  bottom: 8px;
+  right: var(--delta-size-16);
+  bottom: var(--delta-size-8);
   padding: var(--delta-space-0-5) var(--delta-space-2);
   background: var(--delta-alias-bg-layer-2);
 }
@@ -396,12 +396,12 @@
 }
 
 .footerAction {
-  min-width: 72px;
+  min-width: var(--delta-size-72);
 }
 
 /* Nested create dialog (figma 813:23278): a small centered card. */
 .createDialog.createDialog {
-  width: min(380px, 100%);
+  width: min(var(--delta-size-380), 100%);
   padding: 0;
   gap: 0;
 }
@@ -410,7 +410,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--delta-space-3);
-  padding: 22px var(--delta-space-6) var(--delta-space-5);
+  padding: var(--delta-space-5-5) var(--delta-space-6) var(--delta-space-5);
 }
 
 .createTitle {
@@ -431,9 +431,9 @@
 .createInput {
   box-sizing: border-box;
   width: 100%;
-  height: 44px;
-  padding: 7px var(--delta-space-3-5);
-  border: 0.5px solid var(--delta-alias-border-l4);
+  height: var(--delta-size-44);
+  padding: var(--delta-space-1-75) var(--delta-space-3-5);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l4);
   border-radius: var(--delta-radius-lg);
   outline: none;
   background: transparent;

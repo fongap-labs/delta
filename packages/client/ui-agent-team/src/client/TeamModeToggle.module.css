@@ -4,7 +4,7 @@
   gap: var(--delta-space-1-5);
   box-sizing: border-box;
   width: 100%;
-  height: 34px;
+  height: var(--delta-size-34);
   padding: 0 var(--delta-space-2);
   border: 0;
   border-radius: var(--delta-radius-md);
@@ -19,7 +19,7 @@
 }
 
 .summary:disabled {
-  opacity: 0.5;
+  opacity: var(--delta-opacity-50);
   cursor: default;
 }
 
@@ -43,8 +43,8 @@
 }
 
 .chevron {
-  width: 12px;
-  height: 12px;
+  width: var(--delta-size-12);
+  height: var(--delta-size-12);
 }
 
 .pane {
@@ -68,7 +68,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--delta-space-4);
-  min-height: 34px;
+  min-height: var(--delta-size-34);
   padding: 0 var(--delta-space-2);
   border-radius: var(--delta-radius-md);
   color: var(--delta-alias-label-primary);

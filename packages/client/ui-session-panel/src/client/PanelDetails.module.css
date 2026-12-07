@@ -61,6 +61,6 @@
 }
 
 .factIcon svg {
-  width: 14px;
-  height: 14px;
+  width: var(--delta-size-14);
+  height: var(--delta-size-14);
 }

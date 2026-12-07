@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--delta-space-6);
-  max-width: 720px;
+  max-width: var(--delta-size-720);
   color: var(--delta-alias-label-primary);
 }
 
@@ -51,7 +51,7 @@
 }
 
 .card {
-  border: 0.5px solid var(--delta-alias-settings-card-stroke);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-settings-card-stroke);
   border-radius: var(--delta-radius-xl);
   display: flex;
   flex-direction: column;
@@ -88,11 +88,11 @@
 }
 
 .brokenBadge {
-  border-radius: 999px;
+  border-radius: var(--delta-radius-full);
   corner-shape: round;
-  padding: 1px var(--delta-space-2);
+  padding: var(--delta-space-0-25) var(--delta-space-2);
   font-size: var(--delta-font-size-11);
-  line-height: 17px;
+  line-height: var(--delta-line-height-17);
   white-space: nowrap;
   font-weight: var(--delta-font-weight-medium);
   background: var(--delta-alias-state-error-primary);
@@ -106,9 +106,9 @@
    package specifiers one per line. */
 .brokenTip {
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + var(--delta-size-6));
   left: 0;
-  z-index: 1;
+  z-index: var(--delta-layer-local-1);
   width: max-content;
   max-width: 100%;
   padding: var(--delta-space-1-5) var(--delta-space-2);
@@ -144,7 +144,7 @@
 }
 
 .cardMain:focus-visible {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
   outline-offset: -2px;
 }
 
@@ -155,8 +155,8 @@
    specifier. */
 .cardBrokenReason {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: var(--delta-size-1);
+  height: var(--delta-size-1);
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
@@ -196,7 +196,7 @@
 }
 
 .cardMain:focus-visible {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
   outline-offset: -2px;
 }
 
@@ -237,7 +237,7 @@
 .cardDesc {
   margin: 0;
   font-size: var(--delta-font-size-13);
-  line-height: 1.55;
+  line-height: var(--delta-line-height-155);
   color: var(--delta-alias-label-secondary);
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -258,7 +258,7 @@
   max-width: 35%;
   font-family: var(--delta-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: var(--delta-font-size-11);
-  line-height: 21px;
+  line-height: var(--delta-line-height-21);
   color: var(--delta-alias-label-tertiary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -283,8 +283,8 @@
 }
 
 .helpButton {
-  padding: 5px var(--delta-space-1-5);
-  min-height: 28px;
+  padding: var(--delta-space-1-25) var(--delta-space-1-5);
+  min-height: var(--delta-size-28);
   font-size: var(--delta-font-size-12);
   font-weight: var(--delta-font-weight-regular);
   color: var(--delta-alias-label-tertiary);
@@ -323,22 +323,22 @@
 }
 
 .iconButton:focus-visible {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
   outline-offset: -1px;
 }
 
 .iconButton::after {
   content: attr(data-tip);
   position: absolute;
-  bottom: calc(100% + 6px);
+  bottom: calc(100% + var(--delta-size-6));
   left: 50%;
   transform: translateX(-50%);
-  padding: 3px var(--delta-space-2);
+  padding: var(--delta-space-0-75) var(--delta-space-2);
   border-radius: var(--delta-radius-sm);
   background: var(--delta-alias-label-primary);
   color: var(--delta-alias-bg-layer-3);
   font-size: var(--delta-font-size-11);
-  line-height: 17px;
+  line-height: var(--delta-line-height-17);
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
@@ -356,21 +356,21 @@
 }
 
 .dialog {
-  width: min(720px, 100%);
+  width: min(var(--delta-size-720), 100%);
 }
 
 /* A declared composition can be long; the dialog scrolls it rather than grow. */
 .viewerCode {
   margin: 0;
   padding: var(--delta-space-3);
-  max-height: min(60vh, 560px);
+  max-height: min(60vh, var(--delta-size-560));
   overflow: auto;
-  border: 0.5px solid var(--delta-alias-border-l4);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l4);
   border-radius: var(--delta-radius-lg);
   background: var(--delta-alias-bg-layer-2);
   color: var(--delta-alias-label-secondary);
   font-family: var(--delta-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 12.5px;
+  font-size: var(--delta-font-size-12-5);
   line-height: var(--delta-line-height-normal);
   white-space: pre;
   tab-size: 2;
@@ -394,8 +394,8 @@
   align-items: center;
   justify-content: center;
   gap: var(--delta-space-1-5);
-  height: 44px;
-  border: 1px dashed var(--delta-alias-border-l3);
+  height: var(--delta-size-44);
+  border: var(--delta-border-width-1) dashed var(--delta-alias-border-l3);
   border-radius: var(--delta-radius-lg);
   font: inherit;
   font-size: var(--delta-font-size-14);
@@ -412,7 +412,7 @@
 }
 
 .creatorButton:disabled {
-  opacity: 0.4;
+  opacity: var(--delta-opacity-40);
   cursor: default;
 }
 

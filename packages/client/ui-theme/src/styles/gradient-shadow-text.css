@@ -1,12 +1,12 @@
 body {
-  --delta-linear-gradient-think: linear-gradient(180deg, #fff 20.19%, rgba(255, 255, 255, 0) 100%);
-  --delta-linear-think-select: linear-gradient(180deg, #f5f6f7 20.19%, rgba(245, 246, 247, 0) 100%);
+  --delta-linear-gradient-think: linear-gradient(var(--delta-angle-half-turn), #fff 20.19%, rgba(255, 255, 255, 0) 100%);
+  --delta-linear-think-select: linear-gradient(var(--delta-size-180-deg), #f5f6f7 20.19%, rgba(245, 246, 247, 0) 100%);
   /* 阴影 */
   --delta-shadow-lv1: 0 2px 4px 0 rgba(0, 0, 0, 0.05);
-  --delta-shadow-lv1-blur: 0 4px 12px 0 rgba(0, 0, 0, 0.02);
-  --delta-shadow-lv2: 0 4px 12px 0 rgba(0, 0, 0, 0.02), 0 2px 8px 0 rgba(0, 0, 0, 0.04);
+  --delta-shadow-lv1-blur: 0 var(--delta-size-4) var(--delta-size-12) 0 rgba(0, 0, 0, 0.02);
+  --delta-shadow-lv2: 0 var(--delta-size-4) var(--delta-size-12) 0 rgba(0, 0, 0, 0.02), 0 var(--delta-size-2) var(--delta-size-8) 0 rgba(0, 0, 0, 0.04);
   --delta-shadow-lv3:
-    0 0 1px 0 rgba(0, 0, 0, 0.2), 0 0 4px 0 rgba(0, 0, 0, 0.02), 0 12px 32px 0 rgba(0, 0, 0, 0.08);
+    0 0 var(--delta-size-1) 0 rgba(0, 0, 0, 0.2), 0 0 var(--delta-size-4) 0 rgba(0, 0, 0, 0.02), 0 var(--delta-size-12) var(--delta-size-32) 0 rgba(0, 0, 0, 0.08);
   /* Elevation combines a thin outline with layered shadows for floating surfaces.
      The 0.5px outline is drawn inside box-shadow, so it does not affect layout.
      Surface-specific stroke colors can be rebound through --delta-elevation-stroke-color.
@@ -15,10 +15,10 @@ body {
   --delta-elevation-stroke-color: var(--delta-alias-border-l4);
   /* Blocking masks dim the page; menu backgrounds retain their blur. */
   --delta-mask-blur: none;
-  --delta-menu-backdrop-filter: blur(40px) saturate(150%);
+  --delta-menu-backdrop-filter: blur(var(--delta-blur-40)) saturate(150%);
 }
 
-body[data-ds-dark-theme] [data-menu-material] {
+body[data-delta-dark-theme] [data-menu-material] {
   --delta-elevation-stroke-color: var(--delta-alias-border-l3);
 }
 
@@ -28,18 +28,18 @@ body[data-ds-dark-theme] [data-menu-material] {
    stroke color, following the same pattern as --delta-scrollbar-thumb in scrollbar.css. */
 body,
 body * {
-  --delta-elevation-stroke: 0 0 0 0.5px var(--delta-elevation-stroke-color);
+  --delta-elevation-stroke: 0 0 0 var(--delta-size-0-5) var(--delta-elevation-stroke-color);
   --delta-elevation-panel:
-    var(--delta-elevation-stroke), 0 3px 8px 0 rgba(0, 0, 0, 0.03), 0 0 16px 0 rgba(0, 0, 0, 0.02);
+    var(--delta-elevation-stroke), 0 var(--delta-size-3) var(--delta-size-8) 0 rgba(0, 0, 0, 0.03), 0 0 var(--delta-size-16) 0 rgba(0, 0, 0, 0.02);
   --delta-elevation-prominent:
-    var(--delta-elevation-stroke), 0 3px 8px 0 rgba(0, 0, 0, 0.04), 0 0 20px 0 rgba(0, 0, 0, 0.05);
+    var(--delta-elevation-stroke), 0 var(--delta-size-3) var(--delta-size-8) 0 rgba(0, 0, 0, 0.04), 0 0 var(--delta-size-20) 0 rgba(0, 0, 0, 0.05);
   --delta-elevation-soft:
-    var(--delta-elevation-stroke), 0 4px 16px 0 rgba(0, 0, 0, 0.03), 0 0 24px 0 rgba(0, 0, 0, 0.03);
+    var(--delta-elevation-stroke), 0 var(--delta-size-4) var(--delta-size-16) 0 rgba(0, 0, 0, 0.03), 0 0 var(--delta-size-24) 0 rgba(0, 0, 0, 0.03);
 }
 
-body[data-ds-dark-theme] {
-  --delta-linear-gradient-think: linear-gradient(180deg, #151517 20.19%, rgba(21, 21, 23, 0) 100%);
-  --delta-linear-think-select: linear-gradient(180deg, #232325 20.19%, rgba(35, 35, 37, 0) 100%);
+body[data-delta-dark-theme] {
+  --delta-linear-gradient-think: linear-gradient(var(--delta-angle-half-turn), #151517 20.19%, rgba(21, 21, 23, 0) 100%);
+  --delta-linear-think-select: linear-gradient(var(--delta-size-180-deg), #232325 20.19%, rgba(35, 35, 37, 0) 100%);
 }
 
 /* ---------- 字体 ---------- */
@@ -52,222 +52,222 @@ body[data-ds-dark-theme] {
    max(13px, ...) selects the delta, not a font-size floor. Small typography keeps a
    fixed size; code typography follows the separate code size setting. */
 body {
-  --delta-content-font-delta: calc(var(--delta-content-font-size, 14px) - 14px);
-  --delta-content-font-size-secondary: min(calc(var(--delta-content-font-size, 14px) - 1px), max(13px, calc(var(--delta-content-font-size, 14px) - 2px)));
-  --delta-content-font-delta-secondary: calc(var(--delta-content-font-size-secondary) - 13px);
+  --delta-content-font-delta: calc(var(--delta-content-font-size, var(--delta-size-14)) - var(--delta-size-14));
+  --delta-content-font-size-secondary: min(calc(var(--delta-content-font-size, var(--delta-font-size-14)) - var(--delta-font-size-1)), max(var(--delta-font-size-13), calc(var(--delta-content-font-size, var(--delta-font-size-14)) - var(--delta-font-size-2))));
+  --delta-content-font-delta-secondary: calc(var(--delta-content-font-size-secondary) - var(--delta-size-13));
   /* Code size setting (--delta-code-font-size, integer px 10–16, default 11)
      is the code-block size; inline code and the small tool variant move by
      the same increment. */
   --delta-code-font-delta: calc(var(--delta-code-font-size, 11px) - 11px);
 
-  --delta-font-markdown-h1: 700 calc(21px + var(--delta-content-font-delta)) / calc(30px + var(--delta-content-font-delta)) var(--delta-font-family);
+  --delta-font-markdown-h1: 700 calc(var(--delta-font-size-21) + var(--delta-content-font-delta)) / calc(var(--delta-line-height-30) + var(--delta-content-font-delta)) var(--delta-font-family);
   --delta-font-markdown-h1-font-family: var(--delta-font-family);
-  --delta-font-markdown-h1-font-weight: 700;
-  --delta-font-markdown-h1-line-height: calc(30px + var(--delta-content-font-delta));
-  --delta-font-markdown-h1-font-size: calc(21px + var(--delta-content-font-delta));
+  --delta-font-markdown-h1-font-weight: var(--delta-font-weight-bold);
+  --delta-font-markdown-h1-line-height: calc(var(--delta-line-height-30) + var(--delta-content-font-delta));
+  --delta-font-markdown-h1-font-size: calc(var(--delta-font-size-21) + var(--delta-content-font-delta));
   --delta-font-markdown-h1-font-style: normal;
 
-  --delta-font-markdown-h2: 700 calc(19px + var(--delta-content-font-delta)) / calc(28px + var(--delta-content-font-delta)) var(--delta-font-family);
+  --delta-font-markdown-h2: 700 calc(var(--delta-font-size-19) + var(--delta-content-font-delta)) / calc(var(--delta-line-height-28) + var(--delta-content-font-delta)) var(--delta-font-family);
   --delta-font-markdown-h2-font-family: var(--delta-font-family);
-  --delta-font-markdown-h2-font-weight: 700;
-  --delta-font-markdown-h2-line-height: calc(28px + var(--delta-content-font-delta));
-  --delta-font-markdown-h2-font-size: calc(19px + var(--delta-content-font-delta));
+  --delta-font-markdown-h2-font-weight: var(--delta-font-weight-bold);
+  --delta-font-markdown-h2-line-height: calc(var(--delta-line-height-28) + var(--delta-content-font-delta));
+  --delta-font-markdown-h2-font-size: calc(var(--delta-font-size-19) + var(--delta-content-font-delta));
   --delta-font-markdown-h2-font-style: normal;
 
-  --delta-font-markdown-h3: 700 calc(18px + var(--delta-content-font-delta)) / calc(26px + var(--delta-content-font-delta)) var(--delta-font-family);
+  --delta-font-markdown-h3: 700 calc(var(--delta-font-size-18) + var(--delta-content-font-delta)) / calc(var(--delta-line-height-26) + var(--delta-content-font-delta)) var(--delta-font-family);
   --delta-font-markdown-h3-font-family: var(--delta-font-family);
-  --delta-font-markdown-h3-font-weight: 700;
-  --delta-font-markdown-h3-line-height: calc(26px + var(--delta-content-font-delta));
-  --delta-font-markdown-h3-font-size: calc(18px + var(--delta-content-font-delta));
+  --delta-font-markdown-h3-font-weight: var(--delta-font-weight-bold);
+  --delta-font-markdown-h3-line-height: calc(var(--delta-line-height-26) + var(--delta-content-font-delta));
+  --delta-font-markdown-h3-font-size: calc(var(--delta-font-size-18) + var(--delta-content-font-delta));
   --delta-font-markdown-h3-font-style: normal;
 
-  --delta-font-markdown-h4: 600 var(--delta-content-font-size, 14px) / calc(24px + var(--delta-content-font-delta)) var(--delta-font-family);
+  --delta-font-markdown-h4: 600 var(--delta-content-font-size, var(--delta-font-size-14)) / calc(var(--delta-line-height-24) + var(--delta-content-font-delta)) var(--delta-font-family);
   --delta-font-markdown-h4-font-family: var(--delta-font-family);
-  --delta-font-markdown-h4-font-weight: 600;
-  --delta-font-markdown-h4-line-height: calc(24px + var(--delta-content-font-delta));
-  --delta-font-markdown-h4-font-size: var(--delta-content-font-size, 14px);
+  --delta-font-markdown-h4-font-weight: var(--delta-font-weight-semibold);
+  --delta-font-markdown-h4-line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta));
+  --delta-font-markdown-h4-font-size: var(--delta-content-font-size, var(--delta-font-size-14));
   --delta-font-markdown-h4-font-style: normal;
 
-  --delta-font-markdown-base: var(--delta-content-font-size, 14px) / calc(24px + var(--delta-content-font-delta)) var(--delta-font-family);
+  --delta-font-markdown-base: var(--delta-content-font-size, var(--delta-font-size-14)) / calc(var(--delta-line-height-24) + var(--delta-content-font-delta)) var(--delta-font-family);
   --delta-font-markdown-base-font-family: var(--delta-font-family);
-  --delta-font-markdown-base-font-weight: 400;
-  --delta-font-markdown-base-line-height: calc(24px + var(--delta-content-font-delta));
-  --delta-font-markdown-base-font-size: var(--delta-content-font-size, 14px);
+  --delta-font-markdown-base-font-weight: var(--delta-font-weight-regular);
+  --delta-font-markdown-base-line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta));
+  --delta-font-markdown-base-font-size: var(--delta-content-font-size, var(--delta-font-size-14));
   --delta-font-markdown-base-font-style: normal;
 
-  --delta-font-markdown-base-strong: 600 var(--delta-content-font-size, 14px) / calc(24px + var(--delta-content-font-delta)) var(--delta-font-family);
+  --delta-font-markdown-base-strong: 600 var(--delta-content-font-size, var(--delta-font-size-14)) / calc(var(--delta-line-height-24) + var(--delta-content-font-delta)) var(--delta-font-family);
   --delta-font-markdown-base-strong-font-family: var(--delta-font-family);
-  --delta-font-markdown-base-strong-font-weight: 600;
-  --delta-font-markdown-base-strong-line-height: calc(24px + var(--delta-content-font-delta));
-  --delta-font-markdown-base-strong-font-size: var(--delta-content-font-size, 14px);
+  --delta-font-markdown-base-strong-font-weight: var(--delta-font-weight-semibold);
+  --delta-font-markdown-base-strong-line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta));
+  --delta-font-markdown-base-strong-font-size: var(--delta-content-font-size, var(--delta-font-size-14));
   --delta-font-markdown-base-strong-font-style: normal;
 
-  --delta-font-markdown-base-italic: italic var(--delta-content-font-size, 14px) / calc(24px + var(--delta-content-font-delta)) var(--delta-font-family);
+  --delta-font-markdown-base-italic: italic var(--delta-content-font-size, var(--delta-font-size-14)) / calc(var(--delta-line-height-24) + var(--delta-content-font-delta)) var(--delta-font-family);
   --delta-font-markdown-base-italic-font-family: var(--delta-font-family);
-  --delta-font-markdown-base-italic-font-weight: 400;
-  --delta-font-markdown-base-italic-line-height: calc(24px + var(--delta-content-font-delta));
-  --delta-font-markdown-base-italic-font-size: var(--delta-content-font-size, 14px);
+  --delta-font-markdown-base-italic-font-weight: var(--delta-font-weight-regular);
+  --delta-font-markdown-base-italic-line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta));
+  --delta-font-markdown-base-italic-font-size: var(--delta-content-font-size, var(--delta-font-size-14));
   --delta-font-markdown-base-italic-font-style: italic;
 
-  --delta-font-markdown-base-strong-italic: italic 600 var(--delta-content-font-size, 14px) / calc(24px + var(--delta-content-font-delta)) var(--delta-font-family);
+  --delta-font-markdown-base-strong-italic: italic 600 var(--delta-content-font-size, var(--delta-font-size-14)) / calc(var(--delta-line-height-24) + var(--delta-content-font-delta)) var(--delta-font-family);
   --delta-font-markdown-base-strong-italic-font-family: var(--delta-font-family);
-  --delta-font-markdown-base-strong-italic-font-weight: 600;
-  --delta-font-markdown-base-strong-italic-line-height: calc(24px + var(--delta-content-font-delta));
-  --delta-font-markdown-base-strong-italic-font-size: var(--delta-content-font-size, 14px);
+  --delta-font-markdown-base-strong-italic-font-weight: var(--delta-font-weight-semibold);
+  --delta-font-markdown-base-strong-italic-line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta));
+  --delta-font-markdown-base-strong-italic-font-size: var(--delta-content-font-size, var(--delta-font-size-14));
   --delta-font-markdown-base-strong-italic-font-style: italic;
 
-  --delta-font-markdown-table: var(--delta-content-font-size-secondary, 13px)/calc(22px + var(--delta-content-font-delta-secondary, 0px)) var(--delta-font-family);
+  --delta-font-markdown-table: var(--delta-content-font-size-secondary, var(--delta-font-size-13))/calc(var(--delta-line-height-22) + var(--delta-content-font-delta-secondary, 0px)) var(--delta-font-family);
   --delta-font-markdown-table-font-family: var(--delta-font-family);
-  --delta-font-markdown-table-font-weight: 400;
-  --delta-font-markdown-table-line-height: calc(22px + var(--delta-content-font-delta-secondary, 0px));
-  --delta-font-markdown-table-font-size: var(--delta-content-font-size-secondary, 13px);
+  --delta-font-markdown-table-font-weight: var(--delta-font-weight-regular);
+  --delta-font-markdown-table-line-height: calc(var(--delta-line-height-22) + var(--delta-content-font-delta-secondary, 0px));
+  --delta-font-markdown-table-font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
   --delta-font-markdown-table-font-style: normal;
 
-  --delta-font-markdown-table-head: 500 var(--delta-content-font-size-secondary, 13px)/calc(22px + var(--delta-content-font-delta-secondary, 0px)) var(--delta-font-family);
+  --delta-font-markdown-table-head: 500 var(--delta-content-font-size-secondary, var(--delta-font-size-13))/calc(var(--delta-line-height-22) + var(--delta-content-font-delta-secondary, 0px)) var(--delta-font-family);
   --delta-font-markdown-table-head-font-family: var(--delta-font-family);
-  --delta-font-markdown-table-head-font-weight: 500;
-  --delta-font-markdown-table-head-line-height: calc(22px + var(--delta-content-font-delta-secondary, 0px));
-  --delta-font-markdown-table-head-font-size: var(--delta-content-font-size-secondary, 13px);
+  --delta-font-markdown-table-head-font-weight: var(--delta-font-weight-medium);
+  --delta-font-markdown-table-head-line-height: calc(var(--delta-line-height-22) + var(--delta-content-font-delta-secondary, 0px));
+  --delta-font-markdown-table-head-font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
   --delta-font-markdown-table-head-font-style: normal;
 
-  --delta-font-markdown-small: 12px/20px var(--delta-font-family);
+  --delta-font-markdown-small: var(--delta-font-size-12)/var(--delta-line-height-20) var(--delta-font-family);
   --delta-font-markdown-small-font-family: var(--delta-font-family);
-  --delta-font-markdown-small-font-weight: 400;
-  --delta-font-markdown-small-line-height: 20px;
-  --delta-font-markdown-small-font-size: 12px;
+  --delta-font-markdown-small-font-weight: var(--delta-font-weight-regular);
+  --delta-font-markdown-small-line-height: var(--delta-line-height-20);
+  --delta-font-markdown-small-font-size: var(--delta-font-size-12);
   --delta-font-markdown-small-font-style: normal;
 
-  --delta-font-markdown-small-strong: 600 12px/20px var(--delta-font-family);
+  --delta-font-markdown-small-strong: 600 var(--delta-font-size-12)/var(--delta-line-height-20) var(--delta-font-family);
   --delta-font-markdown-small-strong-font-family: var(--delta-font-family);
-  --delta-font-markdown-small-strong-font-weight: 600;
-  --delta-font-markdown-small-strong-line-height: 20px;
-  --delta-font-markdown-small-strong-font-size: 12px;
+  --delta-font-markdown-small-strong-font-weight: var(--delta-font-weight-semibold);
+  --delta-font-markdown-small-strong-line-height: var(--delta-line-height-20);
+  --delta-font-markdown-small-strong-font-size: var(--delta-font-size-12);
   --delta-font-markdown-small-strong-font-style: normal;
 
-  --delta-font-markdown-small-italic: italic 12px/20px var(--delta-font-family);
+  --delta-font-markdown-small-italic: italic var(--delta-font-size-12)/var(--delta-line-height-20) var(--delta-font-family);
   --delta-font-markdown-small-italic-font-family: var(--delta-font-family);
-  --delta-font-markdown-small-italic-font-weight: 400;
-  --delta-font-markdown-small-italic-line-height: 20px;
-  --delta-font-markdown-small-italic-font-size: 12px;
+  --delta-font-markdown-small-italic-font-weight: var(--delta-font-weight-regular);
+  --delta-font-markdown-small-italic-line-height: var(--delta-line-height-20);
+  --delta-font-markdown-small-italic-font-size: var(--delta-font-size-12);
   --delta-font-markdown-small-italic-font-style: italic;
 
-  --delta-font-markdown-small-strong-italic: italic 600 12px/20px var(--delta-font-family);
+  --delta-font-markdown-small-strong-italic: italic 600 var(--delta-font-size-12)/var(--delta-line-height-20) var(--delta-font-family);
   --delta-font-markdown-small-strong-italic-font-family: var(--delta-font-family);
-  --delta-font-markdown-small-strong-italic-font-weight: 600;
-  --delta-font-markdown-small-strong-italic-line-height: 20px;
-  --delta-font-markdown-small-strong-italic-font-size: 12px;
+  --delta-font-markdown-small-strong-italic-font-weight: var(--delta-font-weight-semibold);
+  --delta-font-markdown-small-strong-italic-line-height: var(--delta-line-height-20);
+  --delta-font-markdown-small-strong-italic-font-size: var(--delta-font-size-12);
   --delta-font-markdown-small-strong-italic-font-style: italic;
 
-  --delta-font-markdown-code: calc(12px + var(--delta-code-font-delta)) / calc(19px + var(--delta-code-font-delta)) var(--delta-font-family-code);
+  --delta-font-markdown-code: calc(var(--delta-font-size-12) + var(--delta-code-font-delta)) / calc(var(--delta-line-height-19) + var(--delta-code-font-delta)) var(--delta-font-family-code);
   --delta-font-markdown-code-font-family: var(--delta-font-family-code);
-  --delta-font-markdown-code-font-weight: 400;
-  --delta-font-markdown-code-line-height: calc(19px + var(--delta-code-font-delta));
-  --delta-font-markdown-code-font-size: calc(12px + var(--delta-code-font-delta));
+  --delta-font-markdown-code-font-weight: var(--delta-font-weight-regular);
+  --delta-font-markdown-code-line-height: calc(var(--delta-line-height-19) + var(--delta-code-font-delta));
+  --delta-font-markdown-code-font-size: calc(var(--delta-font-size-12) + var(--delta-code-font-delta));
   --delta-font-markdown-code-font-style: normal;
 
-  --delta-font-markdown-code-block: var(--delta-code-font-size, 11px) / calc(19px + var(--delta-code-font-delta)) var(--delta-font-family-code);
+  --delta-font-markdown-code-block: var(--delta-code-font-size, var(--delta-font-size-11)) / calc(var(--delta-line-height-19) + var(--delta-code-font-delta)) var(--delta-font-family-code);
   --delta-font-markdown-code-block-font-family: var(--delta-font-family-code);
-  --delta-font-markdown-code-block-font-weight: 400;
-  --delta-font-markdown-code-block-line-height: calc(19px + var(--delta-code-font-delta));
-  --delta-font-markdown-code-block-font-size: var(--delta-code-font-size, 11px);
+  --delta-font-markdown-code-block-font-weight: var(--delta-font-weight-regular);
+  --delta-font-markdown-code-block-line-height: calc(var(--delta-line-height-19) + var(--delta-code-font-delta));
+  --delta-font-markdown-code-block-font-size: var(--delta-code-font-size, var(--delta-font-size-11));
   --delta-font-markdown-code-block-font-style: normal;
 
   /* 手工补充（非插件导出）：tool row 展开卡片内的小号 code 字体。 */
   --delta-font-markdown-code-block-small: var(--delta-code-font-size, 11px) / calc(16px + var(--delta-code-font-delta)) var(--delta-font-family-code);
   --delta-font-markdown-code-block-small-font-family: var(--delta-font-family-code);
-  --delta-font-markdown-code-block-small-font-weight: 400;
-  --delta-font-markdown-code-block-small-line-height: calc(16px + var(--delta-code-font-delta));
-  --delta-font-markdown-code-block-small-font-size: var(--delta-code-font-size, 11px);
+  --delta-font-markdown-code-block-small-font-weight: var(--delta-font-weight-regular);
+  --delta-font-markdown-code-block-small-line-height: calc(var(--delta-line-height-16) + var(--delta-code-font-delta));
+  --delta-font-markdown-code-block-small-font-size: var(--delta-code-font-size, var(--delta-font-size-11));
   --delta-font-markdown-code-block-small-font-style: normal;
 
-  --delta-font-xl-24: 600 24px/32px var(--delta-font-family);
+  --delta-font-xl-24: 600 var(--delta-size-24)/var(--delta-size-32) var(--delta-font-family);
   --delta-font-xl-24-font-family: var(--delta-font-family);
-  --delta-font-xl-24-font-weight: 600;
-  --delta-font-xl-24-line-height: 32px;
-  --delta-font-xl-24-font-size: 24px;
+  --delta-font-xl-24-font-weight: var(--delta-font-weight-semibold);
+  --delta-font-xl-24-line-height: var(--delta-line-height-32);
+  --delta-font-xl-24-font-size: var(--delta-font-size-24);
   --delta-font-xl-24-font-style: normal;
 
-  --delta-font-l-20: 500 20px/28px var(--delta-font-family);
+  --delta-font-l-20: 500 var(--delta-size-20)/var(--delta-size-28) var(--delta-font-family);
   --delta-font-l-20-font-family: var(--delta-font-family);
-  --delta-font-l-20-font-weight: 500;
-  --delta-font-l-20-line-height: 28px;
-  --delta-font-l-20-font-size: 20px;
+  --delta-font-l-20-font-weight: var(--delta-font-weight-medium);
+  --delta-font-l-20-line-height: var(--delta-line-height-28);
+  --delta-font-l-20-font-size: var(--delta-font-size-20);
   --delta-font-l-20-font-style: normal;
 
-  --delta-font-m-18: 500 16px/28px var(--delta-font-family);
+  --delta-font-m-18: 500 var(--delta-size-16)/var(--delta-size-28) var(--delta-font-family);
   --delta-font-m-18-font-family: var(--delta-font-family);
-  --delta-font-m-18-font-weight: 500;
-  --delta-font-m-18-line-height: 28px;
-  --delta-font-m-18-font-size: 16px;
+  --delta-font-m-18-font-weight: var(--delta-font-weight-medium);
+  --delta-font-m-18-line-height: var(--delta-line-height-28);
+  --delta-font-m-18-font-size: var(--delta-font-size-16);
   --delta-font-m-18-font-style: normal;
 
-  --delta-font-base-16: 16px/24px var(--delta-font-family);
+  --delta-font-base-16: var(--delta-size-16)/var(--delta-size-24) var(--delta-font-family);
   --delta-font-base-16-font-family: var(--delta-font-family);
-  --delta-font-base-16-font-weight: 400;
-  --delta-font-base-16-line-height: 24px;
-  --delta-font-base-16-font-size: 16px;
+  --delta-font-base-16-font-weight: var(--delta-font-weight-regular);
+  --delta-font-base-16-line-height: var(--delta-line-height-24);
+  --delta-font-base-16-font-size: var(--delta-font-size-16);
   --delta-font-base-16-font-style: normal;
 
-  --delta-font-base-strong-16: 500 16px/24px var(--delta-font-family);
+  --delta-font-base-strong-16: 500 var(--delta-size-16)/var(--delta-size-24) var(--delta-font-family);
   --delta-font-base-strong-16-font-family: var(--delta-font-family);
-  --delta-font-base-strong-16-font-weight: 500;
-  --delta-font-base-strong-16-line-height: 24px;
-  --delta-font-base-strong-16-font-size: 16px;
+  --delta-font-base-strong-16-font-weight: var(--delta-font-weight-medium);
+  --delta-font-base-strong-16-line-height: var(--delta-line-height-24);
+  --delta-font-base-strong-16-font-size: var(--delta-font-size-16);
   --delta-font-base-strong-16-font-style: normal;
 
-  --delta-font-s-14: 14px/22px var(--delta-font-family);
+  --delta-font-s-14: var(--delta-size-14)/var(--delta-size-22) var(--delta-font-family);
   --delta-font-s-14-font-family: var(--delta-font-family);
-  --delta-font-s-14-font-weight: 400;
-  --delta-font-s-14-line-height: 22px;
-  --delta-font-s-14-font-size: 14px;
+  --delta-font-s-14-font-weight: var(--delta-font-weight-regular);
+  --delta-font-s-14-line-height: var(--delta-line-height-22);
+  --delta-font-s-14-font-size: var(--delta-font-size-14);
   --delta-font-s-14-font-style: normal;
 
-  --delta-font-s-strong-14: 500 14px/22px var(--delta-font-family);
+  --delta-font-s-strong-14: 500 var(--delta-size-14)/var(--delta-size-22) var(--delta-font-family);
   --delta-font-s-strong-14-font-family: var(--delta-font-family);
-  --delta-font-s-strong-14-font-weight: 500;
-  --delta-font-s-strong-14-line-height: 22px;
-  --delta-font-s-strong-14-font-size: 14px;
+  --delta-font-s-strong-14-font-weight: var(--delta-font-weight-medium);
+  --delta-font-s-strong-14-line-height: var(--delta-line-height-22);
+  --delta-font-s-strong-14-font-size: var(--delta-font-size-14);
   --delta-font-s-strong-14-font-style: normal;
 
-  --delta-font-xs-13: 13px/20px var(--delta-font-family);
+  --delta-font-xs-13: var(--delta-size-13)/var(--delta-size-20) var(--delta-font-family);
   --delta-font-xs-13-font-family: var(--delta-font-family);
-  --delta-font-xs-13-font-weight: 400;
-  --delta-font-xs-13-line-height: 20px;
-  --delta-font-xs-13-font-size: 13px;
+  --delta-font-xs-13-font-weight: var(--delta-font-weight-regular);
+  --delta-font-xs-13-line-height: var(--delta-line-height-20);
+  --delta-font-xs-13-font-size: var(--delta-font-size-13);
   --delta-font-xs-13-font-style: normal;
 
-  --delta-font-xs-strong-13: 500 13px/20px var(--delta-font-family);
+  --delta-font-xs-strong-13: 500 var(--delta-size-13)/var(--delta-size-20) var(--delta-font-family);
   --delta-font-xs-strong-13-font-family: var(--delta-font-family);
-  --delta-font-xs-strong-13-font-weight: 500;
-  --delta-font-xs-strong-13-line-height: 20px;
-  --delta-font-xs-strong-13-font-size: 13px;
+  --delta-font-xs-strong-13-font-weight: var(--delta-font-weight-medium);
+  --delta-font-xs-strong-13-line-height: var(--delta-line-height-20);
+  --delta-font-xs-strong-13-font-size: var(--delta-font-size-13);
   --delta-font-xs-strong-13-font-style: normal;
 
-  --delta-font-xxs-12: 12px/18px var(--delta-font-family);
+  --delta-font-xxs-12: var(--delta-size-12)/var(--delta-size-18) var(--delta-font-family);
   --delta-font-xxs-12-font-family: var(--delta-font-family);
-  --delta-font-xxs-12-font-weight: 400;
-  --delta-font-xxs-12-line-height: 18px;
-  --delta-font-xxs-12-font-size: 12px;
+  --delta-font-xxs-12-font-weight: var(--delta-font-weight-regular);
+  --delta-font-xxs-12-line-height: var(--delta-line-height-18);
+  --delta-font-xxs-12-font-size: var(--delta-font-size-12);
   --delta-font-xxs-12-font-style: normal;
 
-  --delta-font-xxs-strong-12: 500 12px/18px var(--delta-font-family);
+  --delta-font-xxs-strong-12: 500 var(--delta-size-12)/var(--delta-size-18) var(--delta-font-family);
   --delta-font-xxs-strong-12-font-family: var(--delta-font-family);
-  --delta-font-xxs-strong-12-font-weight: 500;
-  --delta-font-xxs-strong-12-line-height: 18px;
-  --delta-font-xxs-strong-12-font-size: 12px;
+  --delta-font-xxs-strong-12-font-weight: var(--delta-font-weight-medium);
+  --delta-font-xxs-strong-12-line-height: var(--delta-line-height-18);
+  --delta-font-xxs-strong-12-font-size: var(--delta-font-size-12);
   --delta-font-xxs-strong-12-font-style: normal;
 
-  --delta-font-xxxs-11: 11px/14px var(--delta-font-family);
+  --delta-font-xxxs-11: var(--delta-size-11)/var(--delta-size-14) var(--delta-font-family);
   --delta-font-xxxs-11-font-family: var(--delta-font-family);
-  --delta-font-xxxs-11-font-weight: 400;
-  --delta-font-xxxs-11-line-height: 14px;
-  --delta-font-xxxs-11-font-size: 11px;
+  --delta-font-xxxs-11-font-weight: var(--delta-font-weight-regular);
+  --delta-font-xxxs-11-line-height: var(--delta-line-height-14);
+  --delta-font-xxxs-11-font-size: var(--delta-font-size-11);
   --delta-font-xxxs-11-font-style: normal;
 
-  --delta-font-xxxs-strong-11: 500 11px/14px var(--delta-font-family);
+  --delta-font-xxxs-strong-11: 500 var(--delta-size-11)/var(--delta-size-14) var(--delta-font-family);
   --delta-font-xxxs-strong-11-font-family: var(--delta-font-family);
-  --delta-font-xxxs-strong-11-font-weight: 500;
-  --delta-font-xxxs-strong-11-line-height: 14px;
-  --delta-font-xxxs-strong-11-font-size: 11px;
+  --delta-font-xxxs-strong-11-font-weight: var(--delta-font-weight-medium);
+  --delta-font-xxxs-strong-11-line-height: var(--delta-line-height-14);
+  --delta-font-xxxs-strong-11-font-size: var(--delta-font-size-11);
   --delta-font-xxxs-strong-11-font-style: normal;
 }

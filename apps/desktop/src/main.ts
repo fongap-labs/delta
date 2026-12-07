@@ -10,6 +10,7 @@ import { DesktopUpdateSettings } from './update-settings.ts'
 import { DesktopSettingsFile, isDesktopUpdateChannel } from './settings-file.ts'
 import { applyDesktopNetworkPreference, isDesktopNetworkPreference, normalizeDesktopNetworkPreference } from './network-settings.ts'
 import { WINDOWS_TITLEBAR_HEIGHT } from './windows-layout.ts'
+import { DESKTOP_DESIGN } from './generated/design-tokens.ts'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -186,7 +187,7 @@ function developmentHostInspectPort(enabled: boolean): number | undefined {
  * @returns the sidebar fill hex for the effective application color scheme.
  */
 function chromeFallbackFill(): string {
-  return nativeTheme.shouldUseDarkColors ? '#1b1b1c' : '#f9fafb'
+  return DESKTOP_DESIGN.colors[nativeTheme.shouldUseDarkColors ? 'dark' : 'light'].background
 }
 
 /**
@@ -205,27 +206,27 @@ function platformLoginUrl(authorizeUrl: string): string {
 
 function createWindow(preload: string, show = false, primary = false, isMandatoryOverlayEnabled = false): BrowserWindow {
   const window = new BrowserWindow({
-    width: 1280,
-    height: 820,
-    minWidth: 520,
-    minHeight: 600,
+    width: DESKTOP_DESIGN.windows.width,
+    height: DESKTOP_DESIGN.windows.height,
+    minWidth: DESKTOP_DESIGN.windows.minWidth,
+    minHeight: DESKTOP_DESIGN.windows.minHeight,
     show,
     ...(process.platform === 'win32' && primary ? {
       backgroundColor: chromeFallbackFill(),
       titleBarStyle: 'hidden' as const,
       titleBarOverlay: { height: WINDOWS_TITLEBAR_HEIGHT, color: chromeFallbackFill(),
-        symbolColor: nativeTheme.shouldUseDarkColors ? '#f9fafb' : '#0f1115' },
+        symbolColor: DESKTOP_DESIGN.colors[nativeTheme.shouldUseDarkColors ? 'dark' : 'light'].foreground },
     } : {}),
     // hiddenInset places traffic lights inside the sidebar; sidebar vibrancy
     // needs a transparent window background to show through the page.
     ...(process.platform === 'darwin' ? {
       titleBarStyle: 'hiddenInset' as const,
-      trafficLightPosition: { x: 16, y: 18 },
+      trafficLightPosition: { x: DESKTOP_DESIGN.windows.trafficLightX, y: DESKTOP_DESIGN.windows.trafficLightY },
       vibrancy: 'sidebar' as const,
       // 'active' keeps the vibrancy material stable when the window blurs;
       // 'followWindow' washes the sidebar out behind an unfocused window.
       visualEffectState: 'active' as const,
-      backgroundColor: '#00000000',
+      backgroundColor: 'transparent',
     } : {}),
     webPreferences: {
       preload,

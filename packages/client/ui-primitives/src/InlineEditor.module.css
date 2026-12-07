@@ -2,12 +2,12 @@
   box-sizing: border-box;
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 28px;
+  min-height: var(--delta-size-28);
   /* Six 20px text lines plus padding and border, then the editor scrolls. */
   max-height: 127px;
   margin: 0;
-  padding: 3px var(--delta-space-2);
-  border: 0.5px solid var(--delta-alias-border-l4);
+  padding: var(--delta-space-0-75) var(--delta-space-2);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l4);
   border-radius: var(--delta-radius-sm);
   outline: none;
   background: var(--delta-alias-bg-base);

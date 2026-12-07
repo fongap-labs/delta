@@ -52,8 +52,8 @@
 }
 
 .lead {
-  width: 16px;
-  height: 16px;
+  width: var(--delta-size-16);
+  height: var(--delta-size-16);
   display: grid;
   flex: none;
   place-items: center;
@@ -94,7 +94,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  max-height: 180px;
+  max-height: var(--delta-size-180);
   overflow-y: auto;
 }
 
@@ -112,8 +112,8 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 16px;
-  height: 16px;
+  width: var(--delta-size-16);
+  height: var(--delta-size-16);
 }
 
 /* Figma strip is single-line; long items ellipsize with no inline expand. */

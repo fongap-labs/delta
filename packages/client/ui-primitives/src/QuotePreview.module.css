@@ -3,13 +3,13 @@
   align-items: baseline;
   gap: var(--delta-space-1);
   box-sizing: border-box;
-  max-width: min(80%, 300px);
+  max-width: min(80%, var(--delta-size-300));
   margin: 0;
   padding: 0;
   vertical-align: baseline;
   color: var(--delta-alias-state-business-primary);
-  font-size: var(--delta-content-font-size, 14px);
-  line-height: calc(20px + var(--delta-content-font-delta, 0px));
+  font-size: var(--delta-content-font-size, var(--delta-font-size-14));
+  line-height: calc(var(--delta-line-height-20) + var(--delta-content-font-delta, 0px));
 }
 
 .popoverText {
@@ -24,8 +24,8 @@
 
 .visuallyHidden {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: var(--delta-size-1);
+  height: var(--delta-size-1);
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
@@ -80,8 +80,8 @@
   place-items: center;
   align-self: center;
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: var(--delta-size-16);
+  height: var(--delta-size-16);
   padding: 0;
   color: inherit;
   user-select: none;
@@ -93,7 +93,7 @@
 
 .remove {
   border: none;
-  border-radius: 50%;
+  border-radius: var(--delta-radius-circle);
   corner-shape: round;
   background: transparent;
   cursor: pointer;
@@ -102,7 +102,7 @@
 .quoteMark,
 .closeMark {
   grid-area: 1 / 1;
-  transition: opacity var(--delta-transition-duration-120ms) ease;
+  transition: opacity var(--delta-transition-duration-120ms) var(--delta-ease-standard);
 }
 
 .closeMark {

@@ -29,8 +29,8 @@
   position: fixed;
   z-index: var(--delta-layer-popover);
   box-sizing: border-box;
-  width: min(340px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
+  width: min(340px, calc(100vw - var(--delta-size-24)));
+  max-height: calc(100dvh - var(--delta-size-24));
   padding: var(--delta-space-4);
   overflow: auto;
   color: var(--delta-alias-label-primary);
@@ -40,12 +40,12 @@
   box-shadow: var(--delta-elevation-prominent);
   font-size: var(--delta-font-size-13);
   line-height: var(--delta-line-height-relaxed);
-  max-width: calc(100vw - 24px);
+  max-width: calc(100vw - var(--delta-size-24));
   position-area: none;
-  top: max(12px, calc(anchor(bottom) + 8px));
-  bottom: 12px;
-  left: max(12px, anchor(left));
-  right: 12px;
+  top: max(var(--delta-size-12), calc(anchor(bottom) + var(--delta-size-8)));
+  bottom: var(--delta-size-12);
+  left: max(var(--delta-size-12), anchor(left));
+  right: var(--delta-size-12);
   position-try-fallbacks: --delta-fonts-window, --delta-fonts-opposite, --delta-fonts-wide-opposite, --delta-fonts-tall, --delta-fonts-viewport;
   align-self: start;
   justify-self: start;

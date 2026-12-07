@@ -19,7 +19,7 @@
   padding-right: var(--delta-space-12);
 }
 
-@media (max-width: 767px) {
+@media (--delta-breakpoint-mobile) {
   /* The wide-row gutter squeezes labels beside steppers in narrow browser panels. */
   :global(html:not([data-windows-titlebar]):not([data-platform='darwin'])) .row:not(.stacked) .rowText {
     padding-right: var(--delta-space-4);
@@ -62,14 +62,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 72px;
-  height: 36px;
+  min-width: var(--delta-size-72);
+  height: var(--delta-size-36);
   border-radius: var(--delta-radius-md);
   background: var(--delta-alias-bg-module-platform);
 }
 
 .value {
-  min-width: 18px;
+  min-width: var(--delta-size-18);
   text-align: center;
   font-size: var(--delta-font-size-14);
   line-height: var(--delta-line-height-22);
@@ -89,7 +89,7 @@
    accessibility tree, so keyboard focus itself triggers the reveal. */
 .arrows {
   position: absolute;
-  right: 8px;
+  right: var(--delta-size-8);
   display: flex;
   flex-direction: column;
   gap: var(--delta-space-0-5);
@@ -117,12 +117,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 17px;
-  height: 12px;
+  width: var(--delta-size-17);
+  height: var(--delta-size-12);
   padding: 0;
   border: none;
   border-radius: var(--delta-radius-xs);
-  background: color-mix(in srgb, var(--delta-alias-bg-layer-1) 75%, transparent);
+  background: var(--delta-alias-bg-layer-1-translucent);
   color: var(--delta-alias-label-primary);
   cursor: pointer;
 }
@@ -143,8 +143,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: var(--delta-size-24);
+  height: var(--delta-size-24);
   padding: 0;
   border: none;
   border-radius: var(--delta-radius-xs);
@@ -164,5 +164,5 @@
 }
 
 .expander[aria-expanded='true'] svg {
-  transform: rotate(180deg);
+  transform: rotate(var(--delta-angle-half-turn));
 }

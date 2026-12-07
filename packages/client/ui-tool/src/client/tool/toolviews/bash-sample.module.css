@@ -14,11 +14,11 @@
    replaces the primitive's standalone vertical margin with the flow's. */
 .terminal {
   --delta-terminal-font: var(--delta-font-markdown-code-block-small);
-  --delta-terminal-line-height: 18px;
-  --delta-terminal-output-max-height: 224px;
+  --delta-terminal-line-height: var(--delta-line-height-18);
+  --delta-terminal-output-max-height: var(--delta-size-224);
   --delta-terminal-command-whitespace: pre-wrap;
   margin: var(--delta-space-1) 0 var(--delta-space-1) var(--delta-space-1);
-  border: 0.5px solid var(--delta-alias-border-l1);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l1);
 }
 
 /* A bash execution error can settle without terminal-card material (for
@@ -29,7 +29,7 @@
   grid-template-columns: max-content minmax(0, 1fr);
   column-gap: var(--delta-space-3-5);
   margin: var(--delta-space-1) 0 var(--delta-space-1) var(--delta-space-1);
-  border: 0.5px solid var(--delta-alias-border-l1);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l1);
   border-radius: var(--delta-radius-lg);
   background: var(--delta-alias-markdown-code-block);
   font: var(--delta-font-markdown-code-block-small);
@@ -41,12 +41,12 @@
   grid-template-columns: subgrid;
   align-items: baseline;
   padding: var(--delta-space-3) var(--delta-space-4);
-  max-height: 150px;
+  max-height: var(--delta-size-150);
   overflow-y: auto;
 }
 
 .ioSection::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
+  border: var(--delta-border-width-2) solid transparent;
   background-clip: padding-box;
   border-radius: var(--delta-radius-sm);
 }
@@ -64,7 +64,7 @@
 
 .ioDivider {
   grid-column: 1 / -1;
-  height: 0.5px;
+  height: var(--delta-size-0-5);
   background: var(--delta-alias-border-l2);
 }
 
@@ -94,10 +94,10 @@
 .root {
   display: flex;
   align-items: center;
-  height: calc(24px + var(--delta-content-font-delta, 0px));
+  height: calc(var(--delta-size-24) + var(--delta-content-font-delta, 0px));
   min-width: 0;
   color: var(--delta-alias-label-tertiary);
-  transition: color var(--delta-transition-duration-fast) ease;
+  transition: color var(--delta-transition-duration-fast) var(--delta-ease-standard);
 }
 
 @media (hover: hover) {
@@ -115,8 +115,8 @@
 .leading {
   position: relative; /* .chevronHover overlay anchor */
   flex: none;
-  width: calc(16px + var(--delta-content-font-delta, 0px));
-  height: calc(16px + var(--delta-content-font-delta, 0px));
+  width: calc(var(--delta-size-16) + var(--delta-content-font-delta, 0px));
+  height: calc(var(--delta-size-16) + var(--delta-content-font-delta, 0px));
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -132,8 +132,8 @@
    15px); migrating the bash row onto the shared DisclosureRow removes this
    copy. */
 .leading svg:not([data-state]) {
-  width: calc(14px + var(--delta-content-font-delta, 0px));
-  height: calc(14px + var(--delta-content-font-delta, 0px));
+  width: calc(var(--delta-size-14) + var(--delta-content-font-delta, 0px));
+  height: calc(var(--delta-size-14) + var(--delta-content-font-delta, 0px));
 }
 
 .chevron {
@@ -145,7 +145,7 @@
 .iconIdle {
   display: inline-flex;
   opacity: 1;
-  transition: opacity var(--delta-transition-duration-fast) ease;
+  transition: opacity var(--delta-transition-duration-fast) var(--delta-ease-standard);
 }
 
 .chevronHover {
@@ -153,7 +153,7 @@
   inset: 0;
   margin: auto;
   opacity: 0;
-  transition: opacity var(--delta-transition-duration-fast) ease;
+  transition: opacity var(--delta-transition-duration-fast) var(--delta-ease-standard);
 }
 
 @media (hover: hover) {
@@ -168,15 +168,15 @@
 
 .title {
   flex: none;
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(24px + var(--delta-content-font-delta, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px));
 }
 
 .sep {
   flex: none;
-  width: 2px;
-  height: 2px;
-  border-radius: 1px;
+  width: var(--delta-size-2);
+  height: var(--delta-size-2);
+  border-radius: var(--delta-radius-1);
   margin: 0 var(--delta-space-2);
   background: var(--delta-alias-label-caption);
 }
@@ -187,8 +187,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--delta-content-font-size-secondary, 13px);
-  line-height: calc(24px + var(--delta-content-font-delta, 0px));
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px));
 }
 
 /* Error row's collapsed summary: the failure's first line in the error color. */
@@ -216,8 +216,8 @@
   gap: var(--delta-space-1);
   margin: var(--delta-space-1) 0 var(--delta-space-0-5) var(--delta-space-1);
   padding: var(--delta-space-0-5) var(--delta-space-2);
-  border: 0.5px solid var(--delta-alias-border-l4);
-  border-radius: 999px;
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l4);
+  border-radius: var(--delta-radius-full);
   corner-shape: round;
   /* Base background, not bg-overlay: the overlay token reads too heavy. */
   background: var(--delta-alias-bg-base);
@@ -226,7 +226,7 @@
   line-height: var(--delta-line-height-16);
   cursor: pointer;
   opacity: 0;
-  transition: opacity var(--delta-transition-duration-fast) ease;
+  transition: opacity var(--delta-transition-duration-fast) var(--delta-ease-standard);
 }
 
 .inspectButton:focus-visible {
@@ -251,8 +251,8 @@
 
 .visuallyHidden {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: var(--delta-size-1);
+  height: var(--delta-size-1);
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;

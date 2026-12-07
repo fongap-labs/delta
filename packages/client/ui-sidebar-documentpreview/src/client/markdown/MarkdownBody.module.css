@@ -10,7 +10,7 @@
 .frontmatter {
   margin: 0 0 var(--delta-space-4);
   padding: var(--delta-space-2-5) var(--delta-space-3);
-  border: 0.5px solid var(--delta-alias-border-l2);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l2);
   border-radius: var(--delta-radius-md);
   background: var(--delta-alias-bg-layer-1);
   font: var(--delta-font-markdown-small);

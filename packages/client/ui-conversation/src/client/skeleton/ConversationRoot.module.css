@@ -25,7 +25,7 @@
   grid-template-columns: auto minmax(0, 1fr);
   flex: none;
   box-sizing: border-box;
-  min-height: 76px;
+  min-height: var(--delta-size-76);
   padding: var(--delta-space-2-5) var(--delta-space-7) 0 var(--delta-space-5);
   border-bottom: 0.5px solid var(--delta-alias-border-l3);
 }
@@ -73,7 +73,7 @@
   display: flex;
   align-items: center;
   gap: 0;
-  min-height: 30px;
+  min-height: var(--delta-size-30);
   /* Clears the frame's window-chrome band (traffic lights + shell.leading
      controls, ui-layout AppFrame) when it is published; the header already
      pads 20px of it. Zero everywhere else (the fallback makes the max
@@ -94,16 +94,16 @@
   align-items: center;
   gap: var(--delta-space-2-5);
   min-width: 0;
-  --title-cluster-fade: 20px;
-  margin: -4px calc(-1 * var(--title-cluster-fade)) -4px -4px;
-  padding: 4px var(--title-cluster-fade) 4px 4px;
+  --title-cluster-fade: var(--delta-size-20);
+  margin: var(--delta-space-negative-1) calc(-1 * var(--title-cluster-fade)) var(--delta-space-negative-1) var(--delta-space-negative-1);
+  padding: var(--delta-space-1) var(--title-cluster-fade) var(--delta-space-1) var(--delta-space-1);
   overflow: clip;
   mask-image: linear-gradient(to left, transparent calc(0.3 * var(--title-cluster-fade)), #000 var(--title-cluster-fade));
 }
 
 /* Without utilities the corner's 8px margin is the gap the fade spans. */
 .titleCluster:has(+ .headerUtilities:empty) {
-  --title-cluster-fade: 8px;
+  --title-cluster-fade: var(--delta-size-8);
 }
 
 /* The auto grid column collapses with an empty or CSS-hidden occupant.
@@ -142,7 +142,7 @@
 
 .crumb {
   display: inline-block;
-  max-width: 220px;
+  max-width: var(--delta-size-220);
   overflow: hidden;
   padding: var(--delta-space-1) var(--delta-space-2);
   border: none;
@@ -195,14 +195,14 @@
 
 .headerMenuButton {
   flex: none;
-  width: 28px;
+  width: var(--delta-size-28);
   padding: 0;
   color: var(--delta-alias-label-secondary);
 }
 
 .headerMenuButton svg {
-  width: 15px;
-  height: 15px;
+  width: var(--delta-size-15);
+  height: var(--delta-size-15);
 }
 
 /* The far-right corner seat reaches 16px into the header's 28px right padding,
@@ -225,7 +225,7 @@
 .tabs {
   grid-column: 1 / -1;
   position: relative;
-  z-index: 1;
+  z-index: var(--delta-layer-local-1);
   display: flex;
   gap: var(--delta-space-4) var(--delta-space-5);
   width: 100%;
@@ -237,7 +237,7 @@
   padding-left: var(--delta-space-2);
 }
 
-@media (max-width: 767px) {
+@media (--delta-breakpoint-mobile) {
   :global(html:not([data-platform])) .tabs {
     padding-left: 0;
   }
@@ -258,13 +258,13 @@
    spans the text and reaches 1px past the tab box to sit over the header
    rule. */
 .tab {
-  --delta-tab-hit-inline: 10px;
+  --delta-tab-hit-inline: var(--delta-size-10);
 
   position: relative;
   box-sizing: border-box;
-  min-height: 35px;
-  margin: -10px calc(-1 * var(--delta-tab-hit-inline)) 0;
-  padding: 10px var(--delta-tab-hit-inline) 9px;
+  min-height: var(--delta-size-35);
+  margin: var(--delta-space-negative-2-5) calc(-1 * var(--delta-tab-hit-inline)) 0;
+  padding: var(--delta-space-2-5) var(--delta-tab-hit-inline) var(--delta-space-2-25);
   border: none;
   background: transparent;
   font-size: var(--delta-font-size-13);
@@ -278,10 +278,10 @@
   content: '';
   position: absolute;
   right: var(--delta-tab-hit-inline);
-  bottom: -1px;
+  bottom: var(--delta-size-negative-1);
   left: var(--delta-tab-hit-inline);
-  height: 2px;
-  border-radius: 2px;
+  height: var(--delta-size-2);
+  border-radius: var(--delta-radius-2);
   background: transparent;
 }
 
@@ -302,24 +302,24 @@
 }
 
 .viewsMore {
-  width: 22px;
-  height: 22px;
-  margin-top: -3px;
+  width: var(--delta-size-22);
+  height: var(--delta-size-22);
+  margin-top: var(--delta-size-negative-3);
   padding: 0;
   color: var(--delta-alias-label-secondary);
 }
 
 .viewsMoreActive { color: var(--delta-alias-state-business-primary); }
 
-.tabLabel { display: block; max-width: 88px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabLabel { display: block; max-width: var(--delta-size-88); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .viewsMore[aria-expanded='true'] {
   background: var(--delta-alias-interactive-bg-hover);
 }
 
 .viewsMoreMenu {
-  width: 288px;
-  max-width: calc(100vw - 24px);
+  width: var(--delta-size-288);
+  max-width: calc(100vw - var(--delta-size-24));
 }
 
 .viewArea {
@@ -357,13 +357,13 @@
    on its own side: the start gutter loses that half and the end gutter
    gains it. */
 .widthHandle[data-side='left'] {
-  right: calc(50% + var(--delta-chat-end-inset) / 2 + var(--delta-chat-content-width) / 2 + 24px);
-  width: min(10px, calc((100% - var(--delta-chat-end-inset) - var(--delta-chat-content-width)) / 2 - 24px - 24px));
+  right: calc(50% + var(--delta-chat-end-inset) / 2 + var(--delta-chat-content-width) / 2 + var(--delta-size-24));
+  width: min(var(--delta-size-10), calc((100% - var(--delta-chat-end-inset) - var(--delta-chat-content-width)) / 2 - var(--delta-size-24) - var(--delta-size-24)));
 }
 
 .widthHandle[data-side='right'] {
-  left: calc(50% - var(--delta-chat-end-inset) / 2 + var(--delta-chat-content-width) / 2 + 24px);
-  width: min(10px, calc((100% + var(--delta-chat-end-inset) - var(--delta-chat-content-width)) / 2 - 24px - 24px));
+  left: calc(50% - var(--delta-chat-end-inset) / 2 + var(--delta-chat-content-width) / 2 + var(--delta-size-24));
+  width: min(var(--delta-size-10), calc((100% + var(--delta-chat-end-inset) - var(--delta-chat-content-width)) / 2 - var(--delta-size-24) - var(--delta-size-24)));
 }
 
 /* The glow: a short 2px bar following the captured pointer's Y, centered in the strip
@@ -379,25 +379,25 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 2px;
-  border-radius: 2px;
+  width: var(--delta-size-2);
+  border-radius: var(--delta-radius-2);
   background: linear-gradient(
     to bottom,
-    transparent calc(var(--delta-width-handle-pointer-y, 50%) - 36px),
-    var(--delta-alias-scrollbar-bg-l1) calc(var(--delta-width-handle-pointer-y, 50%) - 8px),
-    var(--delta-alias-scrollbar-bg-l1) calc(var(--delta-width-handle-pointer-y, 50%) + 8px),
-    transparent calc(var(--delta-width-handle-pointer-y, 50%) + 36px)
+    transparent calc(var(--delta-width-handle-pointer-y, 50%) - var(--delta-size-36)),
+    var(--delta-alias-scrollbar-bg-l1) calc(var(--delta-width-handle-pointer-y, 50%) - var(--delta-size-8)),
+    var(--delta-alias-scrollbar-bg-l1) calc(var(--delta-width-handle-pointer-y, 50%) + var(--delta-size-8)),
+    transparent calc(var(--delta-width-handle-pointer-y, 50%) + var(--delta-size-36))
   );
   opacity: 0;
   pointer-events: none;
 }
 
 .widthHandle[data-side='left']::after {
-  right: 4px;
+  right: var(--delta-size-4);
 }
 
 .widthHandle[data-side='right']::after {
-  left: 4px;
+  left: var(--delta-size-4);
 }
 
 .widthHandle[data-dragging]::after {
@@ -515,9 +515,9 @@
     clamp(680px, calc(var(--delta-conversation-column-width) * 0.64), 880px)
   );
   --delta-chat-content-width: var(--delta-chat-content-width-resolved);
-  --delta-composer-card-max-width: calc(var(--delta-chat-content-width) + 32px);
-  --delta-composer-side-clearance: 16px;
-  --delta-composer-dock-inset: 8px;
+  --delta-composer-card-max-width: calc(var(--delta-chat-content-width) + var(--delta-size-32));
+  --delta-composer-side-clearance: var(--delta-size-16);
+  --delta-composer-dock-inset: var(--delta-size-8);
 
   /* End reserve: room the body keeps free at its inline end for a surface
      that stays beside the transcript. A stylesheet asks for it by setting
@@ -553,10 +553,10 @@
 /* An embedded occurrence makes no room: its column already follows its frame's width. */
 .embeddedBody {
   overflow: hidden;
-  --delta-chat-content-width: min(calc(100% - 32px), 880px);
-  --delta-composer-card-max-width: min(calc(100% - 16px), 912px);
-  --delta-composer-side-clearance: 8px;
-  --delta-composer-dock-inset: 8px;
+  --delta-chat-content-width: min(calc(100% - var(--delta-size-32)), var(--delta-size-880));
+  --delta-composer-card-max-width: min(calc(100% - var(--delta-size-16)), var(--delta-size-912));
+  --delta-composer-side-clearance: var(--delta-size-8);
+  --delta-composer-dock-inset: var(--delta-size-8);
   --delta-chat-end-reserve-max: 0px;
   --delta-chat-end-inset: 0px;
 }
@@ -682,7 +682,7 @@
   /* Card cap + both clearances: the hero input card lands at exactly the same
      width as the docked composer at every viewport. */
   width: min(calc(var(--delta-composer-card-max-width) + 2 * var(--delta-composer-side-clearance)), 100%);
-  z-index: 1;
+  z-index: var(--delta-layer-local-1);
 }
 
 .heroWorkspaceRow {

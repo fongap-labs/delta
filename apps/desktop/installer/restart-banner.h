@@ -1,6 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <new>
+#include "design-tokens.h"
 #include "restart-text.h"
 namespace restart_banner {
 constexpr wchar_t stateKey[] = L"HarnessInstaller.RestartBanner";
@@ -101,7 +102,7 @@ static void InstallerStyleRestartBanner(HWND window, LPCWSTR text,
     SetWindowLongPtrW(window, GWL_STYLE, GetWindowLongPtrW(window, GWL_STYLE) & ~DS_MODALFRAME);
     SetWindowLongPtrW(window, GWL_EXSTYLE, GetWindowLongPtrW(window, GWL_EXSTYLE) &
         ~(WS_EX_DLGMODALFRAME | WS_EX_WINDOWEDGE));
-    const BOOL dark = background != RGB(255, 255, 255);
+    const BOOL dark = background != DELTA_INSTALLER_LIGHT_COLOR_BACKGROUND_COLORREF;
     DwmSetWindowAttribute(window, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark, sizeof(dark));
     ApplyInstallerDwmFrame(window);
     RECT client{}, outer{};
@@ -113,7 +114,7 @@ static void InstallerStyleRestartBanner(HWND window, LPCWSTR text,
         (outer.top + outer.bottom - newHeight) / 2, newWidth, newHeight, SWP_NOACTIVATE | SWP_NOZORDER);
     const HWND title = GetDlgItem(window, restart_banner::titleId);
     SetWindowLongPtrW(title, GWL_STYLE, (GetWindowLongPtrW(title, GWL_STYLE) & ~SS_TYPEMASK) | SS_LEFT | SS_NOPREFIX);
-    SetWindowTextW(title, L"DeepSeek Harness");
+    SetWindowTextW(title, L"Delta");
     SendMessageW(title, WM_SETFONT, reinterpret_cast<WPARAM>(state->titleFont), FALSE);
     SetWindowPos(title, nullptr, padding + iconSize + gap, (height - textHeight) / 2,
         width - 2 * padding - gap - iconSize, titleHeight, SWP_NOZORDER | SWP_SHOWWINDOW);

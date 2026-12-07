@@ -185,10 +185,10 @@ describe('web e2e: requested SVG is explicitly delivered', () => {
       const presentedCard = document.querySelector('[data-presented-file]')
       const changedCard = document.querySelector('[data-changed-files]')
       if (presentedCard === null || changedCard === null) return null
-      const previous = document.body.getAttribute('data-ds-dark-theme')
+      const previous = document.body.getAttribute('data-delta-dark-theme')
       try {
         return [false, true].map((dark) => {
-          document.body.toggleAttribute('data-ds-dark-theme', dark)
+          document.body.toggleAttribute('data-delta-dark-theme', dark)
           const appearance = [presentedCard, changedCard].map((card) => {
             const tile = card.querySelector('svg')!.parentElement!
             return { fill: getComputedStyle(tile).backgroundColor, tileBorder: getComputedStyle(tile).border,
@@ -198,8 +198,8 @@ describe('web e2e: requested SVG is explicitly delivered', () => {
             matchingCards: appearance[0]!.cardBorder === appearance[1]!.cardBorder }
         })
       } finally {
-        if (previous === null) document.body.removeAttribute('data-ds-dark-theme')
-        else document.body.setAttribute('data-ds-dark-theme', previous)
+        if (previous === null) document.body.removeAttribute('data-delta-dark-theme')
+        else document.body.setAttribute('data-delta-dark-theme', previous)
       }
     }), { timeout: 10_000 }).toEqual([
       { fills: ['color(srgb 1 1 1 / 0.5)', 'color(srgb 1 1 1 / 0.5)'], matchingTiles: true, matchingCards: true },

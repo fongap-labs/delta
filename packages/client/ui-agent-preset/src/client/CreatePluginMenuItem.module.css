@@ -8,7 +8,7 @@
 
 .description {
   display: -webkit-box;
-  max-height: 36px;
+  max-height: var(--delta-size-36);
   overflow: hidden;
   overflow-wrap: anywhere;
   color: var(--delta-alias-label-secondary);

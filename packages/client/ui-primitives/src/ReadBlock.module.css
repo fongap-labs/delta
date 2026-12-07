@@ -29,7 +29,7 @@
 .expand {
   display: block;
   width: 100%;
-  padding: 0 0 0 calc(var(--delta-read-gutter) + 12px);
+  padding: 0 0 0 calc(var(--delta-read-gutter) + var(--delta-space-3));
   border: none;
   background: transparent;
   color: var(--delta-alias-label-tertiary);

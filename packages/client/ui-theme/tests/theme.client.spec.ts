@@ -3,24 +3,31 @@ import { runInNewContext } from 'node:vm'
 import { bootThemeInjections } from '../src/boot-theme.ts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
+import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { stubConfigForm, type StubConfigForm } from '@deepseek-ai/dsh-client-test-runtime'
 import type {
   ThemeSettings,
   ThemeSnapshot,
   ThemeTokenOverrides,
 } from '@deepseek-ai/dsh-client-ui-theme/client'
-import { ThemeRuntime } from '@deepseek-ai/dsh-client-ui-theme/client'
+import { SETTINGS_NS, ThemeRuntime } from '@deepseek-ai/dsh-client-ui-theme/client'
+import { en, zh } from '../src/client/locales.ts'
 
 const make = (host = stubConfigForm<ThemeSettings>()): {
   ctx: Context
   theme: ThemeRuntime
   events: ThemeSnapshot[]
   host: StubConfigForm<ThemeSettings>
+  locale: LocaleRuntime
 } => {
   const ctx = new Context()
+  const locale = new LocaleRuntime(ctx)
+  locale.register(SETTINGS_NS, { zh, en })
+  locale.setLocale('zh')
+  ctx.provide('locale', locale)
   const events: ThemeSnapshot[] = []
   ctx.on('theme/change', (snapshot) => { events.push(snapshot) })
-  return { ctx, theme: new ThemeRuntime(ctx, host.scope), events, host }
+  return { ctx, theme: new ThemeRuntime(ctx, host.scope), events, host, locale }
 }
 
 describe('ThemeRuntime', () => {
@@ -51,18 +58,18 @@ describe('ThemeRuntime', () => {
       expect(theme.getTheme().preference).toBe('light')
       expect(host.set).not.toHaveBeenCalled()
     } finally {
-      delete document.documentElement.dataset.dsThemeSource
-      document.body.removeAttribute('data-ds-dark-theme')
+      delete document.documentElement.dataset.deltaThemeSource
+      document.body.removeAttribute('data-delta-dark-theme')
       document.body.removeAttribute('style')
     }
   })
 
   it('uses the default when the boot preference is invalid', () => {
-    document.documentElement.dataset.dsThemeSource = 'invalid'
+    document.documentElement.dataset.deltaThemeSource = 'invalid'
     try {
       expect(make().theme.getTheme().preference).toBe('system')
     } finally {
-      delete document.documentElement.dataset.dsThemeSource
+      delete document.documentElement.dataset.deltaThemeSource
     }
   })
 
@@ -170,7 +177,7 @@ describe('ThemeRuntime', () => {
     expect(events).toHaveLength(1)
     expect(events[0]).toBe(theme.getTheme())
     // The service never touches presentation state.
-    expect(document.body.hasAttribute('data-ds-dark-theme')).toBe(false)
+    expect(document.body.hasAttribute('data-delta-dark-theme')).toBe(false)
     // Same-value set is a no-op (no extra event).
     theme.setTheme('dark')
     expect(events).toHaveLength(1)
@@ -254,41 +261,41 @@ describe('ThemeRuntime', () => {
   it('stacks reversible token overrides in call order and selects the active palette value', () => {
     const { theme } = make()
     const firstTokens: ThemeTokenOverrides = {
-      '--shared': { light: 'first-light', dark: 'first-dark' },
-      '--first': { light: 'first-only-light', dark: 'first-only-dark' },
+      '--delta-alias-bg-base': { light: 'first-light', dark: 'first-dark' },
+      '--delta-alias-brand-primary': { light: 'first-only-light', dark: 'first-only-dark' },
     }
     const disposeFirst = theme.overrideTokens('first', firstTokens)
-    firstTokens['--shared']!.light = 'mutated-after-call'
+    firstTokens['--delta-alias-bg-base']!.light = 'mutated-after-call'
     const disposeSecond = theme.overrideTokens('second', {
-      '--shared': { light: 'second-light', dark: 'second-dark' },
+      '--delta-alias-bg-base': { light: 'second-light', dark: 'second-dark' },
     })
 
     expect(theme.getTheme().active.tokens).toMatchObject({
-      '--first': 'first-only-light',
-      '--shared': 'second-light',
+      '--delta-alias-brand-primary': 'first-only-light',
+      '--delta-alias-bg-base': 'second-light',
     })
     theme.setTheme('dark')
     expect(theme.getTheme().active.tokens).toMatchObject({
-      '--first': 'first-only-dark',
-      '--shared': 'second-dark',
+      '--delta-alias-brand-primary': 'first-only-dark',
+      '--delta-alias-bg-base': 'second-dark',
     })
 
     disposeSecond()
-    expect(theme.getTheme().active.tokens['--shared']).toBe('first-dark')
+    expect(theme.getTheme().active.tokens['--delta-alias-bg-base']).toBe('first-dark')
     disposeFirst()
-    expect(theme.getTheme().active.tokens['--shared']).toBeUndefined()
+    expect(theme.getTheme().active.tokens['--delta-alias-bg-base']).toBeUndefined()
   })
 
   it('replacing one source leaves its stale disposer harmless', () => {
     const { theme, events } = make()
     const stale = theme.overrideTokens('package', {
-      '--old': { light: 'old-light', dark: 'old-dark' },
+      '--delta-alias-bg-base': { light: 'old-light', dark: 'old-dark' },
     })
     const current = theme.overrideTokens('package', {
-      '--new': { light: 'new-light', dark: 'new-dark' },
+      '--delta-alias-brand-primary': { light: 'new-light', dark: 'new-dark' },
     })
     stale()
-    expect(theme.getTheme().active.tokens).toEqual({ '--new': 'new-light' })
+    expect(theme.getTheme().active.tokens).toEqual({ '--delta-alias-brand-primary': 'new-light' })
     current()
     current()
     expect(theme.getTheme().active.tokens).toEqual({})
@@ -296,30 +303,45 @@ describe('ThemeRuntime', () => {
   })
 
   it('exports sorted built-in, registered, and override-only token descriptions as copies', () => {
-    const { theme } = make()
+    const { theme, locale } = make()
     theme.register({
       id: 'custom',
       colorScheme: 'light',
       tokens: {
         '--delta-alias-bg-base': 'duplicate-built-in',
-        '--registered': 'registered',
+        '--delta-alias-illustration-background': 'registered',
       },
     })
     theme.overrideTokens('package', {
-      '--registered': { light: 'duplicate-registered', dark: 'duplicate-registered' },
-      semanticAccent: { light: 'pink', dark: 'red' },
+      '--delta-alias-illustration-background': { light: 'duplicate-registered', dark: 'duplicate-registered' },
+      '--delta-alias-illustration-surface': { light: 'pink', dark: 'red' },
     })
 
     const tokens = theme.exportInspectTokens()
     expect(tokens.map(token => token.name)).toEqual([...tokens.map(token => token.name)].sort())
-    expect(tokens.find(token => token.name === '--registered')).toMatchObject({
-      valueType: 'CSS value',
-      cssVariable: '--registered',
+    expect(tokens.find(token => token.name === '--delta-alias-illustration-background')).toMatchObject({
+      valueType: 'CSS 值',
+      cssVariable: '--delta-alias-illustration-background',
     })
-    const semantic = tokens.find(token => token.name === 'semanticAccent')
-    expect(semantic).toMatchObject({ valueType: 'CSS value' })
-    expect(semantic).not.toHaveProperty('cssVariable')
+    expect(tokens.find(token => token.name === '--delta-alias-illustration-surface')).toMatchObject({
+      valueType: 'CSS 值',
+      cssVariable: '--delta-alias-illustration-surface',
+    })
     expect(tokens.filter(token => token.name === '--delta-alias-bg-base')).toHaveLength(1)
+
+    expect(tokens.find(token => token.name === '--delta-alias-bg-base')).toMatchObject({
+      description: '应用基础背景。',
+      valueType: 'CSS 颜色',
+    })
+    expect(tokens.find(token => token.name === '--delta-alias-illustration-surface')).toMatchObject({
+      description: '由当前客户端组合注册的主题 Token。',
+      valueType: 'CSS 值',
+    })
+    locale.setLocale('en')
+    expect(theme.exportInspectTokens().find(token => token.name === '--delta-alias-bg-base')).toMatchObject({
+      description: 'Application base background.',
+      valueType: 'CSS color',
+    })
 
     tokens[0]!.description = 'caller mutation'
     expect(theme.exportInspectTokens()[0]!.description).not.toBe('caller mutation')

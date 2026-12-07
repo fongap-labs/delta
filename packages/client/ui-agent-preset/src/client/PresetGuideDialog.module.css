@@ -1,7 +1,7 @@
 .guideDialog {
   box-sizing: border-box;
-  width: min(640px, 100%);
-  height: min(600px, 100%);
+  width: min(var(--delta-size-640), 100%);
+  height: min(var(--delta-size-600), 100%);
   max-height: 100%;
   padding: 0;
   gap: 0;
@@ -41,9 +41,9 @@
 }
 
 .guideClose {
-  width: 32px;
-  height: 32px;
-  min-height: 32px;
+  width: var(--delta-size-32);
+  height: var(--delta-size-32);
+  min-height: var(--delta-size-32);
   padding: 0;
   border-radius: var(--delta-radius-md);
   color: var(--delta-alias-label-tertiary);
@@ -51,7 +51,7 @@
 
 .guideTabs {
   flex: none;
-  margin: 0 var(--delta-space-7) 22px;
+  margin: 0 var(--delta-space-7) var(--delta-space-5-5);
 }
 
 .guidePanel {
@@ -69,7 +69,7 @@
 }
 
 .guidePanel:focus-visible {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
   outline-offset: -2px;
 }
 
@@ -87,7 +87,7 @@
 .guidePanel p {
   margin: 0 0 var(--delta-space-4);
   font-size: var(--delta-font-size-16);
-  line-height: 1.625;
+  line-height: var(--delta-line-height-1625);
   color: var(--delta-alias-label-primary);
 }
 
@@ -141,6 +141,6 @@
 .guidePanel[data-guide-page='usage'] blockquote p {
   margin: 0;
   font-size: var(--delta-font-size-16);
-  line-height: 26px;
+  line-height: var(--delta-line-height-26);
   color: var(--delta-alias-label-primary);
 }

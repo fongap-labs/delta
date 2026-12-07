@@ -101,7 +101,7 @@ it.each([
     }
     for (const theme of ['light', 'dark']) for (const width of [1680, 640]) {
       await page.setViewportSize({ width, height: width === 640 ? 840 : 1000 })
-      await page.evaluate(dark => document.body.toggleAttribute('data-ds-dark-theme', dark), theme === 'dark')
+      await page.evaluate(dark => document.body.toggleAttribute('data-delta-dark-theme', dark), theme === 'dark')
       await page.mouse.move(10, 300)
       await expect.poll(async () => {
         const g = await geometry(page)

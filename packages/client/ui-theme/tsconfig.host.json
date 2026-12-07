@@ -8,7 +8,9 @@
   "files": [
     "src/boot-theme.ts",
     "src/index.ts",
-    "src/theme-settings.ts"
+    "src/theme-settings.ts",
+    "src/generated/design-tokens.ts",
+    "src/generated/design-token-values.ts"
   ],
   "references": [
     {

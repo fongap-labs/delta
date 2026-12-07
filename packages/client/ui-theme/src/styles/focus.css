@@ -1,14 +1,8 @@
 /* Components own offsets; dense tables and toolbars may keep a 1px ring. */
-:root {
-  --delta-focus-ring-width: 2px;
-}
-
-/* The fallback names the colour and the standard width, never the style: a control that
- * disables its outline keeps `none` and paints nothing. Without the width, Chromium's
- * unnamed ring stayed at `auto 1px` while every declared ring used the standard geometry.
- * Declared rings also read this color, including rings on descendants and pseudo-elements. */
+/* Shared theme tokens keep the ring color and width consistent for components,
+ * descendants, and pseudo-elements. Outline style remains component-owned. */
 :focus-visible {
-  outline-color: var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  outline-color: var(--delta-alias-state-focus-ring);
   outline-width: var(--delta-focus-ring-width);
 }
 
@@ -16,6 +10,5 @@
  * their focus feedback on click; other controls reveal rings on keyboard
  * navigation. Only ring paint is suppressed, not elevation or selected borders. */
 html[data-input-modality='pointer'] body :focus-visible:not(:read-write) {
-  --delta-focus-ring-color: transparent;
   outline-color: transparent;
 }

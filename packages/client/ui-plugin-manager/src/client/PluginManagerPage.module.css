@@ -7,15 +7,15 @@
    for a focused field under 16px and leaves the page pannable afterwards. */
 
 .page {
-  --plugin-page-inset: clamp(24px, 4vw, 48px);
+  --plugin-page-inset: clamp(var(--delta-size-24), var(--delta-size-4-vw), var(--delta-size-48));
   /* Every head row's top inset; the collapsed page bar narrows it. */
   --plugin-page-top-inset: 28px;
-  --bundle-progress-size: 14px;
-  --bundle-toggle-gap: 8px;
+  --bundle-progress-size: var(--delta-size-14);
+  --bundle-toggle-gap: var(--delta-space-2);
   /* A card head's inset, icon size, and gap after the icon; a card's reason lines align under its title from these. */
   --card-head-inset: 8px;
-  --card-icon-size: 48px;
-  --card-head-gap: 14px;
+  --card-icon-size: var(--delta-size-48);
+  --card-head-gap: var(--delta-space-3-5);
 
   display: flex;
   flex-direction: column;
@@ -29,16 +29,16 @@
   color: var(--delta-alias-label-primary);
 }
 
-@media (max-width: 767px) {
+@media (--delta-breakpoint-mobile) {
   .page {
-    --plugin-page-inset: 20px;
+    --plugin-page-inset: var(--delta-size-20);
   }
 }
 
 .page > * {
   flex: none;
   width: 100%;
-  max-width: 960px;
+  max-width: var(--delta-size-960);
 }
 
 .pageBody > .pageBar {
@@ -57,7 +57,7 @@
 .pageBar > .pageHead {
   align-self: center;
   width: 100%;
-  max-width: 960px;
+  max-width: var(--delta-size-960);
 }
 
 /* Spans the page's full width, so its scrollbar sits at the page edge, and re-centres the column inside. */
@@ -72,7 +72,7 @@
   align-items: center;
   gap: var(--delta-space-8);
   box-sizing: border-box;
-  padding: 0 var(--plugin-page-inset) 48px;
+  padding: 0 var(--plugin-page-inset) var(--delta-space-12);
   overflow-x: hidden;
   overflow-y: auto;
   position: relative;
@@ -87,7 +87,7 @@
 .pageBody > * {
   flex: none;
   width: 100%;
-  max-width: 960px;
+  max-width: var(--delta-size-960);
 }
 
 /* Endpoint copies never enter the scroll layout or the accessibility tree. */
@@ -104,7 +104,7 @@
   position: sticky;
   top: 0;
   height: var(--plugin-header-rest-height);
-  z-index: 2;
+  z-index: var(--delta-layer-local-2);
   pointer-events: none;
 }
 
@@ -132,7 +132,7 @@
 }
 
 .pageBar[data-natural] .pageTabs {
-  z-index: 2;
+  z-index: var(--delta-layer-local-2);
   pointer-events: none;
 }
 
@@ -204,8 +204,8 @@
 
 .infoButton {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: var(--delta-size-20);
+  height: var(--delta-size-20);
   padding: 0;
   color: var(--delta-alias-label-caption);
 }
@@ -223,12 +223,12 @@
 }
 
 .addMenu {
-  width: 320px;
-  max-width: calc(100vw - 48px);
+  width: var(--delta-size-320);
+  max-width: calc(100vw - var(--delta-size-48));
 }
 
 .addMenu [role='menuitem'] {
-  height: 72px;
+  height: var(--delta-size-72);
   box-sizing: border-box;
   gap: var(--delta-space-2-5);
   padding: var(--delta-space-1-5) var(--delta-space-3);
@@ -243,7 +243,7 @@
 
 .addMenuDescription {
   display: -webkit-box;
-  max-height: 36px;
+  max-height: var(--delta-size-36);
   overflow: hidden;
   overflow-wrap: anywhere;
   font-size: var(--delta-font-size-12);
@@ -311,7 +311,7 @@
   font-size: var(--delta-font-size-14);
   line-height: var(--delta-line-height-22);
   font-weight: var(--delta-font-weight-regular);
-  color: color-mix(in srgb, var(--delta-alias-label-secondary) 60%, var(--delta-alias-label-tertiary));
+  color: var(--delta-alias-label-secondary-muted);
 }
 
 .groupMore:focus-visible {
@@ -330,28 +330,28 @@
 }
 
 .moreBack {
-  width: 28px;
+  width: var(--delta-size-28);
   padding: 0;
   color: var(--delta-alias-label-secondary);
 }
 
 /* Center the status label geometrically: beside larger titles the capsule's line-box offset shows. */
 .statusTag {
-  height: 18px;
-  padding: 0 7px;
+  height: var(--delta-size-18);
+  padding: 0 var(--delta-space-1-75);
   font-size: var(--delta-font-size-10);
   line-height: var(--delta-line-height-none);
 }
 
 /* The package an install just enabled: a ring that fades while the list scrolls to it. */
 .card[data-plugin-highlight] {
-  animation: dsh-plugin-highlight var(--delta-transition-duration-2400ms) ease-out;
+  animation: dsh-plugin-highlight var(--delta-transition-duration-2400ms) var(--delta-ease-standard-out);
 }
 
 @keyframes dsh-plugin-highlight {
   0%,
   55% {
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--delta-alias-state-business-primary) 40%, transparent);
+    box-shadow: 0 0 0 2px var(--delta-alias-state-business-outline-subtle);
   }
 
   100% {
@@ -362,13 +362,13 @@
 @media (prefers-reduced-motion: reduce) {
   .card[data-plugin-highlight] {
     animation: none;
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--delta-alias-state-business-primary) 40%, transparent);
+    box-shadow: 0 0 0 var(--delta-size-2) var(--delta-alias-state-business-outline-subtle);
   }
 }
 
 .iconButton:focus-visible {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
-  outline-offset: 1px;
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
+  outline-offset: var(--delta-border-width-1);
 }
 
 .cards {
@@ -497,8 +497,8 @@
 }
 
 .cardOpen:focus-visible::after {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
-  outline-offset: 2px;
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
+  outline-offset: var(--delta-border-width-2);
 }
 
 .cardDesc {
@@ -526,19 +526,19 @@
 
 .skeletonBar {
   width: 100%;
-  height: 12px;
+  height: var(--delta-size-12);
   border-radius: var(--delta-radius-xs);
 }
 
-.skeletonHeading { width: 48px; }
-.skeletonTitle { width: min(144px, 60%); }
-.skeletonDescription { width: min(280px, 85%); }
+.skeletonHeading { width: var(--delta-size-48); }
+.skeletonTitle { width: min(var(--delta-size-144), 60%); }
+.skeletonDescription { width: min(var(--delta-size-280), 85%); }
 .skeletonIcon { border-color: transparent; }
 
 /* Switch.module.css owns the 36px switch; ongoing StateDot occupies the reserved progress size. */
 .skeletonActions {
-  width: calc(36px + var(--bundle-toggle-gap) + var(--bundle-progress-size));
-  height: 20px;
+  width: calc(var(--delta-size-36) + var(--bundle-toggle-gap) + var(--bundle-progress-size));
+  height: var(--delta-size-20);
 }
 
 @keyframes dsh-plugin-skeleton {
@@ -553,7 +553,7 @@
 
 .cardEnd {
   position: relative;
-  z-index: 1;
+  z-index: var(--delta-layer-local-1);
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -576,8 +576,8 @@
 
 .progressAnnouncement {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: var(--delta-size-1);
+  height: var(--delta-size-1);
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
@@ -588,8 +588,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--delta-size-28);
+  height: var(--delta-size-28);
   border: 0;
   border-radius: var(--delta-radius-sm);
   background: transparent;
@@ -609,7 +609,7 @@
 }
 
 .iconButton:disabled {
-  opacity: 0.5;
+  opacity: var(--delta-opacity-50);
   cursor: default;
 }
 
@@ -617,7 +617,7 @@
 .addButton,
 .addPrimary,
 .addMore {
-  height: 32px;
+  height: var(--delta-size-32);
   font-size: var(--delta-font-size-13);
   line-height: var(--delta-line-height-20);
   padding: 0 var(--delta-space-3);
@@ -636,7 +636,7 @@
 }
 
 .addMore {
-  width: 32px;
+  width: var(--delta-size-32);
   padding: 0;
   border-left: 0.5px solid color-mix(in srgb, var(--delta-alias-label-primary-foreground) 30%, transparent);
   border-top-left-radius: 0;
@@ -651,8 +651,8 @@
    and the outline hover rebinds to a red wash instead of the gray one. */
 .danger {
   color: var(--delta-alias-state-error-primary);
-  --delta-button-outline-color: color-mix(in srgb, var(--delta-alias-state-error-primary) 30%, transparent);
-  --delta-alias-interactive-bg-hover: color-mix(in srgb, var(--delta-alias-state-error-primary) 8%, transparent);
+  --delta-button-outline-color: var(--delta-alias-state-error-border-strong);
+  --delta-alias-interactive-bg-hover: var(--delta-alias-state-error-surface-quiet);
 }
 
 /* Retry, uninstall, and the switch at the end of the page's head. */
@@ -674,8 +674,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--delta-size-28);
+  height: var(--delta-size-28);
   border: 0;
   border-radius: var(--delta-radius-sm);
   background: transparent;
@@ -694,13 +694,13 @@
 }
 
 .deleteButton:disabled {
-  opacity: 0.5;
+  opacity: var(--delta-opacity-50);
   cursor: default;
 }
 
 .deleteButton:focus-visible {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
-  outline-offset: 1px;
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
+  outline-offset: var(--delta-border-width-1);
 }
 
 .reason {
@@ -718,20 +718,20 @@
 }
 
 .partsFilter {
-  width: 200px;
+  width: var(--delta-size-200);
 }
 
 .partsFilter:focus-visible {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
-  outline-offset: 1px;
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
+  outline-offset: var(--delta-border-width-1);
 }
 
 /* Wider than the default dialog: pnpm's lines are long, and the terminal keeps them unwrapped. The card never
    outgrows the Modal's padding box and shares the settings panel's 800px height cap; the running screens
    scroll inside it so the head's controls stay reachable. */
 .installDialog {
-  width: min(560px, 100%);
-  max-height: min(800px, 100%);
+  width: min(var(--delta-size-560), 100%);
+  max-height: min(var(--delta-size-800), 100%);
 }
 
 /* The spec screen's content scrolls inside the card when the guide is open on a short viewport; the footer stays put. */
@@ -779,9 +779,9 @@
 }
 
 .installField input[type='text'] {
-  height: 40px;
+  height: var(--delta-size-40);
   padding: 0 var(--delta-space-3-5);
-  border: 0.5px solid var(--delta-alias-border-l4);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l4);
   border-radius: var(--delta-radius-md);
   outline: none;
   background: var(--delta-alias-bg-layer-3);
@@ -792,8 +792,8 @@
 
 .installField input[type='text']:focus,
 .registryCustomField:focus {
-  border-color: var(--delta-alias-state-business-primary);
-  box-shadow: inset 0 0 0 0.5px var(--delta-alias-state-business-primary);
+  border-color: var(--delta-alias-state-focus-ring);
+  box-shadow: inset 0 0 0 var(--delta-size-0-5) var(--delta-alias-state-focus-ring);
 }
 
 .installField input[type='text'][aria-invalid='true'],
@@ -804,7 +804,7 @@
 
 .installField input[type='text'][aria-invalid='true']:focus,
 .registryCustomField[aria-invalid='true']:focus {
-  box-shadow: inset 0 0 0 0.5px var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  box-shadow: inset 0 0 0 var(--delta-size-0-5) var(--delta-alias-state-focus-ring);
 }
 
 /* The guide under the field: opened by a text button, it names the npm package name and shows its example. */
@@ -818,7 +818,7 @@
   border: 0;
   background: none;
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--delta-font-size-12-5);
   color: var(--delta-alias-label-secondary);
   cursor: pointer;
 }
@@ -830,11 +830,11 @@
 }
 
 .guideChevron {
-  transition: transform var(--delta-transition-duration-160ms) ease;
+  transition: transform var(--delta-transition-duration-160ms) var(--delta-ease-standard);
 }
 
 .guideToggle[aria-expanded='true'] .guideChevron {
-  transform: rotate(180deg);
+  transform: rotate(var(--delta-angle-half-turn));
 }
 
 .guide {
@@ -842,7 +842,7 @@
   flex-direction: column;
   gap: var(--delta-space-2-5);
   padding: var(--delta-space-2) var(--delta-space-3-5);
-  border: 0.5px solid var(--delta-alias-border-l4);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l4);
   border-radius: var(--delta-radius-lg);
   background: var(--delta-alias-bg-layer-1);
 }
@@ -945,13 +945,13 @@
   display: inline-flex;
   align-items: center;
   gap: var(--delta-space-1-5);
-  height: 28px;
+  height: var(--delta-size-28);
   padding: 0 var(--delta-space-2) 0 var(--delta-space-2-5);
-  border: 0.5px solid var(--delta-alias-border-l4);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l4);
   border-radius: var(--delta-radius-md);
   background: var(--delta-alias-bg-layer-2);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--delta-font-size-12-5);
   color: var(--delta-alias-label-secondary);
   cursor: pointer;
 }
@@ -964,7 +964,7 @@
 
 .registryToggle:disabled {
   cursor: default;
-  opacity: 0.6;
+  opacity: var(--delta-opacity-60);
 }
 
 .registryToggle[aria-expanded='true'] {
@@ -973,7 +973,7 @@
 }
 
 .registryToggle[aria-expanded='true'] .guideChevron {
-  transform: rotate(180deg);
+  transform: rotate(var(--delta-angle-half-turn));
 }
 
 .registryChosen {
@@ -990,7 +990,7 @@
   flex-direction: column;
   gap: var(--delta-space-1);
   box-sizing: border-box;
-  width: min(440px, calc(100vw - 24px));
+  width: min(var(--delta-size-440), calc(100vw - var(--delta-size-24)));
 
   padding: var(--delta-space-2);
   border: 0;
@@ -1000,17 +1000,17 @@
   --delta-elevation-stroke-color: var(--delta-alias-border-l1);
   box-shadow: var(--delta-elevation-prominent);
   min-width: 0;
-  max-width: calc(100vw - 24px);
-  max-height: calc(100dvh - 12px - max(12px, var(--delta-frame-overlay-top, 12px)));
+  max-width: calc(100vw - var(--delta-size-24));
+  max-height: calc(100dvh - var(--delta-size-12) - max(var(--delta-size-12), var(--delta-frame-overlay-top, var(--delta-size-12))));
   overflow-x: hidden;
   overflow-y: auto;
   --delta-scrollbar-thumb: var(--delta-alias-scrollbar-bg-l2);
   --delta-scrollbar-thumb-hover: var(--delta-alias-scrollbar-hover-l2);
   position-area: none;
-  top: max(12px, calc(anchor(bottom) + 6px));
-  bottom: 12px;
-  left: 12px;
-  right: max(12px, anchor(right));
+  top: max(var(--delta-size-12), calc(anchor(bottom) + var(--delta-size-6)));
+  bottom: var(--delta-size-12);
+  left: var(--delta-size-12);
+  right: max(var(--delta-size-12), anchor(right));
   position-try-fallbacks: --delta-registry-window, --delta-registry-opposite, --delta-registry-wide-opposite, --delta-registry-tall, --delta-registry-viewport;
   align-self: start;
   justify-self: end;
@@ -1044,8 +1044,8 @@ label.registryOption {
 
 .registryOption input[type='radio'] {
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: var(--delta-size-16);
+  height: var(--delta-size-16);
   margin: var(--delta-space-0-5) 0 0;
   accent-color: var(--delta-alias-brand-primary);
 }
@@ -1076,10 +1076,10 @@ label.registryOption {
 
 .registryCustomField {
   outline: none;
-  height: 32px;
-  margin-left: 26px;
+  height: var(--delta-size-32);
+  margin-left: var(--delta-size-26);
   padding: 0 var(--delta-space-2-5);
-  border: 0.5px solid var(--delta-alias-border-l4);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l4);
   border-radius: var(--delta-radius-md);
   background: var(--delta-alias-bg-layer-3);
   font: inherit;
@@ -1090,7 +1090,7 @@ label.registryOption {
 /* The typed address's field, refusal, and line sit under its title, past the radio and its gap. */
 .registryOption > .inputError,
 .registryOption > .registryHint {
-  margin-left: 26px;
+  margin-left: var(--delta-size-26);
 }
 
 /* What the check refused, under the field. */
@@ -1104,7 +1104,7 @@ label.registryOption {
 /* The footer's only action spans the dialog, as the primary action of a short form does. */
 .wide {
   width: 100%;
-  height: 40px;
+  height: var(--delta-size-40);
   justify-content: center;
   border-radius: var(--delta-radius-md);
 }
@@ -1135,7 +1135,7 @@ label.registryOption {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 24px;
+  min-height: var(--delta-size-24);
 }
 
 .wizardBack {
@@ -1156,8 +1156,8 @@ label.registryOption {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: var(--delta-size-24);
+  height: var(--delta-size-24);
   padding: 0;
   border: 0;
   border-radius: var(--delta-radius-sm);
@@ -1186,8 +1186,8 @@ label.registryOption {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: var(--delta-size-44);
+  height: var(--delta-size-44);
   color: var(--delta-alias-label-secondary);
 }
 
@@ -1202,7 +1202,7 @@ label.registryOption {
 .wizardTitle {
   margin: 0;
   font-size: var(--delta-font-size-18);
-  line-height: 26px;
+  line-height: var(--delta-line-height-26);
   font-weight: var(--delta-font-weight-semibold);
 }
 
@@ -1220,7 +1220,7 @@ label.registryOption {
   align-items: center;
   gap: var(--delta-space-1-5);
   padding: var(--delta-space-4);
-  border: 0.5px solid var(--delta-alias-border-l3);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l3);
   border-radius: var(--delta-radius-lg);
   text-align: center;
 }
@@ -1259,7 +1259,7 @@ label.registryOption {
 }
 
 .footAction {
-  height: 32px;
+  height: var(--delta-size-32);
   border-radius: var(--delta-radius-md);
 }
 
@@ -1277,11 +1277,11 @@ label.registryOption {
 }
 
 .detailsChevron {
-  transition: transform var(--delta-transition-duration-160ms) ease;
+  transition: transform var(--delta-transition-duration-160ms) var(--delta-ease-standard);
 }
 
 .detailsToggle[aria-expanded='true'] .detailsChevron {
-  transform: rotate(180deg);
+  transform: rotate(var(--delta-angle-half-turn));
 }
 
 .detailsBody {
@@ -1330,7 +1330,7 @@ label.registryOption {
   border-radius: var(--delta-radius-md);
   font-size: var(--delta-font-size-13);
   line-height: var(--delta-line-height-20);
-  background: color-mix(in srgb, var(--delta-alias-state-success-primary) 10%, transparent);
+  background: var(--delta-alias-state-success-surface-subtle);
   color: var(--delta-alias-label-primary);
 }
 
@@ -1344,7 +1344,7 @@ label.registryOption {
   flex-direction: column;
   gap: var(--delta-space-2);
   padding: var(--delta-space-3) var(--delta-space-3-5);
-  border: 0.5px solid color-mix(in srgb, var(--delta-alias-state-warn-primary) 40%, transparent);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-state-warn-border-subtle);
   border-radius: var(--delta-radius-lg);
   background: var(--delta-alias-state-warn-tertiary);
 }
@@ -1358,14 +1358,14 @@ label.registryOption {
 
 .approvalText {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--delta-font-size-12-5);
   line-height: var(--delta-line-height-18);
   color: var(--delta-alias-label-secondary);
 }
 
 .approvalCaution {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--delta-font-size-12-5);
   line-height: var(--delta-line-height-18);
   font-weight: var(--delta-font-weight-medium);
   color: var(--delta-alias-label-secondary);
@@ -1394,15 +1394,15 @@ label.registryOption {
    size, its output capped so an expanded log scrolls inside the dialog. */
 .terminal {
   --delta-terminal-font: var(--delta-font-markdown-code-block-small);
-  --delta-terminal-line-height: 18px;
-  --delta-terminal-output-max-height: 240px;
+  --delta-terminal-line-height: var(--delta-line-height-18);
+  --delta-terminal-output-max-height: var(--delta-size-240);
   margin: var(--delta-space-1) 0 0;
-  border: 0.5px solid var(--delta-alias-border-l1);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l1);
 }
 
 .dependents {
   margin: var(--delta-space-2) 0 0;
-  padding-left: 18px;
+  padding-left: var(--delta-size-18);
   font-size: var(--delta-font-size-13);
   line-height: var(--delta-line-height-20);
   color: var(--delta-alias-label-secondary);
@@ -1450,7 +1450,7 @@ label.registryOption {
   background: none;
   color: var(--delta-alias-label-tertiary);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--delta-font-size-12-5);
   cursor: pointer;
 }
 
@@ -1461,12 +1461,12 @@ label.registryOption {
 }
 
 .crumb:focus-visible {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
-  outline-offset: 2px;
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
+  outline-offset: var(--delta-border-width-2);
 }
 
 .crumbIcon {
-  transform: rotate(90deg);
+  transform: rotate(var(--delta-angle-quarter-turn));
 }
 
 /* Head row: the pack's icon at one edge, its actions at the other; the name
@@ -1567,7 +1567,7 @@ label.registryOption {
   align-items: center;
   justify-content: space-between;
   gap: var(--delta-space-4);
-  min-height: 44px;
+  min-height: var(--delta-size-44);
   padding: var(--delta-space-2) var(--delta-space-0-5);
   border-bottom: 0.5px solid var(--delta-alias-border-l2);
 }
@@ -1590,7 +1590,7 @@ label.registryOption {
 
 .facts code {
   padding: var(--delta-space-0-5) var(--delta-space-1-5);
-  border-radius: 4px;
+  border-radius: var(--delta-radius-xs);
   background: var(--delta-alias-bg-module-platform);
   box-decoration-break: clone;
   font-family: var(--delta-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
@@ -1638,9 +1638,9 @@ label.registryOption {
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  border: 0.5px solid var(--delta-alias-border-l3);
+  width: var(--delta-size-40);
+  height: var(--delta-size-40);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l3);
   border-radius: var(--delta-radius-md);
   color: var(--delta-alias-label-secondary);
 }
@@ -1654,7 +1654,7 @@ label.registryOption {
 }
 
 .rowId {
-  font-size: 13.5px;
+  font-size: var(--delta-font-size-13-5);
   line-height: var(--delta-line-height-20);
   font-weight: var(--delta-font-weight-medium);
   color: var(--delta-alias-label-primary);
@@ -1667,7 +1667,7 @@ label.registryOption {
 
 .rowModule {
   font-family: var(--delta-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 11.5px;
+  font-size: var(--delta-font-size-11-5);
   line-height: var(--delta-line-height-16);
   color: var(--delta-alias-label-tertiary);
   overflow-wrap: anywhere;
@@ -1690,7 +1690,7 @@ label.registryOption {
 @media (hover: hover) {
   .rowOpen:hover .rowId {
     text-decoration: underline;
-    text-underline-offset: 3px;
+    text-underline-offset: var(--delta-space-0-75);
   }
 }
 
@@ -1710,7 +1710,7 @@ label.registryOption {
   flex: none;
   align-items: center;
   gap: var(--delta-space-1-5);
-  font-size: 12.5px;
+  font-size: var(--delta-font-size-12-5);
   line-height: var(--delta-line-height-18);
   color: var(--delta-alias-label-secondary);
   white-space: nowrap;
@@ -1721,7 +1721,7 @@ label.registryOption {
 }
 
 .rowFailure {
-  margin: var(--delta-space-1) 0 0 56px;
+  margin: var(--delta-space-1) 0 0 var(--delta-space-14);
   font-size: var(--delta-font-size-12);
   line-height: var(--delta-line-height-18);
   color: var(--delta-alias-state-error-primary);
@@ -1742,7 +1742,7 @@ label.registryOption {
 
 /* Keep spacing inside the compact bar, above its divider rather than outside the scroll viewport. */
 .pageBar[data-compact]:not([data-natural]) {
-  --plugin-page-top-inset: 16px;
+  --plugin-page-top-inset: var(--delta-size-16);
 
   padding-bottom: var(--delta-space-4);
 }
@@ -1754,7 +1754,7 @@ label.registryOption {
 
 /* Collapsing the sidebar moves those controls above the page; the compact bar then clears them. */
 :global([data-platform='darwin']) :global([data-sidebar-collapsed]) .pageBar[data-compact]:not([data-natural]) .pageHead {
-  --plugin-page-top-inset: 8px;
+  --plugin-page-top-inset: var(--delta-size-8);
 
   padding-top: calc(var(--plugin-page-top-inset) + var(--delta-frame-top-clearance, 0px));
 }
@@ -1780,8 +1780,8 @@ label.registryOption {
 /* Visually hidden rather than removed, so the page keeps its only heading for assistive technology. */
 .pageBarWithTabs[data-compact]:not([data-natural]) .pageHeading {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: var(--delta-size-1);
+  height: var(--delta-size-1);
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
@@ -1794,7 +1794,7 @@ label.registryOption {
 
 .pageTabList {
   width: fit-content;
-  min-width: 240px;
+  min-width: var(--delta-size-240);
 }
 
 @container plugin-page-bar (width < 600px) {
@@ -1821,8 +1821,8 @@ label.registryOption {
 
   .pageHead .addButton,
   .pageHead .addPrimary {
-    width: 32px;
-    min-width: 32px;
+    width: var(--delta-size-32);
+    min-width: var(--delta-size-32);
     padding-inline: 0;
   }
 
@@ -1879,7 +1879,7 @@ label.registryOption {
 .versionPanel {
   container-type: inline-size;
   overflow: hidden;
-  border: 0.5px solid var(--delta-alias-settings-card-stroke);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-settings-card-stroke);
   border-radius: var(--delta-radius-xl);
   background: var(--delta-alias-settings-card-fill);
 }
@@ -1890,7 +1890,7 @@ label.registryOption {
   gap: var(--delta-space-3);
   box-sizing: border-box;
   width: 100%;
-  min-height: 64px;
+  min-height: var(--delta-size-64);
   padding: var(--delta-space-3) var(--delta-space-4);
   border: 0;
   background: transparent;
@@ -1914,13 +1914,13 @@ button.versionSummary {
 }
 
 button.versionSummary:focus-visible {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
   outline-offset: -2px;
 }
 
 .versionSummary[aria-expanded='true'] .detailsChevron,
 .versionSummaryEnd [aria-expanded='true'] .detailsChevron {
-  transform: rotate(180deg);
+  transform: rotate(var(--delta-angle-half-turn));
 }
 
 .versionGlyph {
@@ -1928,31 +1928,31 @@ button.versionSummary:focus-visible {
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
+  width: var(--delta-size-32);
+  height: var(--delta-size-32);
+  border-radius: var(--delta-radius-circle);
   background: var(--delta-alias-bg-module-platform);
   color: var(--delta-alias-label-secondary);
   corner-shape: round;
 }
 
 .versionGlyph[data-tone='info'] {
-  background: color-mix(in srgb, var(--delta-alias-state-business-primary) 10%, transparent);
+  background: var(--delta-alias-state-business-surface-subtle);
   color: var(--delta-alias-state-business-primary);
 }
 
 .versionGlyph[data-tone='success'] {
-  background: color-mix(in srgb, var(--delta-alias-state-success-primary) 10%, transparent);
+  background: var(--delta-alias-state-success-surface-subtle);
   color: var(--delta-alias-state-success-primary);
 }
 
 .versionGlyph[data-tone='warn'] {
-  background: color-mix(in srgb, var(--delta-alias-state-warn-primary) 12%, transparent);
+  background: var(--delta-alias-state-warn-surface-subtle);
   color: var(--delta-alias-state-warn-primary);
 }
 
 .versionGlyph[data-tone='error'] {
-  background: color-mix(in srgb, var(--delta-alias-state-error-primary) 10%, transparent);
+  background: var(--delta-alias-state-error-surface-subtle);
   color: var(--delta-alias-state-error-primary);
 }
 
@@ -1971,7 +1971,7 @@ button.versionSummary:focus-visible {
 }
 
 .versionSummarySub {
-  font-size: 12.5px;
+  font-size: var(--delta-font-size-12-5);
   line-height: var(--delta-line-height-18);
   color: var(--delta-alias-label-tertiary);
   overflow-wrap: anywhere;
@@ -1982,7 +1982,7 @@ button.versionSummary:focus-visible {
   flex: none;
   align-items: center;
   gap: var(--delta-space-2);
-  font-size: 12.5px;
+  font-size: var(--delta-font-size-12-5);
   color: var(--delta-alias-label-secondary);
   white-space: nowrap;
 }
@@ -2005,7 +2005,7 @@ button.versionSummary:focus-visible {
   grid-template-columns: minmax(0, 1fr) max-content 56px;
   align-items: center;
   gap: var(--delta-space-4);
-  min-height: 28px;
+  min-height: var(--delta-size-28);
   padding: var(--delta-space-3) 0;
   border-bottom: 0.5px solid var(--delta-alias-border-l2);
 }
@@ -2056,7 +2056,7 @@ button.versionSummary:focus-visible {
 
 .versionDate {
   flex: none;
-  font-size: 12.5px;
+  font-size: var(--delta-font-size-12-5);
   line-height: var(--delta-line-height-18);
   color: var(--delta-alias-label-tertiary);
   font-variant-numeric: tabular-nums;
@@ -2066,14 +2066,14 @@ button.versionSummary:focus-visible {
   display: flex;
   flex: none;
   justify-content: flex-end;
-  min-width: 56px;
+  min-width: var(--delta-size-56);
 }
 
 .versionLog {
   display: block;
   margin-top: var(--delta-space-1);
   font-family: var(--delta-font-family-code);
-  font-size: 11.5px;
+  font-size: var(--delta-font-size-11-5);
   line-height: var(--delta-line-height-16);
   color: var(--delta-alias-label-tertiary);
   overflow-wrap: anywhere;
@@ -2113,13 +2113,13 @@ button.versionSummary:focus-visible {
 
 .versionHint {
   display: inline-flex;
-  border-radius: 999px;
+  border-radius: var(--delta-radius-full);
   corner-shape: round;
 }
 
 .versionHint:focus-visible {
-  outline: var(--delta-focus-ring-width) solid var(--delta-focus-ring-color, var(--delta-alias-state-business-primary));
-  outline-offset: 1px;
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
+  outline-offset: var(--delta-border-width-1);
 }
 
 .versionSpacer {
@@ -2128,7 +2128,7 @@ button.versionSummary:focus-visible {
 
 /* The update dialog: the versions it moves between, then the Host's steps and the outcome. */
 .updateDialog {
-  width: min(460px, 100%);
+  width: min(var(--delta-size-460), 100%);
 }
 
 .updateBody {
@@ -2174,13 +2174,13 @@ button.versionSummary:focus-visible {
 
 .updateOutput {
   margin: 0;
-  max-height: 200px;
+  max-height: var(--delta-size-200);
   overflow: auto;
   padding: var(--delta-space-2-5) var(--delta-space-3);
   border-radius: var(--delta-radius-md);
   background: var(--delta-alias-bg-module-platform);
   font-family: var(--delta-font-family-code);
-  font-size: 11.5px;
+  font-size: var(--delta-font-size-11-5);
   line-height: var(--delta-line-height-16);
   color: var(--delta-alias-label-secondary);
   white-space: pre-wrap;
@@ -2216,25 +2216,25 @@ button.versionSummary:focus-visible {
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
+  width: var(--delta-size-20);
+  height: var(--delta-size-20);
+  border-radius: var(--delta-radius-circle);
   color: var(--delta-alias-label-secondary);
   corner-shape: round;
 }
 
 .updateStep[data-state='done'] .updateStepDot {
-  background: color-mix(in srgb, var(--delta-alias-state-success-primary) 12%, transparent);
+  background: var(--delta-alias-state-success-surface-muted);
   color: var(--delta-alias-state-success-primary);
 }
 
 .updateStep[data-state='failed'] .updateStepDot {
-  background: color-mix(in srgb, var(--delta-alias-state-error-primary) 10%, transparent);
+  background: var(--delta-alias-state-error-surface-subtle);
   color: var(--delta-alias-state-error-primary);
 }
 
 .updateStep[data-state='unknown'] .updateStepDot {
-  border: 0.5px solid var(--delta-alias-border-l3);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l3);
 }
 
 @container (max-width: 460px) {
