@@ -4,7 +4,7 @@ import { dirname, extname, join, resolve } from 'node:path'
 import * as ts from 'typescript'
 import { JSDOM, VirtualConsole } from 'jsdom'
 import { load as loadYaml } from 'js-yaml'
-import { requireValue } from './design-utils.ts'
+import { requireValue } from './design-system-utils.ts'
 
 const SOURCE_ROOTS = ['packages/client/', 'packages/bundle/', 'apps/desktop/', 'apps/web/']
 const SOURCE_EXTENSIONS = new Set(['.css', '.scss', '.less', '.ts', '.tsx', '.js', '.jsx', '.html', '.htm', '.svg', '.json', '.yaml', '.yml', '.nsh', '.cpp', '.h', '.hpp'])

@@ -4,7 +4,7 @@ param([string]$OutputDirectory, [switch]$TestProgress, [switch]$CompileProgressO
 $ErrorActionPreference = 'Stop'
 $installerRoot = Join-Path $PSScriptRoot '../installer'
 $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
-& node (Join-Path $repositoryRoot 'node_modules/tsx/dist/cli.mjs') (Join-Path $repositoryRoot 'scripts/design-system.ts') generate
+& node (Join-Path $repositoryRoot 'node_modules/tsx/dist/cli.mjs') (Join-Path $repositoryRoot 'scripts/design-system-cli.ts') generate
 if ($LASTEXITCODE -ne 0) { throw 'Design system generation failed before preparing installer assets.' }
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $PSScriptRoot '../.desktop-build/targets/win-x64/installer-ui' }
 $output = [IO.Path]::GetFullPath($OutputDirectory)

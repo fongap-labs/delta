@@ -1,8 +1,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
-import { auditDesignSystem } from './design-audit.ts'
-import { requireValue } from './design-utils.ts'
+import { auditDesignSystem } from './design-system-audit.ts'
+import { requireValue } from './design-system-utils.ts'
 
 const root = resolve(import.meta.dirname, '..')
 const themeRoot = join(root, 'packages/client/ui-theme')
@@ -503,7 +503,7 @@ function updateFiles(outputs: Record<string, string>, isCheck: boolean): string[
 
 function run(): void {
   const command = process.argv[2]
-  ensure(command === 'generate' || command === 'verify' || command === 'audit', 'Usage: design-system.ts <generate|verify|audit>.')
+  ensure(command === 'generate' || command === 'verify' || command === 'audit', 'Usage: design-system-cli.ts <generate|verify|audit>.')
   const sources = loadSources()
   if (command === 'generate') rasterizeBrandAssets(false)
   else rasterizeBrandAssets(true)
