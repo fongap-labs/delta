@@ -73,8 +73,8 @@ function loadSources(): Sources {
   }
 }
 
-function ensure(condition: boolean, message: string): asserts condition {
-  if (!condition) throw new Error(message)
+function ensure(isSatisfied: boolean, message: string): asserts isSatisfied {
+  if (!isSatisfied) throw new Error(message)
 }
 
 function namesByLayer(sources: Sources): Map<string, string> {
@@ -187,6 +187,33 @@ function declarations(values: Record<string, string>, theme: 'light' | 'dark'): 
     .map(([name, value]) => `  ${name}: ${cssValue(value, theme)};`)
 }
 
+function quoteTypeScriptString(value: string): string {
+  const escaped = value.replace(/[\u0000-\u001f\\'\u2028\u2029]/g, (character) => {
+    switch (character) {
+      case '\\': return '\\\\'
+      case "'": return "\\'"
+      case '\0': return '\\0'
+      case '\b': return '\\b'
+      case '\t': return '\\t'
+      case '\n': return '\\n'
+      case '\v': return '\\v'
+      case '\f': return '\\f'
+      case '\r': return '\\r'
+      case '\u2028': return '\\u2028'
+      case '\u2029': return '\\u2029'
+      default: return `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`
+    }
+  })
+  return `'${escaped}'`
+}
+
+function stringifyTypeScript(value: unknown): string {
+  const json = JSON.stringify(value, null, 2)
+  ensure(json !== undefined, 'Cannot serialize an undefined TypeScript design output.')
+  const serialized = json.replace(/"(?:\\.|[^"\\])*"/g, literal => quoteTypeScriptString(JSON.parse(literal) as string))
+  return serialized.replace(/\n(\s*)([\]}])/g, ',\n$1$2')
+}
+
 function generateOutputs(sources: Sources, layers: Map<string, string>): Record<string, string> {
   const primitiveValues = {
     ...sources.primitive.tokens,
@@ -236,7 +263,7 @@ function generateOutputs(sources: Sources, layers: Map<string, string>): Record<
   const types = [
     generatedHeader('public design token types').trimEnd(),
     '',
-    `export const DESIGN_TOKEN_NAMES = ${JSON.stringify(tokenNames, null, 2)} as const`,
+    `export const DESIGN_TOKEN_NAMES = ${stringifyTypeScript(tokenNames)} as const`,
     'export type DesignTokenName = typeof DESIGN_TOKEN_NAMES[number]',
     '',
   ].join('\n')
@@ -252,7 +279,7 @@ function generateOutputs(sources: Sources, layers: Map<string, string>): Record<
     "import type { DesignTokenName } from './design-tokens.ts'",
     '',
     "export type DesignTokenTheme = 'light' | 'dark'",
-    'export const DESIGN_TOKEN_VALUES = ' + JSON.stringify(themeSnapshots, null, 2)
+    'export const DESIGN_TOKEN_VALUES = ' + stringifyTypeScript(themeSnapshots)
       + ' as const satisfies Readonly<Record<DesignTokenTheme, Readonly<Partial<Record<DesignTokenName, string>>>>>',
     '',
     'export function getDesignTokenValue(name: DesignTokenName, theme: DesignTokenTheme): string {',
@@ -278,8 +305,8 @@ function generateOutputs(sources: Sources, layers: Map<string, string>): Record<
     'export type DesktopDesignTheme = \'light\' | \'dark\'',
     'export const DESKTOP_DESIGN = {',
     '  colors: {',
-    '    light: { background: ' + JSON.stringify(resolveThemeToken(sources, 'light', '--delta-alias-bg-base')) + ', foreground: ' + JSON.stringify(resolveThemeToken(sources, 'light', '--delta-alias-label-primary')) + ' },',
-    '    dark: { background: ' + JSON.stringify(resolveThemeToken(sources, 'dark', '--delta-alias-bg-base')) + ', foreground: ' + JSON.stringify(resolveThemeToken(sources, 'dark', '--delta-alias-label-primary')) + ' },',
+    '    light: { background: ' + quoteTypeScriptString(resolveThemeToken(sources, 'light', '--delta-alias-bg-base')) + ', foreground: ' + quoteTypeScriptString(resolveThemeToken(sources, 'light', '--delta-alias-label-primary')) + ' },',
+    '    dark: { background: ' + quoteTypeScriptString(resolveThemeToken(sources, 'dark', '--delta-alias-bg-base')) + ', foreground: ' + quoteTypeScriptString(resolveThemeToken(sources, 'dark', '--delta-alias-label-primary')) + ' },',
     '  },',
     '  windows: {',
     `    width: ${tokenNumber(sources, 'light', '--delta-desktop-main-window-width')},`,
@@ -390,15 +417,15 @@ function xmlAttribute(value: string): string {
   return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 }
 
-function rasterizeInstallerBrand(check: boolean): void {
-  execFileSync(process.execPath, [join(root, 'apps/desktop/scripts/rasterize-installer-brand.mjs'), check ? '--check' : '--generate'], {
+function rasterizeInstallerBrand(isCheckMode: boolean): void {
+  execFileSync(process.execPath, [join(root, 'apps/desktop/scripts/rasterize-installer-brand.mjs'), isCheckMode ? '--check' : '--generate'], {
     cwd: root,
     stdio: 'inherit',
   })
 }
 
-function rasterizeBrandAssets(check: boolean): void {
-  execFileSync(process.execPath, [join(root, 'scripts/rasterize-brand-assets.mjs'), check ? '--check' : '--generate'], {
+function rasterizeBrandAssets(isCheckMode: boolean): void {
+  execFileSync(process.execPath, [join(root, 'scripts/rasterize-brand-assets.mjs'), isCheckMode ? '--check' : '--generate'], {
     cwd: root,
     stdio: 'inherit',
   })

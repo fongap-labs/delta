@@ -308,7 +308,7 @@ function parseDeclarationBlock(block: string): Array<{ property: string; value: 
   let start = 0
   let depth = 0
   let quote = ''
-  let comment = false
+  let isInComment = false
   const consume = (end: number): void => {
     const chunk = block.slice(start, end)
     let colon = -1
@@ -336,8 +336,8 @@ function parseDeclarationBlock(block: string): Array<{ property: string; value: 
   for (let index = 0; index < block.length; index++) {
     const char = requireValue(block[index])
     const next = block[index + 1]
-    if (comment) {
-      if (char === '*' && next === '/') { comment = false; index++ }
+    if (isInComment) {
+      if (char === '*' && next === '/') { isInComment = false; index++ }
       continue
     }
     if (quote !== '') {
@@ -345,7 +345,7 @@ function parseDeclarationBlock(block: string): Array<{ property: string; value: 
       if (char === quote) quote = ''
       continue
     }
-    if (char === '/' && next === '*') { comment = true; index++; continue }
+    if (char === '/' && next === '*') { isInComment = true; index++; continue }
     if (char === '"' || char === "'" || char === '`') { quote = char; continue }
     if (char === '(' || char === '[') depth++
     else if (char === ')' || char === ']') depth--
@@ -384,12 +384,12 @@ function measurementUsage(root: string, files: string[], revision?: string, blob
 function matchingBrace(source: string, open: number): number {
   let depth = 0
   let quote = ''
-  let comment = false
+  let isInComment = false
   for (let index = open; index < source.length; index++) {
     const char = requireValue(source[index])
     const next = source[index + 1]
-    if (comment) {
-      if (char === '*' && next === '/') { comment = false; index++ }
+    if (isInComment) {
+      if (char === '*' && next === '/') { isInComment = false; index++ }
       continue
     }
     if (quote !== '') {
@@ -397,7 +397,7 @@ function matchingBrace(source: string, open: number): number {
       if (char === quote) quote = ''
       continue
     }
-    if (char === '/' && next === '*') { comment = true; index++; continue }
+    if (char === '/' && next === '*') { isInComment = true; index++; continue }
     if (char === '"' || char === "'" || char === '`') { quote = char; continue }
     if (char === '{') depth++
     if (char === '}' && --depth === 0) return index
@@ -603,12 +603,12 @@ function scriptDeclarations(source: string, file: string): DesignAuditFinding[] 
       else inspectProperty(property, name, true)
     }
   }
-  const inspectProperty = (property: ts.PropertyAssignment, name: string, inDesignObject: boolean): void => {
+  const inspectProperty = (property: ts.PropertyAssignment, name: string, isInDesignObject: boolean): void => {
     if (inspected.has(property)) return
     inspected.add(property)
     const cssName = name.replace(/[A-Z]/g, match => `-${match.toLowerCase()}`).toLowerCase()
     const literals = expressionLiterals(property.initializer)
-    if (!isVisualProperty(cssName) && !inDesignObject) return
+    if (!isVisualProperty(cssName) && !isInDesignObject) return
     const inferredProperty = isVisualProperty(cssName) ? cssName : inferDesignProperty(name, literals.map(literal => literal.value).join(' '))
     if (inferredProperty === undefined) return
     if (isRuntimeGeometryExpression(inferredProperty, property.initializer)) return
@@ -632,7 +632,7 @@ function scriptDeclarations(source: string, file: string): DesignAuditFinding[] 
 
 function isRuntimeGeometryExpression(property: string, expression: ts.Expression): boolean {
   if (!RUNTIME_GEOMETRY_PROPERTY.test(property)) return false
-  let computed = false
+  let isComputed = false
   const visit = (node: ts.Node): void => {
     if (!ts.isBinaryExpression(node)) {
       ts.forEachChild(node, visit)
@@ -641,11 +641,11 @@ function isRuntimeGeometryExpression(property: string, expression: ts.Expression
     const operator = node.operatorToken.kind
     if (operator === ts.SyntaxKind.PlusToken || operator === ts.SyntaxKind.MinusToken
       || operator === ts.SyntaxKind.AsteriskToken || operator === ts.SyntaxKind.SlashToken
-      || operator === ts.SyntaxKind.PercentToken) computed = true
+      || operator === ts.SyntaxKind.PercentToken) isComputed = true
     ts.forEachChild(node, visit)
   }
   visit(expression)
-  return computed
+  return isComputed
 }
 
 function inferCanvasProperty(name: string): string | undefined {
@@ -695,8 +695,8 @@ function yamlDeclarations(source: string, file: string): DesignAuditFinding[] {
 
 function structuredDeclarations(source: string, file: string, parsed: unknown): DesignAuditFinding[] {
   const findings: DesignAuditFinding[] = []
-  const visit = (value: unknown, key: string, inDesignObject = false): void => {
-    const designContext = inDesignObject || /theme|palette|colors?|styles?/i.test(key)
+  const visit = (value: unknown, key: string, isInDesignObject = false): void => {
+    const designContext = isInDesignObject || /theme|palette|colors?|styles?/i.test(key)
     if (typeof value === 'string' && (isVisualProperty(key.toLowerCase()) || (designContext && isDesignLiteral(value)))) {
       const marker = JSON.stringify(value)
       const offset = source.indexOf(marker)
@@ -1085,7 +1085,7 @@ export function writeDesignAudit(
   sources: AuditSources,
   paths: { report: string },
   baselineRevision: string,
-  check = false,
+  isCheckMode = false,
 ): DesignAuditReport {
   const baselineFiles = sourceFiles(root, baselineRevision)
   const currentFiles = sourceFiles(root)
@@ -1112,7 +1112,7 @@ export function writeDesignAudit(
   const contents = `${JSON.stringify(report, null, 2)}\n`
   const previous = (() => { try { return readFileSync(outputPath, 'utf8') } catch { return '' } })()
   if (previous !== contents) {
-    if (check) throw new Error('Design audit report is stale. Run pnpm run design:audit to refresh packages/client/ui-theme/generated/design-audit.json.')
+    if (isCheckMode) throw new Error('Design audit report is stale. Run pnpm run design:audit to refresh packages/client/ui-theme/generated/design-audit.json.')
     mkdirSync(dirname(outputPath), { recursive: true })
     writeFileSync(outputPath, contents, 'utf8')
   }
@@ -1124,7 +1124,7 @@ export function auditDesignSystem(
   sources: AuditSources,
   reportPath: string,
   baselineRevision: string,
-  check = false,
+  isCheckMode = false,
 ): DesignAuditReport {
-  return writeDesignAudit(root, sources, { report: reportPath }, baselineRevision, check)
+  return writeDesignAudit(root, sources, { report: reportPath }, baselineRevision, isCheckMode)
 }
