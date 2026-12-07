@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { Component, useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
 import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { ConversationViewsProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {} from './locale.ts'
+import { sideChatFailureCopy, sideChatFailureStage, type SideChatFailureStage } from './failure.ts'
+import type { SideChatKey } from './locale.ts'
 
 interface SideChatConnection {
   readonly reference: SessionReference
@@ -12,6 +14,7 @@ interface SideChatConnection {
 
 interface SideChatInjected {
   readonly connectSideChat: (sessionId: SessionId, signal: AbortSignal) => Promise<SideChatConnection>
+  readonly focusSideChatInput: (sessionId: SessionId) => void
 }
 
 type SideChatBodyProps = PropsRuntime<'sidebar.right.pane.tab'>
@@ -19,73 +22,96 @@ type SideChatBodyProps = PropsRuntime<'sidebar.right.pane.tab'>
   & InjectFace<SideChatInjected>
   & PropsRenderSlots<'sidebar.chat.conversation'>
 
-type SideChatConversationProps = PropsRuntime<'sidebar.chat.conversation'> & PropsRenderFactories
+type TranslateSideChat = (key: SideChatKey) => string
 
-/** Keep the embedded side chat on the shared Chat view and its session-owned model selector. */
-export function SideChatConversation({
-  sessionId, useSession, useConversation, useSessions, renderFactorySlot, openWorkspace,
-}: SideChatConversationProps) {
-  const session = useSession(value => value)
-  const conversation = useConversation(value => value)
-  const active = conversation.activeTargets.size > 0
-    || (!session.blank && !session.awaitingFirstTurn)
-    || session.running
-  const shellPhase = active ? 'active' : session.promptAttempted ? 'engaging' : 'blank'
-  const summaryBlank = useSessions(state => state.byId[sessionId]?.blank)
-  const settling = shellPhase === 'blank' && session.openState === 'loading' && summaryBlank !== true
-  const hero = shellPhase === 'blank' && (session.openState === 'open' || summaryBlank === true)
-  const phase = settling ? 'settling' : hero ? 'hero' : 'active'
-
-  return renderFactorySlot('conversation.content', {
-    variant: 'embedded', phase, hero, onWorkspaceSelected: openWorkspace,
-  }, { slots: { views: FixedChatConversationView } })
+function FailureMessage({ stage, t, retry }: { stage: SideChatFailureStage; t: TranslateSideChat; retry: () => void }) {
+  return (
+    <div>
+      <p role="alert">{t(sideChatFailureCopy[stage])}</p>
+      <button type="button" onClick={retry}>{t('retry')}</button>
+    </div>
+  )
 }
 
-function FixedChatConversationView(props: ConversationViewsProps) {
-  return <>{props.renderSlot('conversation.session', { view: 'chat' })}</>
+interface SideChatMountBoundaryProps {
+  readonly children: ReactNode
+  readonly t: TranslateSideChat
+  readonly retry: () => void
 }
 
-/** Retain the independent side Session and render it with Delta's regular conversation UI. */
+interface SideChatMountBoundaryState { readonly failed: boolean }
+
+/** Contain render faults to this embedded panel and let it retry in place. */
+class SideChatMountBoundary extends Component<SideChatMountBoundaryProps, SideChatMountBoundaryState> {
+  override state: SideChatMountBoundaryState = { failed: false }
+
+  static getDerivedStateFromError(): SideChatMountBoundaryState {
+    return { failed: true }
+  }
+
+  override render() {
+    return this.state.failed
+      ? <FailureMessage stage="panel-mount" t={this.props.t} retry={this.props.retry} />
+      : this.props.children
+  }
+}
+
+/** Retain the independent side Session and render it with Delta's shared Conversation UI. */
 export function SideChatBody({
-  useTabInfo, connectSideChat, SessionProvider, renderSlot, t,
+  useTabInfo, connectSideChat, focusSideChatInput, SessionProvider, renderSlot, t,
 }: SideChatBodyProps) {
   const { tab } = useTabInfo()
   const params = tab.navigation.params
   const sessionId = params !== undefined && 'sessionId' in params ? params.sessionId : undefined
   const [reference, setReference] = useState<SessionReference>()
-  const [hasLoadFailed, setHasLoadFailed] = useState(false)
+  const [failure, setFailure] = useState<SideChatFailureStage>()
+  const [connectAttempt, setConnectAttempt] = useState(0)
+  const [mountAttempt, setMountAttempt] = useState(0)
 
   useEffect(() => {
     if (sessionId === undefined) {
       setReference(undefined)
-      setHasLoadFailed(true)
+      setFailure('panel-mount')
       return
     }
     const controller = new AbortController()
     let attached: SideChatConnection | undefined
     setReference(undefined)
-    setHasLoadFailed(false)
+    setFailure(undefined)
     connectSideChat(sessionId, controller.signal).then((value) => {
       if (controller.signal.aborted) value.release()
       else {
         attached = value
         setReference(value.reference)
       }
-    }).catch(() => {
-      if (!controller.signal.aborted) setHasLoadFailed(true)
+    }).catch((error: unknown) => {
+      if (!controller.signal.aborted) setFailure(sideChatFailureStage(error, 'session-initialize'))
     })
     return () => {
       controller.abort()
       attached?.release()
     }
-  }, [sessionId, connectSideChat])
+  }, [sessionId, connectSideChat, connectAttempt])
 
-  if (hasLoadFailed) return <p role="alert">{t('loadFailed')}</p>
+  useEffect(() => {
+    if (reference !== undefined && sessionId !== undefined) focusSideChatInput(sessionId)
+  }, [reference, sessionId, focusSideChatInput])
+
+  const retry = (): void => {
+    setFailure(undefined)
+    setReference(undefined)
+    setConnectAttempt(value => value + 1)
+    setMountAttempt(value => value + 1)
+  }
+
+  if (failure !== undefined) return <FailureMessage stage={failure} t={t} retry={retry} />
   if (reference === undefined) return <p role="status">{t('loading')}</p>
 
   return (
-    <SessionProvider session={reference}>
-      {renderSlot('sidebar.chat.conversation', {})}
-    </SessionProvider>
+    <SideChatMountBoundary key={mountAttempt} t={t} retry={retry}>
+      <SessionProvider session={reference}>
+        {renderSlot('sidebar.chat.conversation', {})}
+      </SessionProvider>
+    </SideChatMountBoundary>
   )
 }

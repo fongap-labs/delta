@@ -740,23 +740,33 @@ export type ConversationSlotProps =
   & PropsRenderSlots<'conversation.header'>
   & PropsRenderFactories
 
-/** Inputs shared by main and embedded Conversation content occurrences. */
-export interface ConversationContentInputProps {
-  variant: 'main' | 'embedded'
-  phase: 'settling' | 'hero' | 'active'
-  hero: boolean
-  /** What a Workspace picked in the Hero does in this occurrence; the main occurrence opens it as the main Session. */
-  onWorkspaceSelected: WorkspaceSelectedHandler
-  /** Text the blank-session Hero shows instead of its default headline and preview badge. */
-  headline?: string | undefined
-}
+/** Rendered phase of the Conversation content body. */
+export type ConversationContentPhase = 'settling' | 'hero' | 'active'
+
+/** Inputs for the main or embedded Conversation content occurrence. */
+export type ConversationContentInputProps =
+  | {
+    variant: 'main'
+    phase: ConversationContentPhase
+    hero: boolean
+    /** What a Workspace picked in the Hero does in this occurrence; the main occurrence opens it as the main Session. */
+    onWorkspaceSelected: WorkspaceSelectedHandler
+    /** Text the blank-session Hero shows instead of its default headline and preview badge. */
+    headline?: string | undefined
+  }
+  | {
+    variant: 'embedded'
+    onWorkspaceSelected: WorkspaceSelectedHandler
+    /** Text the blank-session Hero shows instead of its default headline and preview badge. */
+    headline?: string | undefined
+  }
 
 /** Values passed from shared content to its occurrence-selected width controls. */
 export interface ConversationWidthControlsInputProps {
   /** Mounted Conversation body measured and styled by the selected controls. */
   container: HTMLDivElement | null
   /** Current body phase; handles render only for an active transcript. */
-  phase: ConversationContentInputProps['phase']
+  phase: ConversationContentPhase
 }
 
 /** Full props of the reusable Conversation Factory definition. */

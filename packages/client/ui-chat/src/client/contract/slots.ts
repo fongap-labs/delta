@@ -315,7 +315,7 @@ export interface ChatScrollPosition {
 
 /** Session-bound actions offered from a selected transcript passage. */
 export interface TextSelectionActionsInjected {
-  readonly askInSideChat: (sessionId: SessionId, text: string) => Promise<void>
+  readonly askInSideChat: (sessionId: SessionId, text: string, retrySessionId: SessionId) => Promise<void>
 }
 
 /** Shared settings source for the performance row, composer, and turn tail. */

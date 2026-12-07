@@ -37,6 +37,7 @@ import type { TranscriptViewRowInjected } from '../src/client/settings/Transcrip
 usePinnedBrowserLanguages('zh-CN')
 
 const ROOT = 'root-1' as SessionId
+const SIDE_CHAT_REQUEST = brandString<SessionId>('side-chat-request')
 const ATTACHMENT = {
   attachmentId: brandString<AttachmentId>('image-1'),
   mediaType: 'image/png',
@@ -165,7 +166,7 @@ async function bench(initialSettings?: ChatSettings, withBrowserRegistry = true,
 }
 
 describe('Chat inject API', () => {
-  it('opens side chat only after its new session is ready and awaits the selected-text prompt', async () => {
+  it('opens a quoted side chat after readiness without submitting a prompt', async () => {
     const b = await bench()
     const order: string[] = []
     let resolveOpen: (() => void) | undefined
@@ -175,7 +176,7 @@ describe('Chat inject API', () => {
     })
     try {
       b.runtime.sessions.stubCreate(async (options) => {
-        expect(options).toEqual({ cwd: '/proj' })
+        expect(options).toEqual({ cwd: '/proj', sessionId: SIDE_CHAT_REQUEST })
         order.push('create')
         return await b.runtime.sessions.add({
           id: 'side-chat',
@@ -187,28 +188,74 @@ describe('Chat inject API', () => {
           session: { prompt },
         })
       })
-      b.sidebarRight.openTab.mockImplementation(() => { order.push('tab') })
+      const initializeDraft = b.runtime.ctx.conversation.input.requestDraftInitialization.bind(
+        b.runtime.ctx.conversation.input,
+      )
+      const requestDraft = vi.spyOn(b.runtime.ctx.conversation.input, 'requestDraftInitialization').mockImplementation((binding, options) => {
+        order.push('draft')
+        return initializeDraft(binding, options)
+      })
+      b.sidebarRight.openContent.mockImplementation(() => { order.push('panel') })
       const chatView = b.runtime.slots.entries('conversation.view').find(entry => entry.options.id === 'chat')!
       const interaction = chatView.children?.['conversation.chat.text-interaction']
       const { askInSideChat } = interaction?.inject as TextSelectionActionsInjected
 
-      const opening = askInSideChat(ROOT, 'selected\r\ntext')
+      const opening = askInSideChat(ROOT, 'selected\r\ntext', SIDE_CHAT_REQUEST)
       await vi.waitFor(() => { expect(resolveOpen).toBeTypeOf('function') })
       expect(order).toEqual(['create', 'ready'])
-      expect(b.sidebarRight.openTab).not.toHaveBeenCalled()
+      expect(b.sidebarRight.openContent).not.toHaveBeenCalled()
 
       resolveOpen!()
       await opening
 
-      expect(order).toEqual(['create', 'ready', 'tab', 'prompt'])
-      expect(b.sidebarRight.openTab).toHaveBeenCalledWith('side-chat', {
-        params: { sessionId: 'side-chat' },
+      expect(order).toEqual(['create', 'ready', 'draft', 'panel'])
+      expect(requestDraft).toHaveBeenCalledWith(expect.objectContaining({ sessionId: 'side-chat' }), {
+        prompt: '> selected\n> text',
+        whenDraftExists: 'keep',
       })
-      expect(prompt).toHaveBeenCalledWith([
-        { type: 'text', text: '请解释下面选中的内容，并使用原文语言回答：\n\n> selected\n> text' },
-      ], 'queue', undefined, expect.any(String))
+      expect(b.sidebarRight.openContent).toHaveBeenCalledWith('side-chat', { sessionId: 'side-chat' }, { key: 'side-chat' })
+      expect(prompt).not.toHaveBeenCalled()
     } finally {
       resolveOpen?.()
+      await b.runtime.dispose()
+    }
+  })
+
+  it('retries panel registration against the same created Session', async () => {
+    const b = await bench()
+    const requestedId = brandString<SessionId>('side-chat-retry-request')
+    const createdId = brandString<SessionId>('side-chat-retry-session')
+    let createCount = 0
+    let addCount = 0
+    let openCount = 0
+    try {
+      b.runtime.sessions.stubCreate(async (options) => {
+        createCount += 1
+        if (options === undefined) throw new Error('session creation options are required')
+        expect(options.sessionId).toBe(createCount === 1 ? requestedId : createdId)
+        if (createCount > 1) return createdId
+        addCount += 1
+        return b.runtime.sessions.add({ id: createdId, summary: { cwd: '/proj' } })
+      })
+      b.sidebarRight.openContent.mockImplementation(() => {
+        openCount += 1
+        if (openCount === 1) throw new Error('panel registry unavailable')
+      })
+      const chatView = b.runtime.slots.entries('conversation.view').find(entry => entry.options.id === 'chat')!
+      const interaction = chatView.children?.['conversation.chat.text-interaction']
+      const { askInSideChat } = interaction?.inject as TextSelectionActionsInjected
+
+      await expect(askInSideChat(ROOT, 'selected text', requestedId)).rejects.toMatchObject({
+        stage: 'panel-registration', retrySessionId: createdId,
+      })
+      await askInSideChat(ROOT, 'selected text', createdId)
+
+      expect(createCount).toBe(2)
+      expect(addCount).toBe(1)
+      expect(b.runtime.sessions.list.getSnapshot().ids.filter(id => id === createdId)).toHaveLength(1)
+      expect(b.sidebarRight.openContent).toHaveBeenNthCalledWith(1, 'side-chat', { sessionId: createdId }, { key: createdId })
+      expect(b.sidebarRight.openContent).toHaveBeenNthCalledWith(2, 'side-chat', { sessionId: createdId }, { key: createdId })
+    } finally {
       await b.runtime.dispose()
     }
   })
