@@ -28,11 +28,6 @@ it('signs Mach-O files in their final locations and verifies each signature', as
   expect(verifyMacOSRuntimeCode).toHaveBeenCalledWith(join(path, 'addon.node'), identity)
 })
 
-function machO(path: string): void {
-  mkdirSync(join(path, '..'), { recursive: true })
-  writeFileSync(path, Buffer.from('cffaedfe00000000', 'hex'))
-}
-
 // File symlinks in these macOS fixtures require privileges unavailable to ordinary Windows processes.
 it.skipIf(process.platform === 'win32')('signs a shared Python interpreter once and retains both executable aliases', async () => {
   const path = root()

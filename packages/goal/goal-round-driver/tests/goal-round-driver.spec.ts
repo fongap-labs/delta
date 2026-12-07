@@ -56,12 +56,13 @@ class ScriptedAdapter extends LlmAdapter {
 
 /** One successful text response. */
 function textResponse(text: string, outputTokens?: number): StreamChunk[] {
-  return [
+  const chunks: StreamChunk[] = [
     { type: 'block-start', index: 0, blockType: 'text' },
     { type: 'block-end', index: 0, block: { type: 'text', text } },
-    ...outputTokens === undefined ? [] : [{ type: 'usage', usage: { inputTokens: 1, outputTokens } }],
-    { type: 'finish', reason: { kind: 'stop' } },
   ]
+  if (outputTokens !== undefined) chunks.push({ type: 'usage', usage: { inputTokens: 1, outputTokens } })
+  chunks.push({ type: 'finish', reason: { kind: 'stop' } })
+  return chunks
 }
 
 /** One successful response cut off at the model output limit. */
@@ -872,8 +873,12 @@ describe('same-session goal driving', () => {
     onClaimedMessage(test.ctx, test.agent, (message) => {
       if (message.source.kind !== 'goal' || message.source.round <= 0 || !armed) return
       armed = false
-      vi.spyOn(test.ctx.goals, 'get').mockImplementationOnce(() => {
-        throw new Error('pre-step projection failed')
+      const originalGet = test.ctx.goals.get.bind(test.ctx.goals)
+      let reads = 0
+      vi.spyOn(test.ctx.goals, 'get').mockImplementation((agent) => {
+        // Turn-budget checks read twice before the pre-step reservation check.
+        if (reads++ === 2) throw new Error('pre-step projection failed')
+        return originalGet(agent)
       })
       vi.spyOn(test.ctx.goals, 'disarm').mockImplementationOnce(() => {
         throw 'disarm failed'

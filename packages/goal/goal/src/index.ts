@@ -159,6 +159,32 @@ function goalFoldState(state: GoalProjectionState): GoalFoldState {
   }
 }
 
+type GoalBudgetUsageState = Pick<GoalProjection,
+  'outputTokensUsed' | 'outputUsageAvailable' | 'toolCallsUsed' | 'executionMsUsed' | 'executionUsageAvailable'>
+
+type GoalBudgetUsageProjection = Partial<Pick<GoalProjection,
+  'outputTokensUsed' | 'outputUsageAvailable' | 'toolCallsUsed' | 'executionMsUsed' | 'executionUsageAvailable'>>
+
+/** Keep optional budget usage exposure consistent across stored and live views. */
+function goalBudgetUsageProjection(
+  goal: GoalSnapshot,
+  state: GoalBudgetUsageState,
+): GoalBudgetUsageProjection {
+  return {
+    ...goal.maxGoalOutputTokens === undefined ? {} : {
+      outputTokensUsed: state.outputTokensUsed,
+      outputUsageAvailable: state.outputUsageAvailable,
+    },
+    ...goal.maxGoalToolCalls === undefined ? {} : {
+      toolCallsUsed: state.toolCallsUsed,
+    },
+    ...goal.maxGoalExecutionMs === undefined ? {} : {
+      executionMsUsed: state.executionMsUsed,
+      executionUsageAvailable: state.executionUsageAvailable,
+    },
+  }
+}
+
 /** Convert strict fold state into checkpoint-safe projection state. */
 function goalProjectionState(state: GoalFoldState): GoalProjectionState {
   let current: GoalProjection | null = null
@@ -172,17 +198,7 @@ function goalProjectionState(state: GoalFoldState): GoalProjectionState {
       roundsStarted: state.roundsStarted,
       createdAt,
       updatedAt,
-      ...state.goal.maxGoalOutputTokens === undefined ? {} : {
-        outputTokensUsed: state.outputTokensUsed,
-        outputUsageAvailable: state.outputUsageAvailable,
-      },
-      ...state.goal.maxGoalToolCalls === undefined ? {} : {
-        toolCallsUsed: state.toolCallsUsed,
-      },
-      ...state.goal.maxGoalExecutionMs === undefined ? {} : {
-        executionMsUsed: state.executionMsUsed,
-        executionUsageAvailable: state.executionUsageAvailable,
-      },
+      ...goalBudgetUsageProjection(state.goal, state),
     }
   }
   return {
@@ -335,8 +351,23 @@ function replaceGoalCap(
 ): GoalSnapshot {
   const next = { ...goal }
   if (value === null) {
-    delete next[field]
-    return next
+    switch (field) {
+      case 'maxGoalOutputTokens': {
+        const { maxGoalOutputTokens, ...withoutCap } = next
+        void maxGoalOutputTokens
+        return withoutCap
+      }
+      case 'maxGoalToolCalls': {
+        const { maxGoalToolCalls, ...withoutCap } = next
+        void maxGoalToolCalls
+        return withoutCap
+      }
+      case 'maxGoalExecutionMs': {
+        const { maxGoalExecutionMs, ...withoutCap } = next
+        void maxGoalExecutionMs
+        return withoutCap
+      }
+    }
   }
   next[field] = resolveGoalCap(value, name, code)
   return next
@@ -769,17 +800,7 @@ export class GoalService extends TypertRemoteService {
       roundsStarted: state.roundsStarted,
       createdAt: state.createdAt,
       updatedAt: state.updatedAt,
-      ...state.goal.maxGoalOutputTokens === undefined ? {} : {
-        outputTokensUsed: state.outputTokensUsed,
-        outputUsageAvailable: state.outputUsageAvailable,
-      },
-      ...state.goal.maxGoalToolCalls === undefined ? {} : {
-        toolCallsUsed: state.toolCallsUsed,
-      },
-      ...state.goal.maxGoalExecutionMs === undefined ? {} : {
-        executionMsUsed: state.executionMsUsed,
-        executionUsageAvailable: state.executionUsageAvailable,
-      },
+      ...goalBudgetUsageProjection(state.goal, state),
       activation: runtime.activation,
     }
   }

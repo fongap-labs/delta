@@ -101,7 +101,7 @@ describe('ReactLoopInbox', () => {
       content: [{ type: 'text', text: 'steering input' }],
       source: { kind: 'user' },
     })
-    inbox.insertSteering(steering)
+    inbox.insertSteeringMessage(steering)
     expect(inbox.hasPendingSteering).toBe(true)
     expect(insertions).toEqual([
       { message: injected },

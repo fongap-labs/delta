@@ -26,7 +26,7 @@ export interface ProfileContext {
   /** Absolute command-line overlay files in argv order, read on every composition and applied above profile and home patches. */
   readonly overlayPaths: readonly string[]
   /** Explicit legacy opt-out input for profile callers; the CLI no longer reads this value from its environment. */
-  readonly telemetryDisabledEnv?: string
+  readonly telemetryDisabledEnv?: string | undefined
 }
 
 declare module '@deepseek-ai/cordis' {

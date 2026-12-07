@@ -696,7 +696,7 @@ describe('goal replay validation', () => {
         session.append('assistant/message', {
           turn: 1,
           step,
-          stream: [{ type: 'usage', usage }],
+          stream: [{ type: 'chunk', time: 0, chunk: { type: 'usage', usage } }],
           ...(directUsage ? { usage } : {}),
           message: createAssistantMessage({
             content: [{
@@ -707,7 +707,7 @@ describe('goal replay validation', () => {
             }],
             source: { provider: 'test', model: 'test' },
           }),
-        } as never)
+        } as never, { surfaceOp: 'append' })
       }
       appendAssistant(1, 5, 'budget-call-1', true)
       appendAssistant(2, 3, 'budget-call-2', false)
@@ -747,7 +747,7 @@ describe('goal replay validation', () => {
         content: [{ type: 'text', text: 'usage missing' }],
         source: { provider: 'test', model: 'test' },
       }),
-    } as never)
+    } as never, { surfaceOp: 'append' })
     session.append('turn/start', { turn: 2 })
 
     expect(foldGoal(session.snapshotEvents())).toMatchObject({

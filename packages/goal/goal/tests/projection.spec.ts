@@ -105,6 +105,10 @@ describe('goal projection unit', () => {
         goal: { id: created.id, revision: 1, objective: 'ship the goal bar', phase: 'active' },
         roundsStarted: 0,
       })
+      for (const key of ['outputTokensUsed', 'outputUsageAvailable', 'toolCallsUsed', 'executionMsUsed', 'executionUsageAvailable']) {
+        expect(afterCreate).not.toHaveProperty(key)
+        expect(created).not.toHaveProperty(key)
+      }
 
       const ref: GoalRef = { id: created.id, revision: created.revision }
       const paused = bench.ctx.goals.pause(bench.agent, ref)
@@ -115,6 +119,40 @@ describe('goal projection unit', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('shares configured budget usage between the stored projection and live view', async () => {
+    const bench = await harness(true)
+    seedMessage(bench.session)
+    const created = bench.ctx.goals.create(bench.agent, {
+      objective: 'track goal budgets',
+      maxGoalOutputTokens: 20,
+      maxGoalToolCalls: 3,
+      maxGoalExecutionMs: 1_000,
+    })
+
+    expect(created).toMatchObject({
+      maxGoalOutputTokens: 20,
+      maxGoalToolCalls: 3,
+      maxGoalExecutionMs: 1_000,
+      outputTokensUsed: 0,
+      outputUsageAvailable: true,
+      toolCallsUsed: 0,
+      executionMsUsed: 0,
+      executionUsageAvailable: true,
+    })
+    expect(bench.tailValues().goal).toMatchObject({
+      goal: {
+        maxGoalOutputTokens: 20,
+        maxGoalToolCalls: 3,
+        maxGoalExecutionMs: 1_000,
+      },
+      outputTokensUsed: 0,
+      outputUsageAvailable: true,
+      toolCallsUsed: 0,
+      executionMsUsed: 0,
+      executionUsageAvailable: true,
+    })
   })
 
   it('returns to null after a clear tombstone', async () => {

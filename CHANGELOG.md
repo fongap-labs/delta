@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 维护: 合并 Goal 持久投影和实时视图中的可选预算用量投影逻辑，避免预算字段规则漂移。
+
 - 维护: 记录本轮按最新 Action Worker 中央治理基线重新检查 PR 门禁。
 
 - 维护: 将通用智能体规范移至 Action Worker 中央政策，根目录保留短入口，并将仓库专属规则集中到 AGENT_CONTEXT.md。

@@ -102,7 +102,7 @@ async function recommendationColumns(recommendations: Locator): Promise<number> 
 
 it.each([
   { locale: 'en', panel: 'Automation tasks', title: 'Daily brief' },
-  { locale: 'de', panel: 'Automatisierungsaufgaben', title: 'Tagesüberblick' },
+  { locale: 'zh', panel: '自动化任务', title: '每日简报' },
 ] as const)('shows every recommendation title and description in full on phone and desktop widths in $locale', async (copy) => {
   const scaffold = await launchWebScaffold({ firstUse: true })
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined
