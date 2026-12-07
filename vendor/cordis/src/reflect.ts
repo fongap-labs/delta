@@ -70,10 +70,19 @@ declare module './context.ts' {
   }
 }
 
-function enhanceError(error: Error) {
+function enhanceAccessError(placeholder: Error) {
+  // Trim this helper and the proxy trap so the stack starts at the failing caller.
+  const error = new Error(placeholder.message)
   const lines = error.stack!.split('\n')
-  lines.splice(0, 2, `Error: ${error.message}`)
+  lines.splice(0, 3, `Error: ${error.message}`)
   error.stack = lines.join('\n')
+  return error
+}
+
+function createAccessError(message: string): Error {
+  // Successful property reads never need to capture an error stack.
+  const error = Object.create(Error.prototype)
+  error.message = message
   return error
 }
 
@@ -105,9 +114,9 @@ export namespace Property {
   export interface Accessor {
     /** Discriminator. */
     type: 'accessor'
-    /** Compute the property value; `error` carries the caller stack for diagnostics. */
+    /** Compute the property value; throwing the stack-less `error` placeholder raises a native Error at the caller. */
     get: (this: Context, receiver: any, error: Error) => any
-    /** Optional setter; return `false` to reject the write. */
+    /** Optional setter; return `false` to reject the write, or throw `error` to raise a native Error at the caller. */
     set?: (this: Context, value: any, receiver: any, error: Error) => boolean
   }
 }
@@ -182,7 +191,7 @@ export class ReflectService {
         return getTraceable(ctx, Reflect.get(target, prop, ctx))
       }
 
-      const error = new Error(`cannot get property "${prop}" without inject`)
+      const error = createAccessError(`cannot get property "${prop}" without inject`)
 
       try {
         const def = target.reflect.props[prop]
@@ -201,7 +210,7 @@ export class ReflectService {
           throw error
         })
       } catch (e: any) {
-        throw e === error ? enhanceError(e) : e
+        throw e === error ? enhanceAccessError(e) : e
       }
     },
 
@@ -210,11 +219,11 @@ export class ReflectService {
         return Reflect.set(target, prop, value, ctx)
       }
 
-      const error = new Error(`cannot set property "${prop}" without provide`)
+      const error = createAccessError(`cannot set property "${prop}" without provide`)
       const def = target.reflect.props[prop]
       if (!def) {
         if (!ctx.fiber.runtime) return Reflect.set(target, prop, value, ctx)
-        throw enhanceError(error)
+        throw enhanceAccessError(error)
       }
 
       try {
@@ -227,7 +236,7 @@ export class ReflectService {
           return ctx.reflect.set(prop, value, error)
         })
       } catch (e: any) {
-        throw e === error ? enhanceError(e) : e
+        throw e === error ? enhanceAccessError(e) : e
       }
     },
 

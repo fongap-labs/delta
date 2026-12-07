@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- 维护: 延迟创建 Cordis 属性访问错误堆栈，并将工具行 Host 刷新通知合并为一个事件监听器（中央回归合同见 Action Worker PR #2377）。
 - 维护: 合并 Goal 持久投影和实时视图中的可选预算用量投影逻辑，避免预算字段规则漂移。
 - 修复: 统一 DeepSeek 与 Pi AI 的常见 HTTP 状态分类，将 DeepSeek HTTP 408 映射为可重试的 `TIMEOUT`，并识别 Pi AI 的 `HTTP 401` 状态前缀。
 

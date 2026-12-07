@@ -28,9 +28,17 @@ export const inject = ['slots', 'remote', 'sessions']
  * @param ctx - Client root context.
  */
 export function apply(ctx: ClientContext): void {
+  const remote = ctx.remote
+  const hostListeners = new Set<() => void>()
+  ctx.on('connection/reset', () => {
+    for (const listener of [...hostListeners]) listener()
+  })
   const hostInfo: HostObservable<RemoteHostFacts> = {
-    getSnapshot: () => ctx.remote.$host,
-    subscribe: listener => ctx.on('connection/reset', listener),
+    getSnapshot: () => remote.$host,
+    subscribe: (listener) => {
+      hostListeners.add(listener)
+      return () => { hostListeners.delete(listener) }
+    },
   }
   const fileInject = toolFileInject(ctx)
   const toolInject = (sessionId: Parameters<typeof fileInject>[0]) => ({ ...fileInject(sessionId), hooks: { hostInfo } })
