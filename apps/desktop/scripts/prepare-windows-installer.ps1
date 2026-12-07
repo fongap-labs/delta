@@ -1,4 +1,4 @@
-﻿<# Compile the x86 DWM helper and raster assets embedded in the NSIS installer. #>
+<# Compile the x86 DWM helper and raster assets embedded in the NSIS installer. #>
 [CmdletBinding()]
 param([string]$OutputDirectory, [switch]$TestProgress, [switch]$CompileProgressOnly)
 $ErrorActionPreference = 'Stop'
