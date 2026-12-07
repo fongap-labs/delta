@@ -24,4 +24,8 @@
 3. 每个 Delta 对 vendor 源码的新增修改都要在提交说明中记录原因、影响和验证；不直接改写上游实验实现来绕过首版排除规则。
 4. 修改后运行相关 Cordis/Profile、插件加载、构建和第三方许可证门禁，并更新本页的目录、版本和许可信息。
 
+## Local modifications
+
+- `cordis/src/reflect.ts`：为高频属性访问使用无堆栈 Error 占位对象，仅在访问失败时创建原生 Error，并移除错误辅助函数与 Proxy trap 栈帧。来源：Harness `master` 提交 `4944b4fa1419eb8e2479d2498d91e2d291acba32`；Cordis PR #280 提交 `92ebba51c1352a73a1ed922648cfe5d270300b57`。验证：Cordis 访问错误与核心 API 回归通过。
+
 此清单按仓库包清单维护，不宣称固定 Harness 快照中的每个 vendor 包都已独立完成功能验收。
