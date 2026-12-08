@@ -137,10 +137,12 @@ export interface SessionSideChatPromoteValue {
 }
 
 /** Explicit provenance for a user-approved Side Chat result sent to its parent. */
+export type SideChatReturnAction = 'send-to-main' | 'steer-main'
+
 export interface SideChatReturnRequest {
   readonly sideChatSessionId: SessionId
   readonly sideChatId: SideChatId
-  readonly action: 'send-to-main'
+  readonly action: SideChatReturnAction
 }
 
 declare module '@deepseek-ai/dsh-session-projection/types' {
@@ -191,7 +193,7 @@ declare module '@deepseek-ai/dsh-llm' {
       readonly sideChatSessionId: SessionId
       readonly sideChatId: SideChatId
       readonly targetSessionId: SessionId
-      readonly action: 'send-to-main'
+      readonly action: SideChatReturnAction
     }
   }
 }

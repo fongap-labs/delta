@@ -24,6 +24,9 @@ import {
   apply as applyChat, EMPTY_CHAT_SNAPSHOT, inject as injectChat,
 } from '@deepseek-ai/dsh-client-ui-chat/client'
 import type {
+  HostObservable, SnapshotSelectorHook, UiRendererService,
+} from '@deepseek-ai/dsh-client-ui-renderer/client'
+import type {
   ChatFlowInjected, ChatNodeInjected, ChatSnapshot, TranscriptViewRowInjected, UseChatNodeTurnData, UseDisclosure,
 } from '@deepseek-ai/dsh-client-ui-chat/client'
 import type { QuotaNoticeInjected } from '@deepseek-ai/dsh-client-ui-chat/client'
@@ -44,8 +47,18 @@ usePinnedBrowserLanguages('zh-CN')
 
 const SID = 'session-1' as SessionId
 
+function createTestRenderer(): UiRendererService {
+  return {
+    mount: () => () => {},
+    bindSnapshotSelector<T>(source: HostObservable<T>): SnapshotSelectorHook<T> {
+      return selector => selector(source.getSnapshot())
+    },
+  }
+}
+
 async function bench() {
   const runtime = await SlotTestRuntime.create()
+  runtime.ctx.provide('uiRenderer', createTestRenderer())
   runtime.ctx.provide('fileDrag', { actions: { prepare: async () => ({ start: () => true, release: () => {} }), reportFailure: () => {} }, read: () => undefined } satisfies import('@deepseek-ai/cordis').Context['fileDrag'])
   const chatSettings = stubConfigForm<ChatSettings>()
   runtime.ctx.provide('configForms', {

@@ -21,7 +21,7 @@ import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type SessionController from '../src/index.ts'
 import { ApiSessionList } from '../src/list.ts'
-import type { SessionControlFrame, SessionRequestId, SessionSearchValue } from '../src/types.ts'
+import type { SessionControlFrame, SessionRequestId, SessionSearchValue, SideChatId } from '../src/types.ts'
 import { createSessionTestController } from './test-remote.ts'
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
@@ -212,7 +212,13 @@ describe('Session Controller access', () => {
       items: [{ sessionId: PRIVATE, seq: 1, snippet: 'private hit' }, { sessionId: SHARED, seq: 2, snippet: 'shared hit' }],
       hasMore: true,
     }
-    vi.spyOn(ApiSessionList.prototype, 'search').mockResolvedValue(hits)
+    vi.spyOn(ApiSessionList.prototype, 'search').mockImplementation((_query, _signal, isVisible) => {
+      if (isVisible === undefined) throw new Error('Session visibility predicate is required')
+      return Promise.resolve({
+        items: hits.items.filter(hit => isVisible(hit.sessionId)),
+        hasMore: hits.hasMore,
+      })
+    })
     await expect(guestCall(ctx, 'search', { request: { query: 'hit' } })).resolves.toEqual({
       items: [{ sessionId: SHARED, seq: 2, snippet: 'shared hit' }],
       hasMore: true,
@@ -268,6 +274,30 @@ describe('Session Controller access', () => {
       { kind: 'user', rpcId: 'guest-1', principal: GUEST },
       { kind: 'user', rpcId: 'owner-1' },
     ])
+  })
+
+  it('requires a matching delivery mode and a running parent for Side Chat steering', async () => {
+    const { shared, as } = await harness()
+    const signal = new AbortController().signal
+    const attribution = {
+      sideChatSessionId: PRIVATE,
+      sideChatId: brandString<SideChatId>('side-chat-steering'),
+      action: 'steer-main',
+    } as const
+    const invoke = (mode: 'queue' | 'steer', requestId: string) => as(OWNER, 'prompt').sessionController.prompt({
+      sessionId: SHARED,
+      requestId: requestId as SessionRequestId,
+      mode,
+      content: [{ type: 'text', text: 'reviewed steering note' }],
+      sideChatReturn: attribution,
+    }, signal)
+
+    await expect(invoke('queue', 'steer-mode-mismatch')).rejects.toMatchObject({ code: 'gateway/bad-request' })
+    await expect(invoke('steer', 'steer-idle-parent')).rejects.toMatchObject({
+      code: 'session/agent-busy',
+      message: 'Side Chat steering requires a running parent Agent',
+    })
+    expect(shared.status).toBe('idle')
   })
 
   it('keeps gateway permission checks while allowing an image referenced only by another Session', async () => {

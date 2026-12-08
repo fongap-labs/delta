@@ -37,7 +37,7 @@ export type {
 export type { SessionLockSetupValue, SessionLockStatusValue, SessionLockedSummary } from '../types.ts'
 export type {
   ContextAnchor, SideChatAnchorRequest, SideChatContextMode, SideChatId, SideChatRelation,
-  SideChatReturnRequest, SideChatSummary, SessionSideChatContextUpdateRequest,
+  SideChatReturnAction, SideChatReturnRequest, SideChatSummary, SessionSideChatContextUpdateRequest,
   SessionSideChatCreateRequest, SessionSideChatCreateValue, SessionSideChatPromoteRequest,
   SessionRequestId,
 } from '../types.ts'

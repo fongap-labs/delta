@@ -801,6 +801,12 @@ export class SessionCommandController {
     return hasImage ? this.agents.serializeImageAdmission(agent, admit) : admit()
   }
 
+  /** Check the loaded Session event history for an already accepted prompt retry. */
+  wasPromptAccepted(sessionId: SessionId, requestId: SessionRequestId): boolean {
+    const session = this.ctx.sessions.get(sessionId)
+    return session !== undefined && this.hasPromptRequest(session, requestId)
+  }
+
   /** Recover first input acceptance, including claimed or removed messages, from unseen log entries. */
   private hasPromptRequest(session: Session, requestId: SessionRequestId): boolean {
     let receipts = this.promptReceipts.get(session)

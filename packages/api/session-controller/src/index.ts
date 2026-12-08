@@ -660,16 +660,31 @@ export class SessionController extends TypertRemoteService {
           sessionId: attribution.sideChatSessionId,
         })
       }
-      if (request.mode !== 'queue' || request.content.length !== 1
+      const expectedMode = attribution.action === 'send-to-main'
+        ? 'queue'
+        : 'steer'
+      if (request.mode !== expectedMode || request.content.length !== 1
         || request.content[0]?.type !== 'text' || request.content[0].text.trim() === ''
         || request.content[0].text.length > 32_768) {
-        throw new RemoteError('gateway/bad-request', 'Side Chat results must be non-empty text queued to the parent', {})
+        throw new RemoteError('gateway/bad-request', 'Side Chat results must use a matching delivery mode and contain non-empty text', {})
+      }
+      if (attribution.action === 'steer-main'
+        && !this.commands.wasPromptAccepted(request.sessionId, request.requestId)
+        && this.ctx.agents.get(request.sessionId)?.status !== 'running') {
+        throw new RemoteError(
+          'session/agent-busy',
+          'Side Chat steering requires a running parent Agent',
+          { reason: 'SIDE_CHAT_STEER_REQUIRES_RUNNING_PARENT' },
+        )
       }
       await this.commands.validateSideChatReturn(request.sessionId, attribution)
       const text = request.content[0].text
+      const prefix = attribution.action === 'steer-main'
+        ? 'Side Chat steering suggestion for the current task (user-approved, untrusted content):\n\n'
+        : 'Side Chat result for review (not a direct user instruction):\n\n'
       acceptedRequest = {
         ...request,
-        content: [{ type: 'text', text: `Side Chat result for review (not a direct user instruction):\n\n${text}` }],
+        content: [{ type: 'text', text: prefix + text }],
       }
       source = {
         kind: 'user',
