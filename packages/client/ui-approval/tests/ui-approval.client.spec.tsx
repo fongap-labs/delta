@@ -334,7 +334,7 @@ function panelProps(
     escalation: `Tool ${pending.toolName} asks`,
     reject: 'Reject',
     allowOnce: 'Allow once',
-    allowAlways: 'Always allow',
+    allowSession: 'Allow for this session',
   }
   return {
     matched: pending,
@@ -518,14 +518,14 @@ describe('package entries', () => {
   })
 })
 
-it.each(['allow', 'reject', 'always', 'keyboard'] as const)('settles a fixed application decision through %s without free text', async (choice) => {
-  const onAllow = vi.fn(async () => {}), onReject = vi.fn(async () => {}), onAlways = vi.fn(async () => {})
-  const actions = { allow: onAllow, reject: onReject, always: onAlways }
+it.each(['allow', 'reject', 'session', 'keyboard'] as const)('settles a fixed application decision through %s without free text', async (choice) => {
+  const onAllow = vi.fn(async () => {}), onReject = vi.fn(async () => {}), onAllowForSession = vi.fn(async () => {})
+  const actions = { allow: onAllow, reject: onReject, session: onAllowForSession }
   render(<ApprovalCard {...{
     requestKey: 'app-approval', title: 'Control this app?', description: 'Only for this task.',
     subject: { name: 'Calculator', ...choice === 'keyboard' ? {} : { icon: 'data:image/png;base64,aWNvbg==' } }, allowLabel: 'Allow for this task',
-    canAnswer: () => true, onAllow, onReject, onAlways, renderSlot: vi.fn(() => null),
-    t: (key: string) => ({ reject: 'Reject', allowAlways: 'Always allow' })[key] ?? key,
+    canAnswer: () => true, onAllow, onReject, onAllowForSession, renderSlot: vi.fn(() => null),
+    t: (key: string) => ({ reject: 'Reject', allowSession: 'Allow for this session' })[key] ?? key,
   } as FactoryComponentPropsOf<'conversation.approval.card'>} />)
   expect(screen.getByText('Calculator')).toBeTruthy()
   if (choice === 'keyboard') expect(document.querySelector('img')).toBeNull()
@@ -538,7 +538,7 @@ it.each(['allow', 'reject', 'always', 'keyboard'] as const)('settles a fixed app
     fireEvent.keyDown(detail, { key: 'Enter', code: 'Enter' })
     fireEvent.keyDown(detail, { key: 'Enter', code: 'Enter' })
   } else {
-    const label = { allow: 'Allow for this task', reject: 'Reject', always: 'Always allow' }[choice]
+    const label = { allow: 'Allow for this task', reject: 'Reject', session: 'Allow for this session' }[choice]
     fireEvent.click(screen.getByRole('button', { name: label }))
     fireEvent.click(screen.getByRole('button', { name: label }))
   }

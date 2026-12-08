@@ -1,7 +1,6 @@
 /**
  * Delegation policy through child session events appended before publication:
- * the parent's Auto identity and sandbox override plus the pinned
- * `approval/policy: never`.
+ * the parent's Auto identity and sandbox override plus the delegated approval policy.
  */
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -17,7 +16,7 @@ import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import SandboxPolicyService, { setSandboxMode } from '@deepseek-ai/dsh-sandbox-policy'
 import { Session, type SessionId, type SessionEvent } from '@deepseek-ai/dsh-session'
 import * as ToolFs from '@deepseek-ai/dsh-tool-fs'
-import ApprovalService from '@deepseek-ai/dsh-user-approval'
+import ApprovalService, { setApprovalPolicy } from '@deepseek-ai/dsh-user-approval'
 import { MockAdapter, textResponse, toolCallResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
 import SubagentRuntime from '@deepseek-ai/dsh-subagent'
 import { mountLocalActivations, startPreparedActivation } from './local-activation.ts'
@@ -84,6 +83,7 @@ describe('in-process policy inheritance', () => {
       const { ctx, parent } = await setupWalled([textResponse('child done')])
       parent.session.append('permission/preset', { preset })
       setSandboxMode(parent.session, 'danger-full-access')
+      setApprovalPolicy(parent.session, preset === 'danger-full-access' ? 'allow' : 'ask')
       ctx.provide('permissionPresets', {
         current: (session: Session) => session === parent.session ? preset : 'custom',
       } as never)
@@ -94,7 +94,9 @@ describe('in-process policy inheritance', () => {
         const child = run.localAgent
         expect(child.session.snapshotEvents().slice(1, 4)).toMatchObject([
           { type: 'sandbox/mode', seq: 1, data: { mode: 'danger-full-access', source: 'delegation' } },
-          { type: 'approval/policy', seq: 2, data: { policy: 'never', source: 'delegation' } },
+          preset === 'danger-full-access'
+            ? { type: 'approval/mode', seq: 2, data: { mode: 'full-access', source: 'delegation' } }
+            : { type: 'approval/policy', seq: 2, data: { policy: 'never', source: 'delegation' } },
           { type: 'permission/preset', seq: 3, data: { preset } },
         ])
       } finally {

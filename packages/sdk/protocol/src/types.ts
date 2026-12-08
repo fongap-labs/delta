@@ -236,10 +236,10 @@ export interface ApprovalRequestParams {
   reason?: string
 }
 
-/** One-shot client decision; grants never persist beyond this operation. */
+/** Client decision for one operation; a session grant is limited to this Session and operation class. */
 export interface ApprovalRequestResult {
-  /** Only allowed-once permits the operation. */
-  outcome: 'allowed-once' | 'rejected' | 'cancelled'
+  /** A one-shot or session-scoped grant permits the operation. */
+  outcome: 'allowed-once' | 'allowed-session' | 'rejected' | 'cancelled'
 }
 
 /** Requests sent by the server after the client explicitly enables them. */

@@ -436,7 +436,11 @@ export class SessionController extends TypertRemoteService {
     return this.commands.create(request)
   }
 
-  /** Create or recover one user-owned Side Chat after checking source visibility. */
+  /**
+   * Create or recover one user-owned Side Chat after checking source visibility.
+   * @param request - Parent Session identity and initial context settings.
+   * @returns The created or recovered Side Chat identity and status.
+   */
   @Remote('createSideChat')
   createSideChat(request: SessionSideChatCreateRequest): Promise<SessionSideChatCreateValue> {
     if (!this.ctx.remoteAccess.allows({ kind: 'session', id: request.parentSessionId })) {
@@ -448,7 +452,11 @@ export class SessionController extends TypertRemoteService {
     return this.commands.createSideChat(request)
   }
 
-  /** Replace one Side Chat's context snapshot after checking its Session access. */
+  /**
+   * Replace one Side Chat's context snapshot after checking its Session access.
+   * @param request - Side Chat identity and replacement context snapshot.
+   * @returns The result of updating the Side Chat context.
+   */
   @Remote('updateSideChatContext')
   updateSideChatContext(request: SessionSideChatContextUpdateRequest): Promise<SessionSideChatContextUpdateValue> {
     if (!this.ctx.remoteAccess.allows({ kind: 'session', id: request.sessionId })) {
@@ -460,7 +468,11 @@ export class SessionController extends TypertRemoteService {
     return this.commands.updateSideChatContext(request)
   }
 
-  /** Promote one Side Chat into the ordinary Session list. */
+  /**
+   * Promote one Side Chat into the ordinary Session list.
+   * @param request - Side Chat identity to promote.
+   * @returns The result of promoting the Side Chat.
+   */
   @Remote('promoteSideChat')
   promoteSideChat(request: SessionSideChatPromoteRequest): Promise<SessionSideChatPromoteValue> {
     if (!this.ctx.remoteAccess.allows({ kind: 'session', id: request.sessionId })) {

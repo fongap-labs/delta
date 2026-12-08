@@ -197,10 +197,18 @@ export class ToolExecutionPipeline {
     }
     try {
       const carrier = scopeTarget(this.tools, exec.agent)
-      const gate = await this.ctx.waterfall(
+      let gate = await this.ctx.waterfall(
         carrier, 'tools/pre-execute', exec,
         () => Promise.resolve<PreToolDecision>({ kind: 'allow' }),
       )
+      if (gate.kind === 'allow' && exec.agent !== undefined
+        && this.ctx.get('approval')?.requiresApprovalForEveryTool(exec.agent.session)) {
+        gate = {
+          kind: 'ask',
+          reason: `tool "${exec.name}" requires approval before execution`,
+          approvalScope: this.approvalScope(exec),
+        }
+      }
       const askResolution = gate.kind === 'ask'
         ? await this.serviceAsk(exec, gate)
         : { decision: gate, approvalCancelled: false }
@@ -404,6 +412,7 @@ export class ToolExecutionPipeline {
     } catch (error: unknown) {
       finalResult = this.materializeFinalResult(toolErrorResult(error))
     }
+    if (exec.agent !== undefined) this.ctx.get('approval')?.finishToolCall?.(exec.agent.session, exec.callId)
     this.notifyResult(exec, finalResult)
     return finalResult
   }
@@ -473,6 +482,7 @@ export class ToolExecutionPipeline {
       callId: exec.callId,
       ...ask.reason !== undefined ? { reason: ask.reason } : {},
       ...ask.displayReason !== undefined ? { displayReason: ask.displayReason } : {},
+      approvalScope: ask.approvalScope ?? this.approvalScope(exec),
       signal: exec.signal,
     })
     switch (outcome) {
@@ -490,6 +500,18 @@ export class ToolExecutionPipeline {
         approvalCancelled: false,
       }
       default: return assertNever(outcome, 'ApprovalOutcome')
+    }
+  }
+
+  /** Resolve a tool's stable operation class for session-scoped approvals. */
+  private approvalScope(exec: ToolExecution): string {
+    const tool = this.get(exec.name, exec.agent, exec.toolSet)
+    if (tool?.approvalScope === undefined) return exec.name
+    try {
+      const scope = tool.approvalScope(exec.arguments)?.trim()
+      return scope === undefined || scope === '' ? exec.name : scope.slice(0, 256)
+    } catch {
+      return exec.name
     }
   }
 

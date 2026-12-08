@@ -8,7 +8,7 @@
   - button "打开配置文件"
   - button "关闭"
   - text: 权限 选择新会话的默认权限模式
-  - button "工作区内修改"
+  - button "请求批准"
   - text: 语言
   - button "跟随系统"
   - text: 外观

@@ -1,5 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import {
+  defineTool,
   JsonSchemaError,
   parameterSchemaSpecToJsonSchema,
   valueSchemaSpecToJsonSchema,
@@ -11,6 +12,23 @@ import {
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 
 describe('the unified author schema DSL', () => {
+  it('retains a validated approval-scope classifier on the registered tool', () => {
+    const tool = defineTool({
+      name: 'scoped_tool',
+      description: 'Scoped test tool.',
+      parameters: { action: { type: 'string', required: true } },
+      output: {
+        schema: { type: 'string' },
+        render: (_args, value) => [{ type: 'text', text: value }],
+      },
+      approvalScope: args => `action:${args.action}`,
+      async execute() { return 'ok' },
+    })
+
+    expect(tool.approvalScope?.({ action: 'list_plugins' })).toBe('action:list_plugins')
+    expect(tool.approvalScope?.({ action: 7 })).toBeUndefined()
+  })
+
   it('compiles every value root and the author-only json node', () => {
     expect(valueSchemaSpecToJsonSchema({ type: 'string', enum: ['a', 'b'], const: 'a' }))
       .toEqual({ type: 'string', enum: ['a', 'b'], const: 'a' })
