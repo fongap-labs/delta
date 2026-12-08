@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 维护: 将三组 Side Chat 回归测试放入 Action Worker 中央测试包 PR #2394，删除 Delta PR 中新增的本地副本。
+
 - 修复: 规范嵌入式会话呈现的布尔参数和局部变量命名，符合中央命名门禁。
 
 - 修复: 将右侧栏聊天统一到 ui-conversation 的嵌入面板，消除侧聊与子 Agent 的重复插槽声明和默认注册；划词侧聊改为保留引用草稿、等待用户提问，并以稳定 Session ID 和面板 key 安全重试。
