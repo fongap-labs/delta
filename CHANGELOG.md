@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 维护: 将 Delta 中央测试包固定到包含 Side Chat 回归用例的可信 Action Worker 提交。
+
 - 维护: 将三组 Side Chat 回归测试放入 Action Worker 中央测试包 PR #2394，删除 Delta PR 中新增的本地副本。
 
 - 修复: 规范嵌入式会话呈现的布尔参数和局部变量命名，符合中央命名门禁。
