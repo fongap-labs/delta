@@ -6,12 +6,15 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import type { ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type {
-  SessionBinding, SessionReference, SideChatAnchorRequest, SideChatId,
+  SessionBinding, SessionReference, SessionRequestId, SideChatAnchorRequest, SideChatContextMode,
+  SideChatId,
 } from '@deepseek-ai/dsh-api-session-controller/client'
 import { sessionDirectory } from '@deepseek-ai/dsh-api-session-controller/client/directories'
 import type { GroupKey, WorkspaceSelectedHandler } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import { createSnapshotStore, type ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
+import { bindSnapshotSelector } from '@deepseek-ai/dsh-client-ui-renderer/src/client/bind.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-browser/client'
 import type {} from '@deepseek-ai/dsh-client-ui-input-trigger/client'
@@ -59,6 +62,7 @@ import { useFlowHidden, useMotionHidden } from './chat/flow-motion.ts'
 import { SIDE_CHAT_NS, en as sideChatEn, zh as sideChatZh } from './side-chat/locale.ts'
 import { TextSelectionActions } from './side-chat/TextSelectionActions.tsx'
 import { SideChatBody } from './side-chat/SideChatBody.tsx'
+import { SideChatLauncher } from './side-chat/SideChatLauncher.tsx'
 import { SideChatStartError, sideChatFailureStage } from './side-chat/failure.ts'
 
 /** Bind group and header visibility to the viewport of one flow render. */
@@ -171,16 +175,16 @@ export function apply(ctx: Context): void {
   const openSideChatWorkspace: WorkspaceSelectedHandler = (workspaceId, beforeOpen) =>
     ctx.uiWorkspace.openWorkspace(workspaceId, beforeOpen)
   const createSideChat = async (
-    sourceSessionId: SessionId, selectedText: string, sideChatId: SideChatId,
-    sourceAnchor: SideChatAnchorRequest,
+    sourceSessionId: SessionId, selectedText: string | null, sideChatId: SideChatId,
+    sourceAnchor?: SideChatAnchorRequest, contextMode: SideChatContextMode = 'related-discussion',
   ): Promise<void> => {
     let sessionId = brandString<SessionId>(`side-chat-${sideChatId}`)
     try {
       const created = await ctx.sessions.createSideChat({
         sideChatId,
         parentSessionId: sourceSessionId,
-        sourceAnchor,
-        contextMode: 'related-discussion',
+        ...(sourceAnchor === undefined ? {} : { sourceAnchor }),
+        contextMode,
       })
       sessionId = created.sessionId
     } catch (error: unknown) {
@@ -200,15 +204,17 @@ export function apply(ctx: Context): void {
       } catch (error: unknown) {
         throw new SideChatStartError(sideChatFailureStage(error, 'session-initialize'), sessionId)
       }
-      const quote = selectedText.replace(/\r\n?/gu, '\n').split('\n').map(line => `> ${line}`).join('\n')
-      try {
-        const result = ctx.conversation.input.requestDraftInitialization(reference.binding, {
-          prompt: quote,
-          whenDraftExists: 'keep',
-        })
-        if (result === 'blocked') throw new Error('draft initialization blocked')
-      } catch (error: unknown) {
-        throw new SideChatStartError(sideChatFailureStage(error, 'draft-initialize'), sessionId)
+      if (selectedText !== null) {
+        const quote = selectedText.replace(/\r\n?/gu, '\n').split('\n').map(line => `> ${line}`).join('\n')
+        try {
+          const result = ctx.conversation.input.requestDraftInitialization(reference.binding, {
+            prompt: quote,
+            whenDraftExists: 'keep',
+          })
+          if (result === 'blocked') throw new Error('draft initialization blocked')
+        } catch (error: unknown) {
+          throw new SideChatStartError(sideChatFailureStage(error, 'draft-initialize'), sessionId)
+        }
       }
       try {
         ctx.sidebarRight.openContent('side-chat', { sessionId }, { key: sessionId })
@@ -232,6 +238,21 @@ export function apply(ctx: Context): void {
   }, TextSelectionActions)), 'ui-chat: selected-text actions')
 
   ctx.inject(['sidebarRightTabs'], (scope) => {
+    const useSessions = bindSnapshotSelector(scope.sessions.list)
+    scope.effect(() => scope.slots.inject('conversation.session.header.utilities', () => scope.slots.register({
+      name: 'conversation.session.header.utilities',
+      id: 'side-chats',
+      order: 20,
+      locale: SIDE_CHAT_NS,
+      inject: () => ({
+        useSessions,
+        openSideChat: (sessionId: SessionId) => {
+          ctx.sidebarRight.openContent('side-chat', { sessionId }, { key: sessionId })
+        },
+        createSideChat: async (parentSessionId: SessionId, contextMode: SideChatContextMode) =>
+          createSideChat(parentSessionId, null, brandString<SideChatId>(randomUUID()), undefined, contextMode),
+      }),
+    }, SideChatLauncher)), 'ui-chat: side chat launcher')
     scope.effect(() => scope.sidebarRightTabs.register({
       id: '@delta/ui-chat/side-chat',
       kind: 'side-chat',
@@ -252,7 +273,25 @@ export function apply(ctx: Context): void {
         release: () => void
       }>
       focusSideChatInput: (sessionId: SessionId) => void
+      useSessions: typeof useSessions
+      createSideChat: (parentSessionId: SessionId, contextMode: SideChatContextMode) => Promise<void>
+      renameSideChat: (sessionId: SessionId, title: string) => Promise<void>
+      updateSideChatContext: (sessionId: SessionId, contextMode: SideChatContextMode) => Promise<void>
+      promoteSideChat: (sessionId: SessionId) => Promise<void>
+      deleteSideChat: (sessionId: SessionId) => Promise<void>
+      stopSideChat: (sessionId: SessionId) => Promise<void>
+      addSideChatResultToDraft: (
+        parentSessionId: SessionId, text: string, kind?: 'result' | 'revision' | 'evidence',
+      ) => Promise<void>
+      sendSideChatResultToMain: (
+        sideChatSessionId: SessionId, sideChatId: SideChatId, parentSessionId: SessionId,
+        text: string, requestId: SessionRequestId,
+      ) => Promise<void>
+      openSideChat: (sessionId: SessionId) => void
+      openSession: (sessionId: SessionId) => void
+      openSource: (sessionId: SessionId, seq: number) => void
       } => ({
+        useSessions,
         connectSideChat: async (sessionId, signal) => {
           const reference = ctx.sessions.retain(sessionId, {
             source: 'uiChatSideChat', facets: { conversation: true }, signal,
@@ -269,6 +308,75 @@ export function apply(ctx: Context): void {
           const sessionContext = ctx.sessions.scope(sessionId)
           sessionContext?.get('conversation')?.input.for(sessionContext).focus()
         },
+        createSideChat: async (parentSessionId, contextMode) => {
+          await createSideChat(parentSessionId, null, brandString<SideChatId>(randomUUID()), undefined, contextMode)
+        },
+        renameSideChat: async (sessionId, title) => {
+          const reference = ctx.sessions.retain(sessionId, { source: 'uiChatSideChat' })
+          try {
+            const binding = await reference.ready
+            const result = await binding.session.rename(title)
+            if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`)
+          } finally {
+            reference.release()
+          }
+        },
+        updateSideChatContext: (sessionId, contextMode) => {
+          return ctx.sessions.updateSideChatContext({ sessionId, contextMode })
+        },
+        promoteSideChat: (sessionId) => { return ctx.sessions.promoteSideChat({ sessionId }) },
+        deleteSideChat: (sessionId) => { return ctx.sessions.deleteSession(sessionId) },
+        stopSideChat: async (sessionId) => {
+          const reference = ctx.sessions.retain(sessionId, { source: 'uiChatSideChat' })
+          try {
+            const binding = await reference.ready
+            const result = await binding.session.cancel()
+            if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`)
+          } finally {
+            reference.release()
+          }
+        },
+        addSideChatResultToDraft: async (parentSessionId, text, kind = 'result') => {
+          const reference = ctx.sessions.retain(parentSessionId, {
+            source: 'uiChatSideChat', facets: { conversation: true },
+          })
+          try {
+            const binding = await reference.ready
+            const prefix = kind === 'revision'
+              ? 'Side Chat revision proposal draft (not applied):'
+              : kind === 'evidence'
+                ? 'Side Chat evidence draft (not attached to an Execution Plan):'
+                : 'Side Chat result for review:'
+            const result = ctx.conversation.input.requestDraftInitialization(binding, {
+              prompt: `${prefix}\n\n${text}`,
+              whenDraftExists: 'append',
+            })
+            if (result === 'blocked') throw new Error('parent draft initialization is blocked')
+          } finally {
+            reference.release()
+          }
+        },
+        sendSideChatResultToMain: async (sideChatSessionId, sideChatId, parentSessionId, text, requestId) => {
+          const reference = ctx.sessions.retain(parentSessionId, {
+            source: 'uiChatSideChat', facets: { conversation: true },
+          })
+          try {
+            const binding = await reference.ready
+            const result = await binding.session.prompt(
+              [{ type: 'text', text }],
+              'queue',
+              undefined,
+              requestId,
+              { sideChatSessionId, sideChatId, action: 'send-to-main' },
+            )
+            if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`)
+          } finally {
+            reference.release()
+          }
+        },
+        openSideChat: (sessionId) => { ctx.sidebarRight.openContent('side-chat', { sessionId }, { key: sessionId }) },
+        openSession: (sessionId) => { ctx.uiWorkspace.openSession(sessionId) },
+        openSource: (sessionId, seq) => { ctx.uiWorkspace.openSearchMatch(sessionId, seq) },
       }),
     }, SideChatBody)), 'ui-chat: side chat tab body')
   })
@@ -379,8 +487,9 @@ export function apply(ctx: Context): void {
           inject: {
             askInSideChat: async (
               sessionId: SessionId, text: string, sideChatId: SideChatId, sourceAnchor: SideChatAnchorRequest,
+              contextMode?: SideChatContextMode,
             ) => {
-              await createSideChat(sessionId, text, sideChatId, sourceAnchor)
+              await createSideChat(sessionId, text, sideChatId, sourceAnchor, contextMode)
             },
           },
         },

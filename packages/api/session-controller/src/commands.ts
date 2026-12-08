@@ -60,6 +60,11 @@ import type {
   ContextAnchor,
   SessionSideChatCreateRequest,
   SessionSideChatCreateValue,
+  SessionSideChatContextUpdateRequest,
+  SessionSideChatContextUpdateValue,
+  SessionSideChatPromoteRequest,
+  SessionSideChatPromoteValue,
+  SideChatReturnRequest,
   SideChatContextMode,
   SideChatContextMessage,
   SideChatContextSnapshot,
@@ -194,6 +199,72 @@ export class SessionCommandController {
     readonly fingerprint: string
     readonly promise: Promise<SessionSideChatCreateValue>
   }>()
+
+  /** Validate a result-return claim against the durable source relation. */
+  async validateSideChatReturn(targetSessionId: SessionId, request: SideChatReturnRequest): Promise<void> {
+    if (!this.ctx.remoteAccess.allows({ kind: 'session', id: targetSessionId })
+      || !this.ctx.remoteAccess.allows({ kind: 'session', id: request.sideChatSessionId })) {
+      throw new RemoteError('session/not-found', `session "${targetSessionId}" not found`, {
+        sessionId: targetSessionId,
+      })
+    }
+    const source = await this.observeSideChatSource(request.sideChatSessionId)
+    const relation = this.sideChatRelation(source.events, request.sideChatSessionId)
+    if (relation.id !== request.sideChatId || relation.parentSessionId !== targetSessionId) {
+      throw new RemoteError('session/side-chat-return-invalid', 'Side Chat result target does not match its recorded parent', {
+        sessionId: targetSessionId,
+      })
+    }
+  }
+
+  /** Replace the context snapshot after an explicit mode change. */
+  async updateSideChatContext(
+    request: SessionSideChatContextUpdateRequest,
+  ): Promise<SessionSideChatContextUpdateValue> {
+    if (!['local-reference', 'related-discussion', 'full-branch', 'independent'].includes(request.contextMode)) {
+      throw new RemoteError('gateway/bad-request', 'Side Chat context mode is invalid', {})
+    }
+    const observedSideChat = await this.observeSideChatSource(request.sessionId)
+    const current = this.sideChatRelation(observedSideChat.events, request.sessionId)
+    if (!this.ctx.remoteAccess.allows({ kind: 'session', id: current.parentSessionId })) {
+      throw new RemoteError('session/not-found', `session "${current.parentSessionId}" not found`, {
+        sessionId: current.parentSessionId,
+      })
+    }
+    if (current.contextMode === request.contextMode) return { updated: true }
+    const source = await this.observeSideChatSource(current.parentSessionId)
+    const updatedAt = Date.now()
+    const relation: SideChatRelation = {
+      ...current,
+      contextMode: request.contextMode,
+      contextSnapshot: this.sideChatContextSnapshot(
+        current.parentSessionId,
+        source.events,
+        current.sourceAnchor,
+        request.contextMode,
+      ),
+      updatedAt,
+    }
+    const agent = await this.resolveAgent(request.sessionId)
+    agent.session.append('side-chat/context-mode-changed', { relation })
+    return { updated: true }
+  }
+
+  /** Promote a related Side Chat while retaining its durable parent relationship. */
+  async promoteSideChat(request: SessionSideChatPromoteRequest): Promise<SessionSideChatPromoteValue> {
+    const observed = await this.observeSideChatSource(request.sessionId)
+    const relation = this.sideChatRelation(observed.events, request.sessionId)
+    if (!this.ctx.remoteAccess.allows({ kind: 'session', id: relation.parentSessionId })) {
+      throw new RemoteError('session/not-found', `session "${relation.parentSessionId}" not found`, {
+        sessionId: relation.parentSessionId,
+      })
+    }
+    if (relation.promotedAt !== undefined) return { promotedAt: relation.promotedAt }
+    const promotedAt = Date.now()
+    const agent = await this.resolveAgent(request.sessionId)
+    agent.session.append('side-chat/promoted', { promotedAt })
+    return { promotedAt }
+  }
 
   private continuation!: ProjectionHandle<ContinuationState>
 
@@ -354,6 +425,21 @@ export class SessionCommandController {
       }
       throw error
     }
+  }
+
+  private sideChatRelation(events: readonly SessionEvent[], sessionId: SessionId): SideChatRelation {
+    const created = events.find((event): event is SessionEvent<'side-chat/created'> => event.type === 'side-chat/created')
+    if (created === undefined || created.data.relation.sessionId !== sessionId) {
+      throw new RemoteError('session/side-chat-not-found', 'Session is not a Side Chat', { sessionId })
+    }
+    const changed = events.findLast((event): event is SessionEvent<'side-chat/context-mode-changed'> =>
+      event.type === 'side-chat/context-mode-changed')
+    const promoted = events.findLast((event): event is SessionEvent<'side-chat/promoted'> =>
+      event.type === 'side-chat/promoted')
+    const relation = changed?.data.relation ?? created.data.relation
+    return promoted === undefined || relation.promotedAt !== undefined
+      ? relation
+      : { ...relation, promotedAt: promoted.data.promotedAt }
   }
 
   private validateSideChatAnchor(

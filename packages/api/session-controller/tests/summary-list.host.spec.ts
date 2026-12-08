@@ -9,9 +9,11 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
+import { brandString } from '@deepseek-ai/dsh-brand'
 import { agentPresetProjectionDefinition } from '@deepseek-ai/dsh-agent-preset-registry'
 import SessionStore, { type SessionId } from '@deepseek-ai/dsh-session'
 import type { SessionFollowFrame } from '@deepseek-ai/dsh-api-session-controller/types'
+import type { SideChatId, SideChatRelation } from '../src/types.ts'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import {
   apply as sessionStatsApply, inject as sessionStatsInject, name as sessionStatsName,
@@ -91,6 +93,39 @@ function seedSession(ctx: Context): { id: SessionId } {
 }
 
 describe('session.list summary payload', () => {
+  it('projects context changes and promotion without exposing the full quote in list rows', async () => {
+    const { ctx } = await harness()
+    const parentSessionId = seedSession(ctx).id
+    const sideChatId = brandString<SideChatId>('summary-side-chat')
+    const sideChatSessionId = brandString<SessionId>(`side-chat-${sideChatId}`)
+    const sideChat = ctx.sessions.create(sideChatSessionId, { meta: { cwd: '/workspace' } })
+    const relation: SideChatRelation = {
+      id: sideChatId,
+      sessionId: sideChatSessionId,
+      parentSessionId,
+      contextMode: 'related-discussion',
+      permissionPolicy: 'discussion-only',
+      createdAt: 1,
+      updatedAt: 1,
+      status: 'active',
+    }
+    sideChat.append('side-chat/created', { relation, requestFingerprint: 'fingerprint' })
+    sideChat.append('side-chat/context-mode-changed', {
+      relation: { ...relation, contextMode: 'independent', updatedAt: 2 },
+    })
+    sideChat.append('side-chat/promoted', { promotedAt: 3 })
+
+    const response = await (await remote(ctx)).list({})
+    if (!response.ok) throw new Error('unreachable')
+    const row = response.value.items.find(item => item.sessionId === sideChatSessionId)
+    expect(row?.projections?.values.sideChatSummary).toMatchObject({
+      parentSessionId,
+      contextMode: 'independent',
+      promotedAt: 3,
+    })
+    expect(row?.projections?.values).not.toHaveProperty('sideChatRelation')
+  })
+
   it('carries every registered wire key except the summary-excluded units', async () => {
     const { ctx } = await harness()
     const { id } = seedSession(ctx)

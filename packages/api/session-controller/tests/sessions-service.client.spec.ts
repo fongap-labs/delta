@@ -2,6 +2,7 @@
 import { Context } from '@deepseek-ai/cordis'
 import { describe, expect, vi } from 'vitest'
 import type { SessionId } from '@deepseek-ai/dsh-api-remotes/client'
+import type { SideChatId } from '../src/types.ts'
 import type { SessionReference } from '../src/client/contract/sessions.ts'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -60,6 +61,7 @@ type FeedRow = {
   origin?: 'subagent'
   running?: boolean
   blank?: boolean
+  asOfSeq?: number
   projections?: import('../src/types.ts').SessionProjectionValues
 }
 
@@ -72,7 +74,7 @@ async function feedList(b: Bench, rows: FeedRow[]): Promise<void> {
       ...(r.origin !== undefined ? { origin: r.origin } : {}),
       ...(r.projections === undefined
         ? {}
-        : { projections: { kind: 'sequenced' as const, asOfSeq: 0, values: r.projections } }),
+        : { projections: { kind: 'sequenced' as const, asOfSeq: r.asOfSeq ?? 0, values: r.projections } }),
     })),
   }))
   await b.svc.refresh()
@@ -80,6 +82,39 @@ async function feedList(b: Bench, rows: FeedRow[]): Promise<void> {
 }
 
 describe('list store projection', () => {
+  it('keeps unpromoted Side Chats addressable but only lists them after promotion', async ({ bench }) => {
+    const b = bench()
+    const parentSessionId = sid('parent')
+    const sideChatSessionId = sid('side-chat-session')
+    const sideChatId = brandString<SideChatId>('side-chat-id')
+    const sideChatSummary = {
+      id: sideChatId,
+      sessionId: sideChatSessionId,
+      parentSessionId,
+      contextMode: 'related-discussion' as const,
+      permissionPolicy: 'discussion-only' as const,
+      createdAt: 1,
+      updatedAt: 1,
+      status: 'active' as const,
+    }
+
+    await feedList(b, [
+      { id: parentSessionId },
+      { id: sideChatSessionId, asOfSeq: 1, projections: { sideChatSummary } },
+    ])
+    expect(b.svc.list.getSnapshot().ids).toEqual([parentSessionId])
+    expect(b.svc.list.getSnapshot().byId[sideChatSessionId]?.parentId).toBe(parentSessionId)
+
+    await feedList(b, [
+      { id: parentSessionId },
+      {
+        id: sideChatSessionId, asOfSeq: 2,
+        projections: { sideChatSummary: { ...sideChatSummary, promotedAt: 2 } },
+      },
+    ])
+    expect(b.svc.list.getSnapshot().ids).toContain(sideChatSessionId)
+  }, COLD_BOOT_TIMEOUT_MS)
+
   it('publishes format-status changes and preserves a newer update over an in-flight list', async ({ bench }) => {
     const b = bench()
     const historical = {

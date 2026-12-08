@@ -18,6 +18,7 @@ import type {
   SessionAssistantStreamBaseline,
   SessionProjectionBaseline,
   SessionRequestId,
+  SideChatReturnRequest,
 } from '../../types.ts'
 import type {
   BeginSubmissionInput, PendingSubmissionRetirement, SessionFace, SubmissionHandle,
@@ -266,6 +267,7 @@ export class Session implements SessionFace {
    * @param mode - queue appends after the current turn; steer interrupts it.
    * @param signal - optional caller cancellation for the complete admission round-trip.
    * @param requestId - identity from {@link beginSubmission}; a failed identified prompt retires its echo.
+   * @param sideChatReturn - Host-validated attribution for an explicit Side Chat result return.
    * @returns the prompt result (also mirrored into promptError on failure).
    */
   async prompt(
@@ -273,7 +275,14 @@ export class Session implements SessionFace {
     mode: 'queue' | 'steer',
     signal?: AbortSignal,
     requestId?: SessionRequestId,
+    sideChatReturn?: SideChatReturnRequest,
   ): Promise<RemoteResult<{ accepted: true }>> {
+    if (sideChatReturn !== undefined && this.address !== undefined) {
+      return {
+        ok: false,
+        error: new RemoteError('session/side-chat-return-invalid', 'Side Chat results can only be returned to a Session', {}),
+      }
+    }
     this.promptError = null
     this.lastAgentError = null
     // Before the first await, so a turn observed ahead of the receipt clears it.
@@ -288,6 +297,7 @@ export class Session implements SessionFace {
         mode,
         content,
         clientTimeZone,
+        ...(sideChatReturn === undefined ? {} : { sideChatReturn }),
       }, signal)
     } else if (content.some(part => part.type === 'file')) {
       result = {

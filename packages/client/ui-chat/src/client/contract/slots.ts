@@ -322,6 +322,7 @@ export interface TextSelectionActionsInjected {
     text: string,
     sideChatId: SideChatId,
     sourceAnchor: SideChatAnchorRequest,
+    contextMode?: import('@deepseek-ai/dsh-api-session-controller/client').SideChatContextMode,
   ) => Promise<void>
 }
 

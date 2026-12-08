@@ -48,6 +48,10 @@ import type {
   SessionCreateValue,
   SessionSideChatCreateRequest,
   SessionSideChatCreateValue,
+  SessionSideChatContextUpdateRequest,
+  SessionSideChatContextUpdateValue,
+  SessionSideChatPromoteRequest,
+  SessionSideChatPromoteValue,
   SessionFollowFrame,
   SessionFollowRequest,
   SessionForkRequest,
@@ -444,6 +448,30 @@ export class SessionController extends TypertRemoteService {
     return this.commands.createSideChat(request)
   }
 
+  /** Replace one Side Chat's context snapshot after checking its Session access. */
+  @Remote('updateSideChatContext')
+  updateSideChatContext(request: SessionSideChatContextUpdateRequest): Promise<SessionSideChatContextUpdateValue> {
+    if (!this.ctx.remoteAccess.allows({ kind: 'session', id: request.sessionId })) {
+      throw new RemoteError('session/not-found', `session "${request.sessionId}" not found`, {
+        sessionId: request.sessionId,
+      })
+    }
+    this.assertUnlocked(request.sessionId)
+    return this.commands.updateSideChatContext(request)
+  }
+
+  /** Promote one Side Chat into the ordinary Session list. */
+  @Remote('promoteSideChat')
+  promoteSideChat(request: SessionSideChatPromoteRequest): Promise<SessionSideChatPromoteValue> {
+    if (!this.ctx.remoteAccess.allows({ kind: 'session', id: request.sessionId })) {
+      throw new RemoteError('session/not-found', `session "${request.sessionId}" not found`, {
+        sessionId: request.sessionId,
+      })
+    }
+    this.assertUnlocked(request.sessionId)
+    return this.commands.promoteSideChat(request)
+  }
+
   /**
    * Select one Session-local model after explicitly resuming the Session; save the default in the background.
    * @param request - Session identity and requested model selection.
@@ -623,13 +651,46 @@ export class SessionController extends TypertRemoteService {
     }
     // The caller is recorded only when it is not the owner, so owner messages keep their exact source.
     const principal = principalOf(this.ctx.invocation)
-    const source: MessageSource = {
-      kind: request.content.length === 0 ? 'retry' : 'user',
-      rpcId: request.requestId,
-      ...(clientTimeZone === undefined ? {} : { clientTimeZone }),
-      ...(principal === undefined ? {} : { principal }),
+    let source: MessageSource
+    let acceptedRequest = request
+    if (request.sideChatReturn !== undefined) {
+      const attribution = request.sideChatReturn
+      if (!this.ctx.remoteAccess.allows({ kind: 'session', id: attribution.sideChatSessionId })) {
+        throw new RemoteError('session/not-found', `session "${attribution.sideChatSessionId}" not found`, {
+          sessionId: attribution.sideChatSessionId,
+        })
+      }
+      if (request.mode !== 'queue' || request.content.length !== 1
+        || request.content[0]?.type !== 'text' || request.content[0].text.trim() === ''
+        || request.content[0].text.length > 32_768) {
+        throw new RemoteError('gateway/bad-request', 'Side Chat results must be non-empty text queued to the parent', {})
+      }
+      await this.commands.validateSideChatReturn(request.sessionId, attribution)
+      const text = request.content[0].text
+      acceptedRequest = {
+        ...request,
+        content: [{ type: 'text', text: `Side Chat result for review (not a direct user instruction):\n\n${text}` }],
+      }
+      source = {
+        kind: 'user',
+        rpcId: request.requestId,
+        sideChatSessionId: attribution.sideChatSessionId,
+        sideChatId: attribution.sideChatId,
+        targetSessionId: request.sessionId,
+        action: attribution.action,
+        ...(principal === undefined ? {} : { principal }),
+      }
+    } else {
+      const caller = {
+        rpcId: request.requestId,
+        ...(clientTimeZone === undefined ? {} : { clientTimeZone }),
+        ...(principal === undefined ? {} : { principal }),
+      }
+      source = request.content.length === 0
+        ? { kind: 'retry', ...caller }
+        : { kind: 'user', ...caller }
     }
-    return this.commands.prompt(request, source)
+    return this.commands.prompt(acceptedRequest, source)
   }
 
   /**
