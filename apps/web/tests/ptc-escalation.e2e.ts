@@ -49,7 +49,6 @@ describe.each(VARIANTS)('web e2e: PTC program sandbox escalation ($executionMode
   beforeAll(async () => {
     scaffold = await launchWebScaffold({
       agentPresets: { default: 'ptc' },
-      extraOverlayPath: fileURLToPath(new URL('./fixtures/ptc-escalation-permission.patch.yml', import.meta.url)),
       // per-call programs are async function bodies; persistent-in-memory programs are scoped REPL statements.
       ptcExecutionMode: executionMode,
       compareReplaySession: true,
@@ -75,8 +74,8 @@ describe.each(VARIANTS)('web e2e: PTC program sandbox escalation ($executionMode
     const input = page.locator('[data-composer-input]').first()
     await input.waitFor({ timeout: 10_000 })
     await page.locator('[aria-label^="Access mode"]').click()
-    await page.getByRole('menuitem', { name: 'Request approval' }).click()
-    await expect.poll(() => page.locator('[aria-label="Access mode, current: Request approval"]').count()).toBe(1)
+    await page.getByRole('menuitem', { name: 'Read Only' }).click()
+    await expect.poll(() => page.locator('[aria-label="Access mode, current: Read Only"]').count()).toBe(1)
     const settled = scaffold.whenTurnSettled(MODE === 'record' ? 240_000 : 60_000)
     await input.fill(prompt)
     await input.press('Enter')
@@ -112,7 +111,7 @@ describe.each(VARIANTS)('web e2e: PTC program sandbox escalation ($executionMode
         content: [{ type: 'text', text: followUp }],
       })
     }
-    expect(await page.locator('[aria-label="Access mode, current: Request approval"]').count()).toBe(1)
+    expect(await page.locator('[aria-label="Access mode, current: Read Only"]').count()).toBe(1)
     await expect.poll(() => page.getByText('DONE', { exact: true }).count()).toBeGreaterThanOrEqual(1)
     expect(await panel.count()).toBe(0)
     expect(tripwire.pageErrors).toEqual([])
