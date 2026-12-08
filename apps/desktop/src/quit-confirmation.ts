@@ -1,10 +1,10 @@
-/** Native quit confirmation; quitting proceeds silently only when the Host reports nothing to interrupt. */
+/** Native quit confirmation for every ordinary application exit. */
 
 import type { MessageBoxOptions, MessageBoxReturnValue, NativeImage } from 'electron'
 import type { DesktopQuitInspection } from './host-process.ts'
 import type { DesktopLocale, DesktopMessages } from './locale.ts'
 
-/** Locale key of the explanation shown before quitting, or none when quitting interrupts nothing. */
+/** Locale key of the explanation shown when quitting interrupts work, or none for an ordinary confirmation. */
 export type DesktopQuitPrompt = Extract<keyof DesktopMessages, 'quitActiveTasks' | 'quitScheduledTasks' | 'quitActiveAndScheduledTasks'> | undefined
 
 /**
@@ -23,7 +23,7 @@ export function resolveDesktopQuitPrompt(inspection: DesktopQuitInspection | 'un
 /** Main-process collaborators of the confirmation. */
 export interface DesktopQuitConfirmationOptions {
   readonly locale: () => DesktopLocale
-  /** Start one Host inspection; undefined while no Host is ready, when nothing can be running and the quit proceeds. */
+  /** Start one Host inspection; undefined while no Host is ready. */
   readonly inspect: () => Promise<DesktopQuitInspection> | undefined
   /** Native message box without an owner window: hidden windows stay hidden and the box comes to the front. */
   readonly show: (options: MessageBoxOptions) => Promise<MessageBoxReturnValue>
@@ -67,13 +67,11 @@ export class DesktopQuitConfirmation {
 
   private async decide(): Promise<boolean> {
     const inspection = this.options.inspect()
-    if (inspection === undefined) return true
-    const prompt = resolveDesktopQuitPrompt(await inspection.catch((error: unknown) => {
+    const prompt = inspection === undefined ? undefined : resolveDesktopQuitPrompt(await inspection.catch((error: unknown) => {
       console.warn('desktop quit: task inspection unavailable', error)
       return 'unknown' as const
     }))
     if (this.disposed) return false
-    if (prompt === undefined) return true
     const { messages } = this.options.locale()
     const windows = (this.options.platform ?? process.platform) === 'win32'
     // Button order follows each platform: macOS lays buttons out right-to-left from index 0, so
@@ -83,13 +81,12 @@ export class DesktopQuitConfirmation {
       ...(windows && this.options.icon !== undefined ? { icon: this.options.icon } : {}),
       title: messages.aboutProduct,
       message: messages.quitTitle,
-      detail: messages[prompt],
+      ...(prompt === undefined ? {} : { detail: messages[prompt] }),
       buttons: [messages.quit, messages.cancel],
       defaultId: 0,
       cancelId: 1,
       noLink: true,
     })
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- A bypassing quit can dispose while the box is open.
     if (this.disposed) return false
     return result.response === 0
   }

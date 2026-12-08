@@ -1,11 +1,2 @@
-/* Shared tint for full-window Desktop surfaces; native material owns the blur. */
-:root {
-  /* Native macOS vibrancy supplies the blur; this is only the foreground tint. */
-  --delta-desktop-window-tint: color-mix(in srgb, rgb(255 255 255) 40%, transparent);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-delta-theme-source]) { --delta-desktop-window-tint: color-mix(in srgb, rgb(24 25 28) 50%, transparent); }
-}
-
-body[data-delta-dark-theme] { --delta-desktop-window-tint: color-mix(in srgb, rgb(24 25 28) 50%, transparent); }
+/* Native macOS vibrancy owns the blur; the tint value comes from the shared theme tokens. */
+:root { --delta-desktop-window-tint: var(--delta-specific-desktop-window-tint); }

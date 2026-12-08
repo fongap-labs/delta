@@ -1,32 +1,32 @@
 {
   "schemaVersion": 1,
   "baseline": {
-    "revision": "87b954e44074537d8c99fb395a6a490d76455516",
+    "revision": "9c450fb04aa21d0bba88960c6dc55a92ce6211cb",
     "counts": {
-      "tokenDefinitions": 1075,
+      "tokenDefinitions": 1116,
       "primitiveTokenDefinitions": 0,
       "semanticTokenDefinitions": 0,
       "componentTokenDefinitions": 0,
       "duplicateSemanticDefinitions": 0,
-      "invalidTokenReferences": 13,
-      "unresolvedVariableReferences": 104,
+      "invalidTokenReferences": 0,
+      "unresolvedVariableReferences": 84,
       "tokenCycles": 0,
-      "unusedTokens": 484,
-      "legacyDesignTokens": 953,
-      "deepSeekDesignTokens": 49,
-      "unauthorizedDesignLiterals": 2717,
-      "sourceFilesScanned": 3455,
-      "visualSourceFilesAudited": 2116,
+      "unusedTokens": 312,
+      "legacyDesignTokens": 0,
+      "deepSeekDesignTokens": 0,
+      "unauthorizedDesignLiterals": 0,
+      "sourceFilesScanned": 3446,
+      "visualSourceFilesAudited": 2105,
       "independentDesignExports": 1,
-      "independentColorPaletteFiles": 19
+      "independentColorPaletteFiles": 0
     }
   },
   "current": {
     "counts": {
-      "tokenDefinitions": 844,
-      "primitiveTokenDefinitions": 520,
+      "tokenDefinitions": 847,
+      "primitiveTokenDefinitions": 521,
       "semanticTokenDefinitions": 174,
-      "componentTokenDefinitions": 141,
+      "componentTokenDefinitions": 143,
       "duplicateSemanticDefinitions": 0,
       "invalidTokenReferences": 0,
       "tokenCycles": 0,
@@ -35,8 +35,8 @@
       "legacyDesignTokens": 0,
       "deepSeekDesignTokens": 0,
       "unauthorizedDesignLiterals": 0,
-      "sourceFilesScanned": 3445,
-      "visualSourceFilesAudited": 2104,
+      "sourceFilesScanned": 3447,
+      "visualSourceFilesAudited": 2106,
       "independentDesignExports": 1,
       "independentColorPaletteFiles": 0
     },
