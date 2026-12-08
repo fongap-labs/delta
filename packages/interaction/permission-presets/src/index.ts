@@ -102,7 +102,7 @@ export interface KnobState {
   preset: string | null
   /** Last `sandbox/mode` payload, or null. */
   sandbox: SandboxMode | null
-  /** Last `approval/policy` payload, or null. */
+  /** Last approval policy from `approval/mode` or `approval/policy`, or null. */
   approval: ApprovalPolicy | null
 }
 
@@ -119,12 +119,25 @@ const permissionStateSchema: zod.ZodType<PermissionProjectionState> = zod.object
     zod.literal('workspace-write'),
     zod.literal('danger-full-access'),
   ]).nullable(),
-  approval: zod.union([zod.literal('ask'), zod.literal('never')]).nullable(),
+  approval: zod.union([
+    zod.literal('ask'),
+    zod.literal('ask-every'),
+    zod.literal('allow'),
+    zod.literal('never'),
+  ]).nullable(),
   seeded: zod.boolean(),
 }).strict()
 
 /** State for the empty log: every knob at its composition default. */
 const EMPTY_KNOBS: KnobState = { preset: null, sandbox: null, approval: null }
+
+function policyFromApprovalMode(mode: unknown): ApprovalPolicy {
+  switch (mode) {
+    case 'request-approval': return 'ask-every'
+    case 'full-access': return 'allow'
+    default: throw new TypeError(`unknown approval mode: ${String(mode)}`)
+  }
+}
 
 /**
  * One-event permission-state transition (the projection unit's `apply`). Unrelated
@@ -142,6 +155,9 @@ function applyPermissionEvent(
       return { ...state, preset: event.data.preset }
     case 'sandbox/mode':
       return { ...state, sandbox: event.data.mode }
+    case 'approval/mode': {
+      return { ...state, approval: policyFromApprovalMode(event.data.mode) }
+    }
     case 'approval/policy':
       return { ...state, approval: event.data.policy }
     case 'session/end-seed':
@@ -160,10 +176,10 @@ export interface PermissionSettings {
 /** The {@link PermissionPresetService} config: preset table and composition default. */
 export interface Config {
   /**
-   * The preset table: name → knob bundle. Defaults to `workspace-write`
-   * (workspace-write + ask) and `danger-full-access` (danger-full-access +
-   * never). The names `custom` and `auto` are reserved for derived state and
-   * the Auto review integration respectively.
+   * The preset table: name → knob bundle. Defaults to `read-only`
+   * (workspace-write + ask-every), `workspace-write` (workspace-write + ask),
+   * and `danger-full-access` (danger-full-access + allow). The names `custom`
+   * and `auto` are reserved for derived state and the Auto review integration.
    */
   presets: Record<string, PresetSpec>
   /**
@@ -188,12 +204,16 @@ export class PermissionPresetService extends TypertRemoteService {
       name: z.string(),
       description: z.string(),
     })).default({
+      'read-only': {
+        sandbox: 'workspace-write', approval: 'ask-every',
+        name: 'read-only', description: 'Require approval before each tool call.',
+      },
       'workspace-write': {
         sandbox: 'workspace-write', approval: 'ask',
-        name: 'workspace-write', description: 'Write inside the workspace and permitted temporary directories; wider retries require approval.',
+        name: 'workspace-write', description: 'Routine operations inside the workspace run automatically; actions that need wider access require approval.',
       },
       'danger-full-access': {
-        sandbox: 'danger-full-access', approval: 'never',
+        sandbox: 'danger-full-access', approval: 'allow',
         name: 'danger-full-access', description: 'Full file access without approval prompts.',
       },
     }),
@@ -501,6 +521,15 @@ export class PermissionPresetService extends TypertRemoteService {
   private pinInitialPermission(session: Session): void {
     const state = this.permissionState(session)
     const { preset, sandbox, approval, seeded } = state
+    if (preset === 'read-only' && sandbox === 'read-only' && approval === 'ask') {
+      setSandboxMode(session, 'workspace-write')
+      setApprovalPolicy(session, 'ask-every')
+      return
+    }
+    if (preset === 'danger-full-access' && sandbox === 'danger-full-access' && approval === 'never') {
+      setApprovalPolicy(session, 'allow')
+      return
+    }
     if (preset === AUTO_PRESET) {
       if (this.autoAdmit === undefined) {
         throw new Error('permission: cannot restore preset "auto" without its active integration')

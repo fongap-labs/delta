@@ -73,7 +73,7 @@ export interface ApprovalPresentationRequest {
 }
 
 /** Decisions this interactive Client presentation can return. */
-export type ApprovalDecision = 'allowed-once' | 'rejected'
+export type ApprovalDecision = 'allowed-once' | 'allowed-session' | 'rejected'
 
 let nextApprovalKey = 0
 
@@ -225,6 +225,6 @@ export interface ApprovalCardInput {
   onAllow: () => Promise<void>
   /** Refuse this request. */
   onReject: () => Promise<void>
-  /** Explicit persistent choice; absent when the caller cannot save permission. */
-  onAlways?: () => Promise<void>
+  /** Grant the same operation class for the current Session. */
+  onAllowForSession: () => Promise<void>
 }

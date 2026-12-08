@@ -159,6 +159,7 @@ export interface EscalationApprover<A = object, C = string> {
     callId: C
     reason: string
     displayReason?: { readonly en: string; readonly [locale: string]: string }
+    approvalScope?: string
     signal?: AbortSignal
   }): Promise<EscalationOutcome>
 }
@@ -193,6 +194,8 @@ export interface EscalationRequest {
   effectiveMode: SandboxMode
   /** The family's noun for the escalated action in user-facing texts (`command` for bash, `operation` for fs). */
   subject: string
+  /** Stable operation class for a session-scoped approval grant. */
+  approvalScope?: string
 }
 
 /**
@@ -238,6 +241,7 @@ export async function approveEscalation<A, C>(request: EscalationRequest, approv
     callId: approval.callId,
     reason: `escalate sandbox to ${mode}: ${justification}`,
     displayReason: escalationDisplayReason(mode, justification),
+    approvalScope: request.approvalScope ?? `sandbox:${mode}`,
     ...approval.signal ? { signal: approval.signal } : {},
   })
   switch (outcome) {

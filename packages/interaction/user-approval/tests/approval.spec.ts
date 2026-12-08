@@ -350,9 +350,41 @@ describe('ApprovalService.request', () => {
     await fiber.dispose()
     await expect(ctx.approval.request(requestOf(agent))).resolves.toBe('unavailable')
   })
+
+  it('keeps a session grant within its operation scope and the current session', async () => {
+    const ctx = await mounted()
+    const { agent, appended } = fakeAgent(ctx)
+    let answers = 0
+    ctx.on('approval/request', () => {
+      answers += 1
+      return Promise.resolve(answers === 1 ? 'allowed-session' as const : 'rejected' as const)
+    })
+    const scopedRequest = (approvalScope: string) => requestOf(agent, { approvalScope })
+
+    await expect(ctx.approval.request(scopedRequest('action:list_plugins'))).resolves.toBe('allowed-once')
+    await expect(ctx.approval.request(scopedRequest('action:list_plugins'))).resolves.toBe('allowed-once')
+    await expect(ctx.approval.request(scopedRequest('action:install_bundle'))).resolves.toBe('rejected')
+
+    expect(answers).toBe(2)
+    expect(appended.filter(event => event.type === 'approval/decided').map(event => event.data.outcome)).toEqual([
+      'allowed-session', 'allowed-session', 'rejected',
+    ])
+  })
+
+  it('automatically grants under allow policy and records that policy decision', async () => {
+    const ctx = await context()
+    await ctx.plugin(ApprovalService, { policy: 'allow' })
+    let consulted = false
+    ctx.on('approval/request', () => { consulted = true; return Promise.resolve('rejected' as const) })
+    const { agent, appended } = fakeAgent(ctx)
+
+    await expect(ctx.approval.request(requestOf(agent))).resolves.toBe('allowed-once')
+    expect(consulted).toBe(false)
+    expect(appended.at(-1)?.data).toMatchObject({ outcome: 'allowed-by-policy' })
+  })
 })
 
-describe('approval policy (the approval/policy fold)', () => {
+describe('approval policy (the approval event fold)', () => {
   const NEVER_SENTENCE = 'Approval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`).'
   const ASK_SENTENCE = 'Approval prompts are enabled in this session: operations that require approval may ask through the configured answerers; without an available answerer, the request fails closed.'
 
@@ -383,8 +415,40 @@ describe('approval policy (the approval/policy fold)', () => {
     const session = { append } as unknown as Session
 
     expect(() => { setApprovalPolicy(session, 'sometimes' as Parameters<typeof setApprovalPolicy>[1]) })
-      .toThrow('approval policy must be one of "ask" or "never"')
+      .toThrow('approval policy must be one of "ask", "ask-every", "allow", or "never"')
     expect(append).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['ask-every', 'request-approval'],
+    ['allow', 'full-access'],
+  ] as const)('writes the %s policy as one authoritative mode event', async (policy, mode) => {
+    const ctx = await mounted()
+    const { session } = sessionAgent(ctx, `sess-policy-${policy}`)
+
+    setApprovalPolicy(session, policy)
+
+    const events = session.snapshotEvents()
+    expect(events.slice(-1)).toMatchObject([{ type: 'approval/mode', data: { mode } }])
+    expect(events.filter(event => event.type === 'approval/policy')).toHaveLength(0)
+    expect(ctx.approval.overrideOf(session)).toBe(policy)
+  })
+
+  it('replays legacy policy events and lets a later mode event replace them', async () => {
+    const ctx = await mounted()
+    const { session } = sessionAgent(ctx, 'sess-legacy-policy')
+    session.append('approval/policy', { policy: 'ask-every' })
+    expect(ctx.approval.overrideOf(session)).toBe('ask-every')
+    setApprovalPolicy(session, 'allow')
+    expect(ctx.approval.overrideOf(session)).toBe('allow')
+  })
+
+  it('fails closed when a corrupt approval mode reaches projection', async () => {
+    const ctx = await mounted()
+    const { session } = sessionAgent(ctx, 'sess-invalid-mode')
+    session.append('approval/mode', { mode: 'grant-everything' } as never)
+
+    expect(() => ctx.approval.overrideOf(session)).toThrow('unknown approval mode: grant-everything')
   })
 
   it('defaults an omitted policy to ask', async () => {

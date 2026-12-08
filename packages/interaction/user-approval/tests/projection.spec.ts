@@ -36,7 +36,7 @@ function deferRegistration() {
 }
 
 describe('approval state', () => {
-  it('keeps only the current policy and turn flag after a long history', async () => {
+  it('keeps the current policy, session grants, and turn flag after a long history', async () => {
     const { ctx } = await harness()
     await ctx.plugin(ApprovalService)
     const session = ctx.sessions.create()
@@ -48,8 +48,48 @@ describe('approval state', () => {
       session.append('turn/start', { turn: turn + 1 })
       setApprovalPolicy(session, 'ask')
     }
-    expect(ctx.sessionProjections.checkpoint(session)['approvalState']?.val).toEqual({ policy: 'ask', turnOpen: true })
+    expect(ctx.sessionProjections.checkpoint(session)['approvalState']?.val).toEqual({ policy: 'ask', turnOpen: true, sessionGrantKeys: [] })
     expect(ctx.approval.overrideOf(session)).toBe('ask')
+  })
+
+  it('replays session grants from durable decisions and isolates them by session', async () => {
+    const { ctx } = await harness()
+    await ctx.plugin(ApprovalService)
+    let answers = 0
+    ctx.on('approval/request', () => {
+      answers += 1
+      return Promise.resolve<'allowed-session'>('allowed-session')
+    })
+
+    const original = ctx.sessions.create()
+    original.append('turn/start', { turn: 1 })
+    const request = { toolName: 'fs', approvalScope: 'files:read' }
+    await expect(ctx.approval.request({ agent: agentFor(original), ...request })).resolves.toBe('allowed-once')
+    original.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+    expect(original.snapshotEvents().find(event => event.type === 'approval/decided')).toMatchObject({
+      data: { outcome: 'allowed-session', grantKey: JSON.stringify(['fs', 'files:read']) },
+    })
+
+    const restored = ctx.sessions.create()
+    for (const event of original.snapshotEvents()) {
+      switch (event.type) {
+        case 'turn/start': restored.append('turn/start', event.data); break
+        case 'turn/end': restored.append('turn/end', event.data); break
+        case 'approval/asked': restored.append('approval/asked', event.data); break
+        case 'approval/decided': restored.append('approval/decided', event.data); break
+      }
+    }
+    restored.append('turn/start', { turn: 2 })
+    await expect(ctx.approval.request({ agent: agentFor(restored), ...request })).resolves.toBe('allowed-once')
+    expect(answers).toBe(1)
+    expect(ctx.sessionProjections.checkpoint(restored)['approvalState']?.val).toMatchObject({
+      sessionGrantKeys: [JSON.stringify(['fs', 'files:read'])],
+    })
+
+    const isolated = ctx.sessions.create()
+    isolated.append('turn/start', { turn: 1 })
+    await expect(ctx.approval.request({ agent: agentFor(isolated), ...request })).resolves.toBe('allowed-once')
+    expect(answers).toBe(2)
   })
 
   it('waits for its required registry before exposing the service', async () => {
@@ -85,9 +125,9 @@ describe('approval state', () => {
     const rows = ctx.sessionProjections.checkpoint(session)
     const cut = session.seq
     expect(rows['approvalState']).toEqual({
-      ver: 1,
+      ver: 2,
       seq: cut - 1,
-      val: { policy: 'never', turnOpen: true },
+      val: { policy: 'never', turnOpen: true, sessionGrantKeys: [] },
     })
     expect(ctx.sessionProjections.snapshot(session).values).not.toHaveProperty('approvalState')
 
@@ -108,7 +148,7 @@ describe('approval state', () => {
     await expect(ctx.approval.request({ agent: agentFor(session), toolName: 'echo' })).resolves.toBe('allowed-once')
     expect(answerer).toHaveBeenCalledOnce()
     expect(session.snapshotEvents().slice(-2).map(event => event.type)).toEqual(['approval/asked', 'approval/decided'])
-    expect(ctx.sessionProjections.checkpoint(session)['approvalState']?.val).toEqual({ policy: 'ask', turnOpen: true })
+    expect(ctx.sessionProjections.checkpoint(session)['approvalState']?.val).toEqual({ policy: 'ask', turnOpen: true, sessionGrantKeys: [] })
   })
 
   it('uses the retained reader for current reads and releases the unit with the service', async () => {
@@ -133,7 +173,7 @@ describe('approval state', () => {
     expect(ctx.sessionProjections.checkpoint(ctx.sessions.create())).not.toHaveProperty('approvalState')
     await ctx.plugin(ApprovalService)
     expect(ctx.approval.overrideOf(session)).toBe('never')
-    expect(ctx.sessionProjections.checkpoint(session)['approvalState']?.val).toEqual({ policy: 'never', turnOpen: false })
+    expect(ctx.sessionProjections.checkpoint(session)['approvalState']?.val).toEqual({ policy: 'never', turnOpen: false, sessionGrantKeys: [] })
   })
 
   it('waits for registration before activating its synchronous readers and prompt', async () => {
@@ -163,7 +203,7 @@ describe('approval state', () => {
   it('fails activation when its projection registration fails', async () => {
     const { ctx } = await harness()
     await ctx.sessionProjections.register({
-      key: 'approvalState', stateVersion: 2, stateSchema: z.string(),
+      key: 'approvalState', stateVersion: 3, stateSchema: z.string(),
       init: () => '', apply: state => state,
     })
     const errorLog = vi.spyOn(ctx.logger, 'error').mockImplementation(() => {})
@@ -206,7 +246,7 @@ describe('approval state', () => {
     const next = ctx.sessions.create()
     setApprovalPolicy(next, 'ask')
     expect(ctx.approval.overrideOf(next)).toBe('ask')
-    expect(ctx.sessionProjections.checkpoint(next)['approvalState']?.val).toEqual({ policy: 'ask', turnOpen: false })
+    expect(ctx.sessionProjections.checkpoint(next)['approvalState']?.val).toEqual({ policy: 'ask', turnOpen: false, sessionGrantKeys: [] })
   })
 
   it('does not publish a handle delivered after its owning service is disposed', async () => {

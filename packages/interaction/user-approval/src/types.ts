@@ -31,6 +31,12 @@ export function ApprovalRequestId(id: string): ApprovalRequestId {
  */
 export type ApprovalOutcome = 'allowed-once' | 'rejected' | 'cancelled' | 'unavailable'
 
+/** User answer to an approval request, including a grant for this Session. */
+export type ApprovalDecision = ApprovalOutcome | 'allowed-session'
+
+/** Audited result, including grants fulfilled by the active policy or call. */
+export type ApprovalAuditOutcome = ApprovalDecision | 'allowed-by-policy' | 'allowed-by-call'
+
 declare module '@deepseek-ai/dsh-session/types' {
   interface SessionEventMap {
     /**
@@ -54,7 +60,9 @@ declare module '@deepseek-ai/dsh-session/types' {
      */
     'approval/decided': {
       id: ApprovalRequestId
-      outcome: ApprovalOutcome
+      outcome: ApprovalAuditOutcome
+      /** Stable operation key granted for this session; only present for `allowed-session`. */
+      grantKey?: string
     }
   }
 }
@@ -87,7 +95,7 @@ declare module '@deepseek-ai/cordis' {
     'approval/request'(
       this: Scoped<Agent>,
       req: ApprovalRequestEvent,
-      next: () => Promise<ApprovalOutcome>,
-    ): Promise<ApprovalOutcome>
+      next: () => Promise<ApprovalDecision>,
+    ): Promise<ApprovalDecision>
   }
 }

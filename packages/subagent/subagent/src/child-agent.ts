@@ -227,17 +227,16 @@ function applyChildOverrides(childCtx: Context, composition: ChildComposition): 
 export interface DelegatedPolicyOverrides {
   /**
    * The parent's current preset identity when it runs in Auto or Full access;
-   * the child keeps it under the pinned `never` approval policy.
+   * the child inherits Full access approval, while Auto remains pinned to `never`.
    */
   readonly permissionPreset: 'auto' | 'danger-full-access' | undefined
   /** The parent session's explicit sandbox-mode override, or `undefined` without one. */
   readonly sandboxMode: SandboxMode | undefined
   /**
-   * `'never'` whenever the approval capability is composed, `undefined`
-   * otherwise: a delegated child acts only within the sandbox scope fixed at
-   * delegation, so its asks are rejected deterministically.
+   * `'allow'` for a Full access parent, `'never'` for other parents when the
+   * approval capability is composed, and `undefined` otherwise.
    */
-  readonly approvalPolicy: 'never' | undefined
+  readonly approvalPolicy: 'allow' | 'never' | undefined
 }
 
 /**
@@ -246,17 +245,20 @@ export interface DelegatedPolicyOverrides {
  * parent's future, not to this child. Auto and Full access identities are
  * inherited only through the in-process DSH path so either can replace a stale
  * same-bundle fork value. Only the parent session's explicit sandbox override
- * is captured — never deployment defaults or one-shot grants — and the approval
- * policy is pinned to `'never'` regardless of the parent's own policy.
+ * is captured — never deployment defaults or one-shot grants. Full access
+ * delegates its approval policy; other children pin asks to `'never'`.
  * @param parent - the delegating parent agent.
  * @returns the sandbox override (or `undefined` without one) and the approval pin.
  */
 export function captureDelegatedPolicyOverrides(parent: Agent): DelegatedPolicyOverrides {
   const preset = parent.ctx.get('permissionPresets')?.current(parent.session)
+  const approval = parent.ctx.get('approval')
+  const policy = approval?.overrideOf(parent.session) ?? approval?.config.policy
   return {
     permissionPreset: preset === 'auto' || preset === 'danger-full-access' ? preset : undefined,
     sandboxMode: parent.ctx.get('sandboxPolicy')?.overrideOf(parent.session),
-    approvalPolicy: parent.ctx.get('approval') === undefined ? undefined : 'never',
+    approvalPolicy: approval === undefined ? undefined
+      : preset === 'danger-full-access' && policy === 'allow' ? 'allow' : 'never',
   }
 }
 
@@ -277,7 +279,11 @@ export function appendDelegatedPolicyOverrides(
     childSession.append('sandbox/mode', { mode: overrides.sandboxMode, source: 'delegation' })
   }
   if (overrides.approvalPolicy !== undefined) {
-    childSession.append('approval/policy', { policy: overrides.approvalPolicy, source: 'delegation' })
+    if (overrides.approvalPolicy === 'allow') {
+      childSession.append('approval/mode', { mode: 'full-access', source: 'delegation' })
+    } else {
+      childSession.append('approval/policy', { policy: 'never', source: 'delegation' })
+    }
   }
   if (overrides.permissionPreset !== undefined) {
     childSession.append('permission/preset', { preset: overrides.permissionPreset })

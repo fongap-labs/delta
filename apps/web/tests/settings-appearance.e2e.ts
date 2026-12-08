@@ -218,7 +218,7 @@ it('keeps general and custom API controls consistent in both palettes', async ()
     await dialog.getByRole('button', { name: '通用设置', exact: true }).click()
     await dialog.getByRole('button', { name: label, exact: true }).click()
     await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-delta-dark-theme'))).toBe(palette === 'dark')
-    const selector = await appearance(dialog.getByRole('button', { name: '工作区内修改', exact: true }))
+    const selector = await appearance(dialog.getByRole('button', { name: '请求批准', exact: true }))
     expect(selector.radius).toBe('12px')
     expect((await appearance(dialog)).radius).toBe('28px')
 

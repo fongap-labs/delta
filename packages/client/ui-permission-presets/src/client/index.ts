@@ -45,6 +45,7 @@ import {
 } from './locales.ts'
 import {
   AUTO_REVIEW_PRESET, displayPermissionPreset, FULL_ACCESS_PRESET,
+  HELP_ME_APPROVE_PRESET, REQUEST_APPROVAL_PRESET,
 } from './presentation.ts'
 import { PermissionPresetSettingsController } from './settings-store.ts'
 
@@ -89,7 +90,13 @@ function optionsOf(
       ...(option.value === AUTO_REVIEW_PRESET ? { badge: t('auto.badge') } : {}),
       ...(option.value === AUTO_REVIEW_PRESET
         ? { detail: t('auto.description') }
-        : option.description !== undefined ? { detail: option.description } : {}),
+        : option.value === REQUEST_APPROVAL_PRESET
+          ? { detail: t('preset.requestApproval.description') }
+          : option.value === HELP_ME_APPROVE_PRESET
+            ? { detail: t('preset.helpMeApprove.description') }
+            : option.value === FULL_ACCESS_PRESET
+              ? { detail: t('preset.fullAccess.description') }
+              : option.description !== undefined ? { detail: option.description } : {}),
       ...(option.value === currentValue ? { active: true } : {}),
       ...(option.value === FULL_ACCESS_PRESET || option.value === AUTO_REVIEW_PRESET
         ? {
@@ -145,7 +152,7 @@ export function apply(ctx: ClientContext): void {
     'ui-permission: dismiss stale slash choices',
   )
 
-  ctx.effect(() => ctx.locale.register('settings.permission', { zh, en, }), 'ui-permission: settings row dictionaries')
+  ctx.effect(() => ctx.locale.register('settings.permission', { zh, en }), 'ui-permission: settings row dictionaries')
 
   // The shared ConfigForm mirror updates after document commits and reconnects.
   const controller = new PermissionPresetSettingsController(

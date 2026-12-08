@@ -8,7 +8,7 @@ export const zh = {
   reject: '拒绝',
   allow: '允许',
   allowOnce: '允许一次',
-  allowAlways: '始终允许',
+  allowSession: '会话内允许',
 } satisfies Record<string, string>
 
 /** Approval dictionary key union. */
@@ -22,5 +22,5 @@ export const en = {
   reject: 'Reject',
   allow: 'Allow',
   allowOnce: 'Allow once',
-  allowAlways: 'Always allow',
+  allowSession: 'Allow for this session',
 } satisfies Record<ApprovalKey, string>

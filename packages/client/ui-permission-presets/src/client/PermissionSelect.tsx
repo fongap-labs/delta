@@ -21,6 +21,8 @@ import {
   AUTO_REVIEW_PRESET as AUTO_REVIEW,
   displayPermissionPreset,
   FULL_ACCESS_PRESET as FULL_ACCESS,
+  HELP_ME_APPROVE_PRESET,
+  REQUEST_APPROVAL_PRESET,
 } from './presentation.ts'
 import css from './PermissionSelect.module.css'
 
@@ -57,7 +59,11 @@ function optionDescription(
   option: PresetOption,
   t: PermissionSelectProps['t'],
 ): string | undefined {
-  return option.value === AUTO_REVIEW ? t('auto.description') : option.description
+  if (option.value === AUTO_REVIEW) return t('auto.description')
+  if (option.value === REQUEST_APPROVAL_PRESET) return t('preset.requestApproval.description')
+  if (option.value === HELP_ME_APPROVE_PRESET) return t('preset.helpMeApprove.description')
+  if (option.value === FULL_ACCESS) return t('preset.fullAccess.description')
+  return option.description
 }
 
 /** Business face injected by the permission package's slot registration. */

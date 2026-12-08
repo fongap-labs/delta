@@ -120,6 +120,7 @@ export type {} from '@deepseek-ai/dsh-cordis-host-runner/remote'
 // The payload vocabulary of the selected namespaces, re-exported so a Client
 // contribution can name what it sends and receives without importing a Host
 // package: this assembly is the one place both planes legitimately meet.
+export type { ApprovalDecision } from '@deepseek-ai/dsh-user-approval/types'
 export type {
   ApprovalRequestId,
   CordisHalfState,

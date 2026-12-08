@@ -419,6 +419,17 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         throws: ['when no turn is open or either audit event fails before the session append commit point.'],
       },
       {
+        signature: 'requiresApprovalForEveryTool(session: Session): boolean',
+        description: 'Whether a session requires a user decision before every tool dispatch.',
+        parameters: [{ name: 'session', description: 'the session whose effective policy is checked.' }],
+        returns: 'whether its policy is `\'ask-every\'`.',
+      },
+      {
+        signature: 'finishToolCall(session: Session, callId: ToolCallId): void',
+        description: 'Release grants created for one completed tool call.',
+        parameters: [{ name: 'session', description: 'the exact Session that owns the grant.' }, { name: 'callId', description: 'completed tool-call identity.' }],
+      },
+      {
         signature: 'overrideOf(session: Session): ApprovalPolicy | undefined',
         description: 'Read the session override without applying the configured default.',
         parameters: [{ name: 'session', description: 'session whose log supplies the override.' }],
@@ -2439,6 +2450,24 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Create one ordinary Session for a new conversation, reusing the named blank Session while it is reusable.',
         parameters: [{ name: 'request', description: 'optional blank Session to reuse, location, and Agent preset.' }],
         returns: 'the created or reused Session identity and its preset when configured.',
+      },
+      {
+        signature: '@Remote(\'createSideChat\') createSideChat(request: SessionSideChatCreateRequest): Promise<SessionSideChatCreateValue>',
+        description: 'Create or recover one user-owned Side Chat after checking source visibility.',
+        parameters: [{ name: 'request', description: 'Parent Session identity and initial context settings.' }],
+        returns: 'The created or recovered Side Chat identity and status.',
+      },
+      {
+        signature: '@Remote(\'updateSideChatContext\') updateSideChatContext(request: SessionSideChatContextUpdateRequest): Promise<SessionSideChatContextUpdateValue>',
+        description: 'Replace one Side Chat\'s context snapshot after checking its Session access.',
+        parameters: [{ name: 'request', description: 'Side Chat identity and replacement context snapshot.' }],
+        returns: 'The result of updating the Side Chat context.',
+      },
+      {
+        signature: '@Remote(\'promoteSideChat\') promoteSideChat(request: SessionSideChatPromoteRequest): Promise<SessionSideChatPromoteValue>',
+        description: 'Promote one Side Chat into the ordinary Session list.',
+        parameters: [{ name: 'request', description: 'Side Chat identity to promote.' }],
+        returns: 'The result of promoting the Side Chat.',
       },
       {
         signature: '@Remote(\'selectModel\') selectModel(request: SessionSelectModelRequest): Promise<SessionSelectModelValue>',
@@ -4493,7 +4522,7 @@ export const EVENT_API: readonly EventApiEntry[] = [
   {
     name: 'approval/request',
     mode: 'waterfall',
-    signature: '\'approval/request\'( this: Scoped<Agent>, req: ApprovalRequestEvent, next: () => Promise<ApprovalOutcome>, ): Promise<ApprovalOutcome>',
+    signature: '\'approval/request\'( this: Scoped<Agent>, req: ApprovalRequestEvent, next: () => Promise<ApprovalDecision>, ): Promise<ApprovalDecision>',
     summary: 'Ask composed answerers for one decision.',
     description: 'Ask composed answerers for one decision. Return an outcome to claim the request or call `next()` to delegate. Scope-filtered dispatch (`@deepseek-ai/dsh-scope`): agent-scoped listeners receive only that agent.',
     parameters: [{ name: 'req', description: 'pending approval request.' }],
@@ -5292,11 +5321,11 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ApprovalPolicy',
-    declaration: 'export type ApprovalPolicy = \'ask\' | \'never\';',
+    declaration: 'export type ApprovalPolicy = \'ask\' | \'ask-every\' | \'allow\' | \'never\';',
   },
   {
     name: 'ApprovalRequest',
-    declaration: 'export interface ApprovalRequest extends ApprovalRequestEvent {\n    readonly agent: Agent;\n    readonly toolName: string;\n    readonly callId?: ToolCallId;\n    readonly reason?: string;\n    readonly signal?: AbortSignal;\n}',
+    declaration: 'export interface ApprovalRequest extends ApprovalRequestEvent {\n    readonly agent: Agent;\n    readonly toolName: string;\n    readonly callId?: ToolCallId;\n    readonly reason?: string;\n    readonly approvalScope?: string;\n    readonly signal?: AbortSignal;\n}',
   },
   {
     name: 'ApprovalRequestEvent',
@@ -7080,7 +7109,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'PreToolDecision',
-    declaration: 'export type PreToolDecision = {\n    kind: \'allow\';\n} | {\n    kind: \'deny\';\n    reason: string;\n    info?: ToolErrorInfo;\n} | {\n    kind: \'cancel\';\n} | {\n    kind: \'ask\';\n    reason?: string;\n    displayReason?: {\n        readonly en: string;\n        readonly [locale: string]: string;\n    };\n};',
+    declaration: 'export type PreToolDecision = {\n    kind: \'allow\';\n} | {\n    kind: \'deny\';\n    reason: string;\n    info?: ToolErrorInfo;\n} | {\n    kind: \'cancel\';\n} | {\n    kind: \'ask\';\n    reason?: string;\n    displayReason?: {\n        readonly en: string;\n        readonly [locale: string]: string;\n    };\n    approvalScope?: string;\n};',
   },
   {
     name: 'Principal',
@@ -8052,7 +8081,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SessionPromptRequest',
-    declaration: 'export interface SessionPromptRequest {\n    readonly requestId: SessionRequestId;\n    readonly sessionId: SessionId;\n    readonly mode: \'queue\' | \'steer\';\n    readonly content: readonly PromptContentPart[];\n    readonly clientTimeZone?: string;\n}',
+    declaration: 'export interface SessionPromptRequest {\n    readonly requestId: SessionRequestId;\n    readonly sessionId: SessionId;\n    readonly mode: \'queue\' | \'steer\';\n    readonly content: readonly PromptContentPart[];\n    readonly clientTimeZone?: string;\n    readonly sideChatReturn?: SideChatReturnRequest;\n}',
   },
   {
     name: 'SessionPromptValue',
@@ -8153,6 +8182,30 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SessionSeqCursor',
     declaration: 'export type SessionSeqCursor = SessionSeq | -1;',
+  },
+  {
+    name: 'SessionSideChatContextUpdateRequest',
+    declaration: 'export interface SessionSideChatContextUpdateRequest {\n    readonly sessionId: SessionId;\n    readonly contextMode: SideChatContextMode;\n}',
+  },
+  {
+    name: 'SessionSideChatContextUpdateValue',
+    declaration: 'export interface SessionSideChatContextUpdateValue {\n    readonly updated: true;\n}',
+  },
+  {
+    name: 'SessionSideChatCreateRequest',
+    declaration: 'export interface SessionSideChatCreateRequest {\n    readonly sideChatId: SideChatId;\n    readonly parentSessionId: SessionId;\n    readonly sourceAnchor?: SideChatAnchorRequest;\n    readonly contextMode?: SideChatContextMode;\n}',
+  },
+  {
+    name: 'SessionSideChatCreateValue',
+    declaration: 'export interface SessionSideChatCreateValue {\n    readonly sideChatId: SideChatId;\n    readonly sessionId: SessionId;\n}',
+  },
+  {
+    name: 'SessionSideChatPromoteRequest',
+    declaration: 'export interface SessionSideChatPromoteRequest {\n    readonly sessionId: SessionId;\n}',
+  },
+  {
+    name: 'SessionSideChatPromoteValue',
+    declaration: 'export interface SessionSideChatPromoteValue {\n    readonly promotedAt: number;\n}',
   },
   {
     name: 'SessionStartSource',
@@ -8329,6 +8382,22 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ShellSandboxInfo',
     declaration: 'export interface ShellSandboxInfo {\n    mode: SandboxMode;\n    denied: boolean;\n    enforcement?: SandboxEnforcement;\n    runnerFailed?: boolean;\n}',
+  },
+  {
+    name: 'SideChatAnchorRequest',
+    declaration: 'export interface SideChatAnchorRequest {\n    readonly sourceMessageId?: MessageId;\n    readonly sourceEventSeq: number;\n    readonly stream?: {\n        readonly turn: number;\n        readonly step: number;\n    };\n    readonly selectedText: string;\n    readonly startOffset: number;\n    readonly endOffset: number;\n}',
+  },
+  {
+    name: 'SideChatContextMode',
+    declaration: 'export type SideChatContextMode = \'local-reference\' | \'related-discussion\' | \'full-branch\' | \'independent\';',
+  },
+  {
+    name: 'SideChatId',
+    declaration: 'export type SideChatId = Branded<\'side-chat-id\'>;',
+  },
+  {
+    name: 'SideChatReturnRequest',
+    declaration: 'export interface SideChatReturnRequest {\n    readonly sideChatSessionId: SessionId;\n    readonly sideChatId: SideChatId;\n    readonly action: \'send-to-main\';\n}',
   },
   {
     name: 'SignInAttemptId',
@@ -8872,7 +8941,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ToolDefinition',
-    declaration: 'export interface ToolDefinition extends ToolSchema {\n    readonly output: ToolOutputDefinition;\n    execute(args: unknown, exec: ToolRunContext): Promise<unknown>;\n    projectContent?(exec: Readonly<ToolExecution>, result: Readonly<ToolExecutionResult>): ContentBlock[] | undefined;\n    finalizeContent?(exec: Readonly<ToolExecution>, result: Readonly<ToolExecutionResult>): ContentBlock[] | undefined;\n    timeoutMs?: number;\n    isConcurrencySafe?(args: unknown): boolean;\n    presentCall?(args: unknown): ToolCallView | undefined;\n    presentResult?(args: unknown, result: ToolResult): ToolResultView | undefined;\n}',
+    declaration: 'export interface ToolDefinition extends ToolSchema {\n    readonly output: ToolOutputDefinition;\n    execute(args: unknown, exec: ToolRunContext): Promise<unknown>;\n    projectContent?(exec: Readonly<ToolExecution>, result: Readonly<ToolExecutionResult>): ContentBlock[] | undefined;\n    finalizeContent?(exec: Readonly<ToolExecution>, result: Readonly<ToolExecutionResult>): ContentBlock[] | undefined;\n    timeoutMs?: number;\n    isConcurrencySafe?(args: unknown): boolean;\n    approvalScope?(args: unknown): string | undefined;\n    presentCall?(args: unknown): ToolCallView | undefined;\n    presentResult?(args: unknown, result: ToolResult): ToolResultView | undefined;\n}',
   },
   {
     name: 'ToolDispatchExecution',
