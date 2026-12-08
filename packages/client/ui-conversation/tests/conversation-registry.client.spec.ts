@@ -107,6 +107,8 @@ function fakeSessions(ctx: Context): {
     unlockSession: () => Promise.reject(new Error('unused fake Sessions operation')),
     create: () => Promise.reject(new Error('unused fake Sessions operation')),
     createSideChat: () => Promise.reject(new Error('unused fake Sessions operation')),
+    updateSideChatContext: () => Promise.reject(new Error('unused fake Sessions operation')),
+    promoteSideChat: () => Promise.reject(new Error('unused fake Sessions operation')),
     retain: () => reference,
     using: async (_target, _options, operation) => await operation(reference),
     retainInfo: () => ({

@@ -9,38 +9,51 @@ import type {} from '@deepseek-ai/dsh-agent-default-model'
 import { installModelSelection } from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-agent-preset-registry'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
+import { createUserMessage, type UserMessage } from '@deepseek-ai/dsh-llm'
 import type { Session, SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
 import { SessionQueryError, type SessionObservation } from '@deepseek-ai/dsh-session-query'
 import { RemoteError, remoteErrorOf } from '@deepseek-ai/dsh-typert-protocol'
 import type {} from '@deepseek-ai/dsh-typert-registry'
+import { sideChatRelationSchema } from './list.ts'
 import type { SideChatContextSnapshot, SideChatRelation } from './types.ts'
+
+export function replaceSideChatContextMessages(
+  messages: readonly UserMessage[],
+  relation: SideChatRelation,
+  context: SideChatContextSnapshot,
+): UserMessage[] {
+  const current = messages.filter(message => message.source.kind === 'side-chat-context')
+  if (current.length === 1 && current[0]?.source.kind === 'side-chat-context'
+    && current[0].source.snapshotHash === context.snapshotHash) return [...messages]
+
+  const withoutPreviousContext = messages.filter(message => message.source.kind !== 'side-chat-context')
+  if (context.messages.length === 0) return withoutPreviousContext
+  const message = createUserMessage({
+    source: {
+      kind: 'side-chat-context',
+      version: 1,
+      sideChatId: relation.id,
+      parentSessionId: relation.parentSessionId,
+      contextMode: relation.contextMode,
+      snapshotHash: context.snapshotHash,
+      capturedThroughSeq: context.capturedThroughSeq,
+      truncated: context.truncated,
+    },
+    content: [{ type: 'text', text: renderSideChatContext(context) }],
+  })
+  return [message, ...withoutPreviousContext]
+}
 
 function installSideChatContext(agentCtx: Context): void {
   agentCtx.on('agent/pre-step', async ({ agent, signal }, next) => {
     const decision = await next()
     if (decision.kind === 'reject' || signal.aborted
       || !decision.messages.some(message => message.source.kind === 'user')) return decision
-    if (agent.session.deriveMessages().some(message => message.role === 'user'
-      && message.source.kind === 'side-chat-context')) return decision
     const projection = agentCtx.sessionProjections.snapshot(agent.session, ['sideChatRelation'])
-    const relation = projection.values.sideChatRelation as unknown as SideChatRelation | null | undefined
+    const relation = sideChatRelationSchema.parse(projection.values.sideChatRelation)
     const context = relation?.contextSnapshot
-    if (relation === undefined || relation === null || context === undefined || context.messages.length === 0) return decision
-    const message = createUserMessage({
-      source: {
-        kind: 'side-chat-context',
-        version: 1,
-        sideChatId: relation.id,
-        parentSessionId: relation.parentSessionId,
-        contextMode: relation.contextMode,
-        snapshotHash: context.snapshotHash,
-        capturedThroughSeq: context.capturedThroughSeq,
-        truncated: context.truncated,
-      },
-      content: [{ type: 'text', text: renderSideChatContext(context) }],
-    })
-    return { ...decision, messages: [message, ...decision.messages] }
+    if (relation === null || context === undefined) return decision
+    return { ...decision, messages: replaceSideChatContextMessages(decision.messages, relation, context) }
   })
 }
 

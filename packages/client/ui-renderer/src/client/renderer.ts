@@ -3,7 +3,8 @@ import { createElement, useLayoutEffect, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 import type { Context } from '@deepseek-ai/cordis'
-import type { UiRendererService } from './index.ts'
+import { bindSnapshotSelector as createSnapshotSelector } from './bind.ts'
+import type { HostObservable, SnapshotSelectorHook, UiRendererService } from './index.ts'
 import { buildRenderApp } from './app.tsx'
 import { DocumentStyles } from './styles/document-styles.ts'
 
@@ -60,6 +61,10 @@ export class UiRenderer implements UiRendererService {
   private disposed = false
 
   constructor(private readonly ctx: Context) {}
+
+  bindSnapshotSelector<T>(source: HostObservable<T>): SnapshotSelectorHook<T> {
+    return createSnapshotSelector(source)
+  }
 
   mount(container: HTMLElement): () => void {
     if (this.disposed) throw new Error('renderer: cannot mount a disposed renderer')

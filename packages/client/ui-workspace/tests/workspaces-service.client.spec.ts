@@ -144,6 +144,8 @@ class FakeSessions implements ISessions {
     sideChatId,
     sessionId: sid(`side-chat-${sideChatId}`),
   }))
+  readonly updateSideChatContext = vi.fn<ISessions['updateSideChatContext']>(async () => undefined)
+  readonly promoteSideChat = vi.fn<ISessions['promoteSideChat']>(async () => undefined)
   readonly fork = vi.fn<ISessions['fork']>(async () => sid('forked'))
   readonly retained: RetainedSession[] = []
   readonly refreshProjections = vi.fn<ISessions['refreshProjections']>(() => Promise.resolve())

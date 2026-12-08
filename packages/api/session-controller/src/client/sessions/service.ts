@@ -5,7 +5,10 @@ import { SessionSeq, type SessionId } from '@deepseek-ai/dsh-session/types'
 import { workspaceTitleOf } from '@deepseek-ai/dsh-util-workspace-path'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import { SESSION_SEARCH_RESULT_LIMIT } from '../../types.ts'
-import type { SessionSideChatCreateRequest, SessionSideChatCreateValue } from '../../types.ts'
+import type {
+  SessionSideChatContextUpdateRequest, SessionSideChatCreateRequest, SessionSideChatCreateValue,
+  SessionSideChatPromoteRequest,
+} from '../../types.ts'
 import type { SessionProjectionSummaryValues } from '@deepseek-ai/dsh-session-projection/types'
 import {
   createSnapshotStore, notifySubscribers, type ObservableSnapshot, type SnapshotStore,
@@ -63,7 +66,7 @@ export interface SessionSummary {
 export interface SessionListState {
   /** Host list order; every id has a matching byId row in the same snapshot. */
   ids: SessionId[]
-  /** Host/catalog rows plus retained subagent fallbacks; only `ids` expresses Host-list membership. */
+  /** Host/catalog rows plus hidden Side Chat and retained subagent fallbacks; only `ids` expresses visible membership. */
   byId: Record<SessionId, SessionSummary>
   /** Arrival lifecycle projected 1:1 from the manager snapshot (see SessionListPhase): empty-with-ready means "truly no sessions". */
   phase: SessionListPhase
@@ -502,6 +505,22 @@ export class ClientSessions implements ISessions {
     return result.value
   }
 
+  /** Persist a replacement context snapshot and refresh the affected list row. */
+  async updateSideChatContext(opts: SessionSideChatContextUpdateRequest): Promise<void> {
+    const result = await this.manager.updateSideChatContext(opts)
+    if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`)
+    await this.manager.refreshProjections(opts.sessionId)
+    this.projectList()
+  }
+
+  /** Promote a Side Chat durably and refresh ordinary Session-list membership. */
+  async promoteSideChat(opts: SessionSideChatPromoteRequest): Promise<void> {
+    const result = await this.manager.promoteSideChat(opts)
+    if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`)
+    await this.manager.refreshProjections(opts.sessionId)
+    this.projectList()
+  }
+
   /**
    * Fork a session from an exact inclusive prefix of the source (same
    * synchronous-addressability guarantee as {@link ClientSessions.create}:
@@ -688,8 +707,10 @@ export class ClientSessions implements ISessions {
     const ids: SessionId[] = []
     const byId: Record<SessionId, SessionSummary> = {}
     for (const entry of items) {
-      if (entry.projectionValues?.sideChatSummary != null) continue
-      ids.push(entry.sessionId)
+      const sideChat = entry.projectionValues?.sideChatSummary
+      if (sideChat === undefined || sideChat === null || sideChat.promotedAt !== undefined) {
+        ids.push(entry.sessionId)
+      }
       byId[entry.sessionId] = {
         id: entry.sessionId,
         displayTitle: displayTitleOf(entry.title, entry.cwd, entry.sessionId),
@@ -703,7 +724,9 @@ export class ClientSessions implements ISessions {
           : { projectionValues: entry.projectionValues }),
         ...(entry.title !== undefined ? { title: entry.title } : {}),
         ...(entry.cwd !== undefined ? { cwd: entry.cwd } : {}),
-        ...(entry.parentSessionId !== undefined ? { parentId: entry.parentSessionId } : {}),
+        ...((sideChat?.parentSessionId ?? entry.parentSessionId) !== undefined
+          ? { parentId: sideChat?.parentSessionId ?? entry.parentSessionId }
+          : {}),
         ...(entry.origin !== undefined ? { origin: entry.origin } : {}),
       }
     }

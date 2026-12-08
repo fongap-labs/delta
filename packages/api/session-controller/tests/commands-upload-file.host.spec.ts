@@ -21,7 +21,7 @@ import type { FileUploadReceiptId } from '@deepseek-ai/dsh-client-file-upload/ty
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { ApiSessionAgentController } from '../src/agent.ts'
 import { SessionCommandController } from '../src/commands.ts'
-import type { SessionRequestId } from '../src/types.ts'
+import type { SessionRequestId, SideChatId, SideChatReturnRequest } from '../src/types.ts'
 
 const SESSION = brandString<SessionId>('upload-session')
 const IMAGE_LIMITS: ImageAttachmentLimits = {
@@ -541,6 +541,33 @@ describe('Session file uploads', () => {
     await controller.prompt(request, USER_SOURCE)
     await expect(controller.prompt(request, USER_SOURCE)).resolves.toEqual({ accepted: true })
     expect(followup).toHaveBeenCalledOnce()
+  })
+
+  it('persists Side Chat return provenance and deduplicates the same request id', async () => {
+    const { controller, followup } = await uploadHarness()
+    const attribution: SideChatReturnRequest = {
+      sideChatSessionId: brandString<SessionId>('side-chat-result'),
+      sideChatId: brandString<SideChatId>('result-source'),
+      action: 'send-to-main',
+    }
+    const request = {
+      ...promptRequest([{ type: 'text', text: 'reviewed conclusion' }]),
+      sideChatReturn: attribution,
+    }
+    const source: MessageSource = {
+      kind: 'user',
+      rpcId: request.requestId,
+      sideChatSessionId: attribution.sideChatSessionId,
+      sideChatId: attribution.sideChatId,
+      targetSessionId: SESSION,
+      action: attribution.action,
+    }
+
+    await controller.prompt(request, source)
+    await controller.prompt(request, source)
+
+    expect(followup).toHaveBeenCalledOnce()
+    expect((followup.mock.calls[0]?.[0] as UserMessage).source).toMatchObject(source)
   })
 
   it.each(['claimed', 'removed'] as const)('deduplicates a %s input before user/message is logged', async (state) => {

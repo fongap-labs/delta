@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "baseline": {
-    "revision": "848d63c25e1a90fd210b1c5e94e3c27fc40d335a",
+    "revision": "a57003a5e247001017fc39a4c5c6e248d6bc0125",
     "counts": {
       "tokenDefinitions": 1119,
       "primitiveTokenDefinitions": 0,
@@ -35,8 +35,8 @@
       "legacyDesignTokens": 0,
       "deepSeekDesignTokens": 0,
       "unauthorizedDesignLiterals": 0,
-      "sourceFilesScanned": 3447,
-      "visualSourceFilesAudited": 2106,
+      "sourceFilesScanned": 3449,
+      "visualSourceFilesAudited": 2107,
       "independentDesignExports": 1,
       "independentColorPaletteFiles": 0
     },

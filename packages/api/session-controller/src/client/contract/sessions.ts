@@ -11,7 +11,8 @@ import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import type {
   SessionLockSetupValue, SessionLockStatusValue, SessionLockedSummary,
-  SessionSideChatCreateRequest, SessionSideChatCreateValue,
+  SessionSideChatContextUpdateRequest, SessionSideChatCreateRequest, SessionSideChatCreateValue,
+  SessionSideChatPromoteRequest,
 } from '../../types.ts'
 import type { AgentContext } from '../scope.ts'
 import type { SessionSearchResultItem } from '../sessions/manager.ts'
@@ -115,6 +116,10 @@ export interface ISessions {
   }): Promise<SessionId>
   /** Create or recover a Side Chat after Host authorization of its source Session. */
   createSideChat(opts: SessionSideChatCreateRequest): Promise<SessionSideChatCreateValue>
+  /** Replace one Side Chat's bounded context snapshot using a Host-recorded event. */
+  updateSideChatContext(opts: SessionSideChatContextUpdateRequest): Promise<void>
+  /** Promote one Side Chat into the visible Session list while retaining its parent link. */
+  promoteSideChat(opts: SessionSideChatPromoteRequest): Promise<void>
   /**
    * Resolve an already discovered direct-parent address without opening it.
    * @param id - possible addressed child id.

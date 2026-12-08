@@ -1,11 +1,23 @@
 // @vitest-environment jsdom
 import { Context } from '@deepseek-ai/cordis'
 import { describe, expect, it, vi } from 'vitest'
+import type {
+  HostObservable, SnapshotSelectorHook, UiRendererService,
+} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { mountClient } from '../src/mount.ts'
+
+function createTestRenderer(mount: UiRendererService['mount']): UiRendererService {
+  return {
+    mount,
+    bindSnapshotSelector<T>(source: HostObservable<T>): SnapshotSelectorHook<T> {
+      return selector => selector(source.getSnapshot())
+    },
+  }
+}
 
 /** Provide a fake `uiRenderer` from its own plugin fiber so it can be replaced. */
 function provideRenderer(ctx: Context, mount: (container: HTMLElement) => () => void) {
-  return ctx.plugin({ apply: (scope: Context) => { scope.reflect.provide('uiRenderer', { mount }) } })
+  return ctx.plugin({ apply: (scope: Context) => { scope.reflect.provide('uiRenderer', createTestRenderer(mount)) } })
 }
 
 describe('mountClient', () => {

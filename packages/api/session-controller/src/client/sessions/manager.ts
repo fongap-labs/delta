@@ -13,8 +13,12 @@ import type {
   SessionProjectionHints,
   SessionRenameValue,
   SessionSummary,
+  SessionSideChatContextUpdateRequest,
+  SessionSideChatContextUpdateValue,
   SessionSideChatCreateRequest,
   SessionSideChatCreateValue,
+  SessionSideChatPromoteRequest,
+  SessionSideChatPromoteValue,
 } from '../../types.ts'
 import { mergeOrderedBaseline } from '../ordered-baseline.ts'
 import { isRemoteFailure } from '@deepseek-ai/dsh-api-gateway/client'
@@ -596,6 +600,20 @@ export class SessionManager {
     const result = await this.remote.session.createSideChat(opts)
     if (result.ok) this.rememberSideChat(result.value.sessionId)
     return result
+  }
+
+  /** Record a new bounded context snapshot on one Side Chat. */
+  updateSideChatContext(
+    opts: SessionSideChatContextUpdateRequest,
+  ): Promise<RemoteResult<SessionSideChatContextUpdateValue>> {
+    return this.remote.session.updateSideChatContext(opts)
+  }
+
+  /** Promote one Side Chat into the visible Host Session list. */
+  promoteSideChat(
+    opts: SessionSideChatPromoteRequest,
+  ): Promise<RemoteResult<SessionSideChatPromoteValue>> {
+    return this.remote.session.promoteSideChat(opts)
   }
 
   /** Make a newly created Side Chat addressable before its list event arrives. */

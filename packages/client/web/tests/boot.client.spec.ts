@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
 import type { Context } from '@deepseek-ai/cordis'
+import type {
+  HostObservable, SnapshotSelectorHook, UiRendererService,
+} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import * as modulesClient from '@deepseek-ai/dsh-client-modules/client'
 import type {
   ClientBundleRegistration, ClientModuleCreateOptions, ClientModuleLoaderTarget, DshWindow,
@@ -22,6 +25,15 @@ const transportGlobal = globalThis as {
   __DSH_TRANSPORT__?: { loadBundle(url: string): Promise<void>; resolveAsset?(reference: string): string }
 }
 const moduleFace = modulesClient as Record<string, unknown>
+
+function createTestRenderer(mount: UiRendererService['mount']): UiRendererService {
+  return {
+    mount,
+    bindSnapshotSelector<T>(source: HostObservable<T>): SnapshotSelectorHook<T> {
+      return selector => selector(source.getSnapshot())
+    },
+  }
+}
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -130,7 +142,7 @@ describe('bootstrap failure rendering', () => {
         target.load({ id: 'broken', factory: () => ({ apply() { throw new Error('plugin activation failed') } }) })
         target.load({
           id: 'renderer',
-          factory: () => ({ apply: (ctx: Context) => { ctx.reflect.provide('uiRenderer', { mount: mounted }) } }),
+          factory: () => ({ apply: (ctx: Context) => { ctx.reflect.provide('uiRenderer', createTestRenderer(mounted)) } }),
         })
       },
     })
@@ -229,7 +241,7 @@ describe('plugin activation', () => {
         id: 'renderer',
         factory: () => ({
           apply: (ctx: Context) => {
-            ctx.reflect.provide('uiRenderer', { mount: () => () => {} })
+            ctx.reflect.provide('uiRenderer', createTestRenderer(() => () => {}))
           },
         }),
       },
@@ -285,13 +297,11 @@ describe('plugin activation', () => {
         id: 'renderer',
         factory: () => ({
           apply: (ctx: Context) => {
-            ctx.reflect.provide('uiRenderer', {
-              mount: (element: HTMLElement) => {
-                events.push('mount')
-                element.textContent = 'mounted'
-                return () => {}
-              },
-            })
+            ctx.reflect.provide('uiRenderer', createTestRenderer((element: HTMLElement) => {
+              events.push('mount')
+              element.textContent = 'mounted'
+              return () => {}
+            }))
           },
         }),
       }],

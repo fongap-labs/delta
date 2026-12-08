@@ -33,7 +33,7 @@ const imageLimitsSchema = z.object({
   mediaTypes: z.array(z.string()),
 }) as unknown as z.ZodType<ImageAttachmentLimits>
 
-const sideChatRelationObjectSchema = z.object({
+const sideChatRelationShapeSchema = z.object({
   id: z.string(),
   sessionId: z.string(),
   parentSessionId: z.string(),
@@ -65,10 +65,14 @@ const sideChatRelationObjectSchema = z.object({
   permissionPolicy: z.literal('discussion-only'),
   createdAt: z.number().int().nonnegative(),
   updatedAt: z.number().int().nonnegative(),
+  promotedAt: z.number().int().nonnegative().optional(),
   status: z.literal('active'),
-}) as unknown as z.ZodType<SideChatRelation>
-const sideChatRelationSchema = z.union([z.null(), sideChatRelationObjectSchema])
-const sideChatSummarySchema = z.object({
+})
+const sideChatRelationObjectSchema = z.custom<SideChatRelation>(
+  value => sideChatRelationShapeSchema.safeParse(value).success,
+)
+export const sideChatRelationSchema = z.union([z.null(), sideChatRelationObjectSchema])
+const sideChatSummaryShapeSchema = z.object({
   id: z.string(),
   sessionId: z.string(),
   parentSessionId: z.string(),
@@ -84,8 +88,12 @@ const sideChatSummarySchema = z.object({
   permissionPolicy: z.literal('discussion-only'),
   createdAt: z.number().int().nonnegative(),
   updatedAt: z.number().int().nonnegative(),
+  promotedAt: z.number().int().nonnegative().optional(),
   status: z.literal('active'),
-}) as unknown as z.ZodType<SideChatSummary>
+})
+const sideChatSummarySchema = z.custom<SideChatSummary>(
+  value => sideChatSummaryShapeSchema.safeParse(value).success,
+)
 const sideChatSummaryValueSchema = z.union([z.null(), sideChatSummarySchema])
 
 function summarizeSideChat(relation: SideChatRelation): SideChatSummary {
@@ -108,6 +116,7 @@ function summarizeSideChat(relation: SideChatRelation): SideChatSummary {
     permissionPolicy: relation.permissionPolicy,
     createdAt: relation.createdAt,
     updatedAt: relation.updatedAt,
+    ...(relation.promotedAt === undefined ? {} : { promotedAt: relation.promotedAt }),
     status: relation.status,
   }
 }
@@ -158,26 +167,38 @@ export class ApiSessionList {
       key: 'sideChatRelation',
       stateSchema: sideChatRelationSchema,
       init: () => null,
-      apply: (state, event) => event.type === 'side-chat/created' ? event.data.relation : state,
+      apply: (state, event) => {
+        if (event.type === 'side-chat/created' || event.type === 'side-chat/context-mode-changed') {
+          return event.data.relation
+        }
+        return event.type === 'side-chat/promoted' && state !== null
+          ? { ...state, promotedAt: event.data.promotedAt }
+          : state
+      },
       wire: {
         viewSchema: sideChatRelationSchema,
         view: state => state,
         summary: false,
       },
-      stateVersion: 1,
+      stateVersion: 2,
     })
     await this.ctx.sessionProjections.register<'sideChatSummary', SideChatSummary | null>({
       key: 'sideChatSummary',
       stateSchema: sideChatSummaryValueSchema,
       init: () => null,
-      apply: (state, event) => event.type === 'side-chat/created'
-        ? summarizeSideChat(event.data.relation)
-        : state,
+      apply: (state, event) => {
+        if (event.type === 'side-chat/created' || event.type === 'side-chat/context-mode-changed') {
+          return summarizeSideChat(event.data.relation)
+        }
+        return event.type === 'side-chat/promoted' && state !== null
+          ? { ...state, promotedAt: event.data.promotedAt }
+          : state
+      },
       wire: {
         viewSchema: sideChatSummaryValueSchema,
         view: state => state,
       },
-      stateVersion: 1,
+      stateVersion: 2,
     })
   }
 

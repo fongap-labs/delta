@@ -9,7 +9,8 @@ import type {
   SessionEventLikeEntry, SessionLiveEventEntry, SessionSearchResultItem,
   SessionReference, SessionReferenceSource, SessionRetainFacet, SessionRetainInfo, SessionRetainOptions,
   SessionSnapshot, SessionSummary, SessionTarget, SubmissionHandle,
-  SideChatId, SessionSideChatCreateRequest, SessionSideChatCreateValue,
+  SideChatId, SessionSideChatContextUpdateRequest, SessionSideChatCreateRequest, SessionSideChatCreateValue,
+  SessionSideChatPromoteRequest,
 } from '@deepseek-ai/dsh-api-session-controller/client'
 import { scopeIdentityOf } from '@deepseek-ai/dsh-api-session-controller/src/client/scope.ts'
 import {
@@ -320,7 +321,8 @@ export class TestSessions implements ISessions {
 
   /** Calls observed on the service-level face, newest last. */
   readonly calls: {
-    method: 'create' | 'createSideChat' | 'refreshProjections' | 'refresh' | 'search' | 'fork'
+    method: 'create' | 'createSideChat' | 'updateSideChatContext' | 'promoteSideChat'
+      | 'refreshProjections' | 'refresh' | 'search' | 'fork'
     args: unknown[]
   }[] = []
 
@@ -648,6 +650,16 @@ export class TestSessions implements ISessions {
     this.require(sessionId)
     this.sideChatSessions.set(request.sideChatId, sessionId)
     return { sideChatId: request.sideChatId, sessionId }
+  }
+
+  updateSideChatContext(request: SessionSideChatContextUpdateRequest): Promise<void> {
+    this.calls.push({ method: 'updateSideChatContext', args: [request] })
+    return Promise.resolve()
+  }
+
+  promoteSideChat(request: SessionSideChatPromoteRequest): Promise<void> {
+    this.calls.push({ method: 'promoteSideChat', args: [request] })
+    return Promise.resolve()
   }
 
   /** Resolve a retained or catalog-derived address independently of a view. */

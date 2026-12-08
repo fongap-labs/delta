@@ -17,6 +17,10 @@ kind: "package-reference"
 
 划词侧聊创建独立 Session，将选中文字作为引用草稿放入共享 composer，再用稳定 Session ID 打开右侧栏。它不会自动发送固定解释提示词；面板打开后会聚焦输入框，用户自行补充问题并提交。创建、会话初始化、草稿准备、面板注册及面板挂载故障分别显示中英文恢复提示。重试沿用已知 Session ID 和面板 key，已存在的草稿按 `keep` 保留。
 
+侧聊面板复用同一共享聊天组件，并允许在同一主会话下创建、切换、重命名、停止、关闭、重新打开、提升或显式删除多个侧聊。上下文范围可在 Local Reference、Related Discussion、Full Branch 和 Independent 之间调整；变更记录为 Session 事件，后续请求使用新的有界快照。关闭面板保留 Session 和历史。
+
+结论默认可加入主会话草稿，不会自动提交。用户显式发送后，Host 校验来源侧聊确属目标主会话，将消息排入主会话并记录侧聊 ID、Session ID、目标和 RPC 操作 ID。修订建议及验证材料目前仅能作为草稿准备；正式 Execution Plan 修订与证据关联待领域 API 可用后接入。
+
 ## 目录
 
 - [引用预览](#reference-previews)

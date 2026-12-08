@@ -214,7 +214,7 @@ describe('Chat inject API', () => {
       const { askInSideChat } = interaction?.inject as TextSelectionActionsInjected
 
       const selectedText = 'selected\r\ntext'
-      const opening = askInSideChat(ROOT, selectedText, SIDE_CHAT_ID, sourceAnchor(selectedText))
+      const opening = askInSideChat(ROOT, selectedText, SIDE_CHAT_ID, sourceAnchor(selectedText), 'full-branch')
       await vi.waitFor(() => { expect(resolveOpen).toBeTypeOf('function') })
       expect(order).toEqual(['create', 'ready'])
       expect(b.sidebarRight.openContent).not.toHaveBeenCalled()
@@ -228,6 +228,10 @@ describe('Chat inject API', () => {
         whenDraftExists: 'keep',
       })
       expect(b.sidebarRight.openContent).toHaveBeenCalledWith('side-chat', { sessionId: 'side-chat' }, { key: 'side-chat' })
+      expect(b.runtime.sessions.calls.find(call => call.method === 'createSideChat')?.args[0]).toMatchObject({
+        parentSessionId: ROOT,
+        contextMode: 'full-branch',
+      })
       expect(prompt).not.toHaveBeenCalled()
     } finally {
       resolveOpen?.()

@@ -66,6 +66,7 @@ export interface SideChatRelation {
   readonly permissionPolicy: 'discussion-only'
   readonly createdAt: number
   readonly updatedAt: number
+  readonly promotedAt?: number
   readonly status: 'active'
 }
 
@@ -86,6 +87,7 @@ export interface SideChatSummary {
   readonly permissionPolicy: 'discussion-only'
   readonly createdAt: number
   readonly updatedAt: number
+  readonly promotedAt?: number
   readonly status: 'active'
 }
 
@@ -113,6 +115,34 @@ export interface SessionSideChatCreateValue {
   readonly sessionId: SessionId
 }
 
+/** Update the durable context snapshot for an existing Side Chat. */
+export interface SessionSideChatContextUpdateRequest {
+  readonly sessionId: SessionId
+  readonly contextMode: SideChatContextMode
+}
+
+/** Promoting a Side Chat keeps its source relationship and full history. */
+export interface SessionSideChatPromoteRequest {
+  readonly sessionId: SessionId
+}
+
+/** A context-mode change is committed when the Host records a new snapshot. */
+export interface SessionSideChatContextUpdateValue {
+  readonly updated: true
+}
+
+/** Promotion time is the durable event time used by ordinary Session lists. */
+export interface SessionSideChatPromoteValue {
+  readonly promotedAt: number
+}
+
+/** Explicit provenance for a user-approved Side Chat result sent to its parent. */
+export interface SideChatReturnRequest {
+  readonly sideChatSessionId: SessionId
+  readonly sideChatId: SideChatId
+  readonly action: 'send-to-main'
+}
+
 declare module '@deepseek-ai/dsh-session-projection/types' {
   interface SessionProjectionMap {
     /** Full relationship and quote, fetched only when a Side Chat is opened. */
@@ -129,6 +159,14 @@ declare module '@deepseek-ai/dsh-session/types' {
       readonly relation: SideChatRelation
       readonly requestFingerprint: string
     }
+    /** Replaces the current bounded context snapshot after an explicit user choice. */
+    'side-chat/context-mode-changed': {
+      readonly relation: SideChatRelation
+    }
+    /** Makes the Side Chat a normal listed Session without removing its parent relation. */
+    'side-chat/promoted': {
+      readonly promotedAt: number
+    }
   }
 }
 
@@ -144,6 +182,16 @@ declare module '@deepseek-ai/dsh-llm' {
       readonly snapshotHash: string
       readonly capturedThroughSeq: SessionSeq | null
       readonly truncated: boolean
+    }
+    /** User-approved result submitted from one related Side Chat to its parent. */
+    'side-chat-return': {
+      readonly kind: 'user'
+      readonly rpcId: SessionRequestId
+      readonly principal?: Principal
+      readonly sideChatSessionId: SessionId
+      readonly sideChatId: SideChatId
+      readonly targetSessionId: SessionId
+      readonly action: 'send-to-main'
     }
   }
 }
@@ -335,6 +383,8 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'session/locked': { readonly sessionId: SessionId }
     'session/source-anchor-invalid': { readonly sessionId: SessionId; readonly sourceEventSeq?: number }
     'session/side-chat-conflict': { readonly sessionId: SessionId; readonly sideChatId: SideChatId }
+    'session/side-chat-not-found': { readonly sessionId: SessionId }
+    'session/side-chat-return-invalid': { readonly sessionId?: SessionId }
     'session/active': { readonly sessionId: SessionId }
     'session/authenticator-invalid': Record<string, never>
     'session/authenticator-not-configured': Record<string, never>
@@ -512,6 +562,8 @@ export interface SessionPromptRequest {
   /** Non-whitespace text or attachments; an empty array continues an eligible failed idle Session. */
   readonly content: readonly PromptContentPart[]
   readonly clientTimeZone?: string
+  /** Host-validated attribution for an explicit Side Chat result return. */
+  readonly sideChatReturn?: SideChatReturnRequest
 }
 
 /** Receipt after one prompt enters the target Agent inbox. */

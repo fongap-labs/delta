@@ -2,10 +2,12 @@ import { useRef, useState } from 'react'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { SideChatAnchorRequest, SideChatId } from '@deepseek-ai/dsh-api-session-controller/client'
+import type {
+  SideChatAnchorRequest, SideChatContextMode, SideChatId,
+} from '@deepseek-ai/dsh-api-session-controller/client'
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { TextInteractionSurface } from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type {} from './locale.ts'
+import { sideChatContextModeOptions } from './locale.ts'
 import type { TextSelectionActionsInjected } from '../contract/slots.ts'
 import { sideChatFailureCopy, sideChatFailureStage } from './failure.ts'
 import type { SideChatFailureStage } from './failure.ts'
@@ -22,11 +24,13 @@ export function TextSelectionActions({
 }: TextSelectionActionsProps) {
   const [isBusy, setIsBusy] = useState(false)
   const [error, setError] = useState<'add' | SideChatFailureStage | null>(null)
+  const [contextMode, setContextMode] = useState<SideChatContextMode>('related-discussion')
   const operation = useRef<{
     sourceSessionId: SessionId
     selectedText: string
     sideChatId: SideChatId
     sourceAnchor: SideChatAnchorRequest
+    contextMode: SideChatContextMode
   }>()
   const addToConversation = (): void => {
     const text = readText()
@@ -50,13 +54,16 @@ export function TextSelectionActions({
         selectedText,
         sideChatId: brandString<SideChatId>(randomUUID()),
         sourceAnchor,
+        contextMode,
       }
     }
     const request = operation.current
     setIsBusy(true)
     setError(null)
     try {
-      await askInSideChat(request.sourceSessionId, request.selectedText, request.sideChatId, request.sourceAnchor)
+      await askInSideChat(
+        request.sourceSessionId, request.selectedText, request.sideChatId, request.sourceAnchor, request.contextMode,
+      )
       operation.current = undefined
       clearSelection()
       dismiss()
@@ -70,6 +77,18 @@ export function TextSelectionActions({
   return (
     <div>
       <div className={css.root} role="group" aria-label={t('selection.label')}>
+        <label>
+          <span>{t('context.label')}</span>
+          <select
+            value={contextMode}
+            onChange={(event) => { setContextMode(event.currentTarget.value as SideChatContextMode) }}
+            disabled={isBusy}
+          >
+            {sideChatContextModeOptions.map(({ mode, translationKey }) => (
+              <option key={mode} value={mode}>{t(translationKey)}</option>
+            ))}
+          </select>
+        </label>
         <button type="button" className={css.action} onClick={addToConversation} disabled={isBusy}>
           {t('selection.add')}
         </button>

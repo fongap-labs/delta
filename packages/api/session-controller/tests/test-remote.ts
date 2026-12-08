@@ -64,6 +64,10 @@ import type {
   SessionSelectModelValue,
   SessionSideChatCreateRequest,
   SessionSideChatCreateValue,
+  SessionSideChatContextUpdateRequest,
+  SessionSideChatContextUpdateValue,
+  SessionSideChatPromoteRequest,
+  SessionSideChatPromoteValue,
   SessionProjectionsRequest,
   SessionProjectionFrame,
   SessionUpdateQueueRequest,
@@ -80,6 +84,10 @@ export interface TestSessionRemote {
   search(request: SessionSearchRequest, signal?: AbortSignal): Promise<RemoteResult<SessionSearchValue>>
   create(request: SessionCreateRequest): Promise<RemoteResult<SessionCreateValue>>
   createSideChat(request: SessionSideChatCreateRequest): Promise<RemoteResult<SessionSideChatCreateValue>>
+  updateSideChatContext(
+    request: SessionSideChatContextUpdateRequest,
+  ): Promise<RemoteResult<SessionSideChatContextUpdateValue>>
+  promoteSideChat(request: SessionSideChatPromoteRequest): Promise<RemoteResult<SessionSideChatPromoteValue>>
   selectModel(request: SessionSelectModelRequest): Promise<RemoteResult<SessionSelectModelValue>>
   modelCatalog(): Promise<RemoteResult<ModelCatalog>>
   rename(request: SessionRenameRequest): Promise<RemoteResult<SessionRenameValue>>
@@ -397,6 +405,8 @@ export async function createSessionTestRemote(
     ),
     create: request => remoteResult(() => direct.create(request)),
     createSideChat: request => remoteResult(() => direct.createSideChat(request)),
+    updateSideChatContext: request => remoteResult(() => direct.updateSideChatContext(request)),
+    promoteSideChat: request => remoteResult(() => direct.promoteSideChat(request)),
     selectModel: request => remoteResult(() => direct.selectModel(request)),
     modelCatalog: () => remoteResult(() => direct.modelCatalog()),
     rename: request => remoteResult(() => direct.rename(request)),
