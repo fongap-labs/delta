@@ -28,4 +28,4 @@ interface TodoItem {
 
 ## 持久事件
 
-该包通过声明合并把 `todo/write: { todos: TodoItem[] }` 加入 `SessionEventMap`。此事件仅写入日志，并携带完整替换列表；生成的[持久化目录](../persistence-catalog.md#todowrite--log-only)会记录其声明位置。
+该包通过声明合并把 `todo/write: { todos: TodoItem[] }` 加入 `SessionEventMap`。此事件仅写入日志，并携带完整替换列表；会话投影按日志中最新的 `todo/write` 重建当前列表，不因 `turn/start` 或 `turn/end` 清空。生成的[持久化目录](../persistence-catalog.md#todowrite--log-only)会记录其声明位置。
