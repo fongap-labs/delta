@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 修复: 将 ui-conversation 客户端请求声明为 ui-subagent 的外部模块，避免构建内联跨插件运行时。
+
 - 维护: 将 Delta 中央测试包固定到包含 Side Chat 回归用例的可信 Action Worker 提交。
 
 - 维护: 将三组 Side Chat 回归测试放入 Action Worker 中央测试包 PR #2394，删除 Delta PR 中新增的本地副本。
