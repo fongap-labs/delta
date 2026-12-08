@@ -1,4 +1,5 @@
 /** Copy for the independent side-chat view and selection actions. */
+import type { SideChatContextMode } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 
 /** Locale namespace for the independent side-chat view. */
@@ -130,6 +131,15 @@ export const en: Record<keyof typeof zh, string> = {
 
 /** User-visible copy keys owned by the side-chat locale namespace. */
 export type SideChatKey = keyof typeof zh
+export const sideChatContextModeOptions = [
+  { mode: 'local-reference', translationKey: 'context.localReference' },
+  { mode: 'related-discussion', translationKey: 'context.relatedDiscussion' },
+  { mode: 'full-branch', translationKey: 'context.fullBranch' },
+  { mode: 'independent', translationKey: 'context.independent' },
+] as const satisfies readonly {
+  readonly mode: SideChatContextMode
+  readonly translationKey: SideChatKey
+}[]
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface LocaleNamespaceMap {

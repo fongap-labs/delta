@@ -9,7 +9,7 @@ import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import type {
   InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, SnapshotSelectorHook,
 } from '@deepseek-ai/dsh-client-ui-slots'
-import type {} from './locale.ts'
+import { sideChatContextModeOptions } from './locale.ts'
 import { sideChatFailureCopy, sideChatFailureStage, type SideChatFailureStage } from './failure.ts'
 import type { SideChatKey } from './locale.ts'
 
@@ -292,10 +292,9 @@ export function SideChatBody({
               <select value={newContextMode} onChange={(event) => {
                 setNewContextMode(event.currentTarget.value as SideChatContextMode)
               }}>
-                <option value="local-reference">{t('context.localReference')}</option>
-                <option value="related-discussion">{t('context.relatedDiscussion')}</option>
-                <option value="full-branch">{t('context.fullBranch')}</option>
-                <option value="independent">{t('context.independent')}</option>
+                {sideChatContextModeOptions.map(({ mode, translationKey }) => (
+                  <option key={mode} value={mode}>{t(translationKey)}</option>
+                ))}
               </select>
             </label>
             <button type="button" disabled={isBusy} onClick={() => {
@@ -330,10 +329,9 @@ export function SideChatBody({
             <select value={contextMode} onChange={(event) => {
               saveContextMode(event.currentTarget.value)
             }} disabled={isBusy}>
-              <option value="local-reference">{t('context.localReference')}</option>
-              <option value="related-discussion">{t('context.relatedDiscussion')}</option>
-              <option value="full-branch">{t('context.fullBranch')}</option>
-              <option value="independent">{t('context.independent')}</option>
+              {sideChatContextModeOptions.map(({ mode, translationKey }) => (
+                <option key={mode} value={mode}>{t(translationKey)}</option>
+              ))}
             </select>
           </label>
         </section>

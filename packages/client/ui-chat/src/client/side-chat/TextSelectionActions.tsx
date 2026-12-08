@@ -7,7 +7,7 @@ import type {
 } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { TextInteractionSurface } from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type {} from './locale.ts'
+import { sideChatContextModeOptions } from './locale.ts'
 import type { TextSelectionActionsInjected } from '../contract/slots.ts'
 import { sideChatFailureCopy, sideChatFailureStage } from './failure.ts'
 import type { SideChatFailureStage } from './failure.ts'
@@ -84,10 +84,9 @@ export function TextSelectionActions({
             onChange={(event) => { setContextMode(event.currentTarget.value as SideChatContextMode) }}
             disabled={isBusy}
           >
-            <option value="local-reference">{t('context.localReference')}</option>
-            <option value="related-discussion">{t('context.relatedDiscussion')}</option>
-            <option value="full-branch">{t('context.fullBranch')}</option>
-            <option value="independent">{t('context.independent')}</option>
+            {sideChatContextModeOptions.map(({ mode, translationKey }) => (
+              <option key={mode} value={mode}>{t(translationKey)}</option>
+            ))}
           </select>
         </label>
         <button type="button" className={css.action} onClick={addToConversation} disabled={isBusy}>
