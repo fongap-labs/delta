@@ -97,7 +97,7 @@ export function SideChatBody({
   const [operationError, setOperationError] = useState<string>()
   const [connectAttempt, setConnectAttempt] = useState(0)
   const [mountAttempt, setMountAttempt] = useState(0)
-  const [quoteExpanded, setQuoteExpanded] = useState(false)
+  const [isQuoteExpanded, setIsQuoteExpanded] = useState(false)
   const [contextMode, setContextMode] = useState<SideChatContextMode>('related-discussion')
   const [newContextMode, setNewContextMode] = useState<SideChatContextMode>('related-discussion')
   const [titleDraft, setTitleDraft] = useState('')
@@ -105,7 +105,7 @@ export function SideChatBody({
   const [resultState, setResultState] = useState<SideChatReturnState>('idle')
   const [isBusy, setIsBusy] = useState(false)
   const [draftAddedKind, setDraftAddedKind] = useState<SideChatDraftKind>()
-  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [shouldConfirmDelete, setShouldConfirmDelete] = useState(false)
   const sendOperation = useRef<{ readonly requestId: SessionRequestId; readonly text: string }>()
 
   const currentSummary = sessionId === undefined ? undefined : sessionList.byId[sessionId]
@@ -171,7 +171,7 @@ export function SideChatBody({
     setResultState('idle')
     setResultText('')
     setDraftAddedKind(undefined)
-    setConfirmDelete(false)
+    setShouldConfirmDelete(false)
     setOperationError(undefined)
   }, [sessionId, currentSummary?.title, currentSummary?.displayTitle, sideChatSummary?.contextMode, relation?.contextMode])
 
@@ -242,8 +242,8 @@ export function SideChatBody({
   if (reference === undefined) return <p role="status">{t('loading')}</p>
 
   const relationAnchor = relation?.sourceAnchor
-  const showResult = parentSessionId !== undefined && sideChatSummary != null
-  const resultBusy = resultState === 'sending'
+  const canReturnResult = parentSessionId !== undefined && sideChatSummary != null
+  const isResultBusy = resultState === 'sending'
 
   return (
     <SideChatMountBoundary key={mountAttempt} t={t} retry={retry}>
@@ -309,7 +309,7 @@ export function SideChatBody({
             ? <p>{t('source.none')}</p>
             : <>
               <blockquote>
-                {quoteExpanded || relationAnchor.selectedText.length <= 280
+                {isQuoteExpanded || relationAnchor.selectedText.length <= 280
                   ? relationAnchor.selectedText
                   : `${relationAnchor.selectedText.slice(0, 280)}…`}
               </blockquote>
@@ -318,8 +318,8 @@ export function SideChatBody({
                   openSource(relationAnchor.sourceSessionId, relationAnchor.sourceEventSeq)
                 }}>{t('source.jump')}</button>
                 {relationAnchor.selectedText.length > 280 && (
-                  <button type="button" onClick={() => { setQuoteExpanded(value => !value) }}>
-                    {t(quoteExpanded ? 'source.collapse' : 'source.expand')}
+                  <button type="button" onClick={() => { setIsQuoteExpanded(value => !value) }}>
+                    {t(isQuoteExpanded ? 'source.collapse' : 'source.expand')}
                   </button>
                 )}
               </div>
@@ -337,14 +337,14 @@ export function SideChatBody({
         </section>
 
         {operationError !== undefined && <p role="alert">{operationError}</p>}
-        {showResult && (
+        {canReturnResult && (
           <section aria-label={t('result.title')}>
             <h3>{t('result.title')}</h3>
             <textarea
               value={sendOperation.current?.text ?? resultText}
               onChange={(event) => { setResultText(event.currentTarget.value); setDraftAddedKind(undefined) }}
               placeholder={t('result.placeholder')}
-              disabled={resultBusy || resultState === 'sent' || sendOperation.current !== undefined}
+              disabled={isResultBusy || resultState === 'sent' || sendOperation.current !== undefined}
             />
             <button type="button" onClick={() => { addResultToDraft() }}
               disabled={isBusy || resultText.trim() === '' || draftAddedKind === 'result'}>
@@ -362,8 +362,8 @@ export function SideChatBody({
               </button>
             </details>
             <button type="button" onClick={sendResultToMain}
-              disabled={resultBusy || resultState === 'sent' || resultText.trim() === ''}>
-              {t(resultBusy ? 'result.sending' : resultState === 'error' ? 'result.retrySend' : 'result.sendMain')}
+              disabled={isResultBusy || resultState === 'sent' || resultText.trim() === ''}>
+              {t(isResultBusy ? 'result.sending' : resultState === 'error' ? 'result.retrySend' : 'result.sendMain')}
             </button>
             {resultState === 'sent' && <p role="status">{t('result.sent')}</p>}
             {resultState === 'error' && <p role="alert">{t('result.failed')}</p>}
@@ -384,8 +384,8 @@ export function SideChatBody({
           }}>{t('manager.promote')}</button>}
           {isPromoted && <span>{t('manager.promoted')}</span>}
           <button type="button" disabled={isBusy || isRunning} onClick={() => {
-            if (!confirmDelete) {
-              setConfirmDelete(true)
+            if (!shouldConfirmDelete) {
+              setShouldConfirmDelete(true)
               return
             }
             if (sessionId !== undefined) {
@@ -394,7 +394,7 @@ export function SideChatBody({
                 tab.actions.close()
               })
             }
-          }}>{t(confirmDelete ? 'manager.confirmDelete' : 'manager.delete')}</button>
+          }}>{t(shouldConfirmDelete ? 'manager.confirmDelete' : 'manager.delete')}</button>
           {isRunning && <span>{t('manager.deleteWhileRunning')}</span>}
         </section>
 
