@@ -13,6 +13,8 @@ import type {
   SessionProjectionHints,
   SessionRenameValue,
   SessionSummary,
+  SessionSideChatCreateRequest,
+  SessionSideChatCreateValue,
 } from '../../types.ts'
 import { mergeOrderedBaseline } from '../ordered-baseline.ts'
 import { isRemoteFailure } from '@deepseek-ai/dsh-api-gateway/client'
@@ -97,6 +99,8 @@ type SessionListMutation =
 /** Instance cluster + frame entry + the session list. */
 export class SessionManager {
   private readonly sessions = new Map<SessionId, Session>()
+  /** Durable Side Chats accepted from create are directly addressable before the next list pull. */
+  private readonly sideChatSessions = new Set<SessionId>()
   /** In-flight Session disposals remain here after instances leave `sessions`, so manager disposal can await quiescence. */
   private readonly sessionDisposals = new Set<Promise<void>>()
   /**
@@ -152,6 +156,7 @@ export class SessionManager {
     if (typeof target === 'string'
       && !this.sessions.has(id)
       && !this.summaries.some(summary => summary.sessionId === id)
+      && !this.sideChatSessions.has(id)
       && address === undefined) {
       throw new Error(`sessions.retain: unknown session ${id}`)
     }
@@ -222,6 +227,7 @@ export class SessionManager {
     const sessions = [...this.sessions.values()]
     this.sessions.clear()
     this.addresses.clear()
+    this.sideChatSessions.clear()
     for (const session of sessions) void this.startSessionDisposal(session)
     await this.drainSessionDisposals()
   }
@@ -585,6 +591,18 @@ export class SessionManager {
     return result
   }
 
+  /** Create one durable Side Chat and publish its Session identity immediately. */
+  async createSideChat(opts: SessionSideChatCreateRequest): Promise<RemoteResult<SessionSideChatCreateValue>> {
+    const result = await this.remote.session.createSideChat(opts)
+    if (result.ok) this.rememberSideChat(result.value.sessionId)
+    return result
+  }
+
+  /** Make a newly created Side Chat addressable before its list event arrives. */
+  rememberSideChat(sessionId: SessionId): void {
+    this.sideChatSessions.add(sessionId)
+  }
+
   /**
    * Contract session.fork; on success merge the child into summaries
    * immediately (same synchronous-addressability guarantee as create).
@@ -742,6 +760,7 @@ export class SessionManager {
    * @param sessionId - removed Session identity.
    */
   handleSessionRemoved(sessionId: SessionId): void {
+    this.sideChatSessions.delete(sessionId)
     const durableSubagent = this.subagentAddress(sessionId) !== undefined
       || this.summaries.some(summary => summary.sessionId === sessionId && summary.origin === 'subagent')
     this.recordMutation(durableSubagent

@@ -4,7 +4,8 @@ import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
 import { continuationProjectionDefinition, type ContinuationState } from './continuation.ts'
 
 import { modelAvailable } from './catalog.ts'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
+import { Buffer } from 'node:buffer'
 import type { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { Agent, ModelSelection as AgentModelSelection } from '@deepseek-ai/dsh-agent'
@@ -19,8 +20,10 @@ import {
 } from '@deepseek-ai/dsh-llm'
 import type { MessageId, MessageSource } from '@deepseek-ai/dsh-llm'
 import { buildForkSeed } from '@deepseek-ai/dsh-session/fork'
-import { SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
-import type { Session, SessionEvent, SessionHeader, SessionId, UserMessage } from '@deepseek-ai/dsh-session'
+import { deriveEventMessage, foldSurface, SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
+import type {
+  Session, SessionEvent, SessionHeader, SessionId, SessionMessageProjection, UserMessage,
+} from '@deepseek-ai/dsh-session'
 import { SessionQueryError, type SessionObservation } from '@deepseek-ai/dsh-session-query'
 import { SessionTitleInvalidError } from '@deepseek-ai/dsh-session-title'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
@@ -30,6 +33,7 @@ import {
   ApiSessionAgentController,
   ApiSessionCwdConflict,
   ApiSessionPresetConflict,
+  ApiSessionSideChatConflict,
   ApiSessionSubagentOwnership,
   apiSessionSubagentOwnershipError,
   hasApiSessionSubagentOwner,
@@ -53,6 +57,13 @@ import type {
   SessionUpdateQueueRequest,
   SessionUpdateQueueValue,
   SessionRequestId,
+  ContextAnchor,
+  SessionSideChatCreateRequest,
+  SessionSideChatCreateValue,
+  SideChatContextMode,
+  SideChatContextMessage,
+  SideChatContextSnapshot,
+  SideChatRelation,
 } from './types.ts'
 
 type PromptContentCandidate =
@@ -66,6 +77,92 @@ type PromptContentCandidate =
  */
 export function hasPromptContent(content: readonly PromptContentCandidate[]): boolean {
   return content.some(part => part.type !== 'text' || part.text.trim().length > 0)
+}
+
+function textBlocks(content: readonly unknown[]): string {
+  return content.flatMap((block) => {
+    if (typeof block !== 'object' || block === null || !('text' in block)) return []
+    const text = (block as { readonly text?: unknown }).text
+    return typeof text === 'string' ? [text] : []
+  }).join('')
+}
+
+const SIDE_CHAT_CONTEXT_BUDGET_BYTES = 16_384
+const SIDE_CHAT_CONTEXT_MESSAGE_LIMIT = 64
+
+function sideChatRequestFingerprint(request: SessionSideChatCreateRequest): string {
+  const anchor = request.sourceAnchor
+  return createHash('sha256').update(JSON.stringify({
+    sideChatId: request.sideChatId,
+    parentSessionId: request.parentSessionId,
+    contextMode: request.contextMode ?? 'related-discussion',
+    sourceAnchor: anchor === undefined ? null : {
+      ...(anchor.sourceMessageId === undefined ? {} : { sourceMessageId: anchor.sourceMessageId }),
+      sourceEventSeq: anchor.sourceEventSeq,
+      ...(anchor.stream === undefined ? {} : { stream: { turn: anchor.stream.turn, step: anchor.stream.step } }),
+      selectedText: anchor.selectedText,
+      startOffset: anchor.startOffset,
+      endOffset: anchor.endOffset,
+    },
+  })).digest('hex')
+}
+
+function contextMessagesAt(
+  events: readonly SessionEvent[],
+  throughSeq: number,
+  projections: readonly SessionMessageProjection[],
+): SideChatContextMessage[] {
+  const prefix = events.slice(0, throughSeq + 1)
+  if (prefix.length === 0) return []
+  const surface = foldSurface(prefix, projections)
+  return surface.nodes.flatMap((seq): SideChatContextMessage[] => {
+    const event = prefix[seq]
+    if (event === undefined) return []
+    const message = deriveEventMessage(event, surface.projectedMessages)
+    if (message === null || (message.role !== 'user' && message.role !== 'assistant' && message.role !== 'tool')) return []
+    const text = textBlocks(message.content).trim()
+    if (text === '') return []
+    return [{ sourceEventSeq: seq, role: message.role, text }]
+  })
+}
+
+function fitSideChatContext(messages: readonly SideChatContextMessage[]): {
+  readonly messages: SideChatContextMessage[]
+  readonly truncated: boolean
+} {
+  const retained: SideChatContextMessage[] = []
+  let remaining = SIDE_CHAT_CONTEXT_BUDGET_BYTES
+  let truncated = messages.length > SIDE_CHAT_CONTEXT_MESSAGE_LIMIT
+  for (const message of [...messages].reverse().slice(0, SIDE_CHAT_CONTEXT_MESSAGE_LIMIT)) {
+    const envelopeBytes = Buffer.byteLength(JSON.stringify({
+      sourceEventSeq: message.sourceEventSeq,
+      role: message.role,
+      text: '',
+    }))
+    const textBudget = remaining - envelopeBytes
+    if (textBudget <= 0) {
+      truncated = true
+      break
+    }
+    const textBytes = Buffer.byteLength(message.text)
+    if (textBytes <= textBudget) {
+      retained.push(message)
+      remaining -= envelopeBytes + textBytes
+      continue
+    }
+    let prefix = ''
+    let used = 0
+    for (const character of message.text) {
+      const bytes = Buffer.byteLength(character)
+      if (used + bytes > textBudget) break
+      prefix += character
+      used += bytes
+    }
+    if (prefix !== '') retained.push({ ...message, text: prefix })
+    truncated = true
+    break
+  }
+  return { messages: retained.reverse(), truncated }
 }
 
 /**
@@ -91,6 +188,11 @@ export class SessionCommandController {
     offset: SessionLogOffset
     messages: Set<MessageId>
     requests: Set<SessionRequestId>
+  }>()
+
+  private readonly sideChatCreates = new Map<string, {
+    readonly fingerprint: string
+    readonly promise: Promise<SessionSideChatCreateValue>
   }>()
 
   private continuation!: ProjectionHandle<ContinuationState>
@@ -156,6 +258,231 @@ export class SessionCommandController {
       }
     }
     return { sessionId, ...(created.agentPreset === undefined ? {} : { agentPreset: created.agentPreset }) }
+  }
+
+  /** Create or recover one Side Chat, persisting its source relation before publication. */
+  createSideChat(request: SessionSideChatCreateRequest): Promise<SessionSideChatCreateValue> {
+    if (!/^[A-Za-z0-9_-]{1,80}$/u.test(request.sideChatId)) {
+      throw new RemoteError('gateway/bad-request', 'Side Chat id is invalid', {})
+    }
+    const fingerprint = sideChatRequestFingerprint(request)
+    const pending = this.sideChatCreates.get(request.sideChatId)
+    if (pending !== undefined) {
+      if (pending.fingerprint === fingerprint) return pending.promise
+      throw new RemoteError('session/side-chat-conflict', 'Side Chat id is already used by another request', {
+        sessionId: brandString<SessionId>(`side-chat-${request.sideChatId}`),
+        sideChatId: request.sideChatId,
+      })
+    }
+    const operation = this.createSideChatOnce(request, fingerprint)
+    this.sideChatCreates.set(request.sideChatId, { fingerprint, promise: operation })
+    void operation.finally(() => {
+      if (this.sideChatCreates.get(request.sideChatId)?.promise === operation) this.sideChatCreates.delete(request.sideChatId)
+    }).catch(() => undefined)
+    return operation
+  }
+
+  private async createSideChatOnce(
+    request: SessionSideChatCreateRequest,
+    fingerprint: string,
+  ): Promise<SessionSideChatCreateValue> {
+    if (request.contextMode !== undefined
+      && !['local-reference', 'related-discussion', 'full-branch', 'independent'].includes(request.contextMode)) {
+      throw new RemoteError('gateway/bad-request', 'Side Chat context mode is invalid', {})
+    }
+    const source = await this.observeSideChatSource(request.parentSessionId)
+    const sourceAnchor = request.sourceAnchor === undefined
+      ? undefined
+      : this.validateSideChatAnchor(request.parentSessionId, source.events, request.sourceAnchor)
+    const contextMode: SideChatContextMode = request.contextMode ?? 'related-discussion'
+    const createdAt = Date.now()
+    const sessionId = brandString<SessionId>(`side-chat-${request.sideChatId}`)
+    if (sessionId === request.parentSessionId) {
+      throw new RemoteError('gateway/bad-request', 'Side Chat cannot reference itself', {})
+    }
+    const contextSnapshot = this.sideChatContextSnapshot(
+      request.parentSessionId,
+      source.events,
+      sourceAnchor,
+      contextMode,
+    )
+    const relation: SideChatRelation = {
+      id: request.sideChatId,
+      sessionId,
+      parentSessionId: request.parentSessionId,
+      ...(sourceAnchor === undefined ? {} : { sourceAnchor }),
+      contextSnapshot,
+      contextMode,
+      permissionPolicy: 'discussion-only',
+      createdAt,
+      updatedAt: createdAt,
+      status: 'active',
+    }
+    const workspace = this.ctx.workspaceRegistry.list()
+      .find(candidate => candidate.sessionIds.includes(request.parentSessionId))
+    const cwd = workspace?.path ?? source.header.cwd
+    if (cwd === undefined) {
+      throw new RemoteError('session/not-found', `session "${request.parentSessionId}" has no available workspace`, {
+        sessionId: request.parentSessionId,
+      })
+    }
+    let created: ApiSessionCreated
+    try {
+      created = await this.agents.createSideChatSession({ sessionId, cwd, relation, requestFingerprint: fingerprint })
+    } catch (error: unknown) {
+      if (error instanceof ApiSessionSideChatConflict) {
+        throw new RemoteError('session/side-chat-conflict', error.message, {
+          sessionId: error.sessionId,
+          sideChatId: request.sideChatId,
+        }, { cause: error })
+      }
+      throw error
+    }
+    return { sideChatId: request.sideChatId, sessionId: created.agent.id }
+  }
+
+  private async observeSideChatSource(sessionId: SessionId): Promise<{
+    readonly header: SessionHeader
+    readonly events: readonly SessionEvent[]
+  }> {
+    try {
+      using observation = await this.ctx.sessionQuery.observeSession(sessionId)
+      return { header: observation.header, events: observation.events }
+    } catch (error: unknown) {
+      if (error instanceof SessionQueryError && error.code === 'SESSION_QUERY_SESSION_NOT_FOUND') {
+        throw new RemoteError('session/not-found', `session "${sessionId}" not found`, { sessionId })
+      }
+      throw error
+    }
+  }
+
+  private validateSideChatAnchor(
+    sourceSessionId: SessionId,
+    events: readonly SessionEvent[],
+    request: NonNullable<SessionSideChatCreateRequest['sourceAnchor']>,
+  ): ContextAnchor {
+    if (!Number.isSafeInteger(request.sourceEventSeq) || request.sourceEventSeq < 0
+      || !Number.isSafeInteger(request.startOffset) || !Number.isSafeInteger(request.endOffset)
+      || request.startOffset < 0 || request.endOffset <= request.startOffset
+      || request.endOffset - request.startOffset !== request.selectedText.length
+      || request.selectedText.trim() === '' || request.selectedText.length > 32_768) {
+      throw new RemoteError('session/source-anchor-invalid', 'selected source range is invalid', { sessionId: sourceSessionId })
+    }
+    let event: SessionEvent | undefined
+    let sourceKind: ContextAnchor['sourceKind']
+    if (request.stream !== undefined) {
+      if (!Number.isSafeInteger(request.stream.turn) || request.stream.turn < 1
+        || !Number.isSafeInteger(request.stream.step) || request.stream.step < 1) {
+        throw new RemoteError('session/source-anchor-invalid', 'stream source identity is invalid', { sessionId: sourceSessionId })
+      }
+      event = events.find(candidate => candidate.type === 'step/start'
+        && candidate.data.turn === request.stream?.turn && candidate.data.step === request.stream.step)
+      sourceKind = 'stream-snapshot'
+    } else {
+      event = events.find(candidate => candidate.seq === request.sourceEventSeq)
+      sourceKind = event?.type === 'user/message' || event?.type === 'assistant/message'
+        ? 'message' : 'event-snapshot'
+    }
+    if (event === undefined) {
+      throw new RemoteError('session/source-anchor-invalid', 'selected source event is no longer available', {
+        sessionId: sourceSessionId,
+        sourceEventSeq: request.sourceEventSeq,
+      })
+    }
+    const sourceEventSeq = event.seq
+    const eventMessageId = event.type === 'user/message' ? event.data.id
+      : event.type === 'assistant/message' || event.type === 'tool/result' ? event.data.message.id
+        : undefined
+    if (request.sourceMessageId !== undefined && eventMessageId !== request.sourceMessageId) {
+      throw new RemoteError('session/source-anchor-invalid', 'selected source message identity does not match', {
+        sessionId: sourceSessionId,
+        sourceEventSeq,
+      })
+    }
+    const sourceContentHash = request.stream === undefined
+      ? createHash('sha256').update(JSON.stringify(event.data)).digest('hex')
+      : createHash('sha256').update(JSON.stringify({
+        sourceEventSeq,
+        turn: request.stream.turn,
+        step: request.stream.step,
+        selectedText: request.selectedText,
+      })).digest('hex')
+    return {
+      sourceSessionId,
+      ...(eventMessageId === undefined ? {} : { sourceMessageId: eventMessageId }),
+      sourceEventSeq,
+      sourceKind,
+      sourceContentHash,
+      selectedText: request.selectedText,
+      startOffset: request.startOffset,
+      endOffset: request.endOffset,
+      snapshotHash: createHash('sha256').update(JSON.stringify({
+        sourceSessionId,
+        sourceEventSeq,
+        sourceContentHash,
+        selectedText: request.selectedText,
+        startOffset: request.startOffset,
+        endOffset: request.endOffset,
+      })).digest('hex'),
+      createdAt: Date.now(),
+    }
+  }
+
+  private sideChatContextSnapshot(
+    sourceSessionId: SessionId,
+    events: readonly SessionEvent[],
+    anchor: ContextAnchor | undefined,
+    contextMode: SideChatContextMode,
+  ): SideChatContextSnapshot {
+    const latestSeq = events.at(-1)?.seq ?? null
+    if (contextMode === 'independent') {
+      const snapshot = {
+        sourceSessionId,
+        contextMode,
+        capturedThroughSeq: null,
+        messages: [],
+        truncated: false,
+      } satisfies Omit<SideChatContextSnapshot, 'snapshotHash'>
+      return { ...snapshot, snapshotHash: createHash('sha256').update(JSON.stringify(snapshot)).digest('hex') }
+    }
+    const throughSeq = contextMode === 'full-branch' && anchor !== undefined
+      ? anchor.sourceEventSeq : latestSeq
+    const baseMessages = throughSeq === null ? [] : contextMessagesAt(
+      events,
+      throughSeq,
+      this.ctx.sessions.messageProjections,
+    )
+    let selectedMessages: SideChatContextMessage[]
+    if (contextMode === 'local-reference') {
+      selectedMessages = anchor === undefined
+        ? [] : baseMessages.filter(message => message.sourceEventSeq === anchor.sourceEventSeq)
+    } else if (contextMode === 'related-discussion') {
+      if (baseMessages.length === 0) {
+        selectedMessages = []
+      } else {
+        const anchorIndex = anchor === undefined ? -1 : baseMessages.findIndex(message => message.sourceEventSeq === anchor.sourceEventSeq)
+        const center = anchorIndex < 0 ? baseMessages.length - 1 : anchorIndex
+        selectedMessages = baseMessages.slice(Math.max(0, center - 2), Math.min(baseMessages.length, center + 3))
+      }
+    } else {
+      selectedMessages = baseMessages
+    }
+    if (anchor !== undefined) {
+      selectedMessages = [...selectedMessages, {
+        sourceEventSeq: anchor.sourceEventSeq,
+        role: 'reference',
+        text: anchor.selectedText,
+      }]
+    }
+    const fitted = fitSideChatContext(selectedMessages)
+    const snapshot = {
+      sourceSessionId,
+      contextMode,
+      capturedThroughSeq: throughSeq,
+      messages: fitted.messages,
+      truncated: fitted.truncated,
+    } satisfies Omit<SideChatContextSnapshot, 'snapshotHash'>
+    return { ...snapshot, snapshotHash: createHash('sha256').update(JSON.stringify(snapshot)).digest('hex') }
   }
 
   /**

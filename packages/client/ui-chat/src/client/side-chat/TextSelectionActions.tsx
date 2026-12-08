@@ -2,11 +2,12 @@ import { useRef, useState } from 'react'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { SideChatAnchorRequest, SideChatId } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { TextInteractionSurface } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from './locale.ts'
 import type { TextSelectionActionsInjected } from '../contract/slots.ts'
-import { sideChatFailureCopy, sideChatFailureStage, sideChatRetrySessionId } from './failure.ts'
+import { sideChatFailureCopy, sideChatFailureStage } from './failure.ts'
 import type { SideChatFailureStage } from './failure.ts'
 import css from './TextSelectionActions.module.css'
 
@@ -17,11 +18,16 @@ type TextSelectionActionsProps = PropsRuntime<'conversation.chat.text-interactio
 
 /** Offers quote insertion and an independent side conversation for one selection. */
 export function TextSelectionActions({
-  inputActions, readText, dismiss, clearSelection, askInSideChat, sessionId, t,
+  inputActions, readText, readAnchor, dismiss, clearSelection, askInSideChat, sessionId, t,
 }: TextSelectionActionsProps) {
   const [isBusy, setIsBusy] = useState(false)
   const [error, setError] = useState<'add' | SideChatFailureStage | null>(null)
-  const operation = useRef<{ sourceSessionId: SessionId; selectedText: string; retrySessionId: SessionId }>()
+  const operation = useRef<{
+    sourceSessionId: SessionId
+    selectedText: string
+    sideChatId: SideChatId
+    sourceAnchor: SideChatAnchorRequest
+  }>()
   const addToConversation = (): void => {
     const text = readText()
     if (text === null) return
@@ -36,28 +42,26 @@ export function TextSelectionActions({
   const ask = async (): Promise<void> => {
     if (isBusy) return
     if (operation.current === undefined) {
+      const sourceAnchor = readAnchor()
       const selectedText = readText()
-      if (selectedText === null) return
+      if (selectedText === null || sourceAnchor === null || sourceAnchor.selectedText !== selectedText) return
       operation.current = {
         sourceSessionId: sessionId,
         selectedText,
-        retrySessionId: brandString<SessionId>(randomUUID()),
+        sideChatId: brandString<SideChatId>(randomUUID()),
+        sourceAnchor,
       }
     }
     const request = operation.current
     setIsBusy(true)
     setError(null)
     try {
-      await askInSideChat(request.sourceSessionId, request.selectedText, request.retrySessionId)
+      await askInSideChat(request.sourceSessionId, request.selectedText, request.sideChatId, request.sourceAnchor)
       operation.current = undefined
       clearSelection()
       dismiss()
-    } catch (failure: unknown) {
-      operation.current = {
-        ...request,
-        retrySessionId: sideChatRetrySessionId(failure, request.retrySessionId),
-      }
-      setError(sideChatFailureStage(failure, 'session-create'))
+    } catch (error: unknown) {
+      setError(sideChatFailureStage(error, 'session-create'))
     } finally {
       setIsBusy(false)
     }

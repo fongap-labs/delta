@@ -9,6 +9,7 @@ import type {
   SessionEventLikeEntry, SessionLiveEventEntry, SessionSearchResultItem,
   SessionReference, SessionReferenceSource, SessionRetainFacet, SessionRetainInfo, SessionRetainOptions,
   SessionSnapshot, SessionSummary, SessionTarget, SubmissionHandle,
+  SideChatId, SessionSideChatCreateRequest, SessionSideChatCreateValue,
 } from '@deepseek-ai/dsh-api-session-controller/client'
 import { scopeIdentityOf } from '@deepseek-ai/dsh-api-session-controller/src/client/scope.ts'
 import {
@@ -311,6 +312,7 @@ export class TestSessions implements ISessions {
   readonly list: SnapshotStore<SessionListState>
   private readonly records = new Map<SessionId, SessionRecord>()
   private readonly generations = new Map<SessionId, SessionGeneration>()
+  private readonly sideChatSessions = new Map<SideChatId, SessionId>()
   private readonly addresses = new Map<SessionId, SubagentAddress>()
   private readonly retentionStores = new Map<SessionId, SnapshotStore<SessionRetainInfo>>()
   private readonly pendingDrops = new Set<Promise<void>>()
@@ -318,7 +320,7 @@ export class TestSessions implements ISessions {
 
   /** Calls observed on the service-level face, newest last. */
   readonly calls: {
-    method: 'create' | 'refreshProjections' | 'refresh' | 'search' | 'fork'
+    method: 'create' | 'createSideChat' | 'refreshProjections' | 'refresh' | 'search' | 'fork'
     args: unknown[]
   }[] = []
 
@@ -631,6 +633,21 @@ export class TestSessions implements ISessions {
     const id = await this.createStub(opts)
     this.require(id)
     return id
+  }
+
+  /** Create or recover the fixture identity for one Side Chat operation. */
+  async createSideChat(request: SessionSideChatCreateRequest): Promise<SessionSideChatCreateValue> {
+    this.calls.push({ method: 'createSideChat', args: [request] })
+    const existing = this.sideChatSessions.get(request.sideChatId)
+    if (existing !== undefined) return { sideChatId: request.sideChatId, sessionId: existing }
+    if (this.createStub === undefined) {
+      throw new Error('test sessions: createSideChat is not stubbed — call stubCreate() first')
+    }
+    const requestedSessionId = `side-chat-${request.sideChatId}` as SessionId
+    const sessionId = await this.createStub({ sessionId: requestedSessionId })
+    this.require(sessionId)
+    this.sideChatSessions.set(request.sideChatId, sessionId)
+    return { sideChatId: request.sideChatId, sessionId }
   }
 
   /** Resolve a retained or catalog-derived address independently of a view. */

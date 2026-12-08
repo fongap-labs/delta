@@ -11,6 +11,7 @@ import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import type {
   SessionLockSetupValue, SessionLockStatusValue, SessionLockedSummary,
+  SessionSideChatCreateRequest, SessionSideChatCreateValue,
 } from '../../types.ts'
 import type { AgentContext } from '../scope.ts'
 import type { SessionSearchResultItem } from '../sessions/manager.ts'
@@ -112,6 +113,8 @@ export interface ISessions {
     sessionId?: SessionId
     agentPreset?: string
   }): Promise<SessionId>
+  /** Create or recover a Side Chat after Host authorization of its source Session. */
+  createSideChat(opts: SessionSideChatCreateRequest): Promise<SessionSideChatCreateValue>
   /**
    * Resolve an already discovered direct-parent address without opening it.
    * @param id - possible addressed child id.

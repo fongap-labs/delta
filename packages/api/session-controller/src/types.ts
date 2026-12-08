@@ -16,6 +16,138 @@ import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 
 export type { SessionListMetadata } from '@deepseek-ai/dsh-session-query/types'
 
+/** Stable identity for one user-owned Side Chat. */
+export type SideChatId = Branded<'side-chat-id'>
+
+/** Context inherited by a Side Chat from its source Session. */
+export type SideChatContextMode = 'local-reference' | 'related-discussion' | 'full-branch' | 'independent'
+
+/** Immutable source snapshot retained with a Side Chat relation. */
+export interface ContextAnchor {
+  readonly sourceSessionId: SessionId
+  readonly sourceMessageId?: MessageId
+  readonly sourceEventSeq: SessionSeq
+  readonly sourceKind: 'message' | 'event-snapshot' | 'stream-snapshot'
+  /** SHA-256 of the source event body, or the captured streaming snapshot identity. */
+  readonly sourceContentHash: string
+  readonly selectedText: string
+  readonly startOffset: number
+  readonly endOffset: number
+  /** SHA-256 of the selected snapshot, not an authorization token. */
+  readonly snapshotHash: string
+  readonly createdAt: number
+}
+
+/** One bounded, immutable conversation item selected for initial Side Chat context. */
+export interface SideChatContextMessage {
+  readonly sourceEventSeq: SessionSeq
+  readonly role: 'user' | 'assistant' | 'tool' | 'reference'
+  readonly text: string
+}
+
+/** Bounded source material captured once at Side Chat creation. */
+export interface SideChatContextSnapshot {
+  readonly sourceSessionId: SessionId
+  readonly contextMode: SideChatContextMode
+  readonly capturedThroughSeq: SessionSeq | null
+  readonly messages: readonly SideChatContextMessage[]
+  readonly truncated: boolean
+  readonly snapshotHash: string
+}
+
+/** Durable relationship between a Side Chat and the Session it discusses. */
+export interface SideChatRelation {
+  readonly id: SideChatId
+  readonly sessionId: SessionId
+  readonly parentSessionId: SessionId
+  readonly sourceAnchor?: ContextAnchor
+  readonly contextSnapshot?: SideChatContextSnapshot
+  readonly contextMode: SideChatContextMode
+  readonly permissionPolicy: 'discussion-only'
+  readonly createdAt: number
+  readonly updatedAt: number
+  readonly status: 'active'
+}
+
+/** List-safe relationship metadata without selected source content. */
+export interface SideChatSummary {
+  readonly id: SideChatId
+  readonly sessionId: SessionId
+  readonly parentSessionId: SessionId
+  readonly sourceAnchor?: {
+    readonly sourceSessionId: SessionId
+    readonly sourceMessageId?: MessageId
+    readonly sourceEventSeq: SessionSeq
+    readonly sourceKind: ContextAnchor['sourceKind']
+    readonly startOffset: number
+    readonly endOffset: number
+  }
+  readonly contextMode: SideChatContextMode
+  readonly permissionPolicy: 'discussion-only'
+  readonly createdAt: number
+  readonly updatedAt: number
+  readonly status: 'active'
+}
+
+/** Client-provided range identity; the Host resolves its Session and timestamp. */
+export interface SideChatAnchorRequest {
+  readonly sourceMessageId?: MessageId
+  readonly sourceEventSeq: number
+  readonly stream?: { readonly turn: number; readonly step: number }
+  readonly selectedText: string
+  readonly startOffset: number
+  readonly endOffset: number
+}
+
+/** Create or recover one Side Chat using a stable operation identity. */
+export interface SessionSideChatCreateRequest {
+  readonly sideChatId: SideChatId
+  readonly parentSessionId: SessionId
+  readonly sourceAnchor?: SideChatAnchorRequest
+  readonly contextMode?: SideChatContextMode
+}
+
+/** Created or recovered Side Chat identity. */
+export interface SessionSideChatCreateValue {
+  readonly sideChatId: SideChatId
+  readonly sessionId: SessionId
+}
+
+declare module '@deepseek-ai/dsh-session-projection/types' {
+  interface SessionProjectionMap {
+    /** Full relationship and quote, fetched only when a Side Chat is opened. */
+    sideChatRelation: SessionProjectionSummaryExcluded<SideChatRelation> | null
+    /** List-safe Side Chat relationship without selected source content. */
+    sideChatSummary: SideChatSummary | null
+  }
+}
+
+declare module '@deepseek-ai/dsh-session/types' {
+  interface SessionEventMap {
+    /** Durable Side Chat relation, committed before its Agent is published. */
+    'side-chat/created': {
+      readonly relation: SideChatRelation
+      readonly requestFingerprint: string
+    }
+  }
+}
+
+declare module '@deepseek-ai/dsh-llm' {
+  interface MessageSourceMap {
+    /** Persisted untrusted reference context admitted for a Side Chat turn. */
+    'side-chat-context': {
+      readonly kind: 'side-chat-context'
+      readonly version: 1
+      readonly sideChatId: SideChatId
+      readonly parentSessionId: SessionId
+      readonly contextMode: SideChatContextMode
+      readonly snapshotHash: string
+      readonly capturedThroughSeq: SessionSeq | null
+      readonly truncated: boolean
+    }
+  }
+}
+
 declare module '@deepseek-ai/dsh-session-projection/types' {
   interface SessionProjectionMap {
     /** Eligible latest failed turn/end for an empty prompt, or null. */
@@ -201,6 +333,8 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'session/fork-unavailable': { readonly sessionId: SessionId }
     'session/migration-required': { readonly sessionId: SessionId }
     'session/locked': { readonly sessionId: SessionId }
+    'session/source-anchor-invalid': { readonly sessionId: SessionId; readonly sourceEventSeq?: number }
+    'session/side-chat-conflict': { readonly sessionId: SessionId; readonly sideChatId: SideChatId }
     'session/active': { readonly sessionId: SessionId }
     'session/authenticator-invalid': Record<string, never>
     'session/authenticator-not-configured': Record<string, never>

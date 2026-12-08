@@ -46,6 +46,8 @@ import type {
   SessionControlFrame,
   SessionCreateRequest,
   SessionCreateValue,
+  SessionSideChatCreateRequest,
+  SessionSideChatCreateValue,
   SessionFollowFrame,
   SessionFollowRequest,
   SessionForkRequest,
@@ -428,6 +430,18 @@ export class SessionController extends TypertRemoteService {
   create(request: SessionCreateRequest): Promise<SessionCreateValue> {
     if (request.sessionId !== undefined) this.assertUnlocked(request.sessionId)
     return this.commands.create(request)
+  }
+
+  /** Create or recover one user-owned Side Chat after checking source visibility. */
+  @Remote('createSideChat')
+  createSideChat(request: SessionSideChatCreateRequest): Promise<SessionSideChatCreateValue> {
+    if (!this.ctx.remoteAccess.allows({ kind: 'session', id: request.parentSessionId })) {
+      throw new RemoteError('session/not-found', `session "${request.parentSessionId}" not found`, {
+        sessionId: request.parentSessionId,
+      })
+    }
+    this.assertUnlocked(request.parentSessionId)
+    return this.commands.createSideChat(request)
   }
 
   /**

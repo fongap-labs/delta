@@ -147,6 +147,13 @@ export interface TextSelection {
   readonly range: Range
 }
 
+/** Selected excerpt and its offsets in the source's projected visible text. */
+export interface TextSelectionExcerpt {
+  readonly text: string
+  readonly startOffset: number
+  readonly endOffset: number
+}
+
 /**
  * Find a single noncollapsed selection inside one enabled source.
  * @param root - mounted interaction area.
@@ -170,11 +177,23 @@ export function readTextSelection(root: HTMLElement, selection: Selection | null
  * @returns trimmed visible text; empty or excluded selections return null.
  */
 export function selectedText(selection: TextSelection): string | null {
+  return selectedExcerpt(selection)?.text ?? null
+}
+
+/** Project the exact excerpt and offsets used by the visible-text selection UI. */
+export function selectedExcerpt(selection: TextSelection): TextSelectionExcerpt | null {
   const { source, range } = selection
   const projection = projectedFragment(source)
   const start = projectedOffset(projection, range.startContainer, range.startOffset)
   const end = projectedOffset(projection, range.endContainer, range.endOffset)
   if (start === null || end === null) return null
-  const text = projection.text.slice(start, end).trim()
-  return text === '' ? null : text
+  const raw = projection.text.slice(start, end)
+  const text = raw.trim()
+  if (text === '') return null
+  const leading = raw.length - raw.trimStart().length
+  return {
+    text,
+    startOffset: start + leading,
+    endOffset: start + leading + text.length,
+  }
 }
