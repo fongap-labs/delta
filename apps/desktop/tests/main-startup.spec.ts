@@ -298,6 +298,7 @@ vi.mock('electron', () => ({
   Menu: { setApplicationMenu: harness.menu.setApplicationMenu, buildFromTemplate: harness.menu },
   session: { defaultSession: {
     on: vi.fn(), cookies: harness.hostCookies,
+    setProxy: vi.fn(async () => {}), closeAllConnections: vi.fn(async () => {}),
     setPermissionCheckHandler: vi.fn(), setPermissionRequestHandler: vi.fn(), webRequest: { onBeforeSendHeaders: harness.socketHeaders },
   } },
   protocol: { registerSchemesAsPrivileged: vi.fn(), handle: harness.protocolHandle },
@@ -429,11 +430,16 @@ beforeEach(() => {
   const userData = mkdtempSync(join(tmpdir(), 'dsh-main-user-data-'))
   onTestFinished(() => { rmSync(userData, { recursive: true, force: true }) })
   harness.app.getPath.mockImplementation(name => name === 'userData' ? userData : join(userData, `desktop-test-${name}`))
-  harness.dialog.showMessageBox.mockImplementation((options: { title?: string }) => {
-    if (options.title !== en.startupFailed && options.title !== zh.startupFailed) return Promise.resolve({ response: 1 })
-    harness.dialogShown.resolve()
-    return new Promise(() => {})
-  })
+  harness.dialog.showMessageBox.mockImplementation(
+    (options: { title?: string; message?: string }) => {
+      if (options.message === en.quitTitle || options.message === zh.quitTitle) {
+        return Promise.resolve({ response: 0, checkboxChecked: false })
+      }
+      if (options.title !== en.startupFailed && options.title !== zh.startupFailed) return Promise.resolve({ response: 1 })
+      harness.dialogShown.resolve()
+      return new Promise(() => {})
+    },
+  )
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.spyOn(console, 'info').mockImplementation(() => {})
   vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -451,6 +457,8 @@ beforeEach(() => {
 afterEach(async () => {
   harness.prepared.resolve()
   for (const host of harness.hosts) { host.ready.resolve(); host.exited.resolve() }
+  for (const window of harness.windows) window.visible = false
+  harness.dialog.showMessageBox.mockReset().mockResolvedValue({ response: 0, checkboxChecked: false })
   harness.app.quit()
   // The quit decides asynchronously; a Host that starts meanwhile must still be released.
   await vi.advanceTimersByTimeAsync(0)
@@ -1081,6 +1089,7 @@ describe('desktop main startup', () => {
       checkUpdates()
       await vi.advanceTimersByTimeAsync(0)
       for (const host of harness.hosts) host.exited.resolve()
+      harness.windows[0]!.visible = false
       harness.app.quit()
       await harness.quitCompleted.promise
       const files = readdirSync(directory)
@@ -1122,7 +1131,7 @@ describe('desktop main startup', () => {
     const window = harness.windows[0]!
     expect(window.urls).toEqual(['dsh-app://app/'])
     if (platform === 'darwin') {
-      expect(window.options).toMatchObject({ titleBarStyle: 'hiddenInset', vibrancy: 'sidebar', backgroundColor: '#00000000' })
+      expect(window.options).toMatchObject({ titleBarStyle: 'hiddenInset', vibrancy: 'sidebar', backgroundColor: 'transparent' })
     } else if (platform === 'win32') {
       expect(window.options).toMatchObject({ titleBarStyle: 'hidden', titleBarOverlay: { height: WINDOWS_TITLEBAR_HEIGHT } })
       expect(window.options).not.toHaveProperty('vibrancy')
@@ -1138,7 +1147,7 @@ describe('desktop main startup', () => {
     expect(harness.hosts).toHaveLength(0)
   })
 
-  it.each([[false, '#f9fafb'], [true, '#1b1b1c']] as const)('paints the Windows workspace in its startup palette (dark=%s)', async (dark, color) => {
+  it.each([[false, 'rgb(245,247,250)'], [true, 'rgb(27,27,28)']] as const)('paints the Windows workspace in its startup palette (dark=%s)', async (dark, color) => {
     vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
     harness.nativeTheme.shouldUseDarkColors = dark
     await import('../src/main.ts')
@@ -1148,8 +1157,8 @@ describe('desktop main startup', () => {
 
   describe.each(['win32', 'darwin'] as const)('Host theme on %s', (platform) => {
     it.each([
-      ['light', true, '#f9fafb'], ['dark', false, '#1b1b1c'],
-      ['system', true, '#1b1b1c'], ['system', false, '#f9fafb'],
+      ['light', true, 'rgb(245,247,250)'], ['dark', false, 'rgb(27,27,28)'],
+      ['system', true, 'rgb(27,27,28)'], ['system', false, 'rgb(245,247,250)'],
     ] as const)('applies %s with system dark=%s before revealing the workspace', async (source, systemDark, color) => {
       vi.spyOn(process, 'platform', 'get').mockReturnValue(platform)
       harness.nativeTheme.systemDark = systemDark
@@ -1164,7 +1173,7 @@ describe('desktop main startup', () => {
       window.show.mockImplementation(() => {
         expect(harness.nativeTheme.themeSource).toBe(source)
         if (platform === 'win32') expect(window.setBackgroundColor).toHaveBeenLastCalledWith(color)
-        else expect(window.options).toMatchObject({ backgroundColor: '#00000000', vibrancy: 'sidebar' })
+        else expect(window.options).toMatchObject({ backgroundColor: 'transparent', vibrancy: 'sidebar' })
       })
       host.ready.resolve()
       await Promise.resolve(invoke(DESKTOP_IPC.boot))
@@ -1180,7 +1189,7 @@ describe('desktop main startup', () => {
     for (const dark of [true, false]) {
       harness.nativeTheme.systemDark = dark
       harness.nativeTheme.emit('updated')
-      expect(window.setBackgroundColor).toHaveBeenLastCalledWith(dark ? '#1b1b1c' : '#f9fafb')
+      expect(window.setBackgroundColor).toHaveBeenLastCalledWith(dark ? 'rgb(27,27,28)' : 'rgb(245,247,250)')
     }
     window.emit('closed')
     expect(harness.nativeTheme.listenerCount('updated')).toBe(0)
@@ -1256,7 +1265,7 @@ describe('desktop main startup', () => {
     window.minimized = true
     window.emit('minimize')
     expect(window.setVibrancy).toHaveBeenLastCalledWith(null)
-    expect(window.setBackgroundColor).toHaveBeenLastCalledWith('#f9fafb')
+    expect(window.setBackgroundColor).toHaveBeenLastCalledWith('rgb(245,247,250)')
     // Restoring re-requests the material and returns to the transparent base.
     window.minimized = false
     window.emit('restore')
@@ -1267,7 +1276,7 @@ describe('desktop main startup', () => {
     window.visible = false
     window.emit('hide')
     expect(window.setVibrancy).toHaveBeenLastCalledWith(null)
-    expect(window.setBackgroundColor).toHaveBeenLastCalledWith('#1b1b1c')
+    expect(window.setBackgroundColor).toHaveBeenLastCalledWith('rgb(27,27,28)')
     window.visible = true
     window.emit('show')
     expect(window.setBackgroundColor).toHaveBeenLastCalledWith('#00000000')
@@ -1304,7 +1313,7 @@ describe('desktop main startup', () => {
     window.webContents.emit('context-menu', {}, { isEditable: false, selectionText: 'text', editFlags: { canCopy: true } })
     expect(harness.menu.buildFromTemplate).toHaveBeenLastCalledWith([{ role: 'copy', enabled: true, label: '复制', accelerator: '' }])
     harness.ipcOn.mock.calls.find(([channel]) => channel === DESKTOP_IPC.localeChanged)![1](event, 'en')
-    listener(event, 'en', '#1b1b1c', '#f9fafb')
+    listener(event, 'en', 'rgb(27,27,28)', 'rgb(245,247,250)')
     window.webContents.emit('context-menu', {}, { isEditable: false, selectionText: 'text', editFlags: { canCopy: true } })
     expect(harness.menu.buildFromTemplate).toHaveBeenLastCalledWith([{ role: 'copy', enabled: true, label: 'Copy', accelerator: '' }])
     window.setTitleBarOverlay.mockClear()
@@ -1657,16 +1666,20 @@ describe('desktop main startup', () => {
     return host
   }
 
-  it('hides the workspace before intentional Host shutdown can look like reconnection', async () => {
+  it('confirms an idle quit before hiding the workspace and stopping the Host', async () => {
     const host = await readyWorkspace()
     const window = harness.windows[0]!
     window.show.mockClear()
     window.focus.mockClear()
+    window.visible = false
     harness.app.quit()
-    // The quit inspects the Host before hiding; nothing to interrupt means no dialog.
+    // The quit inspects the Host, shows a generic confirmation, and hides only after approval.
     await vi.advanceTimersByTimeAsync(0)
     expect(host.inspectQuit).toHaveBeenCalledOnce()
-    expect(harness.dialog.showMessageBox).not.toHaveBeenCalled()
+    expect(harness.dialog.showMessageBox).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      message: en.quitTitle, buttons: [en.quit, en.cancel], defaultId: 0, cancelId: 1,
+    }))
+    expect(harness.dialog.showMessageBox.mock.calls[0]![0]).not.toHaveProperty('detail')
     expect(window.hide).toHaveBeenCalledOnce()
     await host.stopping.promise
     harness.app.emit('second-instance')
@@ -1772,6 +1785,7 @@ describe('desktop main startup', () => {
     // Another application vetoed the shutdown; the user comes back to the window.
     window.emit('focus')
     window.close()
+    window.visible = false
     expect(window.isDestroyed()).toBe(false)
     harness.app.quit()
     await vi.advanceTimersByTimeAsync(0)
@@ -1807,6 +1821,7 @@ describe('desktop main startup', () => {
   it('asks before quitting when the Host reports interruptible work and cancels without stopping anything', async () => {
     const host = await readyWorkspace()
     const window = harness.windows[0]!
+    window.visible = false
     host.inspectQuit.mockResolvedValue({ activeTasks: true, scheduledTasks: true })
     harness.dialog.showMessageBox.mockResolvedValue({ response: 1, checkboxChecked: false })
     harness.app.quit()
@@ -1834,9 +1849,28 @@ describe('desktop main startup', () => {
     await harness.quitCompleted.promise
   })
 
+  it('keeps the app running when the quit confirmation cannot be shown', async () => {
+    const host = await readyWorkspace()
+    harness.windows[0]!.visible = false
+    const failure = new Error('quit dialog unavailable')
+    harness.dialog.showMessageBox.mockRejectedValueOnce(failure)
+    harness.app.quit()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(console.error).toHaveBeenCalledWith(failure)
+    expect(host.stop).not.toHaveBeenCalled()
+
+    harness.app.quit()
+    await vi.advanceTimersByTimeAsync(0)
+    await host.stopping.promise
+    host.exited.resolve()
+    await harness.quitCompleted.promise
+    expect(harness.dialog.showMessageBox).toHaveBeenCalledTimes(2)
+  })
+
   it('warns about running tasks when the inspection fails and quits directly on session end or a development restart', async () => {
     harness.app.isPackaged = false
     const host = await readyWorkspace()
+    harness.windows[0]!.visible = false
     host.inspectQuit.mockRejectedValue(new Error('desktop quit: inspection timed out'))
     harness.dialog.showMessageBox.mockResolvedValue({ response: 1, checkboxChecked: false })
     harness.app.quit()
@@ -1895,6 +1929,7 @@ describe('desktop main startup', () => {
 
   it('reports file cleanup failure without ending Host shutdown early', async () => {
     const host = await readyForUpdate()
+    harness.windows[0]!.visible = false
     const failure = new Error('image cleanup failed')
     fileDrag.dispose.mockRejectedValueOnce(failure)
     harness.app.quit()
@@ -1935,6 +1970,7 @@ describe('desktop main startup', () => {
   it('finishes quitting when the native window is destroyed before its closed listener clears ownership', async () => {
     const host = await readyForUpdate()
     const window = harness.windows[0]!
+    window.visible = false
     window.destroyed = true
     window.hide.mockImplementation(() => { throw new TypeError('Object has been destroyed') })
     expect(() => { harness.app.quit() }).not.toThrow()
@@ -1964,6 +2000,7 @@ describe('desktop main startup', () => {
     expect(harness.updateCheck).toHaveBeenLastCalledWith(true)
     await vi.advanceTimersByTimeAsync(1000)
     expect(harness.updateCheck).toHaveBeenCalledTimes(4)
+    harness.windows[0]!.visible = false
     harness.app.quit()
     try {
       await host.stopping.promise
@@ -2439,6 +2476,7 @@ describe('desktop main startup', () => {
     const answered = Promise.withResolvers<Electron.MessageBoxReturnValue>()
     host.inspectQuit.mockReturnValue(inspected.promise)
     harness.dialog.showMessageBox.mockReturnValue(answered.promise)
+    harness.windows[0]!.visible = false
     harness.app.quit()
     await vi.advanceTimersByTimeAsync(0)
     expect(host.inspectQuit).toHaveBeenCalledOnce()
@@ -2853,6 +2891,7 @@ describe('desktop main startup', () => {
     const window = harness.windows[0]!
     const host = harness.hosts[0]!
     host.stop.mockImplementation(() => { host.stopping.resolve(); return host.exited.promise })
+    window.visible = false
     window.close()
     harness.app.quit()
     await host.stopping.promise

@@ -10,6 +10,7 @@
     "--delta-angle-125deg": "125deg",
     "--delta-angle-45deg": "45deg",
     "--delta-angle-55deg": "55deg",
+    "--delta-angle-full-turn": "360deg",
     "--delta-angle-half-turn": "180deg",
     "--delta-angle-negative-45deg": "-45deg",
     "--delta-angle-quarter-turn": "90deg",
