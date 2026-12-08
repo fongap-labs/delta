@@ -4,6 +4,7 @@
  * kernel after the complete client roster settles.
  */
 import type { Context } from '@deepseek-ai/cordis'
+import type { HostObservable, SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots'
 import { createSlotRenderer } from './scoped-slots.tsx'
 import { SlotRegistry } from './registry.ts'
 import { UiRenderer } from './renderer.ts'
@@ -25,6 +26,12 @@ export interface UiRendererService {
    * @returns Disposer that unmounts the React root.
    */
   mount: (container: HTMLElement) => () => void
+  /**
+   * Bind an observable source to a React selector hook for use by client UI plugins.
+   * @param source - Observable snapshot source.
+   * @returns Hook that selects from the latest snapshot.
+   */
+  bindSnapshotSelector: <T>(source: HostObservable<T>) => SnapshotSelectorHook<T>
 }
 
 declare module '@deepseek-ai/cordis' {

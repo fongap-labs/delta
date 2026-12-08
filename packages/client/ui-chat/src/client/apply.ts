@@ -12,7 +12,6 @@ import type {
 import { sessionDirectory } from '@deepseek-ai/dsh-api-session-controller/client/directories'
 import type { GroupKey, WorkspaceSelectedHandler } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import { createSnapshotStore, type ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
-import { bindSnapshotSelector } from '@deepseek-ai/dsh-client-ui-renderer/src/client/bind.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
@@ -90,7 +89,7 @@ export const CHAT_NODE_INJECT: ChatNodeInjected = {
 
 /** Services required by the Chat target and its presentation registrations. */
 export const inject = [
-  'slots', 'sessions', 'uiWorkspace', 'uiSession', 'uiConversation', 'conversation', 'locale',
+  'slots', 'sessions', 'uiWorkspace', 'uiSession', 'uiRenderer', 'uiConversation', 'conversation', 'locale',
   'configForms', 'connection', 'remote', 'remote.session', 'sidebarRight', 'fileDrag', 'workspaces',
 ]
 
@@ -238,7 +237,7 @@ export function apply(ctx: Context): void {
   }, TextSelectionActions)), 'ui-chat: selected-text actions')
 
   ctx.inject(['sidebarRightTabs'], (scope) => {
-    const useSessions = bindSnapshotSelector(scope.sessions.list)
+    const useSessions = scope.uiRenderer.bindSnapshotSelector(scope.sessions.list)
     scope.effect(() => scope.slots.inject('conversation.session.header.utilities', () => scope.slots.register({
       name: 'conversation.session.header.utilities',
       id: 'side-chats',
