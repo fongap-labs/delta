@@ -17,7 +17,7 @@ import {
 } from './types.ts'
 import type {
   SessionListMetadata, SessionProjectionHints, SessionSearchItem,
-  SessionSearchValue, SessionSummary,
+  SessionSearchValue, SessionSummary, SideChatRelation, SideChatSummary,
 } from './types.ts'
 
 const SEARCH_PROVIDER_CALL_LIMIT = 100
@@ -32,6 +32,85 @@ const imageLimitsSchema = z.object({
   maxImageDimension: z.number().int().positive(),
   mediaTypes: z.array(z.string()),
 }) as unknown as z.ZodType<ImageAttachmentLimits>
+
+const sideChatRelationObjectSchema = z.object({
+  id: z.string(),
+  sessionId: z.string(),
+  parentSessionId: z.string(),
+  sourceAnchor: z.object({
+    sourceSessionId: z.string(),
+    sourceMessageId: z.string().optional(),
+    sourceEventSeq: z.number().int().nonnegative(),
+    sourceKind: z.enum(['message', 'event-snapshot', 'stream-snapshot']),
+    sourceContentHash: z.string().regex(/^[0-9a-f]{64}$/u),
+    selectedText: z.string(),
+    startOffset: z.number().int().nonnegative(),
+    endOffset: z.number().int().positive(),
+    snapshotHash: z.string().regex(/^[0-9a-f]{64}$/u),
+    createdAt: z.number().int().nonnegative(),
+  }).optional(),
+  contextSnapshot: z.object({
+    sourceSessionId: z.string(),
+    contextMode: z.enum(['local-reference', 'related-discussion', 'full-branch', 'independent']),
+    capturedThroughSeq: z.union([z.null(), z.number().int().nonnegative()]),
+    messages: z.array(z.object({
+      sourceEventSeq: z.number().int().nonnegative(),
+      role: z.enum(['user', 'assistant', 'tool', 'reference']),
+      text: z.string(),
+    })).max(64),
+    truncated: z.boolean(),
+    snapshotHash: z.string().regex(/^[0-9a-f]{64}$/u),
+  }).optional(),
+  contextMode: z.enum(['local-reference', 'related-discussion', 'full-branch', 'independent']),
+  permissionPolicy: z.literal('discussion-only'),
+  createdAt: z.number().int().nonnegative(),
+  updatedAt: z.number().int().nonnegative(),
+  status: z.literal('active'),
+}) as unknown as z.ZodType<SideChatRelation>
+const sideChatRelationSchema = z.union([z.null(), sideChatRelationObjectSchema])
+const sideChatSummarySchema = z.object({
+  id: z.string(),
+  sessionId: z.string(),
+  parentSessionId: z.string(),
+  sourceAnchor: z.object({
+    sourceSessionId: z.string(),
+    sourceMessageId: z.string().optional(),
+    sourceEventSeq: z.number().int().nonnegative(),
+    sourceKind: z.enum(['message', 'event-snapshot', 'stream-snapshot']),
+    startOffset: z.number().int().nonnegative(),
+    endOffset: z.number().int().positive(),
+  }).optional(),
+  contextMode: z.enum(['local-reference', 'related-discussion', 'full-branch', 'independent']),
+  permissionPolicy: z.literal('discussion-only'),
+  createdAt: z.number().int().nonnegative(),
+  updatedAt: z.number().int().nonnegative(),
+  status: z.literal('active'),
+}) as unknown as z.ZodType<SideChatSummary>
+const sideChatSummaryValueSchema = z.union([z.null(), sideChatSummarySchema])
+
+function summarizeSideChat(relation: SideChatRelation): SideChatSummary {
+  return {
+    id: relation.id,
+    sessionId: relation.sessionId,
+    parentSessionId: relation.parentSessionId,
+    ...(relation.sourceAnchor === undefined ? {} : {
+      sourceAnchor: {
+        sourceSessionId: relation.sourceAnchor.sourceSessionId,
+        ...(relation.sourceAnchor.sourceMessageId === undefined
+          ? {} : { sourceMessageId: relation.sourceAnchor.sourceMessageId }),
+        sourceEventSeq: relation.sourceAnchor.sourceEventSeq,
+        sourceKind: relation.sourceAnchor.sourceKind,
+        startOffset: relation.sourceAnchor.startOffset,
+        endOffset: relation.sourceAnchor.endOffset,
+      },
+    }),
+    contextMode: relation.contextMode,
+    permissionPolicy: relation.permissionPolicy,
+    createdAt: relation.createdAt,
+    updatedAt: relation.updatedAt,
+    status: relation.status,
+  }
+}
 
 /**
  * Return the longest prefix containing at most `maximum` Unicode code points.
@@ -72,6 +151,31 @@ export class ApiSessionList {
         viewSchema: imageLimitsSchema,
         view: () => this.ctx.attachments.imageLimits,
         summary: false,
+      },
+      stateVersion: 1,
+    })
+    await this.ctx.sessionProjections.register<'sideChatRelation', SideChatRelation | null>({
+      key: 'sideChatRelation',
+      stateSchema: sideChatRelationSchema,
+      init: () => null,
+      apply: (state, event) => event.type === 'side-chat/created' ? event.data.relation : state,
+      wire: {
+        viewSchema: sideChatRelationSchema,
+        view: state => state,
+        summary: false,
+      },
+      stateVersion: 1,
+    })
+    await this.ctx.sessionProjections.register<'sideChatSummary', SideChatSummary | null>({
+      key: 'sideChatSummary',
+      stateSchema: sideChatSummaryValueSchema,
+      init: () => null,
+      apply: (state, event) => event.type === 'side-chat/created'
+        ? summarizeSideChat(event.data.relation)
+        : state,
+      wire: {
+        viewSchema: sideChatSummaryValueSchema,
+        view: state => state,
       },
       stateVersion: 1,
     })

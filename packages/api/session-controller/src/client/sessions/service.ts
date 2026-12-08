@@ -5,6 +5,7 @@ import { SessionSeq, type SessionId } from '@deepseek-ai/dsh-session/types'
 import { workspaceTitleOf } from '@deepseek-ai/dsh-util-workspace-path'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import { SESSION_SEARCH_RESULT_LIMIT } from '../../types.ts'
+import type { SessionSideChatCreateRequest, SessionSideChatCreateValue } from '../../types.ts'
 import type { SessionProjectionSummaryValues } from '@deepseek-ai/dsh-session-projection/types'
 import {
   createSnapshotStore, notifySubscribers, type ObservableSnapshot, type SnapshotStore,
@@ -493,6 +494,14 @@ export class ClientSessions implements ISessions {
     return result.value.sessionId
   }
 
+  /** Create or recover a durable Side Chat and publish its Session identity. */
+  async createSideChat(opts: SessionSideChatCreateRequest): Promise<SessionSideChatCreateValue> {
+    const result = await this.manager.createSideChat(opts)
+    if (!result.ok) throw new SessionCreateError(result.error, undefined)
+    this.projectList()
+    return result.value
+  }
+
   /**
    * Fork a session from an exact inclusive prefix of the source (same
    * synchronous-addressability guarantee as {@link ClientSessions.create}:
@@ -679,6 +688,7 @@ export class ClientSessions implements ISessions {
     const ids: SessionId[] = []
     const byId: Record<SessionId, SessionSummary> = {}
     for (const entry of items) {
+      if (entry.projectionValues?.sideChatSummary != null) continue
       ids.push(entry.sessionId)
       byId[entry.sessionId] = {
         id: entry.sessionId,

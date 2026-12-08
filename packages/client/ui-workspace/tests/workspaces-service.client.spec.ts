@@ -140,6 +140,10 @@ interface RetainedSession {
 class FakeSessions implements ISessions {
   readonly list: MutableSource<SessionListState>
   readonly create: ReturnType<typeof vi.fn<ISessions['create']>>
+  readonly createSideChat = vi.fn<ISessions['createSideChat']>(async ({ sideChatId }) => ({
+    sideChatId,
+    sessionId: sid(`side-chat-${sideChatId}`),
+  }))
   readonly fork = vi.fn<ISessions['fork']>(async () => sid('forked'))
   readonly retained: RetainedSession[] = []
   readonly refreshProjections = vi.fn<ISessions['refreshProjections']>(() => Promise.resolve())

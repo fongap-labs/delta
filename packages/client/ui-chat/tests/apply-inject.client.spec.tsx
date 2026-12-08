@@ -9,7 +9,9 @@ import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { describe, expect, it, vi } from 'vitest'
 import type { AttachmentId } from '@deepseek-ai/dsh-attachment/types'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import type { ISession, SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
+import type {
+  ISession, SessionReference, SideChatAnchorRequest, SideChatId,
+} from '@deepseek-ai/dsh-api-session-controller/client'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import {
   SlotTestRuntime, stubConfigForm, usePinnedBrowserLanguages,
@@ -37,7 +39,8 @@ import type { TranscriptViewRowInjected } from '../src/client/settings/Transcrip
 usePinnedBrowserLanguages('zh-CN')
 
 const ROOT = 'root-1' as SessionId
-const SIDE_CHAT_REQUEST = brandString<SessionId>('side-chat-request')
+const SIDE_CHAT_ID = brandString<SideChatId>('side-chat-request')
+const SIDE_CHAT_REQUEST = brandString<SessionId>(`side-chat-${SIDE_CHAT_ID}`)
 const ATTACHMENT = {
   attachmentId: brandString<AttachmentId>('image-1'),
   mediaType: 'image/png',
@@ -48,6 +51,16 @@ const ATTACHMENT = {
 
 type ChatInstance = ReturnType<ReturnType<typeof createChatStore>['create']>
 type ChatActions = ChatInstance['actions']
+
+function sourceAnchor(selectedText: string): SideChatAnchorRequest {
+  return {
+    sourceMessageId: brandString<MessageId>('source-message'),
+    sourceEventSeq: 1,
+    selectedText,
+    startOffset: 0,
+    endOffset: selectedText.length,
+  }
+}
 
 function sessionFakeFor() {
   return {
@@ -176,7 +189,7 @@ describe('Chat inject API', () => {
     })
     try {
       b.runtime.sessions.stubCreate(async (options) => {
-        expect(options).toEqual({ cwd: '/proj', sessionId: SIDE_CHAT_REQUEST })
+        expect(options).toEqual({ sessionId: SIDE_CHAT_REQUEST })
         order.push('create')
         return await b.runtime.sessions.add({
           id: 'side-chat',
@@ -200,7 +213,8 @@ describe('Chat inject API', () => {
       const interaction = chatView.children?.['conversation.chat.text-interaction']
       const { askInSideChat } = interaction?.inject as TextSelectionActionsInjected
 
-      const opening = askInSideChat(ROOT, 'selected\r\ntext', SIDE_CHAT_REQUEST)
+      const selectedText = 'selected\r\ntext'
+      const opening = askInSideChat(ROOT, selectedText, SIDE_CHAT_ID, sourceAnchor(selectedText))
       await vi.waitFor(() => { expect(resolveOpen).toBeTypeOf('function') })
       expect(order).toEqual(['create', 'ready'])
       expect(b.sidebarRight.openContent).not.toHaveBeenCalled()
@@ -223,7 +237,8 @@ describe('Chat inject API', () => {
 
   it('retries panel registration against the same created Session', async () => {
     const b = await bench()
-    const requestedId = brandString<SessionId>('side-chat-retry-request')
+    const requestedId = brandString<SideChatId>('side-chat-retry-request')
+    const requestedSessionId = brandString<SessionId>(`side-chat-${requestedId}`)
     const createdId = brandString<SessionId>('side-chat-retry-session')
     let createCount = 0
     let addCount = 0
@@ -232,8 +247,7 @@ describe('Chat inject API', () => {
       b.runtime.sessions.stubCreate(async (options) => {
         createCount += 1
         if (options === undefined) throw new Error('session creation options are required')
-        expect(options.sessionId).toBe(createCount === 1 ? requestedId : createdId)
-        if (createCount > 1) return createdId
+        expect(options.sessionId).toBe(requestedSessionId)
         addCount += 1
         return b.runtime.sessions.add({ id: createdId, summary: { cwd: '/proj' } })
       })
@@ -245,12 +259,14 @@ describe('Chat inject API', () => {
       const interaction = chatView.children?.['conversation.chat.text-interaction']
       const { askInSideChat } = interaction?.inject as TextSelectionActionsInjected
 
-      await expect(askInSideChat(ROOT, 'selected text', requestedId)).rejects.toMatchObject({
+      const selectedText = 'selected text'
+      const anchor = sourceAnchor(selectedText)
+      await expect(askInSideChat(ROOT, selectedText, requestedId, anchor)).rejects.toMatchObject({
         stage: 'panel-registration', retrySessionId: createdId,
       })
-      await askInSideChat(ROOT, 'selected text', createdId)
+      await askInSideChat(ROOT, selectedText, requestedId, anchor)
 
-      expect(createCount).toBe(2)
+      expect(createCount).toBe(1)
       expect(addCount).toBe(1)
       expect(b.runtime.sessions.list.getSnapshot().ids.filter(id => id === createdId)).toHaveLength(1)
       expect(b.sidebarRight.openContent).toHaveBeenNthCalledWith(1, 'side-chat', { sessionId: createdId }, { key: createdId })

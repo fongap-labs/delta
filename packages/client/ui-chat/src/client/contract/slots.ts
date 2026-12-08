@@ -2,7 +2,9 @@
 import type { RefObject } from 'react'
 import type { MessageId } from '@deepseek-ai/dsh-llm/types'
 import type { SessionId, SessionSeq } from '@deepseek-ai/dsh-session/types'
-import type { PendingSubmission } from '@deepseek-ai/dsh-api-session-controller/client'
+import type {
+  PendingSubmission, SideChatAnchorRequest, SideChatId,
+} from '@deepseek-ai/dsh-api-session-controller/client'
 import type { FileAttachmentRef } from '@deepseek-ai/dsh-attachment'
 import type { InboxState } from '@deepseek-ai/dsh-agent/types'
 import type {
@@ -315,7 +317,12 @@ export interface ChatScrollPosition {
 
 /** Session-bound actions offered from a selected transcript passage. */
 export interface TextSelectionActionsInjected {
-  readonly askInSideChat: (sessionId: SessionId, text: string, retrySessionId: SessionId) => Promise<void>
+  readonly askInSideChat: (
+    sessionId: SessionId,
+    text: string,
+    sideChatId: SideChatId,
+    sourceAnchor: SideChatAnchorRequest,
+  ) => Promise<void>
 }
 
 /** Shared settings source for the performance row, composer, and turn tail. */

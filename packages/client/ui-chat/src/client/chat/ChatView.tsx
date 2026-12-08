@@ -327,6 +327,7 @@ export function ChatView({
               aria-hidden={textInteraction.active === null}>
               {textInteraction.active !== null && renderSlot('conversation.chat.text-interaction', {
                 trigger: textInteraction.active.trigger, readText: textInteraction.readText,
+                readAnchor: textInteraction.readAnchor,
                 dismiss: textInteraction.dismiss, clearSelection: textInteraction.clearSelection,
               }, { entryKey: textInteraction.active.id })}
             </div>

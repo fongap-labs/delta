@@ -2,9 +2,12 @@ import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
 /** Register the Chat Conversation target, renderers, stats, and details surface. */
 import type {} from '@deepseek-ai/dsh-client-ui-file-drag/client'
 import type { Context } from '@deepseek-ai/cordis'
+import { brandString } from '@deepseek-ai/dsh-brand'
 import type { ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
-import type { SessionBinding, SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
+import type {
+  SessionBinding, SessionReference, SideChatAnchorRequest, SideChatId,
+} from '@deepseek-ai/dsh-api-session-controller/client'
 import { sessionDirectory } from '@deepseek-ai/dsh-api-session-controller/client/directories'
 import type { GroupKey, WorkspaceSelectedHandler } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import { createSnapshotStore, type ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
@@ -168,15 +171,18 @@ export function apply(ctx: Context): void {
   const openSideChatWorkspace: WorkspaceSelectedHandler = (workspaceId, beforeOpen) =>
     ctx.uiWorkspace.openWorkspace(workspaceId, beforeOpen)
   const createSideChat = async (
-    sourceSessionId: SessionId, selectedText: string, requestedSessionId: SessionId,
+    sourceSessionId: SessionId, selectedText: string, sideChatId: SideChatId,
+    sourceAnchor: SideChatAnchorRequest,
   ): Promise<void> => {
-    const workspace = ctx.workspaces.list.getSnapshot().items.find(item => item.sessionIds.includes(sourceSessionId))
-    const cwd = ctx.sessions.list.getSnapshot().byId[sourceSessionId]?.cwd
-    let sessionId = requestedSessionId
+    let sessionId = brandString<SessionId>(`side-chat-${sideChatId}`)
     try {
-      sessionId = await ctx.sessions.create(workspace !== undefined
-        ? { workspaceId: workspace.workspaceId, sessionId: requestedSessionId }
-        : cwd === undefined ? { sessionId: requestedSessionId } : { cwd, sessionId: requestedSessionId })
+      const created = await ctx.sessions.createSideChat({
+        sideChatId,
+        parentSessionId: sourceSessionId,
+        sourceAnchor,
+        contextMode: 'related-discussion',
+      })
+      sessionId = created.sessionId
     } catch (error: unknown) {
       throw new SideChatStartError(sideChatFailureStage(error, 'session-create'), sessionId)
     }
@@ -371,8 +377,10 @@ export function apply(ctx: Context): void {
         'conversation.chat.text-interaction': {
           kind: 'keyed', scope: 'session',
           inject: {
-            askInSideChat: async (sessionId: SessionId, text: string, retrySessionId: SessionId) => {
-              await createSideChat(sessionId, text, retrySessionId)
+            askInSideChat: async (
+              sessionId: SessionId, text: string, sideChatId: SideChatId, sourceAnchor: SideChatAnchorRequest,
+            ) => {
+              await createSideChat(sessionId, text, sideChatId, sourceAnchor)
             },
           },
         },
