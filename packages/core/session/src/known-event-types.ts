@@ -6,8 +6,9 @@
  */
 
 /**
- * Every `SessionEventMap` member declared in this repository — the event
- * vocabulary this build understands. The persistence read path refuses to
+ * Current `SessionEventMap` members and events retained by the latest
+ * published Session format — the event vocabulary this build understands.
+ * The persistence read path refuses to
  * interpret a log containing a type outside this set unless the event
  * carries the envelope's `ignorable` marker (see `SessionEvent.ignorable`
  * in `./types.ts`): such a log was likely written by a newer harness, and
@@ -16,8 +17,7 @@
  * construction. The persisted `SessionEvent.ignorable` marker is the
  * compatibility mechanism; event-name registration was rejected because
  * it does not classify omission safety and would make reads
- * composition-dependent. The rationale is in
- * `.agents/notes/implemented/architecture/2026-08-30-retain-ignorable-external-session-events.md`.
+ * composition-dependent.
  */
 export const KNOWN_SESSION_EVENT_TYPES: ReadonlySet<string> = new Set([
   'action-cards/decision',
@@ -58,6 +58,7 @@ export const KNOWN_SESSION_EVENT_TYPES: ReadonlySet<string> = new Set([
   'session/end-seed',
   'session/title',
   'session/title-llm-request',
+  'side-chat/created',
   'step/end',
   'step/start',
   'subagent/catalog',

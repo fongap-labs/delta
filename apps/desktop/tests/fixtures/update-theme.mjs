@@ -56,7 +56,7 @@ async function main() {
             const deadline = setTimeout(() => { observer.disconnect(); reject(new Error('Palette did not settle')); }, 10000);
             const observer = new MutationObserver(check);
             function check() {
-              if (!document.body.classList.contains('visible') || document.body.hasAttribute('data-ds-dark-theme') !== dark) return;
+              if (!document.body.classList.contains('visible') || document.body.hasAttribute('data-delta-dark-theme') !== dark) return;
               observer.disconnect(); clearTimeout(deadline);
               const card = getComputedStyle(document.querySelector('main'));
               const primary = getComputedStyle(document.querySelector('.primary'));
@@ -69,11 +69,11 @@ async function main() {
             observer.observe(document.body, { attributes: true }); check();
           })`)
           const { boxShadow, ...palette } = colors
-          if (dark) assert.match(boxShadow, /0px 0px 0px 1px inset$/)
-          else assert.equal(boxShadow, 'none')
-          assert.deepEqual(palette, { dark, surface: dark ? 'rgb(35, 35, 36)' : 'rgb(255, 255, 255)',
+          assert.notEqual(boxShadow, 'none')
+          assert.match(boxShadow, /3px 8px 0px/)
+          assert.deepEqual(palette, { dark, surface: dark ? 'rgb(35, 35, 36)' : 'rgb(249, 250, 251)',
             label: dark ? 'rgb(249, 250, 251)' : 'rgb(15, 17, 21)',
-            primary: dark ? 'rgb(249, 250, 251)' : 'rgb(15, 17, 21)',
+            primary: dark ? 'rgb(96, 180, 191)' : 'rgb(40, 111, 120)',
             primaryLabel: dark ? 'rgb(53, 54, 56)' : 'rgb(255, 255, 255)',
             diagnostic: dark ? 'rgb(27, 27, 28)' : 'rgb(249, 250, 251)', body: 'rgba(0, 0, 0, 0)',
             mask: dark ? 'rgba(0, 0, 0, 0.5)' : 'rgba(0, 0, 0, 0.24)',

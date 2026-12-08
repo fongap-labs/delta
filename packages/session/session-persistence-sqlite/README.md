@@ -1,35 +1,34 @@
 ---
-description: "Save and reopen Session histories in SQLite, import existing JSONL histories, and coordinate concurrent readers and writers."
+description: "在 SQLite 中保存和重新打开 Session 历史，导入现有 JSONL 历史，并协调并发读写。"
 kind: "package-reference"
 ---
 
 # @deepseek-ai/dsh-session-persistence-sqlite
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-Save Session histories in SQLite and reopen them through the existing persistence API. Existing JSONL histories import on first open while their source files remain intact. Readers can share a database with an active writer; each Session permits one writer. Choose this provider explicitly: shipped profiles continue to use JSONL.
+在 SQLite 中保存 Session 历史，并通过原有持久化 API 重新打开。现有 JSONL 历史在首次打开时导入，源文件保持不变。读者可以与活跃写者共享数据库；每个 Session 只允许一个写者。需要显式选择此提供者：内置 profile 继续使用 JSONL。
 
-## Table of Contents
+## 目录
 
-- [Use this package](#use-this-package)
-- [Understand the implementation](#understand-the-implementation)
-- [Further Exploration](#further-exploration)
-- [Model Experience](#model-experience)
-- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
-- [Dev Note](#dev-note)
+- [使用本包](#use-this-package)
+- [理解实现](#understand-the-implementation)
+- [进一步探索](#further-exploration)
+- [模型体验](#model-experience)
+- [已知限制与待办](#known-limitations-and-deferred-work)
+- [开发备注](#dev-note)
 
 -----
 
 <a id="use-this-package"></a>
-## Use this package
+## 使用本包
 
-Mount this provider for the storage root whose Sessions should use SQLite.
+为需要使用 SQLite 的 Session 存储根目录挂载此提供者。
 
-### Minimal configuration
+### 最小配置
 
-Replace the JSONL provider's package name in your composition, preserving its root and legacy encoding settings:
+在组合配置中替换 JSONL 提供者的包名，保留其根目录和旧历史编码设置：
 
 ```yaml
 - name: '@deepseek-ai/dsh-session-persistence-sqlite'
@@ -37,97 +36,97 @@ Replace the JSONL provider's package name in your composition, preserving its ro
     root: './.sessions'
 ```
 
-Fork creation drains a local parent writer, then references the persisted parent prefix and writes the events after `endSeq` into a new Segment in one transaction. Read opens and fork creation wait for a local parent's in-progress close to drain; a drain or flush failure stops creation. Later parent writes remain in the parent history. A prefix beyond the parent's persisted event count rejects creation; a failed transaction rolls back the child and releases its write lease. If routing publication fails after commit, the error reports that history remains stored and the Session can be reopened.
+fork 创建先排空本进程中的父写者，再在一个事务内引用已持久化的父前缀，并把 `endSeq` 之后的事件写入新的 Segment。读取打开与 fork 创建会等待本进程中正在关闭的父会话排空；排空或 flush 失败会停止创建。父会话后续写入仍属于父历史。前缀超过父会话已持久化事件数量时会拒绝创建；事务失败会回滚子会话并释放其写租约。若提交后路由发布失败，错误会说明历史仍已存储，可以重新打开 Session。
 
-The database lives at `<root>/.segments/sessions.sqlite`. Application callers continue to use `ctx.sessionPersistence` and its Session handles.
+数据库位于 `<root>/.segments/sessions.sqlite`。应用调用方继续使用 `ctx.sessionPersistence` 及其 Session 句柄。
 
-| Field | Default | Meaning |
+| 字段 | 默认值 | 含义 |
 |---|---|---|
-| `root` | Required | Storage root containing the database and any existing JSONL histories. |
-| `compression` | `zstd` | Encoding of existing JSONL histories and of new SQLite frames: `zstd` stores a frame compressed when that is smaller, `none` stores JSON text. Stored frames decode by their own codec. |
-| `listConcurrency` | `3` | Concurrent filesystem reads for legacy metadata and routing records. |
-| `frameEvents` | `64` | Maximum events per stored frame, the unit of compression and of decoding. Larger frames compress slightly better and cost more to decode for a tail read; stored frames keep their written size. |
+| `root` | 必填 | 包含数据库和现有 JSONL 历史的存储根目录。 |
+| `compression` | `zstd` | 现有 JSONL 历史和新 SQLite 帧的编码：`zstd` 在压缩后更小时以压缩形式存储帧，`none` 存储 JSON 文本。已存帧按各自的 codec 解码。 |
+| `listConcurrency` | `3` | 旧历史元数据及路由记录的并发文件系统读取数。 |
+| `frameEvents` | `64` | 每个存储帧的最大事件数，即压缩和解码的单位。更大的帧压缩率略高，尾部读取的解码代价更大；已存帧保持写入时的大小。 |
 
-The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-session-persistence-sqlite) documents all accepted fields.
+生成的[配置目录](../../../docs/config-catalog.md#deepseek-aidsh-session-persistence-sqlite)记录了所有可用字段。
 
-### Opening existing history
+### 打开现有历史
 
-A first read or write open decodes the selected JSONL generation through its version migration chain, then imports the current logical history into SQLite. Import preserves metadata, event order, source coordinates and the inheritance marker. It creates an independent root Segment and retains the JSONL source bytes. The imported Session and its later events reopen through SQLite.
+首次 read 或 write open 通过版本迁移链解码选定的 JSONL 代次，然后将当前逻辑历史导入 SQLite。导入保留元数据、事件顺序、来源坐标和继承标记。它创建独立根 Segment，并保留 JSONL 源文件字节。导入后的 Session 及其后续事件通过 SQLite 重新打开。
 
-An active JSONL writer retains ownership until it closes. A SQLite read open waits for that ownership; a competing write open rejects. Cancellation or provider disposal stops the wait. After import, readers can open while the SQLite writer remains active. `stat()` and `list()` observe metadata without importing history.
+活跃的 JSONL 写者保持所有权，直到关闭。SQLite read open 等待该所有权释放；竞争的 write open 会被拒绝。取消或提供者卸载会停止等待。导入后，读者可以在 SQLite 写者仍活跃时打开。`stat()` 和 `list()` 只观察元数据，不导入历史。
 
-### Durability and shutdown
+### 持久化与关闭
 
-Direct append, live Session events and durability checkpoints use the same handle. `flush()` drains pending events; writer close and provider disposal finish admitted writes before releasing ownership. An automatic write failure retains its pending batch and pauses automatic writes; the next explicit checkpoint retries and reports any remaining failure.
+直接 append、实时 Session 事件和持久化检查点使用同一个句柄。`flush()` 排空待写事件；写句柄关闭及提供者卸载会完成已接收的写入，再释放所有权。自动写入失败会保留待写批次并暂停自动写入；下一个显式检查点重试，并报告仍然存在的失败。
 
-Concurrent writers share a transaction when their encoded batches are queued together. Each batch has its own savepoint: a batch-local failure rejects that batch while its peers commit, but an error that ends the transaction rejects the whole group. Routing publication follows commit and settles each batch independently. An unknown commit or rollback result makes the provider unusable until restart.
+并发写者的编码批次一起进入队列时共用一个事务。每个批次有独立的保存点：批次自身的失败只拒绝该批次，其余批次照常提交；结束整个事务的错误则拒绝整组。路由发布在提交后进行，各批次独立完成或拒绝。提交或回滚结果未知时，提供者在重启前不可用。
 
 -----
 
 <a id="understand-the-implementation"></a>
-## Understand the implementation
+## 理解实现
 
 <details>
-<summary>Implementation internals — click to expand</summary>
+<summary>实现内部细节——点击展开</summary>
 
-The plugin supplies the existing persistence service and uses a JSONL provider in an isolated service context to read legacy histories. Import acquires the Session's artifact lease, commits its metadata and events in a database transaction, then records SQLite routing. A write open retains the lease through the handoff.
+插件提供原有持久化服务，并在隔离的服务上下文中使用 JSONL 提供者读取旧历史。导入取得 Session 的文件租约，在数据库事务中提交元数据和事件，然后记录 SQLite 路由。write open 在交接过程中保持租约。
 
-SQLite keeps thread metadata, predecessor-linked Segment metadata and frames: each durable write stores its batch, at most `frameEvents` events per frame, as JSON lines in one row keyed by Segment and start sequence, Zstandard-compressed under `compression: zstd` when that is smaller. A Segment's event count is its last frame's end. Reads select the frames overlapping the requested range, decompress them on the thread pool eight at a time, and take only the covered slice; a missing frame, a frame shorter than its recorded range, an unknown codec, or undecodable bytes reject the read as storage corruption. WAL is enabled before schema publication so a concurrent reader cannot prevent the first mode switch. Journal-mode lock contention retries within the five-second busy budget before any schema or Session write; persistent contention and other failures are reported. The backend owns write queues, live-event buffering, transaction completion and handle cleanup; callers do not address Segments.
+SQLite 保存 thread 元数据、前驱关联的 Segment 元数据和帧：每次持久写入把其批次（每帧最多 `frameEvents` 条事件）以 JSON 行存入一行，以 Segment 和起始序号为键，`compression: zstd` 下在压缩后更小时以 Zstandard 压缩。Segment 的事件数取其最后一帧的结束序号。读取选出与请求范围重叠的帧，在线程池上每次并发解压八帧，只取覆盖的切片；帧缺失、帧短于记录范围、codec 未知或字节无法解码均以存储损坏拒绝读取。发布 schema 前先启用 WAL，防止并发读者阻碍首次模式切换。日志模式的锁竞争会在五秒 busy 等待预算内重试，此时尚未写入 schema 或 Session；持续的锁竞争及其他失败仍会报告。后端负责写入队列、实时事件缓冲、事务完成和句柄清理；调用方不直接访问 Segment。
 
-| Source | Responsibility |
+| 源码 | 职责 |
 |---|---|
-| [persistence.ts](src/persistence.ts) | Service routing and durable JSONL takeover. |
-| [migration.ts](src/migration.ts) | Import sequencing, ownership handoff and cancellation. |
-| [sqlite.ts](src/sqlite.ts) | Database, Segment access, handles and durability. |
-| [frame.ts](src/frame.ts) | Frame encoding: JSON lines stored as text or one Zstandard frame. |
+| [persistence.ts](src/persistence.ts) | 服务路由和 JSONL 的持久接管。 |
+| [migration.ts](src/migration.ts) | 导入排序、所有权交接和取消。 |
+| [sqlite.ts](src/sqlite.ts) | 数据库、Segment 访问、句柄和持久化。 |
+| [frame.ts](src/frame.ts) | 帧编码：JSON 行以文本或单个 Zstandard 帧存储。 |
 
 </details>
 
 -----
 
 <a id="further-exploration"></a>
-## Further Exploration
+## 进一步探索
 
-- [Session persistence](../session-persistence/README.md) — the shared service and handle semantics.
-- [JSONL persistence](../session-persistence-jsonl/README.md) — physical generations and version migration.
-- [Persistence subsystem](../../../docs/subsystems/persistence.md) — recovery and consumer-facing APIs.
+- [Session 持久化](../session-persistence/README.md) — 公共服务和句柄语义。
+- [JSONL 持久化](../session-persistence-jsonl/README.md) — 物理代次和版本迁移。
+- [持久化子系统](../../../docs/subsystems/persistence.md) — 恢复及面向调用方的 API。
 
 -----
 
 <a id="model-experience"></a>
-## Model Experience
+## 模型体验
 
-### Restored history
+### 恢复的历史
 
-#### What the model sees
+#### 模型实际看到什么
 
-This provider adds no prompt or tool schema. Restored `user/message` and `assistant/message` events supply the same conversation history; the Session consumer owns interrupted-turn repair.
+此提供者不增加提示词或工具 schema。恢复的 `user/message` 和 `assistant/message` 事件提供相同的对话历史；Session 调用方负责 interrupted-turn 修复。
 
-#### Token effect
+#### Token 影响
 
-Storage adds no tokens. Restored history has its usual conversation cost.
+存储不增加 token。恢复历史仍有正常的对话成本。
 
-#### KV Cache effect
+#### KV Cache 影响
 
-Storage preserves event order and does not rewrite model request prefixes.
+存储保留事件顺序，不改写模型请求前缀。
 
-## Known Limitations and Deferred Work
+## 已知限制与待办
 
 <a id="known-limitations-and-deferred-work"></a>
 
-These constraints apply when selecting this provider.
+选择此提供者时适用以下约束。
 
-- The first legacy read open writes the SQLite database and requires write access to the storage root.
-- Retained JSONL files contain the imported prefix and exclude later SQLite events; they cannot restore the latest history on their own.
-- All processes writing imported Sessions must use the SQLite provider.
-- SQLite accepts the current Session format; a future event-format upgrade needs its own SQLite history migration.
+- 首次读取旧历史会写入 SQLite 数据库，因此需要存储根目录的写权限。
+- 保留的 JSONL 文件只包含导入前缀，不包含后续 SQLite 事件；单靠它们无法恢复最新历史。
+- 所有写入已导入 Session 的进程都必须使用 SQLite 提供者。
+- SQLite 接受当前 Session 格式；未来事件格式升级需要独立的 SQLite 历史迁移。
 
 <a id="dev-note"></a>
-### Dev Note
+### 开发备注
 
 <details>
-<summary>Working context for maintainers — click to expand</summary>
+<summary>维护者工作上下文——点击展开</summary>
 
-None.
+无。
 
 </details>

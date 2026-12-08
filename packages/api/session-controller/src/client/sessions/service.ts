@@ -5,6 +5,7 @@ import { SessionSeq, type SessionId } from '@deepseek-ai/dsh-session/types'
 import { workspaceTitleOf } from '@deepseek-ai/dsh-util-workspace-path'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import { SESSION_SEARCH_RESULT_LIMIT } from '../../types.ts'
+import type { SessionSideChatCreateRequest, SessionSideChatCreateValue } from '../../types.ts'
 import type { SessionProjectionSummaryValues } from '@deepseek-ai/dsh-session-projection/types'
 import {
   createSnapshotStore, notifySubscribers, type ObservableSnapshot, type SnapshotStore,
@@ -379,6 +380,34 @@ export class ClientSessions implements ISessions {
     return this.manager.refreshList()
   }
 
+  listLockedSessions() {
+    return this.manager.listLockedSessions()
+  }
+
+  deleteSession(sessionId: SessionId): Promise<void> {
+    return this.manager.deleteSession(sessionId)
+  }
+
+  authenticatorStatus() {
+    return this.manager.authenticatorStatus()
+  }
+
+  beginAuthenticatorSetup() {
+    return this.manager.beginAuthenticatorSetup()
+  }
+
+  confirmAuthenticatorSetup(code: string): Promise<void> {
+    return this.manager.confirmAuthenticatorSetup(code)
+  }
+
+  lockSession(sessionId: SessionId, code: string): Promise<void> {
+    return this.manager.lockSession(sessionId, code)
+  }
+
+  unlockSession(sessionId: SessionId, code: string): Promise<void> {
+    return this.manager.unlockSession(sessionId, code)
+  }
+
   /**
    * Search the Host's visible message-content index. Results stay
    * request-local; the list snapshot remains the metadata authority.
@@ -463,6 +492,14 @@ export class ClientSessions implements ISessions {
     if (!result.ok) throw new SessionCreateError(result.error, opts.sessionId)
     this.projectList()
     return result.value.sessionId
+  }
+
+  /** Create or recover a durable Side Chat and publish its Session identity. */
+  async createSideChat(opts: SessionSideChatCreateRequest): Promise<SessionSideChatCreateValue> {
+    const result = await this.manager.createSideChat(opts)
+    if (!result.ok) throw new SessionCreateError(result.error, undefined)
+    this.projectList()
+    return result.value
   }
 
   /**
@@ -651,6 +688,7 @@ export class ClientSessions implements ISessions {
     const ids: SessionId[] = []
     const byId: Record<SessionId, SessionSummary> = {}
     for (const entry of items) {
+      if (entry.projectionValues?.sideChatSummary != null) continue
       ids.push(entry.sessionId)
       byId[entry.sessionId] = {
         id: entry.sessionId,

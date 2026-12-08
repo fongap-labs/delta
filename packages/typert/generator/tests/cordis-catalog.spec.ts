@@ -10,7 +10,6 @@ import {
 import {
   CORDIS_CATALOG_POLICY,
   EVENT_SCOPE_PAGE,
-  localizePageRegion,
   REGION_BEGIN,
   REGION_END,
   SERVICE_PAGE,
@@ -42,8 +41,9 @@ describe('Typert-backed Cordis catalog', () => {
     const page = renderPageRegion('fixture.md', [{
       key: 'fixture',
       type: 'Fixture',
-      abstract: false,
-      doc: 'Fixture.',
+      abstract: true,
+      jsDoc: '/** Fixture service summary. */',
+      doc: 'Fixture summary in English.',
       methods: [],
       source: 'packages/fixture/service.ts:24',
     }], [{
@@ -52,13 +52,20 @@ describe('Typert-backed Cordis catalog', () => {
       signature: "'fixture/ready'(): void",
       jsDoc: '/** Ready. */',
       mode: 'emit',
-      doc: 'Ready.',
+      doc: 'A readiness event summary in English.',
       source: 'packages/fixture/events.ts:42',
     }], SOURCE_LINK_POLICY)
     const inherited = renderInheritedPage(SOURCE_LINK_POLICY)
 
-    expect(page).toContain('Source: [`packages/fixture/events.ts`](../../packages/fixture/events.ts)')
-    expect(page).toContain('Source: [`packages/fixture/service.ts`](../../packages/fixture/service.ts)')
+    expect(page).toContain('源码：[`packages/fixture/events.ts`](../../packages/fixture/events.ts)')
+    expect(page).toContain('源码：[`packages/fixture/service.ts`](../../packages/fixture/service.ts)')
+    expect(page).toContain('/** Fixture service summary. */')
+    expect(page).toContain('### `ctx.fixture` — `Fixture`（抽象接口）')
+    expect(page).toContain('<a id="ctxfixture--fixture-abstract-seam"></a>')
+    expect(page).toContain('#### `fixture/ready` — `emit`')
+    expect(page).not.toContain('\nFixture summary in English.\n')
+    expect(page).not.toContain('\nA readiness event summary in English.\n')
+    expect(page).toContain('/** Ready. */')
     expect(inherited).toContain('([`vendor/cordis/src/events.ts:9`](../../vendor/cordis/src/events.ts))')
     expect(inherited).toContain('([`vendor/cordis/src/context.ts:12`](../../vendor/cordis/src/context.ts))')
   })
@@ -75,16 +82,12 @@ describe('Typert-backed Cordis catalog', () => {
         [...model.events].filter(e => EVENT_SCOPE_PAGE[e.scope] === page),
         CORDIS_CATALOG_POLICY,
       )
-      for (const side of [page, page.replace(/\.md$/, '.zh.md')]) {
-        const rel = `docs/subsystems/${side}`
-        const committed = expected(rel)
-        const begin = committed.indexOf(REGION_BEGIN)
-        const end = committed.indexOf(REGION_END)
-        expect(begin, `${rel} carries the region`).toBeGreaterThanOrEqual(0)
-        expect(committed.slice(begin, end + REGION_END.length)).toBe(
-          localizePageRegion(region, rel, workspaceRoot),
-        )
-      }
+      const rel = `docs/subsystems/${page}`
+      const committed = expected(rel)
+      const begin = committed.indexOf(REGION_BEGIN)
+      const end = committed.indexOf(REGION_END)
+      expect(begin, `${rel} carries the region`).toBeGreaterThanOrEqual(0)
+      expect(committed.slice(begin, end + REGION_END.length)).toBe(region)
     }
     expect(projector.renderRuntimeApi(model)).toBe(
       expected('packages/extensions/tool-cordis/src/api-catalog.ts'),
@@ -119,12 +122,7 @@ describe('Typert-backed Cordis catalog', () => {
 
   it('resolves each key to the declaration a caller meets, and drops keys no plugin provides', { timeout: 480_000 }, () => {
     const byKey = new Map(projection().model.services.map(service => [service.key, service]))
-    // An interface-typed key is described by its Service Definition: that is where
-    // the contract and, by repository convention, the member JSDoc live.
-    expect(byKey.get('lsp')?.type).toBe('LspService')
-    // Two packages describe `ctx.typert` — a merge-extensible interface in
-    // type-meta and the implementing class in registry. The class wins: it is the
-    // object a caller meets and it carries the documentation.
+    // The implementation in registry wins over the merge-extensible interface in type-meta.
     expect(byKey.get('typert')?.type).toBe('TypertRegistry')
     // Optional keys are values a launcher installs before the tree mounts. No
     // plugin provides them, so describing one as a service would answer "add the

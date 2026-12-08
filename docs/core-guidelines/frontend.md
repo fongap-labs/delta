@@ -1,5 +1,4 @@
-# F: Frontend
+# F：前端
 
-English | [中文](frontend.zh.md)
 
-Rules for client packages and apps that render the Web and Desktop UI. This section has no rules.
+适用于渲染 Web 和 Desktop UI 的客户端包与应用的规则。本节没有规则。

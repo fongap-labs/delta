@@ -22,7 +22,6 @@ const NAME = 'dsh'
 /* v8 ignore start -- built-bin acceptance drives this boot-free dispatch */
 /**
  * Print a profile composition with comments naming each source file and patch layer.
- * @param profile - the profile name.
  * @param defaultOnly - omit the profile's user layer and `--patch` overlays
  * (the recovery diagnostic for a broken `cordis.patch.yml`, which is then
  * never parsed).
@@ -43,7 +42,6 @@ export function runDumpConfig(
 
 /**
  * Read dump layers in bundle, profile, home, then argv order without composing them.
- * @param loaded - prepared profile and parsed bundle and profile patches.
  * @param defaultOnly - omit profile, home, and argv layers without reading their files.
  * @param patches - overlay paths relative to the invoking directory, in argv order.
  * @returns the labeled layers shared by YAML and schema dumps.

@@ -5,6 +5,7 @@
 import { useEffect, useId, useRef, useState, type MutableRefObject } from 'react'
 import { useDismissOnOutsidePointer } from '@deepseek-ai/dsh-client-ui-primitives'
 
+/** Open state, refs, and CSS anchor identity for one stat dialog. */
 export interface StatDialogSeat {
   open: boolean
   setOpen: (open: boolean) => void
@@ -22,7 +23,7 @@ export function useStatDialog(): StatDialogSeat {
   const rootRef = useRef<HTMLSpanElement | null>(null)
   const panelRef = useRef<HTMLDivElement | null>(null)
 
-  const anchorName = `--dsh-stat-${useId().replaceAll(':', '')}`
+  const anchorName = `--delta-stat-${useId().replaceAll(':', '')}`
 
   // Outside pointerdown closes through the shared primitive; the portaled
   // panel counts as inside. An outside click also closes, because keyboard

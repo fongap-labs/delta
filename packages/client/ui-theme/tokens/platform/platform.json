@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "darwin": {
+    "light": {
+      "--delta-specific-menu": "rgba(248,249,250,0.94)",
+      "--delta-specific-sidebar-glass-collapsed-fill": "transparent",
+      "--delta-specific-sidebar-glass-collapsed-hover": "var(--delta-alias-interactive-bg-hover)",
+      "--delta-specific-sidebar-glass-fill": "{--delta-color-overlay-white-55}",
+      "--delta-specific-sidebar-glass-hover": "{--delta-color-overlay-white-30}",
+      "--delta-specific-sidebar-tint": "color-mix(in srgb, color-mix(in srgb, var(--delta-specific-sidebar-fill) 97%, var(--delta-color-brand-primary)) 40%, transparent)",
+      "--delta-specific-sidebar-wash-bottom": "color-mix(in srgb, var(--delta-color-brand-primary) 9%, transparent)",
+      "--delta-specific-sidebar-wash-bottom-clear": "transparent",
+      "--delta-specific-sidebar-wash-top": "color-mix(in srgb, var(--delta-color-brand-primary) 10%, transparent)",
+      "--delta-specific-sidebar-wash-top-clear": "transparent"
+    },
+    "dark": {
+      "--delta-specific-menu": "rgba(48,49,54,0.94)",
+      "--delta-specific-sidebar-glass-collapsed-fill": "var(--delta-specific-sidebar-glass-fill)",
+      "--delta-specific-sidebar-glass-collapsed-hover": "var(--delta-specific-sidebar-glass-hover)",
+      "--delta-specific-sidebar-glass-fill": "{--delta-color-overlay-white-15}",
+      "--delta-specific-sidebar-glass-hover": "{--delta-color-overlay-white-20}",
+      "--delta-specific-sidebar-tint": "color-mix(in srgb, var(--delta-specific-sidebar-fill) 50%, transparent)",
+      "--delta-specific-sidebar-wash-bottom": "color-mix(in srgb, var(--delta-color-brand-primary) 9%, transparent)",
+    "--delta-specific-sidebar-wash-bottom-clear": "transparent",
+    "--delta-specific-sidebar-wash-top": "color-mix(in srgb, var(--delta-color-brand-primary) 8%, transparent)",
+    "--delta-specific-sidebar-wash-top-clear": "transparent"
+    }
+  }
+}

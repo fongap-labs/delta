@@ -51,8 +51,8 @@ describe.skipIf(MODE === 'record')('web e2e: default Workspace', () => {
         await input.press('Enter')
         const sessionId = await settled
         const workspace = scaffold.ctx.workspaceRegistry.list()[0]!
-        expect(workspace.title).toBe('default-workspace')
-        expect(workspace.path).toBe(join(scaffold.workspaceCwd, 'Documents', 'deepseek-harness', 'default-workspace'))
+        expect(workspace.title).toBe('Delta')
+        expect(workspace.path).toBe(join(scaffold.workspaceCwd, 'Documents', 'Delta'))
         expect((await stat(workspace.path)).isDirectory()).toBe(true)
         expect(workspace.sessionIds).toContain(sessionId)
         expect(scaffold.ctx.sessions.get(sessionId)?.header.cwd).toBe(workspace.path)
@@ -147,10 +147,9 @@ describe.skipIf(MODE === 'record')('web e2e: default Workspace', () => {
   it('reports a startup directory conflict and opens the composed folder picker for recovery', async () => {
     const scaffold = await launchWebScaffold({ firstUse: true })
     onTestFinished(() => scaffold.close())
-    const parent = join(scaffold.workspaceCwd, 'Documents', 'deepseek-harness')
+    const parent = join(scaffold.workspaceCwd, 'Documents')
     await mkdir(parent, { recursive: true })
-    // A Chinese reader gets the same fixed directory name, so the same occupant conflicts.
-    await writeFile(join(parent, 'default-workspace'), 'occupied')
+    await writeFile(join(parent, 'Delta'), 'occupied')
     const chosen = join(scaffold.workspaceCwd, 'chosen')
     await mkdir(chosen)
     const browser = await chromium.launch()

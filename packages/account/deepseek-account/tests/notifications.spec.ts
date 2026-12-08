@@ -192,14 +192,6 @@ it('does not reuse a cached identity from another grant', async () => {
   ])
 })
 
-it('leaves profile identity unknown when only notifications were queried', async () => {
-  const f = await fixture()
-  await f.grant('test-account-token')
-  await f.account.getNotifications(clientMetadata())
-  expect(await f.account.getPlatformSession()).toMatchObject({ userId: null, token: 'test-account-token' })
-  expect(f.requests.map(request => request.url)).toEqual(['/api/v0/users/notifications/list'])
-})
-
 it.each([undefined, null, 0, -1, '300', 2_147_483.648])('rejects an invalid next_poll_after value: %s', async (delay) => {
   const f = await fixture()
   await f.grant('test-account-token')
@@ -351,7 +343,7 @@ it('streams credential changes with current state and leaves profile reads silen
 it('keeps a queued credential change ahead of a later profile snapshot', async () => {
   const f = await fixture()
   const lifetime = new AbortController()
-  const iterator = f.account.watch(lifetime.signal, true)[Symbol.asyncIterator]()
+  const iterator = f.account.watch(lifetime.signal)[Symbol.asyncIterator]()
   try {
     expect(await iterator.next()).toMatchObject({ value: { type: 'snapshot' } })
     await f.grant('first-token')

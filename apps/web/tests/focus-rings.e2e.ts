@@ -22,8 +22,8 @@ async function paint(target: Locator) {
       active: document.activeElement === element,
       focusVisible: element.matches(':focus-visible'),
       modality: document.documentElement.getAttribute('data-input-modality'),
-      focusColor: resolveColor(style.getPropertyValue('--dsw-alias-state-business-primary').trim()),
-      hover: resolveColor(style.getPropertyValue('--dsw-alias-interactive-bg-hover').trim()),
+      focusColor: resolveColor(style.getPropertyValue('--delta-alias-state-business-primary').trim()),
+      hover: resolveColor(style.getPropertyValue('--delta-alias-interactive-bg-hover').trim()),
       outline: style.outlineColor,
       outlineStyle: style.outlineStyle,
       outlineWidth: style.outlineWidth,
@@ -102,7 +102,7 @@ it.each(['light', 'dark'] as const)('assembled app (%s): pointer keys stay silen
   await page.emulateMedia({ colorScheme: theme })
   await page.goto(scaffold.authenticatedUrl)
   await connectFreshWorkspace(page, scaffold.workspaceCwd)
-  await expect.poll(() => page.locator('body').getAttribute('data-ds-dark-theme')).toBe(theme === 'dark' ? '' : null)
+  await expect.poll(() => page.locator('body').getAttribute('data-delta-dark-theme')).toBe(theme === 'dark' ? '' : null)
   const trigger = page.getByRole('button', { name: /^Access mode, current:/ })
   expect((await paint(trigger)).focusColor).toBe(theme === 'dark' ? 'rgb(122, 170, 255)' : 'rgb(65, 118, 230)')
 
@@ -216,14 +216,10 @@ async function compileFixture(): Promise<{ script: string; css: string }> {
     import cardCss from ${source('ui-primitives/src/HoverCard.module.css')}
     import pillCss from ${source('ui-primitives/src/Pill.module.css')}
     import trajectoryCss from ${source('ui-trajectory/src/client/TrajectoryTable.module.css')}
-    import onboardingCss from ${source('ui-settings-account/src/client/DesktopOnboarding.module.css')}
     function Fixture() {
       const [checked, setChecked] = useState(false)
       const [open, setOpen] = useState(false)
       return <main style={{ padding: 40, display: 'grid', gap: 24, width: 420 }}>
-        <div data-onboarding-card className={onboardingCss.card}>
-          <label><input type="checkbox" aria-label="Onboarding purpose" />Purpose</label>
-        </div>
         <Switch label="Toggle" checked={checked} onChange={setChecked} />
         <button id="default-outline">Default browser outline</button>
         <button id="outline-none" aria-label="Outline disabled" style={{ outline: 'none' }}>No outline</button>
@@ -338,23 +334,6 @@ describe('source-compiled supplementary focus paint', () => {
     return page
   }
 
-  it.each(['light', 'dark'])('keeps ancestor card rings silent after pointer input in %s mode', async (theme) => {
-    const page = await openFixture()
-    await page.evaluate(dark => document.body.toggleAttribute('data-ds-dark-theme', dark), theme === 'dark')
-    const checkbox = page.getByRole('checkbox', { name: 'Onboarding purpose' })
-    const card = page.locator('[data-onboarding-card]')
-    await checkbox.click()
-    await page.keyboard.press('Shift')
-    expect((await paint(checkbox)).active).toBe(true)
-    expect((await paint(card)).outlineStyle).toBe('none')
-    await page.keyboard.press('Tab')
-    await page.keyboard.press('Shift+Tab')
-    const ring = await paint(card)
-    expect((await paint(checkbox)).active).toBe(true)
-    expect(ring.outlineStyle).toBe('solid')
-    expect(ring.outline).toBe(ring.focusColor)
-  })
-
   it('keeps Shift/Escape silent while Tab, Home, End and paging reveal a blue outline', async () => {
     const page = await openFixture()
     const toggle = page.getByRole('switch', { name: 'Toggle' })
@@ -413,7 +392,7 @@ describe('source-compiled supplementary focus paint', () => {
     // Restore direct-colour fallback and the rejected global eraser only in this page.
     await page.addStyleTag({ content: `
       html[data-input-modality='pointer'] body :focus-visible {
-        --dsw-focus-ring-color: initial !important;
+        --delta-focus-ring-color: initial !important;
         outline-color: transparent !important;
         box-shadow: none !important;
       }
@@ -509,7 +488,7 @@ describe('source-compiled supplementary focus paint', () => {
     expect(light.contrast).not.toBeNull()
     expect(light.contrast!).toBeGreaterThanOrEqual(3)
 
-    await page.evaluate(() => { document.body.setAttribute('data-ds-dark-theme', '') })
+    await page.evaluate(() => { document.body.setAttribute('data-delta-dark-theme', '') })
     await page.keyboard.press('Shift')
     await button.focus()
     const dark = await ringReport(button)

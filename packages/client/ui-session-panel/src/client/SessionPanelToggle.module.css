@@ -4,21 +4,21 @@
 .trigger {
   position: relative;
   flex: none;
-  width: 28px;
+  width: var(--delta-size-28);
   padding: 0;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--delta-alias-label-secondary);
 }
 
 /* The panel shows; the expanded fill outranks the Button's hover fill. */
 .trigger[aria-expanded='true'] {
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-interactive-bg-active);
+  color: var(--delta-alias-label-primary);
+  background: var(--delta-alias-interactive-bg-active);
 }
 
 @media (hover: hover) {
   .trigger[aria-expanded='true']:hover:not(:disabled) {
-    color: var(--dsw-alias-label-primary);
-    background: var(--dsw-alias-interactive-bg-active);
+    color: var(--delta-alias-label-primary);
+    background: var(--delta-alias-interactive-bg-active);
   }
 
   .trigger[aria-disabled='true']:hover:not(:disabled) {
@@ -29,14 +29,14 @@
 /* No Chat View shows the Session: the toggle stays focusable for its tooltip. */
 .trigger[aria-disabled='true'] {
   cursor: default;
-  opacity: 0.4;
+  opacity: var(--delta-opacity-40);
 }
 
 /* The name reaches assistive technology; the tooltip carries it visually. */
 .name {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: var(--delta-size-1);
+  height: var(--delta-size-1);
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
@@ -50,11 +50,11 @@
 /* One 6px dot at the glyph's corner; the ring separates it from the glyph, and the occupant colors it. */
 .indicators > :global([data-slot='conversation.session.panel.indicator']) > * {
   position: absolute;
-  top: 5px;
-  right: 5px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
+  top: var(--delta-size-5);
+  right: var(--delta-size-5);
+  width: var(--delta-size-6);
+  height: var(--delta-size-6);
+  border-radius: var(--delta-radius-circle);
   corner-shape: round;
-  box-shadow: 0 0 0 1.5px var(--dsw-alias-bg-base);
+  box-shadow: 0 0 0 var(--delta-size-1-5) var(--delta-alias-bg-base);
 }

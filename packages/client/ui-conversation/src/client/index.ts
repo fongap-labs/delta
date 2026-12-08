@@ -36,6 +36,8 @@ export type {
 } from './contract/groups.ts'
 export { ConversationController, UnsupportedImageMediaTypeError } from './service.ts'
 export type { IConversation } from './service.ts'
+export { EmbeddedConversationPanel, FixedChatConversationView } from './skeleton/EmbeddedConversationPanel.tsx'
+export type { EmbeddedConversationPanelProps } from './skeleton/EmbeddedConversationPanel.tsx'
 export type {
   ConversationContextReader, ConversationLocation,
   ConversationLocationData, ConversationLocationDataScope, ConversationLocationDataSource,
@@ -47,9 +49,11 @@ export type {
   ConversationViewBuilder, ConversationViewDefinition, ConversationViewNode,
   ConversationViewSnapshotMap, ConversationViewSnapshotStore, StepLocation, TurnLocation,
 } from './contract/conversation.ts'
-export { EMPTY_CONVERSATION_SNAPSHOT, conversationPhase } from './contract/snapshot.ts'
+export {
+  EMPTY_CONVERSATION_SNAPSHOT, conversationPhase, embeddedConversationPresentation,
+} from './contract/snapshot.ts'
 export type {
-  ConversationPhase, ConversationSnapshot,
+  ConversationPhase, ConversationSnapshot, EmbeddedConversationPresentation,
 } from './contract/snapshot.ts'
 export type {
   AssistantBlock, AssistantMessageNode, AssistantProviderMetadataView, AssistantRequestConfig,
@@ -86,13 +90,15 @@ export type {
   ComposerBarInjected, ComposerBarOwnerProps, ComposerBarProps, ComposerChainProps,
   ConversationHeaderActionOwnerProps, ConversationHeaderCornerOwnerProps, ConversationHeaderLineageOwnerProps,
   ConversationContentInputProps, ConversationContentProps,
+  ConversationContentPhase,
   ConversationInjected, ConversationSessionHeaderInjected, ConversationSessionHeaderSlotProps, ConversationShellInjected,
   ConversationSessionInjected, ConversationSessionSlotProps, ConversationSlotProps,
   ConversationViewActionEntry, ConversationViewActionsOwnerProps, ConversationViewsProps,
   ConversationWidthControlsInputProps, ConversationWidthControlsProps,
   ConversationStore, ConvViewOwnerProps, ConvViewProps, EmptyWorkspaceOwnerProps,
   HeroAgentPresetOwnerProps, HeroBrandMarkOwnerProps, HeroFrameOwnerProps, InputControlOwnerProps, InputPlaceholderOwnerProps, InputZone,
-  MessageImageLabels, MessageImageLoader, MessageImageSource, MessageImagesContentInput, MessageImagesOwnerProps, UseConversation,
+  MessageImageLabels, MessageImageLoader, MessageImageSource, MessageImagesContentInput, MessageImagesOwnerProps,
+  SidebarChatConversationInjected, UseConversation,
   UserTextInput, UserTextInjected, UserTextNodeOwnerProps, UserTextNodeProps,
   WorkspaceSelectedHandler, WorkspaceSessionAdopter,
   UseConversationViews,
@@ -115,5 +121,5 @@ declare module '@deepseek-ai/cordis' {
   }
 }
 
-export type { TextInteractionDefinition, TextInteractionGesture, TextInteractionRequest, TextInteractionSurface, TextInteractionTrigger } from './contract/text-interaction.ts'
+export type { TextInteractionAnchor, TextInteractionDefinition, TextInteractionGesture, TextInteractionRequest, TextInteractionSurface, TextInteractionTrigger } from './contract/text-interaction.ts'
 export type { ConversationInteractionRegistry } from './conversation/interaction-registry.ts'

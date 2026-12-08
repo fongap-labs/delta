@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import clsx from 'clsx'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace'
+import { embeddedConversationPresentation } from '../contract/snapshot.ts'
 import type { ConversationContentProps, ConversationViewsProps, InputZone } from '../contract/slots.ts'
 import { HeroShell, WorkspaceChip, workspaceLabel } from './EmptyHero.tsx'
 import css from './ConversationRoot.module.css'
@@ -21,11 +22,18 @@ function NoConversationWidthControls() {
  */
 export function ConversationContent(props: ConversationContentProps) {
   const {
-    sessionId, phase, hero, useSession, useSessions, useSessionStatus,
+    sessionId, useSession, useSessions, useSessionStatus,
     useWorkspaces, useInput, useComposerBlock, renderSlot, renderSlotChain,
     moveDraft, t, useFactorySlot,
   } = props
   const session = useSession(snapshot => snapshot)
+  const conversation = props.useConversation(snapshot => snapshot)
+  const isSummaryBlank = useSessions(state => sessionId === undefined ? undefined : state.byId[sessionId]?.blank)
+  const presentation = props.variant === 'embedded'
+    ? embeddedConversationPresentation(session, conversation, isSummaryBlank)
+    : { phase: props.phase, hero: props.hero }
+  const contentPhase = presentation.phase
+  const contentHero = presentation.hero
   const Views = useFactorySlot('views', ConversationSessionView)
   const WidthControls = useFactorySlot('widthControls', NoConversationWidthControls)
   const [body, setBody] = useState<HTMLDivElement | null>(null)
@@ -43,11 +51,11 @@ export function ConversationContent(props: ConversationContentProps) {
   const pickerAnchor = useRef<HTMLButtonElement>(null)
 
   // Publishes the two live measurements floating View chrome reads off the
-  // scroll body: the seat's height as --dsh-composer-height, so controls clear
+  // scroll body: the seat's height as --delta-composer-height, so controls clear
   // the composer as it grows, and the scrollport's own height as
-  // --dsh-conversation-viewport-height, so a control can sit in the band the
+  // --delta-conversation-viewport-height, so a control can sit in the band the
   // seat leaves visible. The scrollport's width goes on the body as
-  // --dsh-conversation-viewport-width, where the end reserve's lengths derive
+  // --delta-conversation-viewport-width, where the end reserve's lengths derive
   // from it for the scrollport and the width handles alike; the width counts
   // the scrollport's padding, so the inset it sizes does not change it.
   // Callback ref, not an effect; stable identity prevents observer churn
@@ -63,16 +71,16 @@ export function ConversationContent(props: ConversationContentProps) {
     if (content === null) return
     let width: number | undefined
     seatObserver.current = new ResizeObserver(() => {
-      scroller.style.setProperty('--dsh-composer-height', `${seat.offsetHeight}px`)
+      scroller.style.setProperty('--delta-composer-height', `${seat.offsetHeight}px`)
       scroller.style.setProperty(
-        '--dsh-conversation-viewport-height',
+        '--delta-conversation-viewport-height',
         `${scroller.clientHeight}px`,
       )
       // The body is an ancestor of the whole transcript: write its property only when the width changes,
       // not on every report of the composer's height.
       if (scroller.clientWidth === width) return
       width = scroller.clientWidth
-      content.style.setProperty('--dsh-conversation-viewport-width', `${width}px`)
+      content.style.setProperty('--delta-conversation-viewport-width', `${width}px`)
     })
     seatObserver.current.observe(seat)
     // The scrollport's border box: its end inset changes only the content box, and no published length depends on that.
@@ -152,13 +160,13 @@ export function ConversationContent(props: ConversationContentProps) {
   // blank session whose workspace vanished (deleted from the sidebar). The
   // bar is ONE session-maybe slot rendered unconditionally — inert is a prop,
   // not a different tree, so the textarea DOM survives the transition.
-  const inert = sessionId === undefined || (hero && chipTitle === undefined)
+  const inert = sessionId === undefined || (contentHero && chipTitle === undefined)
   // A raised block is the same inert posture with the blocker's own reason:
   // one disabled textarea, never a second tree. The no-workspace state wins
   // when both hold — picking a workspace is the earlier prerequisite.
   const blocked = !inert && composerBlock !== undefined
   const inputBar = renderSlot('conversation.composer.bar', {
-    variant: hero ? 'hero' : 'composer',
+    variant: contentHero ? 'hero' : 'composer',
     occurrence: props.variant,
     ...(inert
       ? {
@@ -172,13 +180,13 @@ export function ConversationContent(props: ConversationContentProps) {
         // block keeps the model seat live because choosing a model is how the
         // user clears it.
         ? { blocked: composerBlock, placeholder: composerBlock.reason }
-        : hero ? { placeholder: t('placeholder.hero') } : {}),
+        : contentHero ? { placeholder: t('placeholder.hero') } : {}),
   })
 
   const composerBar = (
-    <div className={clsx(css.composerStack, hero && css.composerHero)}>
-      {hero && <HeroShell t={t} headline={props.headline} />}
-      {hero && heroWorkspaceRow}
+    <div className={clsx(css.composerStack, contentHero && css.composerHero)}>
+      {contentHero && <HeroShell t={t} headline={props.headline} />}
+      {contentHero && heroWorkspaceRow}
       {zone !== undefined && renderSlot('conversation.input.dock', zone)}
       {inputBar}
     </div>
@@ -207,10 +215,10 @@ export function ConversationContent(props: ConversationContentProps) {
       data-conversation-content=""
       data-conversation-session={sessionId}
       data-conversation-region="chat"
-      data-content-phase={phase}
+      data-content-phase={contentPhase}
     >
       {/* The frame wraps the scroll body in every phase, so leaving the home keeps the composer mounted. */}
-      {renderSlot('conversation.hero.frame', { hero: hero && props.variant !== 'embedded' }, {
+      {renderSlot('conversation.hero.frame', { hero: contentHero && props.variant !== 'embedded' }, {
         children: (
           <div className={css.scrollBody} data-conversation-scroll="">
             {sessionId === undefined ? null : <Views />}
@@ -218,7 +226,7 @@ export function ConversationContent(props: ConversationContentProps) {
           </div>
         ),
       })}
-      <WidthControls container={body} phase={phase} />
+      <WidthControls container={body} phase={contentPhase} />
     </div>
   )
 }

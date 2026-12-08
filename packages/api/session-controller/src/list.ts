@@ -17,7 +17,7 @@ import {
 } from './types.ts'
 import type {
   SessionListMetadata, SessionProjectionHints, SessionSearchItem,
-  SessionSearchValue, SessionSummary,
+  SessionSearchValue, SessionSummary, SideChatRelation, SideChatSummary,
 } from './types.ts'
 
 const SEARCH_PROVIDER_CALL_LIMIT = 100
@@ -32,6 +32,85 @@ const imageLimitsSchema = z.object({
   maxImageDimension: z.number().int().positive(),
   mediaTypes: z.array(z.string()),
 }) as unknown as z.ZodType<ImageAttachmentLimits>
+
+const sideChatRelationObjectSchema = z.object({
+  id: z.string(),
+  sessionId: z.string(),
+  parentSessionId: z.string(),
+  sourceAnchor: z.object({
+    sourceSessionId: z.string(),
+    sourceMessageId: z.string().optional(),
+    sourceEventSeq: z.number().int().nonnegative(),
+    sourceKind: z.enum(['message', 'event-snapshot', 'stream-snapshot']),
+    sourceContentHash: z.string().regex(/^[0-9a-f]{64}$/u),
+    selectedText: z.string(),
+    startOffset: z.number().int().nonnegative(),
+    endOffset: z.number().int().positive(),
+    snapshotHash: z.string().regex(/^[0-9a-f]{64}$/u),
+    createdAt: z.number().int().nonnegative(),
+  }).optional(),
+  contextSnapshot: z.object({
+    sourceSessionId: z.string(),
+    contextMode: z.enum(['local-reference', 'related-discussion', 'full-branch', 'independent']),
+    capturedThroughSeq: z.union([z.null(), z.number().int().nonnegative()]),
+    messages: z.array(z.object({
+      sourceEventSeq: z.number().int().nonnegative(),
+      role: z.enum(['user', 'assistant', 'tool', 'reference']),
+      text: z.string(),
+    })).max(64),
+    truncated: z.boolean(),
+    snapshotHash: z.string().regex(/^[0-9a-f]{64}$/u),
+  }).optional(),
+  contextMode: z.enum(['local-reference', 'related-discussion', 'full-branch', 'independent']),
+  permissionPolicy: z.literal('discussion-only'),
+  createdAt: z.number().int().nonnegative(),
+  updatedAt: z.number().int().nonnegative(),
+  status: z.literal('active'),
+}) as unknown as z.ZodType<SideChatRelation>
+const sideChatRelationSchema = z.union([z.null(), sideChatRelationObjectSchema])
+const sideChatSummarySchema = z.object({
+  id: z.string(),
+  sessionId: z.string(),
+  parentSessionId: z.string(),
+  sourceAnchor: z.object({
+    sourceSessionId: z.string(),
+    sourceMessageId: z.string().optional(),
+    sourceEventSeq: z.number().int().nonnegative(),
+    sourceKind: z.enum(['message', 'event-snapshot', 'stream-snapshot']),
+    startOffset: z.number().int().nonnegative(),
+    endOffset: z.number().int().positive(),
+  }).optional(),
+  contextMode: z.enum(['local-reference', 'related-discussion', 'full-branch', 'independent']),
+  permissionPolicy: z.literal('discussion-only'),
+  createdAt: z.number().int().nonnegative(),
+  updatedAt: z.number().int().nonnegative(),
+  status: z.literal('active'),
+}) as unknown as z.ZodType<SideChatSummary>
+const sideChatSummaryValueSchema = z.union([z.null(), sideChatSummarySchema])
+
+function summarizeSideChat(relation: SideChatRelation): SideChatSummary {
+  return {
+    id: relation.id,
+    sessionId: relation.sessionId,
+    parentSessionId: relation.parentSessionId,
+    ...(relation.sourceAnchor === undefined ? {} : {
+      sourceAnchor: {
+        sourceSessionId: relation.sourceAnchor.sourceSessionId,
+        ...(relation.sourceAnchor.sourceMessageId === undefined
+          ? {} : { sourceMessageId: relation.sourceAnchor.sourceMessageId }),
+        sourceEventSeq: relation.sourceAnchor.sourceEventSeq,
+        sourceKind: relation.sourceAnchor.sourceKind,
+        startOffset: relation.sourceAnchor.startOffset,
+        endOffset: relation.sourceAnchor.endOffset,
+      },
+    }),
+    contextMode: relation.contextMode,
+    permissionPolicy: relation.permissionPolicy,
+    createdAt: relation.createdAt,
+    updatedAt: relation.updatedAt,
+    status: relation.status,
+  }
+}
 
 /**
  * Return the longest prefix containing at most `maximum` Unicode code points.
@@ -72,6 +151,31 @@ export class ApiSessionList {
         viewSchema: imageLimitsSchema,
         view: () => this.ctx.attachments.imageLimits,
         summary: false,
+      },
+      stateVersion: 1,
+    })
+    await this.ctx.sessionProjections.register<'sideChatRelation', SideChatRelation | null>({
+      key: 'sideChatRelation',
+      stateSchema: sideChatRelationSchema,
+      init: () => null,
+      apply: (state, event) => event.type === 'side-chat/created' ? event.data.relation : state,
+      wire: {
+        viewSchema: sideChatRelationSchema,
+        view: state => state,
+        summary: false,
+      },
+      stateVersion: 1,
+    })
+    await this.ctx.sessionProjections.register<'sideChatSummary', SideChatSummary | null>({
+      key: 'sideChatSummary',
+      stateSchema: sideChatSummaryValueSchema,
+      init: () => null,
+      apply: (state, event) => event.type === 'side-chat/created'
+        ? summarizeSideChat(event.data.relation)
+        : state,
+      wire: {
+        viewSchema: sideChatSummaryValueSchema,
+        view: state => state,
       },
       stateVersion: 1,
     })
@@ -163,9 +267,14 @@ export class ApiSessionList {
    * Search current visible message content without activating any matching Session.
    * @param query - literal message-content query.
    * @param signal - cancellation for list and search reads.
+   * @param isVisible - Session visibility predicate applied before search pagination.
    * @returns authorized bounded Session search results.
    */
-  async search(query: string, signal: AbortSignal): Promise<SessionSearchValue> {
+  async search(
+    query: string,
+    signal: AbortSignal,
+    isVisible: (sessionId: SessionId) => boolean = () => true,
+  ): Promise<SessionSearchValue> {
     const normalizedQuery = normalizeSearchQuery(query)
     signal.throwIfAborted()
     const provider = this.ctx.get('sessionQuery')
@@ -180,7 +289,7 @@ export class ApiSessionList {
       const visible = await provider.listSessions(signal)
       signal.throwIfAborted()
       const visibleIds = new Set(visible
-        .filter(record => record.header.cwd !== undefined)
+        .filter(record => record.header.cwd !== undefined && isVisible(record.header.id))
         .map(record => record.header.id))
       if (visibleIds.size === 0) return { items: [], hasMore: false }
       const authorized: SessionSearchItem[] = []
@@ -242,6 +351,7 @@ export class ApiSessionList {
           acceptedIds.add(hit.header.id)
           authorized.push({
             sessionId: hit.header.id,
+            seq: hit.bestMatch.seq,
             snippet: truncateUnicodeCodePoints(hit.bestMatch.snippet, SESSION_SEARCH_SNIPPET_MAX_CODE_POINTS),
           })
         }

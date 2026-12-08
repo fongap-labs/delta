@@ -13,6 +13,7 @@ import LlmRuntime, { createToolResultMessage, createUserMessage, CONTEXT_WINDOW_
 import * as LlmPiAi from '@deepseek-ai/dsh-llm-pi-ai'
 import { PiAiAdapter } from '@deepseek-ai/dsh-llm-pi-ai'
 import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
+import { createRetryAfterCapture, parseRetryAfter } from '../src/retry-after.ts'
 import { getBuiltinModels } from '@earendil-works/pi-ai/providers/all'
 import { DEFAULT_IMAGE_OFFLOAD_COUNT_QUANTUM, DEFAULT_MAX_REQUEST_IMAGE_BYTES, DEFAULT_MAX_REQUEST_IMAGES, resolveProfiles } from '../src/config.ts'
 import { memoryAuth } from './auth-double.ts'
@@ -162,6 +163,20 @@ describe('PiAiAdapter provider routing', () => {
     await assemble(ctx, { model: 'deepseek-flash', messages: [] })
     expect(server.headers[0]?.['x-company']).toBe('private')
     expect(server.headers[0]?.['user-agent']).toBe(userAgent())
+  })
+
+  it('refuses provider redirects before deployment headers reach another origin', async () => {
+    const destination = await mockServer([{ events: textEvents }])
+    const redirect = await mockServer([{ redirectTo: `${destination.url}/chat/completions` }])
+    const ctx = await harness(redirect.url, { headers: { 'x-company': 'private' } })
+
+    const result = await assemble(ctx, { model: 'deepseek-flash', messages: [] })
+
+    expect(result.finish.kind).toBe('error')
+    expect(redirect.paths).toEqual(['/chat/completions'])
+    expect(redirect.headers[0]?.['x-company']).toBe('private')
+    expect(destination.paths).toEqual([])
+    expect(destination.headers).toEqual([])
   })
 
   it('forwards common stream options and profile reasoning', async () => {
@@ -473,6 +488,39 @@ describe('PiAiAdapter provider routing', () => {
     const result = await assemble(ctx, { model: 'deepseek-flash', messages: [] })
     expect(result.finish).toMatchObject({ kind: 'error', failure: { code } })
     expect(server.paths).toEqual(['/chat/completions'])
+  })
+
+  it.each([
+    { status: 429, headers: { 'retry-after': '30' }, code: 'RATE_LIMIT', delayMs: 30_000 },
+    { status: 503, headers: { 'retry-after-ms': '30000' }, code: 'SERVER', delayMs: 30_000 },
+  ])('preserves HTTP $status provider wait for the retry owner', async ({ status, headers, code, delayMs }) => {
+    const server = await mockServer([{
+      status, headers, body: JSON.stringify({ error: { message: `provider ${status}` } }),
+    }])
+    const ctx = await harness(server.url)
+    const result = await assemble(ctx, { model: 'deepseek-flash', messages: [] })
+    expect(result.finish).toMatchObject({ kind: 'error', failure: { code, providerRetryAfterMs: delayMs } })
+    expect(server.paths).toEqual(['/chat/completions'])
+  })
+
+  it.each([
+    { status: 429, code: 'RATE_LIMIT', headers: { 'retry-after': '30' } },
+    { status: 503, code: 'SERVER', headers: { 'retry-after-ms': '30000' } },
+  ])('attaches Retry-After from HTTP $status without a network dependency', async ({ status, code, headers }) => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(JSON.stringify({
+      error: { message: `provider ${status}` },
+    }), { status, headers: { 'content-type': 'application/json', ...headers } }))
+    vi.stubGlobal('fetch', fetch)
+    try {
+      const ctx = await harness('https://provider.example')
+      const result = await assemble(ctx, { model: 'deepseek-flash', messages: [] })
+      expect(result.finish).toMatchObject({
+        kind: 'error', failure: { code, providerRetryAfterMs: 30_000 },
+      })
+      expect(fetch).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('classifies a gateway 500 that relays an upstream 401 as SERVER with the rendered message', async () => {
@@ -1302,4 +1350,58 @@ it.each([
   expect(read.mock.calls[0]?.[1]).toEqual(expected)
   expect(JSON.stringify(server.requests[0])).toContain(`${expected.width}x${expected.height}`)
   expect(ref).toMatchObject({ width: 1146, height: 3657 })
+})
+
+describe('provider Retry-After parsing', () => {
+  const now = Date.UTC(2026, 10, 30, 0, 0, 0)
+
+  it('prefers a valid millisecond header', () => {
+    expect(parseRetryAfter(new Headers({ 'retry-after-ms': '2500', 'retry-after': '30' }), now)).toBe(2_500)
+  })
+
+  it.each([
+    ['seconds', new Headers({ 'retry-after': '30' }), 30_000],
+    ['HTTP date', new Headers({ 'retry-after': new Date(now + 30_000).toUTCString() }), 30_000],
+    ['standard delay after an invalid millisecond value', new Headers({ 'retry-after-ms': '-1', 'retry-after': '2' }), 2_000],
+  ])('parses %s', (_name, headers, delayMs) => {
+    expect(parseRetryAfter(headers, now)).toBe(delayMs)
+  })
+
+  it.each([
+    new Headers({ 'retry-after': '0' }),
+    new Headers({ 'retry-after': '-1' }),
+    new Headers({ 'retry-after': 'not a date' }),
+    new Headers({ 'retry-after': new Date(now - 1).toUTCString() }),
+  ])('ignores invalid or expired delay headers', (headers) => {
+    expect(parseRetryAfter(headers, now)).toBeUndefined()
+  })
+})
+
+describe('request-local Retry-After capture', () => {
+  it.each([
+    { status: 429, responseCode: 'RATE_LIMIT', matchCode: 'RATE_LIMIT' },
+    { status: 503, responseCode: 'SERVER', matchCode: 'SERVER' },
+  ] as const)('annotates matching HTTP $status failures only', async ({ status, responseCode, matchCode }) => {
+    const response = new Response('{}', { status, headers: { 'retry-after': '30' } })
+    const capture = createRetryAfterCapture(vi.fn<typeof fetch>().mockResolvedValue(response))
+    await capture.fetch('https://provider.example/v1/chat/completions')
+    expect(capture.apply({ kind: 'error', failure: { message: 'temporary failure', code: responseCode } })).toEqual({
+      kind: 'error', failure: { message: 'temporary failure', code: matchCode, providerRetryAfterMs: 30_000 },
+    })
+    expect(capture.apply({ kind: 'error', failure: { message: 'rate limited', code: 'QUOTA' } })).toEqual({
+      kind: 'error', failure: { message: 'rate limited', code: 'QUOTA' },
+    })
+  })
+
+  it('does not reuse another response or expose a delay for unsupported statuses', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(new Response('{}', { status: 429, headers: { 'retry-after': '30' } }))
+      .mockResolvedValueOnce(new Response('{}', { status: 200 }))
+    const capture = createRetryAfterCapture(fetch)
+    await capture.fetch('https://provider.example/v1/chat/completions')
+    await capture.fetch('https://provider.example/v1/chat/completions')
+    expect(capture.apply({ kind: 'error', failure: { message: 'server error', code: 'SERVER' } })).toEqual({
+      kind: 'error', failure: { message: 'server error', code: 'SERVER' },
+    })
+  })
 })

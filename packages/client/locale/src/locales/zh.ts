@@ -32,6 +32,8 @@ export const zh = {
   'expand': '展开',
   'back': '返回',
   'brand.localBuild': 'Delta',
+  'sidebar.left.collapse': '收起左侧栏',
+  'sidebar.left.expand': '展开左侧栏',
   'workspace.defaultName': '默认工作区',
   'unknown': '未知',
   'none': '无',

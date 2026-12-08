@@ -11,46 +11,20 @@ function mount() {
 }
 
 describe('BootPage', () => {
-  it('draws the loading skeleton before any plugin state arrives', () => {
+  it('does not draw a transition page while the application loads', () => {
     const { el } = mount()
-    expect(el.firstElementChild?.getAttribute('data-dsh-boot')).toBe('')
-    expect(el.textContent).toContain('HARNESS')
-    expect(el.textContent).toContain('Loading plugins…')
+    expect(el.childNodes).toHaveLength(0)
+    expect(el.querySelector('[data-delta-boot-spinner]')).toBeNull()
   })
 
-  it('keeps loading while entries are active or loading', () => {
+  it('shows a localized retry action without exposing internal failure text', () => {
     const { el, page } = mount()
-    page.setTotal(2)
-    const spinner = el.querySelector<HTMLElement>('[data-dsh-boot-spinner]')
-    expect(spinner?.style.getPropertyValue('--dsh-boot-arc')).toBe('72deg')
-    page.setState('a', 'active')
-    expect(spinner?.style.getPropertyValue('--dsh-boot-arc')).toBe('180deg')
-    page.setState('b', 'loading')
-    expect(el.querySelector('[data-dsh-boot-spinner]')).toBe(spinner)
-    page.setState('b', 'active')
-    expect(spinner?.style.getPropertyValue('--dsh-boot-arc')).toBe('288deg')
-    expect(el.textContent).toContain('Loading plugins…')
-    expect(el.textContent).not.toContain('Failed to load plugins')
-  })
-
-  it('lists failed entries', () => {
-    const { el, page } = mount()
-    page.setState('@deepseek-ai/dsh-client-ui-layout', 'failed')
-    page.setState('ok', 'active')
-    page.setState('@deepseek-ai/dsh-client-ui-tool', 'failed')
-    expect(el.textContent).toContain('@deepseek-ai/dsh-client-ui-layout')
-    expect(el.textContent).toContain('@deepseek-ai/dsh-client-ui-tool')
-    expect(el.textContent).not.toContain('ok')
-    expect(el.textContent).not.toContain('Loading plugins…')
-  })
-
-  it('shows the complete sweep report', () => {
-    const { el, page } = mount()
-    const report = 'web boot: 1 entry did not activate\nx: pending (waiting for service: y)'
-    page.fail(report)
-    page.setState('a', 'active')
-    expect(el.textContent).toContain(report)
-    expect(el.textContent).not.toContain('Loading plugins…')
+    document.documentElement.lang = 'zh-CN'
+    page.fail()
+    expect(el.textContent).toContain('Delta 无法启动。请重新加载应用。')
+    expect(el.textContent).toContain('重新加载')
+    expect(el.textContent).not.toContain('dsh-client')
+    expect(el.firstElementChild?.getAttribute('aria-busy')).toBe('false')
   })
 
   it('detaches on disposal', () => {

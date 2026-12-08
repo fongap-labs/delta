@@ -12,7 +12,6 @@ import { localDragResource } from './file-drag.ts'
 
 import { installDesktopUpdateTaskControl } from './update-tasks.ts'
 import { installDesktopQuitInspection } from './quit-inspection.ts'
-import { installPlatformSessionPublisher } from './platform-session.ts'
 import { DesktopAuthenticationEnd, receiveDesktopSecret } from './authentication.ts'
 import * as DesktopAuthentication from '@deepseek-ai/dsh-host-authentication-desktop'
 
@@ -43,8 +42,46 @@ async function main(): Promise<void> {
   const installAnchor = join(runtimeDir, 'node_modules', '@deepseek-ai', 'dsh', 'package.json')
   const profile = loadProfileDirectory('dsh', projectDir, installAnchor)
   reportSkippedBundles('dsh', profile)
+  let nextProxyRequestId = 1
+  const proxyRequests = new Map<number, {
+    resolve: (proxy: string | undefined) => void
+    reject: (error: Error) => void
+    timer: ReturnType<typeof setTimeout>
+  }>()
+  process.on('message', (message: unknown) => {
+    if (typeof message !== 'object' || message === null || !('type' in message)
+      || message.type !== 'proxy-resolution' || !('requestId' in message)
+      || typeof message.requestId !== 'number' || !Number.isSafeInteger(message.requestId)) return
+    const request = proxyRequests.get(message.requestId)
+    if (request === undefined) return
+    clearTimeout(request.timer)
+    proxyRequests.delete(message.requestId)
+    if ('error' in message) request.reject(new Error('System proxy resolution failed'))
+    else if ('proxy' in message && (message.proxy === null || typeof message.proxy === 'string')) {
+      request.resolve(message.proxy === null ? undefined : message.proxy)
+    } else request.reject(new Error('System proxy response is invalid'))
+  })
+  const resolveProxyFromDesktop = (url: URL): Promise<string | undefined> => new Promise((resolve, reject) => {
+    if (!process.connected || process.send === undefined) {
+      reject(new Error('System proxy resolver is unavailable'))
+      return
+    }
+    const requestId = nextProxyRequestId++
+    const timer = setTimeout(() => {
+      proxyRequests.delete(requestId)
+      reject(new Error('System proxy resolution timed out'))
+    }, 15_000)
+    proxyRequests.set(requestId, { resolve, reject, timer })
+    process.send({ type: 'resolve-proxy', requestId, url: url.href }, (error) => {
+      if (error === null) return
+      clearTimeout(timer)
+      proxyRequests.delete(requestId)
+      reject(new Error('System proxy resolver is unavailable'))
+    })
+  })
   const application = runProfile({
     environment: loadLayeredEnv('dsh'),
+    proxyResolver: resolveProxyFromDesktop,
     profile: 'desktop',
     resolvedProfile: { profile, installAnchor },
     patchFiles: [],
@@ -70,6 +107,11 @@ async function main(): Promise<void> {
   } = {}
   const stop = (): Promise<void> => stopping ??= (async () => {
     for (const abort of dragReads.values()) abort.abort()
+    for (const request of proxyRequests.values()) {
+      clearTimeout(request.timer)
+      request.reject(new Error('Desktop Host is stopping'))
+    }
+    proxyRequests.clear()
     await Promise.allSettled(dragTasks)
     // Startup failure is reported by main; shutdown only owns a tree that booted.
     const running = await application.catch(() => undefined)
@@ -150,9 +192,6 @@ async function main(): Promise<void> {
   }, 'desktop-host: authentication channel')
   control.updateTasks = installDesktopUpdateTaskControl(ctx)
   control.quitInspection = installDesktopQuitInspection(ctx)
-  installPlatformSessionPublisher(ctx, (session) => {
-    if (process.connected) process.send?.({ type: 'platform-session', session })
-  })
   await ctx.plugin(DesktopAuthentication, { readSecret: () => secret }).await()
   if (!canPublish()) return
   const admission = ctx.connection.authentication.authenticate({

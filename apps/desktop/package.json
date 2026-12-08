@@ -2,6 +2,7 @@
   "name": "@deepseek-ai/dsh-desktop",
   "description": "Delta portable desktop shell and bundled runtime",
   "version": "0.2.3-alpha.2",
+  "deltaReleaseVersion": "0.0.0-beta.1",
   "private": true,
   "license": "MIT",
   "author": {
@@ -12,7 +13,7 @@
   "scripts": {
     "test:installer": "node scripts/test-windows-installer.mjs",
     "build": "tsc -b && pnpm run bundle",
-    "bundle": "tsdown --config-loader native",
+    "bundle": "tsdown --config-loader native && tsx scripts/prepare-shell-theme.ts",
     "dev": "tsx scripts/dev.ts",
     "start": "tsx scripts/dev.ts --skip-build",
     "test:updates:channels": "pnpm run build && node scripts/test-update-channels.mjs",
@@ -33,7 +34,8 @@
     "ws": "^8.21.3",
     "@deepseek-ai/dsh-api-gateway": "workspace:*",
     "@deepseek-ai/dsh-error": "workspace:*",
-    "@deepseek-ai/cordis": "workspace:~"
+    "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/dsh-http-proxy": "workspace:*"
   },
   "devDependencies": {
     "@deepseek-ai/dsh-brand": "workspace:*",
@@ -51,6 +53,7 @@
     "@types/node": "^22.20.1",
     "@types/semver": "^7.8.0",
     "app-builder-lib": "26.17.0",
+    "builder-util-runtime": "9.7.0",
     "electron": "^44.11.5",
     "electron-builder": "^26.17.0",
     "extract-zip": "^2.0.1",
@@ -58,6 +61,7 @@
     "koffi": "3.1.1",
     "pnpm": "11.28.5",
     "sharp": "0.35.5",
+    "tiny-typed-emitter": "2.1.0",
     "typescript": "^6.0.3",
     "@deepseek-ai/dsh-deepseek-account": "workspace:*",
     "@types/ws": "^8.18.1",

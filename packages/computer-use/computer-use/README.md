@@ -1,91 +1,85 @@
 ---
-description: "Computer-use provider registration for deployments that enable one desktop driver at a time."
+description: "计算机操作提供方注册：供每次启用一个桌面驱动的部署使用。"
 kind: "package-reference"
 ---
 
 # @deepseek-ai/dsh-computer-use
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-A deployment can enable one computer-use provider at a time. Loading another provider fails with the registered provider name. Both DSH's native CUA and the Cua Driver adapters use this registry. Each provider supplies its own tools and desktop operations. This package adds no model-visible tools and does not coordinate concurrent Sessions.
+部署每次可启用一个计算机操作提供方。加载另一个提供方时会失败，并报告已注册的提供方名称。Harness 原生 CUA 与 Cua Driver 扩展可以使用此注册器；当前工作区的 Delta Windows provider 位于 [`@delta/computer-use`](../../delta/computer-use/README.md)。各提供方提供自己的工具和桌面操作。本包不添加模型可见工具，也不协调并发 Session。
 
-## Table of Contents
+## 目录
 
-- [Use this package](#use-this-package)
-- [Understand the implementation](#understand-the-implementation)
-- [Further Exploration](#further-exploration)
-- [Model Experience](#model-experience)
-- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
-- [Dev Note](#dev-note)
+- [使用本包](#use-this-package)
+- [理解实现](#understand-the-implementation)
+- [延伸阅读](#further-exploration)
+- [模型体验](#model-experience)
+- [已知限制与后续工作](#known-limitations-and-deferred-work)
+- [开发备注](#dev-note)
 
 -----
 
 <a id="use-this-package"></a>
-## Use this package
+## 使用本包
 
-Mount the service once beside the chosen provider in a Cordis composition:
+在 Cordis 组合中，将服务与选定的提供方一起挂载一次：
 
 ```yaml
 - name: '@deepseek-ai/dsh-computer-use'
 ```
 
-The service has no configuration. Provider plugins inject `computerUse` and call `ctx.computerUse.register(brandString<ComputerUseProviderName>(name))`, using `brandString` from `@deepseek-ai/dsh-brand` and the type from `@deepseek-ai/dsh-computer-use/types`. The returned effect disposer releases that registration.
+服务没有配置项。提供方插件注入 `computerUse` 并调用 `ctx.computerUse.register(brandString<ComputerUseProviderName>(name))`，其中 `brandString` 来自 `@deepseek-ai/dsh-brand`，类型来自 `@deepseek-ai/dsh-computer-use/types`。返回的 effect 清理函数释放此次注册。
 
-Providers stop admitting tool calls, close their resources, and await owned work before releasing the registration. `ctx.computerUse.providerName` reports the registered name until release.
+提供方先停止接收工具调用、关闭资源并等待自有工作结束，再释放注册。释放前，`ctx.computerUse.providerName` 始终报告已注册的名称。
 
 -----
 
 <a id="understand-the-implementation"></a>
-## Understand the implementation
+## 理解实现
 
 <details>
-<summary>Implementation internals — click to expand</summary>
+<summary>实现细节 — 点击展开</summary>
 
-One private name owns the slot. Cordis effects remove contributions when their plugin unloads; a repeated disposer cannot remove a later registration. The [source](src/index.ts) contains no driver object, operation interface, or provider selector.
+一个私有名称占用注册位置。Cordis effect 在插件卸载时移除贡献；重复调用清理函数不会移除后续注册。[源码](src/index.ts)不包含驱动对象、操作接口或提供方选择器。
 
 </details>
 
 -----
 
 <a id="further-exploration"></a>
-## Further Exploration
+## 延伸阅读
 
-- [Computer use](../../../docs/subsystems/computer-use.md) — provider selection and shared-desktop limits.
-- [Computer Use bundle](../../experimental/cua-bundle/README.md) — enable DSH's native CUA and permission controls.
-- [Shared CUA library](../../experimental/cua/README.md) — application/window objects, tool execution, and application consent.
-- [macOS CUA provider](../../experimental/cua-macos/README.md) — DSH's Swift implementation and native helper lifecycle.
-- [Windows CUA provider](../../experimental/cua-windows/README.md) — inspect applications and windows through Windows UI Automation.
-- [Cua Driver MCP provider](../../experimental/computer-use-cua-driver-mcp/README.md) — use an installed driver.
-- [Cua Driver native provider](../../experimental/computer-use-cua-driver-native/README.md) — use the npm runtime.
+- [计算机操作](../../../docs/subsystems/computer-use.md) — 提供方选择和共享桌面限制。
+- [Delta Windows provider](../../delta/computer-use/README.md) — 使用 PowerShell 与 Win32 输入 API；默认关闭并逐次请求用户批准。
 
 -----
 
 <a id="model-experience"></a>
-## Model Experience
+## 模型体验
 
-None, as this registry only records provider names.
+无，因为此注册表只记录提供方名称。
 
-#### KV Cache effect
+#### KV 缓存影响
 
-Registration does not alter model requests. Provider-owned tools and guidance determine their own request-prefix effects.
+注册不改变模型请求。提供方拥有的工具和指导文本决定各自对请求前缀的影响。
 
-## Known Limitations and Deferred Work
+## 已知限制与后续工作
 
 <a id="known-limitations-and-deferred-work"></a>
 
-The service limits registrations within its Cordis service instance.
+服务在其 Cordis 服务实例内限制注册。
 
-- **Shared desktop** — concurrent Sessions and separate DSH processes can operate the same desktop; callers coordinate whole computer-use workflows.
-- **Provider selection** — configuration selects the provider; the model cannot switch registered drivers at runtime.
+- **共享桌面** — 并发 Session 和独立 DSH 进程可以操作同一桌面；调用方协调完整的计算机操作流程。
+- **提供方选择** — 由配置选择提供方；模型不能在运行时切换已注册的驱动。
 
 <a id="dev-note"></a>
-### Dev Note
+### 开发备注
 
 <details>
-<summary>Working context for maintainers — click to expand</summary>
+<summary>维护者工作背景 — 点击展开</summary>
 
-None.
+无。
 
 </details>

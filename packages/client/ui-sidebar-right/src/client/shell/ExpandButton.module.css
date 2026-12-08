@@ -1,21 +1,29 @@
 /* Align with the shared compact Button used by the adjacent More action. */
 .button {
   flex: none;
-  width: 28px;
+  width: var(--delta-size-28);
   padding: 0;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--delta-alias-label-secondary);
 }
 
 .button svg {
-  width: 15px;
-  height: 15px;
+  width: var(--delta-size-15);
+  height: var(--delta-size-15);
 }
 
 .expanded {
   visibility: hidden;
 }
 
-/* The left sidebar's panel icon, mirrored: the divider moves to the right side. */
-.icon {
-  transform: scaleX(-1);
+.collapsed {
+  position: fixed;
+  top: 50%;
+  right: 0;
+  z-index: var(--delta-layer-local-25);
+  width: var(--delta-size-20);
+  height: var(--delta-size-56);
+  border: var(--delta-border-width-1) solid var(--delta-alias-border-l2);
+  border-radius: var(--delta-radius-lg) 0 0 var(--delta-radius-lg);
+  background: var(--delta-alias-button-floating-fill);
+  transform: translateY(-50%);
 }

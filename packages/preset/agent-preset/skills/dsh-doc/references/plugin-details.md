@@ -1,31 +1,31 @@
-# Plugin details
+# 插件详情
 
-Use the bundle's `meta.description` to explain what the plugin does and how to use it, including where to find or trigger it with exact UI labels. Keep essential instructions and limitations there or in the plugin's configuration: added model requests, data read or sent elsewhere, risks, and what changes when the plugin is turned off. For bundles delivered with this skill, declare `meta.detail` only for a document containing one feature image. When the description is enough, omit `meta.detail` and accept the package README fallback; a preview is optional for UI, Host-only, and configuration-only bundles alike.
+使用包的 `meta.description` 说明插件功能、使用方式及准确界面入口。必要说明与限制放在描述或配置中，包括额外模型请求、读写或外发数据、风险和禁用后的变化。由本技能交付的包仅在需要单张功能图时声明 `meta.detail`；描述足够时省略，使用包 README 回退。界面、Host 或纯配置包的预览均非必需。
 
-The templates include a single-image detail document and a text-free example SVG. Adapt the illustration and alternative text to the delivered feature; keep functionality and usage in `meta.description`. When omitting the preview, remove the template's `meta.detail` from every locale and remove unused detail files and their `files` entry.
+模板包含单图详情文档和无文字示例 SVG。按实际功能调整图示与替代文本，功能及使用方法保留在 `meta.description`。省略预览时删除所有语言资源中的 `meta.detail`、未使用详情文件及其 files 条目。
 
-## Declare the document
+## 声明文档
 
-Set `meta.detail` in `locale/en.json` to `"docs/DETAIL.md"`, and supply a document in the user's language when it differs from English. For example, Japanese uses `"docs/DETAIL.ja.md"` in `locale/ja.json`; Chinese uses `"docs/DETAIL.zh.md"` in `locale/zh.json`. Update any template value that points to English. Preserve localized `meta.title` and `meta.description`, adding them when creating a locale file.
+使用英文和简体中文资源；均可引用唯一 `docs/DETAIL.md`，保留本地化 `meta.title` 和 `meta.description`。不增加其他语言或带语言后缀的 Markdown 副本。
 
-Each path is relative to the package root, uses `/`, stays inside the package, and ends in `.md` or `.markdown`. Use `docs/` to publish the document and its images together; a subdirectory is a packaging convention, not a runtime path restriction. Other locales may omit `meta.detail` and fall back through the language chain to English, or explicitly point to the English document. The page uses the package README only when no locale in that chain declares a detail document.
+路径相对包根，使用 /，不得越界，以 .md 或 .markdown 结尾。通过 docs/ 一同发布文档与图片；子目录是打包惯例而非运行时限制。语言解析链无详情声明时使用包 README。
 
-Keep each image beside its document. Make `docs/DETAIL.md` exactly one image line with meaningful alternative text, adapted to the feature:
+图片与文档同目录；`docs/DETAIL.md` 仅包含一行有意义替代文本的图片：
 
 ```markdown
-![Feature result](preview.svg)
+![功能效果](preview.svg)
 ```
 
-The user's localized document references its corresponding image, such as `preview.ja.svg` or `preview.zh.svg`, with localized alternative text. Put functionality and usage in `meta.description`, not headings, repeated descriptions, or installation instructions beneath the image. Use zero or one feature image per bundle; language variants are alternatives, not a gallery or carousel.
+使用语言无关的图示，功能与使用方法放入 `meta.description`，不在图下重复标题、说明或安装指引。每包零或一张功能图；语言变体是替代项，不是图集或轮播。
 
-Include `"docs"` in the manifest's `files` array, preserving runtime files, the patch, and the icon; array order does not affect npm packaging. Include every declared document and its image. No `./detail` export is needed. For a published bundle, inspect the packed file list; for a linked local bundle, check the files directly. A declared document must exist: a missing file is an error, not a README fallback.
+在清单 files 数组中包含 `"docs"`，保留运行时文件、补丁和图标；数组顺序不影响 npm 打包。包含每份声明文档及图片，不需要 `./detail` 导出。已发布包检查打包文件清单，本地链接包直接核查文件。声明的文档必须存在，缺失应报错而非回退 README。
 
-## Compose the image
+## 绘制图示
 
-Use a self-contained SVG with `width="640" height="300" viewBox="0 0 640 300"`. Show one main example, optionally with one close-up, and keep important content about 32 canvas units from the edges. Match the actual feature and preserve any assets it produces. Do not build mock pages or screenshot tooling before the plugin works; use the installed feature as the first preview.
+使用自包含 SVG，尺寸 `width="640" height="300" viewBox="0 0 640 300"`。展示一个主要示例，可附一个局部放大，重要内容距边缘约 32 个画布单位。符合真实功能，保留功能产生的资产。插件可用前不制作模拟页面或截图工具，优先使用已安装功能预览。
 
-Supply English and user-language variants when the preview has localized content; text-free illustrations may share one SVG across localized detail documents. An English-speaking user needs only English. Translate annotations and example content while preserving official names and brand assets. If the image has lettering, outline it into paths using an available suitable font. When that is impractical, use an illustration without text or omit the preview; do not build font-conversion tooling or hand-draw glyphs just for it. Avoid fonts, remote resources, scripts, event handlers, animation, stylesheets, `text`, and `foreignObject`; an `image` element may embed an unchanged, redistribution-permitted brand asset as a base64 PNG/JPEG/WebP data URL. Aim for at most 1 MiB across the variants as a size recommendation. The Host enforces `pluginManager.detailImageMaxBytes` per image (5 MiB by default). The same illustration must remain readable in light and dark themes.
+使用语言无关的图示，保留正式名称和品牌资产。若有文字，使用可用合适字体转为路径；不适合时使用无文字图或省略预览，不另造字体转换工具或手绘字形。避免字体、远程资源、脚本、事件处理器、动画、样式表、text 与 foreignObject；image 元素可嵌入未修改且允许再分发的品牌资产，以 base64 PNG/JPEG/WebP 数据 URL 表示。各变体合计建议不超过 1 MiB。Host 强制执行 `pluginManager.detailImageMaxBytes` 每图限制，默认 5 MiB。图示须在明暗主题均可读。
 
-## Verify the detail page
+## 验证详情页
 
-Open the installed bundle's details in English and the user's language. Confirm that the description explains the capability, the correct image loads below it, and no unintended English or README fallback or metadata diagnostic appears when a localized `meta.detail` is declared. Check text at its displayed size, light and dark themes, and no horizontal overflow at 390 px. The document is available without enabling the bundle; keep the user's activation state unchanged. Without browser control, check the declared paths, packaged resources, and image contents, then report that rendered details remain unverified, following `references/verification.md`.
+以英文和用户所用语言打开已安装包的详情。确认描述说明功能、正确加载图片、声明了本地化详情时不出现意外英文或 README 回退及元数据诊断。检查显示尺寸、明暗主题和 390 px 宽度下的横向溢出。无需启用插件即可查看详情，不改变用户启用状态。没有浏览器控制时核查声明路径、打包资源和图片内容，按 `references/verification.md` 说明未验证渲染效果。

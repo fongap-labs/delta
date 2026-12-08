@@ -8,17 +8,17 @@
   },
   {
     "id": "dsh-settings-open",
-    "label": "Settings…",
+    "label": "Settings",
     "enabled": false
+  },
+  {
+    "label": "Command Line Tool"
   },
   {
     "type": "separator"
   },
   {
-    "label": "Check for Updates…"
-  },
-  {
-    "label": "Manage dsh Command…"
+    "label": "Check for Updates"
   },
   {
     "type": "separator"

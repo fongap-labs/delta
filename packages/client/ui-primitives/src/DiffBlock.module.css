@@ -5,15 +5,15 @@
 .body {
   display: grid;
   grid-template-columns: minmax(max-content, 1fr);
-  padding: 6px 0 20px;
-  font: var(--dsw-font-markdown-code-block);
+  padding: var(--delta-space-1-5) 0 var(--delta-space-5);
+  font: var(--delta-font-markdown-code-block);
   overflow-x: auto;
 }
 
 .line {
   box-sizing: border-box;
   min-height: 1lh;
-  padding: 0 22px;
+  padding: 0 var(--delta-space-5-5);
   white-space: pre;
 }
 
@@ -27,12 +27,12 @@
 }
 
 .path {
-  color: var(--dsw-alias-label-secondary);
-  font-weight: 500;
+  color: var(--delta-alias-label-secondary);
+  font-weight: var(--delta-font-weight-medium);
 }
 
 .gap {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--delta-alias-label-tertiary);
 }
 
 .del::before {
@@ -40,9 +40,9 @@
 }
 
 .del {
-  color: var(--dsw-alias-state-error-primary);
-  background: var(--dsw-alias-code-diff-deleted);
-  box-shadow: inset 3px 0 0 var(--dsw-alias-state-error-primary);
+  color: var(--delta-alias-state-error-primary);
+  background: var(--delta-alias-code-diff-deleted);
+  box-shadow: inset var(--delta-size-3) 0 0 var(--delta-alias-state-error-primary);
 }
 
 .add::before {
@@ -50,13 +50,13 @@
 }
 
 .add {
-  color: var(--dsw-alias-state-success-primary);
-  background: var(--dsw-alias-code-diff-added);
-  box-shadow: inset 3px 0 0 var(--dsw-alias-state-success-primary);
+  color: var(--delta-alias-state-success-primary);
+  background: var(--delta-alias-code-diff-added);
+  box-shadow: inset var(--delta-size-3) 0 0 var(--delta-alias-state-success-primary);
 }
 
 .context {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--delta-alias-label-secondary);
 }
 
 .context::before {
@@ -66,10 +66,10 @@
 .expand {
   display: block;
   width: 100%;
-  padding: 0 22px;
+  padding: 0 var(--delta-space-5-5);
   border: none;
   background: transparent;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--delta-alias-label-tertiary);
   cursor: pointer;
   font: inherit;
   text-align: left;
@@ -77,6 +77,6 @@
 
 @media (hover: hover) {
   .expand:hover {
-    color: var(--dsw-alias-label-secondary);
+    color: var(--delta-alias-label-secondary);
   }
 }

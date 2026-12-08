@@ -1,7 +1,7 @@
 /** Product-window preference IPC and native menu interception during physical-key dispatch/recording. */
 import { ipcMain, type BrowserWindow, type IpcMainInvokeEvent, type Input, type MenuItemConstructorOptions, type WebContents } from 'electron'
 import { bindingKey, effectiveShortcuts, presentBinding, parseShortcutDefinitions, parseShortcutEdit } from '@deepseek-ai/dsh-client-shortcuts/protocol'
-import type { NormalizedBinding, ShortcutConfigSnapshot, ShortcutDefinition, ShortcutPlatform, ShortcutRevision } from '@deepseek-ai/dsh-client-shortcuts/protocol'
+import type { NormalizedBinding, ShortcutCommandId, ShortcutConfigSnapshot, ShortcutDefinition, ShortcutPlatform, ShortcutRevision } from '@deepseek-ai/dsh-client-shortcuts/protocol'
 import type { DesktopBrowserLeaseId } from '@deepseek-ai/dsh-client-ui-sidebar-browser/types'
 import { desktopKeybindings } from './keybindings.ts'
 import { DESKTOP_IPC, assertDesktopSender } from './ipc.ts'
@@ -21,6 +21,7 @@ export function installDesktopShortcuts(
 ): {
   fileMenu(labels: { fileMenu: string; closePage: string }): MenuItemConstructorOptions
   settingsMenuItem(label: string, available?: boolean, focusWindow?: () => void): MenuItemConstructorOptions
+  sidebarToggleMenuItem(label: string): MenuItemConstructorOptions
   /**
    * Send a native Edit action to the editor without matching user shortcuts.
    * @param keyCode - edit key.
@@ -43,13 +44,19 @@ export function installDesktopShortcuts(
   let revision: ShortcutRevision | undefined
   let closeBinding: NormalizedBinding | null = null
   let settingsBinding: NormalizedBinding | null = null
+  let sidebarToggleBinding: NormalizedBinding | null = null
   let settingsEnabled = false
+  let isSidebarToggleEnabled = false
   let editingInput: BrowserWindow['webContents'] | undefined
   const scopedDesktop = platform === 'windows' || platform === 'macos'
   const disposers = new Set<() => void>()
   const guestInputs = new Map<WebContents, { window: BrowserWindow; reset(): void }>()
   const menuAccelerator = (binding: NormalizedBinding | null): string | undefined => presentBinding(binding, platform).aria
     ?.replace('Meta+', platform === 'macos' ? 'Command+' : 'Super+').replace(/Arrow(Up|Down|Left|Right)$/u, '$1')
+  const menuShortcutLabel = (binding: NormalizedBinding | null): string => {
+    const label = presentBinding(binding, platform).keys.join(' ').replace(/\s*\+\s*/gu, '+')
+    return platform === 'macos' ? label : label.replace(/\s*,/u, '+,').replace(/\+\+/gu, '+')
+  }
   const sendMenuClose = (): void => {
     const window = getWindow()
     if (window === undefined || window.isDestroyed() || !window.isFocused() || !window.isEnabled()
@@ -60,10 +67,13 @@ export function installDesktopShortcuts(
   const publish = (snapshot: ShortcutConfigSnapshot): void => {
     const wasCloseEnabled = revision !== undefined
     const wasSettingsEnabled = settingsEnabled
+    const wasSidebarToggleEnabled = isSidebarToggleEnabled
     const previousClose = menuAccelerator(closeBinding)
-    const previousSettings = menuAccelerator(settingsBinding)
+    const previousSettings = menuShortcutLabel(settingsBinding)
+    const previousSidebarToggle = menuAccelerator(sidebarToggleBinding)
     revision = definitions.length === 0 || snapshot.status === 'loading' ? undefined : snapshot.revision
     settingsEnabled = revision !== undefined && definitions.some(entry => entry.id === 'settings.open')
+    isSidebarToggleEnabled = revision !== undefined && definitions.some(entry => entry.id === 'sidebar.left.toggle')
     const rows = snapshot.status === 'loading' ? [] : effectiveShortcuts(definitions, snapshot.document, 'desktop', platform)
     keys = new Set(rows.flatMap(row => row.binding !== null && row.issue === null && row.conflicts.length === 0
       ? [bindingKey(row.binding)] : []))
@@ -73,10 +83,13 @@ export function installDesktopShortcuts(
     }
     closeBinding = activeBinding('page.close')
     settingsBinding = activeBinding('settings.open')
+    sidebarToggleBinding = activeBinding('sidebar.left.toggle')
     if (wasCloseEnabled !== (revision !== undefined)
       || wasSettingsEnabled !== settingsEnabled
+      || wasSidebarToggleEnabled !== isSidebarToggleEnabled
       || previousClose !== menuAccelerator(closeBinding)
-      || previousSettings !== menuAccelerator(settingsBinding)) updateMenu()
+      || previousSettings !== menuShortcutLabel(settingsBinding)
+      || previousSidebarToggle !== menuAccelerator(sidebarToggleBinding)) updateMenu()
     const window = getWindow()
     if (window !== undefined && !window.isDestroyed() && window.webContents.mainFrame.url.startsWith('dsh-app://app/')) {
       window.webContents.send(DESKTOP_IPC.shortcutsChanged, snapshot)
@@ -269,12 +282,11 @@ export function installDesktopShortcuts(
       }] }
     },
     settingsMenuItem(label, available = true, focusWindow) {
-      const accelerator = menuAccelerator(settingsBinding)
+      const shortcut = menuShortcutLabel(settingsBinding)
       return {
         id: 'dsh-settings-open',
-        label,
+        label: shortcut === '' ? label : `${label}\u3000${shortcut}`,
         enabled: available && settingsEnabled,
-        ...accelerator === undefined ? {} : { accelerator },
         click: () => {
           if (!available || !settingsEnabled || revision === undefined || recording) return
           const current = getWindow()
@@ -285,6 +297,23 @@ export function installDesktopShortcuts(
             || overlayInput(window).blocked) return
           window.webContents.send(DESKTOP_IPC.shortcutsInput, {
             kind: 'menu', commandId: 'settings.open', revision,
+          })
+        },
+      }
+    },
+    sidebarToggleMenuItem(label) {
+      const accelerator = menuAccelerator(sidebarToggleBinding)
+      return {
+        id: 'delta-sidebar-toggle',
+        label,
+        enabled: isSidebarToggleEnabled && !recording,
+        ...(accelerator === undefined ? {} : { accelerator }),
+        click: () => {
+          const window = getWindow()
+          if (!isSidebarToggleEnabled || window === undefined || window.isDestroyed() || !window.isEnabled()
+            || revision === undefined || recording || overlayInput(window).blocked) return
+          window.webContents.send(DESKTOP_IPC.shortcutsInput, {
+            kind: 'menu', commandId: 'sidebar.left.toggle' as ShortcutCommandId, revision,
           })
         },
       }

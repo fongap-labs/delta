@@ -76,10 +76,10 @@ function transition(property = 'transform') {
   }
 }
 
-async function mountSeat(viewportWidth = 1440, canShow = true, entryCount = 0, opener = false, keepMounted = false) {
+async function mountSeat(viewportWidth = 1440, canShow = true, entryCount = 0, opener = false, keepMounted = false, compact = false) {
   const runtime = await SlotTestRuntime.create()
   runtimes.push(runtime)
-  const frame = { openRightbar: vi.fn(), closeRightbar: vi.fn(), panelInfo: runtime.panelInfo }
+  const frame = { openRightbar: vi.fn(), closeRightbar: vi.fn(), expandRightbar: vi.fn(), panelInfo: runtime.panelInfo }
   const pin = vi.fn<(address: string, signal: AbortSignal) => void>()
   runtime.ctx.provide('layout', frame as never)
   runtime.ctx.provide('resources', { pin } as never)
@@ -154,7 +154,7 @@ async function mountSeat(viewportWidth = 1440, canShow = true, entryCount = 0, o
     runtime.slots.register({ name: 'sidebar.right.pane.tab', key: 'test/text' }, Body)
     runtime.slots.register({ name: 'sidebar.right.pane.tab.title', key: 'test/text' }, Title)
   })
-  const view = runtime.renderSlot('rightbar', { width: 420, viewportWidth, canShow })
+  const view = runtime.renderSlot('rightbar', { width: compact ? 56 : 420, compact, viewportWidth, canShow })
   const registerPage = (kind: string, multiple = false): void => {
     runtime.ctx.sidebarRightTabs.register({ id: `test/${kind}`, kind, multiple, title: () => kind })
     runtime.slots.register({ name: 'sidebar.right.pane.tab', key: `test/${kind}` }, Body)
@@ -640,9 +640,27 @@ describe('RightbarSeat presentation', () => {
     h.open()
     expect(element(h.view.container, '[data-sidebar-right-panel]')).toBe(panel)
     expect(panel.hasAttribute('data-sidebar-right-open')).toBe(true)
+    const edgeToggle = element(h.view.container, '[data-sidebar-right-edge-toggle]')
+    expect(panel.contains(edgeToggle)).toBe(false)
+    fireEvent.click(edgeToggle)
+    expect(h.layout().expanded).toBe(false)
+    h.open()
+    expect(panel.hasAttribute('data-sidebar-right-open')).toBe(true)
     expect(h.frame.openRightbar).toHaveBeenLastCalledWith(true, false)
     await h.runtime.dispose()
     expect(h.frame.closeRightbar).toHaveBeenCalled()
+  })
+
+  it('shows a compact icon rail and expands the panel when a tab is selected', async () => {
+    const h = await mountSeat(1440, true, 0, false, false, true)
+    const tab = h.open('compact.txt')
+
+    const rail = element(h.view.container, 'nav[aria-label]')
+    expect(rail.querySelector('[aria-current="page"]')).not.toBeNull()
+    fireEvent.click(element(rail, '[aria-current="page"]'))
+
+    expect(h.frame.expandRightbar).toHaveBeenCalledOnce()
+    expect(h.controller.active()?.id).toBe(tab.id)
   })
 
   it('marks the panel as opening from the opening render until its slide ends', async () => {
@@ -680,12 +698,12 @@ describe('RightbarSeat presentation', () => {
     act(() => { h.actions.splitPane(SESSION) })
     expect(h.view.container.querySelectorAll('[data-dockkit-pane]')).toHaveLength(2)
     for (const width of [518, 620]) {
-      h.view.update({ width, viewportWidth: 1440, canShow: true })
-      expect(panel.style.getPropertyValue('--dsh-sidebar-right-panel-width')).toBe(`${width}px`)
-      expect(panel.style.getPropertyValue('--dsh-sidebar-width')).toBe('')
+      h.view.update({ compact: false, width, viewportWidth: 1440, canShow: true })
+      expect(panel.style.getPropertyValue('--delta-sidebar-right-panel-width')).toBe(`${width}px`)
+      expect(panel.style.getPropertyValue('--delta-sidebar-width')).toBe('')
     }
     act(() => { h.actions.setExpanded(SESSION, false) })
-    expect(panel.style.getPropertyValue('--dsh-sidebar-right-panel-width')).toBe('620px')
+    expect(panel.style.getPropertyValue('--delta-sidebar-right-panel-width')).toBe('620px')
   })
 
   it('fills the viewport without replacing the content tree or releasing the wide track', async () => {
@@ -693,16 +711,16 @@ describe('RightbarSeat presentation', () => {
     const tab = h.open()
     const panel = element(h.view.container, '[data-sidebar-right-panel]')
     const body = element(h.view.container, '[data-tab-body]')
-    expect(panel.style.getPropertyValue('--dsh-sidebar-right-panel-width')).toBe('420px')
+    expect(panel.style.getPropertyValue('--delta-sidebar-right-panel-width')).toBe('420px')
     fireEvent.click(element(h.view.container, '[data-sidebar-right-mode]'))
     expect(h.layout().mode).toBe('fullscreen')
-    expect(panel.style.getPropertyValue('--dsh-sidebar-right-panel-width')).toBe('calc(100vw + 1px)')
+    expect(panel.style.getPropertyValue('--delta-sidebar-right-panel-width')).toBe('calc(100vw + 1px)')
     expect(panel.dataset['sidebarRightPanel']).toBe('fullscreen')
     expect(element(h.view.container, '[data-tab-body]')).toBe(body)
     expect(h.frame.openRightbar).toHaveBeenLastCalledWith(true, true)
     expect(h.bodies.get(tab.id)?.sidebar).toEqual({ expanded: true, fullscreen: true })
     fireEvent.click(element(h.view.container, '[data-sidebar-right-mode]'))
-    expect(panel.style.getPropertyValue('--dsh-sidebar-right-panel-width')).toBe('420px')
+    expect(panel.style.getPropertyValue('--delta-sidebar-right-panel-width')).toBe('420px')
     expect(element(h.view.container, '[data-tab-body]')).toBe(body)
     expect(h.frame.openRightbar).toHaveBeenLastCalledWith(true, false)
     fireEvent.click(element(h.view.container, '[data-sidebar-right-toggle]'))
@@ -717,7 +735,7 @@ describe('RightbarSeat presentation', () => {
     expect(h.frame.openRightbar).toHaveBeenLastCalledWith(false, true)
     const stored = h.instance.getSnapshot()
     const body = element(h.view.container, '[data-tab-body]')
-    h.view.update({ width: 420, viewportWidth: 768, canShow: true })
+    h.view.update({ compact: false, width: 420, viewportWidth: 768, canShow: true })
     expect(h.instance.getSnapshot()).toBe(stored)
     expect(element(h.view.container, '[data-tab-body]')).toBe(body)
     expect(h.frame.openRightbar).toHaveBeenLastCalledWith(true, false)
@@ -731,7 +749,7 @@ describe('RightbarSeat presentation', () => {
     expect(h.layout().expanded).toBe(false)
     expect(h.layout().mode).toBe('push')
     const stored = h.instance.getSnapshot()
-    h.view.update({ width: 420, viewportWidth: 1440, canShow: true })
+    h.view.update({ compact: false, width: 420, viewportWidth: 1440, canShow: true })
     expect(h.instance.getSnapshot()).toBe(stored)
     expect(h.layout().tabs[tab.id]).toBeDefined()
     expect(signal.aborted).toBe(false)
@@ -742,12 +760,12 @@ describe('RightbarSeat presentation', () => {
     const h = await mountSeat()
     h.open()
     // Narrowed below the automatic fullscreen width, the command closes the panel.
-    h.view.update({ width: 420, viewportWidth: 700, canShow: false })
+    h.view.update({ compact: false, width: 420, viewportWidth: 700, canShow: false })
     fireEvent.click(element(h.view.container, '[data-sidebar-right-mode]'))
     expect(h.layout().expanded).toBe(false)
     expect(h.layout().mode).toBe('push')
     // Widened again, the command switches the recorded mode.
-    h.view.update({ width: 420, viewportWidth: 1440, canShow: true })
+    h.view.update({ compact: false, width: 420, viewportWidth: 1440, canShow: true })
     act(() => { h.controller.toggleExpanded() })
     fireEvent.click(element(h.view.container, '[data-sidebar-right-mode]'))
     expect(h.layout().expanded).toBe(true)
@@ -759,9 +777,9 @@ describe('RightbarSeat presentation', () => {
     h.open()
     fireEvent.click(element(h.view.container, '[data-sidebar-right-mode]'))
     const stored = h.instance.getSnapshot()
-    h.view.update({ width: 420, viewportWidth: 500, canShow: false })
+    h.view.update({ compact: false, width: 420, viewportWidth: 500, canShow: false })
     expect(h.frame.openRightbar).toHaveBeenLastCalledWith(false, true)
-    h.view.update({ width: 420, viewportWidth: 1440, canShow: true })
+    h.view.update({ compact: false, width: 420, viewportWidth: 1440, canShow: true })
     expect(h.frame.openRightbar).toHaveBeenLastCalledWith(true, true)
     expect(h.instance.getSnapshot()).toBe(stored)
   })
@@ -770,12 +788,12 @@ describe('RightbarSeat presentation', () => {
     const h = await mountSeat()
     const tab = h.open()
     const signal = h.bodies.get(tab.id)!.tab.signal
-    h.view.update({ width: 420, viewportWidth: 900, canShow: false })
+    h.view.update({ compact: false, width: 420, viewportWidth: 900, canShow: false })
     expect(h.layout().expanded).toBe(false)
     expect(h.layout().tabs[tab.id]).toBeDefined()
     expect(signal.aborted).toBe(false)
     const stored = h.instance.getSnapshot()
-    h.view.update({ width: 420, viewportWidth: 1440, canShow: true })
+    h.view.update({ compact: false, width: 420, viewportWidth: 1440, canShow: true })
     expect(h.instance.getSnapshot()).toBe(stored)
     expect(h.layout().expanded).toBe(false)
   })
@@ -866,7 +884,7 @@ describe('RightbarSeat fullscreen entry', () => {
     const slide = transition()
     vi.spyOn(element(h.view.container, '[data-sidebar-right-panel]'), 'getAnimations').mockReturnValue([slide.animation])
     h.open()
-    h.view.update({ width: 420, viewportWidth: 500, canShow: false })
+    h.view.update({ compact: false, width: 420, viewportWidth: 500, canShow: false })
     expect(h.frame.openRightbar).not.toHaveBeenCalled()
     await act(async () => { slide.finish(); await slide.animation.finished })
     expect(h.frame.openRightbar).toHaveBeenCalledExactlyOnceWith(false, true)
@@ -1207,7 +1225,7 @@ describe('the reveal glow', () => {
     act(() => { h.runtime.panelInfo.set({ activePanelId: null }) })
     expect(marked()).toEqual([])
     // A second panel for the Session mounts after the request and leaves it unplayed.
-    const again = h.runtime.renderSlot('rightbar', { width: 420, viewportWidth: 1440, canShow: true })
+    const again = h.runtime.renderSlot('rightbar', { width: 420, compact: false, viewportWidth: 1440, canShow: true })
     expect(again.container.querySelector('[data-dockkit-pane]')).not.toBeNull()
     expect(marked()).toEqual([])
     // A new request still plays.

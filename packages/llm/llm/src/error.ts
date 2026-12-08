@@ -73,6 +73,25 @@ export const LLM_FAILURE_CODES = {
 /** A failure code from {@link LLM_FAILURE_CODES}, or an unclassified provider HTTP status. */
 export type BuiltinLlmFailureCode = keyof typeof LLM_FAILURE_CODES | `HTTP_${number}`
 
+/**
+ * Classify HTTP statuses whose failure meaning is shared by built-in providers.
+ * Providers retain ownership of response parsing and unknown-status handling.
+ * @param status - HTTP response status.
+ * @returns the shared failure code, or `undefined` for provider-specific handling.
+ */
+export function classifyCommonHttpStatus(status: number): BuiltinLlmFailureCode | undefined {
+  switch (status) {
+    case 400:
+    case 413: return 'INVALID_REQUEST'
+    case 401:
+    case 403: return 'AUTH'
+    case 402: return 'QUOTA'
+    case 408: return 'TIMEOUT'
+    case 429: return 'RATE_LIMIT'
+    default: return status >= 500 && status <= 599 ? 'SERVER' : undefined
+  }
+}
+
 /** The {@link LLM_FAILURE_CODES} entries marked as retry-policy choices, in definition order. */
 export const RETRY_CODE_CHOICES: readonly BuiltinLlmFailureCode[] = Object.freeze(
   (Object.keys(LLM_FAILURE_CODES) as (keyof typeof LLM_FAILURE_CODES)[])

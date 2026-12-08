@@ -1,11 +1,11 @@
 {
-  "name": "DeepSeek Harness",
-  "short_name": "DSH",
+  "name": "Delta",
+  "short_name": "Delta",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "background_color": "#F5F7F7",
+  "theme_color": "#286F78",
   "icons": [
     {
       "src": "icon-192.png",

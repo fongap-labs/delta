@@ -23,11 +23,8 @@ import {
   type WorkspaceManifest,
 } from './check-workspace-constraints.ts'
 
-const legacyManifests = LEGACY_PREFIXED_EXPERIMENTAL_PACKAGE_DIRECTORIES
-  .map(dir => ({ dir, manifest: { name: dir.replace('packages/experimental/', '@deepseek-ai/dsh-experimental-') } }))
-
 const experimental = {
-  dir: LEGACY_PREFIXED_EXPERIMENTAL_PACKAGE_DIRECTORIES[0]!,
+  dir: 'packages/experimental/prototype',
   manifest: {
     name: '@deepseek-ai/dsh-experimental-prototype',
     publishConfig: { access: 'public' },
@@ -44,7 +41,7 @@ describe('workspace dependency ranges', () => {
 
   describe.each([
     '.', 'packages/core/probe', 'packages/experimental/probe', 'apps/cli', 'apps/web',
-    'apps/desktop', 'apps/desktop-host', 'benchmarks', 'website', 'python/sdk-runtime', 'tools/probe',
+    'apps/desktop', 'apps/desktop-host', 'benchmarks', 'website', 'tools/probe',
     'vendor/loader', 'native/system', 'native/system/packages/entry',
   ])('consumer %s', (dir) => {
     it.each(['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'] as const)(
@@ -87,10 +84,10 @@ describe('workspace manifest discovery', () => {
   it('checks root, app, runtime, tooling, and newly declared members while honoring exclusions', () => {
     const root = mkdtempSync(join(tmpdir(), 'dsh-workspace-ranges-'))
     onTestFinished(() => { rmSync(root, { recursive: true, force: true }) })
-    const consumers = ['.', 'apps/cli', 'apps/web', 'apps/desktop', 'apps/desktop-host', 'benchmarks', 'website', 'python/sdk-runtime', 'tools/probe']
+    const consumers = ['.', 'apps/cli', 'apps/web', 'apps/desktop', 'apps/desktop-host', 'benchmarks', 'website', 'tools/probe']
     writeFileSync(join(root, 'pnpm-workspace.yaml'), [
       'packages:', '  - packages/*/*', '  - apps/*', '  - apps/cli', '  - benchmarks',
-      '  - website', '  - python/sdk-runtime', '  - tools/*', '  - "!tools/excluded"',
+      '  - website', '  - tools/*', '  - "!tools/excluded"',
     ].join('\n'))
     for (const dir of [...consumers, 'tools/excluded', 'unlisted/probe', 'packages/core/runtime']) {
       mkdirSync(join(root, dir), { recursive: true })
@@ -131,12 +128,6 @@ describe('experimental workspace constraints', () => {
     ])
   })
 
-  it.each(Object.entries(EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS))('retains %s only at its declared directory', (dir, name) => {
-    expect(checkExperimentalManifest({ dir, manifest: { name, publishConfig: { access: 'public' } } })).toEqual([])
-    expect(checkExperimentalManifest({ ...experimental, manifest: { ...experimental.manifest, name } }))
-      .toEqual([expect.stringContaining('declared for this directory')])
-  })
-
   it('rejects the legacy prefix outside the legacy directory list', () => {
     expect(checkExperimentalManifest({ ...experimental, dir: 'packages/experimental/prototype' })).toEqual([
       '@deepseek-ai/dsh-experimental-prototype: new experimental packages must not use the "@deepseek-ai/dsh-experimental-" prefix; name it @deepseek-ai/dsh-<name> and declare it in EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS (scripts/experimental-package-policy.ts)',
@@ -148,28 +139,14 @@ describe('experimental workspace constraints', () => {
       .toEqual(['packages/experimental/prototype: experimental package must declare a name'])
   })
 
-  it('rejects stale, moved and duplicated unprefixed-name declarations', () => {
-    const manifests = Object.entries(EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS).map(([dir, name]) => ({ dir, manifest: { name } }))
-    expect(checkExperimentalNameExceptions([...manifests, ...legacyManifests])).toEqual([])
-    const [first, ...rest] = manifests
-    for (const invalid of [
-      rest,
-      [{ ...first!, manifest: { name: '@deepseek-ai/dsh-experimental-replacement' } }, ...rest],
-      [{ ...first!, dir: 'packages/core/replacement' }, ...rest],
-      [...manifests, { ...first!, dir: 'packages/experimental/duplicate' }],
-    ]) expect(checkExperimentalNameExceptions([...invalid, ...legacyManifests])).toEqual([expect.stringContaining(first!.manifest.name)])
+  it('does not retain registrations for removed experimental packages', () => {
+    expect(EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS).toEqual({})
+    expect(LEGACY_PREFIXED_EXPERIMENTAL_PACKAGE_DIRECTORIES).toEqual([])
+    expect(checkExperimentalNameExceptions([])).toEqual([])
   })
 
-  it('rejects a legacy directory without a prefixed package', () => {
-    const unprefixed = Object.entries(EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS).map(([dir, name]) => ({ dir, manifest: { name } }))
-    const others = legacyManifests.filter(entry => entry.dir !== experimental.dir)
-    for (const invalid of [others, [...others, { dir: experimental.dir, manifest: { name: '@deepseek-ai/dsh-renamed' } }]]) {
-      expect(checkExperimentalNameExceptions([...unprefixed, ...invalid]))
-        .toEqual([`${experimental.dir}: remove this directory from LEGACY_PREFIXED_EXPERIMENTAL_PACKAGE_DIRECTORIES; no package with the legacy prefix lives here`])
-    }
-  })
-
-  it.each(Object.values(EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS))('rejects retained runtime names and aliases: %s', (name) => {
+  it('rejects legacy experimental runtime names and aliases', () => {
+    const name = '@deepseek-ai/dsh-experimental-prototype'
     for (const dependencies of [{ [name]: 'workspace:*' }, { alias: `npm:${name}@1.0.0` }, { alias: `workspace:${name}@*` }]) {
       expect(checkExperimentalDependencyIsolation([{
         dir: 'apps/cli', manifest: { name: '@deepseek-ai/dsh', dependencies },
@@ -177,29 +154,14 @@ describe('experimental workspace constraints', () => {
     }
   })
 
-  it('requires public metadata for unlisted experimental packages', () => {
-    expect(checkExperimentalManifest(experimental)).toEqual([])
-    expect(checkExperimentalManifest({
-      ...experimental,
-      manifest: { name: experimental.manifest.name, private: true },
-    })).toEqual([
-      '@deepseek-ai/dsh-experimental-prototype: public experimental package must not set "private": true',
-      '@deepseek-ai/dsh-experimental-prototype: public experimental package must set publishConfig.access to "public"',
+  it('keeps removed experimental identities out of the active package inventory', () => {
+    expect(checkExperimentalManifest(experimental)).toEqual([
+      '@deepseek-ai/dsh-experimental-prototype: new experimental packages must not use the "@deepseek-ai/dsh-experimental-" prefix; name it @deepseek-ai/dsh-<name> and declare it in EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS (scripts/experimental-package-policy.ts)',
     ])
+    expect(isPublicExperimentalPackageDirectory(experimental.dir, [experimental.dir])).toBe(false)
   })
 
-  it('requires private metadata for an explicitly excluded prototype', () => {
-    const { dir, manifest: { name } } = experimental
-    const privateDirectories = [dir]
-    expect(isPublicExperimentalPackageDirectory(dir, privateDirectories)).toBe(false)
-    expect(checkExperimentalManifest({ dir, manifest: { name, private: true } }, privateDirectories)).toEqual([])
-    expect(checkExperimentalManifest(experimental, privateDirectories)).toEqual([
-      `${name}: experimental package must set "private": true`,
-      `${name}: experimental package must omit publishConfig`,
-    ])
-  })
-
-  it('keeps the current experimental publication set unrestricted', () => {
+  it('keeps the active experimental publication set empty', () => {
     expect(PRIVATE_EXPERIMENTAL_PACKAGE_DIRECTORIES).toEqual([])
   })
 
@@ -248,7 +210,7 @@ describe('experimental workspace constraints', () => {
     ])
   })
 
-  it('allows development and experimental consumers but rejects the Python release runtime', () => {
+  it('allows development and experimental consumers but rejects the CLI runtime', () => {
     const manifests: WorkspaceManifest[] = [experimental, {
       dir: 'packages/core/test-only',
       manifest: {
@@ -262,15 +224,15 @@ describe('experimental workspace constraints', () => {
         dependencies: { '@deepseek-ai/dsh-experimental-prototype': 'workspace:^' },
       },
     }, {
-      dir: 'python/sdk-runtime',
+      dir: 'apps/cli',
       manifest: {
-        name: '@deepseek-ai/dsh-python-runtime',
+        name: '@deepseek-ai/dsh',
         dependencies: { '@deepseek-ai/dsh-experimental-prototype': 'workspace:^' },
       },
     }]
 
     expect(checkExperimentalDependencyIsolation(manifests)).toEqual([
-      '@deepseek-ai/dsh-python-runtime: dependencies.@deepseek-ai/dsh-experimental-prototype must not reference an experimental package',
+      '@deepseek-ai/dsh: dependencies.@deepseek-ai/dsh-experimental-prototype must not reference an experimental package',
     ])
   })
 })
@@ -324,14 +286,6 @@ describe('package payload constraints', () => {
     expect(expectedDshPackageFiles({ icon: './legacy.svg', exports: { './icon': './fallback.svg', './search/icon': './search.svg' } })).toEqual([
       'legacy.svg', 'fallback.svg', 'search.svg', 'lib/index.js', 'lib/types/**/*.d.ts', 'lib/types/**/*.d.ts.map', 'lib/**/*.js.map', 'src',
     ])
-  })
-
-  it('accepts the Voice Input icon payload and rejects its omission', () => {
-    const dir = 'packages/experimental/voice-input-bundle'
-    const manifest = JSON.parse(readFileSync(new URL(`../${dir}/package.json`, import.meta.url), 'utf8')) as WorkspaceManifest['manifest']
-    expect(checkWorkspaceManifest({ dir, manifest })).toEqual([])
-    expect(checkWorkspaceManifest({ dir, manifest: { ...manifest, files: manifest.files!.filter(file => file !== 'icon.svg') } }))
-      .toEqual([expect.stringContaining('package.json files must be')])
   })
 
   it.each([
@@ -388,10 +342,10 @@ describe('package payload constraints', () => {
     mkdirSync(join(dir, 'docs/guide'), { recursive: true })
     mkdirSync(join(dir, 'locale'))
     writeFileSync(join(dir, 'docs/DETAIL.md'), '')
-    writeFileSync(join(dir, 'docs/guide/DETAIL.zh.md'), '')
+    writeFileSync(join(dir, 'docs/guide/DETAIL.md'), '')
     writeFileSync(join(dir, 'docs/DETAIL.fr.md'), '')
     writeFileSync(join(dir, 'locale/en.json'), JSON.stringify({ meta: { title: 'T', detail: 'docs/DETAIL.md' } }))
-    writeFileSync(join(dir, 'locale/zh.json'), JSON.stringify({ meta: { title: 'T', detail: 'docs/guide/DETAIL.zh.md' } }))
+    writeFileSync(join(dir, 'locale/zh.json'), JSON.stringify({ meta: { title: 'T', detail: 'docs/guide/DETAIL.md' } }))
     writeFileSync(join(dir, 'locale/fr.json'), JSON.stringify({ meta: { title: 'T', detail: 'docs/DETAIL.fr.md' } }))
     writeFileSync(join(dir, 'locale/de.json'), JSON.stringify({ meta: { title: 'T' } }))
     writeFileSync(join(dir, 'locale/ja.json'), '{')
@@ -422,14 +376,6 @@ describe('package payload constraints', () => {
     expect(detailDocumentFiles(dir)).toEqual([])
   })
 
-  it('rejects a bundle whose locale detail document is missing from its publication files', () => {
-    const dir = 'packages/experimental/badge-skill-bundle'
-    const manifest = JSON.parse(readFileSync(join(import.meta.dirname, '..', dir, 'package.json'), 'utf8')) as WorkspaceManifest['manifest']
-    expect(checkWorkspaceManifest({ dir, manifest })).toEqual([])
-    const files = (manifest.files ?? []).filter(file => file !== 'docs')
-    expect(checkWorkspaceManifest({ dir, manifest: { ...manifest, files } }).join('\n')).toContain('"docs"')
-  })
-
   it('does not infer locale payloads from unrelated or non-JSON exports', () => {
     expect(expectedDshPackageFiles({
       exports: {
@@ -442,7 +388,7 @@ describe('package payload constraints', () => {
     })).toEqual(['lib/index.js', 'lib/types/**/*.d.ts', 'lib/types/**/*.d.ts.map', 'lib/**/*.js.map', 'src'])
   })
 
-  it.each(['team/agent-team', 'experimental/voice-input-bundle', 'experimental/auto-review', 'client/ui-agent-team', 'team/tool-agent-team'])(
+  it.each(['team/agent-team', 'client/ui-agent-team', 'team/tool-agent-team'])(
     'accepts the published locale files for %s and rejects their omission', (name) => {
       const dir = `packages/${name}`
       const manifest = JSON.parse(readFileSync(new URL(`../${dir}/package.json`, import.meta.url), 'utf8')) as WorkspaceManifest['manifest']
@@ -453,14 +399,17 @@ describe('package payload constraints', () => {
     },
   )
 
-  it.each(['apps/plugin-market-generator', 'apps/desktop-publisher'])('exempts private tool %s from release rules in its own directory only', (dir) => {
-    const manifest = JSON.parse(readFileSync(new URL(`../${dir}/package.json`, import.meta.url), 'utf8')) as WorkspaceManifest['manifest']
-    expect(checkWorkspaceManifest({ dir, manifest })).toEqual([])
-    expect(checkWorkspaceManifest({ dir: 'apps/other-tool', manifest })).not.toEqual([])
+  it('keeps Delta packages and session fixtures private to the workspace', () => {
+    for (const dir of ['packages/delta/forge', 'packages/test-support/session-snapshot']) {
+      const manifest = JSON.parse(readFileSync(new URL(`../${dir}/package.json`, import.meta.url), 'utf8')) as WorkspaceManifest['manifest']
+      expect(checkWorkspaceManifest({ dir, manifest })).toEqual([])
+      expect(checkWorkspaceManifest({ dir: 'packages/core/private-copy', manifest }))
+        .toContainEqual(expect.stringContaining('release member'))
+    }
   })
 
   it('rejects locale publication entries without their resource exports', () => {
-    const dir = 'packages/experimental/auto-review'
+    const dir = 'packages/team/agent-team'
     const manifest = JSON.parse(readFileSync(new URL(`../${dir}/package.json`, import.meta.url), 'utf8')) as WorkspaceManifest['manifest']
     const exports = { ...manifest.exports }
     delete exports['./locale/*.json']
@@ -588,16 +537,6 @@ it('requires Office skill bodies and helpers in the published payload', () => {
   } })).toEqual([expect.stringContaining('package.json files must be')])
 })
 
-it('requires the local speech worker and locked runtime in the published payload', () => {
-  const dir = 'packages/experimental/speech-to-text-sensevoice'
-  const manifest = JSON.parse(readFileSync(new URL(`../${dir}/package.json`, import.meta.url), 'utf8')) as WorkspaceManifest['manifest']
-  expect(checkWorkspaceManifest({ dir, manifest })).toEqual([])
-  for (const omitted of ['lib/worker.js', 'runtime/assets.json']) {
-    expect(checkWorkspaceManifest({ dir, manifest: { ...manifest, files: manifest.files!.filter(file => file !== omitted) } }))
-      .toEqual([expect.stringContaining('package.json files must be')])
-  }
-})
-
 it('requires Node profile configuration and both execution bootstraps in the published payload', () => {
   const dir = 'packages/ptc-runtime/ptc-runtime-node'
   const manifest = JSON.parse(readFileSync(new URL(`../${dir}/package.json`, import.meta.url), 'utf8')) as WorkspaceManifest['manifest']
@@ -605,16 +544,6 @@ it('requires Node profile configuration and both execution bootstraps in the pub
   for (const omitted of ['lib/configuration.js', 'lib/process.js', 'lib/persistent-process.js']) {
     const files = expectedDshPackageFiles(manifest).filter(file => file !== omitted)
     expect(checkWorkspaceManifest({ dir, manifest: { ...manifest, files } }))
-      .toEqual([expect.stringContaining('package.json files must be')])
-  }
-})
-
-it('requires the Inspector Worker, Client chunks, and mirrored DevTools resources in the published payload', () => {
-  const dir = 'packages/experimental/inspector'
-  const manifest = JSON.parse(readFileSync(new URL(`../${dir}/package.json`, import.meta.url), 'utf8')) as WorkspaceManifest['manifest']
-  expect(checkWorkspaceManifest({ dir, manifest })).toEqual([])
-  for (const omitted of ['lib/client.*.js', 'lib/worker.js', 'lib/devtools/**']) {
-    expect(checkWorkspaceManifest({ dir, manifest: { ...manifest, files: manifest.files!.filter(file => file !== omitted) } }))
       .toEqual([expect.stringContaining('package.json files must be')])
   }
 })
@@ -640,24 +569,6 @@ it('requires the standalone shortcut protocol and rejects unrelated runtime file
     ['lib/index.js', 'lib/client.js', 'lib/protocol.js', 'lib/extra.js', 'lib/types/**/*.d.ts'],
   ]) {
     expect(checkWorkspaceManifest({ dir, manifest: { ...manifest, files } }))
-      .toEqual([expect.stringContaining('package.json files must be')])
-  }
-})
-
-it('requires the OAR license while rejecting unrelated payload files', () => {
-  const dir = 'packages/experimental/subagent-oar'
-  const manifest = JSON.parse(readFileSync(new URL(`../${dir}/package.json`, import.meta.url), 'utf8')) as WorkspaceManifest['manifest']
-  const files = [
-    'icon.svg', 'locale/*.json', 'lib/index.js',
-    'LICENSE-OAR', 'lib/types/**/*.d.ts', 'lib/types/**/*.d.ts.map', 'lib/**/*.js.map', 'src',
-  ]
-  expect(expectedDshPackageFiles(manifest)).toEqual(files)
-  expect(checkWorkspaceManifest({ dir, manifest })).toEqual([])
-  for (const invalidFiles of [
-    files.filter(file => file !== 'LICENSE-OAR'),
-    [...files, 'lib/unrelated.js'],
-  ]) {
-    expect(checkWorkspaceManifest({ dir, manifest: { ...manifest, files: invalidFiles } }))
       .toEqual([expect.stringContaining('package.json files must be')])
   }
 })

@@ -1,5 +1,6 @@
 /** Conversation text gestures and plugin-owned action surfaces. */
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { MessageId } from '@deepseek-ai/dsh-llm/types'
 
 /** Browser gesture offered to text interaction consumers. */
 export type TextInteractionTrigger = 'selection' | 'contextmenu'
@@ -20,6 +21,15 @@ export interface TextInteractionRequest extends TextInteractionGesture {
   readonly open: () => void
 }
 
+/** Stable source identity and range for one selected, visible message excerpt. */
+export interface TextInteractionAnchor {
+  readonly sourceMessageId?: MessageId
+  readonly sourceEventSeq: number
+  readonly selectedText: string
+  readonly startOffset: number
+  readonly endOffset: number
+}
+
 /** One consumer whose ID also names its keyed Slot renderer. */
 export interface TextInteractionDefinition {
   readonly id: string
@@ -31,5 +41,6 @@ export interface TextInteractionSurface {
   readonly trigger: TextInteractionTrigger
   readonly dismiss: () => void
   readonly readText: () => string | null
+  readonly readAnchor: () => TextInteractionAnchor | null
   readonly clearSelection: () => void
 }

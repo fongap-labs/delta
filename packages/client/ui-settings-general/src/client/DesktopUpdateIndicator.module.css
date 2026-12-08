@@ -4,26 +4,26 @@
   align-items: center;
   column-gap: 0;
   flex: none;
-  height: 28px;
-  width: 28px;
+  height: var(--delta-size-28);
+  width: var(--delta-size-28);
   justify-content: center;
   padding: 0;
   box-sizing: border-box;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary-new-colorprimary-new-color) 20%, transparent);
-  border-radius: var(--dsw-radius-sm);
-  color: var(--dsw-alias-brand-primary-new-colorprimary-new-color);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary-new-colorprimary-new-color) 8%, transparent);
+  border: var(--delta-border-width-1) solid var(--delta-alias-brand-border-subtle);
+  border-radius: var(--delta-radius-sm);
+  color: var(--delta-color-brand-primary);
+  background: var(--delta-alias-brand-surface-subtle);
   font-family: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 18px;
+  font-size: var(--delta-font-size-12);
+  font-weight: var(--delta-font-weight-medium);
+  line-height: var(--delta-line-height-18);
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
 }
 
 .progress {
-  min-inline-size: calc(3ch + 1em);
+  min-inline-size: calc(3ch + var(--delta-size-1-em));
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
@@ -31,23 +31,23 @@
 .icon {
   display: grid;
   place-items: center;
-  width: 14px;
-  height: 14px;
+  width: var(--delta-size-14);
+  height: var(--delta-size-14);
 }
 
 .badge {
   position: absolute;
   inset-inline-end: 2px;
-  top: 2px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
+  top: var(--delta-size-2);
+  width: var(--delta-size-6);
+  height: var(--delta-size-6);
+  border-radius: var(--delta-radius-circle);
   corner-shape: round;
-  background: var(--dsw-alias-brand-primary-new-colorprimary-new-color);
+  background: var(--delta-color-brand-primary);
 }
 
-.errorDot { background: currentColor; width: 6px; height: 6px; border-radius: 50%; corner-shape: round; }
-.spinner { animation: spin 1s linear infinite; }
+.errorDot { background: currentColor; width: var(--delta-size-6); height: var(--delta-size-6); border-radius: var(--delta-radius-circle); corner-shape: round; }
+.spinner { animation: spin var(--delta-transition-duration-1000ms) var(--delta-ease-linear) infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 
@@ -55,4 +55,4 @@
   cursor: default;
 }
 
-.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.srOnly { position: absolute; width: var(--delta-size-1); height: var(--delta-size-1); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

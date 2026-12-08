@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import AgentRegistry, { agentEvents } from '@deepseek-ai/dsh-agent'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import { createUserMessage, HarnessError } from '@deepseek-ai/dsh-llm'
+import { createAssistantMessage, createUserMessage, HarnessError } from '@deepseek-ai/dsh-llm'
+import type { ToolCallId } from '@deepseek-ai/dsh-llm'
 import type { ContextFormed } from '@deepseek-ai/dsh-llm'
 import SessionStore, { Session, type SessionId, type UserMessage } from '@deepseek-ai/dsh-session'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
@@ -661,12 +662,98 @@ describe('goal replay validation', () => {
   })
 
   it('rejects unsupported versions, operations, and extra top-level fields', () => {
-    expect(() => decodeGoalChange({ ...snapshotChange(), version: 2 })).toThrow('unsupported goal change version')
+    expect(() => decodeGoalChange({ ...snapshotChange(), version: 3 })).toThrow('unsupported goal change version')
     expect(() => decodeGoalChange({ ...snapshotChange(), operation: 'explode' })).toThrow('operation is invalid')
     expect(() => decodeGoalChange({ ...snapshotChange(), extra: true })).toThrow('snapshot change must have exactly')
     expect(() => decodeGoalChange({
       kind: 'goal/change', version: 1, operation: 'clear', cleared: { id: 'x', revision: 2 }, clearedAt: 1, extra: true,
     })).toThrow('clear change must have exactly')
+  })
+
+  it('replays cumulative output tokens, tool calls, and active execution time', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(1_000)
+      const template = snapshotChange()
+      const change = snapshotChange({
+        version: 2,
+        goal: {
+          ...template.goal,
+          maxGoalOutputTokens: 20,
+          maxGoalToolCalls: 3,
+          maxGoalExecutionMs: 1_000,
+        },
+      })
+      const session = Session.create(brandString<SessionId>('task-budget-replay'))
+      appendChange(session, change)
+      session.append('turn/start', { turn: 1 })
+      session.append('user/message', createUserMessage({
+        content: [{ type: 'text', text: 'goal round' }],
+        source: { kind: 'goal', goalId: change.goal.id, revision: 1, round: 1 },
+      }), { surfaceOp: 'append' })
+      const appendAssistant = (step: number, outputTokens: number, callId: string, directUsage: boolean): void => {
+        const usage = { inputTokens: 2, outputTokens }
+        session.append('assistant/message', {
+          turn: 1,
+          step,
+          stream: [{ type: 'chunk', time: 0, chunk: { type: 'usage', usage } }],
+          ...(directUsage ? { usage } : {}),
+          message: createAssistantMessage({
+            content: [{
+              type: 'tool-call',
+              id: brandString<ToolCallId>(callId),
+              name: 'run',
+              arguments: '{}',
+            }],
+            source: { provider: 'test', model: 'test' },
+          }),
+        } as never, { surfaceOp: 'append' })
+      }
+      appendAssistant(1, 5, 'budget-call-1', true)
+      appendAssistant(2, 3, 'budget-call-2', false)
+      vi.setSystemTime(1_060)
+      session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+
+      expect(foldGoal(session.snapshotEvents())).toMatchObject({
+        outputTokensUsed: 8,
+        outputUsageAvailable: true,
+        toolCallsUsed: 2,
+        executionMsUsed: 60,
+        executionUsageAvailable: true,
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('fails closed when exact token usage or a goal turn boundary is missing', () => {
+    const template = snapshotChange()
+    const change = snapshotChange({
+      version: 2,
+      goal: { ...template.goal, maxGoalOutputTokens: 20, maxGoalExecutionMs: 1_000 },
+    })
+    const session = Session.create(brandString<SessionId>('task-budget-missing-usage'))
+    appendChange(session, change)
+    session.append('turn/start', { turn: 1 })
+    session.append('user/message', createUserMessage({
+      content: [{ type: 'text', text: 'goal round' }],
+      source: { kind: 'goal', goalId: change.goal.id, revision: 1, round: 1 },
+    }), { surfaceOp: 'append' })
+    session.append('assistant/message', {
+      turn: 1,
+      step: 1,
+      stream: [],
+      message: createAssistantMessage({
+        content: [{ type: 'text', text: 'usage missing' }],
+        source: { provider: 'test', model: 'test' },
+      }),
+    } as never, { surfaceOp: 'append' })
+    session.append('turn/start', { turn: 2 })
+
+    expect(foldGoal(session.snapshotEvents())).toMatchObject({
+      outputUsageAvailable: false,
+      executionUsageAvailable: false,
+    })
   })
 
   it('rejects invalid create and missing-current mutation sequences', () => {

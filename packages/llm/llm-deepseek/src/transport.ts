@@ -1,7 +1,7 @@
 /** Normalize HTTP and in-band Messages errors into provider-neutral failures. */
 
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { isContextWindowExceededError, isQuotaExceededError, LlmError, type ProviderRequestId } from '@deepseek-ai/dsh-llm'
+import { classifyCommonHttpStatus, isContextWindowExceededError, isQuotaExceededError, LlmError, type ProviderRequestId } from '@deepseek-ai/dsh-llm'
 import type { BuiltinLlmFailureCode } from '@deepseek-ai/dsh-llm'
 
 /** Read only provider error fields used by bounded Files recovery.
@@ -38,13 +38,17 @@ export function providerError(raw: unknown, status: number | undefined, headers?
   const message = providerMessage || `DeepSeek Messages request failed (${status ?? 'stream error'})`
   const type = typeof error.type === 'string' ? error.type : ''
   const detail = `${type} ${typeof error.code === 'string' ? error.code : ''} ${message}`
+  const statusCode = status === undefined ? undefined : classifyCommonHttpStatus(status)
   let code: BuiltinLlmFailureCode
-  if (status === 401 || status === 403 || ['authentication_error', 'permission_error'].includes(type)) code = 'AUTH'
-  else if (isQuotaExceededError(detail) || status === 402) code = 'QUOTA'
-  else if (status === 429 || type === 'rate_limit_error') code = 'RATE_LIMIT'
+  if ((status === 400 || status === 413) && isContextWindowExceededError(detail)) code = 'CONTEXT_WINDOW_EXCEEDED'
+  else if ((status === 400 || status === 413 || status === 429) && isQuotaExceededError(detail)) code = 'QUOTA'
+  else if (statusCode !== undefined) code = statusCode
+  else if (['authentication_error', 'permission_error'].includes(type)) code = 'AUTH'
+  else if (isQuotaExceededError(detail)) code = 'QUOTA'
+  else if (type === 'rate_limit_error') code = 'RATE_LIMIT'
   else if (isContextWindowExceededError(detail)) code = 'CONTEXT_WINDOW_EXCEEDED'
-  else if (status === 400 || status === 413 || type === 'invalid_request_error') code = 'INVALID_REQUEST'
-  else if ((status !== undefined && status >= 500) || ['api_error', 'overloaded_error'].includes(type)) code = 'SERVER'
+  else if (type === 'invalid_request_error') code = 'INVALID_REQUEST'
+  else if (['api_error', 'overloaded_error'].includes(type)) code = 'SERVER'
   else code = status === undefined ? 'SERVER' : `HTTP_${status}`
   const delay = retryAfterMs(headers)
   const id = headers?.get('request-id') ?? headers?.get('x-request-id') ?? headers?.get('x-deepseek-request-id')

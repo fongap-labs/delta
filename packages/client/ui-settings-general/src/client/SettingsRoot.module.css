@@ -3,28 +3,14 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--delta-space-2);
   width: 100%;
-  margin: 4px 0;
-}
-
-/* The notice row takes no height: its content floats above the sidebar list at
-   the row's full width, so status indicators in the trigger row do not narrow it. */
-.noticeRow {
-  position: relative;
-  height: 0;
-}
-
-.notice {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  z-index: 1;
+  margin: var(--delta-space-1) 0;
 }
 
 .triggerRow.railRow {
-  width: 36px;
-  margin: 8px 0 10px;
+  width: var(--delta-size-36);
+  margin: var(--delta-space-2) 0 var(--delta-space-2-5);
 }
 
 .trigger {
@@ -32,28 +18,28 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: var(--dsh-sidebar-label-gap);
+  gap: var(--delta-sidebar-label-gap);
   width: auto;
-  height: 42px;
+  height: var(--delta-size-42);
   margin: 0;
-  padding: 0 calc(var(--dsh-sidebar-row-padding) - var(--dsh-sidebar-paint-inset));
+  padding: 0 calc(var(--delta-sidebar-row-padding) - var(--delta-sidebar-paint-inset));
   box-sizing: border-box;
   border: none;
-  border-radius: var(--dsw-radius-md);
+  border-radius: var(--delta-radius-md);
   background: transparent;
-  border-inline: var(--dsh-sidebar-paint-inset) solid transparent;
+  border-inline: var(--delta-sidebar-paint-inset) solid transparent;
   background-clip: padding-box;
   cursor: pointer;
   overflow: hidden;
-  color: var(--dsw-alias-label-primary);
+  color: var(--delta-alias-label-primary);
   font-family: inherit;
-  font-size: 14px;
-  line-height: 22px;
+  font-size: var(--delta-font-size-14);
+  line-height: var(--delta-line-height-22);
 }
 
 @media (hover: hover) {
   .trigger:hover {
-    background-color: var(--dsw-alias-interactive-bg-hover);
+    background-color: var(--delta-alias-interactive-bg-hover);
   }
 }
 
@@ -61,8 +47,8 @@
    controls. */
 .trigger.rail {
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: var(--delta-size-36);
+  height: var(--delta-size-36);
   margin: 0;
   justify-content: center;
   gap: 0;
@@ -77,11 +63,11 @@
 }
 
 /* Full-viewport layer (figma Mask 501:29946 #000@24%): mask tokens match the
-   Modal primitive (--dsw-alias-bg-mask-1 + --dsw-mask-blur). */
+   Modal primitive (--delta-alias-bg-mask-1 + --delta-mask-blur). */
 .overlay {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: var(--delta-layer-modal);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -90,9 +76,9 @@
 /* The full-viewport overlay blocks background clicks above the painted mask too. */
 .mask {
   position: absolute;
-  inset: var(--dsh-frame-chrome-top, 0px) 0 0;
-  background: var(--dsw-alias-bg-mask-1);
-  backdrop-filter: var(--dsw-mask-blur);
+  inset: var(--delta-frame-chrome-top, 0px) 0 0;
+  background: var(--delta-alias-bg-mask-1);
+  backdrop-filter: var(--delta-mask-blur);
 }
 
 /* Settings uses a shared 824×800 panel; longer sections scroll
@@ -108,7 +94,7 @@
    rearrange these areas into a horizontal layout. */
 .panel {
   position: relative;
-  z-index: 1;
+  z-index: var(--delta-layer-local-1);
   display: grid;
   grid-template-columns: 212px minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
@@ -116,19 +102,19 @@
     'title header'
     'nav options';
   width: 824px;
-  height: min(800px, calc(100vh - 2 * max(24px, var(--dsh-frame-overlay-top, 24px))));
-  max-width: calc(100vw - 48px);
-  border-radius: var(--dsw-radius-panel);
+  height: min(var(--delta-size-800), calc(100vh - 2 * max(var(--delta-size-24), var(--delta-frame-overlay-top, var(--delta-size-24)))));
+  max-width: calc(100vw - var(--delta-size-48));
+  border-radius: var(--delta-radius-panel);
   overflow: hidden;
-  background: var(--dsw-alias-bg-layer-2);
-  box-shadow: var(--dsw-elevation-prominent);
+  background: var(--delta-alias-bg-layer-2);
+  box-shadow: var(--delta-elevation-prominent);
   /* Elevated surface: the scrollbar thumb takes the l2 elevation tokens.
      Declared on the panel rather than the scrolling `.options` child so the
      elevation choice sits with the surface; the custom properties inherit
      down to whichever descendant scrolls (see ui-theme
      styles/scrollbar.css for the rebinding contract). */
-  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --delta-scrollbar-thumb: var(--delta-alias-scrollbar-bg-l2);
+  --delta-scrollbar-thumb-hover: var(--delta-alias-scrollbar-hover-l2);
 }
 
 .panel:focus {
@@ -143,7 +129,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 10px 12px 0;
+  padding: var(--delta-space-2-5) var(--delta-space-3) 0;
   box-sizing: border-box;
 }
 
@@ -152,18 +138,18 @@
    10px before the first cell. */
 .navTitle {
   grid-area: title;
-  padding: 22px 12px 8px 24px;
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 500;
-  color: var(--dsw-alias-label-primary);
+  padding: var(--delta-space-5-5) var(--delta-space-3) var(--delta-space-2) var(--delta-space-6);
+  font-size: var(--delta-font-size-16);
+  line-height: var(--delta-line-height-24);
+  font-weight: var(--delta-font-weight-medium);
+  color: var(--delta-alias-label-primary);
 }
 
 /* Cell stack (figma 501:29961): gap 4. */
 .navList {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--delta-space-1);
   min-height: 0;
   overflow-y: auto;
 }
@@ -173,30 +159,30 @@
 .navCell {
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 9px 16px 9px 12px;
+  gap: var(--delta-space-2);
+  height: var(--delta-size-40);
+  padding: var(--delta-space-2-25) var(--delta-space-4) var(--delta-space-2-25) var(--delta-space-3);
   box-sizing: border-box;
   border: none;
-  border-radius: var(--dsw-radius-md);
+  border-radius: var(--delta-radius-md);
   background: transparent;
   cursor: pointer;
   font-family: inherit;
-  font-size: 14px;
-  line-height: 22px;
-  font-weight: 400;
-  color: var(--dsw-alias-label-primary);
+  font-size: var(--delta-font-size-14);
+  line-height: var(--delta-line-height-22);
+  font-weight: var(--delta-font-weight-regular);
+  color: var(--delta-alias-label-primary);
   text-align: left;
 }
 
 @media (hover: hover) {
   .navCell:hover {
-    background-color: var(--dsw-alias-interactive-bg-hover);
+    background-color: var(--delta-alias-interactive-bg-hover);
   }
 }
 
 .navCell.active {
-  background: var(--dsw-specific-sidebar-nav-item-active);
+  background: var(--delta-specific-sidebar-nav-item-active);
 }
 
 .navIcon {
@@ -218,9 +204,9 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
-  height: 54px;
-  padding: 20px 14px 8px 10px;
+  gap: var(--delta-space-2);
+  height: var(--delta-size-54);
+  padding: var(--delta-space-5) var(--delta-space-3-5) var(--delta-space-2) var(--delta-space-2-5);
   box-sizing: border-box;
 }
 
@@ -229,7 +215,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--delta-space-2);
   margin-left: auto;
 }
 
@@ -239,19 +225,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--delta-size-28);
+  height: var(--delta-size-28);
   padding: 0;
   border: none;
-  border-radius: var(--dsw-radius-sm);
+  border-radius: var(--delta-radius-sm);
   background: transparent;
   cursor: pointer;
-  color: var(--dsw-alias-label-primary);
+  color: var(--delta-alias-label-primary);
 }
 
 @media (hover: hover) {
   .close:hover {
-    background-color: var(--dsw-alias-interactive-bg-hover);
+    background-color: var(--delta-alias-interactive-bg-hover);
   }
 }
 
@@ -260,7 +246,7 @@
   grid-area: options;
   min-width: 0;
   min-height: 0;
-  padding: 0 24px 24px;
+  padding: 0 var(--delta-space-6) var(--delta-space-6);
   overflow-y: auto;
 }
 
@@ -269,11 +255,11 @@
    their independent root markers exclude both window-chrome layouts. Linux
    follows the browser layout. The selected cell receives initial focus and
    scrolls into view when the panel opens. */
-@media (max-width: 767px) {
+@media (--delta-breakpoint-mobile) {
   :global(html:not([data-windows-titlebar]):not([data-platform='darwin'])) .overlay {
     position: absolute;
     height: 100%;
-    background: var(--dsw-alias-bg-layer-2);
+    background: var(--delta-alias-bg-layer-2);
   }
 
   :global(html:not([data-windows-titlebar]):not([data-platform='darwin'])) .panel {
@@ -290,7 +276,7 @@
   }
 
   :global(html:not([data-windows-titlebar]):not([data-platform='darwin'])) .navTitle {
-    padding: 22px 0 0 16px;
+    padding: var(--delta-space-5-5) 0 0 var(--delta-space-4);
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -298,7 +284,7 @@
 
   :global(html:not([data-windows-titlebar]):not([data-platform='darwin'])) .header {
     height: auto;
-    padding: 20px 16px 0 10px;
+    padding: var(--delta-space-5) var(--delta-space-4) 0 var(--delta-space-2-5);
   }
 
   :global(html:not([data-windows-titlebar]):not([data-platform='darwin'])) .nav {
@@ -309,8 +295,8 @@
      up with the title and the last one stays clear of the panel edge. */
   :global(html:not([data-windows-titlebar]):not([data-platform='darwin'])) .navList {
     flex-direction: row;
-    gap: 4px;
-    padding: 12px 16px 14px;
+    gap: var(--delta-space-1);
+    padding: var(--delta-space-3) var(--delta-space-4) var(--delta-space-3-5);
     overflow-x: auto;
     overflow-y: hidden;
     overscroll-behavior: none;
@@ -327,8 +313,8 @@
   :global(html:not([data-windows-titlebar]):not([data-platform='darwin'])) .navCell {
     flex: 1 0 auto;
     justify-content: center;
-    min-width: 108px;
-    padding: 0 14px;
+    min-width: var(--delta-size-108);
+    padding: 0 var(--delta-space-3-5);
   }
 
   :global(html:not([data-windows-titlebar]):not([data-platform='darwin'])) .navLabel {
@@ -336,15 +322,15 @@
   }
 
   :global(html:not([data-windows-titlebar]):not([data-platform='darwin'])) .options {
-    padding: 0 16px 24px;
+    padding: 0 var(--delta-space-4) var(--delta-space-6);
   }
 }
 
 /* Visually-hidden text seat (close button accessible name from slot content). */
 .hiddenLabel {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: var(--delta-size-1);
+  height: var(--delta-size-1);
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;

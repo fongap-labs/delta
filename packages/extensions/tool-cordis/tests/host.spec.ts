@@ -40,6 +40,23 @@ describe('the cordis-inspect-providers host entry', () => {
     expect(ctx.cordisInspect.list()).toEqual([])
   })
 
+  it('answers the Host Service and Event catalogs on demand', async () => {
+    const ctx = await host()
+    const providers = hostInspectProviders(ctx)
+    const service = providers.find(item => item.manifest.id === 'Service')
+    const events = providers.find(item => item.manifest.id === 'Event')
+    if (service === undefined || events === undefined) throw new Error('Host API inspect providers are missing')
+    const queryContext = { agent: undefined as never, signal: new AbortController().signal }
+
+    await expect(service.query('listService', undefined, queryContext)).resolves.toMatchObject({
+      mode: 'catalog', services: expect.any(Array),
+    })
+    await expect(events.query('listEvents', undefined, queryContext)).resolves.toMatchObject({
+      mode: 'catalog', events: expect.any(Array),
+    })
+    await ctx.fiber.dispose()
+  })
+
   it('answers the Runtime version query with the running DSH version', async () => {
     const ctx = await host()
     await ctx.plugin(CordisInspectProviders)

@@ -130,19 +130,13 @@ it('keeps successful authorization, account, bonus and logout requests silent', 
     for (const method of ['auth_init', 'auth_exchange', 'auth_cancel']) {
       await requestPlatform(origin, method, {}, signal, {})
     }
-    for (const path of ['/auth-api/v0/users/current', '/api/v0/users/get_user_summary'] as const) {
-      await requestAccount(origin, path, 'private-token', signal, {})
-    }
+    await requestAccount(origin, '/auth-api/v0/users/current', 'private-token', signal, {})
     await requestNotifications(origin, 'private-token', signal, {})
     await logoutAccount(origin, 'private-token', signal, {})
     fetcher.mockResolvedValueOnce(new Response(JSON.stringify({
       code: 0, data: { biz_code: 0, biz_data: { email: 'private-email' } },
     })))
     expect(await readAccountDetail('profile', origin, 'private-token', signal, {})).toMatchObject({ status: 'ready' })
-    fetcher.mockResolvedValueOnce(new Response(JSON.stringify({
-      code: 0, data: { biz_code: 0, biz_data: { normal_wallets: [], bonus_wallets: [] } },
-    })))
-    expect(await readAccountDetail('balance', origin, 'private-token', signal, {})).toMatchObject({ status: 'ready' })
     for (const spy of spies) expect(spy).not.toHaveBeenCalled()
   } finally {
     fetcher.mockRestore()

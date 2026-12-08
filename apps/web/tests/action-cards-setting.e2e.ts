@@ -60,7 +60,7 @@ async function openClient(server: MockLlmServer) {
     { id: 'llm-deepseek', config: { baseURL: server.baseURL, apiKeyEnv: key } },
     { id: 'agent-default-model', config: { provider: 'deepseek-official', model: 'deepseek-v4-flash' } },
   ]))
-  const scaffold = await launchWebScaffold({ deepSeekMissingCredential: true, extraOverlayPath: overlay, actionCards: true })
+  const scaffold = await launchWebScaffold({ isDeepSeekCredentialMissing: true, extraOverlayPath: overlay, actionCards: true })
   onTestFinished(() => scaffold.close())
   await scaffold.ctx.credentials.set(key, 'card-switch-browser-test-key')
   const browser = await chromium.launch()

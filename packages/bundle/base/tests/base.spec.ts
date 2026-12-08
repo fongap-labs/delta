@@ -28,6 +28,9 @@ describe('dsh-base bundle', () => {
     )
     expect(rows.length).toBeGreaterThan(50)
     expect(rows.some(row => row.id === 'agent-loop')).toBe(true)
+    expect(rows.find(row => row.id === 'agent-default-model')?.config).toEqual({
+      provider: 'deepseek-account', model: 'deepseek-flash',
+    })
     expect(rows.some(row => row.id === 'session-telemetry-otel')).toBe(false)
     expect(rows.find(row => row.id === 'session-log-deepseek')?.disabled).toBe(true)
     expect(rows.find(row => row.id === 'hmr')).toMatchObject({
@@ -47,6 +50,7 @@ describe('dsh-base bundle', () => {
     expect(manifest.dependencies).toHaveProperty('@deepseek-ai/dsh-web-fetch-http')
     expect(manifest.dependencies).toHaveProperty('@deepseek-ai/dsh-web-deepseek-api')
     expect(manifest.dependencies).toHaveProperty('@deepseek-ai/dsh-web-search-deepseek')
+    expect(manifest.dependencies).not.toHaveProperty('@deepseek-ai/dsh-llm-deepseek-api-key')
   })
 
   it('gates each shell stack by platform with a symmetric disabled expression', () => {

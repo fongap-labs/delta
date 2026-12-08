@@ -75,11 +75,13 @@ describe('ExpandButton', () => {
     const button = control()
     if (button === null) throw new Error('expected the expand control')
     expect(button.getAttribute('aria-label')).toBe('chrome.expandAria')
+    expect(button.hasAttribute('data-sidebar-right-collapsed')).toBe(true)
     fireEvent.click(button)
     expect(instance.getSnapshot().bySession[SESSION]?.layout.expanded).toBe(true)
     expect(control()).toBeNull()
     act(() => { instance.actions.setExpanded(SESSION, false) })
     expect(control()?.disabled).toBe(false)
+    expect(control()?.hasAttribute('data-sidebar-right-collapsed')).toBe(true)
   })
 
   it.each(['push', 'fullscreen'] as const)('retains the disabled control through mobile %s panel opening and closing', (mode) => {

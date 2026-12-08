@@ -579,7 +579,7 @@ export const InputBar = memo(function InputBar({
                     </svg>
                   ) : sending ? (
                     <svg className={css.sendingSpinner} viewBox="0 0 16 16" width="16" height="16" aria-hidden>
-                      <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="2" />
+                      <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeOpacity="var(--delta-opacity-35)" strokeWidth="2" />
                       <path d="M8 2a6 6 0 0 1 6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
                     </svg>
                   ) : primaryRetries ? (

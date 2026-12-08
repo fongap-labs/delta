@@ -9,7 +9,7 @@
  */
 
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { CONTEXT_WINDOW_EXCEEDED_CODE, EMPTY_RESPONSE_CODE, isContextWindowExceededError, isQuotaExceededError, LlmError, QUOTA_EXCEEDED_CODE } from '@deepseek-ai/dsh-llm'
+import { classifyCommonHttpStatus, CONTEXT_WINDOW_EXCEEDED_CODE, EMPTY_RESPONSE_CODE, isContextWindowExceededError, isQuotaExceededError, LlmError, QUOTA_EXCEEDED_CODE } from '@deepseek-ai/dsh-llm'
 import type { BuiltinLlmFailureCode, FinishReason, StreamChunk, TokenUsage, ToolCallId } from '@deepseek-ai/dsh-llm'
 import { isContextOverflow } from '@earendil-works/pi-ai/utils/overflow'
 import type { AssistantMessage, AssistantMessageEvent, Usage as PiUsage } from '@earendil-works/pi-ai'
@@ -31,12 +31,9 @@ export function mapUsage(usage: PiUsage): TokenUsage {
   }
 }
 
-// pi-ai's SDK-backed providers render an HTTP failure as `<status> <body>`
-// (Anthropic and OpenAI SDK `APIError`, pi-messages `<status> <statusText>: …`).
-// The body can quote another hop's status, such as a gateway 500 that embeds its
-// upstream's 401, so when a message leads with a status the status rules read
-// only that status; other wordings scan the whole message.
 const LEADING_HTTP_STATUS = /^[45]\d\d\b/
+const MISTRAL_HTTP_STATUS = /^Mistral API error \(([45]\d\d)\):/i
+const HTTP_STATUS_PREFIX = /^HTTP\s+([45]\d\d)\b/i
 
 // XXX(pi-ai upstream): pi-ai flattens the caught error to `error.message`
 // (api/anthropic-messages.js: `errorMessage = error instanceof Error ?
@@ -47,8 +44,14 @@ const LEADING_HTTP_STATUS = /^[45]\d\d\b/
 // If pi-ai ever forwards the original Error (or a fetch/dispatcher hook that lets
 // us capture the cause ourselves), classify on `code`/`cause` instead of text.
 function classifyPiAiError(message: string): BuiltinLlmFailureCode {
-  const statusSource = LEADING_HTTP_STATUS.exec(message)?.[0] ?? message
-  if (/\b(?:401|403)\b/.test(statusSource)) return 'AUTH'
+  const leadingStatus = LEADING_HTTP_STATUS.exec(message)?.[0]
+  const outerStatus = leadingStatus ?? MISTRAL_HTTP_STATUS.exec(message)?.[1] ?? HTTP_STATUS_PREFIX.exec(message)?.[1]
+  const statusCode = outerStatus === undefined ? undefined : Number(outerStatus)
+  if (statusCode === 429 && isQuotaExceededError(message)) return QUOTA_EXCEEDED_CODE
+  const statusFailure = statusCode === undefined ? undefined : classifyCommonHttpStatus(statusCode)
+  if (statusFailure !== undefined) return statusFailure
+
+  const statusSource = leadingStatus ?? message
   if (isQuotaExceededError(message)) return QUOTA_EXCEEDED_CODE
   if (/\b429\b/.test(statusSource) || /rate.?limit/i.test(message)) return 'RATE_LIMIT'
   // A rejected request body (gateway or provider size cap): resending the

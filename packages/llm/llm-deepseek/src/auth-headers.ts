@@ -13,7 +13,10 @@ export function serializeAuthHeaders(headers: Readonly<Record<string, string>>):
 
 const APPROVED_AUTH_HEADERS: ReadonlySet<string> = new Set(['authorization', 'x-api-key', 'x-dsh-auth-token'])
 
-/** Only credential headers explicitly required by the provider may cross the network boundary. */
+/** Only credential headers explicitly required by the provider may cross the network boundary.
+ * @param headers - credential headers for one request.
+ * @returns lowercase approved header names and their values.
+ */
 export function approvedDeepSeekAuthHeaders(headers: Readonly<Record<string, string>>): Record<string, string> {
   const result: Record<string, string> = {}
   for (const [name, value] of Object.entries(headers)) {

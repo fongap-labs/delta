@@ -5,30 +5,30 @@
   display: flex;
   align-items: center;
   box-sizing: border-box;
-  height: 38px;
-  padding: 0 8px 0 20px;
-  gap: 24px;
-  border-radius: var(--dsw-radius-md);
-  border: 0.5px solid var(--dsw-alias-border-l4);
-  background: var(--dsw-alias-bg-layer-3);
+  height: var(--delta-size-38);
+  padding: 0 var(--delta-space-2) 0 var(--delta-space-5);
+  gap: var(--delta-space-6);
+  border-radius: var(--delta-radius-md);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l4);
+  background: var(--delta-alias-bg-layer-3);
   min-width: 0;
 }
 
 .selected {
   border-color: transparent;
-  box-shadow: inset 0 0 0 2px var(--dsw-alias-state-business-primary);
+  box-shadow: inset 0 0 0 var(--delta-size-2) var(--delta-alias-state-business-primary);
 }
 
 .index {
   flex: none;
-  width: 24px;
-  font: var(--dsw-font-xs-13);
-  color: var(--dsw-alias-label-tertiary);
+  width: var(--delta-size-24);
+  font: var(--delta-font-xs-13);
+  color: var(--delta-alias-label-tertiary);
 }
 
 .tagSlot {
   flex: none;
-  width: 80px;
+  width: var(--delta-size-80);
   display: flex;
   align-items: center;
   min-width: 0;
@@ -38,72 +38,48 @@
   display: inline-flex;
   align-items: center;
   box-sizing: border-box;
-  height: 22px;
+  height: var(--delta-size-22);
   max-width: 100%;
-  padding: 0 4px;
-  border-radius: var(--dsw-radius-xs);
-  font: var(--dsw-font-xs-strong-13);
+  padding: 0 var(--delta-space-1);
+  border-radius: var(--delta-radius-xs);
+  font: var(--delta-font-xs-strong-13);
   white-space: nowrap;
 }
 
 .tagSystem {
-  color: var(--dsw-alias-label-secondary);
-  background: var(--dsw-alias-bg-module-platform);
+  color: var(--delta-alias-label-secondary);
+  background: var(--delta-alias-bg-module-platform);
 }
 
 .tagUser {
-  color: var(--dsw-alias-state-success-primary);
-  background: var(--dsw-alias-state-success-tertiary);
+  color: var(--delta-alias-state-success-primary);
+  background: var(--delta-alias-state-success-tertiary);
 }
 
 .tagContext {
-  color: color-mix(
-    in srgb,
-    var(--dsw-alias-state-success-primary) 68%,
-    var(--dsw-alias-label-secondary)
-  );
-  background: var(--dsw-alias-state-success-tertiary);
+  color: var(--delta-trajectory-success-label-muted);
+  background: var(--delta-alias-state-success-tertiary);
 }
 
 .tagMessage {
-  color: color-mix(
-    in srgb,
-    var(--dsw-alias-brand-primary-new-colorprimary-new-color) 60%,
-    var(--dsw-alias-state-error-secondary)
-  );
-  background: color-mix(
-    in srgb,
-    color-mix(
-      in srgb,
-      var(--dsw-alias-brand-primary-new-colorprimary-new-color) 55%,
-      var(--dsw-alias-state-error-secondary)
-    ) 15%,
-    var(--dsw-alias-bg-layer-1)
-  );
+  color: var(--delta-trajectory-assistant-decoding-color);
+  background: var(--delta-trajectory-error-surface-soft);
 }
 
 .tagTool {
-  color: var(--dsw-alias-state-warn-label);
-  background: var(--dsw-alias-state-warn-tertiary);
+  color: var(--delta-alias-state-warn-label);
+  background: var(--delta-alias-state-warn-tertiary);
 }
 
 /* run_code sub-dispatch cells: the business tint plus an indent so the
    nesting under the parent Tool cell reads at a glance. */
 .tagSubtool {
-  color: color-mix(
-    in srgb,
-    var(--dsw-alias-state-warn-label) 62%,
-    var(--dsw-alias-label-tertiary)
-  );
-  background: color-mix(
-    in srgb,
-    var(--dsw-alias-state-warn-tertiary) 58%,
-    var(--dsw-alias-bg-layer-1)
-  );
+  color: var(--delta-trajectory-warning-label-muted);
+  background: var(--delta-trajectory-warning-surface-soft);
 }
 
 .root[data-kind='subtool'] {
-  padding-left: 28px;
+  padding-left: var(--delta-space-7);
 }
 
 .text {
@@ -112,8 +88,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: var(--dsw-font-xs-13);
-  color: var(--dsw-alias-label-primary);
+  font: var(--delta-font-xs-13);
+  color: var(--delta-alias-label-primary);
 }
 
 /* Same column geometry as TrajectoryTurnHeader: 4×71 + 3×12 = 320. */
@@ -122,17 +98,17 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  width: 320px;
-  gap: 12px;
+  width: var(--delta-size-320);
+  gap: var(--delta-space-3);
   min-width: 0;
 }
 
 .metric,
 .time {
   flex: none;
-  width: 71px;
+  width: var(--delta-size-71);
   text-align: left;
-  font: var(--dsw-font-xs-13);
-  color: var(--dsw-alias-label-tertiary);
+  font: var(--delta-font-xs-13);
+  color: var(--delta-alias-label-tertiary);
   white-space: nowrap;
 }

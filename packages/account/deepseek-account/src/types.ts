@@ -29,15 +29,9 @@ export interface SignInAttemptView {
   readonly expiresAt?: number
   readonly errorCode?: SignInErrorCode
 }
-/** Browser destinations derived from the Host's platform configuration; never carry tokens. */
-export interface AccountLinks {
-  readonly usageUrl: string
-  readonly topUpUrl: string
-}
 /** Stored-account presence is not a claim that the server has validated its token. */
 export interface AccountView {
   readonly status: 'signed-out' | 'credential-stored'
-  readonly links: AccountLinks
   readonly attempt: SignInAttemptView | null
 }
 
@@ -58,15 +52,9 @@ export interface AccountProfile {
   /** Profile image URL supplied by Platform, absent when no picture is configured. */
   readonly avatarUrl?: string | null
 }
-/** Platform recharge or bonus wallet balance; decimal strings retain server precision. */
-export interface AccountWallet {
-  readonly currency: 'CNY' | 'USD'
-  readonly balance: string
-}
-/** Independent query outcomes allow profile and balance failures to render separately. */
+/** Profile query outcome for the local account menu. */
 export interface AccountDetails {
   readonly profile: { readonly status: 'ready'; readonly value: AccountProfile } | { readonly status: 'failed' }
-  readonly balance: { readonly status: 'ready'; readonly value: readonly AccountWallet[]; readonly bonusWallets: readonly AccountWallet[] } | { readonly status: 'failed' }
 }
 
 /** Opaque string notification identity; stable across devices, sign-ins, and languages. */
@@ -132,16 +120,4 @@ export interface AccountRequestCredential {
    * unaborted when the account service that released it has been unloaded, because no sign-out reaches it then.
    */
   readonly revoked: AbortSignal
-}
-
-/** Host-only credentials for an embedded Platform document; never expose through account RPC. */
-export interface PlatformSession {
-  readonly origin: string
-  readonly token: string
-  /** Stable issuer account ID from the last successful profile read; null requires disposable browser storage. */
-  readonly userId: AccountUserId | null
-  /** Optional dist query value selecting the embedded frontend deployment. */
-  readonly embeddedPageDist?: string
-  /** Host-only deployment request headers; the consuming client adds its own dynamic identity, and neither reaches renderer bootstrap. */
-  readonly requestHeaders?: Readonly<Record<string, string>>
 }

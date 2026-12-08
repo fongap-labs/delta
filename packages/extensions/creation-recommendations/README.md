@@ -1,130 +1,129 @@
 ---
-description: "Create persistent removable interface plugins after an explicit user choice."
+description: "经用户明确选择后创建可持久保留、可移除的界面插件。"
 kind: "package-reference"
 ---
 
 # @deepseek-ai/dsh-creation-recommendations
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-For an explicit interface request, a clear implied viewing or editing need, or a result with concrete continuing use, the Agent answers first and may offer one optional creation card at the completed Turn’s end. Explicit requests can serve a single task. The user can change the suggested location, then choose Create. A background Creator builds a new plugin and installs it into the profile. Undo removes that plugin, and Restore reinstalls it.
+用户明确提出界面需求、隐含表达清晰的查看或编辑需求，或任务结果有具体的后续用途时，Agent 先回答，再视情况在本轮末尾提供一张可选创建卡片。明确提出的界面可以只服务一次任务。用户可修改建议位置，再选择创建。后台 Creator 生成一个新插件并安装到配置档案；撤销会移除该插件，恢复会重新安装它。
 
-## Table of Contents
+## 目录
 
-- [Use this package](#use-this-package)
-- [Understand the implementation](#understand-the-implementation)
-- [Further Exploration](#further-exploration)
-- [Model Experience](#model-experience)
-- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
-- [Dev Note](#dev-note)
+- [使用本包](#use-this-package)
+- [实现原理](#understand-the-implementation)
+- [延伸阅读](#further-exploration)
+- [模型体验](#model-experience)
+- [已知限制与后续工作](#known-limitations-and-deferred-work)
+- [开发备注](#dev-note)
 
 -----
 
 <a id="use-this-package"></a>
-## Use this package
+## 使用本包
 
-The Web and Desktop composition ([`dsh-web-app`](../../bundle/web-app/README.md)) mounts this package with the shared [action card service](../../interaction/action-cards/README.md) and its browser half. Settings → General → Personalized recommendations turns new cards off. An explicit user location takes precedence; otherwise the Agent recommends a location by scope and interaction:
+Web 和桌面端组合（[`dsh-web-app`](../../bundle/web-app/README.md)）会挂载本包、共享的[操作卡片服务](../../interaction/action-cards/README.md)及其浏览器端。“设置 → 通用设置 → 个性化推荐”可以关闭新卡片。用户明确指定的位置优先；否则 Agent 根据作用范围和交互方式推荐：
 
-| Location | Use |
+| 位置 | 用途 |
 |:--|:--|
-| `sidebar-right` | Session-bound viewer, editor or Context inspection beside the conversation. |
-| `page` | Session-bound streaming output or interaction in a tab beside Chat and Trajectory. |
-| `sidebar-left` | Global feature: a left-sidebar entry opens a standalone main-area page without Chat/Trajectory tabs. |
+| `sidebar-right` | 与 Session 关联的查看器、编辑器或 Context 检查，显示在对话右侧。 |
+| `page` | 与 Session 关联的流式输出或交互，在对话、轨迹旁新增 Tab。 |
+| `sidebar-left` | 全局功能：左侧入口打开主区域独立页面，不显示对话、轨迹 Tab。 |
 
-The left entry and its global page form one placement, including global streaming tools. Watching content while chatting means simultaneous visibility and takes the right sidebar, including for live logs. Otherwise default selection distinguishes global from Session scope first; Session streaming output or interaction takes the tab, while other viewers and editors take the right sidebar. Background work not blocking the conversation alone does not imply simultaneous visibility. An ongoing personal record defaults to a global page unless tied to a task or Session; supplying its data in a conversation alone does not make it Session-bound. A task- or Session-local viewer defaults to the right sidebar. Clarification is needed only when missing scope changes the outcome.
+左侧入口和全局页面属于同一落点，也适用于全局流式工具。“边看边聊”意味着需要同时可见，使用右侧栏，实时日志也适用。否则默认选位先区分全局与 Session；Session 内的流式输出或交互优先使用顶部 Tab，其余查看器、编辑器放右侧栏。仅要求后台任务不阻塞对话，不代表需要同时可见。未绑定任务或 Session 的长期个人记录默认全局页面；仅在当前对话提供数据，不代表绑定当前 Session。任务或 Session 内的查看器默认放右侧。仅当缺失的范围信息会改变结果时才澄清。
 
-The card also offers Write your own. Its human-authored placement overrides earlier location text and is saved in the acceptance receipt. Creator resolves it through existing DSH extension points using the three placement references as needed; it does not add a fourth Slot or call a separate routing model. An unsupported request must fail rather than silently choose another location. Blank or over-1,000-character custom input is refused before spawning a child.
+卡片还提供“自行撰写”。手写位置优先于早先的位置描述，并保存在接受记录中。Creator 按需读取三种位置指南，通过现有 DSH 扩展点实现，不增加第四种 Slot，也不额外调用路由模型。无法支持的位置应报告失败，不得悄悄替换成其他位置。空白或超过 1,000 字的输入在启动子任务前被拒绝。
 
-Personalized pages works on its own. It plans new interfaces for work and personal tasks, not just DSH features. The skill uses the current official-plugin catalog only after a page need qualifies, to avoid creating a duplicate. Questions about existing features do not load this planning skill. A matching plugin is explained through its Plugins entry instead of a card.
+个性化页面可独立使用。它为工作和个人任务规划新界面，不局限于 DSH 功能。只有需求符合页面规划条件后，Skill 才使用当前官方插件目录避免重复创建。询问现成功能不加载此规划 Skill。匹配到现有插件时说明它在插件页的入口，不出卡片。
 
-An explicit interface request does not require repeated use or changing data. A requested file, code snippet or change to an existing project keeps that delivery form; visual or interactive content alone does not justify an installed plugin. Without an interface request, a recommendation needs a concrete later action that the current answer cannot provide, such as maintaining a record or exploring changing results; repackaging static prose or a table is insufficient. Editing an existing page stays with that page's development workflow; this creation action does not replace it with a new plugin. An explanation-only request needs no source investigation. Persistence, manual maintenance, refreshing when opened and unattended updates are separate requirements.
+明确提出界面需求时，不要求反复使用或数据变化。用户要求文件、代码片段或修改现有项目时，保留该交付形式；内容可视化或可交互本身不构成安装插件的理由。没有界面请求时，推荐需要当前回答无法提供的具体后续操作，例如维护记录或探索变化的结果；仅重新包装静态正文或表格不够。修改已有页面沿用该页面的开发流程，此创建动作不以新插件替代原页面。只要求讲解改法时，不调查源码。持久化、手动维护、打开时刷新和关闭后自动更新是不同需求。
 
-For multiple independent needs, guidance selects one page proposal for the answer. Explicit user priority wins; otherwise an existing plugin takes precedence. Other needs stay in the answer. Clarification asks only for missing facts that change the outcome; the plan must not infer purpose or data from another wish. A rejected proposal creates no card and does not schedule a future one. For a changed plan, guidance offers a new card and has the answer say that the earlier card stays available until the user dismisses it. Discovery for an unselected page is unnecessary once an existing plugin is selected. These semantic instructions supplement the Host’s limit of one card per turn: only the first valid `action-card` block of a turn becomes a card.
+面对多个独立需求，指引要求回答只选定一个页面方案。优先遵循用户明确指定的顺序，否则先推荐现成插件。其余需求在正文说明。仅当缺失信息会改变功能结果时才澄清，不从另一个愿望推断用途或数据来源。被拒绝的建议不会生成卡片，也不会安排未来自动出卡。方案变更时，指引要求提供新卡片，并在回答中说明早先的卡片在用户忽略前仍可操作。选定现成插件后，无需为未选中的页面需求查询目录。这些语义指引补充 Host 每轮最多一张卡片的限制：一轮里只有第一个合格的 `action-card` 代码块会成为卡片。
 
-### Outcomes and recovery
+### 操作结果与恢复
 
-The card appears below the answer after the Turn that holds its block ends. Each unstarted proposal stays available across follow-up questions and later proposals in the same conversation. Refreshing, switching views and background notices do not change a card. Already-started work keeps its progress and retry controls.
+卡片在其代码块所在轮次结束后出现在回答下方。在同一会话中，用户继续追问或后续轮次出现新方案时，每个尚未创建的方案仍可操作。刷新、切换视图和后台通知不会改变卡片。已开始的任务保留进度和重试控件。
 
-Creation requires a live root conversation, permission to modify the profile, and a Session sandbox mode other than read-only: the Creator inherits that mode, so a read-only Session refuses Create and leaves the card unstarted. Cancel is available during generation; retry waits for the child’s cleanup. Once installation starts, the card shows Installing and lets the accepted operation finish. Closing or leaving the conversation does not uninstall a completed plugin. Receipts survive reconnects; interrupted or uncertain runs are reconciled with the installed bundle before any card action, including Not now, so an uncertain run whose page was installed shows Installed with Undo instead of being dismissed. Failed removal preserves the existing receipt and its application outcome for retry. Unloading this plugin stops its Creator work and local follow-up. Plugin Manager owns accepted profile changes and may finish after reload; reopening checks the installed profile before retrying. Installed plugins remain. Recovery confirms installation only; it does not infer runtime activation from the profile’s enabled flag.
+创建要求当前会话是活动的根会话、连接有权修改配置档案，且 Session 的沙箱模式不是只读：Creator 继承该模式，因此只读 Session 拒绝创建，卡片保持未开始。生成阶段可取消，子任务清理完毕后才能重试。安装开始后显示“正在安装”，等待已接纳的操作结束。关闭或离开会话不会卸载已完成的插件。重新连接后会恢复操作记录；任何卡片操作（包括“暂不需要”）之前，都会对照已安装插件检查中断或结果不明的创建，因此页面其实已安装的不明结果会显示“已安装”和撤销，而不是被忽略。移除失败时保留已有记录和实际生效结果，以便重试。卸载推荐插件会停止它负责的 Creator 任务和本地后续处理。已接纳的配置变更由插件管理器负责，可能在重载后完成；重新打开会话时先检查安装状态再允许重试。已安装插件仍然保留。恢复只确认安装，不根据配置中的开启标记推断运行时已生效。
 
-Undo uninstalls the plugin and keeps its files. On the removed card, Restore validates the retained profile copy again and reinstalls it without running the Creator; it needs the same live root conversation and profile permission as Create. If that copy is missing or fails validation, Restore is refused and a new proposal is needed.
+撤销会卸载插件，但保留其文件。已移除的卡片提供“恢复”：重新校验配置档案中保留的副本并重新安装，不运行 Creator；与创建一样，需要活动的根会话和修改配置档案的权限。副本缺失或校验失败时拒绝恢复，需要重新提案。
 
-The next naturally occurring model request receives the latest unreported status for each changed card. Status updates never wake the conversation or authorize another action. The Session projection acknowledges delivery only after the status context is logged, so cancellation, reload and reopen retain undelivered updates. Several background transitions before a request collapse to the latest receipt.
+下一次自然发起的模型请求会收到各张已变化卡片尚未告知模型的最新状态。状态更新不会唤醒对话，也不授权其他动作。Session 投影只在状态上下文写入日志后确认送达，因此取消、重载和重新打开会话都保留未送达的更新。一次请求之前发生的多次后台变化合并为最新记录。
 
 -----
 
 <a id="understand-the-implementation"></a>
-## Understand the implementation
+## 实现原理
 
 <details>
-<summary>Implementation internals — click to expand</summary>
+<summary>实现细节 — 点击展开</summary>
 
-The Host entry is a function plugin that injects `actionCards`; it provides no service or Remote of its own and adds nothing to `dsh-base`. Disabling the feature removes its skill and card kind and drains its owned Creator work.
+Host 入口是注入 `actionCards` 的普通函数插件；它不提供自己的 service 或 Remote，也不向 `dsh-base` 增加任何内容。关闭功能插件时移除它的 Skill 和卡片种类，并清理其负责的 Creator 任务。
 
-The plugin registers the `create_personalized_page` kind with the shared [action card service](../../interaction/action-cards/README.md): `details` with `slot` and optional `initialContent`, and the verbs Create, Undo, Cancel and Restore; its `personalized-pages` skill tells the model to offer the card as an `action-card` block. The service owns the card projection, Not now, the Remote action and the status notice. This plugin handles the other verbs and records decisions whose data carries the location, any written placement, the reserved package name and the latest installation outcome; the status notice reports all but the package name. The plugin's `reconcile` checks interrupted or uncertain runs against the installed profile before every action; Not now is then recorded for an unstarted card and for cancelled, failed, interrupted or unconfirmed runs.
+插件向共享的[操作卡片服务](../../interaction/action-cards/README.md)注册 `create_personalized_page` 种类：含 `slot` 和可选 `initialContent` 的 `details`，以及创建、撤销、取消和恢复四个操作；它的 `personalized-pages` Skill 让模型以 `action-card` 代码块提供卡片。该服务负责卡片投影、“暂不需要”、Remote 操作和状态通知。本插件处理其余操作，记录的决定数据包含位置、手写位置、预留包名和最近一次安装结果；状态通知报告其中除包名以外的字段。每次操作之前，插件的 `reconcile` 会对照已安装的配置档案检查中断或结果不明的创建；之后，尚未开始的卡片，以及已取消、失败、中断或结果不明的创建，都可以记录“暂不需要”。
 
-The card block carries the proposal, and the card defines click-to-start semantics; each kind supplies its fields and Skill entry. `personalized-pages` owns eligibility, duplicate checks, minimal scope, placement and content preparation. It allows implementation details needed for the agreed behavior, such as input validation and empty states; independent operations, sources, automation or broader access require a basis in the request or agreed context.
+卡片代码块承载提案，卡片定义点击后执行的语义；各种类提供自己的字段和 Skill 入口。`personalized-pages` 负责适用条件、查重、最小范围、选位和内容准备。它允许补齐实现已确认行为所需的细节，例如输入校验和空状态；新增独立操作、数据源、自动任务或访问范围，需要用户请求或已确认上下文的依据。
 
-The Host reserves a new package name and launches the existing `cordis` preset through `subagents`, passing a self-contained brief and the selected location. The child generates files in `.dsh-created-plugins/<id>` under the parent’s original workspace, preserving its delegated file permissions. While the creation job runs under its original live root, its Creator and subagent descendants connected by live intermediate Agents may only list plugins, bundles and version exemptions through `plugin_manager`; the Host performs the installation. The Host validates the package identity and an insert-only plain YAML or JSON patch, copies the result to the profile’s `created-plugins` directory and validates that copy before calling `pluginManager.installBundle`. Installation remains independent of the source workspace. The patch may add only the new package’s uniquely named, non-group rows. Custom YAML tags, aliases and includes are rejected. Each row must resolve to an existing built JavaScript entry, and a package declaring `dsh.client` must also export a built `./client` JavaScript entry. Relative symlinks must stay inside the package and are preserved during copying. The shared Session projection retains proposals and decision receipts. Recovery failures leave the conversation open and mark the result unconfirmed; retries must recheck the profile before creating anything. Completion targets the current instance of a reopened Session. Concurrent clicks share one operation; the projection admits one proposal per turn.
+Host 预留新包名，通过 `subagents` 启动已有的 `cordis` 预设，传入完整需求和选定位置。子 Agent 在父会话原工作区的 `.dsh-created-plugins/<id>` 下生成文件，保留委派时的文件权限。创建任务在原根 Agent 仍在线时运行，其 Creator 及通过在线中间 Agent 相连的 subagent 后代只能通过 `plugin_manager` 列出插件、Bundle 和版本豁免；安装由 Host 执行。Host 校验包身份和仅允许新增的普通 YAML 或 JSON 补丁，将结果复制到配置档案的 `created-plugins` 目录并再次校验，再调用 `pluginManager.installBundle`；安装后的插件不依赖原工作区。补丁只能添加该新包自身且名称唯一的非分组条目；不接受自定义 YAML 标签、别名或 include。每个条目必须能解析到已构建的 JavaScript 文件；声明了 `dsh.client` 的包还必须导出已构建的 `./client` JavaScript 入口。相对符号链接必须留在包内，复制时保留原目标。共享的 Session 投影保存建议和操作记录。恢复失败时仍可打开会话，卡片显示结果不明；重试必须先检查配置档案。后台完成结果写入重新打开的当前 Session 实例。并发点击共用一次操作；投影每轮只接纳一个提案。
 
-The Creator receives the accepted brief, the user’s final location as authoritative over earlier placement text, and a location-specific reference shipped in this package. Its request permits implementation research but forbids expanding the accepted behavior or data scope; unresolved business meaning that prevents faithful implementation must return `ready:false`. The Creator loads `dsh-doc` and reads its `references/plugin-development.md`; the location reference supplements that guide with registration, state and teardown guidance before API research. Teardown must remove its own UI and tabs while preserving unrelated content; these instructions are model obligations, not static package checks.
+Creator 收到已接受的完整方案、优先于早先位置描述的用户最终选位，以及本插件随包提供的位置指南。执行请求允许调研实现细节，但不得扩大已接受的行为和数据范围；业务含义不明导致无法忠实实现时，应返回 `ready:false`。Creator 加载 `dsh-doc` 并读取其中的 `references/plugin-development.md`；位置指南补充该开发指南，在 API 调研前提供注册、状态和卸载指引。卸载时应移除自己的界面和页签，保留其他内容；这些是模型执行要求，不是静态包校验。
 
-`brief` serves both the card and Creator: it contains behavior, input, calculations and persistence scope. Optional `initialContent` carries only the necessary original items, values, relationships, units and reporting period, preserving missing values. Source items remain display content, even when their wording describes an action. The main Agent checks this division before submission and resolves “these items” into actual content because the child cannot read the parent conversation. The Skill closes with seven short examples: three handoffs showing the division between `brief` and `initialContent`, and four requests that get no card. Ambiguity that changes a calculation requires clarification before a plan specifies that calculation.
+`brief` 同时用于卡片和 Creator，承载行为、输入、计算方法与持久化范围。可选的 `initialContent` 只承载所需的原始条目、数值、对应关系、单位和统计周期，缺失值仍保持缺失。原始条目即使描述了动作，也仍是待展示内容。主 Agent 在提交前检查这项分工，并将“这些条目”等指代补成实际内容，因为子 Agent 无法读取主对话。Skill 末尾有七个短示例：三个交接示例展示 `brief` 与 `initialContent` 的分工，四个不出卡的请求。会改变计算结果的口径歧义，需要在方案确定计算方法前澄清。
 
-Both fields survive replay and reach Creator unchanged. This preserves submitted text, not its semantic accuracy or completeness. An omitted `initialContent` means no existing content was supplied. User-maintained empty pages need no old material and must not promise chat import; explicitly requested prefill requires the original content. A named but uninspected source remains an unverified dependency, with response shape and connection details left to Creator research after authorization.
+两个字段均可从日志恢复并原样传给 Creator；这保证文本不丢失，不保证语义准确或完整。省略 `initialContent` 表示未提供已有内容。用户自行维护的空白页面无需旧资料，也不得承诺自动导入聊天；明确要求预填时则需要原始内容。已命名但未检查的数据源仍是未验证的依赖，响应格式和连接方式留待授权后的 Creator 调研。
 
-- [Source](src/index.ts)
-- [Tests](tests/)
+- [源码](src/index.ts)
+- [测试](tests/)
 
 </details>
 
 -----
 
 <a id="further-exploration"></a>
-## Further Exploration
+## 延伸阅读
 
-- [Plugin manager](../../boot/plugin-manager/README.md) — installation and removal.
-- [Subagents](../../subagent/subagent/README.md) — owned background activations.
-- [Creation cards](../../client/ui-creation-recommendations/README.md) — location selection and receipts.
-- [Action cards](../../interaction/action-cards/README.md) — card blocks, card state and user actions.
+- [插件管理](../../boot/plugin-manager/README.md) — 安装和移除。
+- [子 Agent](../../subagent/subagent/README.md) — 后台任务生命周期。
+- [创建卡片](../../client/ui-creation-recommendations/README.md) — 位置选择与操作记录。
+- [操作卡片](../../interaction/action-cards/README.md) — 卡片代码块、卡片状态与用户操作。
 
 <a id="model-experience"></a>
-## Model Experience
+## 模型体验
 
-### Creation recommendations
+### 创建建议
 
-#### What the model sees
+#### 模型看到的内容
 
-The existing `skill` tool loads `personalized-pages` for an explicit interface request, a clear implied viewing or editing need, or a result with concrete continuing use. Its short catalog entry describes these conditions without naming individual plugin use cases; no common system-prompt section is added. Loading returns planning and placement guidance plus current official-plugin names, English titles and descriptions, and enabled state for duplicate checks. The catalog does not trigger planning and is not a complete inventory of built-in UI. Existing-feature questions, edits to an existing page, ordinary answers or coding, quoted wishes, discussion-only and declined requests need no creation card. An explicitly requested one-off interface remains eligible. A live view of the app's own data qualifies without an explicit page request. A suitable existing capability replaces a duplicate page proposal; unconfirmed details remain explicit. The proposal is one [`action-card` block](../../interaction/action-cards/README.md#model-experience) that ends the final answer, holding `action: "create_personalized_page"`, `title`, a one-to-three-sentence `brief` containing only requested or essential behavior, and `details` holding `slot` plus optional `initialContent` for supplied data without invented rows or units. No business field such as an assignee is required. The block itself is the submission and the user does not see it; nothing starts until the user clicks Create. Plan-only and read-only requests permit a proposal. The text before the block ends with one short invitation, naming the background build, its time and token cost and the Create click. Only clicking Create starts background Creator work; the Agent must not wait, poll, claim installation or request a refresh/report-back.
+已有 `skill` 工具在用户明确提出界面需求、隐含表达清晰的查看或编辑需求，或结果有具体后续用途时加载 `personalized-pages`。简短目录描述这些适用条件，不逐项列举插件场景，也不新增公共 system prompt。加载后返回规划和位置指引，以及供查重的当前官方插件名称、英文标题和描述，以及启用状态。目录不负责触发规划，也不是内置 UI 的完整清单。询问现成功能、修改已有页面、普通回答或开发、引用中的愿望、只讨论及已拒绝的请求不需要创建卡。明确提出的一次性界面仍可出卡。查看本应用自身数据（会话、任务、日志、工作区文件）的实时视图，不需要明确要求页面也可出卡。已有能力合适时不再提重复页面方案；无法确认的细节保持明确。提案是写在最终回答末尾的一个 [`action-card` 代码块](../../interaction/action-cards/README.md#model-experience)，含 `action: "create_personalized_page"`、`title`、只写请求或必要行为的一到三句 `brief`，以及 `details`：其中有 `slot`，可选的 `initialContent` 用于已提供的数据，不编造行或单位。代码块本身就是提交，用户看不到它；用户点击创建之前不会开始任何工作。先给方案、只读模式仍允许提交建议。代码块之前的正文以一句简短邀请结尾，说明后台创建、耗时和 token 成本以及点击创建；只有点击创建才后台启动 Creator；Agent 不等待、轮询、声称已安装或要求刷新、报告完成。
 
-#### Token effect
+#### Token 影响
 
-With recommendations enabled, the skill catalog contains one page-planning entry. The Creator preset excludes it. Full planning policy, handoff examples and the current official-plugin catalog load through `skill` when needed. The loaded body has about 11.6K characters: 6.5K of policy plus 5.1K of catalog text for 19 official plugins with English titles and descriptions only, growing with their number. A creation recommendation needs one skill load, and its `action-card` block ends the final answer. Only an accepted creation spends a background Creator run. The card's information button explains potentially long generation and substantial token use; reading it starts no work.
+推荐开启时，Skill 目录包含一条页面规划摘要。创造模式会排除这一项。完整规划策略、交接示例和当前官方插件目录由 `skill` 按需加载。加载的正文约 11.6K 字符：6.5K 字符的规则，加上 19 个官方插件的 5.1K 字符目录，标题和描述仅保留英文，并随插件数量增长。一次创建推荐需要一次 Skill 加载，它的 `action-card` 代码块写在最终回答末尾。只有用户接受创建后，才会产生后台 Creator 调用。卡片的信息按钮说明生成可能耗时较长、消耗大量 token；查看说明不会启动任务。
 
 #### KV Cache effect
 
-Skill contents and proposal metadata append to the transcript; loading the skill does not rewrite the common system prompt. Turning the Personalized recommendations switch off or on removes or restores its Skill catalog entry; the card block adds no tool declaration, as the [action cards](../../interaction/action-cards/README.md#model-experience) page describes. Installing a generated plugin can change later tool declarations and cache reuse. Changed card receipts append a short status notice to the next request; unchanged cards add no repeated context. The shared card service adds that notice during request preparation without a model call.
+Skill 内容和建议元数据追加到对话；加载 Skill 不改写公共 system prompt。关闭或打开“个性化推荐”开关会移除或恢复它的 Skill 目录条目；卡片代码块不增加工具声明，见[操作卡片](../../interaction/action-cards/README.md#model-experience)页面。安装生成的插件可能改变后续工具声明和缓存复用。变化后的卡片记录会以简短状态通知追加到下一次请求；状态不变的卡片不重复增加上下文。该通知由共享卡片服务在请求准备阶段追加，不增加模型调用。
 
-## Known Limitations and Deferred Work
+## 已知限制与后续工作
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- Creator restrictions follow `parentSession` through live subagent Agents. The Creator itself may exit, but an exited intermediate Agent breaks this synchronous lookup; it does not read stored ancestor Sessions.
+- Creator 限制沿在线 subagent Agent 的 `parentSession` 查询。Creator 本身可以退出，但其他中间 Agent 退出会中断这项同步查询；查询不会读取已保存的祖先 Session。
 
-- Only new plugins are supported; editing existing plugins is deferred. Restore reinstalls only the profile copy named by the card’s receipt; there is no version history.
-- Intent recognition depends on model semantics. Guidance does not enforce tool choice or factual grounding: the Agent can still inspect files unnecessarily or infer capabilities absent from the catalog. Generated code runs with the existing Creator permissions; package validation is not a code sandbox.
-- Source directories and profile copies remain after success, failure, cancellation and Undo. Undo removes the installed plugin and its UI, not these files. The card identifies `.dsh-created-plugins/` in the original workspace as the source location. Historical receipts do not continuously track manual plugin changes.
+- 只支持新增插件；修改已有插件留待后续。恢复只重新安装卡片记录对应的配置档案副本，不提供版本历史。
+- 意图识别依赖模型语义。指引不强制工具选择或事实依据：Agent 仍可能多余地查看文件，或推断目录没有说明的能力。生成代码使用现有 Creator 权限执行，包校验不构成代码沙箱。
+- 成功、失败、取消及撤销后均保留工作区源目录和配置档案副本。撤销移除已安装插件及其界面，不删除这些文件。卡片会说明源码位于原工作区的 `.dsh-created-plugins/` 目录。历史记录不会持续跟踪手动插件变更。
 
-- There is no automatic creation timeout. Closing the Session or disabling this plugin stops owned generation; Plugin Manager retains ownership of an accepted installation.
+- 暂不自动超时取消创建。关闭 Session 或停用本插件会停止它负责的生成任务；已接纳的安装继续由插件管理器负责。
 
 <a id="dev-note"></a>
-### Dev Note
+### 开发备注
 
 <details>
-<summary>Working context for maintainers — click to expand</summary>
+<summary>维护者工作上下文 — 点击展开</summary>
 
-None.
+无。
 
 </details>

@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { createPortableCliLauncher } from '../scripts/portable-cli-launcher.ts'
 import { DESKTOP_HOST_RUNTIME_FILES, DESKTOP_PACKAGES_DIR } from '../src/core-package-set.ts'
 import {
   assertDesktopHostPackageFiles,
@@ -100,25 +101,26 @@ describe('desktop package-set selection', () => {
   })
 })
 
-const macProvider = '@deepseek-ai/dsh-cua-macos'
-const cuaBundle = '@deepseek-ai/dsh-cua-bundle'
+const macProvider = '@fixture/macos-helper'
+const desktopFeature = '@fixture/desktop-feature'
+const desktopFeatureRuntime = '@fixture/desktop-feature-runtime'
 const targetManifests = () => new Map<string, PackedDesktopPackage>([
-  ['@deepseek-ai/dsh', packed('@deepseek-ai/dsh', { dependencies: { [cuaBundle]: '1.0.0' } })],
+  ['@deepseek-ai/dsh', packed('@deepseek-ai/dsh', { dependencies: { [desktopFeature]: '1.0.0' } })],
   ['@deepseek-ai/dsh-desktop-host', packed('@deepseek-ai/dsh-desktop-host')],
-  [cuaBundle, packed(cuaBundle, {
-    optionalDependencies: { [macProvider]: '1.0.0' }, dependencies: { '@deepseek-ai/dsh-cua': '1.0.0' },
+  [desktopFeature, packed(desktopFeature, {
+    optionalDependencies: { [macProvider]: '1.0.0' }, dependencies: { [desktopFeatureRuntime]: '1.0.0' },
   })],
-  ['@deepseek-ai/dsh-cua', packed('@deepseek-ai/dsh-cua')],
+  [desktopFeatureRuntime, packed(desktopFeatureRuntime)],
   [macProvider, packed(macProvider, { os: ['darwin'] })],
 ])
 
 it.each([
   ['darwin', 'arm64', true], ['darwin', 'x64', true], ['win32', 'x64', false],
-] as const)('selects the CUA native tarball for target %s/%s independently of the host', (platform, arch, included) => {
+] as const)('selects an optional platform runtime for target %s/%s independently of the host', (platform, arch, included) => {
   const selected = selectDesktopPackageClosure(targetManifests(), { platform, arch }).map(entry => entry.manifest.name)
   expect(selected.includes(macProvider)).toBe(included)
-  expect(selected).toContain('@deepseek-ai/dsh-cua')
-  expect(selected).toContain(cuaBundle)
+  expect(selected).toContain(desktopFeatureRuntime)
+  expect(selected).toContain(desktopFeature)
 })
 
 it.each([
@@ -138,13 +140,13 @@ it.each([{ os: 'darwin' }, { cpu: [42] }])('rejects malformed platform constrain
   expect(() => selectDesktopPackageClosure(packages, { platform: 'win32', arch: 'x64' })).toThrow(/has invalid/u)
 })
 
-it('copies no macOS tarball into the Windows package set', () => {
+it('copies only target-compatible package tarballs', () => {
   const root = mkdtempSync(join(tmpdir(), 'desktop-platform-packages-'))
   onTestFinished(() => { rmSync(root, { recursive: true, force: true }) })
   const inputs = join(root, 'inputs')
   mkdirSync(inputs)
   for (const [name, entry] of targetManifests()) {
-    const stem = name.replace('@deepseek-ai/', '')
+    const stem = name.replace(/^@[^/]+\//u, '')
     const folder = join(root, stem, 'package')
     mkdirSync(folder, { recursive: true })
     writeFileSync(join(folder, 'package.json'), JSON.stringify(entry.manifest))
@@ -158,17 +160,17 @@ it('copies no macOS tarball into the Windows package set', () => {
   }
   const output = join(root, 'output')
   prepareDesktopPackageSet([inputs], output, { platform: 'win32', arch: 'x64' })
-  expect(readdirSync(join(output, DESKTOP_PACKAGES_DIR))).not.toContain('dsh-cua-macos.tgz')
+  expect(readdirSync(join(output, DESKTOP_PACKAGES_DIR))).not.toContain('macos-helper.tgz')
   prepareDesktopPackageSet([inputs], output, { platform: 'darwin', arch: 'arm64' })
-  expect(readFileSync(join(output, DESKTOP_PACKAGES_DIR, 'dsh-cua-macos.tgz')))
-    .toEqual(readFileSync(join(inputs, 'dsh-cua-macos.tgz')))
+  expect(readFileSync(join(output, DESKTOP_PACKAGES_DIR, 'macos-helper.tgz')))
+    .toEqual(readFileSync(join(inputs, 'macos-helper.tgz')))
 })
 
 it('plans all missing Delta runtime plugins and the private Desktop Host from the actual workspace', () => {
   const plan = planMissingDesktopPacks(new Map(), { platform: 'win32', arch: 'x64' })
   const names = plan.map(entry => entry.manifest.name)
   for (const name of ['@deepseek-ai/dsh-desktop-host', '@delta/browser-use', '@delta/computer-use',
-    '@delta/forge', '@delta/liveshare', '@delta/worktree']) expect(names).toContain(name)
+    '@delta/forge', '@delta/worktree']) expect(names).toContain(name)
   expect(names).not.toContain('@deepseek-ai/node-addon-system-darwin-arm64')
   expect(names).not.toContain('@deepseek-ai/node-addon-system-linux-x64')
 })
@@ -190,6 +192,8 @@ it('automatically discovers a new transitive private package and aggregates miss
 
 it('builds portable artifacts without repeating primary runtime preparation', () => {
   const portable = readFileSync(new URL('../scripts/package-delta-portable.mjs', import.meta.url), 'utf8')
+  expect(portable).toContain("JSON.parse(readFileSync(join(repositoryRoot, 'upstream.lock.json'), 'utf8')).upstream.commit")
+  expect(portable).toContain('harnessSource: harnessSourceCommit')
   const runtime = readFileSync(new URL('../scripts/prepare-runtime.ts', import.meta.url), 'utf8')
   expect(portable).toContain("['scripts/build.ts', '--profile', 'local', '--scope', 'artifacts']")
   expect(portable).not.toContain("'apps/desktop/scripts/prepare-primary-runtime.ts'")
@@ -199,12 +203,24 @@ it('builds portable artifacts without repeating primary runtime preparation', ()
   expect(runtime).toContain('preparePrimaryRuntime({ deferSmoke:')
 })
 
-it('retains the pinned package manager and frozen install in the release entrypoint', () => {
+it('retains pinned release tooling and the portable archive layout', () => {
   const release = readFileSync(new URL('../scripts/build-delta-release.ps1', import.meta.url), 'utf8')
   expect(release).toContain("$pnpmVersion -cne '11.28.5'")
   expect(release).toContain("(& pnpm.cmd --version | Out-String).Trim() -cne '11.28.5'")
   expect(release).toContain('& pnpm.cmd install --frozen-lockfile')
   expect(release).toContain('& pnpm.cmd run package:desktop:portable')
+  expect(release).toContain('& $sevenZip a -tzip -mx=5 $archive App Data Other')
+  const portable = readFileSync(new URL('../scripts/package-delta-portable.mjs', import.meta.url), 'utf8')
+  expect(portable).toContain("renameSync(join(appOutput, 'Delta.exe'), join(appOutput, 'DeltaApp.exe'))")
+  expect(portable).toContain("join(appOutput, 'Delta.exe')")
+  expect(portable).toContain('windows-portable-launcher.cs')
+  expect(portable).toContain("writeFileSync(join(appOutput, 'delta.cmd'), createPortableCliLauncher())")
+  expect(createPortableCliLauncher()).toContain('"%~dp0DeltaApp.exe" --expose-internals')
+  expect(portable).not.toContain("  'Delta.exe',\n  'Other/README.md'")
+  const verifier = readFileSync(new URL('../scripts/verify-delta-release.mjs', import.meta.url), 'utf8')
+  expect(verifier).toContain("!== 'App,Data,Other'")
+  expect(verifier).toContain("run(join(directory, 'App/Delta.exe')")
+  expect(verifier).not.toContain("path === 'Delta.exe'")
 })
 
 it('uses bounded family pack concurrency and retains both validation entrypoints', () => {

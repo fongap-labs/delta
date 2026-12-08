@@ -8,10 +8,10 @@
    mask (70), below menus and toasts. */
 .zone {
   position: fixed;
-  z-index: 72;
+  z-index: var(--delta-layer-local-72);
   box-sizing: border-box;
   display: flex;
-  padding: 8px;
+  padding: var(--delta-space-2);
   pointer-events: auto;
 }
 
@@ -19,19 +19,19 @@
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--delta-space-2);
   align-items: center;
   justify-content: center;
   min-width: 0;
-  padding: 12px;
+  padding: var(--delta-space-3);
   overflow: hidden;
-  color: var(--dsw-alias-label-tertiary);
-  border: 1.5px dashed var(--dsw-alias-border-l2);
-  border-radius: var(--dsw-radius-lg);
-  background: color-mix(in srgb, var(--dsw-alias-bg-base) 72%, transparent);
-  backdrop-filter: blur(6px);
-  transition: color 120ms ease-out, background-color 120ms ease-out, border-color 120ms ease-out;
-  animation: zoneIn 140ms ease-out;
+  color: var(--delta-alias-label-tertiary);
+  border: var(--delta-border-width-1-5) dashed var(--delta-alias-border-l2);
+  border-radius: var(--delta-radius-lg);
+  background: var(--delta-alias-bg-base-translucent);
+  backdrop-filter: blur(var(--delta-blur-6));
+  transition: color var(--delta-transition-duration-120ms) var(--delta-ease-standard-out), background-color var(--delta-transition-duration-120ms) var(--delta-ease-standard-out), border-color var(--delta-transition-duration-120ms) var(--delta-ease-standard-out);
+  animation: zoneIn var(--delta-transition-duration-140ms) var(--delta-ease-standard-out);
 }
 
 .zone[data-quiet]:not([data-active]) .card {
@@ -39,27 +39,27 @@
 }
 
 .zone[data-active] .card {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--delta-alias-label-secondary);
   background:
-    linear-gradient(color-mix(in srgb, var(--dsw-alias-brand-primary-new-colorprimary-new-color) 8%, transparent)),
-    color-mix(in srgb, var(--dsw-alias-bg-base) 72%, transparent);
-  border-color: var(--dsw-alias-brand-primary-new-colorprimary-new-color);
+    linear-gradient(var(--delta-alias-brand-surface-subtle)),
+    var(--delta-alias-bg-base-translucent);
+  border-color: var(--delta-color-brand-primary);
 }
 
 /* The left sidebar's panel icon, mirrored, as on the right Sidebar's expand button. */
 .icon {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: var(--delta-size-20);
+  height: var(--delta-size-20);
   transform: scaleX(-1);
 }
 
 .label {
   max-width: 100%;
   overflow: hidden;
-  font-size: var(--dsh-content-font-size-secondary, 13px);
-  font-weight: 500;
-  line-height: 1.4;
+  font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
+  font-weight: var(--delta-font-weight-medium);
+  line-height: var(--delta-line-height-snug);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

@@ -102,7 +102,7 @@ async function recommendationColumns(recommendations: Locator): Promise<number> 
 
 it.each([
   { locale: 'en', panel: 'Automation tasks', title: 'Daily brief' },
-  { locale: 'de', panel: 'Automatisierungsaufgaben', title: 'Tagesüberblick' },
+  { locale: 'zh', panel: '自动化任务', title: '每日简报' },
 ] as const)('shows every recommendation title and description in full on phone and desktop widths in $locale', async (copy) => {
   const scaffold = await launchWebScaffold({ firstUse: true })
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined
@@ -322,7 +322,7 @@ it('creates from a paused empty state, selects the task, and saves an inline edi
     const notice = detail.getByRole('alert').locator('..')
     const palettes = []
     for (const dark of [false, true]) {
-      await page.evaluate(dark => document.body.toggleAttribute('data-ds-dark-theme', dark), dark)
+      await page.evaluate(dark => document.body.toggleAttribute('data-delta-dark-theme', dark), dark)
       const [box, field, message, action] = await Promise.all([
         notice.boundingBox(), detail.getByRole('textbox', { name: '自动化任务名称', exact: true }).locator('..').boundingBox(),
         detail.getByRole('alert').boundingBox(), recovery.boundingBox(),
@@ -342,7 +342,7 @@ it('creates from a paused empty state, selects the task, and saves an inline edi
       }))
     }
     expect(palettes[0]).not.toEqual(palettes[1])
-    await page.evaluate(() => { document.body.removeAttribute('data-ds-dark-theme') })
+    await page.evaluate(() => { document.body.removeAttribute('data-delta-dark-theme') })
     expect(await detail.getByRole('button', { name: '保存修改', exact: true }).isDisabled()).toBe(true)
     expect(await detail.getByRole('textbox', { name: '自动化任务内容', exact: true }).inputValue()).toBe(saved.prompt)
     await detail.getByRole('button', { name: '保留修改并复核', exact: true }).click()

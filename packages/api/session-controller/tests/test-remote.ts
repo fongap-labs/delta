@@ -62,6 +62,8 @@ import type {
   SessionSearchValue,
   SessionSelectModelRequest,
   SessionSelectModelValue,
+  SessionSideChatCreateRequest,
+  SessionSideChatCreateValue,
   SessionProjectionsRequest,
   SessionProjectionFrame,
   SessionUpdateQueueRequest,
@@ -77,6 +79,7 @@ export interface TestSessionRemote {
   list(request: SessionListRequest, signal?: AbortSignal): Promise<RemoteResult<SessionListValue>>
   search(request: SessionSearchRequest, signal?: AbortSignal): Promise<RemoteResult<SessionSearchValue>>
   create(request: SessionCreateRequest): Promise<RemoteResult<SessionCreateValue>>
+  createSideChat(request: SessionSideChatCreateRequest): Promise<RemoteResult<SessionSideChatCreateValue>>
   selectModel(request: SessionSelectModelRequest): Promise<RemoteResult<SessionSelectModelValue>>
   modelCatalog(): Promise<RemoteResult<ModelCatalog>>
   rename(request: SessionRenameRequest): Promise<RemoteResult<SessionRenameValue>>
@@ -305,6 +308,16 @@ async function installControllers(
   }
   await installSessionReadTestServices(ctx)
   if (ctx.get('remoteAccess') === undefined) new RemoteAccessService(ctx)
+  if (ctx.get('workspaceRegistry') === undefined) {
+    const lockedSessions = new Set<SessionId>()
+    ctx.provide('workspaceRegistry', {
+      get lockedSessionIds() { return [...lockedSessions] },
+      list: () => [],
+      lockSession: async (sessionId: SessionId) => { lockedSessions.add(sessionId) },
+      unlockSession: async (sessionId: SessionId) => { lockedSessions.delete(sessionId) },
+      removeSession: async (sessionId: SessionId) => { lockedSessions.delete(sessionId) },
+    } as never)
+  }
   const cwd = vi.spyOn(process, 'cwd').mockReturnValue(defaults.cwd)
   class TestController extends SessionController {
     initialize(): Promise<void> {
@@ -383,6 +396,7 @@ export async function createSessionTestRemote(
       signal,
     ),
     create: request => remoteResult(() => direct.create(request)),
+    createSideChat: request => remoteResult(() => direct.createSideChat(request)),
     selectModel: request => remoteResult(() => direct.selectModel(request)),
     modelCatalog: () => remoteResult(() => direct.modelCatalog()),
     rename: request => remoteResult(() => direct.rename(request)),

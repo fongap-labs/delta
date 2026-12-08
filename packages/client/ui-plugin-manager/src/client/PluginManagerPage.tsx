@@ -1,7 +1,6 @@
 /**
- * Global plugin management: grouped cards for official configuration and
- * optional bundles, the Installed group's cards for the profile's bundles,
- * their row switches, the install dialog with its guide and folded pnpm
+ * Global plugin management: grouped cards for optional bundles, the Installed
+ * group's cards for the profile's bundles, their row switches, the install dialog with its guide and folded pnpm
  * output, the uninstall confirmation, and the toasts an action's outcome
  * becomes. A bundle's page lists the rows it contributes as the Host runs
  * them; a plugin's configuration renders on its own page through the slots
@@ -16,9 +15,9 @@ import {
   IconChevronRightOutlineRegular, IconCloseOutlineMedium,
   IconDownloadOutlineRegular, IconInfoOutlineRegular, IconPlusOutlineRegular, IconRefreshOutlineRegular, IconTrashOutlineRegular,
   IconWarningOutlineRegular, Input, Menu, MenuItemButton, Modal, pointerModality,
-  PluginArtworkDefault, PluginArtworkLoop, PluginArtworkSearch, PluginArtworkSubagent, PluginArtworkTerminal,
+  PluginArtworkDefault, PluginArtworkSubagent,
   SegmentedTabs, StateDot, Switch, Tag, TerminalBlock, Toast, Tooltip, useDismissOnOutsidePointer,
-  type IconProps, type StateDotState, type TerminalBlockLabels,
+  type StateDotState, type TerminalBlockLabels,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { ClientEntryState } from '@deepseek-ai/dsh-client-modules/client'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
@@ -27,7 +26,7 @@ import { EXTENSION_BUNDLES, HIDDEN_BUNDLES, MORE_BUNDLES } from '@deepseek-ai/ds
 import { localizedValues, TextSearchIndex } from '@deepseek-ai/dsh-util-text-search'
 import type { createNavigationStore } from './navigation-store.ts'
 import type { PluginHeaderLayoutFace } from './header-scroll.ts'
-import { rowConfigKey, type OfficialItem, type SettingsSectionItem } from './config-ledger.ts'
+import { rowConfigKey, type SettingsSectionItem } from './config-ledger.ts'
 import { INSTALL_GIT_EXAMPLE, INSTALL_PATH_EXAMPLE, type PluginManagerLocaleKey } from './locales.ts'
 import {
   bundleBusy, asksMirror, githubRecoveryRegistry, isInstallPending, offeredRegistries, rowKey, updateCandidate,
@@ -47,7 +46,7 @@ export type PluginManagerPageProps =
   PropsRuntime<'main'>
   & PropsLocale<'pluginManager'>
   & PropsRenderSlots<
-    | 'plugins.item' | 'plugins.bundle.config' | 'plugins.row.config' | 'plugins.bundle.activation'
+    | 'plugins.bundle.config' | 'plugins.row.config' | 'plugins.bundle.activation'
     | 'plugins.add.actions' | 'plugins.tab'
     | 'plugins.detail.actions' | 'plugins.detail.badge' | 'plugins.detail.section'
   >
@@ -212,20 +211,6 @@ const CARD_ARTWORK_SIZE = 36
 
 /** The size the artwork renders at inside a row's 40px frame. */
 const ROW_ARTWORK_SIZE = 30
-
-/** The artwork of the official plugins that registered their configuration, by registration id. */
-const ITEM_ARTWORK = new Map<string, (props: IconProps) => ReactNode>([
-  ['shell', PluginArtworkTerminal],
-  ['agent-loop', PluginArtworkLoop],
-  ['subagent', PluginArtworkSubagent],
-  ['web-search', PluginArtworkSearch],
-])
-
-/** An official plugin's card and page artwork; plugins without their own get the default. */
-function itemArtwork(id: string): ReactNode {
-  const Artwork = ITEM_ARTWORK.get(id) ?? PluginArtworkDefault
-  return <Artwork size={CARD_ARTWORK_SIZE} />
-}
 
 /** Manifest images remain isolated from the page DOM; a failed decode keeps the position's default artwork. */
 function PackageArtwork({ src, row = false, size = row ? ROW_ARTWORK_SIZE : CARD_ARTWORK_SIZE }: {
@@ -612,23 +597,6 @@ function PackageCard({ pkg, t, resolveText, busy, highlighted, newer, onOpen, on
   )
 }
 
-/**
- * One official plugin as a card that opens its page: its icon, its title from
- * the registration, and the one-liner the entry renders in its summary view.
- */
-function ItemCard({ item, t, onOpen, renderSlot }: {
-  readonly item: OfficialItem
-  readonly t: Translate
-  readonly onOpen: () => void
-  readonly renderSlot: RenderConfig
-}): ReactNode {
-  return (
-    <li className={`${css.card} ${css.cardLink}`} data-plugin-item={item.id}>
-      <CardHead title={item.label} t={t} onOpen={onOpen} icon={itemArtwork(item.id)} description={renderSlot('plugins.item', { view: 'summary' }, { only: item.id })} />
-    </li>
-  )
-}
-
 /** One row as the detail slots see it. */
 function rowRef(row: PackageRow): PluginRowRef {
   return { rowId: row.rowId, moduleName: row.moduleName, enabled: row.enabled }
@@ -645,45 +613,6 @@ function packageRef(pkg: PackageView): PluginPackageRef {
     enabled: pkg.enabled,
     rows: pkg.rows.map(rowRef),
   }
-}
-
-/**
- * An official plugin's page: the crumb back to the cards, its icon with the
- * contributed actions, its title with the contributed badges over its
- * one-liner, the form the entry renders, and the contributed sections.
- */
-function ItemDetail({ item, t, onBack, renderSlot, form }: {
-  readonly item: OfficialItem
-  readonly t: Translate
-  readonly onBack: () => void
-  readonly renderSlot: RenderConfig
-  readonly form: ConfigPageForm | undefined
-}): ReactNode {
-  const subject: PluginsSubject = { kind: 'item', id: item.id }
-  return (
-    <div className={css.detail} data-plugin-item-detail={item.id}>
-      <DetailTop
-        crumbLabel={t('backToList')}
-        crumbText={t('crumbRoot')}
-        onBack={onBack}
-        icon={itemArtwork(item.id)}
-        actions={<div className={css.detailActions}>{renderSlot('plugins.detail.actions', { subject })}</div>}
-      />
-      <div className={css.detailMain}>
-        <div className={css.titleRow}>
-          <h3 className={css.detailTitle}>{item.label}</h3>
-          {renderSlot('plugins.detail.badge', { subject })}
-        </div>
-        <p className={css.detailDesc}>{renderSlot('plugins.item', { view: 'summary' }, { only: item.id })}</p>
-      </div>
-      <div className={css.detailSections}>
-        <section className={css.detailSection} data-plugin-config>
-          {renderSlot('plugins.item', { view: 'page', form }, { only: item.id })}
-        </section>
-        {renderSlot('plugins.detail.section', { subject })}
-      </div>
-    </div>
-  )
 }
 
 /**
@@ -1099,7 +1028,7 @@ function InstallDialog({
   const registryShown = install.registryOpen && phase === 'idle'
   const specComposition = useInstallComposition(install.open && phase === 'idle')
   const registryComposition = useInstallComposition(install.open && registryShown)
-  const registryAnchorName = `--dsh-registry-${registryId.replaceAll(':', '')}`
+  const registryAnchorName = `--delta-registry-${registryId.replaceAll(':', '')}`
   useEffect(() => {
     if (registryShown && install.registryError) registryCustomRef.current?.focus()
   }, [registryShown, install.registryError])
@@ -1589,7 +1518,7 @@ function ConfirmDialog({ name, t, onConfirm, onCancel }: {
   )
 }
 
-/** Render the plugin manager: the official plugins and installed bundles, their pages, the install dialog, and the confirmation. */
+/** Render plugin installation and lifecycle management, including bundle pages, installation, and confirmation. */
 export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
   const { t, ensure, renderSlot, resolveText } = props
   const configurations = props.useConfigurations(snapshot => snapshot.view?.namespaces)
@@ -1641,7 +1570,6 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
   const openPkg = view.kind === 'package' || view.kind === 'row'
     ? listed.find(pkg => pkg.name === view.name)
     : undefined
-  const openItem = view.kind === 'item' ? ledger.items.find(item => item.id === view.id) : undefined
   // A plugin's settings page also shows on the listed row whose module registered it, or else on the bundle whose
   // package registered it, when that row or bundle registers no configuration of its own; Settings shows it either way.
   const rowModules = new Set(listed.flatMap(pkg => pkg.rows.map(row => row.moduleName)))
@@ -1652,7 +1580,7 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
     : ledger.sections.filter(section => section.module === pkg.name)
   const openRow = view.kind === 'row' && openPkg !== undefined ? openPkg.rows.find(row => row.rowId === view.rowId) : undefined
   const onInstalled = tab === INSTALLED_TAB
-  const showsCards = !onInstalled || (openPkg === undefined && openItem === undefined)
+  const showsCards = !onInstalled || openPkg === undefined
   const detailFromMore = (view.kind === 'package' || view.kind === 'row')
     && (view.from === 'more' || (openPkg !== undefined && MORE_BUNDLES.includes(view.name) && !pinned.has(view.name)))
   const showsMoreList = onInstalled && showsCards && (view.kind === 'more' || detailFromMore)
@@ -1695,10 +1623,7 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
       onSetEnabled={(enabled) => { setBundleEnabled(pkg.name, enabled) }}
     />
   )
-  const basicCards = ledger.items.map(item => (
-    <ItemCard key={`item:${item.id}`} item={item} t={t} renderSlot={renderSlot} onOpen={() => { setView({ kind: 'item', id: item.id }) }} />
-  ))
-  const renderGroup = (id: 'basic' | 'extensions' | 'bundles', heading: string, cards: readonly ReactNode[]): ReactNode => {
+  const renderGroup = (id: 'extensions' | 'bundles', heading: string, cards: readonly ReactNode[]): ReactNode => {
     const offersMore = id === 'extensions' && more.length > 0
     if (cards.length === 0 && !offersMore) return null
     return (
@@ -1879,11 +1804,8 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
             />
           )
           : null}
-        {onInstalled && loaded && openItem !== undefined
-          ? <ItemDetail form={formFor(openItem.id)} item={openItem} t={t} renderSlot={renderSlot} onBack={() => { setView({ kind: 'list' }) }} />
-          : null}
         {loaded && installedCards
-          ? basicCards.length === 0 && official.length === 0 && mine.length === 0 && state.status !== 'error'
+          ? official.length === 0 && mine.length === 0 && state.status !== 'error'
             ? <div className={css.installedPanel} {...installedPanel}><p className={css.empty}>{t('empty')}</p></div>
             : (
               <div className={css.installedPanel} {...installedPanel}>
@@ -1893,7 +1815,6 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
                   </section>
                 ) : (
                   <>
-                    {renderGroup('basic', t('basicTitle'), basicCards)}
                     {renderGroup('extensions', t('extensionsTitle'), extensions.map(packageCard))}
                     {renderGroup('bundles', t('bundlesTitle'), mine.map(packageCard))}
                   </>

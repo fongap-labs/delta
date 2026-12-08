@@ -20,7 +20,7 @@ import type { SessionAccess, SessionHandle, SessionHandleAppendOptions, SessionH
   SessionHandleReadOptions, SessionPersistenceCreateOptions, SessionPersistenceSnapshot } from '@deepseek-ai/dsh-session-persistence'
 import { decodeHeader, decodeEvent, materializeHeader } from './codec.ts'
 import { SessionWriteLease } from './lease.ts'
-import { ensureDurableDirectoryWin32 } from './win32.ts'
+import { ensureDurableDirectoryWin32 } from '@deepseek-ai/dsh-session-persistence-jsonl/internal/win32'
 import { SessionFormatUnsupportedMigrationError } from '@deepseek-ai/dsh-session-format'
 import type { SessionFormatEvent } from '@deepseek-ai/dsh-session-format'
 import { restoreReleasedV4Artifact } from '@deepseek-ai/dsh-session-format-v3-to-v4'
@@ -143,6 +143,8 @@ export class SqliteStore {
   private readonly chains = new Map<SessionId, { head: SegmentId; nodes: Map<SegmentId, Segment> }>()
   private readonly handles = new Set<SqliteSessionHandle>()
   private readonly writers = new Map<SessionId, SqliteSessionHandle>()
+  private readonly deletingSessions = new Set<SessionId>()
+  private readonly openingSessions = new Map<SessionId, number>()
   /** Appended batches awaiting the next group commit, in arrival order. */
   private readonly commitQueue: PendingAppend[] = []
   private commitDrain: Promise<void> | undefined
@@ -473,6 +475,7 @@ export class SqliteStore {
 
     const meta = materializeHeader(header, options?.inheritedEventCount)
     const inheritedCount = options?.inheritedEventCount ?? 0
+    if (this.deletingSessions.has(meta.id)) throw new SessionAlreadyOwnedError(meta.id)
     if (this.creating.has(meta.id) || this.pendingCreates.has(meta.id) || this.writers.has(meta.id)) {
       throw new SessionAlreadyExistsError(meta.id)
     }
@@ -546,28 +549,95 @@ export class SqliteStore {
   async open(id: SessionId, access: SessionAccess, signal?: AbortSignal,
     ownership?: { release(): Promise<void> }): Promise<SqliteSessionHandle> {
     this.check(); signal?.throwIfAborted()
-    if (access === 'read') await this.writers.get(id)?.closeCompletion
-    this.check(); signal?.throwIfAborted()
-    const pending = this.pendingCreates.get(id)
-    if (pending !== undefined) return this.admit(pending.header, access, pending.inheritedCount)
-    if (!await this.exists()) throw new SessionPersistenceNotFoundError(id)
-    const db = await this.database()
-    this.check(); signal?.throwIfAborted()
-    const row = this.row(db, id)
-    if (row === undefined) throw new SessionPersistenceNotFoundError(id)
-    const header = this.parseHeader(id, row.header)
-    if (header.id !== id) throw new HarnessError('SQLite Trace identity mismatch', 'SESSION_STORAGE_CORRUPT')
-    const handle = await this.admit(header, access, row.inherited_count, false, ownership)
+    if (this.deletingSessions.has(id)) throw new SessionPersistenceNotFoundError(id)
+    this.openingSessions.set(id, (this.openingSessions.get(id) ?? 0) + 1)
     try {
-      signal?.throwIfAborted()
-      if (access === 'write') handle.prime(await this.read(handle.header, 0, Number.MAX_SAFE_INTEGER))
-      signal?.throwIfAborted()
-    } catch (error: unknown) {
-      try { await handle.close() }
-      catch (closeError: unknown) { throw new AggregateError([error, closeError], 'SQLite open and handle cleanup failed') }
-      throw error
+      if (this.deletingSessions.has(id)) throw new SessionPersistenceNotFoundError(id)
+      if (access === 'read') await this.writers.get(id)?.closeCompletion
+      this.check(); signal?.throwIfAborted()
+      if (this.deletingSessions.has(id)) throw new SessionPersistenceNotFoundError(id)
+      const pending = this.pendingCreates.get(id)
+      if (pending !== undefined) return this.admit(pending.header, access, pending.inheritedCount)
+      if (!await this.exists()) throw new SessionPersistenceNotFoundError(id)
+      const db = await this.database()
+      this.check(); signal?.throwIfAborted()
+      const row = this.row(db, id)
+      if (row === undefined) throw new SessionPersistenceNotFoundError(id)
+      const header = this.parseHeader(id, row.header)
+      if (header.id !== id) throw new HarnessError('SQLite Trace identity mismatch', 'SESSION_STORAGE_CORRUPT')
+      const handle = await this.admit(header, access, row.inherited_count, false, ownership)
+      try {
+        signal?.throwIfAborted()
+        if (access === 'write') handle.prime(await this.read(handle.header, 0, Number.MAX_SAFE_INTEGER))
+        signal?.throwIfAborted()
+      } catch (error: unknown) {
+        try { await handle.close() }
+        catch (closeError: unknown) { throw new AggregateError([error, closeError], 'SQLite open and handle cleanup failed') }
+        throw error
+      }
+      return handle
+    } finally {
+      const count = this.openingSessions.get(id) ?? 0
+      if (count <= 1) this.openingSessions.delete(id)
+      else this.openingSessions.set(id, count - 1)
     }
-    return handle
+  }
+
+  /** Remove one trace row while immutable predecessor segments remain available to child traces.
+   * @param id - Session whose trace row should be removed.
+   */
+  async delete(id: SessionId): Promise<void> {
+    this.check()
+    if (this.deletingSessions.has(id)) throw new SessionAlreadyOwnedError(id)
+    this.deletingSessions.add(id)
+    let lease: { release(): Promise<void> } | undefined
+    try {
+      if (this.pendingCreates.has(id) || (this.openingSessions.get(id) ?? 0) > 0
+        || [...this.handles].some(handle => handle.id === id)) {
+        throw new SessionAlreadyOwnedError(id)
+      }
+      if (!await this.exists()) throw new SessionPersistenceNotFoundError(id)
+      const db = await this.database()
+      const row = this.row(db, id)
+      if (row === undefined) throw new SessionPersistenceNotFoundError(id)
+      const header = this.parseHeader(id, row.header)
+      lease = await this.acquireWriteLease(header, false)
+      if (this.pendingCreates.has(id) || (this.openingSessions.get(id) ?? 0) > 0
+        || [...this.handles].some(handle => handle.id === id)) {
+        throw new SessionAlreadyOwnedError(id)
+      }
+      this.transaction(db, () => {
+        if (this.row(db, id) === undefined) throw new SessionPersistenceNotFoundError(id)
+        db.prepare('DELETE FROM traces WHERE trace_uuid = ?').run(id)
+        this.collectUnreferencedSegments(db)
+      })
+      this.chains.delete(id)
+    } finally {
+      try { await lease?.release() }
+      finally { this.deletingSessions.delete(id) }
+    }
+  }
+
+  /** Remove frames and ancestry that no surviving trace can reach; fork-shared prefixes stay intact. */
+  private collectUnreferencedSegments(db: DatabaseSync): void {
+    db.exec('PRAGMA defer_foreign_keys = ON; DROP TRIGGER frames_no_delete; DROP TRIGGER ancestors_no_delete;')
+    const unreachable = `WITH RECURSIVE reachable(segment_uuid) AS (
+      SELECT tail_segment_uuid FROM traces
+      UNION
+      SELECT segments.parent_segment_uuid FROM segments
+        JOIN reachable ON segments.segment_uuid = reachable.segment_uuid
+        WHERE segments.parent_segment_uuid IS NOT NULL
+    )`
+    db.exec(`${unreachable}
+      DELETE FROM segment_ancestors
+        WHERE segment_uuid NOT IN (SELECT segment_uuid FROM reachable)
+          OR ancestor_uuid NOT IN (SELECT segment_uuid FROM reachable);
+      ${unreachable}
+      DELETE FROM frames WHERE segment_uuid NOT IN (SELECT segment_uuid FROM reachable);
+      ${unreachable}
+      DELETE FROM segments WHERE segment_uuid NOT IN (SELECT segment_uuid FROM reachable);
+      CREATE TRIGGER frames_no_delete BEFORE DELETE ON frames BEGIN SELECT RAISE(ABORT, 'frames are append-only'); END;
+      CREATE TRIGGER ancestors_no_delete BEFORE DELETE ON segment_ancestors BEGIN SELECT RAISE(ABORT, 'segment ancestry is immutable'); END;`)
   }
 
   /**
@@ -895,6 +965,7 @@ export class SqliteStore {
    */
   async stat(id: SessionId, signal?: AbortSignal): Promise<SessionPersistenceSnapshot | undefined> {
     this.check(); signal?.throwIfAborted()
+    if (this.deletingSessions.has(id)) return undefined
     const pending = this.pendingCreates.get(id)
     // Each create mints its own head, so a closed unmaterialized create and a
     // later create of the same id never share a revision.
@@ -973,7 +1044,7 @@ export class SqliteStore {
       const entry = await this.stat(id, signal)
       if (entry !== undefined) entries.push(entry)
     }
-    return { entries, omitted }
+    return { entries: entries.filter(entry => !this.deletingSessions.has(entry.header.id)), omitted }
   }
 
   /**

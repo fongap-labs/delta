@@ -7,7 +7,7 @@ import type { JobsSnapshot, JobView, ObservedJob } from '@deepseek-ai/dsh-api-jo
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { JobsRunningIndicator, JobsSection, type JobsRunningIndicatorProps, type JobsSectionProps } from '../src/client/JobsSection.tsx'
 import { createJobsSectionStore } from '../src/client/jobs-store.ts'
-import { en, zh, ru } from '../src/client/locales.ts'
+import { en, zh } from '../src/client/locales.ts'
 import type { PanelDetailsProps, PanelFoldProps } from '@deepseek-ai/dsh-client-ui-session-panel/client'
 
 beforeEach(() => {
@@ -678,10 +678,10 @@ describe('JobsSection human kill', () => {
   })
 })
 
-it('renders the Russian settled-count copy', () => {
-  const translate: JobsSectionProps['t'] = makeTranslate(ru)
+it('renders the English settled-count copy', () => {
+  const translate: JobsSectionProps['t'] = makeTranslate(en)
   render(<JobsSection {...props([job({ status: 'completed', finishedAt: 1_700_000_003_000 })])} t={translate} />)
-  expect(screen.getByRole('button', { name: ru['section.settledCount'].replace('{count}', '1') })).toBeDefined()
+  expect(screen.getByRole('button', { name: en['section.settledCount'].replace('{count}', '1') })).toBeDefined()
 })
 
 describe('JobsSection hover', () => {
@@ -743,9 +743,9 @@ describe('JobsSection hover', () => {
       Object.defineProperty(label, 'clientWidth', { value: 200, configurable: true })
       const row = label.closest<HTMLElement>('[data-job-row]')!
       fireEvent.pointerEnter(row)
-      expect([label.hasAttribute('data-marquee'), label.style.getPropertyValue('--dsh-marquee-range')]).toEqual([true, '100px'])
+      expect([label.hasAttribute('data-marquee'), label.style.getPropertyValue('--delta-marquee-range')]).toEqual([true, '100px'])
       fireEvent.pointerLeave(row)
-      expect([label.hasAttribute('data-marquee'), label.style.getPropertyValue('--dsh-marquee-range')]).toEqual([false, ''])
+      expect([label.hasAttribute('data-marquee'), label.style.getPropertyValue('--delta-marquee-range')]).toEqual([false, ''])
       const stop = screen.getByRole('button', { name: zh['kill.stopAria'].replace('{label}', 'pnpm run build') })
       fireEvent.pointerEnter(stop, { pointerType: 'mouse' })
       act(() => { vi.advanceTimersByTime(499) })

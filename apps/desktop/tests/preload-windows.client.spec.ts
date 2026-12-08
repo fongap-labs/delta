@@ -5,14 +5,14 @@ import { syncWindowsAppearance } from '../src/preload-windows.ts'
 
 const send = vi.hoisted(() => vi.fn())
 vi.mock('electron', () => ({ ipcRenderer: { send } }))
-vi.mock('../src/preload-menu.ts', () => ({ installWindowsMenu: () => ({ update: vi.fn(), dispose: vi.fn() }) }))
+vi.mock('../src/preload-menu.ts', () => ({ installWindowsMenu: () => ({ dispose: vi.fn() }) }))
 
 afterEach(() => {
   window.dispatchEvent(new Event('pagehide'))
   document.documentElement.removeAttribute('data-windows-titlebar')
-  document.documentElement.style.removeProperty('--dsh-windows-titlebar-height')
+  document.documentElement.style.removeProperty('--delta-windows-titlebar-height')
   document.documentElement.lang = 'en'
-  document.body.removeAttribute('data-ds-dark-theme')
+  document.body.removeAttribute('data-delta-dark-theme')
   vi.restoreAllMocks()
   send.mockClear()
 })
@@ -28,7 +28,7 @@ it('synchronizes live language and palette changes and stops observing a closed 
   vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
   vi.spyOn(document, 'readyState', 'get').mockReturnValue('loading')
   vi.spyOn(globalThis, 'getComputedStyle').mockImplementation(() => ({
-    backgroundColor: document.body.hasAttribute('data-ds-dark-theme') ? 'oklch(0.2 0 0)' : 'hsl(0 0% 100%)',
+    backgroundColor: document.body.hasAttribute('data-delta-dark-theme') ? 'oklch(0.2 0 0)' : 'hsl(0 0% 100%)',
     color: 'black',
   }) as CSSStyleDeclaration)
   const context = {
@@ -42,10 +42,10 @@ it('synchronizes live language and palette changes and stops observing a closed 
   expect(send).not.toHaveBeenCalled()
   expect(document.documentElement.hasAttribute('data-windows-titlebar')).toBe(true)
   window.dispatchEvent(new Event('DOMContentLoaded'))
-  expect(document.documentElement.style.getPropertyValue('--dsh-windows-titlebar-height')).toBe('40px')
+  expect(document.documentElement.style.getPropertyValue('--delta-windows-titlebar-height')).toBe('40px')
   expect(send).toHaveBeenLastCalledWith(DESKTOP_IPC.windowsAppearance, 'en', 'rgba(255, 255, 255, 1)', 'rgba(0, 0, 0, 1)')
   document.documentElement.lang = 'zh-CN'
-  document.body.setAttribute('data-ds-dark-theme', '')
+  document.body.setAttribute('data-delta-dark-theme', '')
   await vi.waitFor(() => { expect(send).toHaveBeenLastCalledWith(DESKTOP_IPC.windowsAppearance, 'zh-CN', 'rgba(27, 27, 28, 1)', 'rgba(0, 0, 0, 1)') })
   window.dispatchEvent(new Event('pagehide'))
   send.mockClear()

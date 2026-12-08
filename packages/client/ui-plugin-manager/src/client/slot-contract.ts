@@ -1,18 +1,18 @@
 /**
  * The slots the Plugins page declares for other plugins. Three carry a
- * plugin's own configuration: the official plugins listed beside the official
- * bundles, one bundle's configuration on its page, and one row's configuration
- * opened from that row. Three more take contributions to any detail page —
+ * plugin's own configuration: built-in plugin settings, one bundle's
+ * configuration on its page, and one row's configuration opened from that row.
+ * Three more take contributions to any detail page —
  * its head actions, the badges beside its title, and the sections under its
  * own content — from a plugin that has something to say about bundles, rows,
- * or official plugins it does not own. A registrant merges this contract with
+ * A registrant merges this contract with
  * `import type` and registers through `ctx.slots`; it never imports this
  * package at runtime.
  *
  * A contributed tab, such as Discover, installs and updates through the page's own dialogs.
  *
  * Entries accept `page` for the form with its own save control and `summary`
- * for an official card's one-liner or a row's missing-description fallback.
+ * for a built-in setting's one-liner or a row's missing-description fallback.
  * Bundle configuration renders only `page`. A detail contribution is rendered
  * with the subject of the open page and decides from it whether to render at
  * all. The page draws the title, icon, and crumb itself.
@@ -58,11 +58,10 @@ export interface PluginPackageRef {
   readonly rows: readonly PluginRowRef[]
 }
 
-/** What a detail page is about: a bundle, one row of a bundle, or an official plugin listed by its `plugins.item` id. */
+/** What a detail page is about: a bundle or one row of a bundle. */
 export type PluginsSubject =
   | { readonly kind: 'bundle'; readonly pkg: PluginPackageRef }
   | { readonly kind: 'row'; readonly pkg: PluginPackageRef; readonly row: PluginRowRef }
-  | { readonly kind: 'item'; readonly id: string }
 
 /** The owner props every detail contribution is rendered with. */
 export interface PluginDetailProps {
@@ -141,15 +140,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
     'plugins.tab': { kind: 'list'; scope: 'root'; owner: PluginTabProps }
     /** Optional guidance after the user enables a bundle from the list, keyed by npm package name. */
     'plugins.bundle.activation': { kind: 'keyed'; scope: 'root'; owner: PluginActivationOwnerProps }
-    /**
-     * One official plugin the Plugins page lists in its Official group after
-     * the official bundles: `label` is the card's title and `order` its place.
-     * The page renders the entry as the card's one-liner (`view: 'summary'`)
-     * and, once the card is opened, as the body of the plugin's own page
-     * (`view: 'page'`). OCCUPIED by the official settings pages, one companion
-     * package per host-plane namespace; a bundle's configuration belongs in
-     * `plugins.bundle.config` or `plugins.row.config` instead.
-     */
+    /** A built-in plugin's summary and configuration form in Settings. */
     'plugins.item': { kind: 'list'; scope: 'root'; owner: PluginConfigViewProps }
     /**
      * A bundle's own configuration, keyed by the bundle's package name and
@@ -178,7 +169,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
     'plugins.detail.badge': { kind: 'list'; scope: 'root'; owner: PluginDetailProps }
     /**
      * Sections under a detail page's own content: after the source on a bundle's
-     * page, after the configuration on a row's or an official plugin's page.
+     * page or after a row's configuration.
      * An entry draws its own section chrome and renders null for a subject it
      * has nothing for.
      */

@@ -57,7 +57,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers(); vi.resto
 
 function mount(id: string, onShown = vi.fn(), onDismiss = vi.fn()) {
   const view = render(<>
-    <AccountNoticeStack key={id} closeLabel="Close" onOpenAccount={() => {}}
+    <AccountNoticeStack key={id} closeLabel="Close"
       notices={[notification(id, { displayUntil: '2099-01-01T00:00:00Z' })]}
       onShown={onShown} onDismiss={onDismiss} />
   </>)
@@ -167,7 +167,7 @@ it('keeps back cards mounted but inaccessible and reports them only after promot
     title: id, body: `${id} copy`, actions: [{ label: 'Dismiss', style: 'secondary', target: { type: 'dismiss' } }],
   }))
   const tree = (remaining: typeof notices) => <>
-    <AccountNoticeStack notices={remaining} closeLabel="Close" onOpenAccount={() => {}}
+    <AccountNoticeStack notices={remaining} closeLabel="Close"
       onShown={onShown} onDismiss={onDismiss} />
   </>
   const view = render(tree(notices))
@@ -222,10 +222,9 @@ it('does not report when the card leaves the viewport before the presentation ta
   expect(onShown).not.toHaveBeenCalled()
 })
 
-it.each(['primary', 'secondary'] as const)('reports non-dismiss %s actions and keeps focus while localized content changes', async (style) => {
+it.each(['primary', 'secondary'] as const)('hides removed account-route %s actions and preserves dismiss behavior', async (style) => {
   const onShown = vi.fn()
   const onDismiss = vi.fn()
-  const onOpenAccount = vi.fn()
   const content = (chinese: boolean) => notification('notice', {
     title: chinese ? '产品公告' : 'Product news', body: chinese ? '新功能已上线' : 'New features',
     actions: [
@@ -235,17 +234,16 @@ it.each(['primary', 'secondary'] as const)('reports non-dismiss %s actions and k
   })
   const tree = (chinese: boolean) => <>
     <AccountNoticeStack closeLabel="Close" notices={[content(chinese)]}
-      onShown={onShown} onDismiss={onDismiss} onOpenAccount={onOpenAccount} />
+      onShown={onShown} onDismiss={onDismiss} />
   </>
   const view = render(tree(false))
   await presentFrames()
-  const button = screen.getByRole('button', { name: 'View balance' })
+  expect(screen.queryByRole('button', { name: 'View balance' })).toBeNull()
+  const button = screen.getByRole('button', { name: 'Got it' })
   button.focus()
-  fireEvent.click(button)
-  expect(onOpenAccount).toHaveBeenCalledOnce()
-  expect(onDismiss).not.toHaveBeenCalled()
   view.rerender(tree(true))
-  expect(screen.getByRole('button', { name: '查看余额' })).toBe(button)
+  expect(screen.queryByRole('button', { name: '查看余额' })).toBeNull()
+  expect(screen.getByRole('button', { name: '知道了' })).toBe(button)
   expect(document.activeElement).toBe(button)
   await presentFrames()
   expect(onShown).toHaveBeenCalledExactlyOnceWith('notice')
@@ -256,7 +254,7 @@ it.each(['primary', 'secondary'] as const)('reports non-dismiss %s actions and k
 it('renders separate buttons for repeated action targets', () => {
   const output = vi.spyOn(console, 'error').mockImplementation(() => undefined)
   render(<>
-    <AccountNoticeStack closeLabel="Close" onOpenAccount={() => {}}
+    <AccountNoticeStack closeLabel="Close"
       onShown={vi.fn()} onDismiss={vi.fn()} notices={[notification('notice', { actions: [
         { label: 'Got it', style: 'primary', target: { type: 'dismiss' } },
         { label: 'Later', style: 'secondary', target: { type: 'dismiss' } },

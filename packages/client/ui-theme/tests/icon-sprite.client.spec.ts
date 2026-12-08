@@ -9,14 +9,14 @@ import { ThemeRuntime } from '@deepseek-ai/dsh-client-ui-theme/client'
 import { installIconSprite } from '../src/client/icon-sprite.ts'
 
 const SEARCH = 'dsw-icon-search-outline-regular'
-const TWO_TONE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" class="x"><circle cx="8" cy="8" r="6" fill="var(--dsw-alias-link)"/><path d="M4 8h8" stroke="currentColor"/></svg>'
+const TWO_TONE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" class="x"><circle cx="8" cy="8" r="6" fill="var(--delta-alias-link)"/><path d="M4 8h8" stroke="currentColor"/></svg>'
 
 async function mount() {
   const ctx = new Context()
   const theme = new ThemeRuntime(ctx, stubConfigForm<ThemeSettings>().scope)
   const fiber = ctx.plugin({ apply(scope) { installIconSprite(scope, theme.getTheme().active.icons) } })
   await fiber.await()
-  const sprite = (): SVGSVGElement | null => document.querySelector('svg[data-dsh-icon-sprite]')
+  const sprite = (): SVGSVGElement | null => document.querySelector('svg[data-delta-icon-sprite]')
   const symbol = (id: string): Element | null => sprite()?.querySelector(`symbol[id="${id}"]`) ?? null
   return { ctx, theme, fiber, sprite, symbol }
 }
@@ -41,7 +41,7 @@ describe('icon sprite', () => {
     const replaced = symbol(id)!
     expect(replaced.getAttribute('viewBox')).toBe('0 0 16 16')
     expect(replaced.hasAttribute('width') || replaced.hasAttribute('class')).toBe(false)
-    expect(replaced.querySelector('circle')?.getAttribute('fill')).toBe('var(--dsw-alias-link)')
+    expect(replaced.querySelector('circle')?.getAttribute('fill')).toBe('var(--delta-alias-link)')
     expect(symbol('dsw-icon-settings-outline-medium')).toBe(gear)
     const untouched = symbol('dsw-icon-plus-outline-regular')
     theme.setTheme('light')
@@ -58,11 +58,11 @@ describe('icon sprite', () => {
     expect(reject({ 'dsw-icon-nope': TWO_TONE })).toThrow(/"dsw-icon-nope" is not an ICON_SYMBOLS id/)
     expect(reject({ toString: TWO_TONE })).toThrow(/is not an ICON_SYMBOLS id/)
     expect(reject({ [SEARCH]: 1 })).toThrow(/SVG document string/)
-    expect(reject({ [SEARCH]: '<svg><path></svg>' })).toThrow(/not a well-formed SVG-namespace/)
-    expect(reject({ [SEARCH]: '<svg viewBox="0 0 16 16"><path/></svg>' })).toThrow(/not a well-formed SVG-namespace/)
-    expect(reject({ [SEARCH]: '<g xmlns="http://www.w3.org/2000/svg"/>' })).toThrow(/not a well-formed SVG-namespace/)
+    expect(reject({ [SEARCH]: '<svg><path></svg>' })).toThrow(/not a well-formed SVG/)
+    expect(reject({ [SEARCH]: '<svg viewBox="0 0 16 16"><path/></svg>' })).toThrow(/not a well-formed SVG/)
+    expect(reject({ [SEARCH]: '<g xmlns="http://www.w3.org/2000/svg"/>' })).toThrow(/not a well-formed SVG/)
     expect(reject({ [SEARCH]: svg('<path/>', 'xmlns="http://www.w3.org/2000/svg" width="16"') })).toThrow(/needs a viewBox/)
-    expect(reject({ [SEARCH]: svg('<style>path{fill:red}</style>') })).toThrow(/<style> or <script>/)
+    expect(reject({ [SEARCH]: svg('<style>path{fill:red}</style>') })).toThrow(/style or script elements/)
     expect(reject({ [SEARCH]: svg('<mask id="root"/>') })).toThrow(/element id "root" must start with "dsw-icon-search-outline-regular-"/)
     expect(reject({ [SEARCH]: svg(`<g id="${SEARCH}"/>`) })).toThrow(/must start with/)
     expect(theme.getTheme().themes.map(t => t.id)).toEqual(['light', 'dark'])

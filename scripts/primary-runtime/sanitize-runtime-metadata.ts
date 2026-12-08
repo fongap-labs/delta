@@ -1,8 +1,8 @@
 /** Remove non-functional build and contact metadata from a release runtime. */
 
-import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { isUtf8 } from 'node:buffer'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import ts from 'typescript'
 
 const slash = String.fromCharCode(47)
@@ -109,6 +109,19 @@ function visit(directory: string, result: { files: number; retained: Record<stri
       continue
     }
     if (entry.name === 'DELVEWHEEL' && directory.endsWith('.dist-info')) {
+      const record = join(directory, 'RECORD')
+      if (existsSync(record)) {
+        const source = readFileSync(record, 'utf8')
+        const newline = source.includes('\r\n') ? '\r\n' : '\n'
+        const lines = source.split(/\r?\n/u)
+        const endsWithNewline = source.endsWith('\n')
+        if (endsWithNewline) lines.pop()
+        const entryPath = `${basename(directory)}/DELVEWHEEL`
+        const filtered = lines.filter(line => line.split(',', 1)[0] !== entryPath)
+        if (filtered.length !== lines.length) {
+          writeFileSync(record, filtered.join(newline) + (endsWithNewline ? newline : ''))
+        }
+      }
       rmSync(path)
       continue
     }

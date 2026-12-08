@@ -100,7 +100,7 @@ export async function assertWarningDialogLayout(dialog: Locator): Promise<void> 
     const bodyRect = paragraph.getBoundingClientRect()
     const color = getComputedStyle(icon).color
     const previous = icon.style.color
-    icon.style.color = 'var(--dsw-alias-state-warn-primary)'
+    icon.style.color = 'var(--delta-alias-state-warn-primary)'
     const warningColor = getComputedStyle(icon).color
     icon.style.color = previous
     return {
@@ -328,14 +328,14 @@ export function probeFreePort(): Promise<number> {
  * @param page - browser page with the mounted sidebar.
  * @param locale - current UI language.
  */
-export async function revealNavigationDrawer(page: Page, locale: 'en' | 'zh' | 'ja' | 'de'): Promise<void> {
+export async function revealNavigationDrawer(page: Page, locale: 'en' | 'zh'  ): Promise<void> {
   const drawer = await page.evaluate(() => window.innerWidth < 768
     && !document.documentElement.hasAttribute('data-windows-titlebar'))
   await page.waitForFunction(expected => Boolean(document.querySelector('[data-sidebar-drawer]')) === expected, drawer)
   const closed = page.locator('[data-sidebar-drawer][data-sidebar-collapsed]')
   if (await closed.count() === 0) return
   await page.locator('[data-shell-leading]').getByRole('button', {
-    name: { en: 'Open sidebar', zh: '打开侧边栏', ja: 'サイドバーを開く', de: 'Seitenleiste öffnen' }[locale], exact: true,
+    name: { en: 'Open sidebar', zh: '打开侧边栏', }[locale], exact: true,
   }).click()
   await closed.waitFor({ state: 'detached' })
 }
@@ -486,15 +486,15 @@ export function conversationContextKey(kind: string, id: string): string {
  * @param page - browser page with the mounted sidebar.
  * @param locale - current UI language.
  */
-export async function openSettings(page: Page, locale: 'en' | 'zh' | 'ja'): Promise<void> {
-  const labels = { en: ['Account menu', 'Settings'], zh: ['账号菜单', '设置'], ja: ['アカウントメニュー', '設定'] } as const
+export async function openSettings(page: Page, locale: 'en' | 'zh' ): Promise<void> {
+  const labels = { en: ['Account menu', 'Settings'], zh: ['账号菜单', '设置'] } as const
   const trigger = page.getByRole('button', {
     name: labels[locale][0], exact: true, includeHidden: true,
   })
   await trigger.waitFor({ state: 'attached' })
   await revealNavigationDrawer(page, locale)
   if (!await trigger.isVisible()) {
-    await page.getByRole('button', { name: { en: 'Open sidebar', zh: '打开侧边栏', ja: 'サイドバーを開く' }[locale], exact: true }).click()
+    await page.getByRole('button', { name: { en: 'Open sidebar', zh: '打开侧边栏' }[locale], exact: true }).click()
   }
   await trigger.click()
   await page.getByRole('menuitem', { name: labels[locale][1], exact: true }).click()

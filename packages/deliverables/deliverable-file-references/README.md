@@ -1,95 +1,94 @@
 ---
-description: "Give Web and SDK agents shared instructions for linking files and delivering results."
+description: "为 Web 和 SDK agent 提供共用的文件链接与结果交付说明。"
 kind: "package-reference"
 ---
 
 # @deepseek-ai/dsh-deliverable-file-references
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-Agents receive the same file-link and result-delivery instructions in Web and SDK sessions. Use this guidance when a host can expose links or delivered files. It adds one fixed system-prompt paragraph; hosts retain responsibility for file access and rendering.
+Agent 在 Web 和 SDK 会话中接收相同的文件链接与结果交付说明。宿主能够提供链接或已交付文件时，可使用这段指导。它增加一个固定的系统提示词段落；文件访问与渲染仍由宿主负责。
 
-## Table of Contents
+## 目录
 
-- [Use this package](#use-this-package)
-- [Understand the implementation](#understand-the-implementation)
-- [Further Exploration](#further-exploration)
-- [Model Experience](#model-experience)
-- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
-- [Dev Note](#dev-note)
+- [使用本包](#use-this-package)
+- [理解实现](#understand-the-implementation)
+- [进一步探索](#further-exploration)
+- [模型体验](#model-experience)
+- [已知限制与延期工作](#known-limitations-and-deferred-work)
+- [开发备注](#dev-note)
 
 -----
 
 <a id="use-this-package"></a>
-## Use this package
+## 使用本包
 
-The Web and `sdk` bundles mount this plugin independently of the `present` tool. Custom compositions need only `systemPrompt`:
+Web 和 `sdk` bundle 独立于 `present` 工具挂载本插件。自定义组合仅需提供 `systemPrompt`：
 
 ```yaml
 - id: deliverable-file-references
   name: '@deepseek-ai/dsh-deliverable-file-references'
 ```
 
-There are no configuration fields. Mount [`dsh-tool-present`](../tool-present/README.md) separately to execute file deliveries. Disable this row to omit its guidance.
+本包没有配置字段。执行文件交付时，需单独挂载 [`dsh-tool-present`](../tool-present/README.md)。禁用本行即可省略这段指导。
 
 -----
 
 <a id="understand-the-implementation"></a>
-## Understand the implementation
+## 理解实现
 
 <details>
-<summary>Implementation internals — click to expand</summary>
+<summary>实现细节——点击展开</summary>
 
-The [plugin entry](src/index.ts) registers `ui:deliverable-file-references` at the shared `DELIVERABLE_FILE_REFERENCES` order. Cordis removes the section on unload. It reads no files and starts no GUI or transport.
+[插件入口](src/index.ts)按共享的 `DELIVERABLE_FILE_REFERENCES` 顺序注册 `ui:deliverable-file-references`。卸载时 Cordis 移除该段落。本插件不读取文件，也不启动 GUI 或传输服务。
 
 </details>
 
 -----
 
 <a id="further-exploration"></a>
-## Further Exploration
+## 进一步探索
 
-- [System prompts](../../core/system-prompt/README.md) — section assembly and ordering.
-- [Present tool](../tool-present/README.md) — executable file-delivery declarations.
-- [Web deliverables](../../client/ui-deliverables/README.md) — file cards and file opening.
+- [系统提示词](../../core/system-prompt/README.md)——段落组装与顺序。
+- [Present 工具](../tool-present/README.md)——可执行的文件交付声明。
+- [Web 交付](../../client/ui-deliverables/README.md)——文件卡片与文件打开。
 
 <a id="model-experience"></a>
-## Model Experience
+## 模型体验
 
-### File-reference guidance
+### 文件引用指导
 
-#### What the model sees
+#### 模型看到的内容
 
-Each assembly includes the same static paragraph. It asks for absolute Markdown link and image targets, so a reference in an earlier reply names the same file after the Session's working directory changes:
+每次组装均包含同一个静态段落。它要求 Markdown 链接与图片的目标使用绝对路径，因此 Session 的工作目录变化后，较早回复里的引用仍指向同一个文件：
 
-##### Shared guidance
+##### 共用指导
 
 ```markdown
 Prefer showing the primary results within your final response alongside a brief explanation. Use ![Description](</absolute/path/to/image.png>) when an image supports an explanation or comparison. Use [Description](</absolute/path/to/image.png>) when referring to an image or listing files. Enclose Markdown file destinations in angle brackets, especially paths containing spaces. Do not call present just to list edited source files, or run commands to check whether a diff view will appear. Use present to publish complete deliverables, including images, Office documents, spreadsheets, and slide decks, when separate access helps the user. Hosts that support file cards can show the presented file with preview and open actions. Avoid repeating results already shown inline unless the separate card adds useful access. Outside commands, configuration expressions, and code blocks, link every mention of an existing file, including repeats and tables, to its absolute path; append #L24 or #L24-L30 to the target for known lines. Use the filename or a clear alias as the label, adding only enough parent directories to distinguish files; keep full paths out of labels. Default to the name alone; when precise locations matter, append :24 or :24–30, with no # or L in the line suffix.
 ```
 
-#### Token effect
+#### Token 影响
 
-One fixed paragraph while mounted, with no tool schema or extra model request.
+挂载期间增加一个固定段落，不增加工具 schema 或额外模型请求。
 
-#### KV Cache effect
+#### KV Cache 影响
 
-The paragraph stays at first-party order 9000 across turns. Mounting, removing, or changing it changes the assembled prompt prefix; it adds no per-turn values.
+该段落跨轮次保持 first-party 顺序 9000。挂载、移除或修改它会改变组装后的提示词前缀；它不增加逐轮变化的值。
 
-## Known Limitations and Deferred Work
+## 已知限制与延期工作
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- Guidance requires a host that supports file links or deliveries; this plugin does not implement rendering, file access, or the `present` tool.
+- 指导要求宿主支持文件链接或交付；本插件不实现渲染、文件访问或 `present` 工具。
 
 <a id="dev-note"></a>
-### Dev Note
+### 开发备注
 
 <details>
-<summary>Working context for maintainers — click to expand</summary>
+<summary>维护者工作上下文——点击展开</summary>
 
-None.
+无。
 
 </details>

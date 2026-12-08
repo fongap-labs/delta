@@ -5,8 +5,8 @@
    alias the markdown code-block tokens so highlighted and plain blocks agree. */
 
 :root {
-  --shiki-foreground: var(--dsw-alias-label-primary);
-  --shiki-background: var(--dsw-alias-markdown-code-block);
+  --shiki-foreground: var(--delta-alias-label-primary);
+  --shiki-background: var(--delta-alias-markdown-code-block);
   --shiki-token-constant: #1c7ed6;
   --shiki-token-string: #2f9e44;
   --shiki-token-comment: #868e96;
@@ -18,7 +18,7 @@
   --shiki-token-link: #1971c2;
 }
 
-body[data-ds-dark-theme] {
+body[data-delta-dark-theme] {
   --shiki-token-constant: #4dabf7;
   --shiki-token-string: #69db7c;
   --shiki-token-comment: #adb5bd;

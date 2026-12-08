@@ -1,18 +1,22 @@
 ---
-description: "Package map for Delta-owned capabilities: computer use, browser use, forge, worktree and LiveShare."
+description: "Delta 自有能力包目录：桌面操作、浏览器操作、变更请求读取与 Git worktree。"
 kind: "package-group"
 ---
 
-# delta/ - Delta-owned capabilities
+# delta/ — Delta 自有能力
 
-## Summary
+## 概述
 
-The `delta/` group holds capabilities that Delta implements itself instead of absorbing experimental upstream code. Each capability is off by default and runs only after the user enables it. Package READMEs own the contracts; this group has no standalone subsystem page.
+`delta/` 收录 Delta 自主实现的能力，不复用上游实验代码。每项能力默认关闭，只有用户主动启用后才运行。具体契约由各包 README 维护；本组没有独立的子系统页面。
 
-## Packages
+## 目录
 
-- [`browser-use`](browser-use/README.md): web page operation through a Playwright provider.
-- [`computer-use`](computer-use/README.md): authorized observation and operation of Windows application windows.
-- [`forge`](forge/README.md): GitHub and GitLab change request access.
-- [`liveshare`](liveshare/README.md): read-only, time-limited, revocable session sharing through a self-hosted HTTPS/WSS relay.
-- [`worktree`](worktree/README.md): isolated Git working directories for sessions.
+- [browser-use](browser-use/README.md)：通过 Playwright 操作网页。
+- [computer-use](computer-use/README.md)：经用户批准观察和操作 Windows 桌面。
+- [forge](forge/README.md)：读取 GitHub 和 GitLab 变更请求。
+- [memory](memory/README.md)：用户审批后管理本地工作区记忆。
+- [worktree](worktree/README.md)：为会话创建隔离的 Git 工作目录。
+
+## 开发备注
+
+本组能力默认关闭，配置、权限和数据边界以各包文档及 Delta 产品治理规则为准。

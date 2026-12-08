@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Sidebar launcher pins stay in memory per panel id and ignore the fixed Plugins panel. */
+/** Sidebar launcher pins stay in memory per panel id and ignore fixed built-in panels. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createPanelPins } from '../src/client/panel-pins.ts'
 
@@ -25,17 +25,28 @@ describe('sidebar panel pins', () => {
     expect(localStorage.getItem(KEY)).toBeNull()
   })
 
-  it('ignores Plugins and repeated choices without republishing', () => {
+  it('ignores fixed built-in panels and repeated choices without republishing', () => {
     const pins = createPanelPins()
     pins.setPinned('notes', false)
     const snapshot = pins.unpinned.getSnapshot()
     const listener = vi.fn()
     pins.unpinned.subscribe(listener)
     pins.setPinned('plugins', false)
+    pins.setPinned('schedules', false)
     pins.setPinned('notes', false)
     pins.setPinned('absent', true)
     expect(pins.unpinned.getSnapshot()).toBe(snapshot)
     expect(listener).not.toHaveBeenCalled()
+  })
+
+  it('pins an unpinned panel and unpins it again', () => {
+    const pins = createPanelPins()
+    pins.setPinned('tasks', false)
+    expect(pins.unpinned.getSnapshot()).toEqual(['tasks'])
+    pins.setPinned('tasks', true)
+    expect(pins.unpinned.getSnapshot()).toEqual([])
+    pins.setPinned('tasks', true)
+    expect(pins.unpinned.getSnapshot()).toEqual([])
   })
 
   it('keeps ids of panels that are not registered', () => {

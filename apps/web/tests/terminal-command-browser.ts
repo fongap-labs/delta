@@ -16,7 +16,7 @@ export async function expectSelectableTerminalCommand(page: Page, card: Locator,
   try {
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme })
-      await expect.poll(() => page.locator('body').evaluate(element => element.hasAttribute('data-ds-dark-theme'))).toBe(colorScheme === 'dark')
+      await expect.poll(() => page.locator('body').evaluate(element => element.hasAttribute('data-delta-dark-theme'))).toBe(colorScheme === 'dark')
       expect(await command.textContent()).toBe(expected)
       expect(await card.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
       expect(await command.evaluate((element) => {
@@ -38,7 +38,7 @@ export async function expectSelectableTerminalCommand(page: Page, card: Locator,
         return { x, y, width: w, height }
       }))).toEqual(before)
       const originalWhitespace = await card.evaluate((element) => {
-        const property = '--dsl-terminal-command-whitespace'
+        const property = '--delta-terminal-command-whitespace'
         const previous = { value: element.style.getPropertyValue(property), priority: element.style.getPropertyPriority(property) }
         element.style.setProperty(property, 'pre-wrap')
         return previous
@@ -52,7 +52,7 @@ export async function expectSelectableTerminalCommand(page: Page, card: Locator,
         })).toBeGreaterThan(1)
       } finally {
         await card.evaluate((element, previous) => {
-          element.style.setProperty('--dsl-terminal-command-whitespace', previous.value, previous.priority)
+          element.style.setProperty('--delta-terminal-command-whitespace', previous.value, previous.priority)
         }, originalWhitespace)
       }
       await expectCommandFocusAfterResize(card, command)
@@ -155,7 +155,7 @@ export async function expectWrappedTerminalCommand(page: Page, card: Locator, ex
   try {
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme })
-      await expect.poll(() => page.locator('body').evaluate(element => element.hasAttribute('data-ds-dark-theme'))).toBe(colorScheme === 'dark')
+      await expect.poll(() => page.locator('body').evaluate(element => element.hasAttribute('data-delta-dark-theme'))).toBe(colorScheme === 'dark')
       await card.evaluate((element, value) => { element.style.width = `${value}px` }, width)
       observations.push({ colorScheme, ...await expectWrappedCommandText(page, command, expected, header) })
       expect(await card.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)

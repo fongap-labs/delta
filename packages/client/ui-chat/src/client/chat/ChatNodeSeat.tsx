@@ -148,6 +148,11 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
   // keyed-slot entry passed alongside that same Node. TypeScript does not
   // distribute an object containing a union into a union of objects itself.
   const routedOwner = { ...owner, node: routedNode } as RoutedChatNodeOwner
+  const messageId = routedNode.kind === 'user' || routedNode.kind === 'steering'
+    ? routedNode.data.messageId
+    : routedNode.kind === 'assistant-step' ? routedNode.data.finalNode?.messageId : undefined
+  const step = routedNode.kind === 'assistant-step' ? routedNode.data.step : undefined
+  const status = routedNode.kind === 'assistant-step' ? routedNode.data.status : undefined
   const flowKey = groupPart === undefined || groupPart === 'response' ? routedNode.key : JSON.stringify([routedNode.key, groupPart])
   return (
     <div
@@ -157,6 +162,10 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
       data-chat-flow-key={flowKey}
       data-chat-paging-anchor={routedNode.kind !== 'turn-process' || undefined}
       data-chat-node-key={routedNode.key}
+      data-chat-node-seq={routedNode.anchorSeq}
+      data-chat-node-message-id={messageId}
+      data-chat-node-step={step}
+      data-chat-node-status={status}
       data-chat-group-part={groupPart}
       data-chat-flow-kind={routedNode.kind}
       data-chat-turn={turn}

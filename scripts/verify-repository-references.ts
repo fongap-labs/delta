@@ -13,7 +13,7 @@ const organizationUrl = new RegExp(`\\bgithub\\.com/${organization}(?![a-z0-9-])
 const kitRepositoryUrl = new RegExp(`\\bgithub\\.com/${organization}/libreoffice-kit(?:\\.git)?(?=/|[^a-zA-Z0-9_.-]|$)`, 'g')
 // Decimal-only tokens collide with sizes, counts, and version components; see docs/AGENTS.md#repository-references.
 const commitCandidate = /(?<![a-z0-9])(?=[\da-f]{0,39}[a-f])[\da-f]{7,40}(?![a-z0-9])/gi
-const excludedPrefixes = ['vendor/', '.agents/notes/archived/']
+const excludedPrefixes = ['vendor/']
 const gitOutputLimit = 64 * 1024 * 1024
 // One 41-byte line per object; 1.2 million objects produce about 49 MiB.
 const objectListingLimit = 1024 * 1024 * 1024
@@ -32,6 +32,26 @@ function isMaintained(file: string): boolean {
   return !excludedPrefixes.some(prefix => file.startsWith(prefix))
 }
 
+/** Keep immutable release entries outside the root changelog's active scan. */
+function activeLines(file: string, lines: string[]): string[] {
+  if (file !== 'CHANGELOG.md') return lines
+  const starts = lines.flatMap((line, index) => /^## \[Unreleased\]\s*$/.test(line.trim()) ? [index] : [])
+  if (starts.length !== 1) return lines
+  const start = starts[0] ?? 0
+  const nextHeading = lines.findIndex((line, index) => index > start && /^##\s/.test(line))
+  return lines.map((line, index) => index >= start && (nextHeading < 0 || index < nextHeading) ? line : '')
+}
+
+/** Permit exact immutable source pins and their runtime assertion. */
+function isApprovedBaselinePin(file: string, line: string): boolean {
+  if (file === 'upstream.lock.json') {
+    return /^\s*"(?:commit|baseCommit|initialImportCommit)"\s*:\s*"[a-f0-9]{40}",?\s*$/.test(line)
+  }
+  if (file !== 'scripts/delta-verify.mjs') return false
+  return /^\s*\|\| lock\.upstream\?\.commit !== '[a-f0-9]{40}'\s*$/.test(line)
+    || /^\s*\|\| lock\.deltaImport\?\.baseCommit !== '[a-f0-9]{40}'\)\s*\{\s*$/.test(line)
+}
+
 /**
  * Inspect a maintained source file against known commit identifiers.
  * @param file - Repository-relative path used in diagnostics and exclusions.
@@ -47,11 +67,19 @@ export function findRepositoryReferences(
 ): RepositoryReference[] {
   if (!isMaintained(file)) return []
   const references: RepositoryReference[] = []
-  for (const [index, line] of source.split('\n').entries()) {
+  for (const [index, line] of activeLines(file, source.split('\n')).entries()) {
     if (organizationUrl.test(canonicalReferenceText(line).replace(kitRepositoryUrl, ''))) {
       references.push({ file, line: index + 1, kind: 'organization-url' })
     }
-    if ([...line.matchAll(commitCandidate)].some(match => commits.has(match[0].toLowerCase()))) {
+    const referenceLine = file === 'CHANGELOG.md'
+      ? line.replace(/`[0-9a-f]{7,40}`/gi, '')
+      : line
+    const candidateText = referenceLine.replace(
+      /\bhttps:\/\/github\.com\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\/[a-z0-9_.-]+\/commit\/[a-f0-9]{7,40}(?![a-z0-9])/gi,
+      url => url.replace(/([a-f0-9]{7,40})$/i, ''),
+    )
+    if (!isApprovedBaselinePin(file, line)
+      && [...candidateText.matchAll(commitCandidate)].some(match => commits.has(match[0].toLowerCase()))) {
       references.push({ file, line: index + 1, kind: 'commit-hash' })
     }
   }
@@ -136,7 +164,7 @@ export function repositoryCommits(repoRoot: string, sources: Iterable<string>): 
 /**
  * Scan tracked and nonignored new files using only the local Git object database.
  * @param repoRoot - Working tree whose files and Git objects are inspected.
- * @returns Prohibited references outside vendor and frozen Agent Notes; absent shallow-history objects cannot match.
+ * @returns Prohibited references outside vendor; absent shallow-history objects cannot match.
  */
 export function scanRepositoryReferences(repoRoot: string): RepositoryReference[] {
   const sources = readMaintainedFiles(repoRoot)

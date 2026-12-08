@@ -1,6 +1,6 @@
 /**
  * Verify root-relative documentation paths in repo-authored TypeScript. The
- * textual scan covers `docs/*.md` and `.agents/notes/*.md`, requires the
+ * textual scan covers `docs/*.md`, requires the
  * extension, checks matching string literals too, and excludes built
  * declarations and vendored source.
  */
@@ -22,7 +22,7 @@ const isExcluded = (p: string): boolean =>
 const isExcludedDirectory = (dir: string): boolean => dir.split('/').slice(1).includes('lib')
 
 /** Root-relative Markdown path token, excluding trailing prose. */
-const DOC_REF = /(?:\bdocs|\.agents\/notes)\/[A-Za-z0-9._/-]+\.md/g
+const DOC_REF = /\bdocs\/[A-Za-z0-9._/-]+\.md/g
 
 /** Find every broken root-relative documentation reference in one TypeScript file. */
 function findViolations(absPath: string): Violation[] {

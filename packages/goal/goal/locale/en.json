@@ -1,5 +1,11 @@
 {
   "meta": {
-    "title": "goal"
+    "title": "goal",
+    "description": "Records session goals and manages their state and lifecycle."
+  },
+  "validation": {
+    "currentOutputTokenUsageMismatch": "Current output-token usage must match its replay counters.",
+    "currentToolCallUsageMismatch": "Current tool-call usage must match its replay counter.",
+    "currentExecutionUsageMismatch": "Current execution usage must match its replay counters."
   }
 }

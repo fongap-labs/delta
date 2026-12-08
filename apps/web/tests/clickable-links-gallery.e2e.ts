@@ -327,7 +327,7 @@ describe('web e2e: clickable links gallery', () => {
 
   beforeAll(async () => {
     scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY })
-    imageUrl = new URL('/favicon.svg', scaffold.baseUrl).toString()
+    imageUrl = new URL('/icon-192.png', scaffold.baseUrl).toString()
     await seedSession(scaffold, galleryFixture(imageUrl), SEED_ID, undefined, { createdAt: GALLERY_TIME })
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
@@ -401,7 +401,7 @@ describe('web e2e: clickable links gallery', () => {
     try {
       for (const colorScheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme })
-        await expect.poll(() => page.locator('body').evaluate(element => element.hasAttribute('data-ds-dark-theme'))).toBe(colorScheme === 'dark')
+        await expect.poll(() => page.locator('body').evaluate(element => element.hasAttribute('data-delta-dark-theme'))).toBe(colorScheme === 'dark')
         for (const { row, long } of failedCommands) {
           const exitBadge = row.getByText('exit code 1', { exact: true })
           await exitBadge.waitFor()

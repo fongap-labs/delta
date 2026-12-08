@@ -1,1 +1,1 @@
-![The connected DingTalk account on the plugin page and a conversation that lists tomorrow’s DingTalk events](preview.svg)
+![插件页上已连接的钉钉账号，以及在对话中查看明天的钉钉日程](preview.zh.svg)

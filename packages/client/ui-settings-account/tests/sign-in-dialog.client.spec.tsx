@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** Login choices, timeout recovery, and manual cancellation. */
-import { cleanup, fireEvent, render, screen, act } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, act, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { AccountView, SignInAttemptId } from '@deepseek-ai/dsh-deepseek-account/types'
 import { SignInDialog } from '../src/client/SignInDialog.tsx'
@@ -12,21 +12,20 @@ function dialogProps(attempt: AccountView['attempt'], copy: typeof en | typeof z
   const start = vi.fn(async () => {})
   const cancel = vi.fn(async () => {})
   const close = vi.fn()
-  const useApiKey = vi.fn()
-  return { start, cancel, close, useApiKey, colorScheme, t: (key: keyof typeof en) => copy[key],
-    account: { view: { status: 'signed-out' as const, attempt, links: { usageUrl: 'https://platform.deepseek.com/usage', topUpUrl: 'https://platform.deepseek.com/top_up' } }, details: undefined, avatar: undefined, failed: false } }
+  return { start, cancel, close, colorScheme, t: (key: keyof typeof en) => copy[key],
+    account: { view: { status: 'signed-out' as const, attempt }, details: undefined, avatar: undefined, failed: false } }
 }
 function mount(attempt: AccountView['attempt'], copy: typeof en | typeof zh = en, colorScheme: 'light' | 'dark' = 'dark') {
   const props = dialogProps(attempt, copy, colorScheme)
   render(<SignInDialog {...props} />)
   return props
 }
-it.each([en, zh])('offers sign in or the existing API key editor', async (copy) => {
+it.each([en, zh])('starts account sign-in from the dialog', async (copy) => {
   const props = mount(null, copy)
-  await expect(`${screen.getByRole('dialog').textContent}\n`).toMatchFileSnapshot(`./expected/login-${copy === en ? 'en' : 'zh'}.txt`)
-  fireEvent.click(screen.getByRole('button', { name: copy.addApiKey }))
-  expect(props.useApiKey).toHaveBeenCalledOnce()
-  expect(props.start).not.toHaveBeenCalled()
+  expect(screen.getByRole('dialog')).toBeTruthy()
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: copy.signIn })) })
+  expect(props.start).toHaveBeenCalledOnce()
+  expect(props.close).not.toHaveBeenCalled()
 })
 it.each([en, zh])('requires a user action after timeout', async (copy) => {
   const props = mount({ id, phase: 'expired', errorCode: 'expired' }, copy)
@@ -46,7 +45,7 @@ it.each([en, zh])('shows waiting actions and cancels before dismissing', async (
 it('keeps an admitted credential commit open on Escape and close', () => {
   const props = mount({ id, phase: 'committing' })
   fireEvent.keyDown(document, { key: 'Escape' })
-  fireEvent.click(screen.getByRole('button', { name: en.close }))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: en.close }))
   expect(props.close).not.toHaveBeenCalled()
   expect(props.cancel).not.toHaveBeenCalled()
 })
@@ -159,7 +158,7 @@ it('dismisses an idle dialog and closes after the account becomes signed in', ()
   const props = mount(null)
   fireEvent.keyDown(document, { key: 'Enter' })
   expect(props.close).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByRole('button', { name: en.close }))
+  fireEvent.click(within(screen.getByRole('dialog')).getByText(en.close, { selector: 'button' }))
   expect(props.close).toHaveBeenCalledOnce()
   cleanup()
   render(<SignInDialog {...props} account={{ ...props.account, view: { ...props.account.view, status: 'credential-stored' } }} />)
@@ -173,22 +172,20 @@ it('keeps an outstanding start open until the request settles', async () => {
   props.start.mockReturnValueOnce(pending.promise)
   render(<SignInDialog {...props} />)
   fireEvent.click(screen.getByRole('button', { name: en.signIn }))
-  fireEvent.click(screen.getByRole('button', { name: en.close }))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: en.close }))
   expect(props.close).not.toHaveBeenCalled()
   await act(async () => { pending.resolve(undefined); await pending.promise })
   expect(screen.getByRole('button', { name: en.signIn }).hasAttribute('disabled')).toBe(false)
 })
 
 // Workspace login remains outside native welcome analytics even if a caller forwards a sender.
-it('does not report workspace login views or login choices', async () => {
+it('does not report workspace login views', async () => {
   const track = vi.fn()
   const props = { ...dialogProps(null), track }
   const view = render(<SignInDialog {...props} />)
   view.rerender(<SignInDialog {...props} colorScheme="light" />)
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: en.signIn })) })
   expect(props.start).toHaveBeenCalledOnce()
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: en.addApiKey })) })
-  expect(props.useApiKey).toHaveBeenCalledOnce()
   expect(track).not.toHaveBeenCalled()
 })
 

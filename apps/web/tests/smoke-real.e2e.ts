@@ -774,8 +774,8 @@ describe.skipIf(!process.env.DEEPSEEK_API_KEY || notReady.length > 0)('web smoke
   it('empty-state first send completes a real model round', async () => {
     onTestFailed(() => saveFailureShot(page, 'w5-first-round'))
     // This scenario spawns its own server against a fresh $DSH_HOME with the
-    // DeepSeek credential inherited from the environment, so no onboarding
-    // step mounts and the page is immediately interactive.
+    // DeepSeek credential is inherited from the environment, so the page is
+    // immediately ready for the real model request.
     // Fresh world: connect a Workspace so the composer starts live.
     await connectFreshWorkspace(page, sessionsDir)
     const input = page.locator('[data-composer-input]').first()
@@ -879,12 +879,12 @@ describe.skipIf(!process.env.DEEPSEEK_API_KEY || notReady.length > 0)('web smoke
     // gesture is owned by settings-chrome.e2e.ts — drive the attribute
     // directly here.
     const dark = await page.evaluate(() => {
-      document.body.setAttribute('data-ds-dark-theme', '')
+      document.body.setAttribute('data-delta-dark-theme', '')
       return getComputedStyle(document.body).backgroundColor
     })
     await screen(page, '11-dark-mode')
     const light = await page.evaluate(() => {
-      document.body.removeAttribute('data-ds-dark-theme')
+      document.body.removeAttribute('data-delta-dark-theme')
       return getComputedStyle(document.body).backgroundColor
     })
     expect(dark).not.toBe(light)

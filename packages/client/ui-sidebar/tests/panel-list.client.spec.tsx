@@ -47,6 +47,7 @@ async function bench(collapsed = false) {
     selectPanel: vi.fn((activePanelId: MainPanelId | null) => { runtime.panelInfo.set({ activePanelId }) }),
     openRightbar: vi.fn(),
     closeRightbar: vi.fn(),
+    expandRightbar: vi.fn(),
   } satisfies ILayout
   await runtime.mount({
     inject: ['slots'],
@@ -356,17 +357,18 @@ describe('sidebar launcher pins', () => {
     expect(within(navigation).getAllByRole('button').map(row => row.textContent)).toEqual(['Beta panel', 'Alpha panel'])
   })
 
-  it('shows More and hides unpinned rows only while the actions list has registrations', async () => {
+  it('shows More only while an unpinned panel needs a destination', async () => {
     const { runtime, locale, view } = await bench()
     const probe = await mountProbeActions(runtime)
     expect(view.queryByRole('navigation')).toBeNull()
     await mountPanels(runtime, locale)
     const navigation = await view.findByRole('navigation', { name: 'Global panels' })
     expect(within(navigation).getAllByRole('button').map(row => row.getAttribute('aria-label')))
-      .toEqual(['Beta panel', 'Unpin Beta panel from sidebar', 'Alpha panel', 'Unpin Alpha panel from sidebar', 'More'])
+      .toEqual(['Beta panel', 'Unpin Beta panel from sidebar', 'Alpha panel', 'Unpin Alpha panel from sidebar'])
     fireEvent.click(within(navigation).getByRole('button', { name: 'Unpin Alpha panel from sidebar' }))
+    const more = await within(navigation).findByRole('button', { name: 'More' })
     expect(within(navigation).queryByRole('button', { name: 'Alpha panel' })).toBeNull()
-    expect(document.activeElement).toBe(within(navigation).getByRole('button', { name: 'More' }))
+    expect(document.activeElement).toBe(more)
     await probe.dispose()
     await waitFor(() => { expect(within(navigation).queryByRole('button', { name: 'More' })).toBeNull() })
     expect(within(navigation).getAllByRole('button').map(row => row.getAttribute('aria-label'))).toEqual(['Beta panel', 'Alpha panel'])
@@ -381,6 +383,7 @@ describe('sidebar launcher pins', () => {
     await mountPanel(runtime, { id: PLUGINS, heading: 'Plugins content', label: 'Plugins', order: 0 })
     await mountProbeActions(runtime)
     const navigation = await view.findByRole('navigation', { name: 'Global panels' })
+    if (!collapsed) fireEvent.click(within(navigation).getByRole('button', { name: 'Unpin Beta panel from sidebar' }))
     const more = await within(navigation).findByRole('button', { name: 'More' })
     expect(more.textContent).toBe(collapsed ? '' : 'More')
     expect(more.getAttribute('aria-haspopup')).toBe('menu')
@@ -388,7 +391,10 @@ describe('sidebar launcher pins', () => {
     expect(more.getAttribute('aria-expanded')).toBe('true')
     const menu = within(view.getByRole('menu'))
     expect(menu.getAllByRole('menuitem').map(row => row.textContent))
-      .toEqual(['Open Beta panel', 'Unpin Beta panel', 'Open Alpha panel', 'Unpin Alpha panel', 'Dismiss'])
+      .toEqual([
+        'Open Beta panel', collapsed ? 'Unpin Beta panel' : 'Pin Beta panel',
+        'Open Alpha panel', 'Unpin Alpha panel', 'Dismiss',
+      ])
 
     fireEvent.click(menu.getByRole('menuitem', { name: 'Unpin Alpha panel' }))
     expect(localStorage.getItem(PINS_KEY)).toBeNull()
@@ -401,11 +407,9 @@ describe('sidebar launcher pins', () => {
     fireEvent.click(menu.getByRole('menuitem', { name: 'Pin Alpha panel' }))
     const alphaRow = await within(navigation).findByRole('button', { name: 'Alpha panel' })
     expect(alphaRow.getAttribute('aria-current')).toBe('page')
-    fireEvent.click(menu.getByRole('menuitem', { name: 'Unpin Beta panel' }))
-    fireEvent.click(menu.getByRole('menuitem', { name: 'Pin Beta panel' }))
     expect(within(navigation).getAllByRole('button').map(row => row.getAttribute('aria-label'))
       .filter(label => !label?.startsWith('Unpin ')))
-      .toEqual(['Plugins', 'Beta panel', 'Alpha panel', 'More'])
+      .toEqual(collapsed ? ['Plugins', 'Beta panel', 'Alpha panel', 'More'] : ['Plugins', 'Alpha panel', 'More'])
     fireEvent.click(menu.getByRole('menuitem', { name: 'Unpin Alpha panel' }))
     await waitFor(() => { expect(within(navigation).queryByRole('button', { name: 'Alpha panel' })).toBeNull() })
     expect(view.getByRole('heading', { name: 'Alpha content' })).toBeTruthy()
@@ -435,6 +439,8 @@ describe('sidebar launcher pins', () => {
         ))
       },
     })
+    fireEvent.click(await view.findByRole('button', { name: 'Unpin Alpha panel from sidebar' }))
+    fireEvent.click(await view.findByRole('button', { name: 'Unpin Beta panel from sidebar' }))
     fireEvent.click(await view.findByRole('button', { name: 'More' }))
     await alpha.dispose()
     fireEvent.click(view.getByRole('menuitem', { name: 'Open removed panel' }))
@@ -464,6 +470,7 @@ describe('sidebar entry navigation', () => {
   it('toggles the More menu on repeated clicks', async () => {
     const { runtime, navigation } = await navigationBench()
     await mountProbeActions(runtime)
+    fireEvent.click(within(navigation).getByRole('button', { name: 'Unpin Alpha panel from sidebar' }))
     const more = await within(navigation).findByRole('button', { name: 'More' })
     fireEvent.click(more)
     expect(more.getAttribute('aria-expanded')).toBe('true')
@@ -472,21 +479,29 @@ describe('sidebar entry navigation', () => {
     fireEvent.click(more)
   })
 
+  it('keeps scheduled tasks pinned and out of the More menu', async () => {
+    const { navigation } = await navigationBench()
+    expect(within(navigation).getByRole('button', { name: 'Automation' })).toBeDefined()
+    expect(within(navigation).queryByRole('button', { name: 'Unpin Automation panel from sidebar' })).toBeNull()
+    expect(within(navigation).queryByRole('button', { name: 'More' })).toBeNull()
+  })
+
   it('opens official panels from the More menu', async () => {
     const { runtime, layout, navigation, view } = await navigationBench()
     await mountProbeActions(runtime)
     await mountProbeActions(runtime, 'official', OfficialOpen)
+    fireEvent.click(within(navigation).getByRole('button', { name: 'Unpin Alpha panel from sidebar' }))
     fireEvent.click(await within(navigation).findByRole('button', { name: 'More' }))
     const menu = within(view.getByRole('menu'))
-    fireEvent.click(menu.getByRole('menuitem', { name: 'Open Automation' }))
     fireEvent.click(menu.getByRole('menuitem', { name: 'Open Alpha panel' }))
     fireEvent.click(menu.getByRole('menuitem', { name: 'Open Plugins by id' }))
-    expect(layout.selectPanel.mock.calls).toEqual([[SCHEDULES], [ALPHA], [PLUGINS]])
+    expect(layout.selectPanel.mock.calls).toEqual([[ALPHA], [PLUGINS]])
   })
 
   it('ignores an official menu request whose panel unregistered', async () => {
     const { runtime, layout, schedules, navigation, view } = await navigationBench()
     await mountProbeActions(runtime, 'official', OfficialOpen)
+    fireEvent.click(within(navigation).getByRole('button', { name: 'Unpin Alpha panel from sidebar' }))
     fireEvent.click(await within(navigation).findByRole('button', { name: 'More' }))
     await schedules.dispose()
     await waitFor(() => { expect(within(navigation).queryByRole('button', { name: 'Automation' })).toBeNull() })

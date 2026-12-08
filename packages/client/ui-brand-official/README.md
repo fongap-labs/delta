@@ -1,7 +1,25 @@
-# Delta sidebar branding
+---
+description: "供兼容客户端选择启用的 Delta 侧栏品牌资源。"
+kind: "package-reference"
+---
 
-English | [中文](README.zh.md)
+# Delta 品牌资源
 
-This package fills the Client sidebar mark and name slots with Delta's own logo and product name. The logo is stored in this package's source tree so builds do not depend on the legacy Delta checkout. The desktop welcome page and native application icon use the matching copies under `apps/desktop/`.
+## 概述
 
-The package retains its upstream package identity for first-release compatibility with the Harness profile loader. Delta owns its current source changes and can replace this compatibility point when the profile composition is migrated.
+本可选包为侧栏标识和名称插槽提供 Delta 组件。Delta 桌面应用不装配此包，侧栏保持导航用途；桌面欢迎页、启动画面和原生应用图标使用 `apps/desktop/` 下的对应资源。
+
+本包保留现有标识，供明确启用这些插槽的兼容客户端使用。公共插槽契约仍供其他插件使用。
+
+## 目录
+
+- [已知限制与后续工作](#已知限制与后续工作)
+- [开发备注](#开发备注)
+
+## 已知限制与后续工作
+
+- 此包仅提供侧栏品牌插槽内容。Delta 桌面应用不装配此包；欢迎页和原生应用图标使用独立资源。
+
+## 开发备注
+
+产品默认不启用此包，以保持桌面侧栏专注于导航。

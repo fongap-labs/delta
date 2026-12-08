@@ -32,3 +32,34 @@ export function conversationPhase(
     || session.running
   return active ? 'active' : session.promptAttempted ? 'engaging' : 'blank'
 }
+
+/** Embedded Conversation presentation derived inside the active Session scope. */
+export interface EmbeddedConversationPresentation {
+  readonly phase: 'settling' | 'hero' | 'active'
+  readonly hero: boolean
+}
+
+/**
+ * Resolve the embedded Conversation frame from the Session currently bound to its Factory.
+ * @param session - current Session snapshot, when available.
+ * @param conversation - current Conversation snapshot, when available.
+ * @param isSummaryBlank - list projection for the current Session.
+ * @returns the frame phase and Hero visibility.
+ */
+export function embeddedConversationPresentation(
+  session: SessionSnapshot | undefined,
+  conversation: ConversationSnapshot | undefined,
+  isSummaryBlank: boolean | undefined,
+): EmbeddedConversationPresentation {
+  const shellPhase = session === undefined || conversation === undefined
+    ? 'blank'
+    : conversationPhase(session, conversation)
+  const settling = session !== undefined
+    && shellPhase === 'blank'
+    && session.openState === 'loading'
+    && isSummaryBlank !== true
+  const hero = session === undefined
+    || (shellPhase === 'blank'
+      && (session.openState === 'open' || isSummaryBlank === true))
+  return { phase: settling ? 'settling' : hero ? 'hero' : 'active', hero }
+}

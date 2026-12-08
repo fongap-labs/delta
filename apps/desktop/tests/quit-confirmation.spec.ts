@@ -31,19 +31,26 @@ describe('quit prompt selection', () => {
 })
 
 describe('DesktopQuitConfirmation', () => {
-  it('quits silently when nothing is running and no Host is ready', async () => {
+  it('asks before quitting when nothing is running or the Host is not ready', async () => {
     const idle = setup('darwin', async () => ({ activeTasks: false, scheduledTasks: false }))
     expect(await idle.confirmation.confirm()).toBe(true)
     const starting = setup('darwin', () => undefined)
     expect(await starting.confirmation.confirm()).toBe(true)
-    expect([...idle.shown, ...starting.shown]).toEqual([])
+    expect(idle.shown).toHaveLength(1)
+    expect(starting.shown).toHaveLength(1)
+    for (const options of [...idle.shown, ...starting.shown]) {
+      expect(options).toEqual(expect.objectContaining({
+        type: 'warning', title: 'Delta', message: '退出 Delta？', buttons: ['退出', '取消'], defaultId: 0, cancelId: 1,
+      }))
+      expect(options).not.toHaveProperty('detail')
+    }
   })
 
   it('shows the macOS alert with the warning icon, Chinese copy, and Quit as the default right-hand button', async () => {
     const f = setup('darwin', async () => ({ activeTasks: true, scheduledTasks: true }))
     expect(await f.confirmation.confirm()).toBe(true)
     expect(f.shown).toEqual([{
-      type: 'warning', title: 'DeepSeek Harness', message: '退出 DeepSeek Harness？',
+      type: 'warning', title: 'Delta', message: '退出 Delta？',
       detail: '当前正在运行的任务将会中断，且应用关闭期间，定时任务不会运行',
       buttons: ['退出', '取消'], defaultId: 0, cancelId: 1, noLink: true,
     }])
@@ -54,7 +61,7 @@ describe('DesktopQuitConfirmation', () => {
     f.answer(1)
     expect(await f.confirmation.confirm()).toBe(false)
     expect(f.shown).toEqual([{
-      type: 'none', icon: f.icon, title: 'DeepSeek Harness', message: 'Quit DeepSeek Harness?',
+      type: 'none', icon: f.icon, title: 'Delta', message: 'Quit Delta?',
       detail: 'Scheduled tasks will not run while the app is closed.',
       buttons: ['Quit', 'Cancel'], defaultId: 0, cancelId: 1, noLink: true,
     }])

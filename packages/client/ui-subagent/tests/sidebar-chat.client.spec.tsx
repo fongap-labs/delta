@@ -4,16 +4,18 @@ import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Context } from '@deepseek-ai/cordis'
 import type {
-  ISessions, SessionListState, SessionReference, SessionSnapshot,
+  ISessions, SessionListState, SessionReference,
 } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { ResourceProvider } from '@deepseek-ai/dsh-client-resources/client'
-import { sessionSnapshot } from '@deepseek-ai/dsh-client-test-runtime'
+import {
+  FixedChatConversationView,
+} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { ConversationViewsProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { SidebarRightTabDefinition } from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SubagentAddress } from '@deepseek-ai/dsh-subagent/client'
 import {
-  ConversationSlotPanel, FixedChatConversationView, parseSubagentChatAddress,
+  parseSubagentChatAddress,
   registerSidebarChat, sessionChatAddress, subagentChatAddress, SUBAGENT_CHAT_ID, type SidebarChatTabProps,
 } from '../src/client/sidebar-chat/index.tsx'
 import { SidebarChatTab } from '../src/client/sidebar-chat/index.tsx'
@@ -138,9 +140,12 @@ describe('Sidebar chat registration', () => {
     expect(definition?.title('invalid')).toBe('Chat')
     expect(registrations.map(entry => entry.options.name)).toEqual([
       'sidebar.right.pane.tab',
-      'sidebar.chat.conversation',
+      'sidebar.subagent.chat.conversation',
       'shell.overlay',
     ])
+    expect(registrations[0]?.options.children).toMatchObject({
+      'sidebar.subagent.chat.conversation': { kind: 'single', scope: 'session' },
+    })
     // A dropped root Session opens in the on-screen Session's Sidebar column.
     const drop = registrations[2]?.options.inject as () => {
       hooks: { sessionDrag: { getSnapshot: () => { sessionId: SessionId } | undefined } }
@@ -167,11 +172,13 @@ describe('Sidebar chat registration', () => {
     dragStart()
     expect(drop().hooks.sessionDrag.getSnapshot()).toBeUndefined()
     // A Workspace picked in the child's Hero opens as the main Session, as it does in the main Conversation.
-    const children = registrations[0]?.options.children as {
-      'sidebar.chat.conversation': { inject: { openWorkspace: (workspaceId: string, adopt: () => void) => Promise<void> } }
-    }
+    const declaredChildren = registrations[0]?.options.children as Record<string, { inject: {
+      openWorkspace: (workspaceId: string, adopt: () => void) => Promise<void>
+    } }>
+    const child = declaredChildren['sidebar.subagent.chat.conversation']
+    if (child === undefined) throw new Error('child conversation slot registration is missing')
     const adopt = vi.fn()
-    await children['sidebar.chat.conversation'].inject.openWorkspace('workspace-1', adopt)
+    await child.inject.openWorkspace('workspace-1', adopt)
     expect(openWorkspace).toHaveBeenCalledWith('workspace-1', adopt)
 
     const controller = new AbortController()
@@ -223,63 +230,7 @@ describe('Sidebar chat components', () => {
     view.rerender(<SidebarChatTab {...props} />)
     expect(view.getByText('child conversation')).toBeTruthy()
     expect(SessionProvider).toHaveBeenCalledWith(expect.objectContaining({ session: reference }), {})
-    expect(renderSlot).toHaveBeenCalledWith('sidebar.chat.conversation', {})
-  })
-
-  it.each([
-    {
-      name: 'active',
-      session: { blank: false, awaitingFirstTurn: false, running: false },
-      summaryBlank: false,
-      expected: { phase: 'active', hero: false },
-    },
-    {
-      name: 'hero',
-      session: { blank: true, awaitingFirstTurn: true, running: false, openState: 'open' },
-      summaryBlank: true,
-      expected: { phase: 'hero', hero: true },
-    },
-    {
-      name: 'prompt attempted',
-      session: { blank: true, awaitingFirstTurn: true, running: false, openState: 'open', promptAttempted: true },
-      summaryBlank: false,
-      expected: { phase: 'active', hero: false },
-    },
-    {
-      name: 'loading',
-      session: { blank: true, awaitingFirstTurn: true, running: false, openState: 'loading' },
-      summaryBlank: false,
-      expected: { phase: 'settling', hero: false },
-    },
-    {
-      name: 'continuable child without parent availability',
-      session: {
-        blank: false,
-        awaitingFirstTurn: false,
-        running: false,
-        subagent: { address: ADDRESS },
-      },
-      summaryBlank: false,
-      expected: { phase: 'active', hero: false },
-    },
-  ])('derives the $name embedded phase and fixes the local view to Chat', ({ session: patch, summaryBlank, expected }) => {
-    const snapshot = { ...sessionSnapshot(CHILD), ...patch } as SessionSnapshot
-    const renderFactorySlot = vi.fn(() => null)
-    const openWorkspace = vi.fn()
-    render(<ConversationSlotPanel {...({
-      sessionId: CHILD,
-      useSession: (select: (value: SessionSnapshot) => unknown) => select(snapshot),
-      useConversation: (select: (value: { activeTargets: ReadonlySet<string> }) => unknown) => select({ activeTargets: new Set() }),
-      useSessions: (select: (value: SessionListState) => unknown) => select({
-        ids: [], byId: { [CHILD]: { blank: summaryBlank } }, phase: 'ready', projectionsBySession: {}, jobsBySession: {},
-      } as unknown as SessionListState),
-      renderFactorySlot,
-    } as unknown as Parameters<typeof ConversationSlotPanel>[0])} openWorkspace={openWorkspace} />)
-    expect(renderFactorySlot).toHaveBeenCalledWith(
-      'conversation.content',
-      { variant: 'embedded', ...expected, onWorkspaceSelected: openWorkspace },
-      { slots: { views: FixedChatConversationView } },
-    )
+    expect(renderSlot).toHaveBeenCalledWith('sidebar.subagent.chat.conversation', {})
   })
 
   it('routes the fixed local view through the ordinary Conversation Session slot', () => {

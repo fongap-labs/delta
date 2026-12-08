@@ -2,11 +2,14 @@ import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
 /** Register the Chat Conversation target, renderers, stats, and details surface. */
 import type {} from '@deepseek-ai/dsh-client-ui-file-drag/client'
 import type { Context } from '@deepseek-ai/cordis'
+import { brandString } from '@deepseek-ai/dsh-brand'
 import type { ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
-import type { SessionBinding } from '@deepseek-ai/dsh-api-session-controller/client'
+import type {
+  SessionBinding, SessionReference, SideChatAnchorRequest, SideChatId,
+} from '@deepseek-ai/dsh-api-session-controller/client'
 import { sessionDirectory } from '@deepseek-ai/dsh-api-session-controller/client/directories'
-import type { GroupKey } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { GroupKey, WorkspaceSelectedHandler } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import { createSnapshotStore, type ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
@@ -24,6 +27,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type { ConnectionHandle } from '@deepseek-ai/dsh-client-connection/client'
+import { IconNewChatOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import type {
   ChatFlowDataInjected, ChatFlowInjected, ChatNodeInjected, ChatScrollPosition, ChatViewInjected,
   QuotaNoticeInjected, QuotaNoticeState,
@@ -40,7 +44,7 @@ import { ActivityPill, UsagePill } from './chat/StatsPills.tsx'
 import { registerConversationNodes } from './conversation-nodes/register.ts'
 import { registerFenceLayers } from './fence/register.ts'
 import { QuotaNoticeHost } from './chat/QuotaNoticeHost.tsx'
-import { en, ja, es, fr, de, ru, pt, NS, zh } from './locale.ts'
+import { en, NS, zh } from './locale.ts'
 import { TranscriptViewRow, type TranscriptViewRowInjected } from './settings/TranscriptViewRow.tsx'
 import { createChatStore } from './stores.ts'
 import { TranscriptViewPolicy } from './transcript-view.ts'
@@ -52,6 +56,10 @@ import { PerformanceUsagePolicy } from './performance-usage.ts'
 import { useTurnDataValue } from './chat/use-turn-data.ts'
 import { bindDisclosure } from './chat/use-disclosure.ts'
 import { useFlowHidden, useMotionHidden } from './chat/flow-motion.ts'
+import { SIDE_CHAT_NS, en as sideChatEn, zh as sideChatZh } from './side-chat/locale.ts'
+import { TextSelectionActions } from './side-chat/TextSelectionActions.tsx'
+import { SideChatBody } from './side-chat/SideChatBody.tsx'
+import { SideChatStartError, sideChatFailureStage } from './side-chat/failure.ts'
 
 /** Bind group and header visibility to the viewport of one flow render. */
 export const CHAT_FLOW_INJECT: ChatFlowInjected = {
@@ -78,8 +86,8 @@ export const CHAT_NODE_INJECT: ChatNodeInjected = {
 
 /** Services required by the Chat target and its presentation registrations. */
 export const inject = [
-  'slots', 'sessions', 'uiWorkspace', 'uiSession', 'uiConversation', 'locale',
-  'configForms', 'connection', 'remote', 'remote.session', 'sidebarRight', 'fileDrag',
+  'slots', 'sessions', 'uiWorkspace', 'uiSession', 'uiConversation', 'conversation', 'locale',
+  'configForms', 'connection', 'remote', 'remote.session', 'sidebarRight', 'fileDrag', 'workspaces',
 ]
 
 /**
@@ -154,10 +162,116 @@ export function apply(ctx: Context): void {
     resolve: binding => ({ hooks: { chat: chatSource(binding) } }),
   })
 
-  ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-chat: dictionaries')
+  ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-chat: dictionaries')
+  ctx.effect(() => ctx.locale.register(SIDE_CHAT_NS, { zh: sideChatZh, en: sideChatEn }), 'ui-chat: side chat copy')
   const t = ctx.locale.bind(NS)
+  const sideChatT = ctx.locale.bind(SIDE_CHAT_NS)
   const chatStore = createChatStore()
   const chatScrollPositions = new Map<SessionId, ChatScrollPosition>()
+  const openSideChatWorkspace: WorkspaceSelectedHandler = (workspaceId, beforeOpen) =>
+    ctx.uiWorkspace.openWorkspace(workspaceId, beforeOpen)
+  const createSideChat = async (
+    sourceSessionId: SessionId, selectedText: string, sideChatId: SideChatId,
+    sourceAnchor: SideChatAnchorRequest,
+  ): Promise<void> => {
+    let sessionId = brandString<SessionId>(`side-chat-${sideChatId}`)
+    try {
+      const created = await ctx.sessions.createSideChat({
+        sideChatId,
+        parentSessionId: sourceSessionId,
+        sourceAnchor,
+        contextMode: 'related-discussion',
+      })
+      sessionId = created.sessionId
+    } catch (error: unknown) {
+      throw new SideChatStartError(sideChatFailureStage(error, 'session-create'), sessionId)
+    }
+    let reference: SessionReference
+    try {
+      reference = ctx.sessions.retain(sessionId, {
+        source: 'uiChatSideChat', facets: { conversation: true },
+      })
+    } catch (error: unknown) {
+      throw new SideChatStartError(sideChatFailureStage(error, 'session-initialize'), sessionId)
+    }
+    try {
+      try {
+        await reference.ready
+      } catch (error: unknown) {
+        throw new SideChatStartError(sideChatFailureStage(error, 'session-initialize'), sessionId)
+      }
+      const quote = selectedText.replace(/\r\n?/gu, '\n').split('\n').map(line => `> ${line}`).join('\n')
+      try {
+        const result = ctx.conversation.input.requestDraftInitialization(reference.binding, {
+          prompt: quote,
+          whenDraftExists: 'keep',
+        })
+        if (result === 'blocked') throw new Error('draft initialization blocked')
+      } catch (error: unknown) {
+        throw new SideChatStartError(sideChatFailureStage(error, 'draft-initialize'), sessionId)
+      }
+      try {
+        ctx.sidebarRight.openContent('side-chat', { sessionId }, { key: sessionId })
+      } catch (error: unknown) {
+        throw new SideChatStartError(sideChatFailureStage(error, 'panel-registration'), sessionId)
+      }
+    } finally {
+      reference.release()
+    }
+  }
+  ctx.effect(() => ctx.uiConversation.interactions.register({
+    id: 'delta-side-chat-actions',
+    onInteraction: (request) => {
+      if (request.trigger === 'selection' && request.hasSelection) request.open()
+    },
+  }), 'ui-chat: selected-text actions')
+  ctx.effect(() => ctx.slots.inject('conversation.chat.text-interaction', () => ctx.slots.register({
+    name: 'conversation.chat.text-interaction',
+    key: 'delta-side-chat-actions',
+    locale: SIDE_CHAT_NS,
+  }, TextSelectionActions)), 'ui-chat: selected-text actions')
+
+  ctx.inject(['sidebarRightTabs'], (scope) => {
+    scope.effect(() => scope.sidebarRightTabs.register({
+      id: '@delta/ui-chat/side-chat',
+      kind: 'side-chat',
+      multiple: true,
+      priority: 'builtin',
+      icon: IconNewChatOutlineRegular,
+      title: () => sideChatT('title'),
+    }), 'ui-chat: side chat tab type')
+    scope.effect(() => scope.slots.inject('sidebar.right.pane.tab', () => scope.slots.register({
+      name: 'sidebar.right.pane.tab',
+      key: '@delta/ui-chat/side-chat',
+      locale: SIDE_CHAT_NS,
+      children: { 'sidebar.chat.conversation': { kind: 'single', scope: 'session', inject: {
+        openWorkspace: openSideChatWorkspace,
+      } } },
+      inject: (): { connectSideChat: (sessionId: SessionId, signal: AbortSignal) => Promise<{
+        reference: SessionReference
+        release: () => void
+      }>
+      focusSideChatInput: (sessionId: SessionId) => void
+      } => ({
+        connectSideChat: async (sessionId, signal) => {
+          const reference = ctx.sessions.retain(sessionId, {
+            source: 'uiChatSideChat', facets: { conversation: true }, signal,
+          })
+          try {
+            await reference.ready
+            return { reference, release: () => { reference.release() } }
+          } catch (error) {
+            reference.release()
+            throw new SideChatStartError(sideChatFailureStage(error, 'session-initialize'), sessionId)
+          }
+        },
+        focusSideChatInput: (sessionId) => {
+          const sessionContext = ctx.sessions.scope(sessionId)
+          sessionContext?.get('conversation')?.input.for(sessionContext).focus()
+        },
+      }),
+    }, SideChatBody)), 'ui-chat: side chat tab body')
+  })
   const chatSettings = ctx.configForms.get<ChatSettings>(CHAT_SETTINGS_NAMESPACE)
   const linkOpening = createSnapshotStore(chatSettings.getSnapshot().value?.linkOpening ?? DEFAULT_LINK_OPENING)
   ctx.effect(() => chatSettings.subscribe(() => {
@@ -260,7 +374,16 @@ export function apply(ctx: Context): void {
       locale: NS,
       children: {
         'conversation.chat.flow': { kind: 'single', scope: 'session', inject: CHAT_FLOW_INJECT },
-        'conversation.chat.text-interaction': { kind: 'keyed', scope: 'session' },
+        'conversation.chat.text-interaction': {
+          kind: 'keyed', scope: 'session',
+          inject: {
+            askInSideChat: async (
+              sessionId: SessionId, text: string, sideChatId: SideChatId, sourceAnchor: SideChatAnchorRequest,
+            ) => {
+              await createSideChat(sessionId, text, sideChatId, sourceAnchor)
+            },
+          },
+        },
         'conversation.chat.markdown.fence': { kind: 'hoc', scope: 'session' },
         'conversation.chat.aside': { kind: 'single', scope: 'session' },
       },
@@ -271,6 +394,10 @@ export function apply(ctx: Context): void {
         const session = binding.session
         return {
           ...nodeSources(binding),
+          searchNavigation: ctx.uiWorkspace.searchNavigation,
+          clearSearchNavigation: (requestId) => {
+            ctx.uiWorkspace.clearSearchNavigation(requestId)
+          },
           fileDrag: ctx.fileDrag.actions,
           hooks: { presentation, interactionIds: ctx.uiConversation.interactions },
           dispatchInteraction: gesture => ctx.uiConversation.interactions.dispatch(sessionId, gesture),

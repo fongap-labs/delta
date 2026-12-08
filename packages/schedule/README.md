@@ -1,52 +1,51 @@
 ---
-description: "The schedule package group: Host-owned scheduled tasks, reminders, and task management."
+description: "schedule 包组：Host 拥有的计划任务、定时提醒与任务管理。"
 kind: "package-group"
 ---
 
-# schedule/ — Host-owned scheduled tasks
+# schedule/ — Host 拥有的计划任务
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-Create RFC 5545 recurring tasks that deliver to an existing Session or to a new one, and keep them across Host restarts. Inspect active, paused, and ended tasks without opening their target Sessions. An Agent uses the Schedule tools, and a user uses the sidebar Automation tasks page, to create, edit, pause, resume, and delete tasks; the Automation tasks page can also run a task now. Due tasks arrive as ordinary follow-up messages in their target Session, not email, SMS, or push notifications.
+创建投递到已有 Session 或新 Session 的 RFC 5545 重复任务，并在 Host 重启后保留它们。无需打开目标 Session，即可查看活动、已暂停和已结束的任务。Agent（智能体）使用 Schedule 工具、用户使用侧栏自动化任务页面创建、修改、暂停、恢复和删除任务；自动化任务页面还可以立即运行任务。到期任务作为普通 follow-up 消息进入其目标 Session，而不是电子邮件、短信或推送通知。
 
-## Table of Contents
+## 目录
 
-- [Packages](#packages)
-- [Related documentation](#related-documentation)
-- [Dev Note](#dev-note)
+- [包](#packages)
+- [相关文档](#related-documentation)
+- [开发备注](#dev-note)
 
 -----
 
 <a id="packages"></a>
-## Packages
+## 包
 
-Choose this package for persistent scheduled task management.
+选择此包进行持久的计划任务管理。
 
-| Package | Role |
+| 包 | 职责 |
 |---|---|
-| [`schedule/`](schedule/README.md) | Host-owned task persistence, scheduling, delivery targets, inspection, and explicit deletion |
-| [`tool-schedule/`](tool-schedule/README.md) | Preset-scoped `schedule_create`, `schedule_list`, `schedule_view`, and `schedule_edit` tools over the Host `ctx.schedule` service |
+| [`schedule/`](schedule/README.md) | Host 拥有的任务持久化、调度、投递目标、查询与显式删除 |
+| [`tool-schedule/`](tool-schedule/README.md) | 基于宿主 `ctx.schedule` 服务的 preset 级 `schedule_create`、`schedule_list`、`schedule_view` 和 `schedule_edit` 工具 |
 
 -----
 
 <a id="related-documentation"></a>
-## Related documentation
+## 相关文档
 
-- [Schedule subsystem](../../docs/subsystems/schedule.md) — task records, recurrence rules, delivery targets, latest receipts, and delivery contracts.
-- [Generated tool catalog](../../docs/tool-catalog.md#deepseek-aidsh-tool-schedule) — the `schedule_create`/`schedule_list`/`schedule_view`/`schedule_edit` schemas a mounting preset contributes.
-- [Schedule user guide](../../docs/user/guide/schedule.md) — create, inspect, run, edit, and delete scheduled tasks.
-- [Automation tasks page](../client/ui-schedule/README.md) — the sidebar page that manages every Host task in the browser.
+- [Schedule 子系统](../../docs/subsystems/schedule.md)——任务记录、重复规则、投递目标、最近一次回执与投递约定。
+- [生成的工具目录](../../docs/tool-catalog.md#deepseek-aidsh-tool-schedule)——挂载 preset 所贡献的 `schedule_create`／`schedule_list`／`schedule_view`／`schedule_edit` schema。
+- [Schedule 用户指南](../../docs/user/guide/schedule.md)——创建、查看、执行、修改和删除计划任务。
+- [自动化任务页面](../client/ui-schedule/README.md)——在浏览器中管理宿主所有任务的侧栏页面。
 
 -----
 
 <a id="dev-note"></a>
-## Dev Note
+## 开发备注
 
 <details>
-<summary>Working context for maintainers — click to expand</summary>
+<summary>维护者的工作上下文——点击展开</summary>
 
-None.
+无。
 
 </details>

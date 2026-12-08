@@ -104,7 +104,12 @@ function userGlobalRoots(config: ResolvedDiscoveryConfig): UserGlobalRoot[] {
 interface LoadOptions extends DiscoverOptions {
   maxBytes: number
   maxSourceBytes?: number
+  maxSourceBatchBytes?: number
   replacePreviousBaseline?: boolean
+}
+
+interface SourceReadBudget {
+  remainingBytes: number
 }
 
 /** Rendered baseline plus the successfully read and byte-budget-retained files. */
@@ -389,12 +394,13 @@ async function readBounded(
   maxSourceBytes: number,
   fileSystem?: FileSystem,
   signal?: AbortSignal,
+  sourceBudget?: SourceReadBudget,
 ): Promise<string | undefined> {
-  // TODO(total-instruction-read-bound): enforce an aggregate source budget
-  // across a complete baseline or reconciliation batch; the render budget is
-  // applied only after every accepted file has been read under this per-file cap.
   signal?.throwIfAborted()
-  if (file.size !== undefined && file.size > maxSourceBytes) return undefined
+  const batchStartBytes = sourceBudget?.remainingBytes
+  if (batchStartBytes !== undefined && batchStartBytes <= 0) return undefined
+  const sourceLimit = Math.min(maxSourceBytes, batchStartBytes ?? maxSourceBytes)
+  if (file.size !== undefined && file.size > sourceLimit) return undefined
   try {
     const chunks = fileSystem === undefined || file.target === undefined
       ? nodeTextChunks(file.absolutePath, signal)
@@ -403,8 +409,16 @@ async function readBounded(
     let bytes = 0
     for await (const chunk of chunks) {
       signal?.throwIfAborted()
-      bytes += Buffer.byteLength(chunk, 'utf8')
-      if (bytes > maxSourceBytes) return undefined
+      const chunkBytes = Buffer.byteLength(chunk, 'utf8')
+      const nextBytes = bytes + chunkBytes
+      if (nextBytes > sourceLimit) {
+        if (sourceBudget !== undefined) {
+          sourceBudget.remainingBytes = Math.max(0, sourceBudget.remainingBytes - chunkBytes)
+        }
+        return undefined
+      }
+      bytes = nextBytes
+      if (sourceBudget !== undefined) sourceBudget.remainingBytes -= chunkBytes
       parts.push(chunk)
     }
     signal?.throwIfAborted()
@@ -473,10 +487,12 @@ export async function loadBaselineInstructionSet(
   const config = resolveConfig(options)
   if (config.maxBytes <= 0 || !Number.isFinite(config.maxBytes)) return undefined
   if (config.maxSourceBytes <= 0 || !Number.isFinite(config.maxSourceBytes)) return undefined
+  if (config.maxSourceBatchBytes <= 0 || !Number.isFinite(config.maxSourceBatchBytes)) return undefined
   const discovered = await discoverInstructionFiles(options, fileSystem)
   const loaded: LoadedInstructionFile[] = []
+  const sourceBudget: SourceReadBudget = { remainingBytes: config.maxSourceBatchBytes }
   for (const file of discovered) {
-    const content = await readBounded(file, config.maxSourceBytes, fileSystem, options.signal)
+    const content = await readBounded(file, config.maxSourceBytes, fileSystem, options.signal, sourceBudget)
     if (content !== undefined) {
       loaded.push({
         absolutePath: file.absolutePath,
@@ -583,6 +599,7 @@ export async function probeScopeInstruction(
  * @param maxSourceBytes - maximum UTF-8 bytes accepted from the source.
  * @param fileSystem - provider used for the streaming read.
  * @param signal - cancellation for provider streaming.
+ * @param sourceBudget - bytes shared with other reads in the reconciliation batch.
  * @returns loaded content with the probed version, or undefined when unavailable.
  */
 export async function readScopeInstruction(
@@ -590,8 +607,9 @@ export async function readScopeInstruction(
   maxSourceBytes: number,
   fileSystem: FileSystem,
   signal?: AbortSignal,
+  sourceBudget?: SourceReadBudget,
 ): Promise<LoadedInstructionFile | undefined> {
-  const content = await readBounded(file, maxSourceBytes, fileSystem, signal)
+  const content = await readBounded(file, maxSourceBytes, fileSystem, signal, sourceBudget)
   if (content === undefined) return undefined
   return {
     absolutePath: file.absolutePath,

@@ -66,9 +66,12 @@ export interface WorkspaceEntityHost {
   /**
    * Publish a successfully validated canonical cwd to the projection index.
    * @param id - Validated session id.
-   * @param path - Canonical existing directory from the immutable header cwd.
+   * @param path - Canonical existing directory from the current session directory.
    */
   rememberSessionPath(id: SessionId, path: string): void
+
+  /** Read the current canonical directory for a known Session. */
+  sessionPath(id: SessionId): string | undefined
 }
 
 /** Chain-slot abort sentinel thrown by the update fn when the record needs no change; only `mutate` observes it. */
@@ -127,7 +130,8 @@ export class WorkspaceEntity implements Workspace {
     // decided on the write chain inside `mutate`, never on this snapshot.
     if (!this.record.sessionIds.includes(sessionId)) {
       const header = await this.host.readSessionHeader(sessionId)
-      if (header.cwd === undefined) {
+      const indexedPath = this.host.sessionPath(sessionId)
+      if (header.cwd === undefined && indexedPath === undefined) {
         throw new Error(
           `cannot attach session '${sessionId}' to workspace '${this.record.path}': `
           + 'its stored header carries no cwd to validate against',
@@ -135,7 +139,7 @@ export class WorkspaceEntity implements Workspace {
       }
       let cwd: string
       try {
-        cwd = await realpathNormalize(header.cwd)
+        cwd = indexedPath ?? await realpathNormalize(header.cwd as string)
       } catch (error) {
         throw new Error(
           `cannot attach session '${sessionId}' to workspace '${this.record.path}': `

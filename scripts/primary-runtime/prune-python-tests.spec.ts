@@ -152,6 +152,9 @@ it('removes release metadata without rewriting native bytes', async () => {
     await writeFile(join(root, 'PIL', 'ImageFont.py'), `font = b"""${awsLike}"""\n`)
     await writeFile(join(root, 'PIL', '__pycache__', 'ImageFont.pyc'), 'bytecode')
     await writeFile(join(root, 'demo-1.0.0.dist-info', 'DELVEWHEEL'), windowsHome)
+    await writeFile(join(root, 'demo-1.0.0.dist-info', 'RECORD'), [
+      'demo-1.0.0.dist-info/DELVEWHEEL,,', 'demo-1.0.0.dist-info/METADATA,,', 'demo-1.0.0.dist-info/RECORD,,', '',
+    ].join('\r\n'))
     const native = Buffer.from([0, 1, 2, 0x41, 0x4b, 0x49, 0x41, 0x31, 0x32, 0x33])
     await writeFile(join(root, 'native.node'), native)
 
@@ -173,6 +176,8 @@ it('removes release metadata without rewriting native bytes', async () => {
     expect(await readFile(join(root, 'PIL', 'ImageFont.py'), 'utf8')).toContain('A\\x4bIA')
     await expect(readFile(join(root, 'PIL', '__pycache__', 'ImageFont.pyc'))).rejects.toMatchObject({ code: 'ENOENT' })
     await expect(readFile(join(root, 'demo-1.0.0.dist-info', 'DELVEWHEEL'))).rejects.toMatchObject({ code: 'ENOENT' })
+    expect(await readFile(join(root, 'demo-1.0.0.dist-info', 'RECORD'), 'utf8'))
+      .toBe('demo-1.0.0.dist-info/METADATA,,\r\ndemo-1.0.0.dist-info/RECORD,,\r\n')
     expect(await readFile(join(root, 'native.node'))).toEqual(native)
   } finally {
     await rm(root, { recursive: true, force: true })

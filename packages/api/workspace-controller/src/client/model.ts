@@ -12,6 +12,8 @@ import type {
   WorkspaceCreateValue,
   WorkspaceDeleteValue,
   WorkspaceInsertSessionBeforeRequest,
+  WorkspaceMoveSessionRequest,
+  WorkspaceMoveSessionValue,
   WorkspaceOrderValue,
   WorkspacePinSessionRequest,
   WorkspacePinValue,
@@ -179,6 +181,18 @@ export class ClientWorkspaceModel implements WorkspaceFollowSink {
     })
     if (result.ok) this.upsert(result.value.workspace)
     return result
+  }
+
+  /** Move a Session to a Workspace and merge the Host-confirmed destination.
+   * @param workspaceId - destination Workspace.
+   * @param sessionId - Session to move.
+   * @returns the Host result for the move.
+   */
+  async moveSession(
+    workspaceId: WorkspaceMoveSessionRequest['workspaceId'],
+    sessionId: WorkspaceMoveSessionRequest['sessionId'],
+  ): Promise<RemoteResult<WorkspaceMoveSessionValue>> {
+    return await this.remote.moveSession({ workspaceId, sessionId })
   }
 
   /**

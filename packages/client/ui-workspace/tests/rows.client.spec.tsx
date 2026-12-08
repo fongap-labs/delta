@@ -285,7 +285,7 @@ describe('workspace browser rows', () => {
     expect(screen.getByText('Flat Session').parentElement?.previousElementSibling?.querySelector('[data-state="ongoing"]')).toBeTruthy()
   })
 
-  it('renders a selected content-search row and opens only its session', () => {
+  it('renders a selected content-search row, marks the query, and opens its hit', () => {
     const onOpen = vi.fn()
     const result: SearchResultNode = {
       id: sid('result'),
@@ -295,19 +295,22 @@ describe('workspace browser rows', () => {
       runningSubagentCount: 0,
       completed: false, failed: false,
       archived: false,
+      seq: 9,
       snippet: 'matching message excerpt',
     }
     render(<SearchResultItem result={result} currentId={result.id} onOpen={onOpen}
-      onUnarchive={vi.fn()} useSessionAccess={allowAllAccess.useSessionAccess} t={t} />)
+      onUnarchive={vi.fn()} useSessionAccess={allowAllAccess.useSessionAccess} t={t} query="matching" />)
     const row = screen.getByRole('treeitem')
     expect(row.getAttribute('aria-selected')).toBe('true')
     expect(screen.getByText('Workspace context')).toBeTruthy()
-    expect(screen.getByText('matching message excerpt')).toBeTruthy()
+    const marked = screen.getByText('matching')
+    expect(marked.tagName).toBe('MARK')
+    expect(marked.parentElement?.textContent).toBe('matching message excerpt')
     expect(row.querySelector('[data-state="ongoing"]')).toBeTruthy()
     expect(screen.getByText('进行中')).toBeTruthy()
     expect(row.hasAttribute('draggable')).toBe(false)
     fireEvent.click(row)
-    expect(onOpen).toHaveBeenCalledWith(result.id)
+    expect(onOpen).toHaveBeenCalledWith(result.id, 9)
   })
 
   it('withholds the search-result restore control while the Session access excludes unarchiving', () => {
@@ -420,7 +423,7 @@ describe('workspace browser rows', () => {
       Object.defineProperty(title, 'clientWidth', { value: clientWidth, configurable: true })
     }
     const marquee = (): (string | undefined)[] =>
-      [title.dataset.marquee, title.style.getPropertyValue('--dsh-marquee-range'), title.style.getPropertyValue('--dsh-marquee-duration')]
+      [title.dataset.marquee, title.style.getPropertyValue('--delta-marquee-range'), title.style.getPropertyValue('--delta-marquee-duration')]
 
     geometry(320, 180)
     const touch = new Event('pointerover', { bubbles: true })
@@ -462,7 +465,7 @@ describe('workspace browser rows', () => {
     Object.defineProperty(title, 'scrollWidth', { value: 400, configurable: true })
     Object.defineProperty(title, 'clientWidth', { value: 160, configurable: true })
     fireEvent.pointerEnter(row)
-    expect(title.style.getPropertyValue('--dsh-marquee-range')).toBe('240px')
+    expect(title.style.getPropertyValue('--delta-marquee-range')).toBe('240px')
     view.rerender(<SessionNodeItem {...props} useContextMenuTarget={select => select({ kind: 'session',
       value: { sessionId: node.id, displayTitle: node.title } })} />)
     fireEvent.pointerLeave(row)

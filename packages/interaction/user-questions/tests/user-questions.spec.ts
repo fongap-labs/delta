@@ -391,7 +391,7 @@ function liveAgent(id: string): LiveAgent {
   const inject = vi.fn<(message: UserMessage) => void>()
   return Object.assign(stubAgent(id), {
     session: Session.create(brandString<SessionId>(id)),
-    inbox: { nextTurn: queuedTurns, nextStep: queuedMessages },
+    inbox: { nextTurn: queuedTurns, nextStep: queuedMessages, hasPendingSteering: false },
     steer,
     inject,
     queuedTurns,

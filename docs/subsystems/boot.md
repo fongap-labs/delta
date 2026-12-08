@@ -1,36 +1,35 @@
-# Profile management
+# Profile 管理
 
-English | [中文](boot.zh.md)
 
-The [boot package group](../../packages/boot/README.md) owns launcher-provided profile access and the plugin manager. [Plugin Manager](../../packages/boot/plugin-manager/README.md) documents persistence, reload and package-operation behavior.
+[boot 包组](../../packages/boot/README.md)负责 launcher 提供的 profile 访问与插件管理器。[插件管理器](../../packages/boot/plugin-manager/README.md)文档说明持久化、重载与包操作行为。
 
-## Management records
+## 管理记录
 
-`PluginEntryId` identifies one Loader entry; callers obtain it from `listPlugins` rather than constructing a patch id.
+`PluginEntryId` 标识一个 Loader 条目；调用方从 `listPlugins` 获取，不自行拼接 patch id。
 
-`PluginInfo` carries module identity, effective enablement, fiber phase and optional display `meta`, plus a unique `patchId` or a `readOnlyReason`.
+`PluginInfo` 包含模块标识、实际启停状态、fiber 阶段和可选的展示 `meta`，以及唯一的 `patchId` 或 `readOnlyReason`。
 
-`BundleInfo.official` identifies project-maintained shipped optional bundles and on-demand catalog entries independently of installation. `availability` identifies a readable installation-provided or profile package, or `missing`; on-demand catalog entries exclude undeclared transitive copies. `installed` records the profile dependency declaration. An on-demand `installTarget` carries the host-derived exact spec and version. `BundleInfo` also carries the package name, optional installed version, selected enablement, removal availability, update method (`update`: `registry` or `git`, absent when the bundle cannot be updated), optional resolution or unsupported-platform error, and, for a bundle the profile's own dependency supplies and the installation does not, `source`: that dependency as a spec `pnpm add` accepts. Its optional `meta` and each `BundleRowInfo.meta` contain display text or a metadata diagnostic; Clients select a language at render time.
+`BundleInfo.official` 标识项目维护的随附可选组合包和按需目录项，独立于安装状态。`availability` 表示可读取的安装随附包、profile 包或 `missing`；按需目录项不计入未声明的传递依赖副本。`installed` 记录 profile 的依赖声明。按需条目的 `installTarget` 包含 Host 生成的精确 spec 和版本。`BundleInfo` 还包含包名、可选的安装版本、组合层选择状态、删除可用性、更新方式（`update`：`registry` 或 `git`，组合包无法更新时不存在）、可选的解析错误或平台不支持错误；由 profile 自身依赖提供、且安装不提供的组合包还带有 `source`，即该依赖在 `pnpm add` 中可用的 spec。它的可选 `meta` 与各行的 `BundleRowInfo.meta` 包含展示文本或元信息诊断；Client 在渲染时选择语言。
 
-`InstallBundleOptions.saveExact` passes `--save-exact` to the shared package installer. `InstallBundleOptions.enabled` defaults to true. False installs without selecting the bundle layer. `approvedBuilds` grants persistent script permission to the supplied pending package names before installation. `registry` names the registry asked first; absent, the configured one. `expected` names the package and manifest version the spec must install; a run that installs anything else is undone with its profile files and modules and fails with `unexpected-package`, one whose package declares no bundle fails with `not-bundle`, and one whose bundle patches cannot load fails as an operation error.
+`InstallBundleOptions.saveExact` 向共享包安装器传入 `--save-exact`。`InstallBundleOptions.enabled` 默认为 true，false 表示安装但不选择组合包层。`approvedBuilds` 在安装前向指定的待审批包名授予持久脚本权限。`registry` 指定首先询问的注册表；缺省为配置的那个。`expected` 指定该 spec 必须安装的包与清单版本；安装了其他任何内容的运行会连同其 profile 文件与模块一起被撤销，并以 `unexpected-package` 失败，所安装的包未声明组合包的运行以 `not-bundle` 失败，组合包 patch 无法加载的运行则以操作错误失败。
 
-`BundleDetail` is a profile bundle's long description: `{ status: 'found' }` with its `origin` (`locale` or `readme`), its `path` inside the package, and its `markdown`, or `{ status: 'none' }`; [`readBundleDetail`](../../packages/boot/plugin-manager/README.md#bundle-detail-documents) documents the order and the image route. `NpmFileSource` names a public npm file CDN, `jsdelivr`, `unpkg`, or `npmmirror`; a read's `npmFileSources` lists the ones to ask first.
+`BundleDetail` 是 profile 中组合包的详细介绍：`{ status: 'found' }` 携带其 `origin`（`locale` 或 `readme`）、在包内的 `path` 和 `markdown`；否则为 `{ status: 'none' }`。[`readBundleDetail`](../../packages/boot/plugin-manager/README.md#bundle-detail-documents) 说明读取顺序和图片路由。`NpmFileSource` 指定一个公共 npm 文件 CDN：`jsdelivr`、`unpkg` 或 `npmmirror`；一次读取的 `npmFileSources` 列出先请求的 CDN。
 
-`PluginRegistries` carries the configured first registry, `null` for the one pnpm's own configuration names, the fallbacks asked after it, and `resolved`, the URL pnpm's own configuration names or `null` while unread. `InspectOptions.registry` names the registry a lookup asks first.
+`PluginRegistries` 携带配置的第一个注册表（`null` 即 pnpm 自身配置指定的那个）、随后依次询问的备选注册表，以及 `resolved`——pnpm 自身配置指向的 URL，未读到时为 `null`。`InspectOptions.registry` 指定一次查询首先询问的注册表。
 
-`ChangeResult.changed` reports a disk edit independently of `application`: `applied`, `restart-required`, `overridden` or `failed`. Optional `error` carries a localizable code and external diagnostic. `packageResult` records the run's exit status, bounded output, truncation flag and complete diagnostic log path, plus `timedOut` when the manager terminated a run that stopped printing or the GitHub connection check hit its deadline; a terminated run records the coerced status 1 because its process returned none. A terminated run is classified `timeout` whatever exit status the signal left behind, so installation and removal report failure instead of success and no further registry is asked. `pendingBuilds` lists undecided packages across the profile; `approvedBuilds` records the names granted permission by this operation; `registries` lists the registries an installation asked, in order; `bundle` and `version` name the package a finished installation added and its manifest version; `failedAt` says whether the last failed run could not reach the registry it asked or the host a git or tarball spec is fetched from.
+`ChangeResult.changed` 报告磁盘修改，独立于 `application`：`applied`、`restart-required`、`overridden` 或 `failed`。可选的 `error` 包含可本地化的错误码和外部诊断。`packageResult` 记录运行的退出状态、有界输出、截断标志及完整诊断日志路径；当管理器终止了一个停止打印的运行，或 GitHub 连接检查到达期限，还记录 `timedOut`；被终止的运行记录强制填入的状态 1，因为它的进程没有返回任何状态。被终止的运行不论信号留下什么退出状态都归类为 `timeout`，因此安装与删除都报告失败而非成功，也不会再询问下一个注册表。`pendingBuilds` 列出整个 profile 尚未决定的包；`approvedBuilds` 记录本次操作授予权限的包名；`registries` 按顺序列出一次安装问过的注册表；`bundle` 与 `version` 给出完成的安装新增的包及其清单版本；`failedAt` 说明最后一次失败的运行连不上的是所问的注册表，还是 git 或 tarball spec 自身拉取的主机。
 
-## Market records
+## 市场记录
 
-[Plugin Market](../../packages/boot/plugin-market/README.md) reads index format 1, validated by [`dsh-plugin-market-index`](../../packages/util/plugin-market-index/README.md).
+[Plugin Market](../../packages/boot/plugin-market/README.md) 读取第 1 版索引格式，校验由 [`dsh-plugin-market-index`](../../packages/util/plugin-market-index/README.md) 完成。
 
-`MarketIndexSummary` carries one configured index URL with the `title` and `description` of its last successful read and, when the last read failed, its `error`.
+`MarketIndexSummary` 携带一个已配置的索引 URL，以及最近一次成功读取得到的 `title` 和 `description`；最近一次读取失败时，还携带其 `error`。
 
-`MarketQuery` selects one page of an index: fuzzy `text`, a `category`, `labels` that must all be present, a `MarketSort`, `offset`, `limit` up to 100, `refresh` to fetch again instead of using a cached document, and `fetchedAt` to continue the pages of one document. `MarketSearchResult` carries the index URL, `title`, optional `description`, market `metadata`, the document's `fetchedAt`, the page's `entries`, the `total` number of matches, and the `nextOffset`. Each `MarketListingEntry` adds `defaultVersion`, the version installed by default, and `installation`, the profile's status for the package name; each of its `versions` adds `install`, the exact spec and optional first registry for `installBundle`, `compatibility`, the evaluation of its `engines.dsh` including a version exemption, and `update`, whether the version can replace an installed Git copy through `updateBundle`: it is newer and pins a commit of the repository directory that copy came from.
+`MarketQuery` 选择索引的一页：模糊匹配的 `text`、一个 `category`、必须全部具备的 `labels`、一个 `MarketSort`、`offset`、不超过 100 的 `limit`、表示重新获取而不使用缓存文档的 `refresh`，以及用于继续读取同一文档后续页的 `fetchedAt`。`MarketSearchResult` 携带索引 URL、`title`、可选的 `description`、市场 `metadata`、该文档的 `fetchedAt`、本页的 `entries`、匹配总数 `total` 和 `nextOffset`。每个 `MarketListingEntry` 额外携带 `defaultVersion`，即默认安装的版本，以及 `installation`，即该包名在当前 profile 中的状态；其 `versions` 中的每个版本额外携带 `install`，即交给 `installBundle` 的精确 spec 和可选的首选 registry，`compatibility`，即包含版本豁免在内的 `engines.dsh` 评估结果，以及 `update`，即该版本能否通过 `updateBundle` 替换已安装的 Git 副本：它比该副本新，且固定到该副本来源的仓库目录中的一个提交。
 
-`PluginDetail` is a market entry's long description: `{ status: 'found' }` with its `origin` (`locale`, `readme`, or `repository`), its `markdown`, and a `document` id whose images `GET /api/plugin-market/detail-file` serves, or `{ status: 'none' }`. The [plugin market documents the order](../../packages/boot/plugin-market/README.md#plugin-detail-documents) its sources are read in.
+`PluginDetail` 是市场条目的详细介绍：`{ status: 'found' }` 携带其 `origin`（`locale`、`readme` 或 `repository`）、`markdown`，以及一个 `document` id，该文档中的图片由 `GET /api/plugin-market/detail-file` 提供；否则为 `{ status: 'none' }`。读取其来源的顺序见[插件市场的说明](../../packages/boot/plugin-market/README.md#plugin-detail-documents)。
 
-## Profile reconciliation
+## Profile 重新组合
 
 <a id="profile-reconciliation"></a>
 
@@ -67,15 +66,15 @@ interface PendingModule {
 
 ## Cordis API
 
-Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnpm run verify-cordis-catalog` in doc-sync; regenerate with `pnpm run gen-cordis-catalog`) — the language sides differ only in locale-specific paired document paths. Signature blocks use a `ts cordis-catalog` fence and keep the original source JSDoc; dispatch modes are defined in the [primer](../cordis-primer.md#dispatch-modes), and the framework-inherited `ctx` API lives in [cordis-api/inherited.md](../cordis-api/inherited.md).
+本区域由 `scripts/gen-cordis-catalog.ts` 从源码生成；`doc-sync` 中的 `pnpm run verify-cordis-catalog` 会检查新鲜度，运行 `pnpm run gen-cordis-catalog` 可重新生成。签名代码块保留英文源码 JSDoc；派发模式见 [Cordis 入门](../cordis-primer.md#dispatch-modes)，框架继承的 `ctx` API 见[继承 API](../cordis-api/inherited.md)。
 
 <a id="ctxactioncards--actioncards"></a>
 
 ### `ctx.actionCards` — `ActionCards`
 
-Kind registry, skill switch, Session projection, user actions and status notices.
-
 ```ts cordis-catalog
+/** Kind registry, skill switch, Session projection, user actions and status notices. */
+
 /**
  * Build a kind's skill provider. It lists the skill while recommendations are enabled.
  * @param candidate - the skill's catalog entry.
@@ -120,17 +119,20 @@ view(session: Session): ActionCardView
 @Remote act(agent: Agent, cardId: ActionCardId, verb: string, payload?: Record<string, JsonValue>): Promise<ActionCardResult>
 ```
 
-Types: [Agent](core.md) · [Session](session.md) · [SkillCandidate](skills.md) · [SkillProvider](skills.md) · [SkillProviderControl](skills.md)
+类型：[`Agent`](core.md) · [`Session`](session.md) · [`SkillCandidate`](skills.md) · [`SkillProvider`](skills.md) · [`SkillProviderControl`](skills.md)
 
-Source: [`packages/interaction/action-cards/src/index.ts`](../../packages/interaction/action-cards/src/index.ts)
+源码：[`packages/interaction/action-cards/src/index.ts`](../../packages/interaction/action-cards/src/index.ts)
 
 <a id="ctxcliaccounts--cliaccounts"></a>
 
 ### `ctx.cliAccounts` — `CliAccounts`
 
-Holds what CLI app plugins register: for each plugin, the CLI path the model reads in runtime context, the account operations that run one at a time, and the account the Plugins page shows.
-
 ```ts cordis-catalog
+/**
+ * Holds what CLI app plugins register: for each plugin, the CLI path the model reads in runtime context, the account
+ * operations that run one at a time, and the account the Plugins page shows.
+ */
+
 /**
  * Register the calling plugin's CLI and account: add the CLI's absolute path to required runtime context, run the
  * plugin's account operations one at a time, and show the account on the Plugins page while `connectorAccounts` is
@@ -143,15 +145,15 @@ Holds what CLI app plugins register: for each plugin, the CLI path the model rea
 register<Account, Kind extends string, Phase extends string, Command extends string, Key extends string>( registration: CliAccountRegistration<Account, Kind, Phase, Command, Key>, ): CliAccountHandle<Account, Kind, Phase, Command>
 ```
 
-Source: [`packages/connector/cli-account/src/index.ts`](../../packages/connector/cli-account/src/index.ts)
+源码：[`packages/connector/cli-account/src/index.ts`](../../packages/connector/cli-account/src/index.ts)
 
 <a id="ctxconfigeditor--configeditor"></a>
 
 ### `ctx.configEditor` — `ConfigEditor`
 
-Persist complete raw configs and apply them through the normal Loader path.
-
 ```ts cordis-catalog
+/** Persist complete raw configs and apply them through the normal Loader path. */
+
 /** Addressable profile rows; nested Includes have independent configuration ownership.
  * @returns Active entries with unique profile patch ids.
  */
@@ -170,15 +172,15 @@ configuration(): Array<{ entry: Entry; inherited: Record<string, unknown>; overr
 async edit( entry: Entry, change: (current: Record<string, unknown>, inherited: Record<string, unknown>) => Record<string, unknown>, ): Promise<void>
 ```
 
-Source: [`packages/boot/config-editor/src/index.ts`](../../packages/boot/config-editor/src/index.ts)
+源码：[`packages/boot/config-editor/src/index.ts`](../../packages/boot/config-editor/src/index.ts)
 
 <a id="ctxconnectoraccounts--connectoraccounts"></a>
 
 ### `ctx.connectorAccounts` — `ConnectorAccounts`
 
-Holds the registered accounts and serves them to the Plugins page.
-
 ```ts cordis-catalog
+/** Holds the registered accounts and serves them to the Plugins page. */
+
 /**
  * Show one account on the Plugins page for as long as the returned disposer has not run.
  * @param registration - the account key, its bundle package, the account source, the page operations, and the
@@ -214,23 +216,25 @@ register<View extends AnyConnectorAccountView>(registration: ConnectorAccountReg
 @Remote cancel(key: string, id: ConnectorOperationId): Promise<void>
 ```
 
-Source: [`packages/client/ui-connector-account/src/index.ts`](../../packages/client/ui-connector-account/src/index.ts)
+源码：[`packages/client/ui-connector-account/src/index.ts`](../../packages/client/ui-connector-account/src/index.ts)
 
 <a id="ctxheadlessstartup--headlessstartupvalues"></a>
 
 ### `ctx.headlessStartup` — `HeadlessStartupValues`
 
-What the runner row reads from HEADLESS_STARTUP_SERVICE.
+```ts cordis-catalog
+/** What the runner row reads from {@link HEADLESS_STARTUP_SERVICE}. */
+```
 
-Source: [`packages/bundle/headless/src/startup.ts`](../../packages/bundle/headless/src/startup.ts)
+源码：[`packages/bundle/headless/src/startup.ts`](../../packages/bundle/headless/src/startup.ts)
 
 <a id="ctxhmr--hmr"></a>
 
 ### `ctx.hmr` — `Hmr`
 
-Hot reload service with Cordis-compatible module configuration and events.
-
 ```ts cordis-catalog
+/** Hot reload service with Cordis-compatible module configuration and events. */
+
 /** Serialize a caller-owned mutation with all automatic reload paths.
  * @param operation Work that must not overlap module or configuration replacement.
  * @returns The operation result after its asynchronous work completes.
@@ -266,15 +270,15 @@ async getLinked(url: string): Promise<string[]>
 async reconcileProfile(requiredIds: readonly string[] = []): Promise<ProfileReconciliation>
 ```
 
-Source: [`packages/boot/hmr/src/index.ts`](../../packages/boot/hmr/src/index.ts)
+源码：[`packages/boot/hmr/src/index.ts`](../../packages/boot/hmr/src/index.ts)
 
 <a id="ctxpluginmanager--pluginmanager"></a>
 
 ### `ctx.pluginManager` — `PluginManager`
 
-Manage profile files and apply their declared reload lifecycle.
-
 ```ts cordis-catalog
+/** Manage profile files and apply their declared reload lifecycle. */
+
 /**
  * Read a bundle's long description: the Markdown file its locale `meta.detail` names in `language`, otherwise its
  * README. An installed bundle is read from its directory without network access; an official bundle the installation
@@ -415,15 +419,15 @@ Manage profile files and apply their declared reload lifecycle.
 @Remote removeBundle(name: string): Promise<ChangeResult>
 ```
 
-Source: [`packages/boot/plugin-manager/src/index.ts`](../../packages/boot/plugin-manager/src/index.ts)
+源码：[`packages/boot/plugin-manager/src/index.ts`](../../packages/boot/plugin-manager/src/index.ts)
 
 <a id="ctxpluginmarket--pluginmarket"></a>
 
 ### `ctx.pluginMarket` — `PluginMarket`
 
-Fetches, validates, and caches configured market indexes; annotates entries with the profile's installation facts.
-
 ```ts cordis-catalog
+/** Fetches, validates, and caches configured market indexes; annotates entries with the profile's installation facts. */
+
 /**
  * List the configured index sources without fetching them.
  * @returns every source in order, with the title of its last successful read and, when the last read failed, its error.
@@ -484,15 +488,15 @@ async entry(url: string, name: string): Promise<MarketListingEntry | undefined>
 @Remote async readEntryDetail( url: string, name: string, version: string, language: string, options?: { refresh?: boolean; npmFileSources?: NpmFileSource[] }, ): Promise<PluginDetail>
 ```
 
-Source: [`packages/boot/plugin-market/src/index.ts`](../../packages/boot/plugin-market/src/index.ts)
+源码：[`packages/boot/plugin-market/src/index.ts`](../../packages/boot/plugin-market/src/index.ts)
 
 <a id="ctxpluginrecommendations--pluginrecommendations"></a>
 
 ### `ctx.pluginRecommendations` — `PluginRecommendations`
 
-Catalog lookups for card text and the enabling behind the `enable_official_plugin` card.
-
 ```ts cordis-catalog
+/** Catalog lookups for card text and the enabling behind the `enable_official_plugin` card. */
+
 /**
  * Read the current catalog text for a logged card.
  * @param agent - Exact live root resolved by the Gateway from the Session id.
@@ -502,17 +506,17 @@ Catalog lookups for card text and the enabling behind the `enable_official_plugi
 @Remote async describe(agent: Agent, cardId: ActionCardId): Promise<RecommendationDetails>
 ```
 
-Types: [Agent](core.md)
+类型：[`Agent`](core.md)
 
-Source: [`packages/extensions/plugin-recommendations/src/index.ts`](../../packages/extensions/plugin-recommendations/src/index.ts)
+源码：[`packages/extensions/plugin-recommendations/src/index.ts`](../../packages/extensions/plugin-recommendations/src/index.ts)
 
 <a id="ctxpluginregistryprobe--pluginregistryprobe"></a>
 
 ### `ctx.pluginRegistryProbe` — `PluginRegistryProbe`
 
-Compares public registry responses on the Host; the Client owns the initial selection.
-
 ```ts cordis-catalog
+/** Compares public registry responses on the Host; the Client owns the initial selection. */
+
 /**
  * Race npm and npmmirror HTTPS ping responses through the Host's fetch proxy.
  * Concurrent readers share a probe; a winner cancels and awaits the other request.
@@ -522,15 +526,17 @@ Compares public registry responses on the Host; the Client owns the initial sele
 @Remote async fastest(): Promise<string | null>
 ```
 
-Source: [`packages/client/ui-plugin-manager/src/index.ts`](../../packages/client/ui-plugin-manager/src/index.ts)
+源码：[`packages/client/ui-plugin-manager/src/index.ts`](../../packages/client/ui-plugin-manager/src/index.ts)
 
 <a id="ctxprofilecontext--profilecontext"></a>
 
 ### `ctx.profileContext` — `ProfileContext`
 
-Current profile facts; scheduling and mutation belong to their callers.
+```ts cordis-catalog
+/** Current profile facts; scheduling and mutation belong to their callers. */
+```
 
-Source: [`packages/boot/app-boot/src/profile-context.ts`](../../packages/boot/app-boot/src/profile-context.ts)
+源码：[`packages/boot/app-boot/src/profile-context.ts`](../../packages/boot/app-boot/src/profile-context.ts)
 
 <a id="app-boot-events"></a>
 
@@ -538,9 +544,7 @@ Source: [`packages/boot/app-boot/src/profile-context.ts`](../../packages/boot/ap
 
 <a id="app-bootconfig-reload--emit"></a>
 
-#### `app-boot/config-reload` — emit
-
-Profile patches were reconciled into the running Loader tree: every entry update settled and no new inactive entry was introduced. Carries no diff; listeners re-read Loader entries.
+#### `app-boot/config-reload` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -551,7 +555,7 @@ Profile patches were reconciled into the running Loader tree: every entry update
 'app-boot/config-reload'(): void
 ```
 
-Source: [`packages/boot/app-boot/src/index.ts`](../../packages/boot/app-boot/src/index.ts)
+源码：[`packages/boot/app-boot/src/index.ts`](../../packages/boot/app-boot/src/index.ts)
 
 <a id="hmr-events"></a>
 
@@ -559,9 +563,7 @@ Source: [`packages/boot/app-boot/src/index.ts`](../../packages/boot/app-boot/src
 
 <a id="hmrchange--emit"></a>
 
-#### `hmr/change` — emit
-
-A watched file has no module or configuration handler.
+#### `hmr/change` — `emit`
 
 ```ts cordis-catalog
 /** A watched file has no module or configuration handler.
@@ -571,13 +573,11 @@ A watched file has no module or configuration handler.
 'hmr/change'(url: string): void
 ```
 
-Source: [`packages/boot/hmr/src/index.ts`](../../packages/boot/hmr/src/index.ts)
+源码：[`packages/boot/hmr/src/index.ts`](../../packages/boot/hmr/src/index.ts)
 
 <a id="hmrreload--emit"></a>
 
-#### `hmr/reload` — emit
-
-Module replacements have finished loading.
+#### `hmr/reload` — `emit`
 
 ```ts cordis-catalog
 /** Module replacements have finished loading.
@@ -587,7 +587,7 @@ Module replacements have finished loading.
 'hmr/reload'(reloads: Map<Plugin, Reload>): void
 ```
 
-Source: [`packages/boot/hmr/src/index.ts`](../../packages/boot/hmr/src/index.ts)
+源码：[`packages/boot/hmr/src/index.ts`](../../packages/boot/hmr/src/index.ts)
 
 <a id="plugin-manager-events"></a>
 
@@ -595,9 +595,7 @@ Source: [`packages/boot/hmr/src/index.ts`](../../packages/boot/hmr/src/index.ts)
 
 <a id="plugin-managerchanged--emit"></a>
 
-#### `plugin-manager/changed` — emit
-
-The profile's plugins, bundles, or composition changed: a manager operation completed. A patch generation applied outside the manager, by HMR's watcher after a CLI or hand edit, announces nothing here.
+#### `plugin-manager/changed` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -610,13 +608,11 @@ The profile's plugins, bundles, or composition changed: a manager operation comp
 'plugin-manager/changed'(change: PluginChange): void
 ```
 
-Source: [`packages/boot/plugin-manager/src/types.ts`](../../packages/boot/plugin-manager/src/types.ts)
+源码：[`packages/boot/plugin-manager/src/types.ts`](../../packages/boot/plugin-manager/src/types.ts)
 
 <a id="plugin-managerinstall-log--emit"></a>
 
-#### `plugin-manager/install-log` — emit
-
-One chunk of an installation run's output, streamed as the run produces it.
+#### `plugin-manager/install-log` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -627,13 +623,11 @@ One chunk of an installation run's output, streamed as the run produces it.
 'plugin-manager/install-log'(chunk: PluginInstallLogChunk): void
 ```
 
-Source: [`packages/boot/plugin-manager/src/types.ts`](../../packages/boot/plugin-manager/src/types.ts)
+源码：[`packages/boot/plugin-manager/src/types.ts`](../../packages/boot/plugin-manager/src/types.ts)
 
 <a id="plugin-managerinstall-state--emit"></a>
 
-#### `plugin-manager/install-state` — emit
-
-An installation moved between its Host phases. `installing` is announced once per registry the installation asks, with the attempt's registry and position; `cancelling` and `applying` once.
+#### `plugin-manager/install-state` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -645,13 +639,11 @@ An installation moved between its Host phases. `installing` is announced once pe
 'plugin-manager/install-state'(progress: PluginInstallProgress): void
 ```
 
-Source: [`packages/boot/plugin-manager/src/types.ts`](../../packages/boot/plugin-manager/src/types.ts)
+源码：[`packages/boot/plugin-manager/src/types.ts`](../../packages/boot/plugin-manager/src/types.ts)
 
 <a id="plugin-manageroperation--parallel"></a>
 
-#### `plugin-manager/operation` — parallel
-
-One manager invocation started or ended; subscribers run independently without delaying management.
+#### `plugin-manager/operation` — `parallel`
 
 ```ts cordis-catalog
 /**
@@ -662,13 +654,11 @@ One manager invocation started or ended; subscribers run independently without d
 'plugin-manager/operation'(operation: PluginOperation): void | Promise<void>
 ```
 
-Source: [`packages/boot/plugin-manager/src/types.ts`](../../packages/boot/plugin-manager/src/types.ts)
+源码：[`packages/boot/plugin-manager/src/types.ts`](../../packages/boot/plugin-manager/src/types.ts)
 
 <a id="plugin-managerupdate-state--emit"></a>
 
-#### `plugin-manager/update-state` — emit
-
-An update moved to its next step: checking the target, removing the installed version, installing the target, or reinstalling the removed version after the target failed. Announced once per step.
+#### `plugin-manager/update-state` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -680,7 +670,7 @@ An update moved to its next step: checking the target, removing the installed ve
 'plugin-manager/update-state'(progress: PluginUpdateProgress): void
 ```
 
-Source: [`packages/boot/plugin-manager/src/types.ts`](../../packages/boot/plugin-manager/src/types.ts)
+源码：[`packages/boot/plugin-manager/src/types.ts`](../../packages/boot/plugin-manager/src/types.ts)
 
 <a id="plugin-market-events"></a>
 
@@ -688,9 +678,7 @@ Source: [`packages/boot/plugin-manager/src/types.ts`](../../packages/boot/plugin
 
 <a id="plugin-marketchanged--emit"></a>
 
-#### `plugin-market/changed` — emit
-
-The configured index sources changed.
+#### `plugin-market/changed` — `emit`
 
 ```ts cordis-catalog
 /**
@@ -700,5 +688,5 @@ The configured index sources changed.
 'plugin-market/changed'(): void
 ```
 
-Source: [`packages/boot/plugin-market/src/types.ts`](../../packages/boot/plugin-market/src/types.ts)
+源码：[`packages/boot/plugin-market/src/types.ts`](../../packages/boot/plugin-market/src/types.ts)
 <!-- END GENERATED cordis-surface -->

@@ -1,6 +1,6 @@
 /** Verify the actual portable archive on the Windows release runner before upload. */
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, relative, resolve, sep } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -13,6 +13,7 @@ if (process.platform !== 'win32' || process.arch !== 'x64' || values.target !== 
   || !values.version || !values['output-dir']) throw new Error('Invalid Delta release acceptance request')
 const archive = resolve(values['output-dir'], 'Delta-win-x64.zip')
 const sevenZip = join(process.env.ProgramFiles, '7-Zip', '7z.exe')
+const hasSevenZip = existsSync(sevenZip)
 const directory = mkdtempSync(join(tmpdir(), 'Delta portable acceptance '))
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, { stdio: 'inherit', timeout: 300000, windowsHide: true, ...options })
@@ -27,8 +28,13 @@ function files(root, path = root) {
   })
 }
 try {
-  run(sevenZip, ['t', archive])
-  run(sevenZip, ['x', archive, '-o' + directory, '-y'])
+  if (hasSevenZip) {
+    run(sevenZip, ['t', archive])
+    run(sevenZip, ['x', archive, '-o' + directory, '-y'])
+  } else {
+    run('tar.exe', ['-tf', archive], { stdio: 'ignore' })
+    run('tar.exe', ['-xf', archive, '-C', directory], { stdio: 'ignore' })
+  }
   if (readdirSync(directory).sort().join(',') !== 'App,Data,Other') throw new Error('Invalid portable directory layout')
   for (const path of ['App/Delta.exe', 'App/delta.cmd', 'App/resources/app.asar',
     'Other/VERSION.json', 'Other/LICENSE', 'Other/DEEPSEEK-HARNESS-MIT.txt', 'Other/THIRD_PARTY_NOTICES.md']) {
@@ -39,10 +45,19 @@ try {
   }
   if (files(join(directory, 'Data')).length !== 0) throw new Error('Portable release contains user data')
   const metadata = JSON.parse(readFileSync(join(directory, 'Other/VERSION.json'), 'utf8'))
-  if (metadata.product !== 'Delta' || metadata.version !== values.version || metadata.platform !== 'win32-x64') {
+  if (metadata.product !== 'Delta' || metadata.version !== values.version || metadata.platform !== 'win32-x64'
+    || !/^[a-f0-9]{40}$/.test(metadata.sourceCommit) || typeof metadata.sourceDirty !== 'boolean') {
     throw new Error('Portable metadata does not match the release request')
   }
-  const expected = new Set(files(directory).filter(path => path.startsWith('App/') || (path.startsWith('Other/') && path !== 'Other/SHA256SUMS.txt')))
+  const cliVersion = spawnSync('cmd.exe', ['/d', '/c', 'delta.cmd', '--version'], {
+    cwd: join(directory, 'App'), encoding: 'utf8', timeout: 120000, windowsHide: true,
+  })
+  if (cliVersion.error) throw cliVersion.error
+  if (cliVersion.status !== 0 || cliVersion.stdout.trim() !== metadata.version) {
+    throw new Error('Portable CLI version does not match Other/VERSION.json')
+  }
+  const expected = new Set(files(directory).filter(path => path.startsWith('App/')
+    || (path.startsWith('Other/') && path !== 'Other/SHA256SUMS.txt')))
   for (const line of readFileSync(join(directory, 'Other/SHA256SUMS.txt'), 'utf8').trimEnd().split(/\r?\n/)) {
     const match = /^([a-f0-9]{64})  (.+)$/.exec(line)
     if (!match) throw new Error('Invalid SHA256SUMS entry')
@@ -53,11 +68,24 @@ try {
   }
   if (expected.size) throw new Error('Missing checksum entries')
   run('cmd.exe', ['/d', '/c', 'delta.cmd', '--help'], { cwd: join(directory, 'App'), timeout: 120000 })
-  const desktopEnvironment = { ...process.env }
+  const userData = join(directory, 'Data', 'UserData')
+  const home = join(directory, 'Data', 'Home')
+  const temporary = join(directory, 'Data', 'Temp')
+  const desktopEnvironment = {
+    ...process.env,
+    DELTA_PORTABLE: '1',
+    DELTA_PORTABLE_ROOT: directory,
+    DSH_HOME: home,
+    DSH_DESKTOP_USER_DATA_DIR: userData,
+    APPDATA: userData,
+    LOCALAPPDATA: userData,
+    TEMP: temporary,
+    TMP: temporary,
+  }
   delete desktopEnvironment.ELECTRON_RUN_AS_NODE
   delete desktopEnvironment.NODE_OPTIONS
-  run(join(directory, 'App', 'Delta.exe'), ['--delta-portable-smoke'], {
-    cwd: join(directory, 'App'), env: desktopEnvironment, timeout: 180000,
+  run(join(directory, 'App/Delta.exe'), ['--delta-portable-smoke'], {
+    cwd: directory, env: desktopEnvironment, timeout: 180000,
   })
   const startup = JSON.parse(readFileSync(join(directory, 'Data', 'Temp', 'delta-startup-verified.json'), 'utf8'))
   if (startup.version !== values.version || startup.workspaceReady !== true || startup.backendReady !== true || startup.rendererReady !== true) {

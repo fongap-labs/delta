@@ -8,7 +8,7 @@ import type { SyncedConfig } from '@deepseek-ai/dsh-client-config/types'
 import type { AccountNotificationsConfig } from '../types.ts'
 import { AccountNotifications, type AccountNotificationsInjected } from './AccountNotifications.tsx'
 import { createNotificationController, type AccountNotice } from './notification-controller.ts'
-import { en, zh, ja, es, fr, de, ru, pt } from './locales.ts'
+import { en, zh } from './locales.ts'
 export type { AccountNotificationsInjected, AccountNotificationsProps } from './AccountNotifications.tsx'
 
 /** Initial polling delay while the Host sends none; equals the Host schema default. */
@@ -22,7 +22,7 @@ export const inject = ['slots', 'locale', 'remote', 'remote.account', 'accountUi
  * @param config - Host-synced initial polling delay, read whenever a poll without a server-provided delay is scheduled.
  */
 export function apply(ctx: Context, config: SyncedConfig<AccountNotificationsConfig>): void {
-  ctx.effect(() => ctx.locale.register('account.notifications', { en, zh, ja, es, fr, de, ru, pt }), 'notifications: dictionaries')
+  ctx.effect(() => ctx.locale.register('account.notifications', { en, zh }), 'notifications: dictionaries')
   let snapshot: readonly AccountNotice[] = []
   const listeners = new Set<() => void>()
   const controller = createNotificationController({
@@ -47,7 +47,6 @@ export function apply(ctx: Context, config: SyncedConfig<AccountNotificationsCon
   }
   ctx.effect(() => () => { controller.end() }, 'notifications: account lifetime')
   ctx.on('account-ui/change', update)
-  ctx.on('account-ui/refresh', () => controller.refresh())
   ctx.on('locale/change', (state) => { void controller.setLocale(state.active) })
   update(ctx.accountUi.getSnapshot(), true)
   const state = {

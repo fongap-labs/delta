@@ -1,30 +1,29 @@
-# DSH Core Guidelines
+# DSH 核心准则
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-Rules for writing DeepSeek Harness code, in the style of the [C++ Core Guidelines](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines). Each rule has a stable ID and the parts that [G.1](general.md#g1) defines.
+编写 DeepSeek Harness 代码的规则，风格沿用 [C++ Core Guidelines](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines)。每条规则有一个稳定编号，以及 [G.1](general.md#g1) 规定的各个部分。
 
-## Sections
+## 分组
 
-- [G: General](general.md)
-  - [G.1: Write every rule in the standard format](general.md#g1)
-  - [G.2: Avoid callbacks in public interface parameters](general.md#g2)
-- [F: Frontend](frontend.md)
-- [B: Backend](backend.md)
-- [D: Data exchange](data-exchange.md)
+- [G：通用](general.md)
+  - [G.1：每条规则都按标准格式编写](general.md#g1)
+  - [G.2：避免在公共接口参数中使用回调](general.md#g2)
+- [F：前端](frontend.md)
+- [B：后端](backend.md)
+- [D：数据交换](data-exchange.md)
 
-## Status and scope
+## 地位与范围
 
-These guidelines are to DeepSeek Harness what the C++ Core Guidelines are to C++: the repository's coding standard for how to write code, independent of what the code does.
+本准则之于 DeepSeek Harness，相当于 C++ Core Guidelines 之于 C++：它是本仓库关于“如何写代码”的编码标准，与代码实现什么功能无关。
 
-A rule belongs here when it would still apply if the code implemented a different feature. Examples are rules about interfaces, types, errors, resource ownership, concurrency, state, component structure, and data formats.
+一条规则若在代码实现其他功能时依然适用，就属于本准则。例如关于接口、类型、错误、资源所有权、并发、状态、组件结构和数据格式的规则。
 
-Business-domain rules do not belong here. A rule that describes what one feature, subsystem, or product decision must do lives with its owner: the package README, the [subsystem page](../subsystems/README.md), or an [Agent Note](../../.agents/notes/README.md). Review checks for one artifact's known bug classes live in [defensive patterns](../defensive-patterns/README.md).
+业务领域规则不属于本准则。规定某个功能、子系统或产品决策必须如何运作的规则，放在拥有这条规则的文档里：包 README、[子系统页面](../subsystems/README.md)或 Agent Note。针对某类产物已知缺陷的审查规则见[防御性模式](../defensive-patterns/README.md)。
 
-## Introduction
+## 引言
 
-Before you finish a change, review the code it adds or modifies against every rule in these guidelines. Fix each violation, or state in the change why the rule does not apply. A change does not have to migrate existing code it does not otherwise touch.
+完成变更之前，对照本准则的每条规则审查该变更新增或修改的代码。修复每处违规，或在变更中说明该规则为何不适用。变更不必迁移它本来不改动的已有代码。
 
-Cite a rule by its ID, for example "violates G.2". Read the [defensive patterns](../defensive-patterns/README.md) for the artifacts you change as well.
+按编号引用规则，例如“违反 G.2”。同样需要阅读所修改产物对应的[防御性模式](../defensive-patterns/README.md)。

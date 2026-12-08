@@ -16,7 +16,7 @@ import { resolve } from 'node:path'
 import ts from 'typescript'
 
 /** Source areas every inventory gate must find, so a narrowed scan cannot pass silently. */
-const AREAS = ['packages/', 'apps/', 'scripts/', 'website/'] as const
+const AREAS = ['packages/', 'apps/', 'scripts/'] as const
 
 /** Source extensions an inventory gate scans, including tests and configuration files. */
 const SOURCE_EXTENSIONS = /\.(?:[cm]?[jt]s|[jt]sx)$/u
@@ -56,7 +56,6 @@ export interface InventoryGate<T extends InventoryFinding> {
 export function isInventorySource(file: string): boolean {
   return SOURCE_EXTENSIONS.test(file)
     && !file.startsWith('vendor/')
-    && !file.startsWith('.agents/notes/archived/')
 }
 
 /**

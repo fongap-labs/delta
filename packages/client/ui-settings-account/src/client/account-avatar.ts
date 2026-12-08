@@ -32,11 +32,6 @@ export class AccountAvatarLoader {
     else this.load(source)
   }
 
-  /** Retry a failed picture once; successful and pending loads remain shared. */
-  retry(): void {
-    if (!this.disposed && this.snapshot?.status === 'failed') this.load(this.snapshot.url)
-  }
-
   /**
    * Return both surfaces to fallback when a rendered picture fails.
    * @param snapshot - picture attempt rendered by the failing element; superseded attempts are ignored.
@@ -45,6 +40,12 @@ export class AccountAvatarLoader {
     if (this.disposed || this.snapshot !== snapshot || snapshot.status !== 'ready') return
     this.detach()
     this.update({ url: snapshot.url, status: 'failed' })
+  }
+
+  /** Retry loading the current account picture after a failed attempt. */
+  retry(): void {
+    if (this.disposed || this.snapshot?.status !== 'failed') return
+    this.load(this.snapshot.url)
   }
 
   /** Release the picture without publishing; the owner publishes an empty avatar with the replacement account frame. */

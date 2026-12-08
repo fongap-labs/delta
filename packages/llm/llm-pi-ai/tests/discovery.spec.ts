@@ -35,12 +35,18 @@ async function listingServer(behavior: {
   body?: string
   chunks?: string[]
   holdOpenMs?: number
+  redirectTo?: string
 }): Promise<ListingServer> {
   const paths: string[] = []
   const headers: IncomingMessage['headers'][] = []
   const server = createServer((request: IncomingMessage, response: ServerResponse) => {
     paths.push(request.url ?? '')
     headers.push(request.headers)
+    if (behavior.redirectTo !== undefined) {
+      response.writeHead(302, { location: behavior.redirectTo })
+      response.end()
+      return
+    }
     if (behavior.chunks !== undefined) {
       // No declared length: the ceiling has to hold on what is read.
       response.writeHead(behavior.status ?? 200, { 'content-type': 'application/json' })
@@ -141,6 +147,23 @@ describe('draft-provider model discovery', () => {
     expect(server.paths).toEqual(['/v1/models'])
     expect(server.headers[0]?.authorization).toBe('Bearer probe-key')
     expect(server.headers[0]?.['user-agent']).toBe(userAgent())
+  })
+
+  it('refuses a redirected model listing before credentials reach another origin', async () => {
+    const destination = await listingServer({ body: JSON.stringify({ data: [{ id: 'redirected-model' }] }) })
+    const redirect = await listingServer({ redirectTo: `${destination.url}/v1/models` })
+    const ctx = await harness()
+
+    await expect(ctx.llm.discoverModels('llm-pi-ai', {
+      provider: 'acme-gateway',
+      baseURL: `${redirect.url}/v1`,
+      api: 'anthropic-messages',
+      apiKey: 'probe-key',
+    })).rejects.toThrow(/could not reach/)
+
+    expect(redirect.headers[0]?.['x-api-key']).toBe('probe-key')
+    expect(destination.paths).toEqual([])
+    expect(destination.headers).toEqual([])
   })
 
   it('reads an enriched models map using route ids and nested capacities', async () => {

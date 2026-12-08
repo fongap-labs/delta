@@ -106,6 +106,7 @@ const TOOL_TITLE_KEYS: Record<string, ToolTitleKey> = {
   session_event_search: 'tool.title.searchEvents',
   session_event_trace: 'tool.title.traceEvent',
   session_search: 'tool.title.searchSessions',
+  search_session_history: 'tool.title.searchSessions',
   session_trace: 'tool.title.traceSession',
   list_subagent_models: 'tool.title.listModels',
   subagent: 'tool.title.subagent',

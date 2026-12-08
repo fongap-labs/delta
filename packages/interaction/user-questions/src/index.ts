@@ -160,8 +160,8 @@ export class UserQuestionService extends TypertRemoteService {
    *
    * The only call this method can answer is one the projection lists as
    * `continued` on this Session, and it steers a user message into the running
-   * turn, so it speaks for the person the Session runs for. A LiveShare reader
-   * reaches it through the Session read role, which is safe only while an
+   * turn, so it speaks for the person the Session runs for. A non-owner peer
+   * with Session read access can reach it, which is safe only while an
    * approval question cannot become `continued`: the projection tracks only
    * calls made under the timed `ask_user_question` schema, and a call becomes
    * `continued` only by returning the pending result a timed wait produces (or,

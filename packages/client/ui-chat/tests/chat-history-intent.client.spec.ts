@@ -16,9 +16,10 @@ function fixture() {
   const loadOlder = vi.fn()
   const consumeOlder = vi.fn(() => true)
   const onIntent = vi.fn()
+  const loadThrough = vi.fn(async () => {})
   let input: ChatNavigationInput = {
     isOpen: true, firstSeq: SessionSeq(20), hasMore: true, loadingOlder: false,
-    historyLoadStatus: 'idle', loadOlder, consumeOlder, loadThrough: async () => {},
+    historyLoadStatus: 'idle', loadOlder, consumeOlder, loadThrough,
   }
   const navigation = new ChatNavigation(viewport, reading, input, () => {}, onIntent)
   const check = () => {
@@ -29,13 +30,22 @@ function fixture() {
     input = { ...input, historyLoadStatus: 'pendingConsumption' }
     navigation.setInput(input)
   }
-  return { viewport, navigation, reading, mode, loadOlder, consumeOlder, onIntent, check, ready }
+  return { viewport, navigation, reading, mode, loadOlder, consumeOlder, loadThrough, onIntent, check, ready }
 }
 
 beforeEach(() => { vi.useFakeTimers() })
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers() })
 
 describe('history consumption intent', () => {
+  it('loads the matched message sequence when navigating from full-text search', async () => {
+    const h = fixture()
+    h.navigation.navigateToSequence(SessionSeq(42))
+    await Promise.resolve()
+    expect(h.loadThrough).toHaveBeenCalledOnce()
+    expect(h.loadThrough).toHaveBeenCalledWith(42)
+    h.navigation.dispose()
+  })
+
   it.each(['motion', 'pointer', 'unavailable'] as const)('leaves an automatic page for a click after %s', (blocker) => {
     const h = fixture()
     h.check()

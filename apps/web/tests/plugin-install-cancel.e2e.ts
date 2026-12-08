@@ -14,7 +14,7 @@ async function invalidInputStyles(page: Page, input: Locator) {
   try {
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme })
-      await expect.poll(() => page.locator('body').getAttribute('data-ds-dark-theme')).toBe(colorScheme === 'dark' ? '' : null)
+      await expect.poll(() => page.locator('body').getAttribute('data-delta-dark-theme')).toBe(colorScheme === 'dark' ? '' : null)
       await input.focus()
       await expect.poll(() => input.evaluate(element => document.activeElement === element)).toBe(true)
       expect(await input.getAttribute('aria-invalid')).toBe('true')
@@ -22,11 +22,11 @@ async function invalidInputStyles(page: Page, input: Locator) {
         const style = getComputedStyle(element)
         const probe = document.createElement('span')
         probe.style.display = 'none'
-        probe.style.color = style.getPropertyValue('--dsw-focus-ring-color').trim() || style.getPropertyValue('--dsw-alias-state-business-primary')
+        probe.style.color = style.getPropertyValue('--delta-focus-ring-color').trim() || style.getPropertyValue('--delta-alias-state-business-primary')
         element.after(probe)
         try {
           const focusRingColor = getComputedStyle(probe).color
-          probe.style.color = style.getPropertyValue('--dsw-alias-state-error-primary')
+          probe.style.color = style.getPropertyValue('--delta-alias-state-error-primary')
           return {
             focused: { outline: style.outlineStyle, boxShadow: style.boxShadow, borderColor: style.borderColor },
             focusRingColor,
@@ -233,7 +233,7 @@ it('cancels installation, retries and highlights the enabled plugin at 40% alpha
         const styles = []
         for (const colorScheme of ['light', 'dark'] as const) {
           await page.emulateMedia({ colorScheme })
-          await expect.poll(() => page.locator('body').getAttribute('data-ds-dark-theme')).toBe(colorScheme === 'dark' ? '' : null)
+          await expect.poll(() => page.locator('body').getAttribute('data-delta-dark-theme')).toBe(colorScheme === 'dark' ? '' : null)
           for (const reducedMotion of ['no-preference', 'reduce'] as const) {
             await page.emulateMedia({ reducedMotion })
             const style = await card.evaluate((element) => {

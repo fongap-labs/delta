@@ -55,7 +55,7 @@ async function harness(options: HarnessOptions = {}) {
   let listed = options.sessions ?? []
   const list = vi.fn(async (): Promise<SessionPersistenceSnapshot[]> =>
     listed.map(header => ({ header, revision: brandString<SessionPersistenceRevision>(`rev-${header.id}`) })))
-  const open = vi.fn(() => { throw new Error('event bodies must not be opened') })
+  const open = vi.fn<() => Promise<never>>(() => { throw new Error('event bodies must not be opened') })
   const stat = vi.fn(() => { throw new Error('per-session stat must not be needed') })
   ctx.provide('sessionPersistence', { list, open, stat } as never)
 
@@ -206,7 +206,10 @@ describe('WorkspaceRegistry lifecycle and bootstrap', () => {
     await fiber.await()
     expect(ctx.workspaceRegistry.list()).toEqual([])
     expect(list).toHaveBeenCalledTimes(1)
-    expect(storedState(pool)).toEqual({ initialized: true, workspaceIds: [], archivedSessionIds: [], pinnedSessionIds: [] })
+    expect(storedState(pool)).toEqual({
+      initialized: true, workspaceIds: [], archivedSessionIds: [], pinnedSessionIds: [], lockedSessionIds: [],
+      sessionPathOverrides: {},
+    })
   })
 
   it('bootstraps once from list headers only, in workspace/session createdAt order', async () => {
@@ -241,7 +244,53 @@ describe('WorkspaceRegistry lifecycle and bootstrap', () => {
       workspaceIds: result.registry.list().map(workspace => workspace.id),
       archivedSessionIds: [],
       pinnedSessionIds: [],
+      lockedSessionIds: [],
     })
+  })
+
+  it('moves a Session to the destination directory and restores its ownership after restart', async () => {
+    const sourcePath = await makeDir('move-source')
+    const targetPath = await makeDir('move-target')
+    const sessionId = brandString<SessionId>('move-session')
+    const options = { sessions: [header(sessionId, sourcePath, 100)] }
+    const first = await harness(options)
+    const source = (await first.registry.resolveByPath(sourcePath))!
+    const target = await first.registry.create(targetPath)
+
+    await first.registry.moveSession(sessionId, target.id, async path => path)
+
+    expect(source.sessionIds).toEqual([])
+    expect(target.sessionIds).toEqual([sessionId])
+    expect(storedState(first.pool).sessionPathOverrides).toEqual({ [sessionId]: targetPath })
+    await first.fiber.dispose()
+
+    const restored = await harness({ ...options, pool: first.pool })
+    expect(restored.registry.get(target.id)?.sessionIds).toEqual([sessionId])
+    expect(restored.registry.list().find(workspace => workspace.id === source.id)?.sessionIds).toEqual([])
+  })
+
+  it('rolls back a Session move whose directory change did not commit', async () => {
+    const sourcePath = await makeDir('move-rollback-source')
+    const targetPath = await makeDir('move-rollback-target')
+    const sessionId = brandString<SessionId>('move-rollback-session')
+    const result = await harness({ sessions: [header(sessionId, sourcePath, 100)] })
+    const source = (await result.registry.resolveByPath(sourcePath))!
+    const sourceId = source.id
+    const target = await result.registry.create(targetPath)
+    result.open.mockImplementation(() => Promise.resolve({
+      header: header(sessionId, sourcePath, 100),
+      read: async () => ({ events: [] }),
+      close: async () => {},
+    } as never))
+
+    await expect(result.registry.moveSession(sessionId, target.id, async () => sourcePath)).rejects.toThrow(
+      'committed directory',
+    )
+
+    expect(result.registry.get(sourceId)?.sessionIds).toEqual([sessionId])
+    expect(target.sessionIds).toEqual([])
+    expect(storedState(result.pool).pendingMutation).toBeUndefined()
+    expect(storedState(result.pool).sessionPathOverrides).toEqual({})
   })
 
   it('breaks equal bootstrap timestamps by session id and canonical path', async () => {
@@ -269,7 +318,10 @@ describe('WorkspaceRegistry lifecycle and bootstrap', () => {
     const second = await harness({ pool, sessions: [header('late', late, 100)] })
     expect(second.list).not.toHaveBeenCalled()
     expect(second.registry.list()).toEqual([])
-    expect(storedState(pool)).toEqual({ initialized: true, workspaceIds: [], archivedSessionIds: [], pinnedSessionIds: [] })
+    expect(storedState(pool)).toEqual({
+      initialized: true, workspaceIds: [], archivedSessionIds: [], pinnedSessionIds: [], lockedSessionIds: [],
+      sessionPathOverrides: {},
+    })
   })
 
   it('reuses partial records after a bootstrap record write fails', async () => {
@@ -523,7 +575,10 @@ describe('WorkspaceRegistry create and lookup', () => {
     await expect(result.registry.delete(workspace.id)).resolves.toBe(false)
     expect(result.registry.get(workspace.id)).toBeUndefined()
     expect(result.registry.list()).toEqual([])
-    expect(storedState(result.pool)).toEqual({ initialized: true, workspaceIds: [], archivedSessionIds: [], pinnedSessionIds: [] })
+    expect(storedState(result.pool)).toEqual({
+      initialized: true, workspaceIds: [], archivedSessionIds: [], pinnedSessionIds: [], lockedSessionIds: [],
+      sessionPathOverrides: {},
+    })
     expect(result.pool.media.get('workspace')!.tables.get('workspaces')!.has(workspace.id)).toBe(false)
     await expect(realpath(dir)).resolves.toBe(dir)
     expect(result.list).toHaveBeenCalledTimes(1)
@@ -568,6 +623,8 @@ describe('WorkspaceRegistry create and lookup', () => {
       workspaceIds: [],
       archivedSessionIds: [],
       pinnedSessionIds: [],
+      lockedSessionIds: [],
+      sessionPathOverrides: {},
       pendingMutation: { operation: 'delete', workspaceId: workspace.id },
     })
     const reregistered = await first.registry.create(dir)
@@ -577,6 +634,8 @@ describe('WorkspaceRegistry create and lookup', () => {
       workspaceIds: [reregistered.id],
       archivedSessionIds: [],
       pinnedSessionIds: [],
+      lockedSessionIds: [],
+      sessionPathOverrides: {},
     })
     await first.fiber.dispose()
 
@@ -1017,7 +1076,10 @@ describe('header-validated membership projection', () => {
     const createRecovery = await harness({ pool: interruptedCreate })
     expect(createRecovery.registry.list()).toEqual([])
     expect(interruptedCreate.media.get('workspace')!.tables.get('workspaces')!.has(createId)).toBe(false)
-    expect(storedState(interruptedCreate)).toEqual({ initialized: true, workspaceIds: [], archivedSessionIds: [], pinnedSessionIds: [] })
+    expect(storedState(interruptedCreate)).toEqual({
+      initialized: true, workspaceIds: [], archivedSessionIds: [], pinnedSessionIds: [], lockedSessionIds: [],
+      sessionPathOverrides: {},
+    })
 
     const interruptedDelete = storedPool(
       [[deleteId, record(deleteDir, [])]],
@@ -1030,7 +1092,10 @@ describe('header-validated membership projection', () => {
     const deleteRecovery = await harness({ pool: interruptedDelete })
     expect(deleteRecovery.registry.list()).toEqual([])
     expect(interruptedDelete.media.get('workspace')!.tables.get('workspaces')!.has(deleteId)).toBe(false)
-    expect(storedState(interruptedDelete)).toEqual({ initialized: true, workspaceIds: [], archivedSessionIds: [], pinnedSessionIds: [] })
+    expect(storedState(interruptedDelete)).toEqual({
+      initialized: true, workspaceIds: [], archivedSessionIds: [], pinnedSessionIds: [], lockedSessionIds: [],
+      sessionPathOverrides: {},
+    })
 
     const corruptPending = storedPool(
       [[deleteId, record(deleteDir, [])]],

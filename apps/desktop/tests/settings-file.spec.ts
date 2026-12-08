@@ -72,6 +72,30 @@ it('keeps a valid channel usable when the popup preference is invalid', async ()
   } })
 })
 
+it('persists the network choice without replacing update or unknown settings', async () => {
+  const { file } = await fixture('{"updates":{"channel":"stable"},"custom":{"keep":true}}')
+  await file.saveNetwork({ mode: 'proxy', proxyUrl: 'http://127.0.0.1:7890' })
+  expect(await file.read()).toMatchObject({ kind: 'ready', fields: {
+    channel: { kind: 'valid', value: 'stable' },
+    network: { kind: 'valid', value: { mode: 'proxy', proxyUrl: 'http://127.0.0.1:7890' } },
+  } })
+  expect(JSON.parse(await readFile(file.path, 'utf8'))).toEqual({
+    updates: { channel: 'stable' }, custom: { keep: true },
+    network: { mode: 'proxy', proxyUrl: 'http://127.0.0.1:7890' },
+  })
+})
+
+it('classifies invalid network preferences without exposing their contents', async () => {
+  const { file } = await fixture('{"network":{"mode":"proxy","proxyUrl":"http://user:secret@proxy-host"}}')
+  const result = await file.read()
+  expect(result.kind).toBe('ready')
+  if (result.kind !== 'ready') throw new Error('Expected ready settings')
+  expect(result).toMatchObject({ kind: 'ready', fields: {
+    network: { kind: 'invalid', error: { problem: { kind: 'invalid', reason: 'field', field: 'network' } } },
+  } })
+  expect(JSON.stringify(result.fields.network)).not.toContain('proxy.example')
+})
+
 it('classifies unreadable files without attempting initialization', async () => {
   const { file } = await fixture()
   await mkdir(file.path, { recursive: true })

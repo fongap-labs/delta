@@ -44,21 +44,19 @@ function sandboxNotes(sandbox: ShellSandboxInfo | undefined, escalationModes: re
 
 /**
  * Map a settled background process onto the generic job-outcome vocabulary:
- * `killed` stays `killed` (detail: the signal when one is known), everything
- * else is `completed` with the exit code as detail. A nonzero command exit is
- * reported, not failed, exactly like the foreground rendering. Sandbox facts
- * join the detail, since a job's terminal reason is the one line every
- * reader — the model's status line, the roster row — shows.
+ * Infrastructure failures map to `failed`; signal kills map to `killed`, and
+ * command exits map to `completed` even when the exit code is nonzero.
  * @param proc - the settled process handle.
  * @param escalationModes - escalation targets advertised by this composition.
  * @returns the outcome for the `ctx.jobs` registration.
  */
 export function processOutcome(proc: ShellProcess, escalationModes: readonly SandboxMode[] = []): JobOutcome {
-  // TODO(background-infrastructure-outcome): widen ShellProcess with an explicit
-  // infrastructure-failure outcome, then map spawn failures and
-  // sandbox.runnerFailed to job `failed`. The current contract aliases a spawn
-  // failure with a signal-less kill and a runner failure with an ordinary
-  // wrapper exit; real nonzero command exits must remain `completed`.
+  if (proc.sandbox?.runnerFailed) {
+    return { status: 'failed', detail: sandboxNotes(proc.sandbox, escalationModes)[0] ?? 'sandbox runner failed' }
+  }
+  if (proc.providerFailure === 'spawn') {
+    return { status: 'failed', detail: 'subprocess provider failed before reporting an outcome' }
+  }
   const base: JobOutcome = proc.status === 'killed'
     ? { status: 'killed', detail: proc.signal !== null ? `signal: ${proc.signal}` : 'killed before exit' }
     : { status: 'completed', detail: `exit code: ${proc.exitCode ?? 0}`, exitCode: proc.exitCode ?? 0 }
@@ -116,11 +114,17 @@ export function processJob(
   const controller = new AbortController()
   let process: ShellProcess | undefined
   let failure: { error: unknown } | undefined
+  let hasTerminationRequest = false
+  const requestTermination = (): void => {
+    if (process === undefined || hasTerminationRequest) return
+    process.kill()
+    hasTerminationRequest = true
+  }
   const done: Promise<JobOutcome> = (async () => {
     try {
       process = await start(controller.signal)
       try {
-        if (controller.signal.aborted) process.kill()
+        if (controller.signal.aborted) requestTermination()
       } finally {
         await process.done
       }
@@ -136,9 +140,8 @@ export function processJob(
   })()
   return {
     cancel: (reason) => {
-      if (controller.signal.aborted) return
-      controller.abort(reason)
-      process?.kill()
+      if (!controller.signal.aborted) controller.abort(reason)
+      requestTermination()
     },
     done,
     failure: () => failure,

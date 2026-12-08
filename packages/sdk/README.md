@@ -1,49 +1,47 @@
 ---
-description: "Package map for the SDK family: JSON-RPC protocol plus the TypeScript client and server used by out-of-process SDKs."
+description: "SDK 家族的包映射：JSON-RPC 协议，以及供进程外 SDK 使用的 TypeScript 客户端与服务器。"
 kind: "package-group"
 ---
 
-# sdk/ — drive a Harness runtime from another process
+# sdk/：从另一进程驱动 Harness 运行时
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-The SDK family lets another process drive a complete DeepSeek Harness runtime over newline-delimited JSON-RPC. Its protocol package defines the public messages, the TypeScript client launches `dsh` with a named profile and ordered patches, and the server accepts SDK requests over stdio. Clients can open sessions, send prompts, and observe session events, agent status changes, and subagent completions. The TypeScript client and [Python SDK](../../python/README.md) use the same protocol, and these packages do not create developer projects or define another application.
+SDK 家族让另一进程通过按换行分帧的 JSON-RPC 驱动完整的 Delta 运行时。协议包定义公开消息，TypeScript 客户端用具名 profile 和有序 patch 启动 `dsh`，服务器则通过 stdio 接受 SDK 请求。客户端可以打开会话、发送提示词，并观察会话事件、agent（智能体）状态变化与 subagent 完成事件。这些包不会创建开发者项目，也不定义其他应用。
 
-## Table of Contents
+## 目录
 
-- [Packages](#packages)
-- [Related documentation](#related-documentation)
-- [Dev Note](#dev-note)
+- [包](#packages)
+- [相关文档](#related-documentation)
+- [开发备注](#dev-note)
 
 -----
 
 <a id="packages"></a>
-## Packages
+## 包
 
-Each package README describes what you can do with its part of the stack.
+每个包的 README 都介绍了其所对应栈组件的用途。
 
-| Package | Role |
+| 包 | 职责 |
 |---|---|
-| [`protocol/`](protocol/README.md) | Wire protocol: the newline-delimited JSON-RPC transport and the named request, result, and notification types |
-| [`client/`](client/README.md) | TypeScript client that spawns a runtime subprocess and drives agent turns through the high-level and protocol-level APIs |
-| [`server/`](server/README.md) | `jsonrpc` plugin that serves out-of-process SDK clients over stdio |
+| [`protocol/`](protocol/README.md) | 协议格式（wire format）：按换行分帧的 JSON-RPC 传输，以及具名的请求、结果与通知类型 |
+| [`client/`](client/README.md) | TypeScript 客户端：启动运行时子进程，通过高层与协议层 API 驱动 agent 轮次 |
+| [`server/`](server/README.md) | `jsonrpc` 插件：通过 stdio 为进程外 SDK 客户端提供服务 |
 
 -----
 
 <a id="related-documentation"></a>
-## Related documentation
+## 相关文档
 
-Start with the Python SDK (the sibling implementation of the client contract), then the runnable application and the decision records behind the group's boundary.
+从 TypeScript 客户端和协议说明开始，再看可运行应用与组边界背后的决策记录。
 
-- [Python SDK](../../python/README.md) — the Python counterpart that speaks the same protocol and ships a bundled runtime.
-- [SDK application bundle](../bundle/sdk-app/README.md) — the `dsh --profile sdk` application that boots the JSON-RPC server.
-- [Architecture](../../docs/architecture.md) — why the packaged Python client launches the same named profiles.
-- [SDK project toolchain removal](../../.agents/notes/archived/simplification/2026-08-11-remove-sdk-project-toolchain.md) — why this group never creates, configures, or builds developer projects.
-- [SDK subagent provider](../subagent/subagent-dsh-sdk/README.md) — a harness-internal consumer of the TypeScript client.
+- [SDK 应用组合包](../bundle/sdk-app/README.md)——启动 JSON-RPC 服务器的 `dsh --profile sdk` 应用。
+- [架构](../../docs/architecture.md) — TypeScript 客户端如何启动相同的具名 profile。
+- SDK 项目工具链移除 — 本组为何从不创建、配置或构建开发者项目。
+- [SDK subagent 提供方](../subagent/subagent-dsh-sdk/README.md) — harness 内部使用 TypeScript 客户端的提供方。
 
 <a id="dev-note"></a>
-## Dev Note
+## 开发备注
 
-None.
+无。

@@ -2,7 +2,7 @@
 // managed scaffold profile: installed bundles, their rows, and bundle enablement. Zero
 // model calls: everything is client state, seeded Session state, profile files, and the settings
 // document, so there is no fixture and a stray stream would fail loud on the open llm seam.
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import type { Browser, Locator, Page } from 'playwright'
@@ -825,7 +825,7 @@ describe('web e2e: plugin manager', () => {
       const style = getComputedStyle(element, '::after')
       return {
         radius: style.borderRadius,
-        cardRadius: style.getPropertyValue('--dsw-radius-xl').trim(),
+        cardRadius: style.getPropertyValue('--delta-radius-xl').trim(),
         outlineStyle: style.outlineStyle,
         outlineWidth: Number.parseFloat(style.outlineWidth),
       }
@@ -842,9 +842,6 @@ describe('web e2e: plugin manager', () => {
     expect(await panel.getByRole('switch', { name: '启用 自定义插件索引', exact: true }).getAttribute('aria-checked')).toBe('false')
     expect(await panel.getByRole('switch', { name: '启用 开发者工具', exact: true }).count()).toBe(0)
     expect(await panel.getByText(/Cordis|Chrome DevTools/).count()).toBe(0)
-    // A bundle the installation ships but the profile runs no row of stays out of both lists: the
-    // LiveShare card appears only once its own plugins run (covered by the visibility scenario below).
-    expect(await panel.locator('[data-plugin-group="extensions"] [data-plugin-package="@deepseek-ai/dsh-experimental-liveshare"]').count()).toBe(0)
     await panel.getByRole('button', { name: '更多', exact: true }).click()
     await panel.getByRole('heading', { name: '实验性插件', exact: true, level: 1 }).waitFor()
     expect(await panel.getByText(experimentalBundleDescription('inspector-profile', 'zh'), { exact: true }).count()).toBe(1)
@@ -854,12 +851,8 @@ describe('web e2e: plugin manager', () => {
     await compareOrRefreshGolden(TERMINAL_EXPECTED, await captureStableAria(
       page, '[data-plugin-group="more"] [data-plugin-package="@deepseek-ai/dsh-experimental-terminal-bundle"]', scaffold.workspaceCwd,
     ), MODE)
-    // The More list also omits LiveShare until its rows run, so the offered count is one lower than
-    // the eligible installed optional-bundle list.
-    expect(await panel.locator('[data-plugin-group="more"] [data-plugin-package="@deepseek-ai/dsh-experimental-liveshare"]').count()).toBe(0)
     expect(await panel.locator('[data-plugin-group="more"] [data-plugin-package]').count())
       .toBe(bundles.filter(bundle => !HIDDEN_BUNDLES.has(bundle.name)
-        && bundle.name !== '@deepseek-ai/dsh-experimental-liveshare'
         && bundle.official && (bundle.listedByDefault !== false || bundle.enabled || bundle.installed)).length)
     // Computer Use ships with the installation and is listed only on the macOS Hosts it supports.
     const cuaSupported = process.platform === 'darwin' || process.platform === 'win32'
@@ -1070,7 +1063,7 @@ describe('web e2e: plugin manager', () => {
       const settings = page.getByRole('dialog', { name: '设置', exact: true })
       await settings.getByRole('button', { name: '通用设置', exact: true }).click()
       await settings.getByRole('button', { name: label, exact: true }).click()
-      await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme'))).toBe(theme === 'dark')
+      await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-delta-dark-theme'))).toBe(theme === 'dark')
       const panel = await openPluginsPanel()
       const toggle = panel.getByRole('switch', { name: '启用 @fixture/bundle', exact: true })
       await expect.poll(() => toggle.getAttribute('aria-checked')).toBe('false')
@@ -1097,7 +1090,7 @@ describe('web e2e: plugin manager', () => {
     const settings = page.getByRole('dialog', { name: '设置', exact: true })
     await settings.getByRole('button', { name: '通用设置', exact: true }).click()
     await settings.getByRole('button', { name: '浅色', exact: true }).click()
-    await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme'))).toBe(false)
+    await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-delta-dark-theme'))).toBe(false)
     await closeSettings()
   })
 
@@ -1595,76 +1588,6 @@ describe('web e2e: plugin manager', () => {
     await expect.poll(() => toggle.getAttribute('aria-checked'), { timeout: PLUGIN_TOGGLE_SETTLE_MS }).toBe('false')
     expect(tripwire.pageErrors).toEqual([])
   }, 90_000)
-
-  it('reveals LiveShare only while its plugin rows run, and hides it again when they stop', async () => {
-    // A dedicated scaffold keeps this profile patch away from the shared fixture profile above.
-    const visibilityScaffold = await launchWebScaffold({ profile: { packages: [] } })
-    const context = await browser.newContext({ viewport: { width: 1680, height: 1000 }, locale: ZH_BROWSER_LOCALE })
-    try {
-      const probe = await context.newPage()
-      onTestFailed(() => saveFailureShot(probe, 'web-e2e-plugin-manager-liveshare-visibility'))
-      const consoleWatch = watchConsole(probe)
-      await probe.goto(visibilityScaffold.authenticatedUrl, { waitUntil: 'load' })
-      await probe.getByRole('button', { name: '插件', exact: true }).click()
-      const panel = probe.locator('[data-plugin-panel]')
-      await panel.getByRole('heading', { name: '插件', exact: true }).waitFor({ timeout: 20_000 })
-      const liveShare = '@deepseek-ai/dsh-experimental-liveshare'
-      const card = panel.locator(`[data-plugin-package="${liveShare}"]`)
-      // The profile is a managed one (the plugin manager lists its bundles) whose base bundle keeps HMR
-      // on, so writing the patch file recomposes the running loader; each step first waits for that
-      // recomposition and then re-reads the Host bundle list through the page's own Refresh.
-      const patchFile = join(visibilityScaffold.harnessHome, 'profiles', 'scaffold', 'cordis.patch.yml')
-      const shareHostRow = (): boolean => [...visibilityScaffold.ctx.loader.entries()]
-        .some(entry => entry.options.id === 'liveshare-share-host')
-      const refresh = panel.getByRole('button', { name: '刷新', exact: true })
-
-      // Default install: the package ships, but no row it declares runs, so neither list offers it.
-      await expect.poll(() => card.count(), {
-        timeout: 20_000, message: 'the default profile lists a LiveShare card before its rows run',
-      }).toBe(0)
-      await panel.getByRole('button', { name: '更多', exact: true }).click()
-      await probe.getByRole('heading', { name: '实验性插件', exact: true, level: 1 }).waitFor()
-      await expect.poll(() => card.count(), {
-        timeout: 20_000, message: 'the default More list offers a LiveShare card before its rows run',
-      }).toBe(0)
-      await panel.getByRole('button', { name: '返回插件', exact: true }).click()
-
-      // Enabling through cordis.patch.yml runs one of the bundle's declared rows while the profile still
-      // selects no such bundle: the card joins the experimental list.
-      await writeFile(patchFile, [
-        '- insert:',
-        '    - id: liveshare-share-host',
-        "      name: '@deepseek-ai/dsh-experimental-liveshare'",
-        '',
-      ].join('\n'))
-      await expect.poll(shareHostRow, {
-        timeout: 30_000, message: 'the profile patch did not compose the LiveShare share-host row',
-      }).toBe(true)
-      await refresh.click()
-      await expect.poll(() => card.count(), {
-        timeout: 30_000, message: 'the patch-enabled bundle did not join the experimental list',
-      }).toBe(1)
-
-      // Removing the row stops it: the card leaves both lists again.
-      await writeFile(patchFile, '[]\n')
-      await expect.poll(shareHostRow, {
-        timeout: 30_000, message: 'the profile patch did not remove the LiveShare share-host row',
-      }).toBe(false)
-      await refresh.click()
-      await expect.poll(() => card.count(), {
-        timeout: 30_000, message: 'the card stayed listed after its rows stopped',
-      }).toBe(0)
-      await panel.getByRole('button', { name: '更多', exact: true }).click()
-      await probe.getByRole('heading', { name: '实验性插件', exact: true, level: 1 }).waitFor()
-      await expect.poll(() => card.count(), {
-        timeout: 20_000, message: 'the More list kept the card after its rows stopped',
-      }).toBe(0)
-      expect(consoleWatch.pageErrors).toEqual([])
-    } finally {
-      await context.close()
-      await visibilityScaffold.close()
-    }
-  }, 120_000)
 
   it.skipIf(MODE === 'record')('keeps the fixture inventory closed', async () => {
     expect(tripwire.warnings).toEqual([])

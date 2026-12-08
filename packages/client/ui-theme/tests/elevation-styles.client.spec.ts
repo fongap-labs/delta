@@ -14,11 +14,11 @@ import { describe, expect, it } from 'vitest'
 import { packageStylesheets, parseRules } from './stylesheet-scan.ts'
 
 /** Stroke-color indirection components may rebind per surface or state. */
-const STROKE_COLOR = '--dsw-elevation-stroke-color'
+const STROKE_COLOR = '--delta-elevation-stroke-color'
 /** Shadow-token references that mark a rule as an elevated surface. */
-const ELEVATED_SHADOW = /--dsw-(?:shadow-lv|elevation-)/
-/** Neutral border tokens; the state palette (--dsw-alias-state-*) stays allowed. */
-const NEUTRAL_BORDER = /--dsw-alias-border-/
+const ELEVATED_SHADOW = /--delta-(?:shadow-lv|elevation-)/
+/** Neutral border tokens; the state palette (--delta-alias-state-*) stays allowed. */
+const NEUTRAL_BORDER = /--delta-alias-border-/
 
 const sheetCss = readFileSync(
   fileURLToPath(new URL('../src/styles/gradient-shadow-text.css', import.meta.url)), 'utf8')
@@ -38,7 +38,7 @@ describe('elevation tokens', () => {
     // Declared per element, `body *` would beat inheritance on every
     // descendant and a surface's rebind could not reach the box that carries
     // the shadow; declared on body alone, the rebind inherits down.
-    expect(bodyOnly.get(STROKE_COLOR)).toBe('var(--dsw-alias-border-l4)')
+    expect(bodyOnly.get(STROKE_COLOR)).toBe('var(--delta-alias-border-l4)')
     expect(perElement.has(STROKE_COLOR)).toBe(false)
   })
 
@@ -46,29 +46,29 @@ describe('elevation tokens', () => {
     // A custom property computes with var() already substituted, and
     // descendants inherit that computed value: derived tokens declared only on
     // body would bake in body's stroke color, making every
-    // --dsw-elevation-stroke-color rebind a no-op. Per-element declarations
+    // --delta-elevation-stroke-color rebind a no-op. Per-element declarations
     // re-substitute against the color each element sees (the same contract
-    // scrollbar.css states for --dsh-scrollbar-thumb).
-    expect(perElement.get('--dsw-elevation-stroke')).toBe(`0 0 0 0.5px var(${STROKE_COLOR})`)
-    for (const name of ['--dsw-elevation-panel', '--dsw-elevation-prominent', '--dsw-elevation-soft']) {
-      expect(perElement.get(name), name).toMatch(/^var\(--dsw-elevation-stroke\), 0 /)
+    // scrollbar.css states for --delta-scrollbar-thumb).
+    expect(perElement.get('--delta-elevation-stroke')).toBe(`0 0 0 var(--delta-size-0-5) var(${STROKE_COLOR})`)
+    for (const name of ['--delta-elevation-panel', '--delta-elevation-prominent', '--delta-elevation-soft']) {
+      expect(perElement.get(name), name).toMatch(/^var\(--delta-elevation-stroke\), 0 /)
       expect(bodyOnly.has(name), name).toBe(false)
     }
   })
 
   it('defines the translucent menu material for both palettes', () => {
-    expect(bodyOnly.get('--dsw-mask-blur')).toBe('none')
-    expect(bodyOnly.get('--dsw-menu-backdrop-filter')).toBe('blur(40px) saturate(150%)')
+    expect(bodyOnly.get('--delta-mask-blur')).toBe('none')
+    expect(bodyOnly.get('--delta-menu-backdrop-filter')).toBe('blur(var(--delta-blur-40)) saturate(150%)')
     const platformRules = parseRules(platformCss)
-    const value = (selector: string, token = '--dsw-menu-surface-fill'): string | undefined => platformRules
+    const value = (selector: string, token = '--delta-menu-surface-fill'): string | undefined => platformRules
       .filter(rule => rule.selectors.includes(selector))
       .flatMap(rule => rule.declarations)
       .findLast(([property]) => property === token)?.[1]
-    expect(value('body')).toBe('rgba(252, 253, 254, 0.7)')
-    expect(value('body[data-ds-dark-theme]')).toBe('rgba(48, 49, 54, 0.64)')
-    expect(value('body', '--dsw-specific-menu')).toBe('var(--dsw-menu-surface-fill)')
-    expect(value("html[data-platform='darwin'] body", '--dsw-specific-menu')).toBe('rgba(248, 249, 250, 0.94)')
-    expect(value("html[data-platform='darwin'] body[data-ds-dark-theme]", '--dsw-specific-menu')).toBe('rgba(48, 49, 54, 0.94)')
+    expect(value('body')?.replace(/\s/g, '')).toBe('rgba(252,253,254,0.7)')
+    expect(value('body[data-delta-dark-theme]')?.replace(/\s/g, '')).toBe('rgba(48,49,54,0.64)')
+    expect(value('body', '--delta-specific-menu')).toBe('var(--delta-menu-surface-fill)')
+    expect(value("html[data-platform='darwin'] body", '--delta-specific-menu')?.replace(/\s/g, '')).toBe('rgba(248,249,250,0.94)')
+    expect(value("html[data-platform='darwin'] body[data-delta-dark-theme]", '--delta-specific-menu')?.replace(/\s/g, '')).toBe('rgba(48,49,54,0.94)')
   })
 })
 
@@ -77,37 +77,37 @@ function translucentMenusWithoutBackdrop(css: string): string[] {
   return parseRules(css)
     .filter(rule => rule.declarations.some(([property, value]) =>
       (property === 'background' || property === 'background-color')
-      && /^var\(--dsw-(?:specific-menu|menu-surface-fill)\)$/.test(value)))
+      && /^var\(--delta-(?:specific-menu|menu-surface-fill)\)$/.test(value)))
     .filter(rule => rule.declarations.some(([property, value]) =>
       property === 'box-shadow' && ELEVATED_SHADOW.test(value))
       || rule.selectors.some(selector => /::(?:before|after)$/.test(selector)))
     .filter(rule => !rule.declarations.some(([property, value]) =>
-      property === 'backdrop-filter' && value === 'var(--dsw-menu-backdrop-filter)'))
+      property === 'backdrop-filter' && value === 'var(--delta-menu-backdrop-filter)'))
     .map(rule => rule.selectors.join(', '))
 }
 
 describe('translucent menu surfaces pair fill and filter', () => {
   it('rejects a menu fill without the shared backdrop filter', () => {
     expect(translucentMenusWithoutBackdrop(
-      '.a { background: var(--dsw-specific-menu); box-shadow: var(--dsw-elevation-panel); }',
+      '.a { background: var(--delta-specific-menu); box-shadow: var(--delta-elevation-panel); }',
     )).toEqual(['.a'])
     expect(translucentMenusWithoutBackdrop(
-      '.a { background: var(--dsw-specific-menu); box-shadow: var(--dsw-elevation-panel); backdrop-filter: var(--dsw-menu-backdrop-filter); }',
+      '.a { background: var(--delta-specific-menu); box-shadow: var(--delta-elevation-panel); backdrop-filter: var(--delta-menu-backdrop-filter); }',
     )).toEqual([])
     expect(translucentMenusWithoutBackdrop(
-      '.a::before { background: var(--dsw-specific-menu); }',
+      '.a::before { background: var(--delta-specific-menu); }',
     )).toEqual(['.a::before'])
     expect(translucentMenusWithoutBackdrop(
-      '.a::before { background: var(--dsw-specific-menu); backdrop-filter: var(--dsw-menu-backdrop-filter); }',
+      '.a::before { background: var(--delta-specific-menu); backdrop-filter: var(--delta-menu-backdrop-filter); }',
     )).toEqual([])
   })
 
   it('rejects a backed menu fill without the shared backdrop filter', () => {
     expect(translucentMenusWithoutBackdrop(
-      '.a { background: var(--dsw-menu-surface-fill); box-shadow: var(--dsw-elevation-panel); }',
+      '.a { background: var(--delta-menu-surface-fill); box-shadow: var(--delta-elevation-panel); }',
     )).toEqual(['.a'])
     expect(translucentMenusWithoutBackdrop(
-      '.a { background: var(--dsw-menu-surface-fill); box-shadow: var(--dsw-elevation-panel); backdrop-filter: var(--dsw-menu-backdrop-filter); }',
+      '.a { background: var(--delta-menu-surface-fill); box-shadow: var(--delta-elevation-panel); backdrop-filter: var(--delta-menu-backdrop-filter); }',
     )).toEqual([])
   })
 
@@ -134,9 +134,9 @@ describe('translucent menu surfaces pair fill and filter', () => {
         .filter(rule => rule.selectors.length === 1 && rule.selectors[0] === selector)
         .flatMap(rule => rule.declarations))
       expect(declarations(container).has('backdrop-filter'), container).toBe(false)
-      expect(declarations(background).get('background'), background).toBe(container === '.surface' ? 'var(--dsw-menu-surface-fill)' : 'var(--dsw-specific-menu)')
+      expect(declarations(background).get('background'), background).toBe(container === '.surface' ? 'var(--delta-menu-surface-fill)' : 'var(--delta-specific-menu)')
       expect(declarations(background).get('backdrop-filter'), background)
-        .toBe('var(--dsw-menu-backdrop-filter)')
+        .toBe('var(--delta-menu-backdrop-filter)')
     }
   })
 })
@@ -158,10 +158,10 @@ function neutralBordersBesideElevation(css: string): string[] {
 describe('elevated surfaces carry no neutral border', () => {
   it('rejects a rule that pairs the shadow with a neutral border', () => {
     expect(neutralBordersBesideElevation(
-      '.a { box-shadow: var(--dsw-elevation-panel); border: 0.5px solid var(--dsw-alias-border-l2); }',
+      '.a { box-shadow: var(--delta-elevation-panel); border: 0.5px solid var(--delta-alias-border-l2); }',
     )).toEqual(['.a'])
     expect(neutralBordersBesideElevation(
-      '.a { box-shadow: var(--dsw-elevation-panel); border: 0; }',
+      '.a { box-shadow: var(--delta-elevation-panel); border: 0; }',
     )).toEqual([])
   })
 
@@ -179,11 +179,8 @@ describe('elevated surfaces carry no neutral border', () => {
 const BORDER_EDGE = /^border(?:-top|-bottom|-left|-right)?$/
 
 /**
- * Solid neutral-token borders wider than the 0.5px hairline. The width test is
- * lexical and order-sensitive: `border: solid 0.5px …` would be reported (a
- * loud false positive to normalize), while split `border-width`/`border-color`
- * declarations fall outside BORDER_EDGE and are not seen; no sheet under test
- * writes either form.
+ * Solid neutral-token borders that use an unregistered width. Registered
+ * border-width tokens and the shared half-pixel size token are accepted.
  * @param css - stylesheet text.
  * @param exempt - `<selector> <property>` pairs allowed to keep their width.
  * @returns the offending `<selectors> <property>: <value>` lines, in source order.
@@ -194,7 +191,7 @@ function wideNeutralBorders(css: string, exempt: Set<string> = new Set()): strin
     for (const [property, value] of rule.declarations) {
       if (!BORDER_EDGE.test(property)) continue
       if (!value.includes('solid') || !NEUTRAL_BORDER.test(value)) continue
-      if (value.startsWith('0.5px ')) continue
+      if (/^(?:0\.5px|var\(--delta-(?:size-0-5|border-width-[\w-]+)\))\s+/.test(value)) continue
       if (rule.selectors.some(selector => exempt.has(selector))) continue
       wide.push(`${rule.selectors.join(', ')} ${property}: ${value}`)
     }
@@ -206,7 +203,7 @@ function wideNeutralBorders(css: string, exempt: Set<string> = new Set()): strin
 function wideNeutralInsetShadows(css: string): string[] {
   return parseRules(css).flatMap(rule => rule.declarations
     .filter(([property, value]) => property === 'box-shadow'
-      && [...value.matchAll(/\binset\s+(?:0(?:px)?\s+){3}(\d*\.?\d+)([a-z%]+)\s+var\(--dsw-alias-border-[\w-]+\)/g)]
+      && [...value.matchAll(/\binset\s+(?:0(?:px)?\s+){3}(\d*\.?\d+)([a-z%]+)\s+var\(--delta-alias-border-[\w-]+\)/g)]
         .some(([, width, unit]) => unit !== 'px' || Number(width) > 0.5))
     .map(([property, value]) => `${rule.selectors.join(', ')} ${property}: ${value}`))
 }
@@ -242,17 +239,16 @@ describe('neutral solid borders are hairlines', () => {
   ])
 
   it('rejects a wide neutral border and a wide filled divider', () => {
-    expect(wideNeutralBorders('.a { border: 1px solid var(--dsw-alias-border-l2); }'))
-      .toEqual(['.a border: 1px solid var(--dsw-alias-border-l2)'])
-    expect(wideNeutralBorders('.a { border: 0.5px solid var(--dsw-alias-border-l2); }')).toEqual([])
-    expect(wideFilledDividers('.a { background: var(--dsw-alias-border-l2); height: 1px; }'))
+    expect(wideNeutralBorders('.a { border: 1px solid var(--delta-alias-border-l2); }'))
+      .toEqual(['.a border: 1px solid var(--delta-alias-border-l2)'])
+    expect(wideNeutralBorders('.a { border: 0.5px solid var(--delta-alias-border-l2); }')).toEqual([])
+    expect(wideFilledDividers('.a { background: var(--delta-alias-border-l2); height: 1px; }'))
       .toEqual(['.a height: 1px'])
-    expect(wideFilledDividers('.a { background: var(--dsw-alias-border-l2); height: 0.5px; }')).toEqual([])
+    expect(wideFilledDividers('.a { background: var(--delta-alias-border-l2); height: 0.5px; }')).toEqual([])
   })
 
-  it('draws every solid neutral-token border at 0.5px under packages/', () => {
-    // Buttons, inputs, cards, and separators share the hairline weight;
-    // dashed affordances and state-colored borders are out of scope.
+  it('draws every solid neutral-token border using a registered width under packages/', () => {
+    // Shared width tokens keep controls, cards, and separators governed by the registry.
     const wide = packageStylesheets().flatMap((file) => {
       const base = basename(file)
       const exempt = new Set([...RING_TRACKS]
@@ -265,15 +261,15 @@ describe('neutral solid borders are hairlines', () => {
   })
 
   it('rejects thick neutral inset strokes while allowing hairlines and state colors', () => {
-    expect(wideNeutralInsetShadows('.a { box-shadow: inset 0 0 0 1px var(--dsw-alias-border-l2); }'))
-      .toEqual(['.a box-shadow: inset 0 0 0 1px var(--dsw-alias-border-l2)'])
-    expect(wideNeutralInsetShadows('.a { box-shadow: inset 0 0 0 1em var(--dsw-alias-border-l2); }'))
-      .toEqual(['.a box-shadow: inset 0 0 0 1em var(--dsw-alias-border-l2)'])
-    expect(wideNeutralInsetShadows('.a { box-shadow: inset 0px 0px 0px 0.5px var(--dsw-alias-border-l2); }')).toEqual([])
-    expect(wideNeutralInsetShadows('.a { box-shadow: inset 0 0 0 var(--dsh-hairline-width, 0.5px) var(--dsw-alias-border-l2); }')).toEqual([])
-    expect(wideNeutralInsetShadows('.a { box-shadow: inset 0 0 0 2px var(--dsw-alias-state-business-primary); }')).toEqual([])
-    expect(wideNeutralInsetShadows('.a { box-shadow: inset 0 0 0 0.5px var(--dsw-alias-border-l2), inset 0 0 0 2px var(--dsw-alias-border-l3); }'))
-      .toEqual(['.a box-shadow: inset 0 0 0 0.5px var(--dsw-alias-border-l2), inset 0 0 0 2px var(--dsw-alias-border-l3)'])
+    expect(wideNeutralInsetShadows('.a { box-shadow: inset 0 0 0 1px var(--delta-alias-border-l2); }'))
+      .toEqual(['.a box-shadow: inset 0 0 0 1px var(--delta-alias-border-l2)'])
+    expect(wideNeutralInsetShadows('.a { box-shadow: inset 0 0 0 1em var(--delta-alias-border-l2); }'))
+      .toEqual(['.a box-shadow: inset 0 0 0 1em var(--delta-alias-border-l2)'])
+    expect(wideNeutralInsetShadows('.a { box-shadow: inset 0px 0px 0px 0.5px var(--delta-alias-border-l2); }')).toEqual([])
+    expect(wideNeutralInsetShadows('.a { box-shadow: inset 0 0 0 var(--delta-hairline-width, 0.5px) var(--delta-alias-border-l2); }')).toEqual([])
+    expect(wideNeutralInsetShadows('.a { box-shadow: inset 0 0 0 2px var(--delta-alias-state-business-primary); }')).toEqual([])
+    expect(wideNeutralInsetShadows('.a { box-shadow: inset 0 0 0 0.5px var(--delta-alias-border-l2), inset 0 0 0 2px var(--delta-alias-border-l3); }'))
+      .toEqual(['.a box-shadow: inset 0 0 0 0.5px var(--delta-alias-border-l2), inset 0 0 0 2px var(--delta-alias-border-l3)'])
   })
 
   it('keeps literal neutral inset strokes at or below 0.5px under packages/', () => {

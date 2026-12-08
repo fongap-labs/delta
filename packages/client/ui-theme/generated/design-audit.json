@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "revision": "848d63c25e1a90fd210b1c5e94e3c27fc40d335a",
+    "counts": {
+      "tokenDefinitions": 1119,
+      "primitiveTokenDefinitions": 0,
+      "semanticTokenDefinitions": 0,
+      "componentTokenDefinitions": 0,
+      "duplicateSemanticDefinitions": 0,
+      "invalidTokenReferences": 0,
+      "unresolvedVariableReferences": 84,
+      "tokenCycles": 0,
+      "unusedTokens": 312,
+      "legacyDesignTokens": 0,
+      "deepSeekDesignTokens": 0,
+      "unauthorizedDesignLiterals": 0,
+      "sourceFilesScanned": 3447,
+      "visualSourceFilesAudited": 2106,
+      "independentDesignExports": 1,
+      "independentColorPaletteFiles": 0
+    }
+  },
+  "current": {
+    "counts": {
+      "tokenDefinitions": 847,
+      "primitiveTokenDefinitions": 521,
+      "semanticTokenDefinitions": 174,
+      "componentTokenDefinitions": 143,
+      "duplicateSemanticDefinitions": 0,
+      "invalidTokenReferences": 0,
+      "tokenCycles": 0,
+      "unresolvedVariableReferences": 84,
+      "unusedTokens": 261,
+      "legacyDesignTokens": 0,
+      "deepSeekDesignTokens": 0,
+      "unauthorizedDesignLiterals": 0,
+      "sourceFilesScanned": 3447,
+      "visualSourceFilesAudited": 2106,
+      "independentDesignExports": 1,
+      "independentColorPaletteFiles": 0
+    },
+    "findings": [],
+    "byCategory": {}
+  },
+  "methodology": {
+    "scopeRoots": [
+      "packages/client/",
+      "packages/bundle/",
+      "apps/desktop/",
+      "apps/web/"
+    ],
+    "parsers": [
+      "TypeScript compiler AST",
+      "JSDOM CSSOM with source-preserving declaration parsing",
+      "HTML style and SVG attributes",
+      "JSON.parse",
+      "js-yaml",
+      "NSIS directives",
+      "C++ native color and geometry calls"
+    ],
+    "localColorPaletteRule": "A production source file is counted when it contains at least two distinct parsed raw color declarations."
+  },
+  "exclusions": {
+    "generatedArtifacts": [
+      "apps/desktop/installer/assets/brand-dark.svg",
+      "apps/desktop/installer/assets/brand.svg",
+      "apps/desktop/installer/assets/uninstaller-sidebar.svg",
+      "apps/desktop/installer/design-tokens.h",
+      "apps/desktop/installer/design-tokens.nsh",
+      "apps/desktop/resources/icon-macos.svg",
+      "apps/desktop/resources/icon-windows.svg",
+      "apps/desktop/resources/icon.svg",
+      "packages/client/ui-theme/generated/design-audit.json",
+      "packages/client/ui-theme/generated/tokens.json",
+      "packages/client/ui-theme/src/generated/design-tokens.ts",
+      "packages/client/ui-theme/src/styles/design-platform.css"
+    ],
+    "tokenSources": [
+      "packages/client/ui-theme/themes/dark.json",
+      "packages/client/ui-theme/themes/light.json",
+      "packages/client/ui-theme/tokens/component.json",
+      "packages/client/ui-theme/tokens/platform/platform.json",
+      "packages/client/ui-theme/tokens/primitive.json",
+      "packages/client/ui-theme/tokens/semantic.json"
+    ],
+    "structuralValues": [
+      "-100dvh",
+      "-100dvw",
+      "-100vh",
+      "-100vw",
+      "0",
+      "0%",
+      "0deg",
+      "0em",
+      "0ms",
+      "0px",
+      "0rem",
+      "0s",
+      "100%",
+      "100dvh",
+      "100dvw",
+      "100vh",
+      "100vw",
+      "auto",
+      "border-box",
+      "content",
+      "content-box",
+      "currentcolor",
+      "fit-content",
+      "inherit",
+      "initial",
+      "max-content",
+      "medium",
+      "min-content",
+      "none",
+      "normal",
+      "revert",
+      "revert-layer",
+      "thick",
+      "thin",
+      "transparent",
+      "unset"
+    ]
+  }
+}

@@ -52,6 +52,5 @@ export const pairingLocales = { en, zh }
 
 /** Labels for the anonymous method and its initial request action. */
 export const pairingMethodLabels: Readonly<Record<string, string> & { en: string }> = {
-  en: 'Request to pair', zh: '申请配对', de: 'Kopplung anfordern', es: 'Solicitar vinculación',
-  fr: 'Demander l’association', ja: 'ペアリングを申請', pt: 'Solicitar pareamento', ru: 'Запросить сопряжение',
+  en: 'Request to pair', zh: '申请配对',
 }

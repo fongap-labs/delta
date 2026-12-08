@@ -1,10 +1,10 @@
 .checkbox {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--dsw-alias-label-primary);
+  gap: var(--delta-space-2);
+  font-size: var(--delta-font-size-14);
+  line-height: var(--delta-line-height-20);
+  color: var(--delta-alias-label-primary);
   cursor: pointer;
 }
 
@@ -18,18 +18,18 @@
   appearance: none;
   box-sizing: border-box;
   flex: 0 0 auto;
-  width: 16px;
-  height: 16px;
+  width: var(--delta-size-16);
+  height: var(--delta-size-16);
   margin: 0;
-  border: 0.5px solid var(--dsw-alias-border-l4);
-  border-radius: var(--dsw-radius-xs);
-  background: var(--dsw-alias-bg-layer-1);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l4);
+  border-radius: var(--delta-radius-xs);
+  background: var(--delta-alias-bg-layer-1);
   cursor: inherit;
 }
 
 .checkbox input:checked {
-  border-color: var(--dsw-alias-button-primary-fill);
-  background: var(--dsw-alias-button-primary-fill);
+  border-color: var(--delta-alias-button-primary-fill);
+  background: var(--delta-alias-button-primary-fill);
 }
 
 .mark {
@@ -37,11 +37,11 @@
   inset: 0;
   margin: auto;
   display: flex;
-  width: 12px;
-  height: 12px;
+  width: var(--delta-size-12);
+  height: var(--delta-size-12);
   visibility: hidden;
   pointer-events: none;
-  color: var(--dsw-alias-label-primary-foreground);
+  color: var(--delta-alias-label-primary-foreground);
 }
 
 .checkbox input:checked + .mark {
@@ -59,11 +59,11 @@
 }
 
 .checkbox input:focus-visible {
-  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
-  outline-offset: 2px;
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
+  outline-offset: var(--delta-border-width-2);
 }
 
 .checkbox:has(input:disabled) {
   cursor: default;
-  opacity: 0.5;
+  opacity: var(--delta-opacity-50);
 }

@@ -84,7 +84,7 @@
     - id: agent-default-model
       name: '@deepseek-ai/dsh-agent-default-model'
       config:
-        provider: deepseek-official
+        provider: deepseek-account
         model: deepseek-flash
 
     - id: jobs
@@ -144,14 +144,10 @@
     - id: attachment-local
       name: '@deepseek-ai/dsh-attachment-local'
 
-    # Full-text session search is opt-in. `openAt: never` keeps
-    # ctx.sessionQuery mounted — exact reads, titles, and lineage traces
-    # (session export, subagent-fork Workspace inheritance) stay available —
-    # while search calls fail with SESSION_QUERY_SEARCH_DISABLED and SQLite is
-    # never opened; the Web sidebar search matches titles and workspace names
-    # only. Deployments enabling content search override `openAt` to
-    # `first-search` or `startup` in a later patch layer (profile
-    # cordis.patch.yml or a --patch overlay), typically with a durable `path`.
+    # Keep the service available for exact reads and lineage traces while this
+    # base layer disables full-text queries. A surface that offers search must
+    # override `openAt` to `first-search` or `startup`; the Web surface enables
+    # it lazily with an in-memory index in its bundle patch.
     - id: session-query-sqlite
       name: '@deepseek-ai/dsh-session-query-sqlite'
       config:
@@ -196,6 +192,17 @@
 
     - id: subprocess
       name: '@deepseek-ai/dsh-subprocess-local'
+
+    # Semantic navigation is opt-in; servers are explicit user-installed executables.
+    - id: lsp
+      name: '@deepseek-ai/dsh-lsp'
+      disabled: true
+
+    - id: lsp-stdio
+      name: '@deepseek-ai/dsh-lsp-stdio'
+      disabled: true
+      config:
+        servers: {}
 
     # CLI app plugins register their vendor CLI and account with this Service,
     # which adds nothing to a composition until one registers.
@@ -272,6 +279,10 @@
       config:
         sampleOverCapGlobResults: false
 
+    - id: tool-lsp
+      name: '@deepseek-ai/dsh-tool-lsp'
+      disabled: true
+
     - id: agent-instructions
       name: '@deepseek-ai/dsh-agent-instructions'
       config:
@@ -305,10 +316,6 @@
     - id: delta-forge
       name: '@delta/forge'
       disabled: true
-
-    # LiveShare has no background network activity until the owner creates a link.
-    - id: delta-liveshare
-      name: '@delta/liveshare'
 
     # Delta's visible browser is isolated per session and asks before every operation.
     - id: browser-use
@@ -402,8 +409,7 @@
 
     # Fork omits model-selection arguments for KV Cache reuse. Parent and child
     # share the messaging tools; return guidance follows the inherited history.
-    # See packages/subagent/tool-subagent/README.md
-    # and .agents/notes/implemented/architecture/2026-08-10-fork-children-stay-one-shot.md.
+    # See packages/subagent/tool-subagent/README.md.
     - id: tool-subagent-fork
       name: '@deepseek-ai/dsh-tool-subagent'
       config:
@@ -547,13 +553,6 @@
     # overlay can pin another workspace.
     - id: fs-sandbox
       name: '@deepseek-ai/dsh-fs-sandbox'
-
-    # The native DeepSeek adapter. No key or endpoint is inlined: both resolve per
-    # request from the `llm-deepseek:` settings section over this entry, with the
-    # key coming from the credential store below. Thinking defaults are a deployment
-    # choice.
-    - id: llm-deepseek
-      name: '@deepseek-ai/dsh-llm-deepseek-api-key'
 
     - id: llm-deepseek-account
       name: '@deepseek-ai/dsh-llm-deepseek-account'

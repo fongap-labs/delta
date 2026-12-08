@@ -182,7 +182,7 @@ describe('WorkspacePicker', () => {
       workspace('late', 'Later Release'),
       ...Array.from({ length: 5 }, (_, index) => workspace(`workspace-${index}`, `Other ${index}`)),
       workspace('early', 'Earlier release'),
-      workspace('default-workspace'),
+      workspace('Delta'),
     ])
     const search = screen.getByRole('searchbox', { name: '搜索工作区' })
     expect(document.activeElement).toBe(search)

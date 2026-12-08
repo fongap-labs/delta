@@ -1,0 +1,10 @@
+{
+  "meta": {
+    "title": "Claude Code 子智能体",
+    "description": "使用 Claude Code 原生认证和设置委派单个任务。"
+  },
+  "copy": {
+    "approvalDenied": "此无人值守的 Claude Code 子智能体无法请求人工审批。"
+  }
+}
+

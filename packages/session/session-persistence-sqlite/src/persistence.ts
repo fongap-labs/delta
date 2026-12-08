@@ -12,7 +12,7 @@ import type { SessionAccess, SessionPersistenceCreateOptions, SessionPersistence
   SessionPersistenceStatOptions, SessionPersistenceListOptions, SessionPersistenceSnapshot } from '@deepseek-ai/dsh-session-persistence'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import type { SessionHeader } from '@deepseek-ai/dsh-session'
-import { publishNewFileWin32, ensureDurableDirectoryWin32 } from './win32.ts'
+import { publishNewFileWin32, ensureDurableDirectoryWin32 } from '@deepseek-ai/dsh-session-persistence-jsonl/internal/win32'
 import { SqliteStore, isAbsent } from './sqlite.ts'
 import { SessionWriteLease } from './lease.ts'
 import { sessionDir } from './paths.ts'
@@ -174,6 +174,20 @@ export class SqliteSessionPersistence extends SessionPersistence {
     const snapshot = await this.selected(id, options?.signal)
     options?.signal?.throwIfAborted()
     return snapshot === undefined ? this.jsonl.stat(id, options) : snapshot
+  }
+
+  async delete(id: SessionId): Promise<void> {
+    const segmented = await this.sqlite.stat(id)
+    if (segmented === undefined) {
+      if (await this.jsonl.stat(id) === undefined) throw new SessionPersistenceNotFoundError(id)
+      await this.jsonl.delete(id)
+      return
+    }
+    const route = this.markerPath(id)
+    await this.sqlite.delete(id)
+    this.publishedRoutes.delete(id)
+    await rm(route, { force: true })
+    if (process.platform !== 'win32') await this.syncDirectory()
   }
 
   async list(options?: SessionPersistenceListOptions) {

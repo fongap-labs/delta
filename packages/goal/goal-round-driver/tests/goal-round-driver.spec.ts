@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import type { Agent, PreStepDecision } from '@deepseek-ai/dsh-agent'
+import type { Agent, AgentOptions, PreStepDecision } from '@deepseek-ai/dsh-agent'
 import { agentEvents } from '@deepseek-ai/dsh-agent'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
@@ -55,12 +55,14 @@ class ScriptedAdapter extends LlmAdapter {
 }
 
 /** One successful text response. */
-function textResponse(text: string): StreamChunk[] {
-  return [
+function textResponse(text: string, outputTokens?: number): StreamChunk[] {
+  const chunks: StreamChunk[] = [
     { type: 'block-start', index: 0, blockType: 'text' },
     { type: 'block-end', index: 0, block: { type: 'text', text } },
-    { type: 'finish', reason: { kind: 'stop' } },
   ]
+  if (outputTokens !== undefined) chunks.push({ type: 'usage', usage: { inputTokens: 1, outputTokens } })
+  chunks.push({ type: 'finish', reason: { kind: 'stop' } })
+  return chunks
 }
 
 /** One successful response cut off at the model output limit. */
@@ -95,7 +97,7 @@ afterEach(async () => {
 })
 
 /** Mount a real loop with only its model scripted. */
-async function harness(script: ScriptEntry[]): Promise<Harness> {
+async function harness(script: ScriptEntry[], options: Partial<AgentOptions> = {}): Promise<Harness> {
   const ctx = new Context()
   contexts.push(ctx)
   await mountAgentLoopTestDependencies(ctx)
@@ -107,6 +109,7 @@ async function harness(script: ScriptEntry[]): Promise<Harness> {
   const agent = await ctx.agentLoop.create(brandString<SessionId>(`goal-session-${Math.random()}`), {
     provider: 'mock',
     model: 'mock',
+    ...options,
   })
   return { ctx, adapter, agent, driver }
 }
@@ -224,6 +227,58 @@ describe('same-session goal driving', () => {
     expect(requestText(test.adapter.requests[1]!)).toContain('Round: 2/2')
     expect(test.agent.session.snapshotEvents().flatMap(event =>
       event.type === 'request/header' ? [event.data.reason] : [])).toEqual(['initial', 'series'])
+  })
+
+  it('stops after the exact cumulative output-token cap', async () => {
+    const test = await harness([textResponse('budget reached', 5), textResponse('must not run', 1)])
+    test.ctx.goals.create(test.agent, {
+      objective: 'stay within output tokens',
+      maxGoalRounds: 4,
+      maxGoalOutputTokens: 5,
+    })
+
+    const goal = await waitForGoal(test.ctx, test.agent, current => current?.phase === 'blocked')
+
+    expect(goal).toMatchObject({
+      outputTokensUsed: 5,
+      outputUsageAvailable: true,
+      blockedReason: { code: 'output-token-limit' },
+    })
+    expect(test.adapter.requests).toHaveLength(1)
+  })
+
+  it('reduces each queued goal turn to the remaining task-token allowance', async () => {
+    const test = await harness(
+      [textResponse('first round', 3), textResponse('second round', 7)],
+      { maxTokens: 100 },
+    )
+    test.ctx.goals.create(test.agent, {
+      objective: 'spend ten output tokens',
+      maxGoalRounds: 4,
+      maxGoalOutputTokens: 10,
+    })
+
+    const goal = await waitForGoal(test.ctx, test.agent, current => current?.phase === 'blocked')
+
+    expect(test.adapter.requests.map(request => request.maxTokens)).toEqual([10, 7])
+    expect(goal).toMatchObject({ outputTokensUsed: 10, blockedReason: { code: 'output-token-limit' } })
+  })
+
+  it('cancels an active goal round when its cumulative execution-time cap expires', async () => {
+    const test = await harness(['hang'])
+    test.ctx.goals.create(test.agent, {
+      objective: 'stop the long round',
+      maxGoalRounds: 4,
+      maxGoalExecutionMs: 100,
+    })
+
+    const goal = await waitForGoal(test.ctx, test.agent, current => current?.phase === 'blocked')
+
+    expect(goal).toMatchObject({
+      executionUsageAvailable: true,
+      blockedReason: { code: 'execution-time-limit' },
+    })
+    expect(test.adapter.requests).toHaveLength(1)
   })
 
   it('never adopts activation from an already-live driver and waits for explicit resume', async () => {
@@ -818,8 +873,12 @@ describe('same-session goal driving', () => {
     onClaimedMessage(test.ctx, test.agent, (message) => {
       if (message.source.kind !== 'goal' || message.source.round <= 0 || !armed) return
       armed = false
-      vi.spyOn(test.ctx.goals, 'get').mockImplementationOnce(() => {
-        throw new Error('pre-step projection failed')
+      const originalGet = test.ctx.goals.get.bind(test.ctx.goals)
+      let reads = 0
+      vi.spyOn(test.ctx.goals, 'get').mockImplementation((agent) => {
+        // Turn-budget checks read twice before the pre-step reservation check.
+        if (reads++ === 2) throw new Error('pre-step projection failed')
+        return originalGet(agent)
       })
       vi.spyOn(test.ctx.goals, 'disarm').mockImplementationOnce(() => {
         throw 'disarm failed'

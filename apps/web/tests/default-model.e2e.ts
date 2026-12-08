@@ -189,16 +189,16 @@ describe('web e2e: the composer model switch is the default for later sessions',
       await search.fill('')
       const borders = await search.evaluate((input) => {
         const body = input.ownerDocument.body
-        const previousTheme = body.getAttribute('data-ds-dark-theme')
+        const previousTheme = body.getAttribute('data-delta-dark-theme')
         try {
           return [false, true].map((dark) => {
-            body.toggleAttribute('data-ds-dark-theme', dark)
+            body.toggleAttribute('data-delta-dark-theme', dark)
             const style = getComputedStyle(input)
             return { width: style.borderWidth, style: style.borderStyle }
           })
         } finally {
-          if (previousTheme === null) body.removeAttribute('data-ds-dark-theme')
-          else body.setAttribute('data-ds-dark-theme', previousTheme)
+          if (previousTheme === null) body.removeAttribute('data-delta-dark-theme')
+          else body.setAttribute('data-delta-dark-theme', previousTheme)
         }
       })
       expect(borders).toEqual([{ width: '0px', style: 'none' }, { width: '0px', style: 'none' }])
@@ -404,7 +404,7 @@ describe('web e2e: the composer model switch is the default for later sessions',
     const originalViewport = page.viewportSize()!
     const attributes = await page.evaluate(() => ({
       platform: document.documentElement.getAttribute('data-platform'),
-      theme: document.body.getAttribute('data-ds-dark-theme'),
+      theme: document.body.getAttribute('data-delta-dark-theme'),
     }))
     const surface = page.getByRole('group', { name: '模型与推理等级', exact: true })
     const trigger = page.getByRole('button', { name: /^选择模型/ })
@@ -425,7 +425,7 @@ describe('web e2e: the composer model switch is the default for later sessions',
           await page.evaluate(({ platform, dark }) => {
             if (platform === 'web') document.documentElement.removeAttribute('data-platform')
             else document.documentElement.setAttribute('data-platform', platform)
-            document.body.toggleAttribute('data-ds-dark-theme', dark)
+            document.body.toggleAttribute('data-delta-dark-theme', dark)
           }, { platform, dark })
           await resetScroll()
           expect(await headings.evaluateAll(nodes => [...new Set(nodes.map(node => getComputedStyle(node).backgroundColor))]))
@@ -470,8 +470,8 @@ describe('web e2e: the composer model switch is the default for later sessions',
       await page.evaluate(({ platform, theme }) => {
         if (platform === null) document.documentElement.removeAttribute('data-platform')
         else document.documentElement.setAttribute('data-platform', platform)
-        if (theme === null) document.body.removeAttribute('data-ds-dark-theme')
-        else document.body.setAttribute('data-ds-dark-theme', theme)
+        if (theme === null) document.body.removeAttribute('data-delta-dark-theme')
+        else document.body.setAttribute('data-delta-dark-theme', theme)
       }, attributes)
     }
   })
@@ -516,7 +516,7 @@ describe('web e2e: the composer model switch is the default for later sessions',
     const searchStyle = await search.evaluate((input) => {
       const wrapper = input.parentElement!
       const caption = input.ownerDocument.createElement('span')
-      caption.style.color = 'var(--dsw-alias-label-caption)'
+      caption.style.color = 'var(--delta-alias-label-caption)'
       wrapper.append(caption)
       try {
         return {
@@ -546,12 +546,12 @@ describe('web e2e: the composer model switch is the default for later sessions',
       const html = menu.ownerDocument.documentElement
       const body = menu.ownerDocument.body
       const previousPlatform = html.getAttribute('data-platform')
-      const previousTheme = body.getAttribute('data-ds-dark-theme')
+      const previousTheme = body.getAttribute('data-delta-dark-theme')
       try {
         return ['web', 'win32', 'darwin'].flatMap(platform => [false, true].map((dark) => {
           if (platform === 'web') html.removeAttribute('data-platform')
           else html.setAttribute('data-platform', platform)
-          body.toggleAttribute('data-ds-dark-theme', dark)
+          body.toggleAttribute('data-delta-dark-theme', dark)
           const headings = [...menu.querySelectorAll('section[role="group"] > div')]
           return {
             platform, dark,
@@ -566,8 +566,8 @@ describe('web e2e: the composer model switch is the default for later sessions',
       } finally {
         if (previousPlatform === null) html.removeAttribute('data-platform')
         else html.setAttribute('data-platform', previousPlatform)
-        if (previousTheme === null) body.removeAttribute('data-ds-dark-theme')
-        else body.setAttribute('data-ds-dark-theme', previousTheme)
+        if (previousTheme === null) body.removeAttribute('data-delta-dark-theme')
+        else body.setAttribute('data-delta-dark-theme', previousTheme)
       }
     })
     for (const palette of headingPalettes) {

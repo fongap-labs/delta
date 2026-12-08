@@ -9,6 +9,10 @@ import type { SubagentAddress } from '@deepseek-ai/dsh-subagent/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
+import type {
+  SessionLockSetupValue, SessionLockStatusValue, SessionLockedSummary,
+  SessionSideChatCreateRequest, SessionSideChatCreateValue,
+} from '../../types.ts'
 import type { AgentContext } from '../scope.ts'
 import type { SessionSearchResultItem } from '../sessions/manager.ts'
 import type { SessionBinding, SessionListState } from '../sessions/service.ts'
@@ -109,6 +113,8 @@ export interface ISessions {
     sessionId?: SessionId
     agentPreset?: string
   }): Promise<SessionId>
+  /** Create or recover a Side Chat after Host authorization of its source Session. */
+  createSideChat(opts: SessionSideChatCreateRequest): Promise<SessionSideChatCreateValue>
   /**
    * Resolve an already discovered direct-parent address without opening it.
    * @param id - possible addressed child id.
@@ -128,6 +134,36 @@ export interface ISessions {
    * @returns completion of the current or newly started Session-list refresh.
    */
   refresh(): Promise<void>
+  /** Read locked Session labels for the dedicated locked-chats view.
+   * @returns locked Session summaries in the Host's current order.
+   */
+  listLockedSessions(): Promise<readonly SessionLockedSummary[]>
+  /** Permanently remove an unlocked Session; fork descendants keep their current content.
+   * @param sessionId - unlocked Session to remove.
+   */
+  deleteSession(sessionId: SessionId): Promise<void>
+  /** Read whether this local installation has an authenticator enrolled.
+   * @returns current authenticator enrollment status.
+   */
+  authenticatorStatus(): Promise<SessionLockStatusValue>
+  /** Begin local authenticator enrollment and return its QR provisioning URI.
+   * @returns setup details for the authenticator app.
+   */
+  beginAuthenticatorSetup(): Promise<SessionLockSetupValue>
+  /** Confirm authenticator enrollment with one current six-digit code.
+   * @param code - current code from the authenticator app.
+   */
+  confirmAuthenticatorSetup(code: string): Promise<void>
+  /** Hide an idle Session from ordinary lists after a current authenticator code.
+   * @param sessionId - Session to lock.
+   * @param code - current code from the authenticator app.
+   */
+  lockSession(sessionId: SessionId, code: string): Promise<void>
+  /** Restore a locked Session to ordinary lists after a current authenticator code.
+   * @param sessionId - Session to unlock.
+   * @param code - current code from the authenticator app.
+   */
+  unlockSession(sessionId: SessionId, code: string): Promise<void>
   /**
    * Search the Host's visible message-content index. Results stay
    * request-local; the list snapshot remains the metadata authority.

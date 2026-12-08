@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import Schema from '@deepseek-ai/schemastery'
 import {
+  classifyCommonHttpStatus,
   LLM_FAILURE_CODES,
   resolveRetryPolicy,
   RETRY_CODE_CHOICES,
@@ -8,6 +9,26 @@ import {
 } from '@deepseek-ai/dsh-llm'
 import type { RetryPolicyConfig } from '@deepseek-ai/dsh-llm'
 import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
+
+describe('classifyCommonHttpStatus', () => {
+  it.each([
+    [400, 'INVALID_REQUEST'],
+    [401, 'AUTH'],
+    [402, 'QUOTA'],
+    [403, 'AUTH'],
+    [408, 'TIMEOUT'],
+    [413, 'INVALID_REQUEST'],
+    [429, 'RATE_LIMIT'],
+    [500, 'SERVER'],
+    [599, 'SERVER'],
+  ] as const)('maps HTTP %i to %s', (status, code) => {
+    expect(classifyCommonHttpStatus(status)).toBe(code)
+  })
+
+  it.each([300, 404, 600])('leaves HTTP %i to provider-specific handling', (status) => {
+    expect(classifyCommonHttpStatus(status)).toBeUndefined()
+  })
+})
 
 describe('provider retry policy', () => {
   it('resolves immutable normal defaults', () => {
@@ -18,7 +39,7 @@ describe('provider retry policy', () => {
       maxRetries: 5,
       retryableCodes: ['EMPTY_RESPONSE', 'RATE_LIMIT', 'SERVER', 'TIMEOUT', 'TRANSPORT'],
       initialDelayMs: 500,
-      maxDelayMs: 10_000,
+      maxDelayMs: 60_000,
       jitterRatio: 0.1,
     })
     expect(Object.isFrozen(policy)).toBe(true)
@@ -56,7 +77,7 @@ describe('provider retry policy', () => {
     expect(resolveRetryPolicy({ mode: 'always' }, 'provider.retryPolicy')).toEqual({
       mode: 'always',
       initialDelayMs: 500,
-      maxDelayMs: 10_000,
+      maxDelayMs: 60_000,
       jitterRatio: 0.1,
     })
     expect(RetryPolicySchema).toBeDefined()
@@ -72,7 +93,7 @@ describe('provider retry policy', () => {
     expect(resolveRetryPolicy(layered, 'provider.retryPolicy')).toEqual({
       mode: 'always',
       initialDelayMs: 500,
-      maxDelayMs: 10_000,
+      maxDelayMs: 60_000,
       jitterRatio: 0.1,
     })
   })

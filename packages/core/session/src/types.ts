@@ -84,8 +84,6 @@ export type OptionalSessionSeq = SessionSeq | null
  * Same-version readers retain earlier representations: the adjacent migration
  * chain does not run when stored and current versions match. A subsequent
  * migration must account for all supported representations of its source.
- * Compatibility review and the retained migration obligations are recorded in
- * `.agents/notes/implemented/process/2026-10-08-session-reader-compatibility-review.md`.
  */
 export const SESSION_FORMAT_VERSION = 4
 
@@ -222,11 +220,13 @@ export interface TurnEndReasonMap {
   /**
    * The turn failed. `error` is always a structured failure: the `LlmError`
    * facts verbatim, or `{ message: errorChain(error), code }` flattened from
-   * any other error, where `code` is `TOOL_ACTIVATION_FAILED` for a failed
-   * tool condition and `UNKNOWN` otherwise.
+   * any other error, where `code` can be `TOOL_ACTIVATION_FAILED` for a failed
+   * tool condition, `AGENT_LOOP_DETECTED` for repeated tool calls,
+   * `AGENT_TOOL_CALL_BUDGET_EXCEEDED` or `AGENT_TURN_OUTPUT_TOKEN_*` for budget
+   * refusals, or `UNKNOWN`.
    */
   error: { kind: 'error'; error: LlmFailure }
-  /** At least one step reached its output-token ceiling, even if a plugin continued the turn. */
+  /** A step or the configured per-turn output-token budget reached its ceiling. */
   'max-tokens': { kind: 'max-tokens' }
   /**
    * A crash-orphaned turn was closed after the fact: agent-loop resume appends

@@ -1,30 +1,30 @@
-# Delta 首版文档与导入证据
+# Delta 文档与验收证据
 
-本目录存放 Delta 自有架构、首版范围和源码导入记录。组织级命名、提交、测试归属、CI、合并和发布规则仍由中央 Action Worker 治理；本目录不授予例外。
+本目录维护 Delta 专属产品架构、能力范围、首轮源码导入事实和验收证据。组织级命名、提交、测试归属、CI、分支、合并及发行规则由 [Action Worker 共用治理](https://github.com/fongap-labs/action-worker/blob/main/docs/01_SHARED_GOVERNANCE.md)管理，本目录不授予例外。
 
-## 当前执行状态
+## 当前开发基线
 
-- 当前工作分支：`codex/delta-v1-source-import`，从 Delta 远端 `main` 的 `3effeb139e9af5198bfa5d380b1d3457caea4fcb` 建立。
-- 源码基线：Harness `4b399c39a6d1479cd84ca591b4d7c88e24d38a96`；仓库外裁剪回放报告记录 334 个允许包、59 个 Harness 实验包排除，以及不应进入首版的其他包排除。
-- 源码复制统计：12,807 个候选文件、约 102.6 MB；未复制未处理 Harness 全量快照、Git 元数据、忽略的本地依赖和环境文件。确切候选范围以本分支提交为准。
-- 已导入 Delta 品牌资源、便携启动适配、语言适配、Worktree 与 Forge 自有模块，以及本目录中的治理资料。
-- 此分支不是可发布首版：按用户要求，本轮不生成本地发行包。Delta 自有五项能力的 49 项回归检查已迁入 Action Worker 中央测试包，其中 42 项 Node 检查和 7 项 Vitest 集成检查本地通过；LiveShare Relay、Host 和客户端实现已加入源码。Windows 桌面实机、真实浏览器和 LiveShare Relay 端到端验收，以及其他首版能力的最终提交验收仍未完成。
-- 源码提交 `dc52284bcf50afc192831f61b5b014d30d1d81c0` 上的 `pnpm run typecheck`（5/5）、`pnpm run build -- --scope artifacts`（8/8）和 `node scripts/delta-verify.mjs --ci` 均通过；这不代表便携包或产品验收通过。检查使用 Node `26.13.0`，pnpm 提示低于仓库要求的 `26.13.1`。Windows 开发启动尝试在准备 Primary Runtime 时因 `fetch failed` 退出，未打开应用窗口。
-- Delta PR #89 仍为草稿；中央 CI 的 Secret Scan 因 `pinned import commit could not be verified` 失败。[Action Worker 修复 PR #2017](https://github.com/fongap-labs/action-worker/pull/2017) 仍未合并，因此中央门禁尚未通过。
+- 规模审计起始时（2026-12-04）远程 Delta `dev` 为[基线提交](https://github.com/fongap-labs/delta/commit/fc49c2c08ab116ad1cc26e692fa2dd455ca8f960)；后续合并不改变该快照。
+- 最近一次代码基线为 [PR #181 合并提交](https://github.com/fongap-labs/delta/commit/d953cbf36a739fea206b0d6565f18fe1135dfdf7)；当前结构、依赖与规模审计见[持续开发计划](DELTA_V1_DEVELOPMENT_PLAN.md)。
+- Harness 首轮导入基线仍为[已锁定的候选提交](https://github.com/deepseek-ai/deepseek-harness/commit/4b399c39a6d1479cd84ca591b4d7c88e24d38a96)，其历史记录见 [首次导入基线](DELTA_FIRST_IMPORT_BASELINE.md) 和 [`upstream.lock.json`](../../upstream.lock.json)。
+- `upstream.lock.json` 中首轮来源与验收字段保持原值；不得用当前 dev CI 或新文档覆盖首次导入的历史事实。
+- 当前没有绑定 PR #181 代码基线（`d953cbf36a739fea206b0d6565f18fe1135dfdf7`）的最终发行产物和产物 SHA-256；中央 Windows 构建不等于用户设备上的真实桌面发行验收。
+- `scripts/delta-verify.mjs` 提供 Delta 本地静态源码及隐私门禁；通过它不能证明运行期网络行为、完整依赖闭包、中央策略或发行包已验收。
+- 内置产品源码和 Bundle 不含遥测采集包或默认遥测装配行；CLI 不再读取 `DSH_TELEMETRY_DISABLED`。Profile 组合 API 保留显式传入的旧 opt-out 字段，以兼容调用方自行装配的扩展；这不等于对第三方插件实施统一网络控制。
+- 当前源码的模型扩展注册表不批准辅助请求字段，DeepSeek 适配器对基础字段及扩展字段实施白名单；该控制不覆盖其他模型提供方、插件或子进程的所有网络行为。
+- Action Worker 的 `AW_DELTA_PRUNE_POLICY`、中央策略版本和实际 CI 激活状态须由其受控配置与运行证据核实；本目录不宣称中央精简策略已启用。
 
-## 文档索引
+## 权威文档
 
-- [架构治理](DELTA_ARCHITECTURE_GOVERNANCE.md)：模块边界、来源治理、语言、数据和首版验收要求。
-- [首版开发计划](DELTA_V1_DEVELOPMENT_PLAN.md)：按阶段实施及完成条件。
-- [能力清单](DELTA_CAPABILITY_MATRIX.md)：首版保留能力和各项验证样例。
-- [五项功能来源评估](DELTA_FEATURE_SOURCES.md)：CUA、浏览器、Forge、Worktree、LiveShare 的实现状态与缺口。
-- [LiveShare 首版决策](DELTA_LIVESHARE_DECISION.md)：自托管 Relay、只读权限、限时链接和首版安全验收条件。
-- [实验实现排除说明](DELTA_EXPERIMENTAL_EXCLUSIONS.md)：解释“排除上游实验实现，不删除产品能力”。
-- [保留功能记录](DELTA_RETAINED_FEATURES.md)：对早期误写范围的纠正指引。
-- [首次导入基线](DELTA_FIRST_IMPORT_BASELINE.md)：分析基线、裁剪依据和此前发现。
-- [包清单](DELTA_PACKAGE_INVENTORY.json)：静态包盘点数据，不等于最终运行闭包或验收结论。
-- [上游锁定文件](../../upstream.lock.json)：记录官方源 SHA、导入基线和尚未通过的验收项。
+- [架构治理](DELTA_ARCHITECTURE_GOVERNANCE.md)：产品定位、目标架构、模块边界、隐私、兼容及验收原则。
+- [能力矩阵](DELTA_CAPABILITY_MATRIX.md)：产品目标、实现状态、证据和待验收事项。
+- [持续开发计划](DELTA_V1_DEVELOPMENT_PLAN.md)：分阶段审计、重构与验收范围。
+- [四项能力来源](DELTA_FEATURE_SOURCES.md)：CUA、浏览器、Forge、Worktree 的实现及真实验收缺口。
+- [首次导入基线](DELTA_FIRST_IMPORT_BASELINE.md)：不可变历史基线与后续开发基线的区分。
+- [实验实现排除](DELTA_EXPERIMENTAL_EXCLUSIONS.md)：上游实验实现与 Delta 产品能力的边界。
+- [保留功能](DELTA_RETAINED_FEATURES.md)：已批准的 Delta 产品能力范围。
+- [静态包清单](DELTA_PACKAGE_INVENTORY.json)：固定于 Harness 首次导入候选提交的历史来源盘点；其中后来已删除的包路径用于保留导入证据，不代表当前文件。它不等同运行时依赖闭包、保留白名单或验收结论。
 
 ## 证据边界
 
-回放报告、代码构建门禁、单项测试、真实桌面验收、中央 PR 门禁和发布包验收是不同证据。只有最终 Delta 提交的完整验收证据才能支撑“首版完成”结论。此分支源码推送不代表已合并 `main`，也不代表中央门禁已通过。
+源码扫描、构建检查、自动化测试、真实桌面运行、动态网络捕获、中央 PR 门禁和发行包验收是不同证据。每项结论须绑定对应源码 SHA、策略版本、环境和产物；未执行的检查保持待验收，未知依赖不得自动放行或删除。

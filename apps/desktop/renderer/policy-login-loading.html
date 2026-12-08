@@ -16,25 +16,14 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 10px;
         background: Canvas;
         color: CanvasText;
-        font: 14px/22px system-ui, -apple-system, "Segoe UI", sans-serif;
+        font: menu;
       }
-      .spinner {
-        width: 16px;
-        height: 16px;
-        border: 2px solid color-mix(in srgb, CanvasText 25%, transparent);
-        border-top-color: CanvasText;
-        border-radius: 50%;
-        animation: spin 1s linear infinite;
-      }
-      @keyframes spin { to { transform: rotate(360deg); } }
-      @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+      #label { margin: 0; }
     </style>
   </head>
   <body>
-    <div class="spinner" aria-hidden="true"></div>
     <p id="label" role="status"></p>
     <script>
       // The main process owns the copy; this reads the one label it passed.

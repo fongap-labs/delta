@@ -4,13 +4,15 @@ import type {
   ISessions, SessionReference, SessionTarget,
 } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { ResourceProvider } from '@deepseek-ai/dsh-client-resources/client'
-import type { ConversationViewsProps, WorkspaceSelectedHandler } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import { EmbeddedConversationPanel } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { WorkspaceSelectedHandler } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { PaneId, SidebarRightTabDefinition } from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type {
-  HostObservable, PropsRenderFactories, PropsRenderSlots, PropsRuntime, TranslateNS,
+  HostObservable, PropsRenderSlots, PropsRuntime, TranslateNS,
 } from '@deepseek-ai/dsh-client-ui-slots'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SubagentAddress } from '@deepseek-ai/dsh-subagent/client'
+import { IconUsersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import { NS } from '../locales.ts'
 import css from './SidebarChat.module.css'
 import {
@@ -41,8 +43,12 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
   }
 
   interface SlotMap {
-    /** Session-scoped Conversation occurrence hosted by one Sidebar chat tab. */
-    'sidebar.chat.conversation': { kind: 'single'; scope: 'session'; inject: SidebarChatInjected }
+    /** Child-Session presentation slot owned by ui-subagent. */
+    'sidebar.subagent.chat.conversation': {
+      kind: 'single'
+      scope: 'session'
+      inject: SidebarChatTabInjected
+    }
   }
 }
 
@@ -223,45 +229,18 @@ export function trackSessionDrags(doc: Document, mounted: () => SessionId | unde
   }
 }
 
-/** Navigation injected into the child-Session Conversation host. */
-export interface SidebarChatInjected {
-  /** Open the Workspace's blank Session as the main Session. */
+/** Props supplied to the parent-Session Sidebar tab body. */
+interface SidebarChatTabInjected {
   readonly openWorkspace: WorkspaceSelectedHandler
 }
 
-/** Fixed Chat selection used by an embedded Conversation occurrence. */
-export function FixedChatConversationView(props: ConversationViewsProps) {
-  return <>{props.renderSlot('conversation.session', { view: 'chat' })}</>
-}
-
-/** Props supplied to the child-Session Conversation host. */
-export type ConversationSlotPanelProps = PropsRuntime<'sidebar.chat.conversation'> & PropsRenderFactories
-
-/** Render the shared Conversation content for one explicitly provided child Session. */
-export function ConversationSlotPanel({
-  sessionId, useSession, useConversation, useSessions, renderFactorySlot, openWorkspace,
-}: ConversationSlotPanelProps) {
-  const session = useSession(value => value)
-  const conversation = useConversation(value => value)
-  const active = conversation.activeTargets.size > 0
-    || (!session.blank && !session.awaitingFirstTurn)
-    || session.running
-  const shellPhase = active ? 'active' : session.promptAttempted ? 'engaging' : 'blank'
-  const summaryBlank = useSessions(state => state.byId[sessionId]?.blank)
-  const settling = (shellPhase === 'blank' && session.openState === 'loading' && summaryBlank !== true)
-  const hero = shellPhase === 'blank' && (session.openState === 'open' || summaryBlank === true)
-  const phase = settling ? 'settling' : hero ? 'hero' : 'active'
-  return renderFactorySlot('conversation.content', { variant: 'embedded', phase, hero, onWorkspaceSelected: openWorkspace }, {
-    slots: { views: FixedChatConversationView },
-  })
-}
-
-/** Props supplied to the parent-Session Sidebar tab body. */
 export type SidebarChatTabProps =
-  PropsRuntime<'sidebar.right.pane.tab'> & PropsRenderSlots<'sidebar.chat.conversation'>
+  PropsRuntime<'sidebar.right.pane.tab'> & PropsRenderSlots<'sidebar.subagent.chat.conversation'>
 
 /** Bind a chat resource's child reference around its Conversation slot. */
-export function SidebarChatTab({ useResource, useTabInfo, SessionProvider, renderSlot }: SidebarChatTabProps) {
+export function SidebarChatTab({
+  useResource, useTabInfo, SessionProvider, renderSlot,
+}: SidebarChatTabProps) {
   const { tab } = useTabInfo()
   const resource = useResource<'subagentchat'>(tab.contentId)
   return (
@@ -270,7 +249,7 @@ export function SidebarChatTab({ useResource, useTabInfo, SessionProvider, rende
         ? null
         : (
           <SessionProvider session={resource.value.reference}>
-            {renderSlot('sidebar.chat.conversation', {})}
+            {renderSlot('sidebar.subagent.chat.conversation', {})}
           </SessionProvider>
         )}
     </div>
@@ -292,6 +271,7 @@ export function registerSidebarChat(ctx: Context, t: TranslateNS<typeof NS>): vo
     kind: 'subagentchat',
     patterns: [`${SUBAGENT_CHAT_ADDRESS}**`],
     priority: 'builtin',
+    icon: IconUsersOutlineRegular,
     canOpen: address => parseSubagentChatAddress(address) !== undefined,
     title: (address) => {
       const target = parseSubagentChatAddress(address)
@@ -301,17 +281,21 @@ export function registerSidebarChat(ctx: Context, t: TranslateNS<typeof NS>): vo
       return summary?.projectionValues?.subagent?.label ?? summary?.displayTitle ?? id
     },
   } satisfies SidebarRightTabDefinition), 'ui-subagent: Sidebar chat type')
-  const chatInjected: SidebarChatInjected = {
+  const chatInjected: SidebarChatTabInjected = {
     openWorkspace: (workspaceId, adopt) => ctx.uiWorkspace.openWorkspace(workspaceId, adopt),
   }
   ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({
     name: 'sidebar.right.pane.tab',
     key: SUBAGENT_CHAT_ID,
-    children: { 'sidebar.chat.conversation': { kind: 'single', scope: 'session', inject: chatInjected } },
+    children: {
+      'sidebar.subagent.chat.conversation': {
+        kind: 'single', scope: 'session', inject: chatInjected,
+      },
+    },
   }, SidebarChatTab)), 'ui-subagent: Sidebar chat body')
-  ctx.effect(() => ctx.slots.inject('sidebar.chat.conversation', () => ctx.slots.register({
-    name: 'sidebar.chat.conversation',
-  }, ConversationSlotPanel)), 'ui-subagent: Sidebar Conversation')
+  ctx.effect(() => ctx.slots.inject('sidebar.subagent.chat.conversation', () => ctx.slots.register({
+    name: 'sidebar.subagent.chat.conversation',
+  }, EmbeddedConversationPanel)), 'ui-subagent: Sidebar chat conversation')
   // Headless profiles can instantiate client registrations without a document.
   if (typeof document === 'undefined') return
   ctx.effect(() => {

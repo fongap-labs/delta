@@ -6,7 +6,7 @@
 .rail {
   display: flex;
   align-items: stretch;
-  gap: 10px;
+  gap: var(--delta-space-2-5);
   overflow-x: auto;
   overflow-y: hidden;
   /* Edge arrows page the overflow; the scrollbar stays hidden (both engines). */
@@ -14,8 +14,8 @@
   /* The rail scrolls on the composer's elevated input surface: bind the l2
      pair (ui-theme styles/scrollbar.css rebinding contract) so anything that
      does draw a thumb here matches the surface. */
-  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --delta-scrollbar-thumb: var(--delta-alias-scrollbar-bg-l2);
+  --delta-scrollbar-thumb-hover: var(--delta-alias-scrollbar-hover-l2);
 }
 
 .rail::-webkit-scrollbar {
@@ -24,17 +24,17 @@
 
 .item {
   flex: none;
-  height: 64px;
+  height: var(--delta-size-64);
 }
 
 .thumbnail {
-  width: 64px;
-  height: 64px;
+  width: var(--delta-size-64);
+  height: var(--delta-size-64);
   padding: 0;
   overflow: hidden;
-  border: 0.5px solid var(--dsw-alias-border-l2-darkmode-thin);
-  border-radius: var(--dsw-radius-xl);
-  background: var(--dsw-alias-interactive-bg-hover);
+  border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l2-darkmode-thin);
+  border-radius: var(--delta-radius-xl);
+  background: var(--delta-alias-interactive-bg-hover);
   cursor: zoom-in;
 }
 
@@ -47,22 +47,22 @@
 
 .remove {
   position: absolute;
-  top: 4px;
-  right: 4px;
-  z-index: 1;
+  top: var(--delta-size-4);
+  right: var(--delta-size-4);
+  z-index: var(--delta-layer-local-1);
   display: grid;
   place-items: center;
-  width: 18px;
-  height: 18px;
+  width: var(--delta-size-18);
+  height: var(--delta-size-18);
   padding: 0;
   border: none;
-  border-radius: 50%;
+  border-radius: var(--delta-radius-circle);
   corner-shape: round;
-  background: var(--dsw-alias-button-contrast-fill);
-  color: var(--dsw-alias-label-primary-inverted);
+  background: var(--delta-alias-button-contrast-fill);
+  color: var(--delta-alias-label-primary-inverted);
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.2s ease-in-out;
+  transition: opacity var(--delta-transition-duration) var(--delta-ease-standard-in-out);
 }
 
 .remove:focus-visible {
@@ -90,33 +90,33 @@
 .arrow {
   position: absolute;
   top: 50%;
-  z-index: 2;
+  z-index: var(--delta-layer-local-2);
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: var(--delta-size-24);
+  height: var(--delta-size-24);
   padding: 0;
   border: 0;
-  --dsw-elevation-stroke-color: var(--dsw-alias-border-l2-darkmode-thin);
-  border-radius: 999px;
+  --delta-elevation-stroke-color: var(--delta-alias-border-l2-darkmode-thin);
+  border-radius: var(--delta-radius-full);
   corner-shape: round;
-  background: var(--dsw-specific-input-major);
-  color: var(--dsw-alias-label-secondary);
-  box-shadow: var(--dsw-elevation-panel);
+  background: var(--delta-specific-input-major);
+  color: var(--delta-alias-label-secondary);
+  box-shadow: var(--delta-elevation-panel);
   cursor: pointer;
   transform: translateY(-50%);
 }
 
 @media (hover: hover) {
   .arrow:hover {
-    background: var(--dsw-alias-interactive-bg-hover-solid);
+    background: var(--delta-alias-interactive-bg-hover-solid);
   }
 }
 
 .arrowLeft {
-  left: 4px;
+  left: var(--delta-size-4);
 }
 
 .arrowRight {
-  right: 4px;
+  right: var(--delta-size-4);
 }

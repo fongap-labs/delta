@@ -34,6 +34,12 @@ it.each(['en_US', 'zh_CN'])('rejects a missing %s configuration', (id) => {
   expect(() => readInstallerLocales(directory)).toThrow(`missing ${id}.json`)
 })
 
+it('rejects installer resources outside English and Simplified Chinese', () => {
+  const directory = fixture()
+  writeFileSync(join(directory, 'fr_FR.json'), readFileSync(join(directory, 'en_US.json')))
+  expect(() => readInstallerLocales(directory)).toThrow('unsupported installer language')
+})
+
 it.each([
   ['missing key', (resource: ReturnType<typeof readInstallerLocales>[number]) => { delete resource.strings.INSTALLER_INSTALL }, 'keys differ'],
   ['extra key', (resource: ReturnType<typeof readInstallerLocales>[number]) => { resource.strings.INSTALLER_EXTRA = 'extra' }, 'keys differ'],

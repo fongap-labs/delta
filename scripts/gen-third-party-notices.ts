@@ -1,17 +1,14 @@
 /**
  * Generate `THIRD_PARTY_NOTICES.md` from the workspace manifests: every
  * external dependency named by a workspace `package.json`, package manifests
- * under `vendor/`, optional Python project manifests, the shared Python
- * distribution lock, and the pnpm patch list. npm metadata comes from the installed
- * store, so the tree must be installed. `--check` verifies the committed
- * artifact. Tier policy and ownership live in
- * `.agents/notes/implemented/process/2026-07-30-generated-third-party-notices.md`.
+ * under `vendor/`, the Desktop Python runtime lock, and the pnpm patch list.
+ * npm metadata comes from the installed store, so the tree must be installed. `--check` verifies the committed
+ * artifact.
  */
 
 import { existsSync, globSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import * as yaml from 'js-yaml'
-import { parse as parseToml, type TomlTableWithoutBigInt, type TomlValueWithoutBigInt } from 'smol-toml'
 import parseSpdx from 'spdx-expression-parse'
 import primaryRuntimeLock from './primary-runtime/lock.json' with { type: 'json' }
 import { browserBundledExternals } from './browser-bundled-externals.ts'
@@ -42,8 +39,6 @@ const DEV_ONLY_AREAS = [
 
 /** Third-party implementations embedded by named Host packages' shipping build configurations. */
 const HOST_BUNDLED_DEPENDENCIES: Readonly<Record<string, readonly string[]>> = {
-  // subagent-oar/tsdown.config.ts embeds the patched adapter instead of installing a second copy.
-  '@deepseek-ai/dsh-experimental-subagent-oar': ['@botiverse/oar'],
 }
 
 /** First-party public native packages: reachable at runtime but not third-party. */
@@ -97,13 +92,9 @@ const OVERRIDES: Record<string, { license?: string; repo?: string }> = {
 }
 
 /**
- * Python metadata is recorded from the distributions' license and project
- * fields; generation does not require installing their wheels. Both Python
- * manifests and the shared runtime lock reject names absent from this map.
+ * Desktop runtime distributions require exact license and source metadata.
  */
 const PYTHON_METADATA: Record<string, { license: string; repo: string; role?: string }> = {
-  pydantic: { license: 'MIT', repo: 'https://github.com/pydantic/pydantic', role: 'runtime dependency of `deepseek-harness-sdk`' },
-  hatchling: { license: 'MIT', repo: 'https://github.com/pypa/hatch', role: 'build backend' },
   'et-xmlfile': { license: 'MIT', repo: 'https://foss.heptapod.net/openpyxl/et_xmlfile' },
   lxml: { license: 'BSD-3-Clause', repo: 'https://github.com/lxml/lxml' },
   numpy: { license: 'BSD-3-Clause', repo: 'https://github.com/numpy/numpy' },
@@ -114,7 +105,6 @@ const PYTHON_METADATA: Record<string, { license: string; repo: string; role?: st
   'python-dateutil': { license: 'Apache-2.0 OR BSD-3-Clause', repo: 'https://github.com/dateutil/dateutil' },
   'python-docx': { license: 'MIT', repo: 'https://github.com/python-openxml/python-docx' },
   'python-pptx': { license: 'MIT', repo: 'https://github.com/scanny/python-pptx' },
-  pytest: { license: 'MIT', repo: 'https://github.com/pytest-dev/pytest', role: 'test-only' },
   six: { license: 'MIT', repo: 'https://github.com/benjaminp/six' },
   'typing-extensions': { license: 'PSF-2.0', repo: 'https://github.com/python/typing_extensions' },
   tzdata: { license: 'Apache-2.0', repo: 'https://github.com/python/tzdata' },
@@ -421,14 +411,17 @@ function collectNpmDeps(manifests: Map<string, Manifest>, names: Set<string>, br
  * @returns each external package mapped to whether it is a runtime dependency.
  */
 export function tierExternalDeps(
-  manifests: Map<string, Manifest>, names: Set<string>, browser: ReadonlySet<string> = new Set(),
+  manifests: Map<string, Manifest>,
+  names: Set<string>,
+  browser: ReadonlySet<string> = new Set(),
+  hostBundledDependencies: Readonly<Record<string, readonly string[]>> = HOST_BUNDLED_DEPENDENCIES,
 ): Map<string, boolean> {
   const tiers = new Map<string, boolean>()
   // `tsx` is runtime by fiat: the root source-run scripts execute through its ESM hook.
   tiers.set('tsx', true)
   for (const [path, manifest] of manifests) {
     const devOnly = DEV_ONLY_AREAS.some(area => (area.endsWith('/') ? path.startsWith(area) : path === area))
-    const hostBundled = manifest.name === undefined ? [] : HOST_BUNDLED_DEPENDENCIES[manifest.name] ?? []
+    const hostBundled = manifest.name === undefined ? [] : hostBundledDependencies[manifest.name] ?? []
     for (const dependency of hostBundled) {
       if (!ALL_KINDS.some(kind => Object.hasOwn(manifest[kind] ?? {}, dependency))) {
         throw new Error(`gen-third-party-notices: ${manifest.name} embeds ${dependency} but does not declare it`)
@@ -487,128 +480,9 @@ export function collectVendored(): VendoredRow[] {
   return rows.sort((a, b) => a.npmName.localeCompare(b.npmName))
 }
 
-/** Whether a parsed TOML value is a table rather than an array or scalar. */
-function isTomlTable(value: TomlValueWithoutBigInt | undefined): value is TomlTableWithoutBigInt {
-  return value !== undefined && typeof value === 'object' && !Array.isArray(value)
-}
-
-/** Parse one PEP 508 requirement string into its distribution name. */
-function parsePythonRequirement(requirement: string): string {
-  const name = /^\s*([a-zA-Z][a-zA-Z0-9._-]*)\s*(?:\[[^\]]*\])?\s*(?:[<>=!~;@].*)?$/.exec(requirement)?.[1]
-  if (name === undefined) {
-    throw new Error(`gen-third-party-notices: cannot read a distribution name from the requirement ${JSON.stringify(requirement)}.`)
-  }
-  return name
-}
-
-/** Add the string requirements from one parsed TOML array. */
-function collectPythonRequirementArray(
-  names: string[],
-  value: TomlValueWithoutBigInt | undefined,
-  location: string,
-  allowGroupIncludes = false,
-): void {
-  if (value === undefined) return
-  if (!Array.isArray(value)) {
-    throw new Error(`gen-third-party-notices: ${location} must be an array.`)
-  }
-  for (const item of value) {
-    if (typeof item === 'string') {
-      names.push(parsePythonRequirement(item))
-      continue
-    }
-    if (allowGroupIncludes && isTomlTable(item) && typeof item['include-group'] === 'string' && Object.keys(item).length === 1) {
-      continue
-    }
-    throw new Error(`gen-third-party-notices: ${location} contains an unsupported requirement entry.`)
-  }
-}
-
-/** Read an optional TOML table and reject a present non-table value. */
-function optionalTomlTable(value: TomlValueWithoutBigInt | undefined, location: string): TomlTableWithoutBigInt | undefined {
-  if (value === undefined || isTomlTable(value)) return value
-  throw new Error(`gen-third-party-notices: ${location} must be a table.`)
-}
-
-/**
- * Parse a `pyproject.toml` project identity and every requirement it declares:
- * `requires` under
- * `[build-system]`, `dependencies` under `[project]`, and every key under
- * `[project.optional-dependencies]` and `[dependency-groups]`. A TOML parser
- * owns comments, quoted keys, escapes, and array boundaries; unsupported
- * requirement forms fail instead of disappearing from the notices.
- * @param text - the complete `pyproject.toml` contents.
- * @returns the local project name and declared requirement names.
- */
-function parsePyproject(text: string): { projectName?: string; requirements: string[] } {
-  const names: string[] = []
-  const document = parseToml(text, { integersAsBigInt: false })
-  const buildSystem = optionalTomlTable(document['build-system'], '[build-system]')
-  const project = optionalTomlTable(document.project, '[project]')
-  const projectName = project?.name
-  if (projectName !== undefined && typeof projectName !== 'string') {
-    throw new Error('gen-third-party-notices: [project].name must be a string.')
-  }
-  collectPythonRequirementArray(names, buildSystem?.requires, '[build-system].requires')
-  collectPythonRequirementArray(names, project?.dependencies, '[project].dependencies')
-
-  const optional = optionalTomlTable(project?.['optional-dependencies'], '[project.optional-dependencies]')
-  for (const [group, requirements] of Object.entries(optional ?? {})) {
-    collectPythonRequirementArray(names, requirements, `[project.optional-dependencies].${group}`)
-  }
-
-  const groups = optionalTomlTable(document['dependency-groups'], '[dependency-groups]')
-  for (const [group, requirements] of Object.entries(groups ?? {})) {
-    collectPythonRequirementArray(names, requirements, `[dependency-groups].${group}`, true)
-  }
-  return projectName === undefined
-    ? { requirements: names }
-    : { projectName, requirements: names }
-}
-
-/**
- * Read every requirement name declared by one `pyproject.toml`.
- * @param text - the complete `pyproject.toml` contents.
- * @returns each declared requirement's distribution name, in file order.
- */
-export function parsePyprojectRequirements(text: string): string[] {
-  return parsePyproject(text).requirements
-}
-
 /** Normalize a Python distribution name according to the packaging name rule. */
 function normalizePythonDistributionName(name: string): string {
   return name.toLowerCase().replace(/[-_.]+/g, '-')
-}
-
-/**
- * Resolve external Python dependencies after excluding local project names.
- * @param pyprojects - complete local `pyproject.toml` contents.
- * @param metadata - disclosure metadata for every external dependency.
- * @returns disclosed dependencies in normalized name order.
- */
-export function collectPythonDependencies(
-  pyprojects: string[],
-  metadata: PythonMetadata = PYTHON_METADATA,
-): { name: string; license: string; repo: string; role: string }[] {
-  const parsed = pyprojects.map(parsePyproject)
-  const firstParty = new Set(parsed.flatMap(({ projectName }) => (
-    projectName === undefined ? [] : [normalizePythonDistributionName(projectName)]
-  )))
-  const found = new Set(parsed
-    .flatMap(({ requirements }) => requirements.map(normalizePythonDistributionName))
-    .filter(name => !firstParty.has(name)))
-  return [...found].sort((a, b) => a.localeCompare(b)).map((name) => {
-    const entry = metadata[name]
-    if (entry === undefined) throw new Error(`gen-third-party-notices: python dependency ${name} is missing from PYTHON_METADATA.`)
-    return { name, ...entry, role: entry.role ?? 'Python project dependency' }
-  })
-}
-
-/** Direct Python dependencies named by the `pyproject.toml` manifests under `python/`. */
-function collectPython(): { name: string; license: string; repo: string; role: string }[] {
-  const manifests = globSync('python/*/pyproject.toml', { cwd: root })
-  if (manifests.length === 0) return []
-  return collectPythonDependencies(manifests.map(path => readFileSync(resolve(root, path), 'utf8')))
 }
 
 /**
@@ -748,7 +622,6 @@ export async function render(): Promise<string> {
   const devDeps = npm.filter(dep => !dep.runtime)
   const kitRuntime = runtimeDeps.some(dep => dep.name === LIBREOFFICE_KIT_PACKAGE)
   const vendored = collectVendored()
-  const python = collectPython()
   const bundledPython = collectBundledPythonDependencies(primaryRuntimeLock.pythonPackages)
   const patched = collectPatched()
   const claudeDistribution = runtimeDeps.some(
@@ -794,7 +667,7 @@ ${renderClaudeDistribution(claudeDistribution)}
 ${kitRuntime ? `
 ## LibreOffice conversion kit
 
-${[...LIBREOFFICE_PACKAGES].map(name => `\`${name}\``).join(', ')} declare MPL-2.0, which remains outside the permissive-license allowlist; the notices check accepts only these package identities at those terms. The [distribution decision](.agents/notes/implemented/architecture/2026-09-14-independent-libreoffice-kit.md) records the source obligations.
+${[...LIBREOFFICE_PACKAGES].map(name => `\`${name}\``).join(', ')} declare MPL-2.0, which remains outside the permissive-license allowlist; the notices check accepts only these package identities at those terms. The distribution decision records the source obligations.
 
 The [kit repository](https://github.com/deepseek-ai/dsh-libreoffice-kit) supplies the corresponding LibreOffice source pin, modifications, build instructions, Node API, and artifact validation. Its engine packages retain their license and third-party notices; the Node API retains its MPL-2.0 declaration and NOTICE. Recipients must have access to those corresponding sources and notices.
 ` : ''}
@@ -805,18 +678,9 @@ External packages **directly declared** for development, tests, types, or toolin
 
 ${renderNpmTable(devDeps)}
 ${renderNonPermissiveNote(nonPermissiveDev)}
-${python.length > 0 ? `## Python project dependencies
-
-Direct dependencies of the \`pyproject.toml\` manifests under \`python/\`.
-
-| Package | License | Role |
-| --- | --- | --- |
-${python.map(dep => `| [\`${dep.name}\`](${dep.repo}) | ${dep.license} | ${dep.role} |`).join('\n')}
-` : ''}
-
 ## Bundled Python distributions
 
-The [shared runtime lock](scripts/primary-runtime/lock.json) records each distribution version and the wheel download hashes. The table includes every entry in \`pythonPackages\`, including transitive dependencies. Wheel extraction preserves distribution metadata and the license and notice files supplied by each archive. Project licenses below do not enumerate the separate licenses of native libraries bundled inside wheels.
+The [Desktop primary runtime lock](scripts/primary-runtime/lock.json) records each distribution version and the wheel download hashes. The table includes every entry in \`pythonPackages\`, including transitive dependencies. Wheel extraction preserves distribution metadata and the license and notice files supplied by each archive. Project licenses below do not enumerate the separate licenses of native libraries bundled inside wheels.
 
 | Distribution | Locked version | Project license |
 | --- | --- | --- |

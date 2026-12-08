@@ -1,10 +1,7 @@
 /**
- * Which plugins bring their own configuration to the Plugins page, read from
- * the three slots the page declares (the official plugins listed beside the
- * official bundles, the bundles with a form on their page, the rows with a
- * page of their own) and from the Factory-declared `settings.section` (the
- * plugins' settings pages). The projection follows the slot ledgers and the
- * active locale and keeps its snapshot until one of them moves.
+ * Which plugins bring their own configuration, read from the Settings slot,
+ * bundle and row configuration slots, and Factory-declared settings sections.
+ * The projection follows slot ledgers and the active locale.
  */
 
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
@@ -13,7 +10,7 @@ import type {} from './slot-contract.ts'
 // Type-only: the `settings.section` declaration whose entries this page lists.
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 
-/** One official plugin as the page lists it: its registration id and its title in the active locale. */
+/** One built-in plugin setting: its registration id and localized title. */
 export interface OfficialItem {
   readonly id: string
   readonly label: string

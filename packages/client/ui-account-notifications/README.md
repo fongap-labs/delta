@@ -1,57 +1,56 @@
 ---
-description: "Display account notifications and refresh their localized content."
+description: "展示账号通知并刷新本地化内容。"
 kind: "package-reference"
 ---
 
 # @deepseek-ai/dsh-client-ui-account-notifications
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-Show server-authored account notifications above the account menu. Displayed cards survive later list omissions and refresh their content when the interface language changes.
+在账号菜单上方展示服务端提供的账号通知。已展示卡片不会因后续列表省略而消失，并在界面语言切换时刷新内容。
 
-## Table of Contents
+## 目录
 
-- [Use this package](#use-this-package)
-- [Model Experience](#model-experience)
-- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
+- [使用此包](#use-this-package)
+- [模型体验](#model-experience)
+- [已知限制与待办](#known-limitations-and-deferred-work)
 
 <a id="use-this-package"></a>
-## Use this package
+## 使用此包
 
-The Web bundle includes this plugin with [account settings](../ui-settings-account/README.md). It contributes to `settings.launcher.notifications`; account settings fills the settings shell's row above the account launcher with this slot and supplies visibility and the action that opens Account settings. The notification plugin owns cards, polling, localized content, and interaction reports.
+Web 组合将本插件与[账号设置](../ui-settings-account/README.md)一同加载。本插件向 `settings.launcher.notifications` 注册内容；账号设置在设置外壳位于账号入口上方的行中渲染该插槽，并提供可见性和打开账号设置的操作。通知插件负责卡片、轮询、本地化内容和交互上报。
 
-Startup with a stored account, sign-in, and each Settings entry start a new polling cycle with an immediate request. `notificationPollIntervalMs` on the `ui-account-notifications` row supplies the initial delay, defaulting to 600,000 ms. It is a volatile field of the Host entry's Config, so a change in `cordis.yml` reaches open pages without remounting the plugin and applies from the next read a poll schedules before any server-provided delay. A successful list response replaces it with `next_poll_after` seconds, including empty lists. The delay starts after the request settles; failures retain the latest delay, and restarting restores the configured initial value. Polling continues in the background.
+带有已存账号的启动、登录及每次进入设置页都会启动新一轮轮询，并立即请求。`ui-account-notifications` 行中的 `notificationPollIntervalMs` 提供初始间隔，默认 600,000 ms。它是 Host 条目 Config 中的 volatile 字段，因此在 `cordis.yml` 中修改后，已打开的页面无需重新挂载插件，从轮询在获得服务端间隔前安排的下一次请求起生效。成功的列表响应通过 `next_poll_after` 秒替换间隔，空列表也相同。从请求结束时开始计时；失败沿用最近间隔，重启轮询恢复配置的初始值。轮询在后台继续。
 
-Account settings owns the sole account stream and exposes its current state and lifecycle events through `accountUi` and `account-ui/change`. Login-progress updates retain cards and polling. Credential replacement, disconnection, access revocation, sign-out, and plugin disposal clear cards, stop polling, and discard late replies. Notification requests do not wait for profile or avatar data. Notification state is not stored in the browser.
+账号设置拥有唯一的账号流，通过 `accountUi` 和 `account-ui/change` 提供当前状态及生命周期事件。登录进度更新沿用卡片和轮询。凭据替换、断连、权限撤销、退出登录和插件卸载会清空卡片、停止轮询并丢弃迟到响应。通知请求不等待资料或头像。通知状态不写入浏览器存储。
 
-Cards float over the sidebar list, anchored 4px above the account launcher row, below menus and dialogs, without taking focus or space from the list. Status indicators beside the launcher do not narrow them. Title and body text taller than 40% of the viewport scrolls inside the card, so a long notice does not cover the whole sidebar. Their width follows the expanded sidebar up to 280px, leaving 10px on the left and at least 10px on the right. Collapsing the sidebar hides the cards; expanding it restores them without another display report. Closing a card promotes the next with a 250ms position and scale transition, disabled by reduced-motion preferences.
+卡片浮在侧栏列表之上，锚定在账号入口行上方 4px，位于菜单和对话框之下，不抢占焦点，也不占用列表空间。入口旁的状态指示器不会挤压卡片。标题和正文高度超过视口 40% 时在卡片内滚动，避免长通知遮住整个侧栏。宽度跟随展开的侧栏，最大为 280px，左侧留 10px、右侧至少留 10px。收起侧栏会隐藏卡片；展开后恢复卡片，不重复上报展示。关闭卡片后，下一张通过 250ms 的位置和缩放过渡补位；偏好减少动态效果时禁用过渡。
 
-Notifications wait for Desktop and model-credential onboarding to finish. Only the foreground card is interactive and reports `displayed`, once per mount after a painted frame while it intersects the viewport and the sidebar and document are visible. The Settings overlay does not exclude that frame. A displayed foreground card remains until close or expiry even when a later list omits it; waiting cards follow server order.
+只有前排卡片可交互并上报 `displayed`：卡片与视口相交、侧栏和文档可见并完成一帧绘制后，同一次挂载只上报一次。设置蒙层不排除该帧。已展示的前排卡片保留至关闭或过期，即使后续列表不再返回它；待展示卡片遵循服务端顺序。
 
-Each card uses the server's plain-text title, body, and ordered primary or secondary buttons. Every non-dismiss action reports `cta_clicked` with the notification ID, executes immediately, and retains the card; the account action opens Account settings. Closing through the close button or a dismiss action reports only `dismissed` as the card is removed, before the next card moves into place. Closing before the first painted frame does not report `displayed`. Expiry and account cleanup do not report dismissal. Click reports contain no action ID or target.
+每张卡片使用服务端纯文本标题、正文和有序的主要或次要按钮。所有非 dismiss 操作都携带通知 ID 上报 `cta_clicked`，立即执行并保留卡片；账号操作会打开账号设置。通过关闭按钮或 dismiss 操作关闭时，在移除卡片、下一张开始补位前只上报 `dismissed`。首帧绘制前关闭不会补报 `displayed`。过期和账号清理不上报关闭。点击上报不携带 action ID 或 target。
 
-Each interaction is reported once without waiting or retrying; either boolean acknowledgement completes that attempt. A failed report logs a diagnostic without an account UI error or undoing the interaction. The server owns consumption: a later list may offer a closed card again. List failures keep the current cards.
+每次交互只上报一次，不等待、不重试；任一布尔确认结果都会结束本次尝试。上报失败会记录诊断日志，不在账号界面报错，也不撤销交互。消费状态由服务端决定：后续列表可能再次返回已关闭的卡片。列表失败保留当前卡片。
 
-Switching language requests current cards through the content endpoint, including consumed cards, without another list query or display report. Content updates preserve card identity, order, and focus. Failed reads retain the previous text and log a diagnostic; replies for an older language, signed-out account, or closed card cannot restore stale content.
+切换语言通过内容接口请求当前卡片，支持已消费通知，不重新查询列表或上报展示。内容更新保留卡片身份、顺序和焦点。读取失败保留原文并记录诊断日志；旧语言、已退登账号或已关闭卡片的响应不会恢复过时内容。
 
 <a id="model-experience"></a>
-## Model Experience
+## 模型体验
 
-None, as notifications remain client presentation data and never enter model requests or Session logs.
+无，通知属于客户端展示数据，不进入模型请求或 Session 日志。
 
-#### KV Cache effect
+#### KV 缓存影响
 
-No model request prefix changes.
+模型请求前缀不变。
 
-## Known Limitations and Deferred Work
+## 已知限制与待办
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- Cards retain the existing expiry and foreground-retention behavior. Server copy is plain text; supported actions dismiss the card or open Account settings. Network failures keep current cards and resume on the next poll.
+- 卡片保留现有的过期与前排保留行为。服务端文案使用纯文本；支持的操作为关闭卡片或打开账号设置。网络失败保留当前卡片，并在下次轮询时继续。
 
 <a id="dev-note"></a>
-### Dev Note
+### 开发备注
 
-The package tests cover lifecycle ownership; the Web notification scenario checks the assembled sidebar account rows.
+包内测试覆盖生命周期所有权；Web 通知场景验证组合后的侧栏账号行。

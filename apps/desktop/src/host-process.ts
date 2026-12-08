@@ -4,7 +4,6 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { DesktopParentAuthentication } from './parent-authentication.ts'
 import { join } from 'node:path'
 import { z } from 'zod'
-import type { PlatformSession } from '@deepseek-ai/dsh-deepseek-account'
 import { desktopNodeEnvironment } from './node-environment.ts'
 import type { PluginOperationRunId } from '@deepseek-ai/dsh-plugin-manager/diagnostic'
 
@@ -19,12 +18,7 @@ interface FatalEvent {
   readonly message: string
 }
 
-interface PlatformSessionEvent {
-  readonly type: 'platform-session'
-  readonly session: PlatformSession | null
-}
-
-type DesktopHostEvent = ReadyEvent | FatalEvent | PlatformSessionEvent | {
+type DesktopHostEvent = ReadyEvent | FatalEvent | {
   readonly type: 'starting'
   readonly runId: PluginOperationRunId
 } | { readonly type: 'shutdown-complete' } | {
@@ -81,25 +75,6 @@ function isDesktopHostEvent(message: unknown): message is DesktopHostEvent {
       return true
     case 'ready':
       return isOwnedHostUrl(candidate.url)
-    case 'platform-session': {
-      const session = candidate.session
-      if (session === null) return true
-      if (typeof session !== 'object' || !('origin' in session) || !('token' in session)
-        || typeof session.origin !== 'string' || typeof session.token !== 'string' || session.token.length === 0) return false
-      if (!('userId' in session) || (session.userId !== null
-        && (typeof session.userId !== 'string' || session.userId.length === 0))) return false
-      if ('embeddedPageDist' in session && typeof session.embeddedPageDist !== 'string') return false
-      if ('requestHeaders' in session && (typeof session.requestHeaders !== 'object' || session.requestHeaders === null
-        || Array.isArray(session.requestHeaders)
-        || Object.entries(session.requestHeaders).some(([name, value]) => typeof value !== 'string'
-          || name !== name.toLowerCase() || /[\r\n]/.test(value)
-          || ['authorization', 'x-dsh-auth-token', 'host', 'content-length', 'transfer-encoding', 'connection', 'content-type'].includes(name)))) return false
-      try {
-        const url = new URL(session.origin)
-        return url.origin === session.origin && !url.username && !url.password
-          && (url.protocol === 'https:' || (url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)))
-      } catch { return false }
-    }
     case 'fatal':
       return typeof candidate.message === 'string' && !('diagnostic' in candidate)
     case 'update-tasks':
@@ -118,6 +93,16 @@ function isDesktopHostEvent(message: unknown): message is DesktopHostEvent {
     default:
       return false
   }
+}
+
+function proxyResolutionRequest(message: unknown): { readonly requestId: number; readonly url: URL } | undefined {
+  if (typeof message !== 'object' || message === null || !('type' in message)
+    || message.type !== 'resolve-proxy' || !('requestId' in message)
+    || typeof message.requestId !== 'number' || !Number.isSafeInteger(message.requestId)
+    || !('url' in message) || typeof message.url !== 'string' || message.url.length > 4096) return undefined
+  const url = URL.parse(message.url)
+  if (url === null || !['http:', 'https:'].includes(url.protocol)) return undefined
+  return { requestId: message.requestId, url }
 }
 
 async function exitsWithin(exit: Promise<void>, milliseconds: number): Promise<boolean> {
@@ -177,7 +162,6 @@ export class DesktopHostProcess {
    * @param onFailure - Receives the first unexpected child failure, including after readiness.
    * @param primaryRuntime - Optional bundled dependency payload; the Host exposes it to its profile as `DSH_PRIMARY_RUNTIME`.
    * @param packageManager - Bundled pnpm entry and Node launcher directory, scoped to package operations.
-   * @param onPlatformSession - Private credential updates for embedded Platform views.
    */
   constructor(
     private readonly node: string,
@@ -188,8 +172,7 @@ export class DesktopHostProcess {
     private readonly onFailure?: (error: Error) => void,
     private readonly primaryRuntime?: string,
     private readonly packageManager?: { readonly pnpm: string; readonly nodeBin: string },
-
-    private readonly onPlatformSession?: (session: PlatformSession | null) => void,
+    private readonly resolveNetworkProxy?: (url: URL) => Promise<string | undefined>,
   ) {}
 
   /**
@@ -220,6 +203,11 @@ export class DesktopHostProcess {
     child.on('message', (message: unknown) => {
       // Discard obsolete operation diagnostics without inspecting or persisting their payload.
       if (typeof message === 'object' && message !== null && 'type' in message && message.type === 'plugin-operation') return
+      const proxyRequest = proxyResolutionRequest(message)
+      if (proxyRequest !== undefined) {
+        void this.resolveProxyRequest(child, proxyRequest.requestId, proxyRequest.url)
+        return
+      }
       if (!isDesktopHostEvent(message)) {
         this.fail(new Error('dsh desktop host sent an invalid IPC event'))
         child.kill('SIGTERM')
@@ -243,7 +231,6 @@ export class DesktopHostProcess {
           child.kill('SIGTERM')
         })
       }
-      else if (message.type === 'platform-session') this.onPlatformSession?.(message.session)
       else if (message.type === 'shutdown-complete') {
         if (this.stopping) this.shutdownCompleted = true
         else this.fail(new Error('dsh desktop host acknowledged an unrequested shutdown'))
@@ -264,6 +251,16 @@ export class DesktopHostProcess {
       })
     })
     return this.readyPromise
+  }
+
+  private async resolveProxyRequest(child: ChildProcess, requestId: number, url: URL): Promise<void> {
+    try {
+      if (this.resolveNetworkProxy === undefined) throw new Error('System proxy resolver is unavailable')
+      const proxy = await this.resolveNetworkProxy(url)
+      if (child.connected) child.send({ type: 'proxy-resolution', requestId, proxy: proxy ?? null })
+    } catch (_error) {
+      if (child.connected) child.send({ type: 'proxy-resolution', requestId, error: 'System proxy resolution failed' })
+    }
   }
 
   /**
@@ -345,7 +342,6 @@ export class DesktopHostProcess {
     const child = this.child
     if (child === undefined) return
     this.stopping = true
-    this.onPlatformSession?.(null)
     if (child.connected) child.send({ type: 'shutdown' }, (error) => { if (error !== null) this.fail(error) })
     const exited = this.exitPromise ?? Promise.resolve()
     const graceful = await exitsWithin(exited, 10_000)
@@ -365,7 +361,6 @@ export class DesktopHostProcess {
 
   private fail(error: Error): void {
     if (this.runId !== undefined) Object.assign(error, { hostRunId: this.runId })
-    this.onPlatformSession?.(null)
     this.readyReject(error)
     for (const request of this.controlRequests.values()) request.reject(error)
     this.controlRequests.clear()

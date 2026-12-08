@@ -79,9 +79,9 @@ it('reads a market entry detail document and serves its images through the compo
       name: 'from-git', versions: [{ version: '1.0.0', publishTimestamp: 1, source: { type: 'git', url: 'https://github.com/o/r', commit, path: 'pkg' }, engines: { dsh: '*' } }],
     }] }),
     [`${raw}/locale/en.json`]: JSON.stringify({ meta: { detail: 'guide/DETAIL.md' } }),
-    [`${raw}/locale/zh.json`]: JSON.stringify({ meta: { detail: 'guide/DETAIL.zh.md' } }),
+    [`${raw}/locale/zh.json`]: JSON.stringify({ meta: { detail: 'guide/DETAIL.md' } }),
     [`${raw}/guide/DETAIL.md`]: '# Test entry\n\n![diagram](img/diagram.svg)\n',
-    [`${raw}/guide/DETAIL.zh.md`]: '# 测试条目\n',
+    [`${raw}/guide/DETAIL.md`]: '# 测试条目\n',
     [`${raw}/guide/img/diagram.svg`]: '<svg xmlns="http://www.w3.org/2000/svg"/>',
     // The repository is public, so a file missing from the raw host is missing from the repository.
     'https://github.com/o/r.git/info/refs?service=git-upload-pack': 'refs',

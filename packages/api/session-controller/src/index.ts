@@ -17,12 +17,14 @@ import { Remote, RemoteError, TypertRemoteService, principalOf } from '@deepseek
 import { canonicalClientTimeZone } from '@deepseek-ai/dsh-util-time'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 import type {} from '@deepseek-ai/dsh-api-remote-access'
+import { WorkspaceActiveSessionError, WorkspaceUnknownSessionError } from '@deepseek-ai/dsh-workspace'
 import {
   ApiSessionAgentController,
   type ApiSessionAgentResult,
 } from './agent.ts'
 import { SessionCommandController, hasPromptContent } from './commands.ts'
 import { resolveSessionResource } from './session-resource.ts'
+import { addressId } from './history.ts'
 import { SessionControlController } from './control.ts'
 import { HistoryController } from './history/controller.ts'
 import { StateController } from './state/controller.ts'
@@ -33,6 +35,7 @@ import { buildModelCatalog, hasProviderApiKey } from './catalog.ts'
 import { SessionSkillCatalog } from './skill-catalog.ts'
 import { SessionMediaReferences } from './media-references.ts'
 import { ArchivedSessionGate } from './archived-session-gate.ts'
+import { SessionAuthenticator } from './authenticator.ts'
 import type {
   ModelCatalog,
   SessionWorkspacePathApplication,
@@ -43,12 +46,15 @@ import type {
   SessionControlFrame,
   SessionCreateRequest,
   SessionCreateValue,
+  SessionSideChatCreateRequest,
+  SessionSideChatCreateValue,
   SessionFollowFrame,
   SessionFollowRequest,
   SessionForkRequest,
   SessionForkValue,
   SessionListRequest,
   SessionListValue,
+  SessionLockedListValue,
   SessionOpenWorkspacePathRequest,
   SessionOpenWorkspacePathValue,
   SessionEventsPage, SessionPageRequest, SessionEventFrame, SessionObserveEventRequest,
@@ -65,6 +71,8 @@ import type {
   SessionProjectionsValue,
   SessionUpdateQueueRequest,
   SessionUpdateQueueValue,
+  SessionDeleteRequest, SessionDeleteValue, SessionLockRequest, SessionLockSetupValue,
+  SessionLockSetupConfirmValue, SessionLockStatusValue, SessionLockValue, SessionAuthenticatorCodeRequest,
 } from './types.ts'
 
 export type * from './types.ts'
@@ -142,6 +150,7 @@ export class SessionController extends TypertRemoteService {
   private readonly canOpenPath: () => boolean
   private readonly listWorkSliceMs: number
   private readonly promotions = new Set<Promise<void>>()
+  private authenticator!: SessionAuthenticator
 
   /**
    * @param ctx - Host context containing the Session capability assembly.
@@ -182,6 +191,7 @@ export class SessionController extends TypertRemoteService {
     this.stateController = new StateController(ctx, this.historyController)
     this.webController = new WebController(ctx, this.historyController, (observation) => { this.promote(observation) })
     this.listState = new ApiSessionList(ctx, this.listWorkSliceMs)
+    this.authenticator = new SessionAuthenticator(ctx)
     await this.commands.initialize()
     ctx.fiber.assertActive()
     await this.listState.initialize()
@@ -201,20 +211,20 @@ export class SessionController extends TypertRemoteService {
       ctx.emit('api-session/removed', session.id)
     })
     const publishAgentAvailability = ({ agent }: { agent: Agent }): undefined => {
-      if (ctx.sessions.get(agent.id) === agent.session) {
+      if (!this.isLocked(agent.id) && ctx.sessions.get(agent.id) === agent.session) {
         ctx.emit('api-session/added', this.listState.summaryFor(agent.session))
       }
     }
     ctx.on('agent/created', publishAgentAvailability)
     ctx.on('agent/disposed', publishAgentAvailability)
     ctx.on('agent/status', ({ agent, status }) => {
-      ctx.emit('api-session/status', agent.id, status === 'running')
+      if (!this.isLocked(agent.id)) ctx.emit('api-session/status', agent.id, status === 'running')
     })
     ctx.on('agent/error', ({ agent, error }) => {
-      ctx.emit('api-session/error', agent.id, errorChain(error))
+      if (!this.isLocked(agent.id)) ctx.emit('api-session/error', agent.id, errorChain(error))
     })
     ctx.on('session/event', (session, event) => {
-      if (event.type !== 'user/message' || event.data.source.kind !== 'user') return
+      if (this.isLocked(session.id) || event.type !== 'user/message' || event.data.source.kind !== 'user') return
       ctx.emit('api-session/activity', session.id, event.time)
     })
   }
@@ -242,6 +252,7 @@ export class SessionController extends TypertRemoteService {
    * @returns the live Agent or the stable Session-domain failure.
    */
   resolveAgent(sessionId: SessionId): Promise<ApiSessionAgentResult> {
+    this.assertUnlocked(sessionId)
     return this.agents.resolveAgent(sessionId)
   }
 
@@ -254,21 +265,160 @@ export class SessionController extends TypertRemoteService {
   @Remote('list')
   async list(_request: SessionListRequest, signal: AbortSignal): Promise<SessionListValue> {
     const items = await this.listState.list(signal)
-    return { items: items.filter(item => this.ctx.remoteAccess.allows({ kind: 'session', id: item.sessionId })) }
+    return { items: items.filter(item => !this.isLocked(item.sessionId)
+      && this.ctx.remoteAccess.allows({ kind: 'session', id: item.sessionId })) }
+  }
+
+  /**
+   * List locked Sessions with only their title and activity time.
+   * @param _request - reserved empty list request.
+   * @param signal - cancellation for list and projection reads.
+   * @returns the locked Sessions visible to the caller.
+   */
+  @Remote('lockedList')
+  async lockedList(_request: SessionListRequest, signal: AbortSignal): Promise<SessionLockedListValue> {
+    const locked = new Set(this.ctx.workspaceRegistry.lockedSessionIds)
+    const items = await this.listState.list(signal)
+    return { items: items.filter(item => locked.has(item.sessionId)
+      && this.ctx.remoteAccess.allows({ kind: 'session', id: item.sessionId })).map(item => ({
+      sessionId: item.sessionId,
+      updatedAt: item.updatedAt,
+      ...typeof item.projections?.values.title === 'string' ? { title: item.projections.values.title } : {},
+    })) }
+  }
+
+  /**
+   * Report whether an authenticator has been enrolled.
+   * @param _request - reserved empty request.
+   * @returns whether authenticator verification is ready.
+   */
+  @Remote('lockStatus')
+  async lockStatus(_request: Record<string, never>): Promise<SessionLockStatusValue> {
+    return { configured: await this.authenticator.isConfigured() }
+  }
+
+  /**
+   * Begin first-time authenticator enrollment and return its provisioning URI for a QR code.
+   * @param _request - reserved empty request.
+   * @returns the provisioning URI for a QR renderer.
+   */
+  @Remote('beginLockSetup')
+  async beginLockSetup(_request: Record<string, never>): Promise<SessionLockSetupValue> {
+    try { return await this.authenticator.beginEnrollment() }
+    catch (error: unknown) {
+      throw new RemoteError('gateway/bad-request', error instanceof Error ? error.message : String(error), {})
+    }
+  }
+
+  /**
+   * Confirm enrollment with a six-digit code from the authenticator.
+   * @param request - the current authenticator code.
+   * @returns whether enrollment is complete.
+   */
+  @Remote('confirmLockSetup')
+  async confirmLockSetup(request: SessionAuthenticatorCodeRequest): Promise<SessionLockSetupConfirmValue> {
+    try { await this.authenticator.confirmEnrollment(request.code) }
+    catch (error: unknown) {
+      throw new RemoteError('session/authenticator-invalid', error instanceof Error ? error.message : String(error), {})
+    }
+    return { configured: true }
+  }
+
+  /**
+   * Lock one idle Session after accepting a fresh authenticator code.
+   * @param request - Session identity and current authenticator code.
+   * @returns whether the Session is locked.
+   */
+  @Remote('lockSession')
+  async lockSession(request: SessionLockRequest): Promise<SessionLockValue> {
+    await this.requireAuthenticatorCode(request.code)
+    const agent = this.ctx.agents.get(request.sessionId)
+    if (agent?.status === 'running') {
+      throw new RemoteError('session/active', `session "${request.sessionId}" is running`, { sessionId: request.sessionId })
+    }
+    try { await this.agents.disposeForDelete(request.sessionId) }
+    catch (error: unknown) {
+      throw new RemoteError('session/active', `session "${request.sessionId}" is owned by an active runtime`,
+        { sessionId: request.sessionId }, { cause: error })
+    }
+    try { await this.ctx.workspaceRegistry.lockSession(request.sessionId) }
+    catch (error: unknown) {
+      if (error instanceof WorkspaceActiveSessionError) {
+        throw new RemoteError('session/active', error.message, { sessionId: request.sessionId }, { cause: error })
+      }
+      if (error instanceof WorkspaceUnknownSessionError) {
+        throw new RemoteError('session/not-found', error.message, { sessionId: request.sessionId }, { cause: error })
+      }
+      throw error
+    }
+    this.ctx.emit('api-session/removed', request.sessionId)
+    return { locked: true }
+  }
+
+  /**
+   * Restore one locked Session after accepting a fresh authenticator code.
+   * @param request - Session identity and current authenticator code.
+   * @returns whether the Session is locked.
+   */
+  @Remote('unlockSession')
+  async unlockSession(request: SessionLockRequest): Promise<SessionLockValue> {
+    await this.requireAuthenticatorCode(request.code)
+    await this.ctx.workspaceRegistry.unlockSession(request.sessionId)
+    const item = (await this.listState.list()).find(summary => summary.sessionId === request.sessionId)
+    if (item !== undefined) this.ctx.emit('api-session/added', item)
+    return { locked: false }
+  }
+
+  /**
+   * Permanently delete one Session while preserving all forked descendants.
+   * @param request - the Session identity to remove.
+   * @returns whether the Session was deleted.
+   */
+  @Remote('delete')
+  async delete(request: SessionDeleteRequest): Promise<SessionDeleteValue> {
+    this.assertUnlocked(request.sessionId)
+    const agent = this.ctx.agents.get(request.sessionId)
+    if (agent?.status === 'running') {
+      throw new RemoteError('session/active', `session "${request.sessionId}" is running`, { sessionId: request.sessionId })
+    }
+    const persistence = this.ctx.get('sessionPersistence')
+    if (persistence === undefined) throw new RemoteError('gateway/internal', 'Session persistence is unavailable', {})
+    if (await persistence.stat(request.sessionId) === undefined) {
+      throw new RemoteError('session/not-found', `session "${request.sessionId}" not found`, { sessionId: request.sessionId })
+    }
+    try {
+      const activity = await this.ctx.waterfall(
+        'workspace/session-activity', { sessionId: request.sessionId }, () => Promise.resolve([]),
+      )
+      if (activity.length > 0) {
+        throw new RemoteError('session/active', `session "${request.sessionId}" has active work`, { sessionId: request.sessionId })
+      }
+      await this.agents.disposeForDelete(request.sessionId)
+      await persistence.delete(request.sessionId)
+      await this.ctx.workspaceRegistry.removeSession(request.sessionId)
+      this.ctx.emit('api-session/removed', request.sessionId)
+      return { deleted: true }
+    } catch (error: unknown) {
+      if (error instanceof RemoteError) throw error
+      if (error instanceof Error && error.name === 'SessionAlreadyOwnedError') {
+        throw new RemoteError('session/writer-held', error.message, { sessionId: request.sessionId }, { cause: error })
+      }
+      throw new RemoteError('gateway/internal', `Could not permanently delete session "${request.sessionId}"`, {}, { cause: error })
+    }
   }
 
   /**
    * Search visible Session content without resuming an Agent. A non-owner
-   * receives only the hits whose Session `allows()` admits; `hasMore`
-   * describes the bounded result before that filtering.
+   * receives only the hits whose Session `allows()` admits. Locked Sessions
+   * are excluded before search pagination and result-bound calculation.
    * @param request - literal message-content query.
    * @param signal - cancellation for list and search reads.
    * @returns authorized bounded Session search results.
    */
   @Remote('search')
   async search(request: SessionSearchRequest, signal: AbortSignal): Promise<SessionSearchValue> {
-    const result = await this.listState.search(request.query, signal)
-    return { ...result, items: result.items.filter(item => this.ctx.remoteAccess.allows({ kind: 'session', id: item.sessionId })) }
+    return await this.listState.search(request.query, signal, sessionId => !this.isLocked(sessionId)
+      && this.ctx.remoteAccess.allows({ kind: 'session', id: sessionId }))
   }
 
   /**
@@ -278,7 +428,20 @@ export class SessionController extends TypertRemoteService {
    */
   @Remote('create')
   create(request: SessionCreateRequest): Promise<SessionCreateValue> {
+    if (request.sessionId !== undefined) this.assertUnlocked(request.sessionId)
     return this.commands.create(request)
+  }
+
+  /** Create or recover one user-owned Side Chat after checking source visibility. */
+  @Remote('createSideChat')
+  createSideChat(request: SessionSideChatCreateRequest): Promise<SessionSideChatCreateValue> {
+    if (!this.ctx.remoteAccess.allows({ kind: 'session', id: request.parentSessionId })) {
+      throw new RemoteError('session/not-found', `session "${request.parentSessionId}" not found`, {
+        sessionId: request.parentSessionId,
+      })
+    }
+    this.assertUnlocked(request.parentSessionId)
+    return this.commands.createSideChat(request)
   }
 
   /**
@@ -288,6 +451,7 @@ export class SessionController extends TypertRemoteService {
    */
   @Remote('selectModel')
   selectModel(request: SessionSelectModelRequest): Promise<SessionSelectModelValue> {
+    this.assertUnlocked(request.sessionId)
     return this.commands.selectModel(request)
   }
 
@@ -409,6 +573,7 @@ export class SessionController extends TypertRemoteService {
    */
   @Remote('rename')
   rename(request: SessionRenameRequest): Promise<SessionRenameValue> {
+    this.assertUnlocked(request.sessionId)
     return this.commands.rename(request)
   }
 
@@ -421,6 +586,7 @@ export class SessionController extends TypertRemoteService {
    */
   @Remote('fork')
   async fork(request: SessionForkRequest): Promise<SessionForkValue> {
+    this.assertUnlocked(request.sessionId)
     if (request.allowMigration === false && this.ctx.sessions.get(request.sessionId) === undefined) {
       const stored = await this.ctx.get('sessionPersistence')?.stat(request.sessionId)
       if (stored?.formatStatus === 'migration-required' && this.ctx.sessions.get(request.sessionId) === undefined) {
@@ -440,6 +606,7 @@ export class SessionController extends TypertRemoteService {
    */
   @Remote('prompt')
   async prompt(request: SessionPromptRequest, signal: AbortSignal): Promise<SessionPromptValue> {
+    this.assertUnlocked(request.sessionId)
     signal.throwIfAborted()
     if (request.content.length > 0 && !hasPromptContent(request.content)) {
       throw new RemoteError('gateway/bad-request', 'prompt content must include non-whitespace text or an attachment', {})
@@ -472,6 +639,7 @@ export class SessionController extends TypertRemoteService {
    */
   @Remote('attachment')
   attachment(request: SessionAttachmentRequest): Promise<SessionAttachmentValue> {
+    this.assertUnlocked(request.sessionId)
     return this.commands.attachment(request)
   }
 
@@ -482,6 +650,7 @@ export class SessionController extends TypertRemoteService {
    */
   @Remote('updateQueue')
   updateQueue(request: SessionUpdateQueueRequest): Promise<SessionUpdateQueueValue> {
+    this.assertUnlocked(request.sessionId)
     return this.commands.updateQueue(request)
   }
 
@@ -492,6 +661,7 @@ export class SessionController extends TypertRemoteService {
    */
   @Remote('cancel')
   cancel(request: SessionCancelRequest): SessionCancelValue {
+    this.assertUnlocked(request.sessionId)
     return this.commands.cancel(request)
   }
 
@@ -504,6 +674,7 @@ export class SessionController extends TypertRemoteService {
    */
   @Remote('page')
   page(request: SessionPageRequest, signal: AbortSignal): Promise<SessionEventsPage> {
+    this.assertUnlocked(addressId(request.address))
     return this.historyController.events(request, signal)
   }
 
@@ -515,6 +686,7 @@ export class SessionController extends TypertRemoteService {
    */
   @Remote
   events(request: SessionPageRequest, signal: AbortSignal): Promise<SessionEventsPage> {
+    this.assertUnlocked(addressId(request.address))
     return this.historyController.events(request, signal)
   }
 
@@ -525,8 +697,9 @@ export class SessionController extends TypertRemoteService {
    * @returns readiness and subsequent events, without a snapshot.
    */
   @Remote({ mode: 'stream' })
-  observeEvent(request: SessionObserveEventRequest, signal: AbortSignal): AsyncIterable<SessionEventFrame> {
-    return this.historyController.observeEvent(request, signal)
+  async *observeEvent(request: SessionObserveEventRequest, signal: AbortSignal): AsyncIterable<SessionEventFrame> {
+    this.assertUnlocked(addressId(request.address))
+    yield* this.historyController.observeEvent(request, signal)
   }
 
   /**
@@ -536,8 +709,9 @@ export class SessionController extends TypertRemoteService {
    * @returns readiness followed by one projection change frame per committed event.
    */
   @Remote({ mode: 'stream' })
-  observeProjections(request: SessionProjectionsRequest, signal: AbortSignal): AsyncIterable<SessionProjectionFrame> {
-    return this.historyController.observeProjections(request, signal)
+  async *observeProjections(request: SessionProjectionsRequest, signal: AbortSignal): AsyncIterable<SessionProjectionFrame> {
+    this.assertUnlocked(request.sessionId)
+    yield* this.historyController.observeProjections(request, signal)
   }
 
   /**
@@ -548,6 +722,7 @@ export class SessionController extends TypertRemoteService {
    */
   @Remote
   state(request: SessionStateRequest, signal: AbortSignal): Promise<SessionState> {
+    this.assertUnlocked(request.sessionId)
     return this.stateController.state(request, signal)
   }
 
@@ -558,8 +733,9 @@ export class SessionController extends TypertRemoteService {
    * @returns complete passive state replacements.
    */
   @Remote({ mode: 'stream' })
-  observeState(request: SessionStateRequest, signal: AbortSignal): AsyncIterable<SessionState> {
-    return this.stateController.observeState(request, signal)
+  async *observeState(request: SessionStateRequest, signal: AbortSignal): AsyncIterable<SessionState> {
+    this.assertUnlocked(request.sessionId)
+    yield* this.stateController.observeState(request, signal)
   }
 
   /**
@@ -570,6 +746,7 @@ export class SessionController extends TypertRemoteService {
    */
   @Remote
   wait(request: SessionWaitRequest, signal: AbortSignal): Promise<SessionWaitValue> {
+    this.assertUnlocked(request.sessionId)
     return this.stateController.wait(request, signal)
   }
 
@@ -581,8 +758,9 @@ export class SessionController extends TypertRemoteService {
    *   frames and optional cursorless assistant-stream frames.
    */
   @Remote({ mode: 'stream' })
-  follow(request: SessionFollowRequest, signal: AbortSignal): AsyncIterable<SessionFollowFrame> {
-    return this.webController.follow(request, signal)
+  async *follow(request: SessionFollowRequest, signal: AbortSignal): AsyncIterable<SessionFollowFrame> {
+    this.assertUnlocked(addressId(request.address))
+    yield* this.webController.follow(request, signal)
   }
 
   /**
@@ -593,7 +771,27 @@ export class SessionController extends TypertRemoteService {
    */
   @Remote('projections')
   projections(request: SessionProjectionsRequest, signal: AbortSignal): Promise<SessionProjectionsValue> {
+    this.assertUnlocked(request.sessionId)
     return this.historyController.projections(request, signal)
+  }
+
+  private isLocked(sessionId: SessionId): boolean {
+    return this.ctx.workspaceRegistry.lockedSessionIds.includes(sessionId)
+  }
+
+  private assertUnlocked(sessionId: SessionId): void {
+    if (!this.isLocked(sessionId)) return
+    throw new RemoteError('session/locked', `session "${sessionId}" is locked`, { sessionId })
+  }
+
+  private async requireAuthenticatorCode(code: string): Promise<void> {
+    if (!await this.authenticator.isConfigured()) {
+      throw new RemoteError('session/authenticator-not-configured', 'Set up an authenticator before locking sessions', {})
+    }
+    try { await this.authenticator.verify(code) }
+    catch (error: unknown) {
+      throw new RemoteError('session/authenticator-invalid', 'Enter the current six-digit authenticator code', {}, { cause: error })
+    }
   }
 
   /**
@@ -607,12 +805,13 @@ export class SessionController extends TypertRemoteService {
       switch (frame.type) {
         case 'baseline': {
           const projections = Object.fromEntries(Object.entries(frame.value.projections)
-            .filter(([sessionId]) => this.ctx.remoteAccess.allows({ kind: 'session', id: sessionId as SessionId })))
+            .filter(([sessionId]) => !this.isLocked(sessionId as SessionId)
+              && this.ctx.remoteAccess.allows({ kind: 'session', id: sessionId as SessionId })))
           yield { type: 'baseline', value: { ...frame.value, projections } }
           break
         }
         case 'projection':
-          if (this.ctx.remoteAccess.allows({ kind: 'session', id: frame.sessionId })) yield frame
+          if (!this.isLocked(frame.sessionId) && this.ctx.remoteAccess.allows({ kind: 'session', id: frame.sessionId })) yield frame
           break
         /* v8 ignore next -- closed control-frame union. */
         default:

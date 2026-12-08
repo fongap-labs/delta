@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-tool-session-list",
-  "description": "Read-only paginated Workspace and Session metadata tools",
+  "description": "Read-only Workspace and Session listing and scoped history search tools",
   "version": "0.2.3-alpha.2",
   "publishConfig": {
     "access": "public"

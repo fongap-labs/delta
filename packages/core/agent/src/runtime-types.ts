@@ -24,6 +24,13 @@ declare module '@deepseek-ai/dsh-system-prompt' {
   }
 }
 
+/** Optional hard limits admitted for one Agent turn. */
+export interface AgentTurnBudgetConfig {
+  readonly maxOutputTokensPerTurn?: number
+  readonly maxStepsPerTurn?: number
+  readonly maxToolCallsPerTurn?: number
+}
+
 /**
  * Merge-extensible agent options. Route fields may be live accessors until the
  * Session records a selection or request; step preparation captures their value.
@@ -38,6 +45,14 @@ export interface AgentOptions {
   reasoningEffort?: ReasoningEffortId | undefined
   /** Maximum output tokens for each conversation-model request. */
   maxTokens?: number
+  /** Maximum model output tokens across all attempts in one turn. */
+  maxOutputTokensPerTurn?: number
+  /** Maximum model-and-tool steps admitted in one turn. */
+  maxStepsPerTurn?: number
+  /** Maximum tool calls dispatched in one turn; a batch is admitted atomically. */
+  maxToolCallsPerTurn?: number
+  /** Maximum elapsed milliseconds for one turn, including model and tool work. */
+  maxTurnDurationMs?: number
 }
 
 /** Options for {@link Agent.cancel}. */
@@ -77,6 +92,8 @@ export interface Inbox {
   readonly nextTurn: readonly UserMessage[]
   /** Input awaiting the next step boundary. */
   readonly nextStep: readonly UserMessage[]
+  /** Whether an explicit waking next-step steer is still pending. */
+  readonly hasPendingSteering: boolean
 
   /** Durably cancel all pending input, clearing next-step before next-turn. */
   clear(): void
@@ -312,10 +329,11 @@ declare module '@deepseek-ai/cordis' {
      * One message entered the live inbox.
      * @param payload.agent - the agent whose inbox changed.
      * @param payload.message - the inserted message.
+     * @param payload.operation - present when the message entered through an explicit waking steer.
      * Scope-filtered dispatch (`@deepseek-ai/dsh-scope`): agent-scoped listeners receive only that agent.
      * @mode emit
      */
-    'agent/inbox/inserted'(this: Scoped<Agent>, payload: { agent: Agent; message: UserMessage }): void
+    'agent/inbox/inserted'(this: Scoped<Agent>, payload: { agent: Agent; message: UserMessage; operation?: 'steer' }): void
     /**
      * One message left the inbox inside its open turn. If the proposed step
      * is rejected, the claimed message ends here: it is neither discarded nor
@@ -349,6 +367,16 @@ declare module '@deepseek-ai/cordis' {
      * @mode waterfall
      */
     'agent/pre-step'(this: Scoped<Agent>, payload: { agent: Agent; messages: UserMessage[]; turn: number; step: number; signal: AbortSignal; modelSelection: Readonly<ModelSelection> }, next: () => Promise<PreStepDecision>): Promise<PreStepDecision>
+    /**
+     * Resolve hard limits for this turn before the loop admits queued work.
+     * This is the supported extension point for stricter task-level limits.
+     * @param payload.agent - the agent whose turn is opening.
+     * @param payload.turn - the new durable turn number.
+     * @param payload.signal - the current turn's explicit abort signal.
+     * Scope-filtered dispatch: agent-scoped listeners receive only that agent.
+     * @mode waterfall
+     */
+    'agent/turn-budget'(this: Scoped<Agent>, payload: { agent: Agent; turn: number; signal: AbortSignal }, next: () => Promise<AgentTurnBudgetConfig>): Promise<AgentTurnBudgetConfig>
     /**
      * Replace the frozen call configuration. `await next()` yields the config
      * the machine would use (the step's model selection with agent options on

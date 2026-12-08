@@ -13,6 +13,16 @@ function strings(value: unknown, key = ''): Record<string, string> {
   return Object.fromEntries(Object.entries(value).flatMap(([name, child]) => Object.entries(strings(child, key ? `${key}.${name}` : name))))
 }
 
+/** Find the nearest package root that owns a discovered locale directory. */
+function ownsPackageLocaleDirectory(root: string, packageDirectory: string, localeDirectory: string): boolean {
+  let candidate = posix.dirname(localeDirectory)
+  while (candidate.startsWith('packages/')) {
+    if (existsSync(join(root, candidate, 'package.json'))) return candidate === packageDirectory
+    candidate = posix.dirname(candidate)
+  }
+  return false
+}
+
 /**
  * Compare shipped-language metadata with every field supplied by English or Chinese.
  * @param root - repository or fixture root.
@@ -26,8 +36,8 @@ export function localeMetadataProblems(root: string): string[] {
     const dir = entry.dir.replaceAll('\\', '/')
     if (PRODUCT_PACKAGE_POLICY[dir]?.category === 'test') continue
     if (entry.kind !== 'config' && entry.kind !== 'no-config') continue
-    const directory = `${dir}/locale`
-    directories.add(directory)
+    const hasLocaleDirectory = [...directories].some(directory => ownsPackageLocaleDirectory(root, dir, directory))
+    if (!hasLocaleDirectory) directories.add([dir, 'locale'].join('/'))
   }
   const problems: string[] = []
   if (directories.size === 0) return ['no package locale metadata found']

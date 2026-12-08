@@ -71,6 +71,8 @@ export const inboxProjectionDefinition = {
  * @param dispatch - agent-scoped notifications for Inbox lifecycle events.
  */
 export class ReactLoopInbox implements InboxContract {
+  private readonly steeringMessageIds = new Set<MessageId>()
+
   constructor(
     private readonly readState: () => InboxState,
     private readonly session: Session,
@@ -85,6 +87,10 @@ export class ReactLoopInbox implements InboxContract {
   /** Input awaiting the next step boundary. */
   get nextStep(): readonly UserMessage[] {
     return this.readState()['next-step']
+  }
+
+  get hasPendingSteering(): boolean {
+    return this.nextStep.some(message => this.steeringMessageIds.has(message.id))
   }
 
   /** Whether either pending-message list contains work. */
@@ -119,6 +125,11 @@ export class ReactLoopInbox implements InboxContract {
    */
   append(target: InboxTarget, message: UserMessage): void {
     this.splice(target, this.readState()[target].length, 0, [message])
+  }
+
+  /** Queue input as an explicit next-step steer. */
+  insertSteeringMessage(message: UserMessage): void {
+    this.mutate('next-step', this.nextStep.length, 0, [message], false, 'steer')
   }
 
   /**
@@ -188,7 +199,8 @@ export class ReactLoopInbox implements InboxContract {
     start: number,
     deleteCount: number,
     inserted: UserMessage[],
-    discardRemoved: boolean,
+    shouldDiscardRemoved: boolean,
+    operation?: 'steer',
   ): UserMessage[] {
     const state = this.readState()
     const inbox = state[target]
@@ -211,7 +223,7 @@ export class ReactLoopInbox implements InboxContract {
       if (ids.has(message.id)) throw new Error(`message "${message.id}" is already pending`)
       ids.add(message.id)
     }
-    const outcome = discardRemoved && actualDeleteCount > 0 ? 'canceled' as const : undefined
+    const outcome = shouldDiscardRemoved && actualDeleteCount > 0 ? 'canceled' as const : undefined
     const splice: SessionEventMap['agent/inbox/spliced'] = {
       target,
       start: actualStart,
@@ -221,11 +233,18 @@ export class ReactLoopInbox implements InboxContract {
     }
     const removed = inbox.slice(actualStart, actualStart + actualDeleteCount)
     const event = this.session.append('agent/inbox/spliced', splice)
-    if (discardRemoved) {
+    for (const message of removed) this.steeringMessageIds.delete(message.id)
+    if (operation === 'steer') {
+      for (const message of event.data.inserted) this.steeringMessageIds.add(message.id)
+    }
+    if (shouldDiscardRemoved) {
       for (const message of removed) this.dispatch.emit('agent/inbox/discarded', { message })
     }
     for (const message of event.data.inserted) {
-      this.dispatch.emit('agent/inbox/inserted', { message })
+      this.dispatch.emit('agent/inbox/inserted', {
+        message,
+        ...(operation === undefined ? {} : { operation }),
+      })
     }
     return removed
   }

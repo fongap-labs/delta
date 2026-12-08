@@ -6,6 +6,7 @@
 
 import type {
   Agent,
+  AgentTurnBudgetConfig,
   AgentCancelCause,
   AgentEventDispatch,
   AgentOptions,
@@ -38,6 +39,8 @@ import { ToolActivationError, ToolBatchExecutionError } from '@deepseek-ai/dsh-t
 import type { ResolvedToolSet } from '@deepseek-ai/dsh-tools'
 import type { Context } from '@deepseek-ai/cordis'
 import { ReactLoopInbox } from './inbox.ts'
+import { AgentLoopDetectedError, RepeatedToolCallBatchGuard } from './tool-loop-guard.ts'
+import { AgentTurnBudget, AgentTurnBudgetExceededError } from './turn-budget.ts'
 import { RuntimeContextProjection } from './runtime-context.ts'
 import { AssistantStreamAttempt } from './assistant-stream.ts'
 
@@ -181,13 +184,21 @@ export class ReactLoopAgent implements Agent {
     }
   }
 
-  send(message: UserMessage, target: InboxTarget, wakeup: boolean): void {
+  send(message: UserMessage, target: InboxTarget, shouldWakeup: boolean): void {
+    this.queueInput(message, target, shouldWakeup)
+  }
+
+  private queueInput(message: UserMessage, target: InboxTarget, shouldWakeup: boolean): void {
     // Waking input cannot join an aborted activity, so it starts the next turn.
     // Captured before the insertion so a reentrant cancel from a splice observer cannot reclassify it.
-    const wakingAfterAbort = wakeup && this.phase.kind !== 'idle' && this.phase.abort.signal.aborted
-    const resolvedTarget = wakingAfterAbort ? 'next-turn' : target
-    this.inbox.splice(resolvedTarget, Infinity, 0, [message])
-    if (wakeup) this.wakeDriver(wakingAfterAbort)
+    const isWakingAfterAbort = shouldWakeup && this.phase.kind !== 'idle' && this.phase.abort.signal.aborted
+    const resolvedTarget = isWakingAfterAbort ? 'next-turn' : target
+    if (target === 'next-step' && shouldWakeup && resolvedTarget === 'next-step') {
+      this.inbox.insertSteeringMessage(message)
+    } else {
+      this.inbox.splice(resolvedTarget, Infinity, 0, [message])
+    }
+    if (shouldWakeup) this.wakeDriver(isWakingAfterAbort)
   }
 
   followup(input: UserMessage): void {
@@ -195,7 +206,7 @@ export class ReactLoopAgent implements Agent {
   }
 
   steer(input: UserMessage): void {
-    this.send(input, 'next-step', true)
+    this.queueInput(input, 'next-step', true)
   }
 
   inject(input: UserMessage): void {
@@ -365,11 +376,54 @@ export class ReactLoopAgent implements Agent {
       this.throwError(error)
     }
     phase.turn = turn
+    const configuredTurnBudget: AgentTurnBudgetConfig = {
+      ...this.options.maxOutputTokensPerTurn === undefined ? {} : {
+        maxOutputTokensPerTurn: this.options.maxOutputTokensPerTurn,
+      },
+      ...this.options.maxStepsPerTurn === undefined ? {} : {
+        maxStepsPerTurn: this.options.maxStepsPerTurn,
+      },
+      ...this.options.maxToolCallsPerTurn === undefined ? {} : {
+        maxToolCallsPerTurn: this.options.maxToolCallsPerTurn,
+      },
+    }
+    const maxDurationMs = this.options.maxTurnDurationMs
+    const turnTimer = maxDurationMs === undefined ? undefined : setTimeout(() => {
+      if (!signal.aborted) {
+        phase.abort.abort({
+          kind: 'hook',
+          reason: `Agent turn exceeded its ${maxDurationMs} ms duration budget`,
+        })
+      }
+    }, maxDurationMs)
     let turnEnds: TurnEndReason | null = null
     let target: InboxTarget = 'next-turn'
+    const repeatedToolCallGuard = new RepeatedToolCallBatchGuard()
+    let turnBudget = new AgentTurnBudget(configuredTurnBudget)
     try {
+      // Start extension resolution before claiming the initial input, but do
+      // not await it yet. Agent steering relies on the first inbox claim being
+      // synchronous with turn startup; awaiting here lets later steering join
+      // the first step and changes the loop's established ordering.
+      const turnBudgetResolution = this.dispatch.waterfall(
+        'agent/turn-budget',
+        { turn, signal },
+        () => Promise.resolve(configuredTurnBudget),
+      ).then(
+        options => ({ ok: true as const, options }),
+        (error: unknown) => ({ ok: false as const, error }),
+      )
+      let turnBudgetOptions: typeof turnBudgetResolution | undefined = turnBudgetResolution
       while (true) {
         signal.throwIfAborted()
+        if (turnBudget.outputBudgetStopReason !== undefined) {
+          turnEnds = { kind: 'max-tokens' }
+          break
+        }
+        if (turnBudget.shouldStopBeforeNextStep(phase.step)) {
+          turnEnds = { kind: 'blocked' }
+          break
+        }
         const step = phase.step + 1
         const decision = await this.preStep(target, { turn, step })
         if (decision.kind === 'reject') {
@@ -377,6 +431,21 @@ export class ReactLoopAgent implements Agent {
           return false
         }
         try {
+          if (turnBudgetOptions !== undefined) {
+            const resolved = await turnBudgetOptions
+            turnBudgetOptions = undefined
+            if (!resolved.ok) throw resolved.error
+            signal.throwIfAborted()
+            turnBudget = new AgentTurnBudget(resolved.options)
+            if (turnBudget.outputBudgetStopReason !== undefined) {
+              turnEnds = { kind: 'max-tokens' }
+              break
+            }
+            if (turnBudget.shouldStopBeforeNextStep(phase.step)) {
+              turnEnds = { kind: 'blocked' }
+              break
+            }
+          }
           if (turnEnds && decision.messages.length === 0) break
           // A removed waking message or an enter decision rewritten to empty
           // still owns the initial turn boundary, but it spends no model call.
@@ -394,7 +463,7 @@ export class ReactLoopAgent implements Agent {
           try {
             // max-tokens is sticky: once any step hits the ceiling, later steps
             // that complete normally must not downgrade the turn outcome.
-            const stepEnd = await this.step(decision)
+            const stepEnd = await this.step(decision, repeatedToolCallGuard, turnBudget)
             // max-tokens stays sticky: a later completed step must not
             // downgrade the turn outcome.
             if (turnEnds === null || turnEnds.kind !== 'max-tokens') turnEnds = stepEnd
@@ -440,10 +509,18 @@ export class ReactLoopAgent implements Agent {
         kind: 'error',
         error: error instanceof LlmError
           ? error.failure
-          : { message: errorChain(error), code: error instanceof ToolActivationError ? error.code : 'UNKNOWN' },
+          : {
+            message: errorChain(error),
+            code: error instanceof AgentLoopDetectedError
+              ? error.code
+              : error instanceof AgentTurnBudgetExceededError
+                ? error.code
+                : error instanceof ToolActivationError ? error.code : 'UNKNOWN',
+          },
       }
       this.throwError(error)
     } finally {
+      if (turnTimer !== undefined) clearTimeout(turnTimer)
       try {
         const reason: TurnEndReason = turnEnds ?? {
           kind: 'error', error: { message: 'turn ended without a recorded outcome', code: 'UNKNOWN' },
@@ -461,7 +538,11 @@ export class ReactLoopAgent implements Agent {
     return true
   }
 
-  private async step(decision: Extract<PreparedStep, { kind: 'enter' }>): Promise<StepEndReason | null> {
+  private async step(
+    decision: Extract<PreparedStep, { kind: 'enter' }>,
+    repeatedToolCallGuard: RepeatedToolCallBatchGuard,
+    turnBudget: AgentTurnBudget,
+  ): Promise<StepEndReason | null> {
     /* v8 ignore next -- private callers establish the running phase before executing a step */
     if (this.phase.kind !== 'running') throw new Error(`agent "${this.id}": step outside running phase`)
     const { turn, step, abort: { signal } } = this.phase
@@ -470,7 +551,10 @@ export class ReactLoopAgent implements Agent {
     const { assembly } = decision
     let firstAttempt = true
     while (true) {
-      const { config, preparedCall } = await this.prepareRequest(turn, step, decision.selection, signal)
+      if (turnBudget.outputBudgetStopReason !== undefined) return { kind: 'max-tokens' }
+      const { config, preparedCall } = await this.prepareRequest(
+        turn, step, decision.selection, signal, turnBudget,
+      )
       const currentContext = this.loopCtx.systemPrompt.refreshContext(assembly, {
         ...assembleContextFor(this, signal), modelSelection: decision.selection,
       })
@@ -568,6 +652,11 @@ export class ReactLoopAgent implements Agent {
             'assistant/attempt',
             () => this.session.append('assistant/attempt', { turn, step, stream: live.stream }).seq,
           )
+          signal.throwIfAborted()
+          turnBudget.recordOutputTokens(live.usage?.outputTokens)
+          if (turnBudget.outputBudgetStopReason !== undefined) {
+            throw turnBudget.outputTokenBudgetError()
+          }
           const action = await this.dispatch.waterfall(
             'agent/request-error', {
               turn,
@@ -604,10 +693,18 @@ export class ReactLoopAgent implements Agent {
             stream: live.stream,
           }, { surfaceOp: 'append' }).seq,
         )
+        turnBudget.recordOutputTokens(live.usage?.outputTokens)
+        const outputBudgetStop = turnBudget.outputBudgetStopReason
         if (finish.kind === 'max-tokens') return { kind: 'max-tokens' }
 
         const toolCalls = message.content.filter(block => block.type === 'tool-call')
+        if (outputBudgetStop !== undefined) {
+          if (toolCalls.length > 0) throw turnBudget.outputTokenBudgetError()
+          return { kind: 'max-tokens' }
+        }
         if (toolCalls.length === 0) return { kind: 'completed' }
+        repeatedToolCallGuard.observe(toolCalls)
+        turnBudget.reserveToolCalls(toolCalls.length)
         const maxParallelToolCalls = this.loopCtx.agentLoop.config.maxParallelToolCalls.get()
         try {
           const result = await this.loopCtx.tools.execute({
@@ -638,6 +735,7 @@ export class ReactLoopAgent implements Agent {
     step: number,
     selection: Readonly<ModelSelection>,
     signal: AbortSignal,
+    turnBudget: AgentTurnBudget,
   ): Promise<{ config: LlmCallConfig; preparedCall?: PreparedLlmCall }> {
     const { session } = this
 
@@ -649,7 +747,12 @@ export class ReactLoopAgent implements Agent {
       ? requestProposal(session.requestHeader()!)
       : maxTokens === undefined ? {} : { maxTokens }
     const { provider: _provider, model: _model, reasoningEffort: _effort, ...controls } = persisted
-    const seedConfig = deepFreeze(structuredClone({ ...controls, ...selection }))
+    const requestMaxTokens = turnBudget.limitRequestOutputTokens(controls.maxTokens)
+    const seedConfig = deepFreeze(structuredClone({
+      ...controls,
+      ...selection,
+      ...requestMaxTokens === undefined ? {} : { maxTokens: requestMaxTokens },
+    }))
     const proposedConfig = await this.dispatch.waterfall(
       'agent/request', { turn, step, signal },
       () => Promise.resolve(seedConfig),
@@ -661,15 +764,20 @@ export class ReactLoopAgent implements Agent {
     if (proposedConfig.reasoningEffort !== selection.reasoningEffort) {
       throw new Error(`agent "${this.id}": agent/request proposed reasoning effort "${proposedConfig.reasoningEffort ?? 'adapter default'}" after step preparation fixed "${selection.reasoningEffort ?? 'adapter default'}"; use agent.model.select() before step preparation`)
     }
+    const budgetedMaxTokens = turnBudget.limitRequestOutputTokens(proposedConfig.maxTokens)
+    const budgetedConfig = {
+      ...proposedConfig,
+      ...budgetedMaxTokens === undefined ? {} : { maxTokens: budgetedMaxTokens },
+    }
     let config: LlmCallConfig
     let preparedCall: PreparedLlmCall | undefined
     try {
-      preparedCall = await this.loopCtx.llm.prepareCall(proposedConfig, signal)
+      preparedCall = await this.loopCtx.llm.prepareCall(budgetedConfig, signal)
       config = preparedCall.config
     } catch (error: unknown) {
       // Middleware may serve an unregistered route; terminal dispatch still requires an adapter.
       if (!(error instanceof LlmError) || error.code !== 'NO_ADAPTER') throw error
-      config = proposedConfig
+      config = budgetedConfig
     }
     signal.throwIfAborted()
     return { config, ...preparedCall === undefined ? {} : { preparedCall } }

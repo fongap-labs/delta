@@ -18,13 +18,12 @@ export function apply(ctx: Context, config: { negativeControl: string }): void {
       process.emit('SIGTERM')
       return
     }
-    if (message !== 'roster' && message !== 'mount-experimental' && message !== 'mount-experimental-entry') return
+    if (message !== 'roster' && message !== 'mount-experimental') return
     void (async () => {
       if (message === 'mount-experimental') {
         const namespace: unknown = await import(config.negativeControl)
         await ctx.plugin(ctx.loader.unwrapExports(namespace))
       }
-      if (message === 'mount-experimental-entry') await ctx.loader.create({ name: config.negativeControl })
       await ctx.loader.await()
       process.send!({ command: message, roster: runtimeRoster(ctx) })
     })().catch((error: unknown) => {

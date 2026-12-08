@@ -3,6 +3,7 @@
 #define NOMINMAX
 #define UNICODE
 #include <windows.h>
+#include "design-tokens.h"
 #include <tlhelp32.h>
 #include <objidl.h>
 #include <commctrl.h>
@@ -171,12 +172,19 @@ static LRESULT CALLBACK HiddenPageProc(HWND window, UINT message, WPARAM wparam,
 
 static void FillProgress(Graphics& graphics, Brush& brush, REAL width) {
     if (width <= 0) return;
-    if (width < 4) { graphics.FillRectangle(&brush, 64.0f, 482.0f, width, 6.0f); return; }
+    if (width < DELTA_INSTALLER_PROGRESS_DIAMETER) {
+        graphics.FillRectangle(&brush, DELTA_INSTALLER_PROGRESS_X, DELTA_INSTALLER_PROGRESS_Y,
+            width, DELTA_INSTALLER_PROGRESS_HEIGHT);
+        return;
+    }
+    const REAL diameter = DELTA_INSTALLER_PROGRESS_DIAMETER;
+    const REAL right = DELTA_INSTALLER_PROGRESS_X + width - diameter;
+    const REAL bottom = DELTA_INSTALLER_PROGRESS_Y + DELTA_INSTALLER_PROGRESS_HEIGHT - diameter;
     GraphicsPath path;
-    path.AddArc(64.0f, 482.0f, 4.0f, 4.0f, 180.0f, 90.0f);
-    path.AddArc(64.0f + width - 4, 482.0f, 4.0f, 4.0f, 270.0f, 90.0f);
-    path.AddArc(64.0f + width - 4, 484.0f, 4.0f, 4.0f, 0.0f, 90.0f);
-    path.AddArc(64.0f, 484.0f, 4.0f, 4.0f, 90.0f, 90.0f);
+    path.AddArc(DELTA_INSTALLER_PROGRESS_X, DELTA_INSTALLER_PROGRESS_Y, diameter, diameter, 180.0f, 90.0f);
+    path.AddArc(right, DELTA_INSTALLER_PROGRESS_Y, diameter, diameter, 270.0f, 90.0f);
+    path.AddArc(right, bottom, diameter, diameter, 0.0f, 90.0f);
+    path.AddArc(DELTA_INSTALLER_PROGRESS_X, bottom, diameter, diameter, 90.0f, 90.0f);
     path.CloseFigure();
     graphics.FillPath(&brush, &path);
 }
@@ -184,42 +192,52 @@ static void FillProgress(Graphics& graphics, Brush& brush, REAL width) {
 static UINT CaptionCommand(const ProgressPage& page, LPARAM position) {
     const int x = static_cast<short>(LOWORD(position));
     const int y = static_cast<short>(HIWORD(position));
-    if (y < 0 || y >= MulDiv(48, page.dpi, 96) || x < MulDiv(504, page.dpi, 96) || x >= MulDiv(600, page.dpi, 96)) return 0;
+    if (y < 0 || y >= MulDiv(DELTA_INSTALLER_TITLEBAR_HEIGHT, page.dpi, 96)
+        || x < MulDiv(DELTA_INSTALLER_TITLEBAR_MINIMIZE_X, page.dpi, 96)
+        || x >= MulDiv(DELTA_INSTALLER_WINDOW_SIZE, page.dpi, 96)) return 0;
     // Installation cannot be cancelled with the progress page close button.
-    return x >= MulDiv(548, page.dpi, 96) ? 0 : SC_MINIMIZE;
+    return x >= MulDiv(DELTA_INSTALLER_TITLEBAR_CLOSE_X, page.dpi, 96) ? 0 : SC_MINIMIZE;
 }
 
 static void PaintCaptionButtons(Graphics& graphics, const ProgressPage& page) {
-    SolidBrush background(page.dark ? Color(255, 21, 21, 23) : Color(255, 255, 255, 255));
-    graphics.FillRectangle(&background, 504, 0, 96, 48);
-    SolidBrush ink(page.dark ? Color(255, 255, 255, 255) : Color(255, 15, 17, 21));
+    const Color backgroundColor(page.dark ? DELTA_INSTALLER_DARK_COLOR_BACKGROUND_ARGB : DELTA_INSTALLER_LIGHT_COLOR_BACKGROUND_ARGB);
+    const Color inkColor(page.dark ? DELTA_INSTALLER_DARK_COLOR_TEXT_ARGB : DELTA_INSTALLER_LIGHT_COLOR_TEXT_ARGB);
+    SolidBrush background(backgroundColor);
+    graphics.FillRectangle(&background, DELTA_INSTALLER_CAPTION_BACKGROUND_X, 0,
+        DELTA_INSTALLER_CAPTION_BACKGROUND_WIDTH, DELTA_INSTALLER_TITLEBAR_HEIGHT);
+    SolidBrush ink(inkColor);
     // Disabled caption uses the same foreground with reduced opacity in both themes.
-    SolidBrush disabledInk(page.dark ? Color(96, 255, 255, 255) : Color(96, 15, 17, 21));
-    FontFamily family(L"Microsoft YaHei UI");
-    Font font(&family, 16, FontStyleRegular, UnitPixel);
+    SolidBrush disabledInk(Color(DELTA_INSTALLER_DISABLED_ALPHA, inkColor.GetR(), inkColor.GetG(), inkColor.GetB()));
+    FontFamily family(DELTA_INSTALLER_FONT_FAMILY);
+    Font font(&family, DELTA_INSTALLER_CAPTION_ICON_SIZE, FontStyleRegular, UnitPixel);
     StringFormat centered;
     centered.SetAlignment(StringAlignmentCenter);
     centered.SetLineAlignment(StringAlignmentCenter);
     for (UINT command : {SC_MINIMIZE, SC_CLOSE}) {
-        const int x = command == SC_MINIMIZE ? 504 : 548;
+        const int x = command == SC_MINIMIZE ? DELTA_INSTALLER_TITLEBAR_MINIMIZE_X : DELTA_INSTALLER_TITLEBAR_CLOSE_X;
         if (page.hoveredCommand == command && (!page.pressedCommand || page.pressedCommand == command)) {
             const bool pressed = page.pressedCommand == command;
             SolidBrush fill(Color(pressed ? page.controlPressed : page.controlHover));
             GraphicsPath path;
-            path.AddArc(x, 8, 20, 20, 180, 90);
-            path.AddArc(x + 20, 8, 20, 20, 270, 90);
-            path.AddArc(x + 20, 20, 20, 20, 0, 90);
-            path.AddArc(x, 20, 20, 20, 90, 90);
+            const int y = DELTA_INSTALLER_TITLEBAR_CONTROL_Y;
+            const int diameter = DELTA_INSTALLER_CAPTION_BUTTON_DIAMETER;
+            path.AddArc(x, y, diameter, diameter, 180, 90);
+            path.AddArc(x + diameter, y, diameter, diameter, 270, 90);
+            path.AddArc(x + diameter, y + diameter, diameter, diameter, 0, 90);
+            path.AddArc(x, y + diameter, diameter, diameter, 90, 90);
             path.CloseFigure();
             graphics.FillPath(&fill, &path);
         }
         graphics.DrawString(command == SC_MINIMIZE ? L"\x2212" : L"\x00d7", -1,
-            &font, RectF(static_cast<REAL>(x), 8, 40, 32), &centered, command == SC_CLOSE ? &disabledInk : &ink);
+            &font, RectF(static_cast<REAL>(x), DELTA_INSTALLER_TITLEBAR_CONTROL_Y,
+                DELTA_INSTALLER_TITLEBAR_CONTROL_WIDTH, DELTA_INSTALLER_TITLEBAR_CONTROL_HEIGHT),
+            &centered, command == SC_CLOSE ? &disabledInk : &ink);
     }
 }
 
 static void InvalidateCaptionButtons(HWND window, const ProgressPage& page) {
-    RECT bounds{MulDiv(504, page.dpi, 96), 0, MulDiv(600, page.dpi, 96), MulDiv(48, page.dpi, 96)};
+    RECT bounds{MulDiv(DELTA_INSTALLER_CAPTION_BACKGROUND_X, page.dpi, 96), 0,
+        MulDiv(DELTA_INSTALLER_WINDOW_SIZE, page.dpi, 96), MulDiv(DELTA_INSTALLER_TITLEBAR_HEIGHT, page.dpi, 96)};
     InvalidateRect(window, &bounds, FALSE);
 }
 
@@ -251,10 +269,10 @@ static LRESULT DrawFinishControl(const ProgressPage& page, NMCUSTOMDRAW& draw) {
     const bool checkbox = control == page.launch;
     const bool pressed = (draw.uItemState & CDIS_SELECTED) != 0;
     const bool hot = (draw.uItemState & CDIS_HOT) != 0;
-    const Color background = page.dark ? Color(255,21,21,23) : Color(255,255,255,255);
-    const Color foreground = page.dark ? Color(255,255,255,255) : Color(255,15,17,21);
-    const Color accent = page.dark ? Color(255,249,250,251) : Color(255,15,17,21);
-    const Color inverse = page.dark ? Color(255,15,17,21) : Color(255,255,255,255);
+    const Color background(page.dark ? DELTA_INSTALLER_DARK_COLOR_BACKGROUND_ARGB : DELTA_INSTALLER_LIGHT_COLOR_BACKGROUND_ARGB);
+    const Color foreground(page.dark ? DELTA_INSTALLER_DARK_COLOR_TEXT_ARGB : DELTA_INSTALLER_LIGHT_COLOR_TEXT_ARGB);
+    const Color accent(page.dark ? DELTA_INSTALLER_DARK_COLOR_PRIMARY_ARGB : DELTA_INSTALLER_LIGHT_COLOR_PRIMARY_ARGB);
+    const Color inverse(page.dark ? DELTA_INSTALLER_DARK_COLOR_BUTTON_TEXT_ARGB : DELTA_INSTALLER_LIGHT_COLOR_BUTTON_TEXT_ARGB);
     RECT rect; GetClientRect(control, &rect);
     HDC dc = draw.hdc;
     const int saved = SaveDC(dc);
@@ -266,8 +284,9 @@ static LRESULT DrawFinishControl(const ProgressPage& page, NMCUSTOMDRAW& draw) {
         const bool checked = checkbox && SendMessageW(control, BM_GETCHECK, 0, 0) == BST_CHECKED;
         Color fill = primary ? accent : background;
         if (primary && (hot || pressed)) {
-            fill = page.dark ? (pressed ? Color(255,212,219,233) : Color(255,233,236,242))
-                             : (pressed ? Color(255,0,0,0) : Color(255,45,49,53));
+            fill = page.dark
+                ? Color(pressed ? DELTA_INSTALLER_DARK_COLOR_PRIMARY_PRESSED_ARGB : DELTA_INSTALLER_DARK_COLOR_PRIMARY_HOVER_ARGB)
+                : Color(pressed ? DELTA_INSTALLER_LIGHT_COLOR_PRIMARY_PRESSED_ARGB : DELTA_INSTALLER_LIGHT_COLOR_PRIMARY_HOVER_ARGB);
         } else if (checkbox) {
             fill = checked ? accent : background;
         } else if (hot || pressed) {
@@ -276,15 +295,15 @@ static LRESULT DrawFinishControl(const ProgressPage& page, NMCUSTOMDRAW& draw) {
         const REAL x = checkbox ? 8.0f : 0.0f, y = checkbox ? 7.0f : 0.0f;
         const REAL w = checkbox ? 18.0f : rect.right * 96.0f / page.dpi;
         const REAL h = checkbox ? 18.0f : rect.bottom * 96.0f / page.dpi;
-        const REAL d = checkbox ? 6.0f : 20.0f;
+        const REAL d = checkbox ? 6.0f : DELTA_INSTALLER_BUTTON_DIAMETER;
         GraphicsPath path;
         path.AddArc(x,y,d,d,180,90); path.AddArc(x+w-d,y,d,d,270,90);
         path.AddArc(x+w-d,y+h-d,d,d,0,90); path.AddArc(x,y+h-d,d,d,90,90); path.CloseFigure();
         SolidBrush brush(fill); graphics.FillPath(&brush,&path);
         if (checkbox && !checked) {
-            Pen border(page.dark ? Color(255,97,102,107) : Color(255,187,192,200)); graphics.DrawPath(&border,&path);
+            Pen border(page.dark ? Color(DELTA_INSTALLER_DARK_COLOR_BORDER_ARGB) : Color(DELTA_INSTALLER_LIGHT_COLOR_BORDER_ARGB)); graphics.DrawPath(&border,&path);
         } else if (checked) {
-            Pen pen(inverse,2.0f); Point points[] = {{12,16},{16,20},{22,12}};
+            Pen pen(inverse, static_cast<REAL>(DELTA_INSTALLER_BORDER_WIDTH)); Point points[] = {{12,16},{16,20},{22,12}};
             graphics.DrawLines(&pen,points,3);
         }
     }
@@ -292,7 +311,7 @@ static LRESULT DrawFinishControl(const ProgressPage& page, NMCUSTOMDRAW& draw) {
     const Color text = primary ? inverse : foreground;
     SetTextColor(dc,RGB(text.GetR(),text.GetG(),text.GetB())); SetBkMode(dc,TRANSPARENT);
     SelectObject(dc,checkbox ? page.launchFont : page.finishFont);
-    if (checkbox) rect.left += MulDiv(34,page.dpi,96);
+    if (checkbox) rect.left += MulDiv(DELTA_INSTALLER_LAUNCH_LABEL_INSET,page.dpi,96);
     DrawTextW(dc,caption,-1,&rect,DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | (checkbox ? DT_LEFT : DT_CENTER));
     if (draw.uItemState & CDIS_FOCUS) { InflateRect(&rect,-3,-3); DrawFocusRect(dc,&rect); }
     RestoreDC(dc,saved);
@@ -350,7 +369,8 @@ static LRESULT CALLBACK ProgressProc(HWND window, UINT message, WPARAM wparam, L
             SetCapture(window);
             InvalidateCaptionButtons(window, *page);
         }
-        else if (x >= 0 && x < MulDiv(504, page->dpi, 96) && y >= 0 && y < MulDiv(48, page->dpi, 96)) {
+        else if (x >= 0 && x < MulDiv(DELTA_INSTALLER_WINDOW_SIZE, page->dpi, 96)
+            && y >= 0 && y < MulDiv(DELTA_INSTALLER_TITLEBAR_HEIGHT, page->dpi, 96)) {
             HWND parent = GetParent(window);
             ReleaseCapture(); SendMessageW(parent, WM_NCLBUTTONDOWN, HTCAPTION, 0);
         }
@@ -383,26 +403,28 @@ static LRESULT CALLBACK ProgressProc(HWND window, UINT message, WPARAM wparam, L
             graphics.SetSmoothingMode(SmoothingModeAntiAlias);
             graphics.SetPixelOffsetMode(PixelOffsetModeHalf);
             PaintCaptionButtons(graphics, *page);
-            SolidBrush background(page->dark ? Color(255, 21, 21, 23) : Color(255, 255, 255, 255));
-            graphics.FillRectangle(&background, 48, 480, 504, 56);
+            SolidBrush background(page->dark ? Color(DELTA_INSTALLER_DARK_COLOR_BACKGROUND_ARGB) : Color(DELTA_INSTALLER_LIGHT_COLOR_BACKGROUND_ARGB));
+            graphics.FillRectangle(&background, DELTA_INSTALLER_STATUS_X, DELTA_INSTALLER_PROGRESS_CAPTION_BACKGROUND_Y,
+                DELTA_INSTALLER_STATUS_WIDTH, DELTA_INSTALLER_PROGRESS_CAPTION_BACKGROUND_HEIGHT);
             if (!page->controlsVisible) {
                 const int stage = static_cast<int>(reinterpret_cast<INT_PTR>(GetPropW(GetParent(window), L"HarnessInstaller.Stage")));
                 const double fraction = reinterpret_cast<UINT_PTR>(GetPropW(GetParent(window), L"HarnessInstaller.ExtractProgress")) / 100.0;
                 page->progress.Advance(stage, fraction, GetTickCount64());
                 const int percent = static_cast<int>(page->progress.value);
-                SolidBrush track(page->dark ? Color(255, 97, 102, 107) : Color(255, 233, 236, 242));
-                SolidBrush ink(page->dark ? Color(255, 255, 255, 255) : Color(255, 15, 17, 21));
-                FillProgress(graphics, track, 472.0f);
-                FillProgress(graphics, ink, 472.0f * static_cast<REAL>(page->progress.value) / 100);
-                FontFamily family(L"Microsoft YaHei UI");
-                Font font(&family, 14, FontStyleRegular, UnitPixel);
+                SolidBrush track(page->dark ? Color(DELTA_INSTALLER_DARK_COLOR_TRACK_ARGB) : Color(DELTA_INSTALLER_LIGHT_COLOR_TRACK_ARGB));
+                SolidBrush ink(page->dark ? Color(DELTA_INSTALLER_DARK_COLOR_TEXT_ARGB) : Color(DELTA_INSTALLER_LIGHT_COLOR_TEXT_ARGB));
+                FillProgress(graphics, track, DELTA_INSTALLER_PROGRESS_WIDTH);
+                FillProgress(graphics, ink, DELTA_INSTALLER_PROGRESS_WIDTH * static_cast<REAL>(page->progress.value) / 100);
+                FontFamily family(DELTA_INSTALLER_FONT_FAMILY);
+                Font font(&family, DELTA_INSTALLER_FONT_SIZE_STATUS, FontStyleRegular, UnitPixel);
                 StringFormat centered;
                 centered.SetAlignment(StringAlignmentCenter);
                 centered.SetLineAlignment(StringAlignmentCenter);
                 WCHAR caption[160];
                 wsprintfW(caption, page->captions[page->progress.CaptionStage()], percent);
                 SetWindowTextW(window, caption);
-                graphics.DrawString(caption, -1, &font, RectF(48, 512, 504, 22), &centered, &ink);
+                graphics.DrawString(caption, -1, &font, RectF(DELTA_INSTALLER_STATUS_X, DELTA_INSTALLER_STATUS_Y,
+                    DELTA_INSTALLER_STATUS_WIDTH, DELTA_INSTALLER_STATUS_HEIGHT), &centered, &ink);
             }
         }
         BitBlt(dc, paint.rcPaint.left, paint.rcPaint.top,
@@ -445,7 +467,7 @@ extern "C" __declspec(dllexport) HWND __cdecl InstallerShowProgress(HWND parent,
     if (!page->brand || page->brand->GetLastStatus() != Ok) {
         delete page; return nullptr;
     }
-    const int size = MulDiv(600, dpi, 96);
+    const int size = MulDiv(DELTA_INSTALLER_WINDOW_SIZE, dpi, 96);
     BITMAPINFO info = {};
     info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
     info.bmiHeader.biWidth = size;
@@ -466,17 +488,18 @@ extern "C" __declspec(dllexport) HWND __cdecl InstallerShowProgress(HWND parent,
         // Static artwork stays in the buffer for this page's lifetime.
         Graphics graphics(page->buffer);
         graphics.ScaleTransform(dpi / 96.0f, dpi / 96.0f);
-        graphics.Clear(page->dark ? Color(255, 21, 21, 23) : Color(255, 255, 255, 255));
+        graphics.Clear(page->dark ? Color(DELTA_INSTALLER_DARK_COLOR_BACKGROUND_ARGB) : Color(DELTA_INSTALLER_LIGHT_COLOR_BACKGROUND_ARGB));
         graphics.SetSmoothingMode(SmoothingModeAntiAlias);
         graphics.SetInterpolationMode(InterpolationModeHighQualityBicubic);
         graphics.SetPixelOffsetMode(PixelOffsetModeHalf);
-        graphics.DrawImage(page->brand, Rect(0, 174, 600, 196));
+        graphics.DrawImage(page->brand, Rect(DELTA_INSTALLER_BRAND_X, DELTA_INSTALLER_BRAND_Y,
+            DELTA_INSTALLER_WINDOW_SIZE, DELTA_INSTALLER_BRAND_HEIGHT));
         PaintCaptionButtons(graphics, *page);
     }
     delete page->brand;
     page->brand = nullptr;
     HWND window = CreateWindowExW(WS_EX_CONTROLPARENT, type.lpszClassName, L"", WS_CHILD | WS_CLIPCHILDREN,
-        0, 0, MulDiv(600, dpi, 96), MulDiv(600, dpi, 96), parent, nullptr, module, page);
+        0, 0, MulDiv(DELTA_INSTALLER_WINDOW_SIZE, dpi, 96), MulDiv(DELTA_INSTALLER_WINDOW_SIZE, dpi, 96), parent, nullptr, module, page);
     if (!window) { delete page; return nullptr; }
     if (!SetTimer(window, 1, 16, nullptr)) { DestroyWindow(window); return nullptr; }
     // Keep the stock page available until the replacement is fully constructed.
@@ -496,8 +519,8 @@ extern "C" __declspec(dllexport) BOOL __cdecl InstallerFinishProgress(HWND windo
     if (!page) return FALSE;
     if (page->progress.succeeded) return TRUE;
     const auto scaled = [&](int n) { return MulDiv(n,page->dpi,96); };
-    page->finishFont = CreateFontW(-scaled(16),0,0,0,FW_MEDIUM,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Microsoft YaHei UI");
-    page->launchFont = CreateFontW(-scaled(14),0,0,0,FW_NORMAL,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Microsoft YaHei UI");
+    page->finishFont = CreateFontW(-scaled(DELTA_INSTALLER_FONT_SIZE_BUTTON),0,0,0,FW_MEDIUM,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,DELTA_INSTALLER_FONT_FAMILY);
+    page->launchFont = CreateFontW(-scaled(DELTA_INSTALLER_FONT_SIZE_STATUS),0,0,0,FW_NORMAL,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,DELTA_INSTALLER_FONT_FAMILY);
     if (!page->finishFont || !page->launchFont) return FALSE;
     HDC dc = GetDC(window);
     if (!dc) return FALSE;
@@ -506,16 +529,16 @@ extern "C" __declspec(dllexport) BOOL __cdecl InstallerFinishProgress(HWND windo
     const BOOL measured = GetTextExtentPoint32W(dc,launch,lstrlenW(launch),&size);
     SelectObject(dc,old); ReleaseDC(window,dc);
     if (!measured) return FALSE;
-    const int launchWidth = std::min(scaled(600),static_cast<int>(size.cx) + scaled(42));
+    const int launchWidth = std::min(scaled(DELTA_INSTALLER_WINDOW_SIZE),static_cast<int>(size.cx) + scaled(DELTA_INSTALLER_LAUNCH_WIDTH_PADDING));
     auto button = [&](INT_PTR id, LPCWSTR title, DWORD style, int x, int y, int w, int h, HFONT font) {
         HWND child = CreateWindowW(L"BUTTON",title,WS_CHILD|WS_TABSTOP|style,x,y,w,h,window,reinterpret_cast<HMENU>(id),GetModuleHandleW(nullptr),nullptr);
         if (child) SendMessageW(child,WM_SETFONT,reinterpret_cast<WPARAM>(font),FALSE);
         return child;
     };
-    page->finish = button(0x6100,finish,BS_DEFPUSHBUTTON,scaled(240),scaled(490),scaled(120),scaled(44),page->finishFont);
-    page->launch = button(0x6101,launch,BS_AUTOCHECKBOX,(scaled(600)-launchWidth)/2,scaled(438),launchWidth,scaled(32),page->launchFont);
-    page->minimize = button(0x6102,L"\x2212",BS_PUSHBUTTON,scaled(504),scaled(8),scaled(40),scaled(32),page->finishFont);
-    page->close = button(0x6103,L"\x00d7",BS_PUSHBUTTON,scaled(548),scaled(8),scaled(40),scaled(32),page->finishFont);
+    page->finish = button(0x6100,finish,BS_DEFPUSHBUTTON,scaled(DELTA_INSTALLER_BUTTON_X),scaled(DELTA_INSTALLER_BUTTON_Y),scaled(DELTA_INSTALLER_BUTTON_WIDTH),scaled(DELTA_INSTALLER_BUTTON_HEIGHT),page->finishFont);
+    page->launch = button(0x6101,launch,BS_AUTOCHECKBOX,(scaled(DELTA_INSTALLER_WINDOW_SIZE)-launchWidth)/2,scaled(DELTA_INSTALLER_LAUNCH_Y),launchWidth,scaled(DELTA_INSTALLER_LAUNCH_HEIGHT),page->launchFont);
+    page->minimize = button(0x6102,L"\x2212",BS_PUSHBUTTON,scaled(DELTA_INSTALLER_TITLEBAR_MINIMIZE_X),scaled(DELTA_INSTALLER_TITLEBAR_CONTROL_Y),scaled(DELTA_INSTALLER_TITLEBAR_CONTROL_WIDTH),scaled(DELTA_INSTALLER_TITLEBAR_CONTROL_HEIGHT),page->finishFont);
+    page->close = button(0x6103,L"\x00d7",BS_PUSHBUTTON,scaled(DELTA_INSTALLER_TITLEBAR_CLOSE_X),scaled(DELTA_INSTALLER_TITLEBAR_CONTROL_Y),scaled(DELTA_INSTALLER_TITLEBAR_CONTROL_WIDTH),scaled(DELTA_INSTALLER_TITLEBAR_CONTROL_HEIGHT),page->finishFont);
     if (!page->finish || !page->launch || !page->minimize || !page->close) return FALSE;
     SendMessageW(page->launch,BM_SETCHECK,BST_CHECKED,0);
     SetPropW(GetParent(window), L"HarnessInstaller.Succeeded", reinterpret_cast<HANDLE>(1));

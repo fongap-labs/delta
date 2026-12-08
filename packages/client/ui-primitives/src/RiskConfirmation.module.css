@@ -1,5 +1,5 @@
 .confirmation {
-  width: min(440px, 100%);
+  width: min(var(--delta-size-440), 100%);
   max-height: 100%;
   overflow: hidden;
 }
@@ -12,39 +12,39 @@
 
 @supports (height: 100dvh) {
   .confirmation {
-    max-height: calc(100dvh - 48px);
+    max-height: calc(100dvh - var(--delta-size-48));
   }
 }
 
 .description {
   margin: 0;
-  color: var(--dsw-alias-label-secondary);
-  font-size: 14px;
-  line-height: 22px;
+  color: var(--delta-alias-label-secondary);
+  font-size: var(--delta-font-size-14);
+  line-height: var(--delta-line-height-22);
 }
 
 .confirmation .acknowledgement {
   align-items: flex-start;
-  gap: 6px;
-  margin-top: 16px;
-  color: var(--dsw-alias-label-secondary);
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 20px;
+  gap: var(--delta-space-1-5);
+  margin-top: var(--delta-space-4);
+  color: var(--delta-alias-label-secondary);
+  font-size: var(--delta-font-size-14);
+  font-weight: var(--delta-font-weight-regular);
+  line-height: var(--delta-line-height-20);
 }
 
 .confirmation .acknowledgement > :first-child {
-  margin-top: 3px;
+  margin-top: var(--delta-size-3);
 }
 
 .confirmation .acknowledgement input {
-  width: 14px;
-  height: 14px;
+  width: var(--delta-size-14);
+  height: var(--delta-size-14);
   margin: 0;
 }
 
 .modalAction {
-  min-width: 72px;
+  min-width: var(--delta-size-72);
 }
 
 .confirmAction {

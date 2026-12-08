@@ -2,10 +2,8 @@
  * Generate the per-subsystem Cordis service/event reference regions from the
  * Typert catalog projection. Every harness `ctx.<key>` service and event scope
  * maps to exactly one `docs/subsystems/` page through the curated tables below;
- * the generator injects each page's Cordis API reference between its GENERATED markers —
- * into both language sides of the pair, localizing paired document paths for
- * the Chinese side while retaining every other byte — and re-records a pair's
- * `.i18n.yaml` only when nothing outside the region changed. The
+ * the generator injects each page's Cordis API reference between its GENERATED markers
+ * while retaining the page's Chinese prose. The
  * projection enforces event modes, JSDoc parameter/return completeness, and
  * signature type-link coverage; the inherited (vendor) tier renders to
  * `docs/cordis-api/inherited.md`. `--check` verifies every generated artifact.
@@ -18,23 +16,20 @@
  * a missing regeneration.
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import {
   projectCordisCatalog,
+} from '@deepseek-ai/dsh-typert-generator'
+import {
   renderInheritedPage,
   renderPageRegion,
   REGION_BEGIN,
   REGION_END,
-} from '@deepseek-ai/dsh-typert-generator'
+} from '../packages/typert/generator/src/cordis-catalog.ts'
 import type { CordisCatalogPolicy } from '@deepseek-ai/dsh-typert-generator'
 import { renderCordisCoreApiPages } from './cordis-core-api.ts'
 import { contextKeyMap, contextMergeFiles, eventNameList } from './cordis-walk.ts'
-import {
-  parseTranslationPairingManifest,
-  translationPairSourcePredicate,
-} from './translation-pairing.ts'
-import { rewriteTranslationLinkLocales } from './translation-links.ts'
 
 const root = resolve(import.meta.dirname, '..')
 const SUBSYSTEMS_DIR = 'docs/subsystems'
@@ -51,10 +46,6 @@ export { REGION_BEGIN, REGION_END }
  */
 export const SERVICE_PAGE: Record<string, string> = {
   headlessStartup: 'boot.md',
-  translator: 'translation.md',
-  cotTranslation: 'translation.md',
-  speechToText: 'voice-input.md',
-  speechController: 'voice-input.md',
   connection: 'web-server.md',
   remoteConnection: 'web-server.md',
   'connection.authentication': 'web-server.md',
@@ -68,6 +59,7 @@ export const SERVICE_PAGE: Record<string, string> = {
   configEditor: 'boot.md',
   profileContext: 'boot.md',
   hmr: 'boot.md',
+  lsp: 'lsp.md',
   mcpResources: 'mcp.md',
   agentLoop: 'core.md',
   mcpManager: 'mcp.md',
@@ -86,8 +78,6 @@ export const SERVICE_PAGE: Record<string, string> = {
   ptcRuntime: 'ptc-runtime.md',
   browserUse: 'browser-use.md',
   computerUse: 'computer-use.md',
-  cuaAccess: 'computer-use.md',
-  cuaPrograms: 'computer-use.md',
   commands: 'commands.md',
   compaction: 'compaction.md',
   cordisInspect: 'extensions.md',
@@ -105,31 +95,21 @@ export const SERVICE_PAGE: Record<string, string> = {
   fs: 'filesystem.md',
   goals: 'goal.md',
   schedule: 'schedule.md',
-  inspector: 'extensions.md',
   webServer: 'web-server.md',
   webApp: 'web-server.md',
   llm: 'llm-streaming.md',
-  lsp: 'lsp.md',
-  messageFeedback: 'feedback.md',
-  sessionFeedback: 'feedback.md',
   permissionPresets: 'permission-presets.md',
   planMode: 'plan.md',
   terminals: 'terminal.md',
   sandbox: 'sandbox.md',
   sandboxPolicy: 'sandbox.md',
-  ssh: 'ssh.md',
   sessionPersistence: 'persistence.md',
-  deepseekChatImport: 'persistence.md',
   sessionQuery: 'session-query.md',
   sessionFileReferences: 'session-reference.md',
   sessionReferenceResolver: 'session-reference.md',
   sessionProjectionCache: 'session-projection.md',
   sessionProjections: 'session-projection.md',
   workingDirectory: 'working-directory.md',
-  worktrees: 'worktrees.md',
-  forge: 'forge.md',
-  forgePanel: 'forge.md',
-  forgeSession: 'forge.md',
   sessionController: 'session.md',
   sessionStatus: 'web-client.md',
   sessionSkillCatalog: 'skills.md',
@@ -147,9 +127,7 @@ export const SERVICE_PAGE: Record<string, string> = {
   systemPrompt: 'system-prompt.md',
   jobs: 'jobs.md',
   jobController: 'jobs.md',
-  liveshareShares: 'liveshare.md',
   agentTeams: 'agent-team.md',
-  claudeCodeMods: 'claude-code-mods.md',
   tokenMeter: 'token-meter.md',
   toolResultPruner: 'compaction.md',
   tools: 'tools.md',
@@ -159,7 +137,6 @@ export const SERVICE_PAGE: Record<string, string> = {
   userQuestions: 'user-questions.md',
   web: 'web.md',
   workflowEngine: 'workflow.md',
-  webhookRuntime: 'webhook.md',
   workspaceRegistry: 'workspace.md',
   workspaceController: 'workspace.md',
   workspaceFiles: 'workspace.md',
@@ -187,7 +164,6 @@ export const SERVICE_PAGE: Record<string, string> = {
  * to a model as `cordis_runtime_inspect what:"client"`).
  */
 export const SERVICE_WALK_EXEMPTIONS: Record<string, string> = {
-  timeline: 'experimental session data service internal to the bundle — packages/experimental/timeline/README.md owns its behavior',
   contextMenus: 'client-side interface-typed menu registry — packages/client/ui-context-menu/README.md owns the API',
   fileActions: 'client-side interface-typed file actions — packages/client/ui-file-actions/README.md owns the API',
   invocation: 'not a service: per-call accessor (RemoteInvocation | undefined) the Gateway derives for each Remote call — packages/api/gateway/README.md owns the contract',
@@ -213,7 +189,6 @@ export const SERVICE_WALK_EXEMPTIONS: Record<string, string> = {
   userQuestionPanels: 'client-side slot-contract accessor (UserQuestionPanels) — packages/client/ui-tool/README.md owns the API',
   commandUi: 'client-side interface-typed browser service — packages/client/ui-commands/README.md owns the API',
   fileDrag: 'client-side file preparation and transfer service — packages/client/ui-file-drag/README.md owns the API',
-  feedbackUi: 'client-side feedback dialog service — packages/client/ui-message-feedback/README.md owns the API',
   accountUi: 'client-side shared account state — packages/client/ui-settings-account/README.md owns the API',
   conversation: 'client-side interface-typed browser service — packages/client/ui-conversation/README.md owns the API',
   layout: 'client-side interface-typed browser service — packages/client/ui-layout/README.md owns the API',
@@ -260,7 +235,6 @@ export const EVENT_SCOPE_PAGE: Record<string, string> = {
   'credentials': 'credentials.md',
   'deepseek-account': 'account.md',
   'domain': 'storage.md',
-  'forge': 'forge.md',
   'fs': 'filesystem.md',
   'goal': 'goal.md',
   'schedule': 'schedule.md',
@@ -269,12 +243,10 @@ export const EVENT_SCOPE_PAGE: Record<string, string> = {
   'mcp-manager': 'mcp.md',
   'permission-presets': 'permission-presets.md',
   'session': 'session.md',
-  'timeline': 'session.md',
   'settings': 'settings.md',
   'skills': 'skills.md',
   'subagent': 'subagent.md',
   'system-prompt': 'system-prompt.md',
-  'feedback': 'feedback.md',
   'tools': 'tools.md',
   'user-questions': 'user-questions.md',
   'web': 'web.md',
@@ -282,7 +254,6 @@ export const EVENT_SCOPE_PAGE: Record<string, string> = {
   'workflow': 'workflow.md',
   'workspace': 'workspace.md',
   'working-directory': 'working-directory.md',
-  'worktree': 'worktrees.md',
 }
 
 /**
@@ -297,7 +268,6 @@ export const EVENT_SCOPE_PAGE: Record<string, string> = {
  */
 export const EVENT_WALK_EXEMPTIONS: Record<string, string> = {
   'account-ui/change': 'client-side account lifecycle signal — packages/client/ui-settings-account/README.md owns the API',
-  'account-ui/refresh': 'client-side account refresh signal — packages/client/ui-settings-account/README.md owns the API',
   'workspace/archive-notice': 'client-face archive follow-up copy — packages/client/ui-workspace/README.md owns the API',
   'workspace/archive-followup-failed': 'client-face archive follow-up failure — packages/client/ui-workspace/README.md owns the API',
   'workspace/archive-followup-settled': 'client-face archive follow-up settlement — packages/client/ui-workspace/README.md owns the API',
@@ -382,27 +352,6 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   OfficeFileResult: 'office-kit.md',
   OfficeKitPriority: 'office-kit.md',
   OfficeKitGeneration: 'office-kit.md',
-  AddShareSessionsRequest: 'liveshare.md',
-  CreatedShare: 'liveshare.md',
-  CreateShareRequest: 'liveshare.md',
-  ShareSessions: 'liveshare.md',
-  OwnerIdentityRequest: 'liveshare.md',
-  OwnerIdentityStatus: 'liveshare.md',
-  OwnerRelayState: 'liveshare.md',
-  OwnerShareList: 'liveshare.md',
-  RelayConnectivityView: 'liveshare.md',
-  RelayPublishView: 'liveshare.md',
-  SetRelayRequest: 'liveshare.md',
-  SetShareCapabilitiesRequest: 'liveshare.md',
-  ShareAudit: 'liveshare.md',
-  ShareAuditRequest: 'liveshare.md',
-  ShareCapabilities: 'liveshare.md',
-  ShareCapabilityOffers: 'liveshare.md',
-  SharePermissions: 'liveshare.md',
-  StopShareRequest: 'liveshare.md',
-  StopShareResult: 'liveshare.md',
-  TestPublishRequest: 'liveshare.md',
-  UpdateSharePermissionsRequest: 'liveshare.md',
   Agent: 'core.md',
   AgentCancelCause: 'core.md',
   AgentFactory: 'core.md',
@@ -411,6 +360,7 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   AllowedModelRoute: 'subagent.md',
   SubagentModelSelectionSettings: 'subagent.md',
   AgentOptions: 'core.md',
+  AgentTurnBudgetConfig: 'core.md',
   TurnBoundaryProjection: 'core.md',
   AgentStatus: 'core.md',
   AssistantStreamFrame: 'core.md',
@@ -565,6 +515,16 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   OptionalSessionSeq: 'session.md',
   SessionListRequest: 'session.md',
   SessionListValue: 'session.md',
+  SessionLockedSummary: 'session.md',
+  SessionLockedListValue: 'session.md',
+  SessionDeleteRequest: 'session.md',
+  SessionDeleteValue: 'session.md',
+  SessionAuthenticatorCodeRequest: 'session.md',
+  SessionLockRequest: 'session.md',
+  SessionLockSetupValue: 'session.md',
+  SessionLockStatusValue: 'session.md',
+  SessionLockSetupConfirmValue: 'session.md',
+  SessionLockValue: 'session.md',
   ModelCatalog: 'session.md',
   SessionOpenWorkspacePathRequest: 'session.md',
   SessionOpenWorkspacePathValue: 'session.md',
@@ -1015,6 +975,8 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   WorkspaceId: 'workspace.md',
   WorkspaceInsertBeforeRequest: 'workspace.md',
   WorkspaceInsertSessionBeforeRequest: 'workspace.md',
+  WorkspaceMoveSessionRequest: 'workspace.md',
+  WorkspaceMoveSessionValue: 'workspace.md',
   WorkspaceOrderValue: 'workspace.md',
   WorkspacePinSessionRequest: 'workspace.md',
   WorkspacePinValue: 'workspace.md',
@@ -1098,7 +1060,6 @@ export const TYPE_LINK_EXEMPTIONS: Readonly<Record<string, string>> = {
   ActionCardResult: 'packages/interaction/action-cards/README.md',
   ActionCardView: 'packages/interaction/action-cards/README.md',
   RecommendationDetails: 'packages/extensions/plugin-recommendations/README.md',
-  DeepseekChatImportLimits: 'upload limits returned to the browser are owned by packages/experimental/deepseek-chat-import/src/types.ts',
   ConnectionFetchHandler: 'shared Fetch dispatch is owned by packages/client/connection/src/rpc.ts',
   ConnectionTrustRequest: 'transport authentication input is owned by packages/client/connection/src/rpc.ts',
   PeerAdmission: 'Peer admission outcome is owned by packages/client/connection/src/rpc.ts',
@@ -1270,33 +1231,33 @@ export const CORDIS_CATALOG_POLICY: CordisCatalogPolicy = {
     ],
   }],
   inheritedEvents: [
-    { name: 'internal/plugin', summary: 'A plugin fiber was created.', source: 'vendor/cordis/src/events.ts:337' },
-    { name: 'internal/status', summary: 'A fiber changed lifecycle state.', source: 'vendor/cordis/src/events.ts:339' },
-    { name: 'internal/service', summary: 'A service binding was refreshed in the matching isolation scope.', source: 'vendor/cordis/src/events.ts:341' },
-    { name: 'internal/update', summary: 'Waterfall: apply resolved config; omitting next() keeps the current instance.', source: 'vendor/cordis/src/events.ts:348' },
-    { name: 'internal/commit', summary: 'Persist raw config from a programmatic update unless noSave is set.', source: 'vendor/cordis/src/events.ts:355' },
-    { name: 'internal/config', summary: 'Waterfall: resolve a candidate after injections are active without publishing it.', source: 'vendor/cordis/src/events.ts:362' },
-    { name: 'internal/get', summary: 'Waterfall: a service is being read from the store.', source: 'vendor/cordis/src/events.ts:364' },
-    { name: 'internal/set', summary: 'Waterfall: a service is being written to the store.', source: 'vendor/cordis/src/events.ts:366' },
-    { name: 'internal/listener', summary: 'A listener was registered.', source: 'vendor/cordis/src/events.ts:368' },
-    { name: 'internal/dispatch', summary: 'An event is being dispatched to listeners.', source: 'vendor/cordis/src/events.ts:370' },
-    { name: 'exit', summary: 'The process is exiting on a signal.', source: 'vendor/loader/src/index.ts:25' },
-    { name: 'loader/config-update', summary: 'The loader config tree changed.', source: 'vendor/loader/src/index.ts:26' },
-    { name: 'loader/entry-init', summary: 'A config entry is being initialized.', source: 'vendor/loader/src/index.ts:27' },
-    { name: 'loader/partial-dispose', summary: 'An entry is being partially disposed on reload.', source: 'vendor/loader/src/index.ts:28' },
-    { name: 'loader/patch-context', summary: 'A context is being patched during a reload.', source: 'vendor/loader/src/index.ts:41' },
-    { name: 'loader/volatile-update', summary: 'Volatile config values committed into the running fiber without a remount; dispatched to the owning fiber only.', source: 'vendor/loader/src/index.ts:34' },
+    { name: 'internal/plugin', summary: '创建了一个插件 fiber。', source: 'vendor/cordis/src/events.ts:337' },
+    { name: 'internal/status', summary: 'fiber 的生命周期状态发生变化。', source: 'vendor/cordis/src/events.ts:339' },
+    { name: 'internal/service', summary: '匹配隔离作用域中的服务绑定已刷新。', source: 'vendor/cordis/src/events.ts:341' },
+    { name: 'internal/update', summary: 'Waterfall：应用解析后的配置；省略 next() 会保留当前实例。', source: 'vendor/cordis/src/events.ts:348' },
+    { name: 'internal/commit', summary: '程序化更新时持久化原始配置，除非设置 noSave。', source: 'vendor/cordis/src/events.ts:355' },
+    { name: 'internal/config', summary: 'Waterfall：注入生效后解析候选配置，但不发布它。', source: 'vendor/cordis/src/events.ts:362' },
+    { name: 'internal/get', summary: 'Waterfall：正在从存储中读取服务。', source: 'vendor/cordis/src/events.ts:364' },
+    { name: 'internal/set', summary: 'Waterfall：正在向存储中写入服务。', source: 'vendor/cordis/src/events.ts:366' },
+    { name: 'internal/listener', summary: '注册了一个监听器。', source: 'vendor/cordis/src/events.ts:368' },
+    { name: 'internal/dispatch', summary: '正在向监听器派发事件。', source: 'vendor/cordis/src/events.ts:370' },
+    { name: 'exit', summary: '进程正在响应信号退出。', source: 'vendor/loader/src/index.ts:25' },
+    { name: 'loader/config-update', summary: 'Loader 配置树已变化。', source: 'vendor/loader/src/index.ts:26' },
+    { name: 'loader/entry-init', summary: '正在初始化一项配置条目。', source: 'vendor/loader/src/index.ts:27' },
+    { name: 'loader/partial-dispose', summary: '重新加载时正在部分释放一个条目。', source: 'vendor/loader/src/index.ts:28' },
+    { name: 'loader/patch-context', summary: '重新加载时正在修补一个 context。', source: 'vendor/loader/src/index.ts:41' },
+    { name: 'loader/volatile-update', summary: '易变配置值已提交到运行中的 fiber，未重新挂载；事件仅派发给所属 fiber。', source: 'vendor/loader/src/index.ts:34' },
   ],
   inheritedServices: [
-    { name: 'ctx.on / ctx.once', summary: 'Register an event listener (disposable).', source: 'vendor/cordis/src/events.ts:34' },
-    { name: 'ctx.emit / ctx.parallel / ctx.serial / ctx.bail / ctx.waterfall', summary: 'Dispatch an event (sync / awaited / first-bail / short-circuit chain).', source: 'vendor/cordis/src/events.ts:34' },
-    { name: 'ctx.plugin / ctx.inject', summary: 'Load a plugin / declare required services.', source: 'vendor/cordis/src/registry.ts:164' },
-    { name: 'ctx.effect', summary: 'Register a disposable side effect tied to the fiber.', source: 'vendor/cordis/src/fiber.ts:9' },
-    { name: 'ctx.get / ctx.set / ctx.provide / ctx.accessor / ctx.mixin', summary: 'Low-level service-store access and binding.', source: 'vendor/cordis/src/reflect.ts:7' },
-    { name: 'ctx.extend / ctx.isolate / ctx.intercept', summary: 'Derive a child context (scoped services / isolation / interception).', source: 'vendor/cordis/src/context.ts:42' },
-    { name: 'ctx[Context.root] / ctx.fiber / ctx.registry / ctx.reflect / ctx.events / ctx.logger', summary: 'Ambient handles onto the running context graph.', source: 'vendor/cordis/src/context.ts:16' },
-    { name: 'ctx.timer (+ interval / timeout / throttle / debounce)', summary: 'Disposable timer helpers. The `timer` key is provided at runtime; the four supported helpers are mixed onto ctx directly (declared via Pick).', source: 'vendor/timer/src/index.ts:4' },
-    { name: 'ctx.loader', summary: 'The config Loader that booted the app (present under the loader).', source: 'vendor/loader/src/index.ts:30' },
+    { name: 'ctx.on / ctx.once', summary: '注册可释放的事件监听器。', source: 'vendor/cordis/src/events.ts:34' },
+    { name: 'ctx.emit / ctx.parallel / ctx.serial / ctx.bail / ctx.waterfall', summary: '派发事件，支持同步、等待、首个 bail 值及短路链。', source: 'vendor/cordis/src/events.ts:34' },
+    { name: 'ctx.plugin / ctx.inject', summary: '加载插件并声明必需服务。', source: 'vendor/cordis/src/registry.ts:164' },
+    { name: 'ctx.effect', summary: '注册与 fiber 生命周期绑定、可释放的副作用。', source: 'vendor/cordis/src/fiber.ts:9' },
+    { name: 'ctx.get / ctx.set / ctx.provide / ctx.accessor / ctx.mixin', summary: '低层服务存储访问与绑定。', source: 'vendor/cordis/src/reflect.ts:7' },
+    { name: 'ctx.extend / ctx.isolate / ctx.intercept', summary: '派生子 context，支持作用域服务、隔离和拦截。', source: 'vendor/cordis/src/context.ts:42' },
+    { name: 'ctx[Context.root] / ctx.fiber / ctx.registry / ctx.reflect / ctx.events / ctx.logger', summary: '访问运行中 context 图的环境句柄。', source: 'vendor/cordis/src/context.ts:16' },
+    { name: 'ctx.timer (+ interval / timeout / throttle / debounce)', summary: '提供可释放的定时器辅助函数。运行时提供 `timer` 键；四个受支持的辅助函数通过 Pick 声明并直接混入 ctx。', source: 'vendor/timer/src/index.ts:4' },
+    { name: 'ctx.loader', summary: '启动应用的配置 Loader（仅在 loader 环境中存在）。', source: 'vendor/loader/src/index.ts:30' },
   ],
 }
 
@@ -1326,6 +1287,19 @@ export function spliceRegion(content: string, region: string): string {
   return [...lines.slice(0, begin), ...region.split('\n'), ...lines.slice(end + 1)].join('\n')
 }
 
+function removeGeneratedRegion(content: string): string {
+  const lines = content.split('\n')
+  const begins = lines.flatMap((line, index) => (line === REGION_BEGIN ? [index] : []))
+  const ends = lines.flatMap((line, index) => (line === REGION_END ? [index] : []))
+  if (begins.length !== 1 || ends.length !== 1) {
+    throw new Error(`expected exactly 1 cordis-surface region, found ${begins.length} BEGIN/${ends.length} END`)
+  }
+  const begin = begins[0] ?? -1
+  const end = ends[0] ?? -1
+  if (end < begin) throw new Error('cordis-surface END marker precedes its BEGIN')
+  return [...lines.slice(0, begin), ...lines.slice(end + 1)].join('\n')
+}
+
 /** The declared-vs-rendered inputs {@link walkPartitionProblems} judges. */
 export interface WalkPartitionInput {
   /** Service key → source pointer, as the rendering projection produced them. */
@@ -1346,19 +1320,6 @@ export interface WalkPartitionMaps {
   readonly serviceWalkExemptions: Readonly<Record<string, string>>
   readonly eventScopePage: Readonly<Record<string, string>>
   readonly eventWalkExemptions: Readonly<Record<string, string>>
-}
-
-/** Project paired Markdown destinations in one generated region to the page's locale. */
-export function localizePageRegion(region: string, pageRel: string, scanRoot: string = root): string {
-  if (!pageRel.endsWith('.zh.md')) return region
-  const manifest = parseTranslationPairingManifest(
-    readFileSync(resolve(scanRoot, 'scripts/translation-pairing.manifest.json'), 'utf8'),
-  )
-  return rewriteTranslationLinkLocales(region, {
-    repoRoot: scanRoot,
-    sourcePath: pageRel,
-    isTranslationPairSource: translationPairSourcePredicate(manifest),
-  }).content
 }
 
 /**
@@ -1433,8 +1394,8 @@ export function walkPartitionProblems(input: WalkPartitionInput, maps: WalkParti
 
 /**
  * Compute every generated artifact: the inherited-tier page, the model-facing
- * runtime API module, plus, per mapped subsystems page, the pair's two updated
- * documents with the injected region. Fail-loud partition checks live here: an
+ * runtime API module, plus one updated document per mapped subsystems page
+ * with its injected region. Fail-loud partition checks live here: an
  * unmapped service/event scope, a mapping whose page file does not exist, a
  * curated entry whose key/scope the projection no longer discovers, a declared
  * Context key or Events member the projection cannot see without a named walk
@@ -1470,7 +1431,8 @@ export function computeOutputs(): [string, string][] {
   })
   if (problems.length > 0) throw new Error(`gen-cordis-catalog: ${problems.length} partition violation(s):\n${problems.map(p => `  ${p}`).join('\n')}`)
 
-  const pages = [...new Set([...Object.values(SERVICE_PAGE), ...Object.values(EVENT_SCOPE_PAGE)])].sort()
+  const mappedPages = new Set([...Object.values(SERVICE_PAGE), ...Object.values(EVENT_SCOPE_PAGE)])
+  const pages = [...mappedPages].sort()
   const outputs: [string, string][] = [
     [OUT_INHERITED, renderInheritedPage(CORDIS_CATALOG_POLICY)],
     [OUT_RUNTIME_API, projector.renderRuntimeApi(model)],
@@ -1482,23 +1444,28 @@ export function computeOutputs(): [string, string][] {
       events.filter(e => EVENT_SCOPE_PAGE[e.scope] === page),
       CORDIS_CATALOG_POLICY,
     )
-    for (const side of [page, page.replace(/\.md$/, '.zh.md')]) {
-      const rel = `${SUBSYSTEMS_DIR}/${side}`
-      const localizedRegion = localizePageRegion(region, rel)
-      let current: string
-      try {
-        current = readFileSync(resolve(root, rel), 'utf8')
-      } catch {
-        // Both pair sides must exist before a region can be injected; the
-        // pairing gate owns pair completeness, this generator names the miss.
-        problems.push(`${rel}: mapped subsystems page does not exist.`)
-        continue
-      }
-      try {
-        outputs.push([rel, spliceRegion(current, localizedRegion)])
-      } catch (error) {
-        problems.push(`${rel}: ${error instanceof Error ? error.message : String(error)}`)
-      }
+    const rel = `${SUBSYSTEMS_DIR}/${page}`
+    let current: string
+    try {
+      current = readFileSync(resolve(root, rel), 'utf8')
+    } catch {
+      problems.push(`${rel}: mapped subsystems page does not exist.`)
+      continue
+    }
+    try {
+      outputs.push([rel, spliceRegion(current, region)])
+    } catch (error) {
+      problems.push(`${rel}: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
+  for (const page of readdirSync(resolve(root, SUBSYSTEMS_DIR)).filter(name => name.endsWith('.md') && !mappedPages.has(name))) {
+    const rel = `${SUBSYSTEMS_DIR}/${page}`
+    const current = readFileSync(resolve(root, rel), 'utf8')
+    if (!current.includes(REGION_BEGIN) && !current.includes(REGION_END)) continue
+    try {
+      outputs.push([rel, removeGeneratedRegion(current)])
+    } catch (error) {
+      problems.push(`${rel}: ${error instanceof Error ? error.message : String(error)}`)
     }
   }
   if (problems.length > 0) throw new Error(`gen-cordis-catalog: ${problems.length} page violation(s):\n${problems.map(p => `  ${p}`).join('\n')}`)

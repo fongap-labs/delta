@@ -1,12 +1,16 @@
+/** Area-local text gestures, action ownership, dismissal, and content-relative placement. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
-import { readTextSelection, selectedText } from './text-selection.ts'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import type { MessageId } from '@deepseek-ai/dsh-llm/types'
+import { readTextSelection, selectedExcerpt, selectedText } from './text-selection.ts'
 import type { TextSelection } from './text-selection.ts'
 
 import type {
-  TextInteractionGesture, TextInteractionSurface, TextInteractionTrigger,
+  TextInteractionAnchor, TextInteractionGesture, TextInteractionSurface, TextInteractionTrigger,
 } from '@deepseek-ai/dsh-client-ui-conversation/client'
 
+/** Current area-owned surface and its actions. */
 export interface TextInteractionBinding extends Omit<TextInteractionSurface, 'trigger'> {
   readonly active: { readonly id: string; readonly trigger: TextInteractionTrigger } | null
 }
@@ -102,6 +106,30 @@ export function useTextInteraction(
     const current = target.current
     if (root === null || current === null || !available(root, current)) return null
     return current.selection === null ? null : selectedText(current.selection)
+  }, [rootRef])
+  const readAnchor = useCallback((): TextInteractionAnchor | null => {
+    const root = rootRef.current
+    const current = target.current
+    if (root === null || current === null || current.selection === null || !available(root, current)) return null
+    const excerpt = selectedExcerpt(current.selection)
+    const node = current.source.closest<HTMLElement>('[data-chat-node-seq]')
+    const sourceEventSeq = Number(node?.dataset.chatNodeSeq)
+    if (excerpt === null || node === null || !Number.isSafeInteger(sourceEventSeq) || sourceEventSeq < 0) return null
+    const sourceMessageId = node.dataset.chatNodeMessageId
+    const turn = Number(node.dataset.chatTurn)
+    const step = Number(node.dataset.chatNodeStep)
+    const stream = node.dataset.chatFlowKind === 'assistant-step' && node.dataset.chatNodeStatus === 'running'
+      && Number.isSafeInteger(turn) && turn > 0 && Number.isSafeInteger(step) && step > 0
+      ? { turn, step } : undefined
+    return {
+      ...(sourceMessageId === undefined || sourceMessageId === ''
+        ? {} : { sourceMessageId: brandString<MessageId>(sourceMessageId) }),
+      sourceEventSeq,
+      ...(stream === undefined ? {} : { stream }),
+      selectedText: excerpt.text,
+      startOffset: excerpt.startOffset,
+      endOffset: excerpt.endOffset,
+    }
   }, [rootRef])
   const clearSelection = useCallback(() => { rootRef.current?.ownerDocument.getSelection()?.removeAllRanges() }, [rootRef])
 
@@ -292,5 +320,5 @@ export function useTextInteraction(
       if (frame !== undefined) view.cancelAnimationFrame(frame)
     }
   }, [active, place, rootRef, surfaceRef])
-  return { active, dismiss, readText, clearSelection }
+  return { active, dismiss, readText, readAnchor, clearSelection }
 }

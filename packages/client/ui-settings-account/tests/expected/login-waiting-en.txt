@@ -1,1 +1,1 @@
-Waiting for sign inPage did not open automatically? Copy sign-in link, then open it in your browser to finish signing in.Cancel
+Waiting for sign-inBrowser did not open? Copy sign-in linkOpen the link in your browser to finish signing in.Cancel

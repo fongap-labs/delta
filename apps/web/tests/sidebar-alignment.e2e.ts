@@ -160,7 +160,7 @@ describe('web e2e: sidebar search alignment and row action targets', () => {
       }
     }
     for (const dark of [false, true]) {
-      await page.evaluate(dark => document.body.toggleAttribute('data-ds-dark-theme', dark), dark)
+      await page.evaluate(dark => document.body.toggleAttribute('data-delta-dark-theme', dark), dark)
       await expect.poll(async () => {
         const reference = await newSession.boundingBox()
         if (reference === null) throw new Error('New session has no layout box')
@@ -465,7 +465,7 @@ describe('web e2e: sidebar search alignment and row action targets', () => {
       ? page.locator('[data-row-key="session:sidebar-action-geometry"]')
       : page.locator('[data-row-key^="workspace:"]').filter({ hasText: workspaceTitle })
     await row.evaluate((element) => {
-      element.parentElement!.style.setProperty('--dsh-workspace-indent', '24px')
+      element.parentElement!.style.setProperty('--delta-workspace-indent', '24px')
       element.parentElement!.style.setProperty('--unrelated-preview-variable', '17px')
     })
     const box = await row.boundingBox()
@@ -491,7 +491,7 @@ describe('web e2e: sidebar search alignment and row action targets', () => {
       })
       expect(await spacing(preview)).toEqual(await spacing(row))
       expect(await preview.evaluate(element => [...element.parentElement!.style].filter(name => name.startsWith('--')).sort()))
-        .toEqual(['--dsh-sidebar-label-gap', '--dsh-sidebar-paint-inset', '--dsh-sidebar-row-padding'])
+        .toEqual(['--delta-sidebar-label-gap', '--delta-sidebar-paint-inset', '--delta-sidebar-row-padding'])
       const titleOffset = (target: Locator) => target.evaluate((element) => {
         const title = element.querySelector<HTMLElement>('[class*="title"]')
         if (title === null) throw new Error('Row title is missing')
@@ -511,7 +511,6 @@ describe('web e2e: sidebar search alignment and row action targets', () => {
     const account = scaffold.ctx.deepseekAccount
     const state: AccountView = {
       status: 'credential-stored', attempt: null,
-      links: { usageUrl: 'https://platform.deepseek.com/usage', topUpUrl: 'https://platform.deepseek.com/top_up' },
     }
     // Only Platform identity is synthetic; the account provider's RPC and client renderer remain composed.
     const mocks = signedIn ? [
@@ -519,7 +518,6 @@ describe('web e2e: sidebar search alignment and row action targets', () => {
       vi.spyOn(account, 'getProfile').mockResolvedValue({
         status: 'ready', value: { id: null, name: 'Sidebar account', contact: null, avatarUrl: null },
       }),
-      vi.spyOn(account, 'getBalance').mockResolvedValue({ status: 'ready', value: [], bonusWallets: [] }),
       vi.spyOn(account, 'watch').mockImplementation(async function* (signal) {
         yield { type: 'snapshot', state }
         if (signal.aborted) return

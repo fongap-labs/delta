@@ -235,6 +235,11 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
     }
     /** Resident navigation container, including when no Session is selected. */
     'conversation.header': { kind: 'single'; scope: 'session-maybe' }
+    /**
+     * One full Chat Conversation inside a right-sidebar chat tab. The tab owner supplies the retained Session
+     * occurrence and a Workspace navigation handler; without a registration the right-sidebar tab has no chat body.
+     */
+    'sidebar.chat.conversation': { kind: 'single'; scope: 'session'; inject: SidebarChatConversationInjected }
     /** Strict per-Session title, actions, and View navigation. */
     'conversation.session.header': {
       kind: 'single'
@@ -365,8 +370,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
     'conversation.input.permission': { kind: 'single'; scope: 'session'; owner: InputControlOwnerProps }
     /**
      * Model selector inside the composer tool row. When expanded controls cannot
-     * share a line, the row sets --dsh-composer-model-text-display to none and
-     * --dsh-composer-model-icon-display to block for an occupant's compact display.
+     * share a line, the row sets --delta-composer-model-text-display to none and
+     * --delta-composer-model-icon-display to block for an occupant's compact display.
      * Fixed overlays must portal to the document body because the docked composer contains them.
      */
     'conversation.input.model': { kind: 'single'; scope: 'session'; owner: InputControlOwnerProps }
@@ -488,6 +493,12 @@ export type WorkspaceSessionAdopter = (sessionId: SessionId) => void
  * without calling `adopt`; a pick that failed rejects, and the owner reports the failure.
  */
 export type WorkspaceSelectedHandler = (workspaceId: WorkspaceId, adopt: WorkspaceSessionAdopter) => Promise<void>
+
+/** Navigation supplied by the owner of a Session rendered in a right-sidebar chat tab. */
+export interface SidebarChatConversationInjected {
+  /** Open the Workspace's blank Session as the main Session. */
+  openWorkspace: WorkspaceSelectedHandler
+}
 
 /** Business callbacks injected into the main Conversation shell. */
 export interface ConversationShellInjected {
@@ -729,23 +740,33 @@ export type ConversationSlotProps =
   & PropsRenderSlots<'conversation.header'>
   & PropsRenderFactories
 
-/** Inputs shared by main and embedded Conversation content occurrences. */
-export interface ConversationContentInputProps {
-  variant: 'main' | 'embedded'
-  phase: 'settling' | 'hero' | 'active'
-  hero: boolean
-  /** What a Workspace picked in the Hero does in this occurrence; the main occurrence opens it as the main Session. */
-  onWorkspaceSelected: WorkspaceSelectedHandler
-  /** Text the blank-session Hero shows instead of its default headline and preview badge. */
-  headline?: string | undefined
-}
+/** Rendered phase of the Conversation content body. */
+export type ConversationContentPhase = 'settling' | 'hero' | 'active'
+
+/** Inputs for the main or embedded Conversation content occurrence. */
+export type ConversationContentInputProps =
+  | {
+    variant: 'main'
+    phase: ConversationContentPhase
+    hero: boolean
+    /** What a Workspace picked in the Hero does in this occurrence; the main occurrence opens it as the main Session. */
+    onWorkspaceSelected: WorkspaceSelectedHandler
+    /** Text the blank-session Hero shows instead of its default headline and preview badge. */
+    headline?: string | undefined
+  }
+  | {
+    variant: 'embedded'
+    onWorkspaceSelected: WorkspaceSelectedHandler
+    /** Text the blank-session Hero shows instead of its default headline and preview badge. */
+    headline?: string | undefined
+  }
 
 /** Values passed from shared content to its occurrence-selected width controls. */
 export interface ConversationWidthControlsInputProps {
   /** Mounted Conversation body measured and styled by the selected controls. */
   container: HTMLDivElement | null
   /** Current body phase; handles render only for an active transcript. */
-  phase: ConversationContentInputProps['phase']
+  phase: ConversationContentPhase
 }
 
 /** Full props of the reusable Conversation Factory definition. */

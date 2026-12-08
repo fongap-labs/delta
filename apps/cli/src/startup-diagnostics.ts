@@ -1,5 +1,3 @@
-/** Save original startup diagnostics while keeping the terminal report concise. */
-
 import { randomUUID } from 'node:crypto'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -27,9 +25,7 @@ function writeStderr(text: string): Promise<void> {
  * Print the startup summary and save a private, uniquely named report under DSH_HOME/logs.
  * Failed writes print the complete report to stderr instead of claiming a saved path.
  * @param error - startup audit failure retaining plugin metadata and original errors.
- * @param context - resolved Harness home, application version, and selected profile.
  * @param write - terminal output sink; awaited before returning, defaults to stderr.
- * @returns after saving or printing the report and completing terminal writes.
  */
 export async function reportStartupFailure(
   error: StartupError,

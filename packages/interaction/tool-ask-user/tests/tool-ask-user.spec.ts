@@ -95,7 +95,7 @@ function stubAgent(id: string, delegationDepth = 0, origin?: 'subagent'): Agent 
     }),
     model: unsupportedModel(),
     inbox: {
-      nextTurn: [], nextStep: [], clear() {}, append() {}, prepend() {},
+      nextTurn: [], nextStep: [], hasPendingSteering: false, clear() {}, append() {}, prepend() {},
       replace: () => false, remove: () => false, splice: () => [],
     },
     status: 'idle',

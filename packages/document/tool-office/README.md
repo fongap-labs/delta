@@ -1,35 +1,34 @@
 ---
-description: "Skill-activated Office tools for viewing document pages, converting documents, and recalculating workbooks."
+description: "由技能激活的 Office 工具，用于查看文档页面、转换文档和重算工作簿。"
 kind: "package-reference"
 ---
 
 # @deepseek-ai/dsh-tool-office
 
-English | [中文](README.zh.md)
 
-## Summary
+## 概述
 
-After an Office skill loads, the model gains three tools. `office_render` returns document pages, slides, or worksheet areas as images for layout inspection, without temporary image files or a separate image read. `office_convert` produces a document in another format; `office_recalculate` refreshes workbook formulas. Both return a temporary file to copy to its destination with the shell. The tools do not modify inputs or write workspace files, and work in standard and PTC modes alike.
+加载 Office 技能后，模型获得三个工具。`office_render` 将文档页面、幻灯片或工作表区域作为图片返回，用于检查版式，无需临时图片文件或单独读取图片。`office_convert` 生成另一种格式的文档；`office_recalculate` 刷新工作簿公式。二者都返回临时文件，由模型用 shell 复制到目标位置。工具不修改输入，也不写工作区文件，标准模式与 PTC 模式行为相同。
 
-## Table of Contents
+## 目录
 
-- [Use this package](#use-this-package)
-- [Understand the implementation](#understand-the-implementation)
-- [Further Exploration](#further-exploration)
-- [Model Experience](#model-experience)
-- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
-- [Dev Note](#dev-note)
+- [使用本包](#use-this-package)
+- [理解实现](#understand-the-implementation)
+- [进一步探索](#further-exploration)
+- [模型体验](#model-experience)
+- [已知限制与延期工作](#known-limitations-and-deferred-work)
+- [开发备注](#dev-note)
 
 -----
 
 <a id="use-this-package"></a>
-## Use this package
+## 使用本包
 
-The [Web bundle](../../bundle/web-app/README.md) and the [SDK bundle](../../bundle/sdk-app/README.md) mount this plugin with `office-kit` in Desktop, ordinary `dsh web`, and the SDK; in the Web bundle the `standard` and `ptc` agent presets include it and the `minimal` preset does not. Loading any configured [Office skill](../../skill/skill-office/README.md) activates all three tools from the next model step, whether loaded by a model `skill` call, a nested PTC call, or direct user invocation such as `/office`. Failed loads and other skills do not activate them. Calls before activation return `UNKNOWN_TOOL`.
+[Web bundle](../../bundle/web-app/README.md)和 [SDK bundle](../../bundle/sdk-app/README.md)在 Desktop、普通 `dsh web` 和 SDK 中随 `office-kit` 挂载此插件；Web bundle 中由 `standard` 和 `ptc` Agent 预设包含它，`minimal` 预设不包含。加载任一配置的 [Office 技能](../../skill/skill-office/README.md)后，三个工具从模型的下一步起全部激活，无论技能由模型调用 `skill`、PTC 嵌套调用，还是用户以 `/office` 等方式直接调用。加载失败或加载其他技能不会激活工具。激活前调用返回 `UNKNOWN_TOOL`。
 
-Activation matches only the skill names listed in `activationSkills`, so mount [`@deepseek-ai/dsh-skill-office`](../../skill/skill-office/README.md) or another provider that registers skills with those names; without one, the three tools never appear.
+激活只匹配 `activationSkills` 中列出的技能名，因此须同时挂载 [`@deepseek-ai/dsh-skill-office`](../../skill/skill-office/README.md)，或其他注册了同名技能的 provider；否则三个工具永远不会出现。
 
-The tools read the Office kit service at each call. When Kit is missing, calls fail with the service's `unavailable` message; while the service is absent, calls fail with `The document converter is unavailable.` Every `unavailable` failure tells the model to inform the user, or to retry later when the cause may be temporary, such as a full output store or a service being unloaded, without substituting system soffice, npx, or another converter.
+工具在每次调用时读取 Office 套件服务。Kit 缺失时，调用以该服务的 `unavailable` 消息失败；服务不存在时，调用以 `The document converter is unavailable.` 失败。每个 `unavailable` 失败都提示模型告知用户；原因可能是暂时的（例如输出存储已满或服务正在卸载）时稍后重试，并且不改用系统 soffice、npx 或其他转换工具。
 
 ```yaml
 - name: '@deepseek-ai/dsh-office-kit'
@@ -38,88 +37,88 @@ The tools read the Office kit service at each call. When Kit is missing, calls f
     maxImages: 20
 ```
 
-| Field | Default | Meaning |
+| 字段 | 默认值 | 含义 |
 |---|---|---|
-| `activationSkills` | `[office]` | Nonempty list of kebab-case skill names whose successful loading activates all three tools |
-| `maxImages` | `20` | Maximum images one render returns, including worksheet fragments |
-| `maxImagePixels` | `8388608` | Maximum pixels of each image |
-| `maxImageDimension` | `8192` | Maximum width and height of each image |
-| `maxImageBytes` | `33554432` | Maximum PNG bytes across all images of one render |
+| `activationSkills` | `[office]` | 非空 kebab-case 技能名列表；成功加载其中任一技能即激活三个工具 |
+| `maxImages` | `20` | 一次渲染返回的最大图片数，含工作表分片 |
+| `maxImagePixels` | `8388608` | 每张图片的最大像素数 |
+| `maxImageDimension` | `8192` | 每张图片的最大宽度和高度 |
+| `maxImageBytes` | `33554432` | 一次渲染全部图片的最大 PNG 字节数 |
 
-A render applies the lower of each field and the attachment store's corresponding image limit (`maxImagesPerMessage`, `maxImagePixels`, `maxImageDimension`, `maxMessageImageBytes`), and refuses any single image above `maxImageBytes` of the store. A selection beyond a bound fails instead of being truncated. Rendering requires an attachment store and a calling model route that declares image input. The tool reads that route from the latest model request of the Session, or from the agent options before the first request, and refuses a model whose input modalities omit images or are not declared before any rendering work starts.
+渲染对每个字段取其与附件存储对应图片上限（`maxImagesPerMessage`、`maxImagePixels`、`maxImageDimension`、`maxMessageImageBytes`）中的较小值，并拒绝超过存储 `maxImageBytes` 的单张图片。超出上限的选择直接失败，不会被截断。渲染要求挂载附件存储，且调用方模型路由声明支持图片输入。工具从会话最近一次模型请求读取该路由，首次请求之前则读取 agent 选项；模型的输入模态不含图片或未声明时，在开始任何渲染工作之前就会被拒绝。
 
-Inputs resolve against the Session working directory and use the filesystem backend's read authority, as `read` and Office previews do, so files outside the workspace are readable. The input extension selects the document family. `office_convert` accepts Word, Excel, and PowerPoint documents: Word exports to pdf, docx, odt, or txt; Excel to pdf, xlsx, ods, or csv; PowerPoint to pdf, pptx, or odp. CSV export requires a worksheet name for a workbook with several sheets. `office_recalculate` accepts xls, xlsx, and ods workbooks and requires xlsx or ods output. `office_render` also accepts PDF.
+输入相对 Session 工作目录解析，并沿用文件系统后端的读取权限，与 `read` 和 Office 预览一致，因此可以读取工作区外的文件。输入扩展名决定文档类别。`office_convert` 接受 Word、Excel 和 PowerPoint 文档：Word 可导出 pdf、docx、odt 或 txt；Excel 可导出 pdf、xlsx、ods 或 csv；PowerPoint 可导出 pdf、pptx 或 odp。多工作表工作簿导出 CSV 时必须指定工作表名。`office_recalculate` 接受 xls、xlsx 和 ods 工作簿，输出必须为 xlsx 或 ods。`office_render` 还接受 PDF。
 
-Conversion and recalculation results name a file in the Office kit's private [output store](../office-kit/README.md#use-this-package) under the Harness home; the model copies it with the shell, so the shell's sandbox and approvals govern where it lands. When the filesystem backend cannot read Host files, such as an SSH workspace, these two tools fail before converting; rendering still works.
+转换和重算结果给出 Office 套件私有[输出存储](../office-kit/README.md#use-this-package)中位于 Harness 主目录下的一个文件；模型用 shell 复制它，因此文件落在哪里由 shell 的沙箱和审批决定。文件系统后端无法读取 Host 文件时（例如 SSH 工作区），这两个工具在转换前即失败；渲染不受影响。
 
-Failed calls record a structured `name` and `code` on `tool/result`. An Office kit failure becomes `OfficeToolError` with the matching `OfficeToolErrorCode` and keeps the `OfficeKitError` as `cause`: `OFFICE_UNAVAILABLE` (also for an absent Office service), `OFFICE_BUSY`, `OFFICE_INPUT_TOO_LARGE`, `OFFICE_OUTPUT_TOO_LARGE`, `OFFICE_INVALID_DOCUMENT`, `OFFICE_UNSUPPORTED_FORMAT`, `OFFICE_INVALID_REQUEST`, `OFFICE_INVALID_OUTPUT`, `OFFICE_TIMEOUT`, `OFFICE_SOURCE_CHANGED`, or `OFFICE_CONVERSION_FAILED` for the kit code `failed`. The tools also throw `OfficeToolError` with `OFFICE_OUTPUT_TOO_LARGE` for a rendered image above the store's per-image byte limit, `OFFICE_UNSUPPORTED_REMOTE_WORKSPACE` when the execution world cannot read conversion output, and `MODEL_DOES_NOT_SUPPORT_IMAGES` when the model route does not declare image input. Argument checks the schema cannot express, including an input extension the operation does not accept, throw `ToolArgsError` (`INVALID_ARGS`) with the message prefixed by `invalid arguments: `. A call outside an Agent step, a missing attachment store, or an unresolvable model route throws `ToolContextUnavailableError` (`TOOL_CONTEXT_UNAVAILABLE`). A missing input throws `FsError` `FS_NOT_FOUND`, a non-regular input `FS_NOT_REGULAR_FILE`, and other filesystem failures keep their `FsError` codes. An attachment store refusal keeps its `AttachmentError` code, with the operation and path prepended to the message. Other failures, including cancellation, pass through unchanged.
+失败的调用在 `tool/result` 上记录结构化的 `name` 和 `code`。Office 套件的失败转为带对应 `OfficeToolErrorCode` 的 `OfficeToolError`，并把 `OfficeKitError` 保留为 `cause`：`OFFICE_UNAVAILABLE`（Office 服务不存在时也是它）、`OFFICE_BUSY`、`OFFICE_INPUT_TOO_LARGE`、`OFFICE_OUTPUT_TOO_LARGE`、`OFFICE_INVALID_DOCUMENT`、`OFFICE_UNSUPPORTED_FORMAT`、`OFFICE_INVALID_REQUEST`、`OFFICE_INVALID_OUTPUT`、`OFFICE_TIMEOUT`、`OFFICE_SOURCE_CHANGED`，套件代码 `failed` 对应 `OFFICE_CONVERSION_FAILED`。工具自身也抛出 `OfficeToolError`：渲染出的图片超过存储的单图字节上限时为 `OFFICE_OUTPUT_TOO_LARGE`，执行环境读不到转换输出时为 `OFFICE_UNSUPPORTED_REMOTE_WORKSPACE`，模型路由未声明图片输入时为 `MODEL_DOES_NOT_SUPPORT_IMAGES`。schema 无法表达的参数检查（包括操作不接受的输入扩展名）抛出 `ToolArgsError`（`INVALID_ARGS`），消息带 `invalid arguments: ` 前缀。不在 Agent step 中调用、没有附件存储或无法解析模型路由时抛出 `ToolContextUnavailableError`（`TOOL_CONTEXT_UNAVAILABLE`）。输入不存在时抛出 `FsError` `FS_NOT_FOUND`，输入不是普通文件时为 `FS_NOT_REGULAR_FILE`，其他文件系统失败保留各自的 `FsError` 代码。附件存储的拒绝保留其 `AttachmentError` 代码，并在消息前加上操作和路径。其他失败（包括取消）原样传递。
 
-Every request enters the Office kit's shared queue with `foreground` priority, the same class as an open preview. Foreground work runs before background prewarming and can evict queued background jobs, so speculative previews cannot starve tool calls; tool calls and open previews share admission in arrival order.
+每个请求都以 `foreground` 优先级进入 Office 套件的共享队列，与打开的预览同级。前台工作先于后台预热执行，并可驱逐排队中的后台任务，因此推测性预览不会饿死工具调用；工具调用与打开的预览按到达顺序共享准入。
 
 -----
 
 <a id="understand-the-implementation"></a>
-## Understand the implementation
+## 理解实现
 
 <details>
-<summary>Implementation internals — click to expand</summary>
+<summary>实现细节——点击展开</summary>
 
-Argument checks, including input-dependent conversion formats, and the Office kit lookup run before any filesystem access, so a malformed call or an absent service fails without reading the input. The tool then resolves the input through `ctx.fs`, requires a regular file, reads its first byte through `fs.readByteRange`, and stats it again, so a call without content read access, or for a file replaced since its stat, fails before the Office kit can answer from its cache. It then passes the Office kit an authorized source whose deferred read stats the file before and after a bounded `fs.readBytes` and rejects a changed version. Render results are committed through `attachments.saveImages()` before the result returns, so the `tool/result` event carries durable image references; resume, fork, and replay restore the same images, and image offload applies to them like any other tool-result image. The canonical value carries attachment references and image locations; `output.render` produces one summary text, then a location label and image block per rendered page or area. `presentationMeta` records the canonical input path, plus the temporary file path for conversions. Output store files are owned by the root Session of the caller's subagent tree, read through `subagents.rootOf()` when that service is mounted and otherwise the calling Session, and are named after the input with the new extension.
+参数检查（包括依赖输入类型的转换格式）和 Office 套件查找在任何文件系统访问之前进行，因此参数错误或服务缺失的调用不会读取输入。随后工具通过 `ctx.fs` 解析输入并要求其为普通文件，用 `fs.readByteRange` 读取其第一个字节后再 stat 一次，因此没有内容读取权限的调用，或文件在 stat 之后被替换的调用，会在 Office 套件可能从缓存应答之前失败。随后工具向 Office 套件提交已授权的源；其延迟读取在有界的 `fs.readBytes` 前后各 stat 一次，版本变化时拒绝。渲染结果在返回前通过 `attachments.saveImages()` 提交，因此 `tool/result` 事件携带持久的图片引用；恢复、分叉和回放会还原相同的图片，图片卸载也像对待其他工具结果图片一样适用于它们。规范值携带附件引用和图片位置；`output.render` 先生成一条摘要文本，再为每个渲染的页面或区域生成位置标签和图片块。`presentationMeta` 记录规范化的输入路径，转换时还记录临时文件路径。输出存储中的文件归调用方 subagent 树的根 Session 所有：挂载 `subagents` 服务时通过 `subagents.rootOf()` 读取，否则为调用方 Session；文件以输入文件名加新扩展名命名。
 
-Each tool declares its own parameters and result schema. The supported schema subset cannot express page uniqueness, numeric bounds, or cross-parameter rules, so those render selections and input-dependent conversion formats are checked at runtime. Office kit errors are reported as `cannot <operation> "<path>": <message>`, where `<path>` is the resolved input path, or the path as given when the service is absent, with a hint for `unavailable` to tell the user or, when the cause may be temporary, to retry later without substituting another converter, a retry hint for `busy`, and a selection hint for oversized renders. Nested PTC calls re-enter the same execution pipeline, so policy and logging apply to them; a nested render's images are attached after the program run.
+每个工具分别声明参数和结果 schema。受支持的 schema 子集无法表达页码唯一性、数值范围和跨参数规则，因此这些渲染选择以及依赖输入类型的转换格式在运行时检查。Office 套件的错误报告为 `cannot <operation> "<path>": <message>`，其中 `<path>` 为解析后的输入路径，服务缺失时为调用给出的路径；`unavailable` 附带告知用户、或在其原因可能是暂时的时候稍后重试且不改用其他转换器的提示，`busy` 附带重试提示，渲染过大时附带缩小选择的提示。PTC 嵌套调用重新进入同一执行管线，因此策略和日志同样适用；嵌套渲染的图片在程序运行结束后附加。
 
-Successful `tools/result` notifications mark the calling Agent in a plugin-owned WeakSet. The post-commit `session/event` feed also marks direct user skill invocations, without depending on pre-step listener order. `agent/disposed` clears the mark. The three tools share one `when`: the Agent is marked, or the Session's latest public `requestHeader()` lists any Office tool. No additional projection or Session event is registered.
+成功的 `tools/result` 通知将调用方 Agent 记入插件拥有的 WeakSet。提交后的 `session/event` 事件流也会标记用户直接调用的技能，不依赖 pre-step 监听器顺序。`agent/disposed` 清除标记。三个工具共用一个 `when`：Agent 已被标记，或 Session 最新的公开 `requestHeader()` 中列出了任一 Office 工具。不注册额外的 projection 或 Session 事件。
 
-Native request headers retain Office declarations across resume and fork, including the first request after restoration; compaction replaces conversation content without removing request headers. PTC records only `run_code` in its request header, so a resumed or forked PTC Agent must load an Office skill again. Losing an Agent's memory before a native Office declaration is recorded also loses activation; calling `skill` again restores it on the following step.
+原生请求头在恢复和分叉后保留 Office 声明，包括还原后的首次请求；压缩只替换对话内容，不删除请求头。PTC 的请求头只记录 `run_code`，因此恢复或分叉后的 PTC Agent 必须重新加载 Office 技能。如果 Agent 在原生 Office 声明落盘前丢失内存，激活状态也会丢失；再次调用 `skill` 即可在下一步恢复。
 
 </details>
 
 -----
 
 <a id="further-exploration"></a>
-## Further Exploration
+## 进一步探索
 
-- [Office kit](../office-kit/README.md) — conversion queue, limits, and Kit location.
-- [Office tool decision](../../../.agents/notes/implemented/architecture/2026-10-31-native-office-tool.md) — why Office operations run through the Host.
-- [Tool authoring reference](../../../docs/cookbook/adding-a-tool.md) — execution and presentation contracts.
+- [Office 套件](../office-kit/README.md) — 转换队列、上限和 Kit 定位。
+- Office 工具决策 — Office 操作为何通过 Host 执行。
+- [工具编写参考](../../../docs/cookbook/adding-a-tool.md) — 执行与展示契约。
 
 <a id="model-experience"></a>
-## Model Experience
+## 模型体验
 
-### office_render, office_convert, office_recalculate
+### `office_render`、`office_convert` 和 `office_recalculate`
 
-#### What the model sees
+#### 模型看到的内容
 
-The three declarations are documented in the [tool catalog](../../../docs/tool-catalog.md). A render result opens with `Rendered <count> image(s) of <absolute input path> (<pageCount> in the document) at <dpi> DPI.`, adds `Fonts not installed and substituted: <families>.` when fonts are missing, then gives each image as a `Page <n>: <width>x<height> px` or `Sheet "<name>" <range>: <width>x<height> px` label followed by the image. A conversion reports `Converted <input> to <format> (<bytes> bytes[, <n> pages]): <temporary file>` (or `Recalculated …`), then `Copy this temporary file to its destination with the shell now; it may be deleted after a retention period or to free space, and is deleted when this conversation ends.` and the same font line. Failures read `cannot <operation> "<path>": <reason>`, or `cannot read "<path>": <reason>` for an input the filesystem cannot read. An argument rule the schema cannot express reads `invalid arguments: <violations>`.
+三个工具的声明见[工具目录](../../../docs/tool-catalog.md)。渲染结果以 `Rendered <count> image(s) of <absolute input path> (<pageCount> in the document) at <dpi> DPI.` 开头，缺少字体时追加 `Fonts not installed and substituted: <families>.`，随后每张图片先给出 `Page <n>: <width>x<height> px` 或 `Sheet "<name>" <range>: <width>x<height> px` 标签，再给出图片。转换时报告 `Converted <input> to <format> (<bytes> bytes[, <n> pages]): <temporary file>`（或 `Recalculated …`），随后是 `Copy this temporary file to its destination with the shell now; it may be deleted after a retention period or to free space, and is deleted when this conversation ends.` 和相同的字体行。失败为 `cannot <operation> "<path>": <reason>`；文件系统无法读取输入时为 `cannot read "<path>": <reason>`。schema 无法表达的参数规则不满足时为 `invalid arguments: <violations>`。
 
-#### Token effect
+#### Token 影响
 
-No Office declarations before activation; three fixed tool schemas afterward, represented as program bindings in PTC mode. Each render adds its summary, one short label per image, and the images, bounded by the configured and attachment image limits; image tokens depend on the route's image pricing. Conversions add two lines.
+激活前没有 Office 声明；激活后包含三份固定的工具 schema，在 PTC 模式下表示为程序绑定。每次渲染追加摘要、每张图片一条简短标签以及图片本身，受配置与附件图片上限约束；图片 token 取决于路由的图片计价。转换时追加两行。
 
-#### KV Cache effect
+#### KV Cache 影响
 
-In native mode, activation during a conversation appends one `developer/message` with `tool-addition` blocks; a route that declares `toolUpdate` keeps the request prefix unchanged, and other routes start one new request series. Native resume and fork retain the declarations. In PTC mode, the three tools are bindings listed in the `run_code` section of the system prompt, so activation rewrites the system prompt: a route that declares `systemPromptUpdate: in-history` appends one system message, and other routes start one new request series. PTC resume or fork loses the in-memory mark, so the system prompt changes twice: the next step removes the bindings, and loading an Office skill again adds them back. Results append to the conversation; image offload may later replace an image occurrence with placeholder text through its own logged event.
+原生模式下，工具在对话中途激活时追加一条带 `tool-addition` 块的 `developer/message`；声明了 `toolUpdate` 的路由保持请求前缀不变，其他路由开始一次新的请求序列。原生模式的恢复和分叉保留这些声明。PTC 模式下，三个工具是系统提示中 `run_code` 一节列出的程序绑定，因此激活会重写系统提示：声明了 `systemPromptUpdate: in-history` 的路由追加一条系统消息，其他路由开始一次新的请求序列。PTC 恢复或分叉会丢失内存中的标记，因此系统提示会变化两次：下一步移除这些绑定，再次加载 Office 技能后又加回。结果追加到对话末尾；图片卸载之后可能通过其自身记录的事件把某个图片出现替换为占位文本。
 
-## Known Limitations and Deferred Work
+## 已知限制与延期工作
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **Converted files need a shell copy** — the filesystem service creates no binary files, so the model copies each temporary file with the shell. Deployments without a shell tool cannot deliver converted files, and the temporary file is deleted after the Office kit's retention or when the root Session of the caller's subagent tree is disposed; a file a subagent produced stays after that subagent ends.
-- **No conversion on remote workspaces** — the Office kit runs on the Host, and a remote shell cannot read its output store.
-- **Render saves no image file** — `office_render` returns images only for the model to view and writes no PNG or other image file. A user who needs the pages as a file gets a PDF through `office_convert` with `format: "pdf"`.
-- **Web GUI does not display rendered images** — the [ui-tool](../../client/ui-tool/README.md) Office row shows the text blocks of an `office_render` result and omits its images, so the user does not see the pages the model inspected. The model still receives every image.
-- **Native engine in the Host process** — rendering, conversion, and recalculation that the model starts run the native LibreOffice Kit engine inside the Host process through `ctx.officeKit`, so the shell sandbox and PTC permissions do not confine them. Inputs remain subject to the filesystem backend's read authority. The native parser processes an untrusted document with the Host user's permissions.
-- **PTC activation does not survive resume or fork** — the PTC request header records only `run_code`, so a resumed or forked PTC Agent offers no Office bindings until the model loads an Office skill again; the removal and the re-addition each rewrite the system prompt, with the cache effect described under KV Cache effect.
-- **Plugin reload clears activation** — hot reload, or disabling and re-enabling the plugin, clears the in-memory marks. If a step runs in the meantime, its request header omits the three tools, and the model must load an Office skill again to restore them.
-- **Direct invocation activates from the next step** — the tool set of a step is fixed before the content of a user-invoked skill such as `/office` is injected, so the first model request after the invocation declares no Office tools. The tools appear from the next model step.
-- Rendering fidelity, fonts, and pagination follow LibreOffice Kit and can differ from Microsoft Office.
+- **转换后的文件需要 shell 复制** — 文件系统服务不创建二进制文件，因此模型用 shell 复制每个临时文件。没有 shell 工具的部署无法交付转换后的文件；临时文件在 Office 套件的保留期满或调用方 subagent 树的根 Session 卸载后删除；subagent 产出的文件在该 subagent 结束后仍然保留。
+- **远程工作区不支持转换** — Office 套件运行在 Host 上，远程 shell 读不到其输出存储。
+- **渲染不保存图片文件** — `office_render` 只返回供模型查看的图片，不写出 PNG 或其他图片文件。需要以文件形式获得页面的用户，通过 `office_convert` 并设置 `format: "pdf"` 获得 PDF。
+- **Web GUI 不显示渲染图片** — [ui-tool](../../client/ui-tool/README.md) 的 Office 行显示 `office_render` 结果的文本块并略去其中的图片，因此用户看不到模型检查过的页面。模型仍会收到每张图片。
+- **原生引擎在 Host 进程内运行** — 由模型发起的渲染、转换和重算通过 `ctx.officeKit` 在 Host 进程内运行原生 LibreOffice Kit 引擎，因此不受 shell 沙箱和 PTC 权限约束。输入仍受文件系统后端读取权限的约束。原生解析器以 Host 用户的权限处理不可信的文档。
+- **PTC 激活状态不跨恢复和分叉保留** — PTC 请求头只记录 `run_code`，因此恢复或分叉后的 PTC Agent 在模型重新加载 Office 技能前不提供 Office 绑定；移除和重新加入各重写一次系统提示，缓存影响见 KV Cache 影响一节。
+- **插件重载会清除激活状态** — 热重载、或停用后再启用插件，会清空内存中的标记。如果期间运行过一步，该步的请求头不再包含这三个工具，模型须重新加载 Office 技能才能恢复。
+- **直接调用从下一步起激活** — 一步的工具集在用户调用的技能（如 `/office`）内容注入前就已确定，因此调用后的第一个模型请求不声明 Office 工具。这些工具从模型的下一步起出现。
+- 渲染保真度、字体和分页取决于 LibreOffice Kit，可能与 Microsoft Office 不同。
 
 <a id="dev-note"></a>
-### Dev Note
+### 开发备注
 
 <details>
-<summary>Working context for maintainers — click to expand</summary>
+<summary>维护者工作上下文——点击展开</summary>
 
-None.
+无。
 
 </details>

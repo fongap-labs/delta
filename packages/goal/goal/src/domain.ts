@@ -23,7 +23,7 @@ export type GoalOperation =
 /** Full-snapshot goal mutation committed by a durable `goal/change` event. */
 export interface GoalSnapshotChangeMeta {
   readonly kind: 'goal/change'
-  readonly version: 1
+  readonly version: 1 | 2
   readonly operation: Exclude<GoalOperation, 'clear'>
   readonly goal: GoalSnapshot
   readonly roundsStarted: number
@@ -34,7 +34,7 @@ export interface GoalSnapshotChangeMeta {
 /** Tombstone retained when the current goal is cleared. */
 export interface GoalClearChangeMeta {
   readonly kind: 'goal/change'
-  readonly version: 1
+  readonly version: 1 | 2
   readonly operation: 'clear'
   readonly cleared: GoalRef
   readonly clearedAt: number
@@ -79,6 +79,16 @@ export interface FoldedGoal {
   readonly updatedAt?: number
   /** Latest mutation ref, including a clear tombstone. */
   readonly lastRef?: GoalRef
+  /** Cumulative output tokens, present when a task budget is configured. */
+  readonly outputTokensUsed?: number
+  /** Whether exact output-token usage is available. */
+  readonly outputUsageAvailable?: boolean
+  /** Cumulative requested tool calls, present when a task budget is configured. */
+  readonly toolCallsUsed?: number
+  /** Cumulative active execution duration, present when a task budget is configured. */
+  readonly executionMsUsed?: number
+  /** Whether exact active execution duration is available. */
+  readonly executionUsageAvailable?: boolean
 }
 
 /** Live notification after one durable goal mutation commits. */
@@ -97,6 +107,9 @@ export type GoalErrorCode =
   | 'GOAL_STALE_REVISION'
   | 'GOAL_INVALID_OBJECTIVE'
   | 'GOAL_INVALID_MAX_ROUNDS'
+  | 'GOAL_INVALID_MAX_OUTPUT_TOKENS'
+  | 'GOAL_INVALID_MAX_TOOL_CALLS'
+  | 'GOAL_INVALID_MAX_EXECUTION_MS'
   | 'GOAL_INVALID_BLOCK_REASON'
   | 'GOAL_INVALID_EDIT'
   | 'GOAL_INVALID_TRANSITION'

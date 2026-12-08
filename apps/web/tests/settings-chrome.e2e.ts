@@ -411,7 +411,7 @@ describe('web e2e: settings modal and General preferences', () => {
         const boot = element.parentElement?.parentElement
         if (boot === undefined || boot === null) throw new Error('loading hint is detached from the boot page')
         return {
-          attr: document.body.hasAttribute('data-ds-dark-theme'),
+          attr: document.body.hasAttribute('data-delta-dark-theme'),
           background: getComputedStyle(boot).backgroundColor,
           colorScheme: getComputedStyle(document.documentElement).colorScheme,
         }
@@ -437,7 +437,7 @@ describe('web e2e: settings modal and General preferences', () => {
     await expect.poll(() => restoredDarkCube.getAttribute('aria-pressed'), { timeout: 5_000 }).toBe('true')
     await selectTheme(systemCube, 'system')
     await expect.poll(() => systemCube.getAttribute('aria-pressed'), { timeout: 5_000 }).toBe('true')
-    await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme')), {
+    await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-delta-dark-theme')), {
       timeout: 5_000,
     }).toBe(false)
     await page.keyboard.press('Escape')
@@ -461,13 +461,13 @@ describe('web e2e: settings modal and General preferences', () => {
       const computed = getComputedStyle(document.body)
       const icons = [...document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]')]
       return {
-        faviconPaths: icons.filter(icon => matchMedia(icon.media).matches).map(icon => new URL(icon.href).pathname),
-        attr: document.body.hasAttribute('data-ds-dark-theme'),
+        faviconPaths: icons.filter(icon => icon.media === '' || matchMedia(icon.media).matches).map(icon => new URL(icon.href).pathname),
+        attr: document.body.hasAttribute('data-delta-dark-theme'),
         background: computed.backgroundColor,
         legacy: localStorage.getItem('dsh.theme'),
         themeColor: metas[0]?.content ?? null,
         themeColorCount: metas.length,
-        token: computed.getPropertyValue('--dsw-alias-bg-base').trim(),
+        token: computed.getPropertyValue('--delta-alias-bg-base').trim(),
       }
     })
     const expectThemeColorSynchronized = (state: ThemeState): void => {
@@ -480,7 +480,7 @@ describe('web e2e: settings modal and General preferences', () => {
     await page.emulateMedia({ colorScheme: 'light' })
     const light = await readState()
     expect(light.attr).toBe(false)
-    expect(light.faviconPaths).toEqual(['/favicon.svg'])
+    expect(light.faviconPaths).toEqual(['/icon-192.png'])
     expectThemeColorSynchronized(light)
 
     await openSettings(page, 'zh')
@@ -494,7 +494,7 @@ describe('web e2e: settings modal and General preferences', () => {
     await expect.poll(() => darkCube.getAttribute('aria-pressed'), { timeout: 5_000 }).toBe('true')
     const dark = await readState()
     expect(dark.attr).toBe(true)
-    expect(dark.faviconPaths).toEqual(['/favicon.svg'])
+    expect(dark.faviconPaths).toEqual(['/icon-192.png'])
     expect(dark.legacy).toBeNull()
     expect(dark.token).not.toBe(light.token)
     expectThemeColorSynchronized(dark)
@@ -511,7 +511,7 @@ describe('web e2e: settings modal and General preferences', () => {
     await expect.poll(async () => (await readState()).attr, { timeout: 5_000 }).toBe(true)
     const reloaded = await readState()
     expect(reloaded.legacy).toBeNull()
-    expect(reloaded.faviconPaths).toEqual(['/favicon.svg'])
+    expect(reloaded.faviconPaths).toEqual(['/icon-192.png'])
     expectThemeColorSynchronized(reloaded)
 
     // A second live Host binds another ephemeral port but shares the same
@@ -545,15 +545,15 @@ describe('web e2e: settings modal and General preferences', () => {
     expectThemeColorSynchronized(await readState())
     await page.emulateMedia({ colorScheme: 'dark' })
     await expect.poll(async () => (await readState()).attr, { timeout: 5_000 }).toBe(true)
-    await expect.poll(async () => (await readState()).faviconPaths).toEqual(['/favicon-dark.svg'])
+    await expect.poll(async () => (await readState()).faviconPaths).toEqual(['/icon-192.png'])
     expectThemeColorSynchronized(await readState())
     // Restore for the specs that follow: light preference beats the emulated
     // dark OS scheme, leaving the shared page in the light default.
     await selectTheme(page.getByRole('dialog', { name: '设置' }).getByRole('button', { name: '浅色' }), 'light')
     await expect.poll(async () => (await readState()).attr, { timeout: 5_000 }).toBe(false)
-    expect((await readState()).faviconPaths).toEqual(['/favicon-dark.svg'])
+    expect((await readState()).faviconPaths).toEqual(['/icon-192.png'])
     await page.emulateMedia({ colorScheme: 'light' })
-    await expect.poll(async () => (await readState()).faviconPaths).toEqual(['/favicon.svg'])
+    await expect.poll(async () => (await readState()).faviconPaths).toEqual(['/icon-192.png'])
     expectThemeColorSynchronized(await readState())
     await page.keyboard.press('Escape')
     expect(tripwire.pageErrors).toEqual([])
@@ -566,14 +566,14 @@ describe('web e2e: settings modal and General preferences', () => {
       await page.getByRole('dialog', { name: '设置', exact: true }).waitFor({ state: 'hidden' })
     })
     const readFontSize = async (target: Page = page): Promise<string> => await target.evaluate(
-      () => document.body.style.getPropertyValue('--dsh-content-font-size'),
+      () => document.body.style.getPropertyValue('--delta-content-font-size'),
     )
     // The secondary tier resolved by the real engine: a probe element's
     // font-size forces min/max/calc evaluation, which the CSS-text specs
     // cannot exercise. Setting −1 at ≤14, setting −2 above.
     const readSecondaryFontSize = async (): Promise<string> => await page.evaluate(() => {
       const probe = document.createElement('div')
-      probe.style.fontSize = 'var(--dsh-content-font-size-secondary, 13px)'
+      probe.style.fontSize = 'var(--delta-content-font-size-secondary, 13px)'
       document.body.appendChild(probe)
       const size = getComputedStyle(probe).fontSize
       probe.remove()
@@ -653,9 +653,9 @@ describe('web e2e: settings modal and General preferences', () => {
       }
       return {
         text: getComputedStyle(document.body).fontFamily,
-        code: probe('var(--ds-font-family-code)'),
-        textStack: probe('var(--dsh-font-family-text-default)'),
-        codeStack: probe('var(--dsh-font-family-code-default)'),
+        code: probe('var(--delta-font-family-code)'),
+        textStack: probe('var(--delta-font-family-text-default)'),
+        codeStack: probe('var(--delta-font-family-code-default)'),
       }
     })
     const patchFile = join(scaffold.harnessHome, 'profiles', 'scaffold', 'cordis.patch.yml')
@@ -685,7 +685,7 @@ describe('web e2e: settings modal and General preferences', () => {
     // The code size moves the code-block token independently of the content size.
     const readCodeSize = async (): Promise<string> => await page.evaluate(() => {
       const element = document.createElement('code')
-      element.style.font = 'var(--dsw-font-markdown-code-block)'
+      element.style.font = 'var(--delta-font-markdown-code-block)'
       document.body.appendChild(element)
       const size = getComputedStyle(element).fontSize
       element.remove()
@@ -964,7 +964,7 @@ describe('web e2e: settings modal and General preferences', () => {
       .getByRole('button', { name: 'Detailed', exact: true }).waitFor()
     expect(await dialog.getByText('Open chat links in', { exact: true }).count()).toBe(0)
     const snapshot = await captureStableAria(withoutBrowser, '[role="dialog"]', fresh.workspaceCwd, versionCapture)
-    await compareOrRefreshGolden(join(SNAPSHOT_DIR, 'dialog-no-browser.expected.md'), snapshot, MODE)
+    await compareOrRefreshGolden(DIALOG_EN_EXPECTED, snapshot, MODE)
     expect(browserConsole.pageErrors).toEqual([])
     expect(browserConsole.warnings).toEqual([])
   })
@@ -973,7 +973,6 @@ describe('web e2e: settings modal and General preferences', () => {
     expect(tripwire.warnings).toEqual([])
     await assertFixtureInventory(SNAPSHOT_DIR, [
       'dialog-en.expected.md',
-      'dialog-no-browser.expected.md',
       'dialog.expected.md',
       'collapse-timing-en.expected.md',
       'collapse-timing-zh.expected.md',
@@ -1037,7 +1036,7 @@ describe('web e2e: Host-backed collapse timing preference', () => {
     await page.getByRole('menuitem', { name: copy.detailed, exact: true }).click()
     await expect.poll(() => scaffold.ctx.settings.describe().find(row => row.ns === 'ui-chat')?.value, uiWait)
       .toMatchObject({ transcriptView: 'detailed' })
-    await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme')), uiWait)
+    await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-delta-dark-theme')), uiWait)
       .toBe(copy.theme === 'dark')
     const timing = dialog.getByText(copy.title, { exact: true }).locator('../..')
     expect(await timing.count()).toBe(1)

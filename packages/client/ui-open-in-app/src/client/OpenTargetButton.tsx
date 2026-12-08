@@ -106,7 +106,7 @@ export function OpenTargetButton(props: OpenTargetButtonProps): ReactNode {
     run({ kind: 'default' })
   }
   const icon = props.loading === true && preferred === undefined
-    ? <span className={css.skeleton} data-open-target-skeleton aria-hidden="true" style={{ width: props.prominent ? 18 : 13, height: props.prominent ? 18 : 13 }} />
+    ? <span className={props.prominent ? `${css.skeleton} ${css.skeletonProminent}` : css.skeleton} data-open-target-skeleton aria-hidden="true" />
     : revealDefault
       ? <IconFolderOpenOutlineRegular size={props.prominent ? 18 : 13} />
       : <ApplicationIcon key={preferred?.icon} source={preferred?.icon ?? null} size={props.prominent ? 18 : 13} />

@@ -105,6 +105,10 @@ describe('goal projection unit', () => {
         goal: { id: created.id, revision: 1, objective: 'ship the goal bar', phase: 'active' },
         roundsStarted: 0,
       })
+      for (const key of ['outputTokensUsed', 'outputUsageAvailable', 'toolCallsUsed', 'executionMsUsed', 'executionUsageAvailable']) {
+        expect(afterCreate).not.toHaveProperty(key)
+        expect(created).not.toHaveProperty(key)
+      }
 
       const ref: GoalRef = { id: created.id, revision: created.revision }
       const paused = bench.ctx.goals.pause(bench.agent, ref)
@@ -115,6 +119,40 @@ describe('goal projection unit', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('shares configured budget usage between the stored projection and live view', async () => {
+    const bench = await harness(true)
+    seedMessage(bench.session)
+    const created = bench.ctx.goals.create(bench.agent, {
+      objective: 'track goal budgets',
+      maxGoalOutputTokens: 20,
+      maxGoalToolCalls: 3,
+      maxGoalExecutionMs: 1_000,
+    })
+
+    expect(created).toMatchObject({
+      maxGoalOutputTokens: 20,
+      maxGoalToolCalls: 3,
+      maxGoalExecutionMs: 1_000,
+      outputTokensUsed: 0,
+      outputUsageAvailable: true,
+      toolCallsUsed: 0,
+      executionMsUsed: 0,
+      executionUsageAvailable: true,
+    })
+    expect(bench.tailValues().goal).toMatchObject({
+      goal: {
+        maxGoalOutputTokens: 20,
+        maxGoalToolCalls: 3,
+        maxGoalExecutionMs: 1_000,
+      },
+      outputTokensUsed: 0,
+      outputUsageAvailable: true,
+      toolCallsUsed: 0,
+      executionMsUsed: 0,
+      executionUsageAvailable: true,
+    })
   })
 
   it('returns to null after a clear tombstone', async () => {
@@ -166,6 +204,12 @@ describe('goal projection unit', () => {
     const state: GoalProjectionState = {
       current,
       seenGoalIds: [current.goal.id],
+      activeTurn: { turn: 1, startedAt: 1, goalId: null },
+      outputTokensUsed: 0,
+      outputUsageAvailable: true,
+      toolCallsUsed: 0,
+      executionMsUsed: 0,
+      executionUsageAvailable: true,
       failure: null,
     }
     expect(goalProjectionDefinition.stateSchema.parse(state)).toEqual(state)
@@ -191,6 +235,7 @@ describe('goal projection unit', () => {
     expect(applyGoalProjection(state, admittedRound)).toEqual({
       ...state,
       current: { ...current, roundsStarted: 1 },
+      activeTurn: { turn: 1, startedAt: 1, goalId: 'g1' },
     })
     const queuedUser = {
       type: 'agent/inbox/spliced', seq: 1, time: 2,
@@ -214,10 +259,9 @@ describe('goal projection unit', () => {
     } as never
     expect(applyGoalProjection(state, queuedRound)).toBe(state)
 
-    // A non-message event (the registry drives EVERY committed event through
-    // apply): early same-reference return.
-    const turnStart = { type: 'turn/start', seq: 3, time: 4, data: { turn: 1 } } as never
-    expect(applyGoalProjection(state, turnStart)).toBe(state)
+    // An unrelated event retains the early same-reference return.
+    const unrelated = { type: 'session/end-seed', seq: 3, time: 4, data: {} } as never
+    expect(applyGoalProjection(state, unrelated)).toBe(state)
 
     // A declared goal/change record with a foreign payload kind is an owned-stream failure.
     const foreignKind = { type: 'goal/change', seq: 4, time: 5, data: { kind: 'not-a-goal-change' } } as never

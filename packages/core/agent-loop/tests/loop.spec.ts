@@ -303,6 +303,24 @@ describe('agent loop', () => {
     expect(adapter.requests[0]?.maxTokens).toBe(256)
   })
 
+  it('applies dynamic agent turn-budget waterfall limits before model requests', async () => {
+    const adapter = new MockAdapter([textResponse('bounded dynamically')])
+    const ctx = await harness(adapter)
+    ctx.on('agent/turn-budget', async (_event, next) => ({
+      ...await next(),
+      maxOutputTokensPerTurn: 64,
+    }))
+    const agent = await ctx.agentLoop.create(
+      brandString<SessionId>('dynamic-turn-budget'),
+      { provider: 'mock', model: 'mock', maxTokens: 256 },
+    )
+
+    send(agent, 'apply the runtime limit')
+    await waitForIdle(ctx, agent)
+
+    expect(adapter.requests[0]?.maxTokens).toBe(64)
+  })
+
   it('seeds an AgentOptions reasoning effort into the first model request', async () => {
     const effort = brandString<ReasoningEffortId>('high')
     const adapter = new MockAdapter([textResponse('reasoned')], {

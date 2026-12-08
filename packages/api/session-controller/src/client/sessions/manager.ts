@@ -7,9 +7,14 @@ import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import type {
   SessionControlBaseline,
   SessionControlFrame,
+  SessionLockSetupValue,
+  SessionLockStatusValue,
+  SessionLockedSummary,
   SessionProjectionHints,
   SessionRenameValue,
   SessionSummary,
+  SessionSideChatCreateRequest,
+  SessionSideChatCreateValue,
 } from '../../types.ts'
 import { mergeOrderedBaseline } from '../ordered-baseline.ts'
 import { isRemoteFailure } from '@deepseek-ai/dsh-api-gateway/client'
@@ -31,6 +36,11 @@ function sessionSeqCursor(value: number): SessionSeqCursor {
   return value === -1 ? -1 : SessionSeq(value)
 }
 
+function remoteValue<T>(result: RemoteResult<T>): T {
+  if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`)
+  return result.value
+}
+
 /**
  * List arrival lifecycle, orthogonal to the pull-activity `state` axis:
  * `pending` (no successful pull yet — an empty items array means "nothing
@@ -44,6 +54,7 @@ export type SessionListPhase = 'pending' | 'ready'
 /** Request-local content hit returned to sidebar search consumers. */
 export interface SessionSearchResultItem {
   sessionId: SessionId
+  seq?: number
   snippet: string
 }
 
@@ -88,6 +99,8 @@ type SessionListMutation =
 /** Instance cluster + frame entry + the session list. */
 export class SessionManager {
   private readonly sessions = new Map<SessionId, Session>()
+  /** Durable Side Chats accepted from create are directly addressable before the next list pull. */
+  private readonly sideChatSessions = new Set<SessionId>()
   /** In-flight Session disposals remain here after instances leave `sessions`, so manager disposal can await quiescence. */
   private readonly sessionDisposals = new Set<Promise<void>>()
   /**
@@ -143,6 +156,7 @@ export class SessionManager {
     if (typeof target === 'string'
       && !this.sessions.has(id)
       && !this.summaries.some(summary => summary.sessionId === id)
+      && !this.sideChatSessions.has(id)
       && address === undefined) {
       throw new Error(`sessions.retain: unknown session ${id}`)
     }
@@ -213,6 +227,7 @@ export class SessionManager {
     const sessions = [...this.sessions.values()]
     this.sessions.clear()
     this.addresses.clear()
+    this.sideChatSessions.clear()
     for (const session of sessions) void this.startSessionDisposal(session)
     await this.drainSessionDisposals()
   }
@@ -480,6 +495,57 @@ export class SessionManager {
     }
   }
 
+  /** Read locked Session labels for the dedicated locked-chats view.
+   * @returns locked Session summaries in the Host's current order.
+   */
+  async listLockedSessions(): Promise<readonly SessionLockedSummary[]> {
+    return remoteValue(await this.remote.session.lockedList({})).items
+  }
+
+  /** Permanently remove an unlocked Session; fork descendants keep their current content.
+   * @param sessionId - unlocked Session to remove.
+   */
+  async deleteSession(sessionId: SessionId): Promise<void> {
+    remoteValue(await this.remote.session.delete({ sessionId }))
+  }
+
+  /** Read whether this local installation has an authenticator enrolled.
+   * @returns current authenticator enrollment status.
+   */
+  async authenticatorStatus(): Promise<SessionLockStatusValue> {
+    return remoteValue(await this.remote.session.lockStatus({}))
+  }
+
+  /** Begin local authenticator enrollment and return its QR provisioning URI.
+   * @returns setup details for the authenticator app.
+   */
+  async beginAuthenticatorSetup(): Promise<SessionLockSetupValue> {
+    return remoteValue(await this.remote.session.beginLockSetup({}))
+  }
+
+  /** Confirm authenticator enrollment with one current six-digit code.
+   * @param code - current code from the authenticator app.
+   */
+  async confirmAuthenticatorSetup(code: string): Promise<void> {
+    remoteValue(await this.remote.session.confirmLockSetup({ code }))
+  }
+
+  /** Hide an idle Session from ordinary lists after a current authenticator code.
+   * @param sessionId - Session to lock.
+   * @param code - current code from the authenticator app.
+   */
+  async lockSession(sessionId: SessionId, code: string): Promise<void> {
+    remoteValue(await this.remote.session.lockSession({ sessionId, code }))
+  }
+
+  /** Restore a locked Session to ordinary lists after a current authenticator code.
+   * @param sessionId - Session to unlock.
+   * @param code - current code from the authenticator app.
+   */
+  async unlockSession(sessionId: SessionId, code: string): Promise<void> {
+    remoteValue(await this.remote.session.unlockSession({ sessionId, code }))
+  }
+
   /**
    * Contract session.create; on success merge into summaries immediately (no
    * wait for the next refresh). A created session is blank by definition
@@ -523,6 +589,18 @@ export class SessionManager {
       }
     }
     return result
+  }
+
+  /** Create one durable Side Chat and publish its Session identity immediately. */
+  async createSideChat(opts: SessionSideChatCreateRequest): Promise<RemoteResult<SessionSideChatCreateValue>> {
+    const result = await this.remote.session.createSideChat(opts)
+    if (result.ok) this.rememberSideChat(result.value.sessionId)
+    return result
+  }
+
+  /** Make a newly created Side Chat addressable before its list event arrives. */
+  rememberSideChat(sessionId: SessionId): void {
+    this.sideChatSessions.add(sessionId)
   }
 
   /**
@@ -682,6 +760,7 @@ export class SessionManager {
    * @param sessionId - removed Session identity.
    */
   handleSessionRemoved(sessionId: SessionId): void {
+    this.sideChatSessions.delete(sessionId)
     const durableSubagent = this.subagentAddress(sessionId) !== undefined
       || this.summaries.some(summary => summary.sessionId === sessionId && summary.origin === 'subagent')
     this.recordMutation(durableSubagent

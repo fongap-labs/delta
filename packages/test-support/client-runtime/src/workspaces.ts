@@ -137,6 +137,26 @@ export class TestWorkspaces implements IWorkspaces {
     return { workspaceId, title: '', path: '', sessionIds: [sessionId] } as unknown as WorkspaceView
   }
 
+  /** Move a session to another workspace (recorded). */
+  async moveSession(workspaceId: WorkspaceId, sessionId: SessionId): Promise<void> {
+    this.calls.push({ method: 'moveSession', args: [workspaceId, sessionId] })
+    const stub = this.stubs.get('moveSession')
+    if (stub !== undefined) {
+      await (stub(workspaceId, sessionId) as Promise<void>)
+      return
+    }
+    await this.update((draft) => {
+      const targetExists = draft.items.some(workspace => workspace.workspaceId === workspaceId)
+      if (!targetExists) return
+      draft.items = draft.items.map(workspace => ({
+        ...workspace,
+        sessionIds: workspace.workspaceId === workspaceId
+          ? [sessionId, ...workspace.sessionIds.filter(id => id !== sessionId)]
+          : workspace.sessionIds.filter(id => id !== sessionId),
+      }))
+    })
+  }
+
   /**
    * Archive a session (recorded). The default mirrors the production face's
    * observable effect: the id joins the list state's archive set.

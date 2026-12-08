@@ -37,11 +37,11 @@ Function InstallerCreate
     ${If} $InstallerDialog == error
         Abort
     ${EndIf}
-    !insertmacro InstallerPlace $InstallerDialog 0 0 ${INSTALLER_WINDOW_SIZE} ${INSTALLER_WINDOW_SIZE}
+    !insertmacro InstallerPlace $InstallerDialog 0 0 ${DELTA_INSTALLER_WINDOW_SIZE} ${DELTA_INSTALLER_WINDOW_SIZE}
     !insertmacro InstallerControlColors $HWNDPARENT
     !insertmacro InstallerControlColors $InstallerDialog
-    !insertmacro InstallerPixelFont $InstallerFont ${INSTALLER_BUTTON_FONT_SIZE} 500
-    !insertmacro InstallerPixelFont $InstallerSmallFont ${INSTALLER_STATUS_FONT_SIZE} 400
+    !insertmacro InstallerPixelFont $InstallerFont ${DELTA_INSTALLER_FONT_SIZE_BUTTON} 500
+    !insertmacro InstallerPixelFont $InstallerSmallFont ${DELTA_INSTALLER_FONT_SIZE_STATUS} 400
     System::Call '*(i 1, p 0, i 0, i 0) p.r0'
     System::Call 'gdiplus::GdiplusStartup(*p .r1, p r0, p 0) i.r2'
     StrCpy $InstallerGdiToken $1
@@ -54,26 +54,26 @@ Function InstallerCreate
 
     ${NSD_CreateLabel} 0 0 0 0 ""
     Pop $4
-    !insertmacro InstallerPlace $4 0 0 504 48
+    !insertmacro InstallerPlace $4 0 0 ${DELTA_INSTALLER_TITLEBAR_DRAG_WIDTH} ${DELTA_INSTALLER_TITLEBAR_HEIGHT}
     ${NSD_AddStyle} $4 ${SS_NOTIFY}
     ${NSD_OnClick} $4 InstallerDrag
     !insertmacro InstallerControlColors $4
     ${NSD_CreateButton} 0 0 0 0 "−"
     Pop $4
     StrCpy $InstallerMinimizeButton $4
-    !insertmacro InstallerPlace $4 504 8 40 32
+    !insertmacro InstallerPlace $4 ${DELTA_INSTALLER_TITLEBAR_MINIMIZE_X} ${DELTA_INSTALLER_TITLEBAR_CONTROL_Y} ${DELTA_INSTALLER_TITLEBAR_CONTROL_WIDTH} ${DELTA_INSTALLER_TITLEBAR_CONTROL_HEIGHT}
     ${NSD_OnClick} $4 InstallerMinimize
     ${NSD_OnNotify} $4 InstallerPaintButton
     ${NSD_CreateButton} 0 0 0 0 "×"
     Pop $4
     StrCpy $InstallerCloseButton $4
-    !insertmacro InstallerPlace $4 548 8 40 32
+    !insertmacro InstallerPlace $4 ${DELTA_INSTALLER_TITLEBAR_CLOSE_X} ${DELTA_INSTALLER_TITLEBAR_CONTROL_Y} ${DELTA_INSTALLER_TITLEBAR_CONTROL_WIDTH} ${DELTA_INSTALLER_TITLEBAR_CONTROL_HEIGHT}
     ${NSD_OnClick} $4 InstallerClose
     ${NSD_OnNotify} $4 InstallerPaintButton
 
     ${NSD_CreateBitmap} 0 0 0 0 ""
     Pop $4
-    !insertmacro InstallerPlace $4 0 ${INSTALLER_BRAND_Y} ${INSTALLER_WINDOW_SIZE} ${INSTALLER_BRAND_HEIGHT}
+    !insertmacro InstallerPlace $4 ${DELTA_INSTALLER_BRAND_X} ${DELTA_INSTALLER_BRAND_Y} ${DELTA_INSTALLER_WINDOW_SIZE} ${DELTA_INSTALLER_BRAND_HEIGHT}
     StrCpy $5 "brand"
     ${If} $InstallerTheme == "dark"
         StrCpy $5 "brand-dark"
@@ -86,19 +86,19 @@ Function InstallerCreate
 
     ${NSD_CreateLabel} 0 0 0 0 ""
     Pop $InstallerStatus
-    !insertmacro InstallerPlace $InstallerStatus 48 ${INSTALLER_STATUS_Y} 504 ${INSTALLER_STATUS_HEIGHT}
+    !insertmacro InstallerPlace $InstallerStatus ${DELTA_INSTALLER_STATUS_X} ${DELTA_INSTALLER_STATUS_Y} ${DELTA_INSTALLER_STATUS_WIDTH} ${DELTA_INSTALLER_STATUS_HEIGHT}
     ${NSD_AddStyle} $InstallerStatus ${SS_CENTER}|${SS_CENTERIMAGE}
     SendMessage $InstallerStatus ${WM_SETFONT} $InstallerSmallFont 1
     !insertmacro InstallerControlColors $InstallerStatus
 
     ${NSD_CreateButton} 0 0 0 0 "$(INSTALLER_CHOOSE_PATH)"
     Pop $InstallerChoose
-    !insertmacro InstallerPlace $InstallerChoose 232 438 136 28
+    !insertmacro InstallerPlace $InstallerChoose ${DELTA_INSTALLER_CHOOSE_PATH_X} ${DELTA_INSTALLER_CHOOSE_PATH_Y} ${DELTA_INSTALLER_CHOOSE_PATH_WIDTH} ${DELTA_INSTALLER_CHOOSE_PATH_HEIGHT}
     ${NSD_OnClick} $InstallerChoose InstallerExpandPath
     ${NSD_OnNotify} $InstallerChoose InstallerPaintButton
     ${NSD_CreateBitmap} 0 0 0 0 ""
     Pop $InstallerEditFrame
-    !insertmacro InstallerPlace $InstallerEditFrame 64 434 384 34
+    !insertmacro InstallerPlace $InstallerEditFrame ${DELTA_INSTALLER_EDIT_FRAME_X} ${DELTA_INSTALLER_EDIT_FRAME_Y} ${DELTA_INSTALLER_EDIT_FRAME_WIDTH} ${DELTA_INSTALLER_EDIT_FRAME_HEIGHT}
     Call InstallerDrawEditFrame
     ${NSD_CreateText} 0 0 0 0 "$InstallerPath"
     Pop $InstallerEdit
@@ -119,10 +119,10 @@ Function InstallerCreate
     System::Free $6
     System::Call 'gdi32::SelectObject(p r4, p r5)'
     System::Call 'user32::ReleaseDC(p $InstallerEdit, p r4)'
-    System::Call 'kernel32::MulDiv(i 76, i $InstallerDpi, i 96) i.r0'
-    System::Call 'kernel32::MulDiv(i 434, i $InstallerDpi, i 96) i.r1'
-    System::Call 'kernel32::MulDiv(i 360, i $InstallerDpi, i 96) i.r2'
-    System::Call 'kernel32::MulDiv(i 34, i $InstallerDpi, i 96) i.r3'
+    System::Call 'kernel32::MulDiv(i ${DELTA_INSTALLER_EDIT_TEXT_X}, i $InstallerDpi, i 96) i.r0'
+    System::Call 'kernel32::MulDiv(i ${DELTA_INSTALLER_EDIT_FRAME_Y}, i $InstallerDpi, i 96) i.r1'
+    System::Call 'kernel32::MulDiv(i ${DELTA_INSTALLER_EDIT_TEXT_WIDTH}, i $InstallerDpi, i 96) i.r2'
+    System::Call 'kernel32::MulDiv(i ${DELTA_INSTALLER_EDIT_FRAME_HEIGHT}, i $InstallerDpi, i 96) i.r3'
     IntOp $3 $3 - $7
     IntOp $3 $3 / 2
     IntOp $1 $1 + $3
@@ -133,12 +133,12 @@ Function InstallerCreate
     ${NSD_OnChange} $InstallerEdit InstallerPathChanged
     ${NSD_CreateButton} 0 0 0 0 "$(INSTALLER_BROWSE)"
     Pop $InstallerBrowse
-    !insertmacro InstallerPlace $InstallerBrowse 456 434 80 34
+    !insertmacro InstallerPlace $InstallerBrowse ${DELTA_INSTALLER_BROWSE_X} ${DELTA_INSTALLER_BROWSE_Y} ${DELTA_INSTALLER_BROWSE_WIDTH} ${DELTA_INSTALLER_BROWSE_HEIGHT}
     ${NSD_OnClick} $InstallerBrowse InstallerBrowsePath
     ${NSD_OnNotify} $InstallerBrowse InstallerPaintButton
     ${NSD_CreateButton} 0 0 0 0 "$(INSTALLER_INSTALL)"
     Pop $InstallerButton
-    !insertmacro InstallerPlace $InstallerButton ${INSTALLER_BUTTON_X} ${INSTALLER_BUTTON_Y} ${INSTALLER_BUTTON_WIDTH} ${INSTALLER_BUTTON_HEIGHT}
+    !insertmacro InstallerPlace $InstallerButton ${DELTA_INSTALLER_BUTTON_X} ${DELTA_INSTALLER_BUTTON_Y} ${DELTA_INSTALLER_BUTTON_WIDTH} ${DELTA_INSTALLER_BUTTON_HEIGHT}
     SendMessage $InstallerButton ${WM_SETFONT} $InstallerFont 1
     ${NSD_OnClick} $InstallerButton InstallerStart
     ${NSD_OnNotify} $InstallerButton InstallerPaintButton
@@ -237,7 +237,7 @@ Function InstallerValidateEditedPath
     ${NSD_GetText} $InstallerEdit $InstallerPath
     Call InstallerValidatePath
     ${NSD_SetText} $InstallerStatus "$InstallerError"
-    !insertmacro InstallerPlace $InstallerStatus 48 542 504 42
+    !insertmacro InstallerPlace $InstallerStatus ${DELTA_INSTALLER_COMPLETION_STATUS_X} ${DELTA_INSTALLER_COMPLETION_STATUS_Y} ${DELTA_INSTALLER_COMPLETION_STATUS_WIDTH} ${DELTA_INSTALLER_COMPLETION_STATUS_HEIGHT}
     ShowWindow $InstallerStatus 5
 FunctionEnd
 
@@ -305,9 +305,9 @@ Function InstallerPaintButton
     System::Call 'gdiplus::GdipCreateFromHDC(p R4, *p .R5)'
     System::Call 'gdiplus::GdipSetSmoothingMode(p R5, i 4)'
     System::Call 'gdiplus::GdipSetPixelOffsetMode(p R5, i 4)'
-    System::Call 'kernel32::MulDiv(i ${INSTALLER_BUTTON_DIAMETER}, i $InstallerDpi, i 96) i.R3'
+    System::Call 'kernel32::MulDiv(i ${DELTA_INSTALLER_BUTTON_DIAMETER}, i $InstallerDpi, i 96) i.R3'
     ${If} $R0 == $InstallerBrowse
-        System::Call 'kernel32::MulDiv(i 12, i $InstallerDpi, i 96) i.R3'
+    System::Call 'kernel32::MulDiv(i ${DELTA_INSTALLER_EDIT_FRAME_CORNER_DIAMETER}, i $InstallerDpi, i 96) i.R3'
     ${EndIf}
     !insertmacro InstallerRoundPath $R6 $R7 $R8 $R3
     System::Call 'gdiplus::GdipFillPath(p R5, p R1, p R6)'

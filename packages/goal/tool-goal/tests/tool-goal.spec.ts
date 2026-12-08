@@ -443,6 +443,43 @@ describe('goal tool state transitions', () => {
     expect(resumed).toMatchObject({ phase: 'active', revision: 4 })
   })
 
+  it('sets cumulative task budgets and removes them with the unlimited edit value', async () => {
+    const { ctx, root } = await harness()
+    openTurn(root, { kind: 'user' })
+    let goal = resultGoal(await execute(ctx, 'create_goal', {
+      objective: 'budgeted task',
+      max_goal_output_tokens: 80,
+      max_goal_tool_calls: 6,
+      max_goal_execution_ms: 30_000,
+    }, root.agent))
+    expect(goal).toMatchObject({
+      maxGoalOutputTokens: 80,
+      maxGoalToolCalls: 6,
+      maxGoalExecutionMs: 30_000,
+    })
+
+    goal = resultGoal(await execute(ctx, 'update_goal', {
+      goal_id: goal['id'],
+      revision: goal['revision'],
+      action: 'edit',
+      max_goal_output_tokens: 100,
+    }, root.agent))
+    expect(goal).toMatchObject({ maxGoalOutputTokens: 100, maxGoalToolCalls: 6, maxGoalExecutionMs: 30_000 })
+
+    goal = resultGoal(await execute(ctx, 'update_goal', {
+      goal_id: goal['id'],
+      revision: goal['revision'],
+      action: 'edit',
+      max_goal_output_tokens: 'unlimited',
+      max_goal_tool_calls: 'unlimited',
+      max_goal_execution_ms: 'unlimited',
+    }, root.agent))
+    expect(goal).not.toHaveProperty('maxGoalOutputTokens')
+    expect(goal).not.toHaveProperty('maxGoalToolCalls')
+    expect(goal).not.toHaveProperty('maxGoalExecutionMs')
+    expect(ctx.goals.get(root.agent)).not.toHaveProperty('maxGoalOutputTokens')
+  })
+
   it('rejects update_goal resume of a durable paused goal in a later human turn', async () => {
     const { ctx, root } = await harness()
     const firstTurn = openTurn(root, { kind: 'user' })
@@ -539,6 +576,10 @@ describe('goal tool state transitions', () => {
       blocked_reason: 'ignored',
     }, root.agent)
     expect(invalidCap.error?.info?.code).toBe('GOAL_INVALID_MAX_ROUNDS')
+    const invalidTaskCap = await execute(ctx, 'update_goal', {
+      goal_id: created.id, revision: created.revision, action: 'edit', max_goal_output_tokens: 0,
+    }, root.agent)
+    expect(invalidTaskCap.error?.info?.code).toBe('GOAL_INVALID_MAX_OUTPUT_TOKENS')
     const stale = await execute(ctx, 'update_goal', {
       goal_id: created.id, revision: created.revision + 1, action: 'complete',
       objective: 'ignored', max_goal_rounds: 12, blocked_reason: 'ignored',

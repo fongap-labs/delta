@@ -37,6 +37,7 @@ import {
 import { optionalStringArray } from './modules/src/client/manifest.ts'
 import { PLATFORM_MODULES, PRELOADED_CLIENT_EXTERNALS, STATIC_MODULE_MANIFEST_EXPORT } from './web/src/platform.ts'
 import { clientBuildEnvironmentDefines, clientBuildValueDefines } from '../../scripts/client-build-environment.ts'
+import { expandDesignCustomMedia } from '../../scripts/design-system-css.ts'
 import { isExperimentalPackageName } from '../../scripts/experimental-package-policy.ts'
 import { BundleInputIsolation, physicalBundleInput } from '../../scripts/bundle-input-isolation.ts'
 
@@ -440,7 +441,7 @@ function staticManifestConfig(id: string, packageDir: string, entry: string): Us
         references.set(marker, parts[2] === '' ? expression : `(${expression} + ${JSON.stringify(parts[2])})`)
         return { ...url, url: marker }
       }
-      const result = transform({ filename: file, code: await readFile(file), minify: true,
+      const result = transform({ filename: file, code: expandDesignCustomMedia(await readFile(file)), minify: true,
         ...(file.endsWith('.module.css') ? { cssModules: { pattern: '[hash]_[local]' } } : {}),
         visitor: {
           Url: rewrite,
@@ -1077,7 +1078,7 @@ function clientConfig(
         const stylesheetAssets = assets.urlRewrite(this, fileId)
         const { code, exports: cssExports } = transform({
           filename: fileId,
-          code: source,
+          code: expandDesignCustomMedia(source),
           cssModules: { pattern: '[hash]_[local]' },
           minify: true,
           ...stylesheetAssets.options,
@@ -1106,7 +1107,7 @@ function clientConfig(
         const stylesheetAssets = assets.urlRewrite(this, fileId)
         const { code } = transform({
           filename: fileId,
-          code: source,
+          code: expandDesignCustomMedia(source),
           minify: true,
           ...stylesheetAssets.options,
         })
@@ -1125,7 +1126,7 @@ function clientConfig(
         this.addWatchFile(fileId)
         const source = await readFile(fileId)
         const stylesheetAssets = assets.urlRewrite(this, fileId)
-        const { code } = transform({ filename: fileId, code: source, minify: true, ...stylesheetAssets.options })
+        const { code } = transform({ filename: fileId, code: expandDesignCustomMedia(source), minify: true, ...stylesheetAssets.options })
         styles.set(virtualId, compiledClientStyle(id, packageDir, fileId,
           stylesheetSource(code.toString(), stylesheetAssets.references, 'context.asset')))
         return { code: 'export {};', moduleSideEffects: 'no-treeshake' }

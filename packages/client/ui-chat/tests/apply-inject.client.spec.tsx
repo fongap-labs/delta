@@ -9,7 +9,9 @@ import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { describe, expect, it, vi } from 'vitest'
 import type { AttachmentId } from '@deepseek-ai/dsh-attachment/types'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import type { ISession, SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
+import type {
+  ISession, SessionReference, SideChatAnchorRequest, SideChatId,
+} from '@deepseek-ai/dsh-api-session-controller/client'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import {
   SlotTestRuntime, stubConfigForm, usePinnedBrowserLanguages,
@@ -24,6 +26,7 @@ import {
 import {
   apply as applyChat, inject as injectChat, type ChatFlowDataInjected, type ChatViewInjected,
 } from '@deepseek-ai/dsh-client-ui-chat/client'
+import type { TextSelectionActionsInjected } from '../src/client/contract/slots.ts'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import type { SessionWireEvent } from '@deepseek-ai/dsh-api-session-controller/types'
 import { SessionSeq, type SessionId } from '@deepseek-ai/dsh-session/types'
@@ -36,6 +39,8 @@ import type { TranscriptViewRowInjected } from '../src/client/settings/Transcrip
 usePinnedBrowserLanguages('zh-CN')
 
 const ROOT = 'root-1' as SessionId
+const SIDE_CHAT_ID = brandString<SideChatId>('side-chat-request')
+const SIDE_CHAT_REQUEST = brandString<SessionId>(`side-chat-${SIDE_CHAT_ID}`)
 const ATTACHMENT = {
   attachmentId: brandString<AttachmentId>('image-1'),
   mediaType: 'image/png',
@@ -46,6 +51,16 @@ const ATTACHMENT = {
 
 type ChatInstance = ReturnType<ReturnType<typeof createChatStore>['create']>
 type ChatActions = ChatInstance['actions']
+
+function sourceAnchor(selectedText: string): SideChatAnchorRequest {
+  return {
+    sourceMessageId: brandString<MessageId>('source-message'),
+    sourceEventSeq: 1,
+    selectedText,
+    startOffset: 0,
+    endOffset: selectedText.length,
+  }
+}
 
 function sessionFakeFor() {
   return {
@@ -97,12 +112,15 @@ async function bench(initialSettings?: ChatSettings, withBrowserRegistry = true,
   }))
   runtime.remote.provideNamespaces({ session: { openWorkspacePath, events } })
   const openSession = vi.fn<(id: SessionId) => void>()
+  const searchNavigation = createSnapshotStore<null>(null)
   runtime.ctx.provide('uiWorkspace', {
     openWorkspace: vi.fn(async (_workspaceId: WorkspaceId, beforeOpen: (id: SessionId) => void) => {
       beforeOpen(ROOT)
       openSession(ROOT)
     }),
     openSession,
+    searchNavigation,
+    clearSearchNavigation: vi.fn(),
   } as never)
   const session = sessionFakeFor()
   await runtime.sessions.add({
@@ -161,6 +179,103 @@ async function bench(initialSettings?: ChatSettings, withBrowserRegistry = true,
 }
 
 describe('Chat inject API', () => {
+  it('opens a quoted side chat after readiness without submitting a prompt', async () => {
+    const b = await bench()
+    const order: string[] = []
+    let resolveOpen: (() => void) | undefined
+    const prompt = vi.fn<ISession['prompt']>(async () => {
+      order.push('prompt')
+      return { ok: true, value: { accepted: true } }
+    })
+    try {
+      b.runtime.sessions.stubCreate(async (options) => {
+        expect(options).toEqual({ sessionId: SIDE_CHAT_REQUEST })
+        order.push('create')
+        return await b.runtime.sessions.add({
+          id: 'side-chat',
+          summary: { cwd: '/proj' },
+          initialOpen: () => {
+            order.push('ready')
+            return new Promise<void>((resolve) => { resolveOpen = resolve })
+          },
+          session: { prompt },
+        })
+      })
+      const initializeDraft = b.runtime.ctx.conversation.input.requestDraftInitialization.bind(
+        b.runtime.ctx.conversation.input,
+      )
+      const requestDraft = vi.spyOn(b.runtime.ctx.conversation.input, 'requestDraftInitialization').mockImplementation((binding, options) => {
+        order.push('draft')
+        return initializeDraft(binding, options)
+      })
+      b.sidebarRight.openContent.mockImplementation(() => { order.push('panel') })
+      const chatView = b.runtime.slots.entries('conversation.view').find(entry => entry.options.id === 'chat')!
+      const interaction = chatView.children?.['conversation.chat.text-interaction']
+      const { askInSideChat } = interaction?.inject as TextSelectionActionsInjected
+
+      const selectedText = 'selected\r\ntext'
+      const opening = askInSideChat(ROOT, selectedText, SIDE_CHAT_ID, sourceAnchor(selectedText))
+      await vi.waitFor(() => { expect(resolveOpen).toBeTypeOf('function') })
+      expect(order).toEqual(['create', 'ready'])
+      expect(b.sidebarRight.openContent).not.toHaveBeenCalled()
+
+      resolveOpen!()
+      await opening
+
+      expect(order).toEqual(['create', 'ready', 'draft', 'panel'])
+      expect(requestDraft).toHaveBeenCalledWith(expect.objectContaining({ sessionId: 'side-chat' }), {
+        prompt: '> selected\n> text',
+        whenDraftExists: 'keep',
+      })
+      expect(b.sidebarRight.openContent).toHaveBeenCalledWith('side-chat', { sessionId: 'side-chat' }, { key: 'side-chat' })
+      expect(prompt).not.toHaveBeenCalled()
+    } finally {
+      resolveOpen?.()
+      await b.runtime.dispose()
+    }
+  })
+
+  it('retries panel registration against the same created Session', async () => {
+    const b = await bench()
+    const requestedId = brandString<SideChatId>('side-chat-retry-request')
+    const requestedSessionId = brandString<SessionId>(`side-chat-${requestedId}`)
+    const createdId = brandString<SessionId>('side-chat-retry-session')
+    let createCount = 0
+    let addCount = 0
+    let openCount = 0
+    try {
+      b.runtime.sessions.stubCreate(async (options) => {
+        createCount += 1
+        if (options === undefined) throw new Error('session creation options are required')
+        expect(options.sessionId).toBe(requestedSessionId)
+        addCount += 1
+        return b.runtime.sessions.add({ id: createdId, summary: { cwd: '/proj' } })
+      })
+      b.sidebarRight.openContent.mockImplementation(() => {
+        openCount += 1
+        if (openCount === 1) throw new Error('panel registry unavailable')
+      })
+      const chatView = b.runtime.slots.entries('conversation.view').find(entry => entry.options.id === 'chat')!
+      const interaction = chatView.children?.['conversation.chat.text-interaction']
+      const { askInSideChat } = interaction?.inject as TextSelectionActionsInjected
+
+      const selectedText = 'selected text'
+      const anchor = sourceAnchor(selectedText)
+      await expect(askInSideChat(ROOT, selectedText, requestedId, anchor)).rejects.toMatchObject({
+        stage: 'panel-registration', retrySessionId: createdId,
+      })
+      await askInSideChat(ROOT, selectedText, requestedId, anchor)
+
+      expect(createCount).toBe(1)
+      expect(addCount).toBe(1)
+      expect(b.runtime.sessions.list.getSnapshot().ids.filter(id => id === createdId)).toHaveLength(1)
+      expect(b.sidebarRight.openContent).toHaveBeenNthCalledWith(1, 'side-chat', { sessionId: createdId }, { key: createdId })
+      expect(b.sidebarRight.openContent).toHaveBeenNthCalledWith(2, 'side-chat', { sessionId: createdId }, { key: createdId })
+    } finally {
+      await b.runtime.dispose()
+    }
+  })
+
   it('routes text gestures from each Chat view to the registered consumer with its own Session', async () => {
     const b = await bench()
     try {
@@ -179,12 +294,12 @@ describe('Chat inject API', () => {
           request.open()
         },
       })
-      expect(first.hooks.interactionIds.getSnapshot()).toEqual(['selection-menu'])
-      expect(second.hooks.interactionIds.getSnapshot()).toEqual(['selection-menu'])
+      expect(first.hooks.interactionIds.getSnapshot()).toEqual(['delta-side-chat-actions', 'selection-menu'])
+      expect(second.hooks.interactionIds.getSnapshot()).toEqual(['delta-side-chat-actions', 'selection-menu'])
       const nativeMenu = vi.fn()
       expect(first.dispatchInteraction({
         trigger: 'selection', hasSelection: true, readText: () => 'first selection', preventDefault: nativeMenu,
-      })).toBeNull()
+      })).toBe('delta-side-chat-actions')
       expect(nativeMenu).not.toHaveBeenCalled()
       const contextMenu = {
         trigger: 'contextmenu' as const, hasSelection: true,
@@ -193,11 +308,10 @@ describe('Chat inject API', () => {
       expect(second.dispatchInteraction(contextMenu)).toBe('selection-menu')
       expect(nativeMenu).toHaveBeenCalledOnce()
       expect(received).toEqual([
-        { sessionId: ROOT, text: 'first selection' },
         { sessionId: secondId, text: 'second selection' },
       ])
       dispose()
-      expect(first.hooks.interactionIds.getSnapshot()).toEqual([])
+      expect(first.hooks.interactionIds.getSnapshot()).toEqual(['delta-side-chat-actions'])
       expect(second.dispatchInteraction(contextMenu)).toBeNull()
       expect(nativeMenu).toHaveBeenCalledOnce()
     } finally {

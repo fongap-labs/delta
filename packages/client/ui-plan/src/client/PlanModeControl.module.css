@@ -3,43 +3,39 @@
 .wrap {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--delta-space-1-5);
 }
 
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  height: 28px;
-  min-width: 34px;
-  padding: 0 8px;
+  gap: var(--delta-space-1);
+  height: var(--delta-size-28);
+  min-width: var(--delta-size-34);
+  padding: 0 var(--delta-space-2);
   border: none;
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-state-business-tertiary);
-  color: var(--dsw-alias-state-business-primary);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 20px;
+  border-radius: var(--delta-radius-sm);
+  background: var(--delta-alias-state-business-tertiary);
+  color: var(--delta-alias-state-business-primary);
+  font-size: var(--delta-font-size-13);
+  font-weight: var(--delta-font-weight-medium);
+  line-height: var(--delta-line-height-20);
   cursor: pointer;
 }
 
 @media (hover: hover) {
   .chip:hover:not(:disabled) {
-    background: color-mix(
-      in srgb,
-      var(--dsw-alias-state-business-tertiary),
-      var(--dsw-alias-state-business-primary) 6%
-    );
+    background: var(--delta-plan-mode-surface-highlight);
   }
 }
 
 .chip:focus-visible {
-  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
-  outline-offset: 2px;
+  outline: var(--delta-focus-ring-width) solid var(--delta-alias-state-focus-ring);
+  outline-offset: var(--delta-border-width-2);
 }
 
 .chip:disabled {
-  opacity: 0.6;
+  opacity: var(--delta-opacity-60);
   cursor: default;
 }
 
@@ -49,8 +45,8 @@
 .glyph {
   display: inline-flex;
   flex: 0 0 auto;
-  width: 14px;
-  height: 14px;
+  width: var(--delta-size-14);
+  height: var(--delta-size-14);
   color: currentColor;
 }
 
@@ -76,7 +72,7 @@
 }
 
 .error {
-  color: var(--dsw-alias-state-error-primary);
-  font-size: 12px;
-  line-height: 18px;
+  color: var(--delta-alias-state-error-primary);
+  font-size: var(--delta-font-size-12);
+  line-height: var(--delta-line-height-18);
 }

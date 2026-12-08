@@ -1,1 +1,1 @@
-![The connected Tencent Meeting account on the plugin page and a conversation that schedules a meeting](preview.svg)
+![插件页上已连接的腾讯会议账号，以及在对话中预定一场腾讯会议](preview.zh.svg)

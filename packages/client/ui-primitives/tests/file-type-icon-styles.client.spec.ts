@@ -5,21 +5,22 @@ import { describe, expect, it } from 'vitest'
 import type { CodeFileType, FileType } from '@deepseek-ai/dsh-client-ui-primitives'
 
 const css = readFileSync(fileURLToPath(new URL('../src/FileTypeIcon.module.css', import.meta.url)), 'utf8')
+const themeCss = readFileSync(fileURLToPath(new URL('../../ui-theme/src/styles/design-platform.css', import.meta.url)), 'utf8')
 
 type TraditionalFileType = Exclude<FileType, CodeFileType>
 
 const TYPE_COLORS: Readonly<Record<TraditionalFileType, string>> = {
-  code: 'var(--dsw-static-deepseek-500)',
-  excel: 'var(--dsw-static-green-500)',
-  folder: 'var(--dsw-static-amber-400)',
-  html: 'var(--dsw-static-deepseek-500)',
-  image: 'var(--dsh-file-type-violet)',
-  markdown: 'var(--dsw-static-deepseek-500)',
-  other: 'var(--dsw-static-neutral-bluish-300)',
-  pdf: 'var(--dsw-static-red-600)',
-  ppt: 'var(--dsw-static-amber-500)',
-  video: 'var(--dsh-file-type-violet)',
-  word: 'var(--dsw-static-deepseek-450)',
+  code: 'var(--delta-file-type-code)',
+  excel: 'var(--delta-file-type-excel)',
+  folder: 'var(--delta-file-type-folder)',
+  html: 'var(--delta-file-type-html)',
+  image: 'var(--delta-file-type-image)',
+  markdown: 'var(--delta-file-type-markdown)',
+  other: 'var(--delta-file-type-other)',
+  pdf: 'var(--delta-file-type-pdf)',
+  ppt: 'var(--delta-file-type-powerpoint)',
+  video: 'var(--delta-file-type-video)',
+  word: 'var(--delta-file-type-word)',
 }
 
 describe('FileTypeIcon.module.css', () => {
@@ -27,12 +28,13 @@ describe('FileTypeIcon.module.css', () => {
     '%s has its own default color',
     (type, color) => {
       const rule = css.match(new RegExp(`\\.${type}\\s*\\{([^}]*)\\}`))?.[1]
-      expect(rule).toContain(`--dsh-file-type-default-color: ${color}`)
+      expect(rule).toContain(`--delta-file-type-default-color: ${color}`)
     },
   )
 
-  it('keeps one caller override and the supplied violet in named variables', () => {
-    expect(css).toContain('color: var(--dsh-file-type-icon-color, var(--dsh-file-type-default-color))')
-    expect(css).toContain('--dsh-file-type-violet: rgb(139, 118, 246)')
+  it('keeps the caller override and violet image role on named variables', () => {
+    expect(css).toContain('color: var(--delta-file-type-icon-color, var(--delta-file-type-default-color))')
+    expect(css).toContain('--delta-file-type-default-color: var(--delta-file-type-image)')
+    expect(themeCss).toContain('--delta-file-type-image: var(--delta-static-violet-450);')
   })
 })

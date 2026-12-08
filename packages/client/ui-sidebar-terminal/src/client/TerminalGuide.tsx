@@ -55,7 +55,10 @@ export function TerminalGuide({
   return <div className={css.entry} data-sidebar-right-guide-entry={kind}>
     <Button variant="ghost" className={css.main} aria-label={description === undefined ? title : `${title} ${description}`} aria-keyshortcuts={shortcut?.aria}
       onClick={() => { tab.actions.openTab('terminal', { replaceTab: true }) }} />
-    <span className={css.icon} aria-hidden="true"><PluginArtworkTerminal size={description === undefined ? 22 : 26} /></span>
+    <span className={css.leading}>
+      <span className={css.icon} aria-hidden="true"><PluginArtworkTerminal size={description === undefined ? 22 : 26} /></span>
+      {shortcut !== undefined && shortcut.keys.length > 0 && <ShortcutKeys keys={shortcut.keys} className={css.shortcut} />}
+    </span>
     <span className={css.text}>
       <span className={css.titleRow}>
         <span className={css.title} aria-hidden="true">{title}</span>
@@ -78,6 +81,5 @@ export function TerminalGuide({
       </span>
       {description !== undefined && <span className={css.description} aria-hidden="true">{description}</span>}
     </span>
-    {shortcut !== undefined && shortcut.keys.length > 0 && <ShortcutKeys keys={shortcut.keys} className={css.shortcut} />}
   </div>
 }
