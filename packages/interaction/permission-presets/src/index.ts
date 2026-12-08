@@ -206,11 +206,11 @@ export class PermissionPresetService extends TypertRemoteService {
     })).default({
       'read-only': {
         sandbox: 'workspace-write', approval: 'ask-every',
-        name: 'read-only', description: 'Require approval before each tool call.',
+        name: 'read-only',
       },
       'workspace-write': {
         sandbox: 'workspace-write', approval: 'ask',
-        name: 'workspace-write', description: 'Routine operations inside the workspace run automatically; actions that need wider access require approval.',
+        name: 'workspace-write', description: 'Write inside the workspace and permitted temporary directories; wider retries require approval.',
       },
       'danger-full-access': {
         sandbox: 'danger-full-access', approval: 'allow',
