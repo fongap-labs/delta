@@ -19,47 +19,47 @@ describe('embedded Conversation presentation', () => {
       name: 'active Session',
       patch: { blank: false, awaitingFirstTurn: false, running: false },
       conversation: EMPTY_CONVERSATION_SNAPSHOT,
-      summaryBlank: false,
+      isSummaryBlank: false,
       expected: { phase: 'active', hero: false },
     },
     {
       name: 'open blank Session',
       patch: { blank: true, awaitingFirstTurn: true, running: false, openState: 'open' },
       conversation: EMPTY_CONVERSATION_SNAPSHOT,
-      summaryBlank: true,
+      isSummaryBlank: true,
       expected: { phase: 'hero', hero: true },
     },
     {
       name: 'attempted blank Session',
       patch: { blank: true, awaitingFirstTurn: true, running: false, openState: 'open', promptAttempted: true },
       conversation: EMPTY_CONVERSATION_SNAPSHOT,
-      summaryBlank: false,
+      isSummaryBlank: false,
       expected: { phase: 'active', hero: false },
     },
     {
       name: 'loading Session',
       patch: { blank: true, awaitingFirstTurn: true, running: false, openState: 'loading' },
       conversation: EMPTY_CONVERSATION_SNAPSHOT,
-      summaryBlank: false,
+      isSummaryBlank: false,
       expected: { phase: 'settling', hero: false },
     },
     {
       name: 'active Conversation target',
       patch: { blank: true, awaitingFirstTurn: true, running: false },
       conversation: ACTIVE_CONVERSATION,
-      summaryBlank: false,
+      isSummaryBlank: false,
       expected: { phase: 'active', hero: false },
     },
     {
       name: 'unavailable Conversation snapshot',
       patch: { blank: false, awaitingFirstTurn: false, running: false },
       conversation: undefined,
-      summaryBlank: false,
+      isSummaryBlank: false,
       expected: { phase: 'hero', hero: true },
     },
-  ])('derives the $name phase from the current Session scope', ({ patch, conversation, summaryBlank, expected }) => {
+  ])('derives the $name phase from the current Session scope', ({ patch, conversation, isSummaryBlank, expected }) => {
     const session = { ...sessionSnapshot(SESSION_ID), ...patch } as SessionSnapshot
-    expect(embeddedConversationPresentation(session, conversation, summaryBlank)).toEqual(expected)
+    expect(embeddedConversationPresentation(session, conversation, isSummaryBlank)).toEqual(expected)
   })
 
   it('shows the Hero when no Session is bound', () => {

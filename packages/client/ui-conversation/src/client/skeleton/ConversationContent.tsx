@@ -28,9 +28,9 @@ export function ConversationContent(props: ConversationContentProps) {
   } = props
   const session = useSession(snapshot => snapshot)
   const conversation = props.useConversation(snapshot => snapshot)
-  const summaryBlank = useSessions(state => sessionId === undefined ? undefined : state.byId[sessionId]?.blank)
+  const isSummaryBlank = useSessions(state => sessionId === undefined ? undefined : state.byId[sessionId]?.blank)
   const presentation = props.variant === 'embedded'
-    ? embeddedConversationPresentation(session, conversation, summaryBlank)
+    ? embeddedConversationPresentation(session, conversation, isSummaryBlank)
     : { phase: props.phase, hero: props.hero }
   const contentPhase = presentation.phase
   const contentHero = presentation.hero

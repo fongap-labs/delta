@@ -43,13 +43,13 @@ export interface EmbeddedConversationPresentation {
  * Resolve the embedded Conversation frame from the Session currently bound to its Factory.
  * @param session - current Session snapshot, when available.
  * @param conversation - current Conversation snapshot, when available.
- * @param summaryBlank - list projection for the current Session.
+ * @param isSummaryBlank - list projection for the current Session.
  * @returns the frame phase and Hero visibility.
  */
 export function embeddedConversationPresentation(
   session: SessionSnapshot | undefined,
   conversation: ConversationSnapshot | undefined,
-  summaryBlank: boolean | undefined,
+  isSummaryBlank: boolean | undefined,
 ): EmbeddedConversationPresentation {
   const shellPhase = session === undefined || conversation === undefined
     ? 'blank'
@@ -57,9 +57,9 @@ export function embeddedConversationPresentation(
   const settling = session !== undefined
     && shellPhase === 'blank'
     && session.openState === 'loading'
-    && summaryBlank !== true
+    && isSummaryBlank !== true
   const hero = session === undefined
     || (shellPhase === 'blank'
-      && (session.openState === 'open' || summaryBlank === true))
+      && (session.openState === 'open' || isSummaryBlank === true))
   return { phase: settling ? 'settling' : hero ? 'hero' : 'active', hero }
 }
