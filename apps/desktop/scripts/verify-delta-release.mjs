@@ -1,6 +1,6 @@
 /** Verify the actual portable archive on the Windows release runner before upload. */
 import { createHash } from 'node:crypto'
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, relative, resolve, sep } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -11,7 +11,10 @@ const { values } = parseArgs({ options: {
 } })
 if (process.platform !== 'win32' || process.arch !== 'x64' || values.target !== 'x86_64-pc-windows-msvc'
   || !values.version || !values['output-dir']) throw new Error('Invalid Delta release acceptance request')
-const archive = resolve(values['output-dir'], 'Delta-win-x64.zip')
+const { AW_PACKAGE_ARCHIVE: archiveName, AW_PACKAGE_LAUNCHER: launcherName,
+  AW_PACKAGE_EXECUTABLE: executableName, AW_PACKAGE_CLI: cliName } = process.env
+if (!archiveName || !launcherName || !executableName || !cliName) throw new Error('Missing central packaging names')
+const archive = resolve(values['output-dir'], archiveName)
 const sevenZip = join(process.env.ProgramFiles, '7-Zip', '7z.exe')
 const hasSevenZip = existsSync(sevenZip)
 const directory = mkdtempSync(join(tmpdir(), 'Delta portable acceptance '))
@@ -35,28 +38,26 @@ try {
     run('tar.exe', ['-tf', archive], { stdio: 'ignore' })
     run('tar.exe', ['-xf', archive, '-C', directory], { stdio: 'ignore' })
   }
-  if (readdirSync(directory).sort().join(',') !== 'App,Data,Other') throw new Error('Invalid portable directory layout')
-  for (const path of ['App/Delta.exe', 'App/delta.cmd', 'App/resources/app.asar',
+  if (readdirSync(directory).sort().join(',') !== ['App', 'Data', launcherName, 'Other'].sort().join(',')) throw new Error('Invalid portable directory layout')
+  for (const path of [launcherName, `App/${executableName}`, `App/${cliName}`, 'App/resources/app.asar',
     'Other/VERSION.json', 'Other/LICENSE', 'Other/DEEPSEEK-HARNESS-MIT.txt', 'Other/THIRD_PARTY_NOTICES.md']) {
     if (!statSync(join(directory, path)).isFile() || statSync(join(directory, path)).size === 0) throw new Error('Missing release file: ' + path)
   }
-  for (const path of ['UserData', 'Session', 'Logs', 'Temp', 'Home']) {
-    if (!statSync(join(directory, 'Data', path)).isDirectory()) throw new Error('Missing portable data directory: ' + path)
-  }
-  if (files(join(directory, 'Data')).length !== 0) throw new Error('Portable release contains user data')
+  if (readdirSync(join(directory, 'Data')).length !== 0) throw new Error('Portable release contains user data')
+  for (const name of ['UserData', 'Session', 'Logs', 'Temp', 'Home']) mkdirSync(join(directory, 'Data', name))
   const metadata = JSON.parse(readFileSync(join(directory, 'Other/VERSION.json'), 'utf8'))
   if (metadata.product !== 'Delta' || metadata.version !== values.version || metadata.platform !== 'win32-x64'
     || !/^[a-f0-9]{40}$/.test(metadata.sourceCommit) || typeof metadata.sourceDirty !== 'boolean') {
     throw new Error('Portable metadata does not match the release request')
   }
-  const cliVersion = spawnSync('cmd.exe', ['/d', '/c', 'delta.cmd', '--version'], {
+  const cliVersion = spawnSync('cmd.exe', ['/d', '/c', cliName, '--version'], {
     cwd: join(directory, 'App'), encoding: 'utf8', timeout: 120000, windowsHide: true,
   })
   if (cliVersion.error) throw cliVersion.error
   if (cliVersion.status !== 0 || cliVersion.stdout.trim() !== metadata.version) {
     throw new Error('Portable CLI version does not match Other/VERSION.json')
   }
-  const expected = new Set(files(directory).filter(path => path.startsWith('App/')
+  const expected = new Set(files(directory).filter(path => path === launcherName || path.startsWith('App/')
     || (path.startsWith('Other/') && path !== 'Other/SHA256SUMS.txt')))
   for (const line of readFileSync(join(directory, 'Other/SHA256SUMS.txt'), 'utf8').trimEnd().split(/\r?\n/)) {
     const match = /^([a-f0-9]{64})  (.+)$/.exec(line)
@@ -67,7 +68,7 @@ try {
     if (actual !== match[1]) throw new Error('Checksum mismatch: ' + path)
   }
   if (expected.size) throw new Error('Missing checksum entries')
-  run('cmd.exe', ['/d', '/c', 'delta.cmd', '--help'], { cwd: join(directory, 'App'), timeout: 120000 })
+  run('cmd.exe', ['/d', '/c', cliName, '--help'], { cwd: join(directory, 'App'), timeout: 120000 })
   const userData = join(directory, 'Data', 'UserData')
   const home = join(directory, 'Data', 'Home')
   const temporary = join(directory, 'Data', 'Temp')
@@ -84,7 +85,7 @@ try {
   }
   delete desktopEnvironment.ELECTRON_RUN_AS_NODE
   delete desktopEnvironment.NODE_OPTIONS
-  run(join(directory, 'App/Delta.exe'), ['--delta-portable-smoke'], {
+  run(join(directory, launcherName), ['--delta-portable-smoke'], {
     cwd: directory, env: desktopEnvironment, timeout: 180000,
   })
   const startup = JSON.parse(readFileSync(join(directory, 'Data', 'Temp', 'delta-startup-verified.json'), 'utf8'))

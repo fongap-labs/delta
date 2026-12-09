@@ -10,9 +10,8 @@ internal static class DeltaPortableLauncher
     [STAThread]
     private static int Main(string[] args)
     {
-        string appDirectory = AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        DirectoryInfo parent = Directory.GetParent(appDirectory);
-        string root = parent == null ? appDirectory : parent.FullName;
+        string root = AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        string appDirectory = Path.Combine(root, "App");
         string data = Path.Combine(root, "Data");
         bool smoke = args.Length == 1 && args[0] == "--delta-portable-smoke";
         try
@@ -22,7 +21,7 @@ internal static class DeltaPortableLauncher
 
             var start = new ProcessStartInfo
             {
-                FileName = Path.Combine(appDirectory, "DeltaApp.exe"),
+                FileName = Path.Combine(appDirectory, "Delta.exe"),
                 Arguments = JoinArguments(args),
                 WorkingDirectory = root,
                 UseShellExecute = false
