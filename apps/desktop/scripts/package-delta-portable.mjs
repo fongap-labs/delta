@@ -18,6 +18,10 @@ const appOutput = join(outputRoot, 'App')
 const dataOutput = join(outputRoot, 'Data')
 const otherOutput = join(outputRoot, 'Other')
 const packageJson = JSON.parse(readFileSync(join(appRoot, 'package.json'), 'utf8'))
+const launcherName = process.env.AW_PACKAGE_LAUNCHER ?? 'Delta.exe'
+const executableName = process.env.AW_PACKAGE_EXECUTABLE ?? 'Delta.exe'
+const cliName = process.env.AW_PACKAGE_CLI ?? 'Delta.cmd'
+const commandName = process.env.AW_PACKAGE_COMMAND ?? 'delta'
 const releaseVersion = process.env.DELTA_RELEASE_VERSION ?? packageJson.deltaReleaseVersion
 if (releaseVersion !== undefined && !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-beta\.[1-9]\d*)?$/.test(releaseVersion)) {
   throw new Error('Invalid Delta release version')
@@ -126,7 +130,7 @@ if (process.env.DELTA_REUSE_ELECTRON_OUTPUT !== '1') {
   })
   if (builder.error) throw builder.error
   if (builder.status !== 0) throw new Error(`delta portable: Electron packaging failed (${String(builder.status)})`)
-} else if (!existsSync(join(electronBuilderOutput, 'Delta.exe'))
+} else if (!existsSync(join(electronBuilderOutput, executableName))
   || !existsSync(join(electronBuilderOutput, 'resources', 'app.asar'))) {
   throw new Error(`delta portable: reusable Electron output is incomplete: ${electronBuilderOutput}`)
 }
@@ -167,13 +171,13 @@ writeFileSync(join(otherOutput, 'VERSION.json'), `${JSON.stringify({
 writeFileSync(join(otherOutput, 'README.md'), `# Delta Windows x64 便携版\n\n- 启动桌面应用：运行 \`Delta.exe\`。\n- 启动命令行：在 \`App\` 目录运行 \`Delta.cmd --help\`；把 \`App\` 加入 PATH 后也可直接输入 \`delta\`。\n- 用户数据、会话、日志、缓存及本地运行数据位于同级 \`Data\` 目录。移动整个 Delta 目录时数据随目录移动。\n- \`Other\\VERSION.json\` 记录 Delta 版本、源码提交与目标平台。\n\n这是便携目录构建，当前没有配置 Delta 自动更新源或代码签名证书。\n`)
 const compiler = join(process.env.SystemRoot ?? 'C:\\Windows', 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe')
 const launcher = spawnSync(compiler, ['/nologo', '/target:winexe', '/reference:System.Windows.Forms.dll', `/win32icon:${join(appRoot, 'resources', 'delta-brand', 'delta.ico')}`,
-  `/out:${join(outputRoot, 'Delta.exe')}`, join(appRoot, 'scripts', 'windows-portable-launcher.cs')], {
+  `/out:${join(outputRoot, launcherName)}`, join(appRoot, 'scripts', 'windows-portable-launcher.cs')], {
   cwd: repositoryRoot, stdio: 'inherit', windowsHide: true,
 })
 if (launcher.error) throw launcher.error
 if (launcher.status !== 0) throw new Error(`delta portable: launcher compilation failed (${String(launcher.status)})`)
-writeFileSync(join(appOutput, 'Delta.cmd'), createPortableCliLauncher())
-const hashes = ['Delta.exe', ...filesUnder(appOutput).map(file => `App/${file}`),
+writeFileSync(join(appOutput, cliName), createPortableCliLauncher(executableName, commandName))
+const hashes = [launcherName, ...filesUnder(appOutput).map(file => `App/${file}`),
   'Other/README.md', 'Other/VERSION.json', 'Other/LICENSE', 'Other/DEEPSEEK-HARNESS-MIT.txt',
   'Other/THIRD_PARTY_NOTICES.md']
   .sort()

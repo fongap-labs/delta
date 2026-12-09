@@ -19,6 +19,7 @@
       "setup_rust": true,
       "packaging": {
         "type": "portable",
+        "product": "Delta",
         "platform": "windows",
         "arch": "x64",
         "format": "zip"

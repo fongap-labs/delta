@@ -15,7 +15,10 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $output = [IO.Path]::GetFullPath($OutputDir)
 $stage = Join-Path ([IO.Path]::GetFullPath((Join-Path $root '../../outputs'))) ("Delta-release-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $output -Force | Out-Null
-$archive = Join-Path $output 'Delta-win-x64.zip'
+foreach ($name in @('AW_PACKAGE_ARCHIVE', 'AW_PACKAGE_LAUNCHER', 'AW_PACKAGE_EXECUTABLE', 'AW_PACKAGE_CLI', 'AW_PACKAGE_COMMAND')) {
+  if (-not [Environment]::GetEnvironmentVariable($name)) { throw "Missing central packaging name: $name" }
+}
+$archive = Join-Path $output $env:AW_PACKAGE_ARCHIVE
 if (Test-Path -LiteralPath $archive) { throw 'Release output already exists.' }
 
 Push-Location $root
@@ -42,10 +45,10 @@ try {
   $staging = Join-Path $output '.packaging'
   if (Test-Path -LiteralPath $staging) { throw 'Package staging already exists.' }
   New-Item -ItemType Directory -Path $staging | Out-Null
-  foreach ($name in @('App', 'Other', 'Delta.exe')) {
+  foreach ($name in @('App', 'Other', $env:AW_PACKAGE_LAUNCHER)) {
     Move-Item -LiteralPath (Join-Path $stage $name) -Destination $staging
   }
-  @{ app = 'App'; other = 'Other'; launcher = 'Delta.exe'; output = 'Delta-win-x64.zip' } |
+  @{ app = 'App'; other = 'Other'; launcher = $env:AW_PACKAGE_LAUNCHER; output = $env:AW_PACKAGE_ARCHIVE } |
     ConvertTo-Json -Compress | Set-Content -LiteralPath (Join-Path $staging 'recipe.json') -Encoding utf8NoBOM
 } finally {
   Pop-Location
