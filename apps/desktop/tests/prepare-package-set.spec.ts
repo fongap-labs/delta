@@ -213,7 +213,7 @@ it('retains pinned release tooling and stages the centrally assembled portable l
   expect(release).toContain("@{ app = 'App'; other = 'Other'; launcher = $env:AW_PACKAGE_LAUNCHER; output = $env:AW_PACKAGE_ARCHIVE }")
   expect(release).not.toContain('$sevenZip')
   const portable = readFileSync(new URL('../scripts/package-delta-portable.mjs', import.meta.url), 'utf8')
-  expect(portable).toContain("join(appOutput, 'Delta.exe')")
+  expect(portable).toContain('join(appOutput, executableName)')
   expect(portable).toContain('AW_PACKAGE_LAUNCHER')
   expect(portable).toContain('AW_PACKAGE_EXECUTABLE')
   expect(portable).toContain('AW_PACKAGE_CLI')
