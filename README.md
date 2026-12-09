@@ -20,6 +20,8 @@ Delta/
 
 这是发行合同。便携路径、目录权限、系统缓存和外部组件行为须以当前候选的实际验收为准；不静默复用 Harness 数据或凭据。
 
+Windows x64 发行由清单声明的中央组装入口生成；归档中的 `Data/` 初始为空，运行时创建必要的数据目录，`App/Delta.cmd` 为命令行入口。
+
 ## 产品能力
 
 产品范围包括 Agent、模型、会话、工作区、文件和终端工具、权限、插件、MCP、Skills、ACP、CUA、浏览器、Forge、Worktree、办公文档及本地自动化。能力实现状态和验收缺口见 [能力矩阵](docs/delta/DELTA_CAPABILITY_MATRIX.md)；源码存在不表示已验收。
