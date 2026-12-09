@@ -1,6 +1,6 @@
 /** Build and stage the Windows x64 App/Data/Other portable directory. */
 import { createHash } from 'node:crypto'
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { availableParallelism } from 'node:os'
@@ -165,7 +165,6 @@ writeFileSync(join(otherOutput, 'VERSION.json'), `${JSON.stringify({
   runtime: JSON.parse(readFileSync(join(paths.runtime, 'versions.json'), 'utf8')),
 }, null, 2)}\n`)
 writeFileSync(join(otherOutput, 'README.md'), `# Delta Windows x64 便携版\n\n- 启动桌面应用：运行 \`Delta.exe\`。\n- 启动命令行：在 \`App\` 目录运行 \`delta.cmd --help\`；把 \`App\` 加入 PATH 后也可直接输入 \`delta\`。\n- 用户数据、会话、日志、缓存及本地运行数据位于同级 \`Data\` 目录。移动整个 Delta 目录时数据随目录移动。\n- \`Other\\VERSION.json\` 记录 Delta 版本、源码提交与目标平台。\n\n这是便携目录构建，当前没有配置 Delta 自动更新源或代码签名证书。\n`)
-renameSync(join(appOutput, 'Delta.exe'), join(appOutput, 'DeltaApp.exe'))
 const compiler = join(process.env.SystemRoot ?? 'C:\\Windows', 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe')
 const launcher = spawnSync(compiler, ['/nologo', '/target:winexe', '/reference:System.Windows.Forms.dll', `/win32icon:${join(appRoot, 'resources', 'delta-brand', 'delta.ico')}`,
   `/out:${join(outputRoot, 'Delta.exe')}`, join(appRoot, 'scripts', 'windows-portable-launcher.cs')], {

@@ -21,7 +21,7 @@ internal static class DeltaPortableLauncher
 
             var start = new ProcessStartInfo
             {
-                FileName = Path.Combine(appDirectory, "DeltaApp.exe"),
+                FileName = Path.Combine(appDirectory, "Delta.exe"),
                 Arguments = JoinArguments(args),
                 WorkingDirectory = root,
                 UseShellExecute = false
