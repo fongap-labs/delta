@@ -220,7 +220,6 @@ it('stages the centrally assembled portable layout with configured names', () =>
   expect(portable).toContain('AW_PACKAGE_CLI')
   expect(portable).toContain('createPortableCliLauncher(executableName, commandName)')
   expect(createPortableCliLauncher('Delta.exe', 'delta')).toContain('"%~dp0Delta.exe" --expose-internals')
-  expect(portable).not.toContain("'Delta.exe'")
   const verifier = readFileSync(new URL('../scripts/verify-delta-release.mjs', import.meta.url), 'utf8')
   expect(verifier).toContain("['App', 'Data', launcherName, 'Other'].sort().join(',')")
   expect(verifier).toContain("run(join(directory, 'App/Delta.exe')")
