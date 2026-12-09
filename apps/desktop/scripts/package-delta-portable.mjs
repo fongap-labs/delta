@@ -164,7 +164,7 @@ writeFileSync(join(otherOutput, 'VERSION.json'), `${JSON.stringify({
   electron: JSON.parse(readFileSync(join(appRoot, 'node_modules', 'electron', 'package.json'), 'utf8')).version,
   runtime: JSON.parse(readFileSync(join(paths.runtime, 'versions.json'), 'utf8')),
 }, null, 2)}\n`)
-writeFileSync(join(otherOutput, 'README.md'), `# Delta Windows x64 便携版\n\n- 启动桌面应用：运行 \`Delta.exe\`。\n- 启动命令行：在 \`App\` 目录运行 \`delta.cmd --help\`；把 \`App\` 加入 PATH 后也可直接输入 \`delta\`。\n- 用户数据、会话、日志、缓存及本地运行数据位于同级 \`Data\` 目录。移动整个 Delta 目录时数据随目录移动。\n- \`Other\\VERSION.json\` 记录 Delta 版本、源码提交与目标平台。\n\n这是便携目录构建，当前没有配置 Delta 自动更新源或代码签名证书。\n`)
+writeFileSync(join(otherOutput, 'README.md'), `# Delta Windows x64 便携版\n\n- 启动桌面应用：运行 \`Delta.exe\`。\n- 启动命令行：在 \`App\` 目录运行 \`Delta.cmd --help\`；把 \`App\` 加入 PATH 后也可直接输入 \`delta\`。\n- 用户数据、会话、日志、缓存及本地运行数据位于同级 \`Data\` 目录。移动整个 Delta 目录时数据随目录移动。\n- \`Other\\VERSION.json\` 记录 Delta 版本、源码提交与目标平台。\n\n这是便携目录构建，当前没有配置 Delta 自动更新源或代码签名证书。\n`)
 const compiler = join(process.env.SystemRoot ?? 'C:\\Windows', 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe')
 const launcher = spawnSync(compiler, ['/nologo', '/target:winexe', '/reference:System.Windows.Forms.dll', `/win32icon:${join(appRoot, 'resources', 'delta-brand', 'delta.ico')}`,
   `/out:${join(outputRoot, 'Delta.exe')}`, join(appRoot, 'scripts', 'windows-portable-launcher.cs')], {
@@ -172,7 +172,7 @@ const launcher = spawnSync(compiler, ['/nologo', '/target:winexe', '/reference:S
 })
 if (launcher.error) throw launcher.error
 if (launcher.status !== 0) throw new Error(`delta portable: launcher compilation failed (${String(launcher.status)})`)
-writeFileSync(join(appOutput, 'delta.cmd'), createPortableCliLauncher())
+writeFileSync(join(appOutput, 'Delta.cmd'), createPortableCliLauncher())
 const hashes = ['Delta.exe', ...filesUnder(appOutput).map(file => `App/${file}`),
   'Other/README.md', 'Other/VERSION.json', 'Other/LICENSE', 'Other/DEEPSEEK-HARNESS-MIT.txt',
   'Other/THIRD_PARTY_NOTICES.md']

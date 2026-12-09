@@ -36,7 +36,7 @@ try {
     run('tar.exe', ['-xf', archive, '-C', directory], { stdio: 'ignore' })
   }
   if (readdirSync(directory).sort().join(',') !== 'App,Data,Delta.exe,Other') throw new Error('Invalid portable directory layout')
-  for (const path of ['Delta.exe', 'App/delta.cmd', 'App/resources/app.asar',
+  for (const path of ['Delta.exe', 'App/Delta.cmd', 'App/resources/app.asar',
     'Other/VERSION.json', 'Other/LICENSE', 'Other/DEEPSEEK-HARNESS-MIT.txt', 'Other/THIRD_PARTY_NOTICES.md']) {
     if (!statSync(join(directory, path)).isFile() || statSync(join(directory, path)).size === 0) throw new Error('Missing release file: ' + path)
   }
@@ -47,7 +47,7 @@ try {
     || !/^[a-f0-9]{40}$/.test(metadata.sourceCommit) || typeof metadata.sourceDirty !== 'boolean') {
     throw new Error('Portable metadata does not match the release request')
   }
-  const cliVersion = spawnSync('cmd.exe', ['/d', '/c', 'delta.cmd', '--version'], {
+  const cliVersion = spawnSync('cmd.exe', ['/d', '/c', 'Delta.cmd', '--version'], {
     cwd: join(directory, 'App'), encoding: 'utf8', timeout: 120000, windowsHide: true,
   })
   if (cliVersion.error) throw cliVersion.error
@@ -65,7 +65,7 @@ try {
     if (actual !== match[1]) throw new Error('Checksum mismatch: ' + path)
   }
   if (expected.size) throw new Error('Missing checksum entries')
-  run('cmd.exe', ['/d', '/c', 'delta.cmd', '--help'], { cwd: join(directory, 'App'), timeout: 120000 })
+  run('cmd.exe', ['/d', '/c', 'Delta.cmd', '--help'], { cwd: join(directory, 'App'), timeout: 120000 })
   const userData = join(directory, 'Data', 'UserData')
   const home = join(directory, 'Data', 'Home')
   const temporary = join(directory, 'Data', 'Temp')
