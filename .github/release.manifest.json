@@ -17,6 +17,12 @@
       "script": "apps/desktop/scripts/build-delta-release.ps1",
       "acceptance_script": "apps/desktop/scripts/verify-delta-release.mjs",
       "setup_rust": true,
+      "packaging": {
+        "type": "portable",
+        "platform": "windows",
+        "arch": "x64",
+        "format": "zip"
+      },
       "assets": [
         "Delta-win-x64.zip"
       ],
