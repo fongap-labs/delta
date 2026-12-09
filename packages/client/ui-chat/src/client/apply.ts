@@ -7,7 +7,7 @@ import type { ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type {
   SessionBinding, SessionReference, SessionRequestId, SideChatAnchorRequest, SideChatContextMode,
-  SideChatId,
+  SideChatId, SideChatReturnRequest,
 } from '@deepseek-ai/dsh-api-session-controller/client'
 import { sessionDirectory } from '@deepseek-ai/dsh-api-session-controller/client/directories'
 import type { GroupKey, WorkspaceSelectedHandler } from '@deepseek-ai/dsh-client-ui-conversation/client'
@@ -98,6 +98,16 @@ export const inject = [
  * @param ctx - Client root context.
  */
 export function apply(ctx: Context): void {
+  const stopSessionTurn = async (sessionId: SessionId): Promise<void> => {
+    const reference = ctx.sessions.retain(sessionId, { source: 'uiChatSideChat' })
+    try {
+      const binding = await reference.ready
+      const result = await binding.session.cancel()
+      if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`)
+    } finally {
+      reference.release()
+    }
+  }
   const quotaNotice = createSnapshotStore<QuotaNoticeState | null>(null)
   let quotaNoticeSeq = 0
   // Each hold is its own token, so a release can only drop the hold it was
@@ -267,28 +277,34 @@ export function apply(ctx: Context): void {
       children: { 'sidebar.chat.conversation': { kind: 'single', scope: 'session', inject: {
         openWorkspace: openSideChatWorkspace,
       } } },
-      inject: (): { connectSideChat: (sessionId: SessionId, signal: AbortSignal) => Promise<{
-        reference: SessionReference
-        release: () => void
-      }>
-      focusSideChatInput: (sessionId: SessionId) => void
-      useSessions: typeof useSessions
-      createSideChat: (parentSessionId: SessionId, contextMode: SideChatContextMode) => Promise<void>
-      renameSideChat: (sessionId: SessionId, title: string) => Promise<void>
-      updateSideChatContext: (sessionId: SessionId, contextMode: SideChatContextMode) => Promise<void>
-      promoteSideChat: (sessionId: SessionId) => Promise<void>
-      deleteSideChat: (sessionId: SessionId) => Promise<void>
-      stopSideChat: (sessionId: SessionId) => Promise<void>
-      addSideChatResultToDraft: (
-        parentSessionId: SessionId, text: string, kind?: 'result' | 'revision' | 'evidence',
-      ) => Promise<void>
-      sendSideChatResultToMain: (
-        sideChatSessionId: SessionId, sideChatId: SideChatId, parentSessionId: SessionId,
-        text: string, requestId: SessionRequestId,
-      ) => Promise<void>
-      openSideChat: (sessionId: SessionId) => void
-      openSession: (sessionId: SessionId) => void
-      openSource: (sessionId: SessionId, seq: number) => void
+      inject: (): {
+        connectSideChat: (sessionId: SessionId, signal: AbortSignal) => Promise<{
+          reference: SessionReference
+          release: () => void
+        }>
+        connectMainSession: (sessionId: SessionId, signal: AbortSignal) => Promise<{
+          reference: SessionReference
+          release: () => void
+        }>
+        focusSideChatInput: (sessionId: SessionId) => void
+        useSessions: typeof useSessions
+        createSideChat: (parentSessionId: SessionId, contextMode: SideChatContextMode) => Promise<void>
+        renameSideChat: (sessionId: SessionId, title: string) => Promise<void>
+        updateSideChatContext: (sessionId: SessionId, contextMode: SideChatContextMode) => Promise<void>
+        promoteSideChat: (sessionId: SessionId) => Promise<void>
+        deleteSideChat: (sessionId: SessionId) => Promise<void>
+        stopSideChat: (sessionId: SessionId) => Promise<void>
+        stopMainTurn: (sessionId: SessionId) => Promise<void>
+        addSideChatResultToDraft: (
+          parentSessionId: SessionId, text: string, kind?: 'result' | 'revision' | 'evidence',
+        ) => Promise<void>
+        sendSideChatResultToMain: (
+          sideChatSessionId: SessionId, sideChatId: SideChatId, parentSessionId: SessionId,
+          text: string, requestId: SessionRequestId, action: SideChatReturnRequest['action'],
+        ) => Promise<void>
+        openSideChat: (sessionId: SessionId) => void
+        openSession: (sessionId: SessionId) => void
+        openSource: (sessionId: SessionId, seq: number) => void
       } => ({
         useSessions,
         connectSideChat: async (sessionId, signal) => {
@@ -301,6 +317,18 @@ export function apply(ctx: Context): void {
           } catch (error) {
             reference.release()
             throw new SideChatStartError(sideChatFailureStage(error, 'session-initialize'), sessionId)
+          }
+        },
+        connectMainSession: async (sessionId, signal) => {
+          const reference = ctx.sessions.retain(sessionId, {
+            source: 'uiChatSideChat', facets: { conversation: true }, signal,
+          })
+          try {
+            await reference.ready
+            return { reference, release: () => { reference.release() } }
+          } catch (error) {
+            reference.release()
+            throw error
           }
         },
         focusSideChatInput: (sessionId) => {
@@ -325,16 +353,8 @@ export function apply(ctx: Context): void {
         },
         promoteSideChat: (sessionId) => { return ctx.sessions.promoteSideChat({ sessionId }) },
         deleteSideChat: (sessionId) => { return ctx.sessions.deleteSession(sessionId) },
-        stopSideChat: async (sessionId) => {
-          const reference = ctx.sessions.retain(sessionId, { source: 'uiChatSideChat' })
-          try {
-            const binding = await reference.ready
-            const result = await binding.session.cancel()
-            if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`)
-          } finally {
-            reference.release()
-          }
-        },
+        stopSideChat: stopSessionTurn,
+        stopMainTurn: stopSessionTurn,
         addSideChatResultToDraft: async (parentSessionId, text, kind = 'result') => {
           const reference = ctx.sessions.retain(parentSessionId, {
             source: 'uiChatSideChat', facets: { conversation: true },
@@ -355,7 +375,7 @@ export function apply(ctx: Context): void {
             reference.release()
           }
         },
-        sendSideChatResultToMain: async (sideChatSessionId, sideChatId, parentSessionId, text, requestId) => {
+        sendSideChatResultToMain: async (sideChatSessionId, sideChatId, parentSessionId, text, requestId, action) => {
           const reference = ctx.sessions.retain(parentSessionId, {
             source: 'uiChatSideChat', facets: { conversation: true },
           })
@@ -363,10 +383,10 @@ export function apply(ctx: Context): void {
             const binding = await reference.ready
             const result = await binding.session.prompt(
               [{ type: 'text', text }],
-              'queue',
+              action === 'steer-main' ? 'steer' : 'queue',
               undefined,
               requestId,
-              { sideChatSessionId, sideChatId, action: 'send-to-main' },
+              { sideChatSessionId, sideChatId, action },
             )
             if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`)
           } finally {

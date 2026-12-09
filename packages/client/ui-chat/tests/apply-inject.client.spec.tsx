@@ -26,6 +26,9 @@ import {
 import {
   apply as applyChat, inject as injectChat, type ChatFlowDataInjected, type ChatViewInjected,
 } from '@deepseek-ai/dsh-client-ui-chat/client'
+import type {
+  HostObservable, SnapshotSelectorHook, UiRendererService,
+} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type { TextSelectionActionsInjected } from '../src/client/contract/slots.ts'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import type { SessionWireEvent } from '@deepseek-ai/dsh-api-session-controller/types'
@@ -76,8 +79,18 @@ function sessionFakeFor() {
   } satisfies SessionBehaviorOverrides
 }
 
+function createTestRenderer(): UiRendererService {
+  return {
+    mount: () => () => {},
+    bindSnapshotSelector<T>(source: HostObservable<T>): SnapshotSelectorHook<T> {
+      return selector => selector(source.getSnapshot())
+    },
+  }
+}
+
 async function bench(initialSettings?: ChatSettings, withBrowserRegistry = true, withProcessGroups = true) {
   const runtime = await SlotTestRuntime.create()
+  runtime.ctx.provide('uiRenderer', createTestRenderer())
   const chatSettings = stubConfigForm<ChatSettings>()
   if (initialSettings !== undefined) chatSettings.publish({ value: initialSettings })
   runtime.ctx.provide('configForms', {

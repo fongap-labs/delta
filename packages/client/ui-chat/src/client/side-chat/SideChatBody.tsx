@@ -2,8 +2,11 @@ import { Component, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type {
-  SessionReference, SessionRequestId, SessionListState, SideChatContextMode, SideChatId, SideChatRelation,
+  SessionEventLikeEntry, SessionReference, SessionRequestId, SessionListState, SideChatContextMode,
+  SideChatId, SideChatRelation, SideChatReturnRequest,
 } from '@deepseek-ai/dsh-api-session-controller/client'
+import type { InboxState } from '@deepseek-ai/dsh-agent/types'
+import { latestSideChatReturn, sideChatReturnProgress } from './return-status.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import type {
@@ -20,6 +23,7 @@ interface SideChatConnection {
 
 interface SideChatInjected {
   readonly connectSideChat: (sessionId: SessionId, signal: AbortSignal) => Promise<SideChatConnection>
+  readonly connectMainSession: (sessionId: SessionId, signal: AbortSignal) => Promise<SideChatConnection>
   readonly focusSideChatInput: (sessionId: SessionId) => void
   readonly useSessions: SnapshotSelectorHook<SessionListState>
   readonly createSideChat: (parentSessionId: SessionId, contextMode: SideChatContextMode) => Promise<void>
@@ -28,12 +32,13 @@ interface SideChatInjected {
   readonly promoteSideChat: (sessionId: SessionId) => Promise<void>
   readonly deleteSideChat: (sessionId: SessionId) => Promise<void>
   readonly stopSideChat: (sessionId: SessionId) => Promise<void>
+  readonly stopMainTurn: (sessionId: SessionId) => Promise<void>
   readonly addSideChatResultToDraft: (
     parentSessionId: SessionId, text: string, kind?: SideChatDraftKind,
   ) => Promise<void>
   readonly sendSideChatResultToMain: (
     sideChatSessionId: SessionId, sideChatId: SideChatId, parentSessionId: SessionId,
-    text: string, requestId: SessionRequestId,
+    text: string, requestId: SessionRequestId, action: SideChatReturnRequest['action'],
   ) => Promise<void>
   readonly openSideChat: (sessionId: SessionId) => void
   readonly openSession: (sessionId: SessionId) => void
@@ -47,6 +52,12 @@ type SideChatBodyProps = PropsRuntime<'sidebar.right.pane.tab'>
 
 type TranslateSideChat = (key: SideChatKey) => string
 type SideChatReturnState = 'idle' | 'sending' | 'sent' | 'error'
+type SideChatReturnAction = SideChatReturnRequest['action']
+interface SideChatReturnOperation {
+  readonly requestId: SessionRequestId
+  readonly text: string
+  readonly action: SideChatReturnAction
+}
 type SideChatDraftKind = 'result' | 'revision' | 'evidence'
 
 function FailureMessage({ stage, t, retry }: { stage: SideChatFailureStage; t: TranslateSideChat; retry: () => void }) {
@@ -83,8 +94,8 @@ class SideChatMountBoundary extends Component<SideChatMountBoundaryProps, SideCh
 
 /** Retain the independent side Session and render it with Delta's shared Conversation UI. */
 export function SideChatBody({
-  useTabInfo, connectSideChat, focusSideChatInput, useSessions, createSideChat, renameSideChat,
-  updateSideChatContext, promoteSideChat, deleteSideChat, stopSideChat, addSideChatResultToDraft,
+  useTabInfo, connectSideChat, connectMainSession, focusSideChatInput, useSessions, createSideChat, renameSideChat,
+  updateSideChatContext, promoteSideChat, deleteSideChat, stopSideChat, stopMainTurn, addSideChatResultToDraft,
   sendSideChatResultToMain, openSideChat, openSession, openSource, SessionProvider, renderSlot, t,
 }: SideChatBodyProps) {
   const { tab } = useTabInfo()
@@ -92,6 +103,9 @@ export function SideChatBody({
   const sessionId = params !== undefined && 'sessionId' in params ? params.sessionId : undefined
   const sessionList = useSessions(state => state)
   const [reference, setReference] = useState<SessionReference>()
+  const [parentReference, setParentReference] = useState<SessionReference>()
+  const [parentInbox, setParentInbox] = useState<InboxState>()
+  const [parentEntries, setParentEntries] = useState<readonly SessionEventLikeEntry[]>([])
   const [relation, setRelation] = useState<SideChatRelation | null>(null)
   const [failure, setFailure] = useState<SideChatFailureStage>()
   const [operationError, setOperationError] = useState<string>()
@@ -103,15 +117,20 @@ export function SideChatBody({
   const [titleDraft, setTitleDraft] = useState('')
   const [resultText, setResultText] = useState('')
   const [resultState, setResultState] = useState<SideChatReturnState>('idle')
+  const [lastAcceptedReturn, setLastAcceptedReturn] = useState<SideChatReturnOperation>()
   const [isBusy, setIsBusy] = useState(false)
   const [draftAddedKind, setDraftAddedKind] = useState<SideChatDraftKind>()
   const [shouldConfirmDelete, setShouldConfirmDelete] = useState(false)
-  const sendOperation = useRef<{ readonly requestId: SessionRequestId; readonly text: string }>()
+  const [shouldConfirmSteer, setShouldConfirmSteer] = useState(false)
+  const [shouldConfirmMainStop, setShouldConfirmMainStop] = useState(false)
+  const sendOperation = useRef<SideChatReturnOperation>()
 
   const currentSummary = sessionId === undefined ? undefined : sessionList.byId[sessionId]
   const sideChatSummary = currentSummary?.projectionValues?.sideChatSummary
   const parentSessionId = sideChatSummary?.parentSessionId ?? relation?.parentSessionId
-  const parentTitle = parentSessionId === undefined ? undefined : sessionList.byId[parentSessionId]?.displayTitle
+  const parentSummary = parentSessionId === undefined ? undefined : sessionList.byId[parentSessionId]
+  const parentTitle = parentSummary?.displayTitle
+  const isParentRunning = parentSummary?.running === true
   const sideChats = parentSessionId === undefined ? [] : Object.values(sessionList.byId)
     .filter(summary => summary.projectionValues?.sideChatSummary?.parentSessionId === parentSessionId)
     .sort((left, right) => right.updatedAt - left.updatedAt)
@@ -146,6 +165,29 @@ export function SideChatBody({
   }, [sessionId, connectSideChat, connectAttempt])
 
   useEffect(() => {
+    if (parentSessionId === undefined) {
+      setParentReference(undefined)
+      return
+    }
+    const controller = new AbortController()
+    let attached: SideChatConnection | undefined
+    setParentReference(undefined)
+    connectMainSession(parentSessionId, controller.signal).then((value) => {
+      if (controller.signal.aborted) value.release()
+      else {
+        attached = value
+        setParentReference(value.reference)
+      }
+    }).catch(() => {
+      if (!controller.signal.aborted) setParentReference(undefined)
+    })
+    return () => {
+      controller.abort()
+      attached?.release()
+    }
+  }, [parentSessionId, connectMainSession])
+
+  useEffect(() => {
     const face = reference?.binding.session.projections.faceOf('sideChatRelation')
     if (face === undefined) {
       setRelation(null)
@@ -161,19 +203,49 @@ export function SideChatBody({
   }, [reference])
 
   useEffect(() => {
+    if (parentReference === undefined) {
+      setParentInbox(undefined)
+      setParentEntries([])
+      return
+    }
+    const binding = parentReference.binding
+    const inbox = binding.session.projections.faceOf('inbox')
+    const update = (): void => {
+      setParentInbox(inbox.getSnapshot() as InboxState | undefined)
+      setParentEntries(binding.eventSource.getSnapshot().entries)
+    }
+    const stopInbox = inbox.subscribe(update)
+    const stopEvents = binding.eventSource.subscribe(update)
+    update()
+    return () => {
+      stopInbox()
+      stopEvents()
+    }
+  }, [parentReference])
+
+  useEffect(() => {
     if (reference !== undefined && sessionId !== undefined) focusSideChatInput(sessionId)
   }, [reference, sessionId, focusSideChatInput])
 
   useEffect(() => {
-    setTitleDraft(currentSummary?.title ?? currentSummary?.displayTitle ?? '')
-    setContextMode(sideChatSummary?.contextMode ?? relation?.contextMode ?? 'related-discussion')
     sendOperation.current = undefined
+    setLastAcceptedReturn(undefined)
+    setShouldConfirmSteer(false)
+    setShouldConfirmMainStop(false)
     setResultState('idle')
     setResultText('')
     setDraftAddedKind(undefined)
     setShouldConfirmDelete(false)
     setOperationError(undefined)
-  }, [sessionId, currentSummary?.title, currentSummary?.displayTitle, sideChatSummary?.contextMode, relation?.contextMode])
+  }, [sessionId])
+
+  useEffect(() => {
+    setTitleDraft(currentSummary?.title ?? currentSummary?.displayTitle ?? '')
+  }, [sessionId, currentSummary?.title, currentSummary?.displayTitle])
+
+  useEffect(() => {
+    setContextMode(sideChatSummary?.contextMode ?? relation?.contextMode ?? 'related-discussion')
+  }, [sessionId, sideChatSummary?.contextMode, relation?.contextMode])
 
   const retry = (): void => {
     setFailure(undefined)
@@ -218,24 +290,36 @@ export function SideChatBody({
     })
   }
 
-  const sendResultToMain = (): void => {
+  const sendResultToMain = (action: SideChatReturnAction): void => {
     if (sessionId === undefined || parentSessionId === undefined || sideChatSummary == null
-      || resultText.trim() === '' || resultState === 'sending' || resultState === 'sent') return
+      || resultText.trim() === '' || resultState === 'sending' || resultState === 'sent'
+      || (sendOperation.current !== undefined && sendOperation.current.action !== action)
+      || (action === 'steer-main' && !isParentRunning)) return
     const operation = sendOperation.current ?? {
       requestId: brandString<SessionRequestId>(randomUUID()),
       text: resultText,
+      action,
     }
     sendOperation.current = operation
+    setShouldConfirmSteer(false)
     setResultState('sending')
     setOperationError(undefined)
     void sendSideChatResultToMain(
-      sessionId, sideChatSummary.id, parentSessionId, operation.text, operation.requestId,
+      sessionId, sideChatSummary.id, parentSessionId, operation.text, operation.requestId, operation.action,
     ).then(() => {
-      sendOperation.current = undefined
+      setLastAcceptedReturn(operation)
       setResultState('sent')
     }).catch(() => {
       setResultState('error')
     })
+  }
+
+  const startAnotherReturn = (): void => {
+    if (sendOperation.current === undefined || resultState !== 'sent') return
+    sendOperation.current = undefined
+    setResultText('')
+    setResultState('idle')
+    setDraftAddedKind(undefined)
   }
 
   if (failure !== undefined) return <FailureMessage stage={failure} t={t} retry={retry} />
@@ -244,6 +328,36 @@ export function SideChatBody({
   const relationAnchor = relation?.sourceAnchor
   const canReturnResult = parentSessionId !== undefined && sideChatSummary != null
   const isResultBusy = resultState === 'sending'
+  const restoredReturn = sessionId === undefined || parentSessionId === undefined || sideChatSummary == null
+    ? undefined
+    : latestSideChatReturn(parentEntries, parentInbox, sessionId, sideChatSummary.id, parentSessionId)
+  const activeReturnOperation = sendOperation.current
+  const retainedAcceptedReturn = lastAcceptedReturn !== undefined
+    && restoredReturn?.requestId !== lastAcceptedReturn.requestId
+    ? lastAcceptedReturn
+    : undefined
+  const returnOperation = activeReturnOperation
+    ?? retainedAcceptedReturn
+    ?? (restoredReturn === undefined ? undefined : {
+      requestId: restoredReturn.requestId,
+      text: restoredReturn.text,
+      action: restoredReturn.action,
+    })
+  const previousReturn = retainedAcceptedReturn ?? restoredReturn
+  const returnProgress = activeReturnOperation !== undefined && sessionId !== undefined
+    ? sideChatReturnProgress(parentEntries, parentInbox, sessionId, activeReturnOperation.requestId)
+    : retainedAcceptedReturn === undefined ? restoredReturn?.progress : undefined
+  const isRetainedAccepted = retainedAcceptedReturn !== undefined
+  const returnStatusKey: SideChatKey | undefined = returnProgress === 'queued'
+    ? 'result.queued'
+    : returnProgress === 'processed'
+      ? 'result.processed'
+      : returnProgress === 'withdrawn'
+        ? 'result.withdrawn'
+        : resultState === 'sending'
+          ? 'result.sending'
+          : resultState === 'sent' || isRetainedAccepted ? 'result.accepted' : undefined
+  const canRetrySteer = activeReturnOperation?.action === 'steer-main' && resultState === 'error'
 
   return (
     <SideChatMountBoundary key={mountAttempt} t={t} retry={retry}>
@@ -262,6 +376,11 @@ export function SideChatBody({
             {isRunning && <button type="button" onClick={() => {
               if (sessionId !== undefined) void runOperation(() => stopSideChat(sessionId))
             }} disabled={isBusy}>{t('manager.stop')}</button>}
+            {isParentRunning && parentSessionId !== undefined && (
+              <button type="button" disabled={isBusy} onClick={() => { setShouldConfirmMainStop(true) }}>
+                {t('manager.pauseMain')}
+              </button>
+            )}
             <button type="button" onClick={() => { tab.actions.close() }}>{t('manager.close')}</button>
           </div>
         </header>
@@ -300,6 +419,21 @@ export function SideChatBody({
             <button type="button" disabled={isBusy} onClick={() => {
               void runOperation(() => createSideChat(parentSessionId, newContextMode))
             }}>{t('manager.new')}</button>
+          </section>
+        )}
+
+        {shouldConfirmMainStop && parentSessionId !== undefined && (
+          <section aria-label={t('manager.pauseMain')}>
+            <p role="alert">{t('manager.pauseMainWarning')}</p>
+            <button type="button" disabled={isBusy || !isParentRunning} onClick={() => {
+              void runOperation(async () => {
+                await stopMainTurn(parentSessionId)
+                setShouldConfirmMainStop(false)
+              })
+            }}>{t('manager.confirmPauseMain')}</button>
+            <button type="button" disabled={isBusy} onClick={() => { setShouldConfirmMainStop(false) }}>
+              {t('manager.cancelPauseMain')}
+            </button>
           </section>
         )}
 
@@ -361,12 +495,58 @@ export function SideChatBody({
                 {t(draftAddedKind === 'evidence' ? 'result.evidenceDrafted' : 'result.prepareEvidence')}
               </button>
             </details>
-            <button type="button" onClick={sendResultToMain}
-              disabled={isResultBusy || resultState === 'sent' || resultText.trim() === ''}>
-              {t(isResultBusy ? 'result.sending' : resultState === 'error' ? 'result.retrySend' : 'result.sendMain')}
+            <button type="button" onClick={() => { sendResultToMain('send-to-main') }}
+              disabled={isResultBusy || resultState === 'sent' || resultText.trim() === ''
+                || activeReturnOperation?.action === 'steer-main'}>
+              {t(resultState === 'error' && activeReturnOperation?.action === 'send-to-main'
+                ? 'result.retrySend' : 'result.sendMain')}
             </button>
-            {resultState === 'sent' && <p role="status">{t('result.sent')}</p>}
-            {resultState === 'error' && <p role="alert">{t('result.failed')}</p>}
+            {(isParentRunning || canRetrySteer) && (
+              <>
+                <button type="button" onClick={() => {
+                  if (canRetrySteer) sendResultToMain('steer-main')
+                  else setShouldConfirmSteer(true)
+                }} disabled={isResultBusy || resultState === 'sent' || resultText.trim() === ''
+                  || activeReturnOperation?.action === 'send-to-main'}>
+                  {t(canRetrySteer ? 'result.retrySteer' : 'result.steerMain')}
+                </button>
+                {shouldConfirmSteer && activeReturnOperation === undefined && (
+                  <div>
+                    <p role="alert">{t('result.steerWarning')}</p>
+                    <button type="button" onClick={() => { sendResultToMain('steer-main') }}
+                      disabled={!isParentRunning || resultText.trim() === ''}>
+                      {t('result.confirmSteer')}
+                    </button>
+                    <button type="button" onClick={() => { setShouldConfirmSteer(false) }}>
+                      {t('result.cancelSteer')}
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+            {activeReturnOperation !== undefined && resultState === 'sent' && returnProgress !== 'withdrawn' && (
+              <button type="button" onClick={startAnotherReturn}>{t('result.another')}</button>
+            )}
+            {activeReturnOperation === undefined && previousReturn !== undefined && (
+              <details>
+                <summary>{t('result.lastReturned')}</summary>
+                <p>{previousReturn.text}</p>
+              </details>
+            )}
+            {returnStatusKey !== undefined && (
+              <p role={resultState === 'error' && returnProgress === undefined ? 'alert' : 'status'}>
+                {t(returnStatusKey)}
+              </p>
+            )}
+            {resultState === 'error' && returnProgress === undefined && <p role="alert">{t('result.failed')}</p>}
+            {returnProgress === 'withdrawn' && returnOperation !== undefined && (
+              <button type="button" onClick={() => {
+                setResultText(returnOperation.text)
+                sendOperation.current = undefined
+                setResultState('idle')
+                setDraftAddedKind(undefined)
+              }}>{t('result.sendAgain')}</button>
+            )}
           </section>
         )}
 

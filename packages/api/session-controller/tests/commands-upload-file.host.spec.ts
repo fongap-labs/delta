@@ -570,6 +570,36 @@ describe('Session file uploads', () => {
     expect((followup.mock.calls[0]?.[0] as UserMessage).source).toMatchObject(source)
   })
 
+  it('routes an explicitly steered Side Chat result to the Agent next-step Inbox', async () => {
+    const { controller, agent, followup } = await uploadHarness()
+    const steer = vi.spyOn(agent, 'steer')
+    const attribution: SideChatReturnRequest = {
+      sideChatSessionId: brandString<SessionId>('side-chat-steer'),
+      sideChatId: brandString<SideChatId>('steer-source'),
+      action: 'steer-main',
+    }
+    const request = {
+      ...promptRequest([{ type: 'text', text: 'reviewed steering note' }]),
+      mode: 'steer' as const,
+      sideChatReturn: attribution,
+    }
+    const source: MessageSource = {
+      kind: 'user',
+      rpcId: request.requestId,
+      sideChatSessionId: attribution.sideChatSessionId,
+      sideChatId: attribution.sideChatId,
+      targetSessionId: SESSION,
+      action: attribution.action,
+    }
+
+    await controller.prompt(request, source)
+    await controller.prompt(request, source)
+
+    expect(steer).toHaveBeenCalledOnce()
+    expect(followup).not.toHaveBeenCalled()
+    expect(agent.inbox.nextStep[0]?.source).toMatchObject(source)
+  })
+
   it.each(['claimed', 'removed'] as const)('deduplicates a %s input before user/message is logged', async (state) => {
     const { controller, uploads, agent, followup } = await uploadHarness()
     const file = await uploads.upload(agent, { data: 'AAAA' }, new AbortController().signal)

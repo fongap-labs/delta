@@ -6,6 +6,7 @@
 - 维护: 为现有 Side Chat Session Controller 方法补齐 JSDoc 并登记请求/返回类型链接，恢复 Cordis 目录生成检查。
 
 - 新增: 补齐 Side Chat P2 交互，包括多侧聊切换与管理、可选择和可更新的上下文范围、草稿及显式主会话回传、正式会话提升，以及普通会话列表的隐藏与恢复规则；修订提案和证据说明仅准备到草稿，正式计划修订与证据关联仍由 P3 的 Execution Plan 接口负责。
+- 新增: Side Chat P3 支持结果排队、确认后 Steering 和用户确认停止主回合；Host 校验模式、来源关系与幂等性，回传状态可由 Inbox/事件恢复。正式 Execution Plan 修订及证据关联待 API。
 - 修复: 侧聊上下文选项复用类型化配置，保留双语文案，并统一布尔状态命名以通过中央治理校验。
 - 修复: ui-chat 通过 ctx.uiRenderer service 绑定会话 selector，移除对 renderer 私有模块的导入，恢复 Windows 客户端 bundle 检查。
 - 修复: 补齐 Desktop 壳弹窗的 Token 样式加载，统一关于 Delta、命令行和更新提示卡片样式，并为普通退出增加确认；确认框无法显示时保留应用运行。
