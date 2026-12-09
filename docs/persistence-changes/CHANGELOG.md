@@ -7,6 +7,73 @@ kind: persistence-change-changelog
 
 本时间线按日期倒序排列。每条记录保留兼容性决策和验证证据，并对应同 ID 的机器 schema 快照。
 
+## 2026-12-08-permission-approval-modes
+
+### 概述
+
+为三级权限及审批授权新增的会话事件更新持久化目录，同时记录 dev 已包含但此前未入目录的 Side Chat 事件和事件来源变体。
+
+### 声明
+
+```yaml persistence-change
+schemaVersion: 1
+id: 2026-12-08-permission-approval-modes
+baseline: false
+changes:
+  - root: "event:agent/inbox/spliced"
+    previous: "2026-12-06-v4-schema-history"
+    after: "6d19d904061aab1c636790132b261827e305c1be802c3a582e488b7771a6513c"
+    decision: same-version
+  - root: "event:approval/decided"
+    previous: "2026-09-11-initial"
+    after: "0fcd6ca422d3570cca784e90ef8c66c9f54d832ca33e804cfc85d03a580ef4a4"
+    decision: same-version
+  - root: "event:approval/mode"
+    previous: null
+    after: "b0956f191c64e6277876b66b88a90a390eddfddaf3aa7563ecda3792ec208ca8"
+    decision: same-version
+  - root: "event:approval/policy"
+    previous: "2026-09-11-initial"
+    after: "e2a5591dbebfafb6ca6a6b2f5e41d40fc0aee2a2f78f6c162874293eaa663050"
+    decision: same-version
+  - root: "event:developer/message"
+    previous: "2026-12-06-v4-schema-history"
+    after: "ba16ffeb96a9e95612a3ea4bb1ff7e1a555a36b4c12fb97cf5e0fdda39e2c404"
+    decision: same-version
+  - root: "event:session/title-llm-request"
+    previous: "2026-12-06-v4-schema-history"
+    after: "7f2ffae1edcf17c8dfe26b02e78d93f30f390813e89171b8c387a94e71e44074"
+    decision: same-version
+  - root: "event:side-chat/context-mode-changed"
+    previous: null
+    after: "123eba6ccd53a63c0060feeebe9e72de2618e8a8b7655288a9f0201810843918"
+    decision: same-version
+  - root: "event:side-chat/created"
+    previous: null
+    after: "9c7b1ec595a8cf46f1acec6dec0825152088654cd6ff89f911909e771b29e137"
+    decision: same-version
+  - root: "event:side-chat/promoted"
+    previous: null
+    after: "03e5454fd7faa04980458ad94592187bb0d5f72b05d511728fdc649144daa3e9"
+    decision: same-version
+  - root: "event:user/message"
+    previous: "2026-12-06-v4-schema-history"
+    after: "7e857efd29a8d0c890bad2950d6c18c8c3522b0399b0d604c33b68fd2eba2d48"
+    decision: same-version
+```
+
+### 兼容性
+
+Side Chat 事件根与来源变体已存在于 dev，本记录补齐其持久化目录；保留旧 approval/policy 的读取，本次扩展按 same-version 处理。
+
+### 验证
+
+持久化变更记录和目录校验、配置目录校验、Cordis 目录校验、子系统页面校验均已通过；12 个权限相关 Vitest 文件中的 176 项测试全部通过。浏览器端 E2E 未运行。
+
+### 开发备注
+
+无。
+
 ## 2026-12-06-v4-schema-history
 
 ### 概述

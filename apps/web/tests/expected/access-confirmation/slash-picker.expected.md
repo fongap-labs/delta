@@ -1,8 +1,8 @@
 - textbox "筛选选项":
   - /placeholder: 搜索…
 - listbox "/permission 匹配项":
-  - option "仅可查看"
-  - option "工作区内修改" [selected]
+  - option "请求批准" [selected]
+  - option "帮我批准"
   - option "完全权限"
   - option "自动审查 EXP":
     - text: 自动审查

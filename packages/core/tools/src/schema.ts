@@ -508,6 +508,12 @@ export interface DefineToolOptions<S extends ParameterSchemaSpec, O extends Valu
    */
   isConcurrencySafe?(args: InferArgs<S>): boolean
   /**
+   * Pure approval class for same-session grants.
+   * @param args - typed validated arguments.
+   * @returns A stable operation class, or `undefined` to use the tool name.
+   */
+  approvalScope?(args: InferArgs<S>): string | undefined
+  /**
    * Execute the tool after argument validation.
    * @param args - typed validated arguments.
    * @param exec - execution identity, caller, cancellation, and nesting data.
@@ -572,6 +578,8 @@ export function defineTool<const S extends ParameterSchemaSpec, const O extends 
   const userPresentResult = options.presentResult
   // oxlint-disable-next-line typescript/unbound-method
   const userIsConcurrencySafe = options.isConcurrencySafe
+  // oxlint-disable-next-line typescript/unbound-method
+  const userApprovalScope = options.approvalScope
   if (options.timeoutMs !== undefined && (!Number.isFinite(options.timeoutMs) || options.timeoutMs <= 0)) {
     throw new Error(`defineTool(${options.name}): timeoutMs must be a positive finite number`)
   }
@@ -627,6 +635,12 @@ export function defineTool<const S extends ParameterSchemaSpec, const O extends 
     tool.isConcurrencySafe = (args: unknown): boolean => {
       if (validate(args).length > 0) return false
       return userIsConcurrencySafe(args as InferArgs<S>)
+    }
+  }
+  if (userApprovalScope) {
+    tool.approvalScope = (args: unknown): string | undefined => {
+      if (validate(args).length > 0) return undefined
+      return userApprovalScope(args as InferArgs<S>)
     }
   }
   return tool

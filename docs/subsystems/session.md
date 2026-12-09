@@ -951,6 +951,27 @@ resolveAgent(sessionId: SessionId): Promise<ApiSessionAgentResult>
 @Remote('create') create(request: SessionCreateRequest): Promise<SessionCreateValue>
 
 /**
+ * Create or recover one user-owned Side Chat after checking source visibility.
+ * @param request - Parent Session identity and initial context settings.
+ * @returns The created or recovered Side Chat identity and status.
+ */
+@Remote('createSideChat') createSideChat(request: SessionSideChatCreateRequest): Promise<SessionSideChatCreateValue>
+
+/**
+ * Replace one Side Chat's context snapshot after checking its Session access.
+ * @param request - Side Chat identity and replacement context snapshot.
+ * @returns The result of updating the Side Chat context.
+ */
+@Remote('updateSideChatContext') updateSideChatContext(request: SessionSideChatContextUpdateRequest): Promise<SessionSideChatContextUpdateValue>
+
+/**
+ * Promote one Side Chat into the ordinary Session list.
+ * @param request - Side Chat identity to promote.
+ * @returns The result of promoting the Side Chat.
+ */
+@Remote('promoteSideChat') promoteSideChat(request: SessionSideChatPromoteRequest): Promise<SessionSideChatPromoteValue>
+
+/**
  * Select one Session-local model after explicitly resuming the Session; save the default in the background.
  * @param request - Session identity and requested model selection.
  * @returns the normalized selection installed for the Session, without waiting for default persistence.

@@ -45,4 +45,12 @@ describe('known V4 event interpretation', () => {
     const input = artifact([{ type: 'external/event', data: null, ignorable: true }])
     expect(() => restoreReleasedV4Artifact({ ...input, events: [{ ...input.events[0]!, seq: 3 }] }, new Set())).toThrow(/not dense/)
   })
+
+  it('refuses a required approval-mode discriminator unknown to an older V4 reader', () => {
+    const input = artifact([
+      { type: 'approval/mode', data: { mode: 'request-approval' } },
+    ])
+    expect(() => restoreReleasedV4Artifact(input, new Set(['approval/policy'])))
+      .toThrow(/unknown event type "approval\/mode"/)
+  })
 })

@@ -94,15 +94,17 @@ describe('PermissionPresetService', () => {
 
   it('advertises the preset table in declaration order and resolves bundles', async () => {
     const ctx = await mounted()
-    expect(ctx.permissionPresets.names).toEqual(['workspace-write', 'danger-full-access'])
-    expect(ctx.permissionPresets.resolve('danger-full-access')).toMatchObject({ sandbox: 'danger-full-access', approval: 'never' })
+    expect(ctx.permissionPresets.names).toEqual(['read-only', 'workspace-write', 'danger-full-access'])
+    expect(ctx.permissionPresets.resolve('read-only')).toMatchObject({ sandbox: 'workspace-write', approval: 'ask-every' })
+    expect(ctx.permissionPresets.resolve('workspace-write')).toMatchObject({ sandbox: 'workspace-write', approval: 'ask' })
+    expect(ctx.permissionPresets.resolve('danger-full-access')).toMatchObject({ sandbox: 'danger-full-access', approval: 'allow' })
     expect(() => ctx.permissionPresets.resolve('plan')).toThrow(/unknown preset "plan"/)
   })
 
   it('publishes an effect-scoped current-session preset and removes it on unload', async () => {
     const ctx = await mounted()
     const fiber = await mountAuto(ctx)
-    expect(ctx.permissionPresets.names).toEqual(['workspace-write', 'danger-full-access', AUTO_PRESET])
+    expect(ctx.permissionPresets.names).toEqual(['read-only', 'workspace-write', 'danger-full-access', AUTO_PRESET])
     expect(ctx.permissionPresets.resolve(AUTO_PRESET)).toEqual({
       sandbox: 'danger-full-access', approval: 'ask',
     })
@@ -112,7 +114,7 @@ describe('PermissionPresetService', () => {
     })
 
     await fiber.dispose()
-    expect(ctx.permissionPresets.names).toEqual(['workspace-write', 'danger-full-access'])
+    expect(ctx.permissionPresets.names).toEqual(['read-only', 'workspace-write', 'danger-full-access'])
     expect(() => ctx.permissionPresets.resolve(AUTO_PRESET)).toThrow(/unknown preset "auto"/)
   })
 
@@ -156,9 +158,9 @@ describe('PermissionPresetService', () => {
 
   it('switches between Auto and Full access through identity and approval policy', async () => {
     const config = { presets: {
-      'read-only': { sandbox: 'read-only', approval: 'ask' },
+      'read-only': { sandbox: 'workspace-write', approval: 'ask-every' },
       'workspace-write': { sandbox: 'workspace-write', approval: 'ask' },
-      'danger-full-access': { sandbox: 'danger-full-access', approval: 'never' },
+      'danger-full-access': { sandbox: 'danger-full-access', approval: 'allow' },
     } } satisfies NonNullable<Parameters<typeof PermissionPresetService.Config>[0]>
     const ctx = await mounted({ config })
     await mountAuto(ctx)
@@ -169,12 +171,13 @@ describe('PermissionPresetService', () => {
     ctx.permissionPresets.set(session, 'danger-full-access')
     expect(session.snapshotEvents().slice(baselineLength).map(event => [event.type, event.data])).toEqual([
       ['permission/preset', { preset: 'danger-full-access' }],
-      ['approval/policy', { policy: 'never' }],
+      ['approval/mode', { mode: 'full-access' }],
     ])
     expect(ctx.permissionPresets.current(session)).toBe('danger-full-access')
 
+    const beforeAuto = session.snapshotEvents().length
     ctx.permissionPresets.set(session, AUTO_PRESET)
-    expect(session.snapshotEvents().slice(baselineLength + 2).map(event => [event.type, event.data])).toEqual([
+    expect(session.snapshotEvents().slice(beforeAuto).map(event => [event.type, event.data])).toEqual([
       ['permission/preset', { preset: AUTO_PRESET }],
       ['approval/policy', { policy: 'ask' }],
     ])
@@ -232,7 +235,7 @@ describe('PermissionPresetService', () => {
     expect(session.snapshotEvents().map(e => [e.type, e.data])).toEqual([
       ['permission/preset', { preset: 'danger-full-access' }],
       ['sandbox/mode', { mode: 'danger-full-access' }],
-      ['approval/policy', { policy: 'never' }],
+      ['approval/mode', { mode: 'full-access' }],
     ])
   })
 
@@ -243,6 +246,16 @@ describe('PermissionPresetService', () => {
     expect(session.snapshotEvents()).toHaveLength(0)
   })
 
+  it('folds an approval mode as the effective permission policy', async () => {
+    const ctx = await mounted()
+    const session = freshSession('sess-mode-projection')
+    session.append('permission/preset', { preset: 'workspace-write' })
+    session.append('sandbox/mode', { mode: 'danger-full-access' })
+    session.append('approval/mode', { mode: 'full-access' })
+
+    expect(ctx.permissionPresets.current(session)).toBe('danger-full-access')
+  })
+
   it('re-asserting a preset from a drifted (custom) state re-records the choice and repairs the knob', async () => {
     const ctx = await mounted()
     const session = freshSession('sess-drift')
@@ -250,8 +263,9 @@ describe('PermissionPresetService', () => {
     // Re-selecting from a drifted state records the choice and repairs only
     // the changed knob.
     session.append('sandbox/mode', { mode: 'read-only' })
+    const beforeReselect = session.snapshotEvents().length
     ctx.permissionPresets.set(session, 'danger-full-access')
-    const tail = session.snapshotEvents().slice(4)
+    const tail = session.snapshotEvents().slice(beforeReselect)
     expect(tail.map(e => [e.type, e.data])).toEqual([
       ['permission/preset', { preset: 'danger-full-access' }],
       ['sandbox/mode', { mode: 'danger-full-access' }],
@@ -353,7 +367,7 @@ describe('new-session default', () => {
     expect(ctx.permissionPresets.current(first)).toBe('workspace-write')
     expect(ctx.permissionPresets.current(second)).toBe('danger-full-access')
     expect(second.snapshotEvents().map(event => event.type)).toEqual([
-      'permission/preset', 'sandbox/mode', 'approval/policy',
+      'permission/preset', 'sandbox/mode', 'approval/mode',
     ])
   })
 
@@ -481,7 +495,7 @@ describe('PermissionPresetService.setPreset', () => {
     expect(ctx.permissionPresets.setPreset({ sessionId: session.id, preset: 'danger-full-access' }))
       .toEqual({ currentValue: 'danger-full-access' })
     expect(ctx.permissionPresets.current(session)).toBe('danger-full-access')
-    expect(session.snapshotEvents().at(-1)).toMatchObject({ type: 'approval/policy', data: { policy: 'never' } })
+    expect(session.snapshotEvents().at(-1)).toMatchObject({ type: 'approval/mode', data: { mode: 'full-access' } })
   })
 
   it('selecting the preset already in effect writes nothing', async () => {

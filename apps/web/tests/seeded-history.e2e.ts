@@ -608,9 +608,9 @@ describe('web e2e: seeded history renders through cold resume', () => {
 
   it.skipIf(MODE === 'record')('an Access-chip switch persists its command without adding a Chat row', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-seeded-command-row'))
-    await page.getByRole('button', { name: 'Access mode, current: Workspace Write' }).click()
-    await page.getByRole('menuitem', { name: 'Read Only' }).click()
-    const access = page.getByRole('button', { name: 'Access mode, current: Read Only' })
+    await page.getByRole('button', { name: 'Access mode, current: Help me approve' }).click()
+    await page.getByRole('menuitem', { name: 'Request approval' }).click()
+    const access = page.getByRole('button', { name: 'Access mode, current: Request approval' })
     await expect.poll(() => access.isEnabled(), { timeout: 10_000 }).toBe(true)
     const row = page.locator('[data-variant="others"]').filter({ hasText: 'preset read-only' })
     expect(await row.count()).toBe(0)

@@ -1,26 +1,32 @@
 import { en } from './locales.ts'
 
-/** Machine value of the preset that requires an explicit GUI risk gate. */
+/** Stable machine value of Full access, which requires an explicit GUI risk gate. */
 export const FULL_ACCESS_PRESET = 'danger-full-access'
+
+/** Legacy machine value retained for the Request approval option. */
+export const REQUEST_APPROVAL_PRESET = 'read-only'
+
+/** Stable machine value of Help me approve. */
+export const HELP_ME_APPROVE_PRESET = 'workspace-write'
 
 /** Machine value of the experimental current-session review preset. */
 export const AUTO_REVIEW_PRESET = 'auto'
 
 /** Locale dictionary key for a built-in permission preset label. */
 export type PermissionPresetLabelKey =
-  | 'preset.readOnly'
-  | 'preset.workspaceWrite'
+  | 'preset.requestApproval'
+  | 'preset.helpMeApprove'
   | 'preset.fullAccess'
 
 const PRESET_LABEL_KEYS = new Map<string, PermissionPresetLabelKey>([
-  ['read-only', 'preset.readOnly'],
-  ['workspace-write', 'preset.workspaceWrite'],
+  [REQUEST_APPROVAL_PRESET, 'preset.requestApproval'],
+  [HELP_ME_APPROVE_PRESET, 'preset.helpMeApprove'],
   [FULL_ACCESS_PRESET, 'preset.fullAccess'],
 ])
 
 const DEFAULT_PRESET_LABELS: Record<PermissionPresetLabelKey, string> = {
-  'preset.readOnly': en['preset.readOnly'],
-  'preset.workspaceWrite': en['preset.workspaceWrite'],
+  'preset.requestApproval': en['preset.requestApproval'],
+  'preset.helpMeApprove': en['preset.helpMeApprove'],
   'preset.fullAccess': en['preset.fullAccess'],
 }
 

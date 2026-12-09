@@ -151,7 +151,8 @@ async function switchAndContinue(path: 'sdk' | 'native', cwd: string) {
         ? [event.data.content] : []),
       defaults,
       permissionEvents: events.flatMap((event) => {
-        if (event.type === 'permission/preset' || event.type === 'sandbox/mode' || event.type === 'approval/policy') {
+        if (event.type === 'permission/preset' || event.type === 'sandbox/mode'
+          || event.type === 'approval/mode' || event.type === 'approval/policy') {
           return [{ type: event.type, data: event.data }]
         }
         return []

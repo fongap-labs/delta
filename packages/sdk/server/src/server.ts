@@ -187,8 +187,9 @@ export class HarnessSdkJsonRpcServer {
         : AbortSignal.any([request.signal, this.lifetime.signal])
       const result = await this.transport.request('approval/request', params, signal)
       if (result === null || typeof result !== 'object' || !('outcome' in result)
-        || (result.outcome !== 'allowed-once' && result.outcome !== 'rejected' && result.outcome !== 'cancelled')) {
-        throw new TypeError('approval/request response requires an allowed-once, rejected, or cancelled outcome')
+        || (result.outcome !== 'allowed-once' && result.outcome !== 'allowed-session'
+          && result.outcome !== 'rejected' && result.outcome !== 'cancelled')) {
+        throw new TypeError('approval/request response requires an allowed-once, allowed-session, rejected, or cancelled outcome')
       }
       return result.outcome
     }))
