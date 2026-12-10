@@ -31,6 +31,7 @@ describe('THIRD_PARTY_NOTICES.md', () => {
   }, async () => {
     const generated = await render()
     expect(generated).toContain('Delta includes code licensed under')
+    expect(generated).toContain(readFileSync(resolve(root, 'LICENSES/DEEPSEEK-HARNESS-MIT.txt'), 'utf8').trimEnd())
     expect(generated).not.toContain('https://github.com/git@')
     expect(generated).toContain(`| [\`numpy\`](https://github.com/numpy/numpy) | ${primaryRuntimeLock.pythonPackages.numpy} | BSD-3-Clause |`)
     expect(generated).toContain('## LibreOffice conversion kit')

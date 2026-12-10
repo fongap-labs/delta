@@ -1,9 +1,10 @@
 /** Prepare Desktop resources and publish their versions after every preparation stage succeeds. */
 
 import { execFileSync } from 'node:child_process'
-import { chmodSync, cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { join } from 'node:path'
+import { join, relative, sep } from 'node:path'
+import { tmpdir } from 'node:os'
 import { parseArgs } from 'node:util'
 import { downloadArtifact } from '@electron/get'
 import extractZip from 'extract-zip'
@@ -26,7 +27,26 @@ async function prepareElectron({ platform, arch }: DesktopTarget): Promise<strin
   const archive = await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'download:electron',
     () => downloadArtifact({ version, platform, arch, artifactName: 'electron', cacheRoot: BUILD_PATHS.downloads }))
   rmSync(BUILD_PATHS.electron, { recursive: true, force: true })
-  await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'extract:electron', () => extractZip(archive, { dir: BUILD_PATHS.electron }))
+  await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'extract:electron', async () => {
+    if (platform !== 'win32') {
+      await extractZip(archive, { dir: BUILD_PATHS.electron })
+      return
+    }
+    const staging = mkdtempSync(join(tmpdir(), 'delta-electron-'))
+    try {
+      await extractZip(archive, { dir: staging })
+      cpSync(staging, BUILD_PATHS.electron, {
+        recursive: true,
+        filter: source => {
+          const path = relative(staging, source).split(sep).join('/')
+          return path !== 'resources/default_app.asar'
+            && (!path.startsWith('locales/') || ['locales/en-US.pak', 'locales/zh-CN.pak'].includes(path))
+        },
+      })
+    } finally {
+      rmSync(staging, { recursive: true, force: true })
+    }
+  })
   const executable = join(BUILD_PATHS.electron, platform === 'win32' ? 'electron.exe' : 'Electron.app/Contents/MacOS/Electron')
   return execFileSync(executable, ['-p', 'process.versions.node'], {
     encoding: 'utf8', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },

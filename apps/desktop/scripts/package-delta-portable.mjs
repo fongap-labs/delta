@@ -84,7 +84,6 @@ if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('del
 const sourceCommit = process.env.DELTA_SOURCE_COMMIT ?? spawnSync('git', ['rev-parse', 'HEAD'], {
   cwd: repositoryRoot, encoding: 'utf8', windowsHide: true,
 }).stdout?.trim()
-const harnessSourceCommit = JSON.parse(readFileSync(join(repositoryRoot, 'upstream.lock.json'), 'utf8')).upstream.commit
 const sourceStatus = spawnSync('git', ['status', '--porcelain'], {
   cwd: repositoryRoot, encoding: 'utf8', windowsHide: true,
 })
@@ -152,16 +151,12 @@ mkdirSync(otherOutput, { recursive: true })
 writeFileSync(join(otherOutput, 'LICENSE'), portableThirdPartyNotices(
   readFileSync(join(repositoryRoot, 'LICENSE'), 'utf8'),
 ))
-writeFileSync(join(otherOutput, 'DEEPSEEK-HARNESS-MIT.txt'), portableThirdPartyNotices(
-  readFileSync(join(repositoryRoot, 'LICENSES', 'DEEPSEEK-HARNESS-MIT.txt'), 'utf8'),
-))
 writeFileSync(join(otherOutput, 'THIRD_PARTY_NOTICES.md'), portableThirdPartyNotices(
   readFileSync(join(repositoryRoot, 'THIRD_PARTY_NOTICES.md'), 'utf8'),
 ))
 writeFileSync(join(otherOutput, 'VERSION.json'), `${JSON.stringify({
   product: 'Delta',
   version: releaseVersion,
-  harnessSource: harnessSourceCommit,
   sourceCommit,
   sourceDirty: Boolean(sourceStatus.stdout?.trim()),
   platform: 'win32-x64',
@@ -178,7 +173,7 @@ if (launcher.error) throw launcher.error
 if (launcher.status !== 0) throw new Error(`delta portable: launcher compilation failed (${String(launcher.status)})`)
 writeFileSync(join(appOutput, cliName), createPortableCliLauncher(executableName, commandName))
 const hashes = [launcherName, ...filesUnder(appOutput).map(file => `App/${file}`),
-  'Other/README.md', 'Other/VERSION.json', 'Other/LICENSE', 'Other/DEEPSEEK-HARNESS-MIT.txt',
+  'Other/README.md', 'Other/VERSION.json', 'Other/LICENSE',
   'Other/THIRD_PARTY_NOTICES.md']
   .sort()
   .map(file => `${createHash('sha256').update(readFileSync(join(outputRoot, file))).digest('hex')}  ${file}`)
