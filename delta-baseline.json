@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/fongap-labs/delta",
+  "branch": "dev",
+  "baseline_sha": "df4224ddb4eb8aad49d916fc6c3456a3d874623e",
+  "created_at": "2026-12-10T08:00:00+08:00",
+  "metrics": {
+    "git_tracked_files": 4500,
+    "pnpm_workspace_projects": 339,
+    "markdown_files": 283,
+    "git_tracked_file_size_bytes": 40626649,
+    "cold_start_ms": null,
+    "local_tool_dispatch_ms": null,
+    "task_execution_success_rate": null,
+    "recovery_success_rate": null,
+    "model_call_count": null,
+    "token_consumption": null
+  },
+  "notes": "Baseline metrics to be measured with actual tooling"
+}

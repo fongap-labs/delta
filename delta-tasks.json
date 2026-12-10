@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/fongap-labs/delta",
+  "target_branch": "dev",
+  "created_at": "2026-12-10T08:00:00+08:00",
+  "last_updated": "2026-12-10T10:51:31.731Z",
+  "tasks": [
+    {
+      "id": "G00",
+      "name": "开工基线及可重现开发状态机制",
+      "depends_on": [],
+      "status": "passed",
+      "acceptance": [
+        {
+          "id": "G00-A01",
+          "description": "机器可读任务依赖图存在且格式有效",
+          "verification": "delta-task-verify validates schema"
+        },
+        {
+          "id": "G00-A02",
+          "description": "确定性模型回放基础设施可用",
+          "verification": "llm-replay package exists and is functional"
+        },
+        {
+          "id": "G00-A03",
+          "description": "文档任务夹具可重复执行",
+          "verification": "delta-task-fixture test passes"
+        },
+        {
+          "id": "G00-A04",
+          "description": "任务选择及状态校验程序可运行",
+          "verification": "delta-task-select outputs next task"
+        },
+        {
+          "id": "G00-A05",
+          "description": "现有能力基线已固定",
+          "verification": "baseline metrics recorded in delta-baseline.json"
+        }
+      ]
+    },
+    {
+      "id": "G01",
+      "name": "终态架构映射及基础架构门禁",
+      "depends_on": [
+        "G00"
+      ],
+      "status": "passed",
+      "acceptance": [
+        {
+          "id": "G01-A01",
+          "description": "架构依赖门禁可检测循环依赖",
+          "verification": "dependency-gate test"
+        },
+        {
+          "id": "G01-A02",
+          "description": "Product Neutrality Gate 可检测产品耦合",
+          "verification": "product-neutrality test"
+        }
+      ]
+    },
+    {
+      "id": "G02",
+      "name": "权威状态所有权及状态转换检查",
+      "depends_on": [
+        "G01"
+      ],
+      "status": "passed",
+      "acceptance": [
+        {
+          "id": "G02-A01",
+          "description": "Goal 状态转换合法",
+          "verification": "goal-state-machine test"
+        },
+        {
+          "id": "G02-A02",
+          "description": "Step 状态转换合法",
+          "verification": "step-state-machine test"
+        }
+      ]
+    },
+    {
+      "id": "G03",
+      "name": "计划版本、并发修订及幂等",
+      "depends_on": [
+        "G02"
+      ],
+      "status": "passed",
+      "acceptance": [
+        {
+          "id": "G03-A01",
+          "description": "计划版本和并发修订控制",
+          "verification": "plan-version test"
+        },
+        {
+          "id": "G03-A02",
+          "description": "幂等性验证",
+          "verification": "idempotency test"
+        }
+      ]
+    },
+    {
+      "id": "G04",
+      "name": "Session 持久化及投影重建",
+      "depends_on": [
+        "G03"
+      ],
+      "status": "in_progress",
+      "acceptance": [
+        {
+          "id": "G04-A01",
+          "description": "Session 持久化投影重建",
+          "verification": "session-persistence test"
+        },
+        {
+          "id": "G04-A02",
+          "description": "投影重建正确",
+          "verification": "projection-reconstruction test"
+        }
+      ]
+    }
+  ]
+}
