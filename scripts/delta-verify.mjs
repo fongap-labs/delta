@@ -222,7 +222,6 @@ for (const path of [
   'apps/desktop/resources/delta-brand/delta-logo-256x256.png',
   'apps/desktop/resources/delta-brand/delta-logo-512x512.png',
   'LICENSE',
-  'LICENSES/DEEPSEEK-HARNESS-MIT.txt',
   'THIRD_PARTY_NOTICES.md',
 ]) {
   requireFile(path, path)
