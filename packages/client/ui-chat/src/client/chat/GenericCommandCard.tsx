@@ -21,19 +21,18 @@ export const GenericCommandCard = memo(function GenericCommandCard({ node, t, ru
   let forgeSummary: string | undefined
   let forgeBody: string | undefined
   if (forge && node.outcome?.kind === 'success' && text !== undefined) {
-    try {
-      const data: unknown = JSON.parse(text)
-      if (typeof data === 'object' && data !== null && 'title' in data && typeof data.title === 'string'
-        && 'project' in data && typeof data.project === 'string' && 'number' in data && typeof data.number === 'number'
-        && 'state' in data && typeof data.state === 'string' && 'sourceBranch' in data && typeof data.sourceBranch === 'string'
-        && 'targetBranch' in data && typeof data.targetBranch === 'string' && 'headSha' in data && typeof data.headSha === 'string'
-        && 'description' in data && typeof data.description === 'string') {
-        const state = data.state === 'open' || data.state === 'opened' ? t('command.forge.open')
-          : data.state === 'closed' ? t('command.forge.closed') : data.state === 'merged' ? t('command.forge.merged') : data.state
-        forgeSummary = `${data.project} #${String(data.number)} · ${data.title}`
-        forgeBody = `${t('command.forge.state')}: ${state}\n${t('command.forge.source')}: ${data.sourceBranch}\n${t('command.forge.target')}: ${data.targetBranch}\n${t('command.forge.revision')}: ${data.headSha}\n\n${data.description}`
-      }
-    } catch { /* Keep unknown or historical command text unchanged. */ }
+    let data: unknown
+    try { data = JSON.parse(text) } catch (invalidPayload) { void invalidPayload /* Keep unknown or historical command text unchanged. */ }
+    if (typeof data === 'object' && data !== null && 'title' in data && typeof data.title === 'string'
+      && 'project' in data && typeof data.project === 'string' && 'number' in data && typeof data.number === 'number'
+      && 'state' in data && typeof data.state === 'string' && 'sourceBranch' in data && typeof data.sourceBranch === 'string'
+      && 'targetBranch' in data && typeof data.targetBranch === 'string' && 'headSha' in data && typeof data.headSha === 'string'
+      && 'description' in data && typeof data.description === 'string') {
+      const state = data.state === 'open' || data.state === 'opened' ? t('command.forge.open')
+        : data.state === 'closed' ? t('command.forge.closed') : data.state === 'merged' ? t('command.forge.merged') : data.state
+      forgeSummary = `${data.project} #${String(data.number)} · ${data.title}`
+      forgeBody = `${t('command.forge.state')}: ${state}\n${t('command.forge.source')}: ${data.sourceBranch}\n${t('command.forge.target')}: ${data.targetBranch}\n${t('command.forge.revision')}: ${data.headSha}\n\n${data.description}`
+    }
   }
   const pathPrefix = 'Working directory: '
   let localizedText = forgeSummary ?? text

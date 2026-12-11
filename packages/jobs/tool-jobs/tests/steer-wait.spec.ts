@@ -159,7 +159,11 @@ describe('next-step input during a background result wait', () => {
   it('releases for already-pending input without waiting for another insertion', async () => {
     const h = await setup()
     try {
-      ;(h.agent.inbox as unknown as { insertSteeringMessage(message: UserMessage): void }).insertSteeringMessage(message('ALREADY_PENDING'))
+      const inbox: object = h.agent.inbox
+      if (!('insertSteeringMessage' in inbox) || typeof inbox.insertSteeringMessage !== 'function') {
+        throw new Error('Inbox lacks insertSteeringMessage')
+      }
+      inbox.insertSteeringMessage(message('ALREADY_PENDING'))
       const result = await executeToolFixture(h.ctx, { name: 'job_output', callId: brandString<ToolCallId>('pending'), arguments: { job_id: h.id, wait: true }, agent: h.agent, signal: new AbortController().signal })
       expect(result.isError).not.toBe(true)
       expect(JSON.stringify(result.content)).toContain('[status: running, steering input queued]')

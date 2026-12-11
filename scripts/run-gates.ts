@@ -1357,9 +1357,9 @@ export async function runGate(gate: Gate, signal?: AbortSignal): Promise<GateRes
           if (result.error !== undefined || result.status !== 0) {
             const targetPid = index === 0 ? undefined : descendants[index - 1]
             if (targetPid === undefined) {
-              try { child.kill(signalToSend) } catch (_childExited) {}
+              try { child.kill(signalToSend) } catch (_childExited) { /* The child already exited. */ }
             } else {
-              try { process.kill(targetPid, signalToSend) } catch (_descendantExited) {}
+              try { process.kill(targetPid, signalToSend) } catch (_descendantExited) { /* The descendant already exited. */ }
             }
           }
         }

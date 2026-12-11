@@ -491,7 +491,7 @@ function updateFiles(outputs: Record<string, string>, isCheck: boolean): string[
   for (const [path, contents] of Object.entries(outputs)) {
     mkdirSync(dirname(path), { recursive: true })
     let previous = ''
-    try { previous = readFileSync(path, 'utf8') } catch { /* The generator creates missing outputs. */ }
+    try { previous = readFileSync(path, 'utf8') } catch (missingOutput) { void missingOutput /* The generator creates missing outputs. */ }
     if (previous === contents) continue
     stale.push(path)
     if (!isCheck) {

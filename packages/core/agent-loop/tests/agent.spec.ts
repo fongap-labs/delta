@@ -49,7 +49,7 @@ describe('Agent', () => {
 
     await vi.waitFor(() => { expect(adapter.requests).toHaveLength(1) })
     expect(agent.status).toBe('running')
-    expect(() => { (agent.cancel as unknown as (cause: unknown) => void)(undefined) })
+    expect(() => { agent.cancel(undefined!) })
       .toThrow(/supported cancellation cause/u)
     agent.cancel({ kind: 'user' })
     await agent.whenIdle()

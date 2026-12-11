@@ -48,7 +48,7 @@ const stale = []
 for (const [relativePath, expected] of outputs) {
   const path = resolve(root, relativePath)
   let existing
-  try { existing = await readFile(path) } catch { /* The generator creates missing outputs. */ }
+  try { existing = await readFile(path) } catch (missingOutput) { void missingOutput /* The generator creates missing outputs. */ }
   if (existing?.equals(expected)) continue
   stale.push(relativePath)
   if (mode === '--generate') {

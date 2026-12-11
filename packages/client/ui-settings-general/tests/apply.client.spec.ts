@@ -25,6 +25,11 @@ import { SettingsDocumentAction } from '../src/client/SettingsDocumentAction.tsx
 import type { SettingsDocumentActionInjected } from '../src/client/SettingsDocumentAction.tsx'
 
 const SELF = '@deepseek-ai/dsh-client-ui-settings-general'
+
+/** Narrow one injected slot value to the desktop-network row this suite exercises. */
+function isDesktopNetworkRow(value: unknown): value is DesktopNetworkRowInjected {
+  return typeof value === 'object' && value !== null
+}
 const SIDEBAR = '@deepseek-ai/dsh-client-ui-sidebar'
 const it = createClientTest({ roster: webApp })
 /** The whole roster's first boot pays the cold module transform of every plugin package. */
@@ -245,8 +250,9 @@ describe('ui-settings-general apply', () => {
     vi.stubGlobal('dshDesktop', { protocolVersion: 1, network })
     onTestFinished(() => { vi.unstubAllGlobals() })
     const { c } = await client(mock, start)
-    const row = c.ctx.slots.entries('settings.general.item').find(entry => entry.options.id === 'desktop-network')!
-    const injected = row.inject!() as unknown as DesktopNetworkRowInjected
+    const injected: unknown = c.ctx.slots.entries('settings.general.item')
+      .find(entry => entry.options.id === 'desktop-network')!.inject!()
+    if (!isDesktopNetworkRow(injected)) throw new Error('desktop-network row did not inject its hooks')
     await vi.waitFor(() => { expect(injected.hooks.network.getSnapshot().preference).toEqual({ mode: 'system' }) })
     expect(await injected.select({ mode: 'direct' })).toBe(true)
     expect(set).toHaveBeenCalledWith({ mode: 'direct' })

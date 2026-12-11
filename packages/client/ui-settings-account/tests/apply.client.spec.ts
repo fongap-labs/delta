@@ -12,8 +12,15 @@ const withoutAccountAccess = createClientTest({ roster: webApp }, { access: acti
 const SELF = '@deepseek-ai/dsh-client-ui-settings-account'
 const signedOut: AccountView = { status: 'signed-out', attempt: null }
 const signedIn: AccountView = { status: 'credential-stored', attempt: null }
+/** Narrow one injected slot value to the launcher operations this suite exercises. */
+function isAccountUiOperations(value: unknown): value is AccountUiOperations {
+  return typeof value === 'object' && value !== null
+}
+
 function operations(client: TestClient): AccountUiOperations {
-  return client.ctx.slots.entries('settings.launcher')[0]!.inject!() as unknown as AccountUiOperations
+  const injected: unknown = client.ctx.slots.entries('settings.launcher')[0]!.inject!()
+  if (!isAccountUiOperations(injected)) throw new Error('settings.launcher did not inject account operations')
+  return injected
 }
 
 beforeEach(() => {

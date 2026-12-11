@@ -127,14 +127,18 @@ function toRange(range: WireRange): LspRange {
   }
 }
 
-/** Whether a record is a `LocationLink` (has `targetUri` + `targetSelectionRange`). */
-function isLocationLink(value: Record<string, unknown>): boolean {
-  return typeof value.targetUri === 'string' && isRange(value.targetSelectionRange)
+/** Whether a value is a `LocationLink` (has `targetUri` + `targetSelectionRange`). */
+function isLocationLink(value: unknown): value is WireLocationLink {
+  if (value === null || typeof value !== 'object') return false
+  const record = value as Record<string, unknown>
+  return typeof record.targetUri === 'string' && isRange(record.targetSelectionRange)
 }
 
-/** Whether a record is a `Location` (has string `uri` + a range). */
-function isLocation(value: Record<string, unknown>): boolean {
-  return typeof value.uri === 'string' && isRange(value.range)
+/** Whether a value is a `Location` (has string `uri` + a range). */
+function isLocation(value: unknown): value is WireLocation {
+  if (value === null || typeof value !== 'object') return false
+  const record = value as Record<string, unknown>
+  return typeof record.uri === 'string' && isRange(record.range)
 }
 
 /** Structural range guard used by both location shapes. */
@@ -173,13 +177,10 @@ export function normalizeLocations(payload: unknown): LspLocation[] {
     if (element === null || typeof element !== 'object') {
       throw malformedResponse('LSP navigation result contained a non-object entry')
     }
-    const record = element as Record<string, unknown>
-    if (isLocationLink(record)) {
-      const link = record as unknown as WireLocationLink
-      locations.push({ uri: link.targetUri, range: toRange(link.targetSelectionRange) })
-    } else if (isLocation(record)) {
-      const location = record as unknown as WireLocation
-      locations.push({ uri: location.uri, range: toRange(location.range) })
+    if (isLocationLink(element)) {
+      locations.push({ uri: element.targetUri, range: toRange(element.targetSelectionRange) })
+    } else if (isLocation(element)) {
+      locations.push({ uri: element.uri, range: toRange(element.range) })
     } else {
       throw malformedResponse('LSP navigation result contained neither a Location nor a LocationLink')
     }
