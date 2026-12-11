@@ -161,6 +161,7 @@ export const en: Record<keyof typeof zh, string> = {
 
 /** User-visible copy keys owned by the side-chat locale namespace. */
 export type SideChatKey = keyof typeof zh
+/** The context modes a Side Chat may use, with their translated labels. */
 export const sideChatContextModeOptions = [
   { mode: 'local-reference', translationKey: 'context.localReference' },
   { mode: 'related-discussion', translationKey: 'context.relatedDiscussion' },

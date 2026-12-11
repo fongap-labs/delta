@@ -637,7 +637,11 @@ export class TestSessions implements ISessions {
     return id
   }
 
-  /** Create or recover the fixture identity for one Side Chat operation. */
+  /**
+   * Create or recover the fixture identity for one Side Chat operation.
+   * @param request - source Session, Side Chat id, and optional context anchor.
+   * @returns the fixture Side Chat identity.
+   */
   async createSideChat(request: SessionSideChatCreateRequest): Promise<SessionSideChatCreateValue> {
     this.calls.push({ method: 'createSideChat', args: [request] })
     const existing = this.sideChatSessions.get(request.sideChatId)
@@ -652,11 +656,21 @@ export class TestSessions implements ISessions {
     return { sideChatId: request.sideChatId, sessionId }
   }
 
+  /**
+   * Record a fixture context update for one Side Chat.
+   * @param request - Side Chat identity and replacement context.
+   * @returns fulfillment once the call is recorded.
+   */
   updateSideChatContext(request: SessionSideChatContextUpdateRequest): Promise<void> {
     this.calls.push({ method: 'updateSideChatContext', args: [request] })
     return Promise.resolve()
   }
 
+  /**
+   * Record a fixture promotion for one Side Chat.
+   * @param request - Side Chat identity to promote.
+   * @returns fulfillment once the call is recorded.
+   */
   promoteSideChat(request: SessionSideChatPromoteRequest): Promise<void> {
     this.calls.push({ method: 'promoteSideChat', args: [request] })
     return Promise.resolve()

@@ -180,7 +180,11 @@ export function selectedText(selection: TextSelection): string | null {
   return selectedExcerpt(selection)?.text ?? null
 }
 
-/** Project the exact excerpt and offsets used by the visible-text selection UI. */
+/**
+ * Project the exact excerpt and offsets used by the visible-text selection UI.
+ * @param selection - the live DOM range and the source element it belongs to.
+ * @returns the projected excerpt, or `null` when the range maps outside the source.
+ */
 export function selectedExcerpt(selection: TextSelection): TextSelectionExcerpt | null {
   const { source, range } = selection
   const projection = projectedFragment(source)

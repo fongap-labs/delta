@@ -4,10 +4,14 @@ import type {} from '@deepseek-ai/dsh-session-query'
 import { ToolArgsError } from '@deepseek-ai/dsh-tools'
 import { WorkspaceId } from '@deepseek-ai/dsh-workspace'
 
+/** Hits returned when the caller names no limit. */
 export const DEFAULT_HISTORY_SEARCH_LIMIT = 3
+/** Largest hit count a caller may request. */
 export const MAX_HISTORY_SEARCH_LIMIT = 5
+/** Longest snippet kept from one matching event. */
 export const MAX_HISTORY_SNIPPET_CHARS = 240
 
+/** Tool arguments for one workspace Session-history search. */
 export interface SessionHistorySearchInput {
   readonly workspace_id: string
   readonly query: string
@@ -15,6 +19,13 @@ export interface SessionHistorySearchInput {
   readonly limit?: number
 }
 
+/**
+ * Search one workspace's Session history for a literal query.
+ * @param ctx - Host context providing the Session query seam.
+ * @param input - workspace, query, archived filter, and requested limit.
+ * @param signal - cancellation for the underlying query.
+ * @returns matching events in descending sequence order.
+ */
 export async function searchSessionHistory(
   ctx: Context,
   input: SessionHistorySearchInput,

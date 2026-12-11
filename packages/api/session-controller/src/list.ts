@@ -71,6 +71,7 @@ const sideChatRelationShapeSchema = z.object({
 const sideChatRelationObjectSchema = z.custom<SideChatRelation>(
   value => sideChatRelationShapeSchema.safeParse(value).success,
 )
+/** The `sideChatRelation` projection value: one relation or `null` before creation. */
 export const sideChatRelationSchema = z.union([z.null(), sideChatRelationObjectSchema])
 const sideChatSummaryShapeSchema = z.object({
   id: z.string(),

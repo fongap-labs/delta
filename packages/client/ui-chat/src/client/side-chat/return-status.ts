@@ -9,6 +9,7 @@ import type { UserMessage } from '@deepseek-ai/dsh-llm'
 /** Durable state of one Side Chat result in its parent Session. */
 export type SideChatReturnProgress = 'queued' | 'processed' | 'withdrawn'
 
+/** One returned Side Chat result as the parent Session currently shows it. */
 export interface SideChatReturnSnapshot {
   readonly requestId: SessionRequestId
   readonly text: string
@@ -47,7 +48,14 @@ function sideChatReturnRequestId(message: UserMessage, sideChatSessionId: Sessio
   return metadata?.sideChatSessionId === sideChatSessionId ? metadata.requestId : undefined
 }
 
-/** Derive return progress from the parent's event window and current Inbox projection. */
+/**
+ * Derive return progress from the parent's event window and current Inbox projection.
+ * @param entries - the parent Session's loaded event window.
+ * @param inbox - the parent Agent's live Inbox projection, when one exists.
+ * @param sideChatSessionId - the Side Chat whose result is tracked.
+ * @param requestId - the return request to look for.
+ * @returns the derived progress, or `undefined` while the result never appeared.
+ */
 export function sideChatReturnProgress(
   entries: readonly SessionEventLikeEntry[],
   inbox: InboxState | undefined,
@@ -84,7 +92,15 @@ export function sideChatReturnProgress(
   return progress
 }
 
-/** Restore the latest Side Chat return recorded in the parent's durable event window or Inbox. */
+/**
+ * Restore the latest Side Chat return recorded in the parent's durable event window or Inbox.
+ * @param entries - the parent Session's loaded event window.
+ * @param inbox - the parent Agent's live Inbox projection, when one exists.
+ * @param sideChatSessionId - the Side Chat whose results are considered.
+ * @param sideChatId - the Side Chat identity the snapshot carries.
+ * @param targetSessionId - the parent Session the result was returned to.
+ * @returns the latest return, or `undefined` when none is present.
+ */
 export function latestSideChatReturn(
   entries: readonly SessionEventLikeEntry[],
   inbox: InboxState | undefined,

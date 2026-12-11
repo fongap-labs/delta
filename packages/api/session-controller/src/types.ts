@@ -139,6 +139,7 @@ export interface SessionSideChatPromoteValue {
 /** How a user-approved Side Chat result is delivered to its parent session. */
 export type SideChatReturnAction = 'send-to-main' | 'steer-main'
 
+/** One user-approved return of a Side Chat result to its parent Session. */
 export interface SideChatReturnRequest {
   readonly sideChatSessionId: SessionId
   readonly sideChatId: SideChatId
