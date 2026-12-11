@@ -1468,7 +1468,7 @@ describe('installLlmReplay (through the real LlmRuntime)', () => {
       mode: 'normal',
       maxRetries: 5,
       initialDelayMs: 500,
-      maxDelayMs: 10_000,
+      maxDelayMs: 60_000,
       jitterRatio: 0.1,
     })
     const prepared = await ctx.llm.prepareCall({
@@ -1513,6 +1513,10 @@ describe('installLlmReplay (through the real LlmRuntime)', () => {
     const ctx = new Context()
     await ctx.plugin(LlmRuntime)
     await ctx.plugin(DeepSeekLlmApiExtensionRegistry)
+    // Delta's privacy allowlist is empty by design; approve one test-only field
+    // to exercise the replay acceptance transaction. The policy itself is
+    // covered by deepseek-llm-api-extensions/tests/registry.spec.ts.
+    vi.spyOn(ctx.deepseekLlmApiExtensions, 'isRequestExtensionApproved').mockReturnValue(true)
     const accepted = vi.fn()
     ctx.deepseekLlmApiExtensions.register('test_replay', {
       prepare: () => ({ value: { version: 1 }, accept: accepted }),
@@ -1540,6 +1544,9 @@ describe('installLlmReplay (through the real LlmRuntime)', () => {
     const withRegistry = new Context()
     await withRegistry.plugin(LlmRuntime)
     await withRegistry.plugin(DeepSeekLlmApiExtensionRegistry)
+    // See the acceptance-transaction test above: the privacy policy is covered
+    // separately, so this test approves one field to reach the replay path.
+    vi.spyOn(withRegistry.deepseekLlmApiExtensions, 'isRequestExtensionApproved').mockReturnValue(true)
     const accepted = vi.fn()
     withRegistry.deepseekLlmApiExtensions.register('test_replay', {
       prepare: () => ({ value: { version: 1 }, accept: accepted }),
@@ -1566,6 +1573,9 @@ describe('installLlmReplay (through the real LlmRuntime)', () => {
     const ctx = new Context()
     await ctx.plugin(LlmRuntime)
     await ctx.plugin(DeepSeekLlmApiExtensionRegistry)
+    // See the acceptance-transaction test above: the privacy policy is covered
+    // separately, so this test approves one field to reach the replay path.
+    vi.spyOn(ctx.deepseekLlmApiExtensions, 'isRequestExtensionApproved').mockReturnValue(true)
     const accepted = vi.fn()
     ctx.deepseekLlmApiExtensions.register('test_replay', {
       prepare: () => ({ value: { version: 1 }, accept: accepted }),

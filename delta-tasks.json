@@ -1,40 +1,280 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-10T10:51:31.731Z",
+  "last_updated": "2026-12-11T07:15:42.463Z",
   "tasks": [
     {
       "id": "G00",
       "name": "开工基线及可重现开发状态机制",
       "depends_on": [],
-      "status": "passed",
+      "status": "in_progress",
+      "pr": {
+        "number": 203,
+        "state": "open"
+      },
+      "blocked_reason": null,
+      "notes": "任务图、选择器和证据校验已实现，G00-A02 的 llm-replay 既有失败已修复并通过；仍缺少可重复的文档任务夹具与性能测量方法，基线性能字段仍为 null。",
       "acceptance": [
         {
           "id": "G00-A01",
           "description": "机器可读任务依赖图存在且格式有效",
-          "verification": "delta-task-verify validates schema"
+          "test_entry": "scripts/verify-repository-references.spec.ts",
+          "commands": [
+            "node scripts/delta-task-verify.mjs --validate"
+          ],
+          "inputs": [
+            "scripts/delta-task-lib.mjs",
+            "scripts/delta-task-verify.mjs",
+            "scripts/delta-task-select.mjs",
+            "scripts/verify-repository-references.spec.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "8f95d34dd5a7db5a15a2b0ae6e6ebb03ca76669b",
+              "command": "node scripts/delta-task-verify.mjs --validate",
+              "test_entry": "scripts/delta-task.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f8f62574f263d281fc8f707440151a0504dae622c9ebf6fe0631a221fc5439af",
+              "recorded_at": "2026-12-11T05:29:29.024Z",
+              "pr": null
+            },
+            {
+              "source_sha": "474442628b3ea8693b8ce4b2994752bc755c2148",
+              "command": "node scripts/delta-task-verify.mjs --validate",
+              "test_entry": "scripts/delta-task.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f8f62574f263d281fc8f707440151a0504dae622c9ebf6fe0631a221fc5439af",
+              "recorded_at": "2026-12-11T05:35:49.314Z",
+              "pr": null
+            },
+            {
+              "source_sha": "17bc9adba2bf3fe41f07121b1add001bdbbfc688",
+              "command": "node scripts/delta-task-verify.mjs --validate",
+              "test_entry": "scripts/delta-task.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f8f62574f263d281fc8f707440151a0504dae622c9ebf6fe0631a221fc5439af",
+              "recorded_at": "2026-12-11T05:45:41.582Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "d2bd3268ca5a7b8ed8776f0b0da1bb812f51917d",
+              "command": "node scripts/delta-task-verify.mjs --validate",
+              "test_entry": "scripts/delta-task-state.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f8f62574f263d281fc8f707440151a0504dae622c9ebf6fe0631a221fc5439af",
+              "recorded_at": "2026-12-11T06:13:29.072Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "7063e45a5e204a65651a9b6a342889f3c8dbeb90",
+              "command": "node scripts/delta-task-verify.mjs --validate",
+              "test_entry": "scripts/delta-task-state.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f8f62574f263d281fc8f707440151a0504dae622c9ebf6fe0631a221fc5439af",
+              "recorded_at": "2026-12-11T06:30:39.273Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "2eb67c4d0dbd741be1ef079c0c95507a6d7d30d5",
+              "command": "node scripts/delta-task-verify.mjs --validate",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f8f62574f263d281fc8f707440151a0504dae622c9ebf6fe0631a221fc5439af",
+              "recorded_at": "2026-12-11T07:15:38.655Z",
+              "pr": 203
+            }
+          ]
         },
         {
           "id": "G00-A02",
           "description": "确定性模型回放基础设施可用",
-          "verification": "llm-replay package exists and is functional"
+          "test_entry": "packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/test-support/llm-replay/tests/llm-replay.spec.ts"
+          ],
+          "inputs": [
+            "packages/test-support/llm-replay"
+          ],
+          "evidence": [
+            {
+              "source_sha": "8f95d34dd5a7db5a15a2b0ae6e6ebb03ca76669b",
+              "command": "node node_modules/vitest/vitest.mjs run packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+              "test_entry": "packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:299ac46b1e69855dae400f156c0b6b63af5c594a05eb0d77650c365b2760bf5d",
+              "recorded_at": "2026-12-11T05:29:31.841Z",
+              "pr": null
+            },
+            {
+              "source_sha": "474442628b3ea8693b8ce4b2994752bc755c2148",
+              "command": "node node_modules/vitest/vitest.mjs run packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+              "test_entry": "packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:d6c87dfc5092cb3e3b8def483a28dbd937d306b276e504bc62b8f843c9fba070",
+              "recorded_at": "2026-12-11T05:35:52.130Z",
+              "pr": null
+            },
+            {
+              "source_sha": "17bc9adba2bf3fe41f07121b1add001bdbbfc688",
+              "command": "node node_modules/vitest/vitest.mjs run packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+              "test_entry": "packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:2e3023844f1552c78c38ea4e05b5b5f12bc8c8b57a56a277bc1f144a77af1e9c",
+              "recorded_at": "2026-12-11T05:45:44.350Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "d2bd3268ca5a7b8ed8776f0b0da1bb812f51917d",
+              "command": "node node_modules/vitest/vitest.mjs run packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+              "test_entry": "packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:9ee7d212e560eaf1c2f99617f6703ccba4db32097bb1c1aa21d2ea5a6860708c",
+              "recorded_at": "2026-12-11T06:13:31.834Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "7063e45a5e204a65651a9b6a342889f3c8dbeb90",
+              "command": "node node_modules/vitest/vitest.mjs run packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+              "test_entry": "packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:e96710c48ea0ac5c422ea42c383e468ddf5fb73c1740f30f2f04d4785aec3137",
+              "recorded_at": "2026-12-11T06:30:42.186Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "2eb67c4d0dbd741be1ef079c0c95507a6d7d30d5",
+              "command": "node node_modules/vitest/vitest.mjs run packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+              "test_entry": "packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:c4d16147ba37a394db566e35d617fffc51a7c219e88884991fec3d45411dcac5",
+              "recorded_at": "2026-12-11T07:15:42.295Z",
+              "pr": 203
+            }
+          ]
         },
         {
           "id": "G00-A03",
           "description": "文档任务夹具可重复执行",
-          "verification": "delta-task-fixture test passes"
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
         },
         {
           "id": "G00-A04",
           "description": "任务选择及状态校验程序可运行",
-          "verification": "delta-task-select outputs next task"
+          "test_entry": "scripts/verify-repository-references.spec.ts",
+          "commands": [
+            "node scripts/delta-task-select.mjs --validate"
+          ],
+          "inputs": [
+            "scripts/delta-task-lib.mjs",
+            "scripts/delta-task-verify.mjs",
+            "scripts/delta-task-select.mjs",
+            "scripts/verify-repository-references.spec.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "8f95d34dd5a7db5a15a2b0ae6e6ebb03ca76669b",
+              "command": "node scripts/delta-task-select.mjs --validate",
+              "test_entry": "scripts/delta-task.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f552f46ae58868c98766cba1888c696698781f76c56be867633e6c04c7cceb70",
+              "recorded_at": "2026-12-11T05:29:31.979Z",
+              "pr": null
+            },
+            {
+              "source_sha": "474442628b3ea8693b8ce4b2994752bc755c2148",
+              "command": "node scripts/delta-task-select.mjs --validate",
+              "test_entry": "scripts/delta-task.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f552f46ae58868c98766cba1888c696698781f76c56be867633e6c04c7cceb70",
+              "recorded_at": "2026-12-11T05:35:52.252Z",
+              "pr": null
+            },
+            {
+              "source_sha": "17bc9adba2bf3fe41f07121b1add001bdbbfc688",
+              "command": "node scripts/delta-task-select.mjs --validate",
+              "test_entry": "scripts/delta-task.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f552f46ae58868c98766cba1888c696698781f76c56be867633e6c04c7cceb70",
+              "recorded_at": "2026-12-11T05:45:44.470Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "d2bd3268ca5a7b8ed8776f0b0da1bb812f51917d",
+              "command": "node scripts/delta-task-select.mjs --validate",
+              "test_entry": "scripts/delta-task-state.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f552f46ae58868c98766cba1888c696698781f76c56be867633e6c04c7cceb70",
+              "recorded_at": "2026-12-11T06:13:31.939Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "7063e45a5e204a65651a9b6a342889f3c8dbeb90",
+              "command": "node scripts/delta-task-select.mjs --validate",
+              "test_entry": "scripts/delta-task-state.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f552f46ae58868c98766cba1888c696698781f76c56be867633e6c04c7cceb70",
+              "recorded_at": "2026-12-11T06:30:42.301Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "2eb67c4d0dbd741be1ef079c0c95507a6d7d30d5",
+              "command": "node scripts/delta-task-select.mjs --validate",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f552f46ae58868c98766cba1888c696698781f76c56be867633e6c04c7cceb70",
+              "recorded_at": "2026-12-11T07:15:42.462Z",
+              "pr": 203
+            }
+          ]
         },
         {
           "id": "G00-A05",
-          "description": "现有能力基线已固定",
-          "verification": "baseline metrics recorded in delta-baseline.json"
+          "description": "现有能力基线已固定，并具备可重复的性能测量方法",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
         }
       ]
     },
@@ -44,37 +284,179 @@
       "depends_on": [
         "G00"
       ],
-      "status": "passed",
+      "status": "in_progress",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "已有包依赖循环门禁和基础产品中立性检查；模块职责映射和 Agent 引擎耦合基线尚未完成。",
       "acceptance": [
         {
           "id": "G01-A01",
-          "description": "架构依赖门禁可检测循环依赖",
-          "verification": "dependency-gate test"
+          "description": "全部强制子任务通过后基础架构门禁成立",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G01.01",
+      "name": "现有模块职责映射",
+      "depends_on": [
+        "G00"
+      ],
+      "parent": "G01",
+      "status": "in_progress",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "docs/delta 已记录部分架构边界，尚未形成覆盖真实生产调用路径与权威状态的完整映射。",
+      "acceptance": [
+        {
+          "id": "G01.01-A01",
+          "description": "定位真实生产调用路径及权威状态并形成可核验映射",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G01.02",
+      "name": "依赖及边界门禁",
+      "depends_on": [
+        "G00"
+      ],
+      "parent": "G01",
+      "status": "in_progress",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "scripts/verify-dependency-gate.ts 已基于真实包图检测循环依赖；跨模块私有引用门禁尚未建立。",
+      "acceptance": [
+        {
+          "id": "G01.02-A01",
+          "description": "真实依赖图无循环依赖且可定位违规",
+          "test_entry": "scripts/verify-dependency-gate.ts",
+          "commands": [
+            "pnpm exec tsx scripts/verify-dependency-gate.ts"
+          ],
+          "inputs": [
+            "scripts/verify-dependency-gate.ts",
+            "scripts/package-graph.ts",
+            "packages",
+            "pnpm-workspace.yaml"
+          ],
+          "evidence": []
         },
         {
-          "id": "G01-A02",
-          "description": "Product Neutrality Gate 可检测产品耦合",
-          "verification": "product-neutrality test"
+          "id": "G01.02-A02",
+          "description": "跨模块私有实现引用可被检测并拒绝",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G01.03",
+      "name": "产品中立性门禁",
+      "depends_on": [
+        "G00"
+      ],
+      "parent": "G01",
+      "status": "in_progress",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "现有门禁只检查 Runtime 包对四个 Product 应用包的依赖，未覆盖真实产品耦合与命名边界。",
+      "acceptance": [
+        {
+          "id": "G01.03-A01",
+          "description": "Runtime 与能力包不依赖 Product 层",
+          "test_entry": "scripts/verify-product-neutrality.ts",
+          "commands": [
+            "pnpm exec tsx scripts/verify-product-neutrality.ts"
+          ],
+          "inputs": [
+            "scripts/verify-product-neutrality.ts",
+            "packages"
+          ],
+          "evidence": []
+        },
+        {
+          "id": "G01.03-A02",
+          "description": "产品耦合检测覆盖真实运行时依赖而非仅包名",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G01.04",
+      "name": "Agent 引擎耦合基线",
+      "depends_on": [
+        "G00"
+      ],
+      "parent": "G01",
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G01.04-A01",
+          "description": "识别实际 Harness 私有引用及绕过路径，形成可递减的耦合基线",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
         }
       ]
     },
     {
       "id": "G02",
-      "name": "权威状态所有权及状态转换检查",
+      "name": "权威状态所有权及状态转换",
       "depends_on": [
         "G01"
       ],
-      "status": "passed",
+      "status": "verification_pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "Goal 生命周期已有真实行为测试；Step 逻辑状态尚未建立语义映射与行为验证。",
       "acceptance": [
         {
           "id": "G02-A01",
-          "description": "Goal 状态转换合法",
-          "verification": "goal-state-machine test"
+          "description": "Goal 状态转换合法，非法转换与迟到事件被拒绝",
+          "test_entry": "packages/goal/goal/tests/goal.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/goal/goal/tests/goal.spec.ts packages/goal/goal/tests/projection.spec.ts"
+          ],
+          "inputs": [
+            "packages/goal/goal/src",
+            "packages/goal/goal/tests"
+          ],
+          "evidence": [
+            {
+              "source_sha": "8f95d34dd5a7db5a15a2b0ae6e6ebb03ca76669b",
+              "command": "node node_modules/vitest/vitest.mjs run packages/goal/goal/tests/goal.spec.ts packages/goal/goal/tests/projection.spec.ts",
+              "test_entry": "packages/goal/goal/tests/goal.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:58b536be846e6fcf162701ab2bd87b3286750c3ccc7f0958545b1f8cb654deac",
+              "recorded_at": "2026-12-11T05:31:31.780Z",
+              "pr": null
+            }
+          ]
         },
         {
           "id": "G02-A02",
-          "description": "Step 状态转换合法",
-          "verification": "step-state-machine test"
+          "description": "Step 逻辑状态语义映射及合法/非法转换通过真实行为测试",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
         }
       ]
     },
@@ -84,17 +466,45 @@
       "depends_on": [
         "G02"
       ],
-      "status": "passed",
+      "status": "verification_pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "Goal 修订版本 CAS 与轮次幂等已有行为测试；requestId 幂等合同和计划步骤验证失效语义尚未实现。",
       "acceptance": [
         {
           "id": "G03-A01",
-          "description": "计划版本和并发修订控制",
-          "verification": "plan-version test"
+          "description": "计划版本和并发修订控制：过期版本被拒绝，仅当前版本生效",
+          "test_entry": "packages/goal/goal/tests/goal.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/goal/goal/tests/goal.spec.ts packages/goal/goal-round-driver/tests/goal-round-driver.spec.ts"
+          ],
+          "inputs": [
+            "packages/goal/goal/src",
+            "packages/goal/goal/tests",
+            "packages/goal/goal-round-driver/src",
+            "packages/goal/goal-round-driver/tests"
+          ],
+          "evidence": [
+            {
+              "source_sha": "8f95d34dd5a7db5a15a2b0ae6e6ebb03ca76669b",
+              "command": "node node_modules/vitest/vitest.mjs run packages/goal/goal/tests/goal.spec.ts packages/goal/goal-round-driver/tests/goal-round-driver.spec.ts",
+              "test_entry": "packages/goal/goal/tests/goal.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:084a7a9db3ea7771a208ae978fce85ef140227ac486a1524bcc431f6d7a4d3ab",
+              "recorded_at": "2026-12-11T05:31:43.534Z",
+              "pr": null
+            }
+          ]
         },
         {
           "id": "G03-A02",
-          "description": "幂等性验证",
-          "verification": "idempotency test"
+          "description": "幂等性验证：重复请求返回原结果，同标识不同内容冲突，重复操作只产生一次副作用",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
         }
       ]
     },
@@ -105,16 +515,661 @@
         "G03"
       ],
       "status": "in_progress",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "Session JSONL/SQLite 持久化与投影注册表已有实现和测试；尚需按 G04 验收项固定证据并核对重建一致性。",
       "acceptance": [
         {
           "id": "G04-A01",
-          "description": "Session 持久化投影重建",
-          "verification": "session-persistence test"
+          "description": "Session 持久化后可从事件日志重建投影",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
         },
         {
           "id": "G04-A02",
-          "description": "投影重建正确",
-          "verification": "projection-reconstruction test"
+          "description": "投影重建与在线状态一致，且失败时保留严格回放错误",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G05",
+      "name": "权限、执行意图及操作回执",
+      "depends_on": [
+        "G04"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G05-A01",
+          "description": "外部副作用前持久记录执行意图，完成后记录回执，权限不足时拒绝执行",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G06",
+      "name": "成果验证及证据驱动终态",
+      "depends_on": [
+        "G05"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G06-A01",
+          "description": "成果存在性、可解析性、内容与摘要验证通过后才能提交目标终态",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G07",
+      "name": "产品入口接通及文档任务链",
+      "depends_on": [
+        "G06"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G07-A01",
+          "description": "从真实产品入口完成文档任务链并交付可打开的实际文件",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G08",
+      "name": "崩溃恢复、取消及不确定副作用",
+      "depends_on": [
+        "G07"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G08-A01",
+          "description": "R1/R2/R3 崩溃断点注入后不重复外部副作用、不丢失已确认事件，无法确认时进入待核对",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G09",
+      "name": "Windows 便携版发行验收",
+      "depends_on": [
+        "G08"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "缺少 Windows 实机证据时保持待验证，不阻塞其他依赖满足的任务。",
+      "acceptance": [
+        {
+          "id": "G09-A01",
+          "description": "Windows x64 便携包在真实环境完成首次启动、数据迁移、路径、权限、网络、插件和引擎生命周期验收",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G10",
+      "name": "Runtime 独立运行及 Agent 引擎解耦",
+      "depends_on": [
+        "G08"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G10-A01",
+          "description": "全部强制子任务通过后 Runtime 与 Agent 引擎解耦验收成立",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G10.01",
+      "name": "Runtime 无 UI 独立运行",
+      "depends_on": [
+        "G08"
+      ],
+      "parent": "G10",
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G10.01-A01",
+          "description": "不加载 Product UI 时 Runtime 可独立运行",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G10.02",
+      "name": "Agent 执行公共合同",
+      "depends_on": [
+        "G10.01"
+      ],
+      "parent": "G10",
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G10.02-A01",
+          "description": "公共合同覆盖真实调用路径且不暴露 Harness 私有类型",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G10.03",
+      "name": "Harness 独立装配及适配",
+      "depends_on": [
+        "G10.02"
+      ],
+      "parent": "G10",
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G10.03-A01",
+          "description": "Harness 可通过公共合同独立装配，核心不直接引用其私有实现",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G10.04",
+      "name": "确定性测试引擎替换验证",
+      "depends_on": [
+        "G10.03"
+      ],
+      "parent": "G10",
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G10.04-A01",
+          "description": "确定性测试引擎可替换 Harness 并通过合同、异常、取消及状态一致性验证",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G10.05",
+      "name": "引擎权限、预算及副作用隔离",
+      "depends_on": [
+        "G10.03"
+      ],
+      "parent": "G10",
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G10.05-A01",
+          "description": "更换引擎不会绕过权限、预算、隐私及成果验证",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G10.06",
+      "name": "第二种真实 Agent 引擎替换验证",
+      "depends_on": [
+        "G10.04",
+        "G10.05"
+      ],
+      "parent": "G10",
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G10.06-A01",
+          "description": "使用真实 Agent 实现及经授权模型完成引擎替换验证",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G10.07",
+      "name": "Harness 插件兼容及生命周期回归",
+      "depends_on": [
+        "G10.03"
+      ],
+      "parent": "G10",
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G10.07-A01",
+          "description": "现有 Harness 插件经真实消费者测试兼容，禁用引擎后不残留后台任务及资源",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G10.08",
+      "name": "通用核心独立抽取及替换验收",
+      "depends_on": [
+        "G10.04",
+        "G10.05"
+      ],
+      "parent": "G10",
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G10.08-A01",
+          "description": "通用模块可独立装配、测试及抽取，不依赖 Delta UI 或 Harness 私有模块",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G11",
+      "name": "确定性工作流及无模型运行",
+      "depends_on": [
+        "G10"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G11-A01",
+          "description": "不配置模型、不加载 Harness 引擎时确定性任务可运行，模型调用次数为零，权限、预算、取消及恢复仍然有效",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G12",
+      "name": "上下文来源、隔离及预算",
+      "depends_on": [
+        "G10"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G12-A01",
+          "description": "上下文来源隔离及预算裁剪可验证，未授权工作区内容在模型请求及成果中的出现次数为零",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G13",
+      "name": "模型适配及受控模型切换",
+      "depends_on": [
+        "G12"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G13-A01",
+          "description": "模型适配可通过受控配置切换，供应商类型不进入通用合同",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G14",
+      "name": "长期记忆及删除机制",
+      "depends_on": [
+        "G12"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G14-A01",
+          "description": "记忆按授权保存，同工作区复用、跨工作区隔离，删除后不再参与有效检索",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G15",
+      "name": "多 Agent 协作及子预算",
+      "depends_on": [
+        "G08",
+        "G13"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G15-A01",
+          "description": "子任务预算可对账、重派关系可追溯、迟到结果不覆盖当前有效结果、父任务取消可传播",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G16",
+      "name": "Side Chat 及版本化修订",
+      "depends_on": [
+        "G03",
+        "G15"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G16-A01",
+          "description": "Side Chat 的正式计划修订只接受当前计划版本，受影响步骤重新验证且无关已完成步骤保留",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G17",
+      "name": "办公、研究、创作及 Coding 能力扩展",
+      "depends_on": [
+        "G11",
+        "G13"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G17-A01",
+          "description": "办公、研究、内容创作及 Coding 通过能力组合和领域技能完成真实任务",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G18",
+      "name": "知识组织及来源验证",
+      "depends_on": [
+        "G14"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G18-A01",
+          "description": "知识条目具有来源、版本、权限和删除机制，模型生成内容不被直接认定为事实",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G19",
+      "name": "经验沉淀及复用",
+      "depends_on": [
+        "G18"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G19-A01",
+          "description": "仅从已验证任务提取成功方法和失败原因，并可跨任务复用",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G20",
+      "name": "技能生成、验证及组合",
+      "depends_on": [
+        "G11",
+        "G19"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G20-A01",
+          "description": "技能可生成、隔离验证、组合复用，且不绑定具体 Agent 引擎私有格式",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G21",
+      "name": "反思、纠错及策略调整",
+      "depends_on": [
+        "G19",
+        "G20"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G21-A01",
+          "description": "反思可定位失败条件并提出受现有预算约束的修复动作，预算耗尽后进入明确阻塞状态",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G22",
+      "name": "持续学习及知识迁移",
+      "depends_on": [
+        "G21"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G22-A01",
+          "description": "跨任务、跨领域迁移产生可验证收益，且不依赖在线训练模型",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G23",
+      "name": "受控自主演进",
+      "depends_on": [
+        "G22"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G23-A01",
+          "description": "自主改进经过隔离验证、能力评测、权限检查、必要人工批准、版本化部署及回滚",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G24",
+      "name": "存储实现迁移及回滚",
+      "depends_on": [
+        "G08",
+        "G10"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G24-A01",
+          "description": "存储迁移保留原数据读取、增量写入、完整性核对与回退路径",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G25",
+      "name": "Tauri 2 / Rust 产品迁移",
+      "depends_on": [
+        "G10",
+        "G11"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G25-A01",
+          "description": "迁移不改变 Agent 引擎公共合同和权威业务状态所有权，达到现有产品能力后才移除 Electron 生产路径",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G26",
+      "name": "Docker 及其他平台扩展",
+      "depends_on": [
+        "G10"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "acceptance": [
+        {
+          "id": "G26-A01",
+          "description": "Docker 及其他平台扩展不破坏本地优先、权限和可移植数据布局",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G27",
+      "name": "全域性能、稳定性及体验优化",
+      "depends_on": [],
+      "status": "blocked",
+      "pr": null,
+      "blocked_reason": "对应能力实现后才能确定优化范围与冻结基线",
+      "acceptance": [
+        {
+          "id": "G27-A01",
+          "description": "适用 P95 指标较冻结基线恶化不超过 10%，稳定性及体验回归通过",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
         }
       ]
     }

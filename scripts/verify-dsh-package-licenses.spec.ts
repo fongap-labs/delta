@@ -21,7 +21,8 @@ function createWorkspace(): string {
   roots.push(root)
   writeManifest(root, 'package.json', {
     name: '@deepseek-ai/dsh-root',
-    license: 'MIT',
+    private: true,
+    license: 'Apache-2.0',
     workspaces: ['apps/*', 'packages/*/*', 'vendor/*'],
   })
   return root
@@ -41,7 +42,7 @@ describe('DSH package license gate', () => {
     })
 
     expect(inspectDshPackageLicenses(root)).toEqual({
-      packageCount: 3,
+      packageCount: 2,
       failures: [
         'packages/core/agent/package.json: @deepseek-ai/dsh-agent must declare "license": "MIT"; found "BSD-3-Clause".',
       ],
