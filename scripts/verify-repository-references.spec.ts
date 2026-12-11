@@ -108,6 +108,17 @@ describe('maintained repository reference policy', () => {
     ])
   })
 
+  it('permits exact machine-readable source pins and rejects other commit references in the same files', () => {
+    const hash = `${'1'.repeat(39)}a`
+    const commits = new Set([hash])
+    expect(findRepositoryReferences('delta-tasks.json', `        "source_sha": "${hash}",`, commits)).toEqual([])
+    expect(findRepositoryReferences('delta-baseline.json', `  "baseline_sha": "${hash}",`, commits)).toEqual([])
+    expect(findRepositoryReferences('upstream.lock.json', `  "commit": "${hash}",`, commits)).toEqual([])
+    expect(findRepositoryReferences('delta-tasks.json', `  "note": "${hash}",`, commits)).toEqual([
+      { file: 'delta-tasks.json', line: 1, kind: 'commit-hash' },
+    ])
+  })
+
   it('accepts inline commit identifiers in the active changelog history', () => {
     const hash = '6344383a'
     const source = [
