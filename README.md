@@ -38,4 +38,4 @@ Delta 使用 `delta` 作为标准命令。必要的 `dsh`、`@deepseek-ai/dsh-*`
 
 首轮源码基于 [Harness 固定提交](https://github.com/deepseek-ai/deepseek-harness/commit/4b399c39a6d1479cd84ca591b4d7c88e24d38a96)，裁剪和 Delta 适配在仓库外完成。当前开发基线、历史首次导入事实和发行验收状态分开记录，见 [`docs/delta/`](docs/delta/README.md) 与 [`upstream.lock.json`](upstream.lock.json)。
 
-Delta 保留 [Apache License 2.0](LICENSE)、导入源码所需的 [MIT 许可文本](LICENSES/DEEPSEEK-HARNESS-MIT.txt)及适用的第三方许可；见 [第三方声明](THIRD_PARTY_NOTICES.md)。
+Delta 保留 [Apache License 2.0](LICENSE)、导入源码所需的 [MIT 许可文本](THIRD_PARTY_NOTICES.md#imported-source-license)及适用的第三方许可；见 [第三方声明](THIRD_PARTY_NOTICES.md)。

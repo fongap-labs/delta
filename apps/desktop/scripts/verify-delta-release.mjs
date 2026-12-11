@@ -40,12 +40,21 @@ try {
   }
   if (readdirSync(directory).sort().join(',') !== ['App', 'Data', launcherName, 'Other'].sort().join(',')) throw new Error('Invalid portable directory layout')
   for (const path of [launcherName, `App/${executableName}`, `App/${cliName}`, 'App/resources/app.asar',
-    'Other/VERSION.json', 'Other/LICENSE', 'Other/DEEPSEEK-HARNESS-MIT.txt', 'Other/THIRD_PARTY_NOTICES.md']) {
+    'Other/VERSION.json', 'Other/LICENSE', 'Other/THIRD_PARTY_NOTICES.md']) {
     if (!statSync(join(directory, path)).isFile() || statSync(join(directory, path)).size === 0) throw new Error('Missing release file: ' + path)
   }
   if (readdirSync(join(directory, 'Data')).length !== 0) throw new Error('Portable release contains user data')
   for (const name of ['UserData', 'Session', 'Logs', 'Temp', 'Home']) mkdirSync(join(directory, 'Data', name))
   const metadata = JSON.parse(readFileSync(join(directory, 'Other/VERSION.json'), 'utf8'))
+  if (existsSync(join(directory, 'App/resources/default_app.asar'))
+    || existsSync(join(directory, 'Other/DEEPSEEK-HARNESS-MIT.txt'))
+    || Object.hasOwn(metadata, 'harnessSource')
+    || readdirSync(join(directory, 'App/locales')).sort().join(',') !== 'en-US.pak,zh-CN.pak') {
+    throw new Error('Unexpected legacy portable resources or metadata')
+  }
+  if (!readFileSync(join(directory, 'Other/THIRD_PARTY_NOTICES.md'), 'utf8').includes('Copyright (c) 2026 DeepSeek')) {
+    throw new Error('Missing upstream copyright notice')
+  }
   if (metadata.product !== 'Delta' || metadata.version !== values.version || metadata.platform !== 'win32-x64'
     || !/^[a-f0-9]{40}$/.test(metadata.sourceCommit) || typeof metadata.sourceDirty !== 'boolean') {
     throw new Error('Portable metadata does not match the release request')
