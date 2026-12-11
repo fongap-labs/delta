@@ -13,7 +13,7 @@ describe('Turn tail slot spacing', () => {
   })
 
   it('combines the flow and footer offsets around turn-tail content', () => {
-    expect(read('ChatView.module.css')).toMatch(/margin-top:\s*var\(--delta-chat-flow-gap, 4px\)/)
+    expect(read('ChatView.module.css')).toMatch(/margin-top:\s*var\(--delta-chat-flow-gap, var\(--delta-size-4\)\)/)
     const tail = read('TurnTailNodeView.module.css')
     expect(tail).toMatch(/\.root\s*\{[^}]*gap:\s*var\(--delta-space-4\)/s)
     expect(tail).toMatch(/\.actions\s*\{[^}]*margin-top:\s*var\(--delta-space-1\)/s)
@@ -21,16 +21,16 @@ describe('Turn tail slot spacing', () => {
 
   it('keeps process rows inside and outside a group on the same gap', () => {
     const group = read('ChatGroupSeat.module.css')
-    expect(group).toMatch(/\.body \{[^}]*--delta-chat-flow-gap: 4px;/s)
-    expect(group).toMatch(/margin-top:\s*var\(--delta-chat-flow-gap, 4px\)/)
+    expect(group).toMatch(/\.body \{[^}]*--delta-chat-flow-gap: var\(--delta-space-1\);/s)
+    expect(group).toMatch(/margin-top:\s*var\(--delta-chat-flow-gap, var\(--delta-size-4\)\)/)
   })
 
   it('keeps the tail slot above a marked steering batch start and out of neighbour gaps', () => {
     const view = read('ChatView.module.css')
     const marked = String.raw`:has\(> \[data-slot="conversation\.chat\.node"\] > \[data-chat-steering-batch`
-    expect(view).toMatch(new RegExp(String.raw`\.flowItem${marked}="start"\]\)\s*\{\s*--delta-chat-flow-gap:\s*calc\(44px \+ var\(--delta-content-font-delta, 0px\)\);`))
-    expect(view).toMatch(new RegExp(String.raw`:not\(\.running\):not\(${marked}\]\)\)\s*\{\s*--delta-chat-flow-gap:\s*12px;`))
-    expect(view).toMatch(new RegExp(String.raw`:not\(\.running\):not\(\[data-submission-echo\], \[data-pending-steering\]\):not\(${marked}\]\)\)\s*\{\s*--delta-chat-flow-gap:\s*16px;`))
+    expect(view).toMatch(new RegExp(String.raw`\.flowItem${marked}="start"\]\)\s*\{\s*--delta-chat-flow-gap:\s*calc\(var\(--delta-space-11\) \+ var\(--delta-content-font-delta, 0px\)\);`))
+    expect(view).toMatch(new RegExp(String.raw`:not\(\.running\):not\(${marked}\]\)\)\s*\{\s*--delta-chat-flow-gap:\s*var\(--delta-space-3\);`))
+    expect(view).toMatch(new RegExp(String.raw`:not\(\.running\):not\(\[data-submission-echo\], \[data-pending-steering\]\):not\(${marked}\]\)\)\s*\{\s*--delta-chat-flow-gap:\s*var\(--delta-space-4\);`))
   })
 
   it('keeps echoes after a running Turn\'s empty control at the input gap', () => {
@@ -48,8 +48,6 @@ describe('Turn tail slot spacing', () => {
 })
 
 describe('Running status entrance after admitted steering', () => {
-  const row = String.raw`calc\(24px \+ var\(--delta-content-font-delta, 0px\)\)`
-
   it('enters its new slot from one slot higher, outside reduced motion', () => {
     const view = read('ChatView.module.css')
     expect(view).toMatch(new RegExp(String.raw`@media \(prefers-reduced-motion: no-preference\) \{\s*:where\(\.column > [^{]*\[data-chat-flow-kind="steering"\]\) \+ \.running \{\s*`
@@ -71,8 +69,8 @@ describe('Running status entrance after admitted steering', () => {
   })
 
   it('sizes the first output rows to one font-scaled row', () => {
-    expect(read('ReasoningRow.module.css')).toMatch(new RegExp(String.raw`\.root:not\(\[data-expanded\]\) \{[^}]*height: ${row};`))
-    expect(read('ChatGroupSeat.module.css')).toMatch(new RegExp(String.raw`\.title \{[^}]*line-height: ${row};`))
-    expect(read('AssistantMarkdown.module.css')).toMatch(new RegExp(String.raw`\.root \{[^}]*line-height: ${row};`))
+    expect(read('ReasoningRow.module.css')).toMatch(new RegExp(String.raw`\.root:not\(\[data-expanded\]\) \{[^}]*height: calc\(var\(--delta-size-24\) \+ var\(--delta-content-font-delta, 0px\)\);`))
+    expect(read('ChatGroupSeat.module.css')).toMatch(new RegExp(String.raw`\.title \{[^}]*line-height: calc\(24px \+ var\(--delta-content-font-delta, 0px\)\);`))
+    expect(read('AssistantMarkdown.module.css')).toMatch(new RegExp(String.raw`\.root \{[^}]*line-height: calc\(var\(--delta-line-height-24\) \+ var\(--delta-content-font-delta, 0px\)\);`))
   })
 })
