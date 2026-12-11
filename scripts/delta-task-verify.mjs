@@ -1,91 +1,230 @@
+#!/usr/bin/env node
 /**
- * Delta task state verification gate.
- * Validates delta-tasks.json schema and dependency graph integrity.
+ * Delta development-task state verifier and evidence recorder.
+ *
+ * Usage:
+ *   node scripts/delta-task-verify.mjs [--root <dir>] [--validate]
+ *   node scripts/delta-task-verify.mjs [--root <dir>] --record <task-id> [--allow-dirty] [--dry-run]
+ *   node scripts/delta-task-verify.mjs [--root <dir>] --sync [--check]
+ *
+ * Evidence is produced only by running the commands declared on an acceptance
+ * item, so a task cannot be marked passed by editing a result by hand.
  */
-import { readFileSync, existsSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { dirname, join } from 'node:path'
+import {
+  hasValidPassingEvidence,
+  validateTaskState,
+} from './delta-task-lib.mjs'
 
-const root = dirname(dirname(fileURLToPath(import.meta.url)))
+const defaultRoot = dirname(dirname(fileURLToPath(import.meta.url)))
 
-function requireFile(path, label) {
-  const fullPath = join(root, path)
-  if (!existsSync(fullPath)) throw new Error('delta-task-verify: missing ' + label)
-  return fullPath
+/** Parse the small fixed CLI surface without a dependency. */
+function parseArgs(argv) {
+  const options = {
+    root: defaultRoot,
+    action: 'validate',
+    taskId: undefined,
+    isDirtyAllowed: false,
+    isCheckOnly: false,
+    isDryRun: false,
+  }
+  for (let index = 0; index < argv.length; index += 1) {
+    const argument = argv[index]
+    if (argument === '--root') {
+      const value = argv[index + 1]
+      if (value === undefined) throw new Error('--root requires a directory')
+      options.root = resolve(value)
+      index += 1
+    } else if (argument === '--validate') {
+      options.action = 'validate'
+    } else if (argument === '--record') {
+      const value = argv[index + 1]
+      if (value === undefined) throw new Error('--record requires a task id')
+      options.action = 'record'
+      options.taskId = value
+      index += 1
+    } else if (argument === '--sync') {
+      options.action = 'sync'
+    } else if (argument === '--allow-dirty') {
+      options.isDirtyAllowed = true
+    } else if (argument === '--check') {
+      options.isCheckOnly = true
+    } else if (argument === '--dry-run') {
+      options.isDryRun = true
+    } else {
+      throw new Error(`unknown argument: ${argument}`)
+    }
+  }
+  return options
+}
+
+/** Read and parse the single task record. */
+function readState(root) {
+  const path = join(root, 'delta-tasks.json')
+  if (!existsSync(path)) throw new Error(`delta-tasks.json not found under ${root}`)
+  return JSON.parse(readFileSync(path, 'utf8'))
+}
+
+/** Persist the task record with stable formatting. */
+function writeState(root, state) {
+  writeFileSync(join(root, 'delta-tasks.json'), `${JSON.stringify(state, null, 2)}\n`)
+}
+
+/** Run one git command in the repository and return trimmed output. */
+function git(root, args) {
+  return execFileSync('git', args, {
+    cwd: root,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }).trim()
+}
+
+/** Bind evidence validity to the current HEAD and its history. */
+function gitContext(root) {
+  const headSha = git(root, ['rev-parse', 'HEAD'])
+  return {
+    headSha,
+    isAncestor(ancestor, descendant) {
+      try {
+        git(root, ['merge-base', '--is-ancestor', ancestor, descendant])
+        return true
+      } catch {
+        return false
+      }
+    },
+    changedFilesSince: sha => git(root, ['diff', '--name-only', `${sha}..HEAD`])
+      .split('\n')
+      .filter(Boolean)
+      .map(file => file.replace(/\\/g, '/')),
+  }
+}
+
+/** Report every violation and stop when the record is not trustworthy. */
+function requireValidState(state, context) {
+  const violations = validateTaskState(state, context)
+  if (violations.length === 0) return
+  console.error('delta-task-verify: invalid task state:')
+  for (const violation of violations) console.error(`  ${violation}`)
+  process.exit(1)
+}
+
+/** Run declared commands and append their real results as evidence. */
+function record(options) {
+  const { root } = options
+  const state = readState(root)
+  const task = state.tasks.find(candidate => candidate.id === options.taskId)
+  if (task === undefined) throw new Error(`unknown task: ${options.taskId}`)
+  const context = gitContext(root)
+  const dirty = git(root, ['status', '--porcelain', '--', '.', ':(exclude)delta-tasks.json'])
+  if (dirty !== '' && !options.isDirtyAllowed) {
+    throw new Error('working tree must be clean when recording evidence; commit or use --allow-dirty')
+  }
+  const environment = `${process.platform}-${process.arch} node-${process.version}`
+  let hasFailure = false
+  for (const acceptance of task.acceptance) {
+    if (acceptance.commands.length === 0) {
+      console.log(`skip ${task.id}/${acceptance.id}: no verification command declared`)
+      continue
+    }
+    if (typeof acceptance.test_entry !== 'string' || acceptance.test_entry === '') {
+      throw new Error(`${task.id}/${acceptance.id}: test_entry is required when commands are declared`)
+    }
+    for (const command of acceptance.commands) {
+      const run = spawnSync(command, { cwd: root, shell: true, encoding: 'utf8' })
+      const output = `${run.stdout ?? ''}${run.stderr ?? ''}`
+      const exitStatus = run.status ?? 1
+      const result = exitStatus === 0 ? 'passed' : 'failed'
+      if (result === 'failed') hasFailure = true
+      acceptance.evidence.push({
+        source_sha: context.headSha,
+        command,
+        test_entry: acceptance.test_entry,
+        environment,
+        exit_status: exitStatus,
+        result,
+        artifact_digest: `sha256:${createHash('sha256').update(output).digest('hex')}`,
+        recorded_at: new Date().toISOString(),
+        pr: task.pr?.state === 'open' ? task.pr.number : null,
+      })
+      console.log(`${task.id}/${acceptance.id}: ${result} (${command})`)
+    }
+  }
+  state.last_updated = new Date().toISOString()
+  if (options.isDryRun) {
+    console.log('delta-task-verify: dry run, evidence not written')
+  } else {
+    writeState(root, state)
+  }
+  if (hasFailure) process.exitCode = 1
+}
+
+/** Derive passed and verification_pending statuses from real evidence. */
+function sync(options) {
+  const { root } = options
+  const state = readState(root)
+  const context = gitContext(root)
+  const byId = new Map(state.tasks.map(task => [task.id, task]))
+  const changes = []
+  let hasChanged = true
+  while (hasChanged) {
+    hasChanged = false
+    for (const task of [...state.tasks].sort((one, other) => one.id.localeCompare(other.id))) {
+      const dependenciesPassed = task.depends_on.every(dependency => byId.get(dependency)?.status === 'passed')
+      const childrenPassed = state.tasks
+        .filter(candidate => candidate.parent === task.id)
+        .every(child => child.status === 'passed')
+      const evidenceComplete = task.acceptance.length > 0
+        && task.acceptance.every(acceptance => hasValidPassingEvidence(acceptance, context))
+      if (task.status === 'passed' && (!evidenceComplete || !dependenciesPassed || !childrenPassed)) {
+        task.status = 'verification_pending'
+        changes.push(`${task.id}: passed -> verification_pending (evidence or dependencies no longer valid)`)
+        hasChanged = true
+      } else if (task.status !== 'passed' && task.status !== 'blocked'
+        && dependenciesPassed && childrenPassed && evidenceComplete) {
+        task.status = 'passed'
+        changes.push(`${task.id}: ${task.status} -> passed`)
+        hasChanged = true
+      }
+    }
+  }
+  if (changes.length === 0) {
+    console.log('delta-task-verify: no status changes')
+    return
+  }
+  for (const change of changes) console.log(change)
+  if (options.isCheckOnly) {
+    console.log('delta-task-verify: check only, statuses not written')
+  } else {
+    state.last_updated = new Date().toISOString()
+    writeState(root, state)
+  }
 }
 
 function main() {
-  const path = requireFile('delta-tasks.json', 'delta-tasks.json')
-  const state = JSON.parse(readFileSync(path, 'utf8'))
-
-  if (state.schema_version !== 1) {
-    console.error('delta-task-verify: unsupported schema_version: ' + state.schema_version)
-    process.exit(1)
+  const options = parseArgs(process.argv.slice(2))
+  const state = readState(options.root)
+  const context = gitContext(options.root)
+  if (options.action === 'record') {
+    requireValidState(state)
+    record(options)
+    return
   }
-
-  const { tasks } = state
-  if (!Array.isArray(tasks)) {
-    console.error('delta-task-verify: tasks must be an array')
-    process.exit(1)
+  if (options.action === 'sync') {
+    requireValidState(state)
+    sync(options)
+    return
   }
-
-  // Validate task structure
-  const ids = new Set()
-  for (const task of tasks) {
-    if (typeof task.id !== 'string' || !task.id) {
-      console.error('delta-task-verify: task missing id')
-      process.exit(1)
-    }
-    if (ids.has(task.id)) {
-      console.error('delta-task-verify: duplicate task id: ' + task.id)
-      process.exit(1)
-    }
-    ids.add(task.id)
-    if (!Array.isArray(task.depends_on)) {
-      console.error('delta-task-verify: task ' + task.id + ' depends_on must be an array')
-      process.exit(1)
-    }
-    for (const dep of task.depends_on) {
-      if (!ids.has(dep)) {
-        // Forward reference is allowed if it will be defined later
-        const exists = tasks.some(t => t.id === dep)
-        if (!exists) {
-          console.error('delta-task-verify: task ' + task.id + ' depends on unknown task: ' + dep)
-          process.exit(1)
-        }
-      }
-    }
-    const validStatuses = ['pending', 'in_progress', 'pr_open', 'verification_pending', 'passed', 'blocked']
-    if (!validStatuses.includes(task.status)) {
-      console.error('delta-task-verify: task ' + task.id + ' invalid status: ' + task.status)
-      process.exit(1)
-    }
-  }
-
-  // Check for dependency cycles
-  const visited = new Set()
-  const visiting = new Set()
-  function hasCycle(taskId) {
-    if (visiting.has(taskId)) return true
-    if (visited.has(taskId)) return false
-    visiting.add(taskId)
-    const task = tasks.find(t => t.id === taskId)
-    if (!task) { visiting.delete(taskId); return false }
-    for (const dep of task.depends_on) {
-      if (hasCycle(dep)) return true
-    }
-    visiting.delete(taskId)
-    visited.add(taskId)
-    return false
-  }
-  for (const task of tasks) {
-    if (hasCycle(task.id)) {
-      console.error('delta-task-verify: dependency cycle detected at task: ' + task.id)
-      process.exit(1)
-    }
-  }
-
-  console.log('delta-task-verify: schema valid, no dependency cycles. ' + tasks.length + ' tasks verified.')
+  requireValidState(state, context)
+  console.log(`delta-task-verify: schema valid, dependencies acyclic, evidence current. ${state.tasks.length} tasks verified.`)
 }
 
-main()
+try {
+  main()
+} catch (error) {
+  console.error(`delta-task-verify: ${error instanceof Error ? error.message : String(error)}`)
+  process.exit(1)
+}
