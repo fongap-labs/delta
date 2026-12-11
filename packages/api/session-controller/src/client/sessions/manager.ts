@@ -595,28 +595,43 @@ export class SessionManager {
     return result
   }
 
-  /** Create one durable Side Chat and publish its Session identity immediately. */
+  /**
+   * Create one durable Side Chat and publish its Session identity immediately.
+   * @param opts - source Session, Side Chat id, and optional context anchor.
+   * @returns the created or recovered Side Chat identity.
+   */
   async createSideChat(opts: SessionSideChatCreateRequest): Promise<RemoteResult<SessionSideChatCreateValue>> {
     const result = await this.remote.session.createSideChat(opts)
     if (result.ok) this.rememberSideChat(result.value.sessionId)
     return result
   }
 
-  /** Record a new bounded context snapshot on one Side Chat. */
+  /**
+   * Record a new bounded context snapshot on one Side Chat.
+   * @param opts - Side Chat identity and replacement context.
+   * @returns the Host acknowledgement.
+   */
   updateSideChatContext(
     opts: SessionSideChatContextUpdateRequest,
   ): Promise<RemoteResult<SessionSideChatContextUpdateValue>> {
     return this.remote.session.updateSideChatContext(opts)
   }
 
-  /** Promote one Side Chat into the visible Host Session list. */
+  /**
+   * Promote one Side Chat into the visible Host Session list.
+   * @param opts - Side Chat identity to promote.
+   * @returns the Host acknowledgement.
+   */
   promoteSideChat(
     opts: SessionSideChatPromoteRequest,
   ): Promise<RemoteResult<SessionSideChatPromoteValue>> {
     return this.remote.session.promoteSideChat(opts)
   }
 
-  /** Make a newly created Side Chat addressable before its list event arrives. */
+  /**
+   * Make a newly created Side Chat addressable before its list event arrives.
+   * @param sessionId - the Side Chat Session to remember.
+   */
   rememberSideChat(sessionId: SessionId): void {
     this.sideChatSessions.add(sessionId)
   }

@@ -200,7 +200,11 @@ export class SessionCommandController {
     readonly promise: Promise<SessionSideChatCreateValue>
   }>()
 
-  /** Validate a result-return claim against the durable source relation. */
+  /**
+   * Validate a result-return claim against the durable source relation.
+   * @param targetSessionId - the parent Session the result is returned to.
+   * @param request - Side Chat identity, action, and request id.
+   */
   async validateSideChatReturn(targetSessionId: SessionId, request: SideChatReturnRequest): Promise<void> {
     if (!this.ctx.remoteAccess.allows({ kind: 'session', id: targetSessionId })
       || !this.ctx.remoteAccess.allows({ kind: 'session', id: request.sideChatSessionId })) {
@@ -217,7 +221,11 @@ export class SessionCommandController {
     }
   }
 
-  /** Replace the context snapshot after an explicit mode change. */
+  /**
+   * Replace the context snapshot after an explicit mode change.
+   * @param request - Side Chat identity and replacement context mode.
+   * @returns the Host acknowledgement.
+   */
   async updateSideChatContext(
     request: SessionSideChatContextUpdateRequest,
   ): Promise<SessionSideChatContextUpdateValue> {
@@ -250,7 +258,11 @@ export class SessionCommandController {
     return { updated: true }
   }
 
-  /** Promote a related Side Chat while retaining its durable parent relationship. */
+  /**
+   * Promote a related Side Chat while retaining its durable parent relationship.
+   * @param request - Side Chat identity to promote.
+   * @returns the promotion result.
+   */
   async promoteSideChat(request: SessionSideChatPromoteRequest): Promise<SessionSideChatPromoteValue> {
     const observed = await this.observeSideChatSource(request.sessionId)
     const relation = this.sideChatRelation(observed.events, request.sessionId)
@@ -331,7 +343,11 @@ export class SessionCommandController {
     return { sessionId, ...(created.agentPreset === undefined ? {} : { agentPreset: created.agentPreset }) }
   }
 
-  /** Create or recover one Side Chat, persisting its source relation before publication. */
+  /**
+   * Create or recover one Side Chat, persisting its source relation before publication.
+   * @param request - source Session, Side Chat id, and optional context anchor.
+   * @returns the created or recovered Side Chat identity.
+   */
   createSideChat(request: SessionSideChatCreateRequest): Promise<SessionSideChatCreateValue> {
     if (!/^[A-Za-z0-9_-]{1,80}$/u.test(request.sideChatId)) {
       throw new RemoteError('gateway/bad-request', 'Side Chat id is invalid', {})
@@ -801,7 +817,12 @@ export class SessionCommandController {
     return hasImage ? this.agents.serializeImageAdmission(agent, admit) : admit()
   }
 
-  /** Check the loaded Session event history for an already accepted prompt retry. */
+  /**
+   * Check the loaded Session event history for an already accepted prompt retry.
+   * @param sessionId - Session whose durable history is read.
+   * @param requestId - the client request id to look for.
+   * @returns whether the request was already accepted.
+   */
   wasPromptAccepted(sessionId: SessionId, requestId: SessionRequestId): boolean {
     const session = this.ctx.sessions.get(sessionId)
     return session !== undefined && this.hasPromptRequest(session, requestId)
