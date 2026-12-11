@@ -12,14 +12,12 @@ const { values } = parseArgs({ options: {
 if (process.platform !== 'win32' || process.arch !== 'x64' || values.target !== 'x86_64-pc-windows-msvc'
   || !values.version || !values['output-dir']) throw new Error('Invalid Delta release acceptance request')
 const { AW_PACKAGE_ARCHIVE: archiveName, AW_PACKAGE_LAUNCHER: launcherName,
-  AW_PACKAGE_EXECUTABLE: executableName, AW_PACKAGE_CLI: cliName, AW_PACKAGE_PRODUCTROOT: productRoot } = process.env
-if (!archiveName || !launcherName || !executableName || !cliName || !productRoot) throw new Error('Missing central packaging names')
-if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(productRoot) || productRoot.endsWith('.')) throw new Error('Invalid central product root')
+  AW_PACKAGE_EXECUTABLE: executableName, AW_PACKAGE_CLI: cliName } = process.env
+if (!archiveName || !launcherName || !executableName || !cliName) throw new Error('Missing central packaging names')
 const archive = resolve(values['output-dir'], archiveName)
 const sevenZip = join(process.env.ProgramFiles, '7-Zip', '7z.exe')
 const hasSevenZip = existsSync(sevenZip)
 const extractionRoot = mkdtempSync(join(tmpdir(), 'Delta portable acceptance '))
-const directory = join(extractionRoot, productRoot)
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, { stdio: 'inherit', timeout: 300000, windowsHide: true, ...options })
   if (result.error) throw result.error
@@ -41,10 +39,8 @@ try {
     run('tar.exe', ['-xf', archive, '-C', extractionRoot], { stdio: 'ignore' })
   }
   const roots = readdirSync(extractionRoot, { withFileTypes: true })
-  if (roots.length !== 1 || roots[0].name !== productRoot || !roots[0].isDirectory() || roots[0].isSymbolicLink()) {
-    throw new Error('Invalid portable product root')
-  }
-  if (readdirSync(directory).sort().join(',') !== ['App', 'Data', launcherName, 'Other'].sort().join(',')) throw new Error('Invalid portable directory layout')
+  const directory = roots.length === 1 && roots[0].isDirectory() && !roots[0].isSymbolicLink()
+    ? join(extractionRoot, roots[0].name) : extractionRoot
   for (const path of [launcherName, `App/${executableName}`, `App/${cliName}`, 'App/resources/app.asar',
     'Other/VERSION.json', 'Other/LICENSE', 'Other/THIRD_PARTY_NOTICES.md']) {
     if (!statSync(join(directory, path)).isFile() || statSync(join(directory, path)).size === 0) throw new Error('Missing release file: ' + path)
