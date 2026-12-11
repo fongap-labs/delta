@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-11T05:45:44.470Z",
+  "last_updated": "2026-12-11T06:13:31.939Z",
   "tasks": [
     {
       "id": "G00",
@@ -63,6 +63,17 @@
               "artifact_digest": "sha256:f8f62574f263d281fc8f707440151a0504dae622c9ebf6fe0631a221fc5439af",
               "recorded_at": "2026-12-11T05:45:41.582Z",
               "pr": 203
+            },
+            {
+              "source_sha": "d2bd3268ca5a7b8ed8776f0b0da1bb812f51917d",
+              "command": "node scripts/delta-task-verify.mjs --validate",
+              "test_entry": "scripts/delta-task-state.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f8f62574f263d281fc8f707440151a0504dae622c9ebf6fe0631a221fc5439af",
+              "recorded_at": "2026-12-11T06:13:29.072Z",
+              "pr": 203
             }
           ]
         },
@@ -108,6 +119,17 @@
               "result": "passed",
               "artifact_digest": "sha256:2e3023844f1552c78c38ea4e05b5b5f12bc8c8b57a56a277bc1f144a77af1e9c",
               "recorded_at": "2026-12-11T05:45:44.350Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "d2bd3268ca5a7b8ed8776f0b0da1bb812f51917d",
+              "command": "node node_modules/vitest/vitest.mjs run packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+              "test_entry": "packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:9ee7d212e560eaf1c2f99617f6703ccba4db32097bb1c1aa21d2ea5a6860708c",
+              "recorded_at": "2026-12-11T06:13:31.834Z",
               "pr": 203
             }
           ]
@@ -165,6 +187,17 @@
               "result": "passed",
               "artifact_digest": "sha256:f552f46ae58868c98766cba1888c696698781f76c56be867633e6c04c7cceb70",
               "recorded_at": "2026-12-11T05:45:44.470Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "d2bd3268ca5a7b8ed8776f0b0da1bb812f51917d",
+              "command": "node scripts/delta-task-select.mjs --validate",
+              "test_entry": "scripts/delta-task-state.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f552f46ae58868c98766cba1888c696698781f76c56be867633e6c04c7cceb70",
+              "recorded_at": "2026-12-11T06:13:31.939Z",
               "pr": 203
             }
           ]
