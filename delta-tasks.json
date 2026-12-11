@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-11T05:20:00.000Z",
+  "last_updated": "2026-12-11T05:31:43.536Z",
   "tasks": [
     {
       "id": "G00",
@@ -12,23 +12,58 @@
       "status": "in_progress",
       "pr": null,
       "blocked_reason": null,
-      "notes": "任务图、选择器和证据校验已实现；缺少可重复的文档任务夹具与性能测量方法，基线性能字段仍为 null。",
+      "notes": "任务图、选择器和证据校验已实现；缺少可重复的文档任务夹具与性能测量方法，基线性能字段仍为 null。llm-replay 在 dev 上存在 4 项既有失败（重试默认值漂移、请求扩展隐私白名单为空），G00-A02 因此未通过。",
       "acceptance": [
         {
           "id": "G00-A01",
           "description": "机器可读任务依赖图存在且格式有效",
           "test_entry": "scripts/delta-task.spec.ts",
-          "commands": ["node scripts/delta-task-verify.mjs --validate"],
-          "inputs": ["scripts/delta-task-lib.mjs", "scripts/delta-task-verify.mjs", "scripts/delta-task-select.mjs", "scripts/delta-task.spec.ts"],
-          "evidence": []
+          "commands": [
+            "node scripts/delta-task-verify.mjs --validate"
+          ],
+          "inputs": [
+            "scripts/delta-task-lib.mjs",
+            "scripts/delta-task-verify.mjs",
+            "scripts/delta-task-select.mjs",
+            "scripts/delta-task.spec.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "8f95d34dd5a7db5a15a2b0ae6e6ebb03ca76669b",
+              "command": "node scripts/delta-task-verify.mjs --validate",
+              "test_entry": "scripts/delta-task.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f8f62574f263d281fc8f707440151a0504dae622c9ebf6fe0631a221fc5439af",
+              "recorded_at": "2026-12-11T05:29:29.024Z",
+              "pr": null
+            }
+          ]
         },
         {
           "id": "G00-A02",
           "description": "确定性模型回放基础设施可用",
           "test_entry": "packages/test-support/llm-replay/tests/llm-replay.spec.ts",
-          "commands": ["node node_modules/vitest/vitest.mjs run packages/test-support/llm-replay/tests/llm-replay.spec.ts"],
-          "inputs": ["packages/test-support/llm-replay"],
-          "evidence": []
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/test-support/llm-replay/tests/llm-replay.spec.ts"
+          ],
+          "inputs": [
+            "packages/test-support/llm-replay"
+          ],
+          "evidence": [
+            {
+              "source_sha": "8f95d34dd5a7db5a15a2b0ae6e6ebb03ca76669b",
+              "command": "node node_modules/vitest/vitest.mjs run packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+              "test_entry": "packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:299ac46b1e69855dae400f156c0b6b63af5c594a05eb0d77650c365b2760bf5d",
+              "recorded_at": "2026-12-11T05:29:31.841Z",
+              "pr": null
+            }
+          ]
         },
         {
           "id": "G00-A03",
@@ -42,9 +77,28 @@
           "id": "G00-A04",
           "description": "任务选择及状态校验程序可运行",
           "test_entry": "scripts/delta-task.spec.ts",
-          "commands": ["node scripts/delta-task-select.mjs --validate"],
-          "inputs": ["scripts/delta-task-lib.mjs", "scripts/delta-task-verify.mjs", "scripts/delta-task-select.mjs", "scripts/delta-task.spec.ts"],
-          "evidence": []
+          "commands": [
+            "node scripts/delta-task-select.mjs --validate"
+          ],
+          "inputs": [
+            "scripts/delta-task-lib.mjs",
+            "scripts/delta-task-verify.mjs",
+            "scripts/delta-task-select.mjs",
+            "scripts/delta-task.spec.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "8f95d34dd5a7db5a15a2b0ae6e6ebb03ca76669b",
+              "command": "node scripts/delta-task-select.mjs --validate",
+              "test_entry": "scripts/delta-task.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f552f46ae58868c98766cba1888c696698781f76c56be867633e6c04c7cceb70",
+              "recorded_at": "2026-12-11T05:29:31.979Z",
+              "pr": null
+            }
+          ]
         },
         {
           "id": "G00-A05",
@@ -59,7 +113,9 @@
     {
       "id": "G01",
       "name": "终态架构映射及基础架构门禁",
-      "depends_on": ["G00"],
+      "depends_on": [
+        "G00"
+      ],
       "status": "in_progress",
       "pr": null,
       "blocked_reason": null,
@@ -78,7 +134,9 @@
     {
       "id": "G01.01",
       "name": "现有模块职责映射",
-      "depends_on": ["G00"],
+      "depends_on": [
+        "G00"
+      ],
       "parent": "G01",
       "status": "in_progress",
       "pr": null,
@@ -98,7 +156,9 @@
     {
       "id": "G01.02",
       "name": "依赖及边界门禁",
-      "depends_on": ["G00"],
+      "depends_on": [
+        "G00"
+      ],
       "parent": "G01",
       "status": "in_progress",
       "pr": null,
@@ -109,8 +169,15 @@
           "id": "G01.02-A01",
           "description": "真实依赖图无循环依赖且可定位违规",
           "test_entry": "scripts/verify-dependency-gate.ts",
-          "commands": ["pnpm exec tsx scripts/verify-dependency-gate.ts"],
-          "inputs": ["scripts/verify-dependency-gate.ts", "scripts/package-graph.ts", "packages", "pnpm-workspace.yaml"],
+          "commands": [
+            "pnpm exec tsx scripts/verify-dependency-gate.ts"
+          ],
+          "inputs": [
+            "scripts/verify-dependency-gate.ts",
+            "scripts/package-graph.ts",
+            "packages",
+            "pnpm-workspace.yaml"
+          ],
           "evidence": []
         },
         {
@@ -126,7 +193,9 @@
     {
       "id": "G01.03",
       "name": "产品中立性门禁",
-      "depends_on": ["G00"],
+      "depends_on": [
+        "G00"
+      ],
       "parent": "G01",
       "status": "in_progress",
       "pr": null,
@@ -137,8 +206,13 @@
           "id": "G01.03-A01",
           "description": "Runtime 与能力包不依赖 Product 层",
           "test_entry": "scripts/verify-product-neutrality.ts",
-          "commands": ["pnpm exec tsx scripts/verify-product-neutrality.ts"],
-          "inputs": ["scripts/verify-product-neutrality.ts", "packages"],
+          "commands": [
+            "pnpm exec tsx scripts/verify-product-neutrality.ts"
+          ],
+          "inputs": [
+            "scripts/verify-product-neutrality.ts",
+            "packages"
+          ],
           "evidence": []
         },
         {
@@ -154,7 +228,9 @@
     {
       "id": "G01.04",
       "name": "Agent 引擎耦合基线",
-      "depends_on": ["G00"],
+      "depends_on": [
+        "G00"
+      ],
       "parent": "G01",
       "status": "pending",
       "pr": null,
@@ -173,7 +249,9 @@
     {
       "id": "G02",
       "name": "权威状态所有权及状态转换",
-      "depends_on": ["G01"],
+      "depends_on": [
+        "G01"
+      ],
       "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
@@ -183,9 +261,26 @@
           "id": "G02-A01",
           "description": "Goal 状态转换合法，非法转换与迟到事件被拒绝",
           "test_entry": "packages/goal/goal/tests/goal.spec.ts",
-          "commands": ["node node_modules/vitest/vitest.mjs run packages/goal/goal/tests/goal.spec.ts packages/goal/goal/tests/projection.spec.ts"],
-          "inputs": ["packages/goal/goal/src", "packages/goal/goal/tests"],
-          "evidence": []
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/goal/goal/tests/goal.spec.ts packages/goal/goal/tests/projection.spec.ts"
+          ],
+          "inputs": [
+            "packages/goal/goal/src",
+            "packages/goal/goal/tests"
+          ],
+          "evidence": [
+            {
+              "source_sha": "8f95d34dd5a7db5a15a2b0ae6e6ebb03ca76669b",
+              "command": "node node_modules/vitest/vitest.mjs run packages/goal/goal/tests/goal.spec.ts packages/goal/goal/tests/projection.spec.ts",
+              "test_entry": "packages/goal/goal/tests/goal.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:58b536be846e6fcf162701ab2bd87b3286750c3ccc7f0958545b1f8cb654deac",
+              "recorded_at": "2026-12-11T05:31:31.780Z",
+              "pr": null
+            }
+          ]
         },
         {
           "id": "G02-A02",
@@ -200,7 +295,9 @@
     {
       "id": "G03",
       "name": "计划版本、并发修订及幂等",
-      "depends_on": ["G02"],
+      "depends_on": [
+        "G02"
+      ],
       "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
@@ -210,9 +307,28 @@
           "id": "G03-A01",
           "description": "计划版本和并发修订控制：过期版本被拒绝，仅当前版本生效",
           "test_entry": "packages/goal/goal/tests/goal.spec.ts",
-          "commands": ["node node_modules/vitest/vitest.mjs run packages/goal/goal/tests/goal.spec.ts packages/goal/goal-round-driver/tests/goal-round-driver.spec.ts"],
-          "inputs": ["packages/goal/goal/src", "packages/goal/goal/tests", "packages/goal/goal-round-driver/src", "packages/goal/goal-round-driver/tests"],
-          "evidence": []
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/goal/goal/tests/goal.spec.ts packages/goal/goal-round-driver/tests/goal-round-driver.spec.ts"
+          ],
+          "inputs": [
+            "packages/goal/goal/src",
+            "packages/goal/goal/tests",
+            "packages/goal/goal-round-driver/src",
+            "packages/goal/goal-round-driver/tests"
+          ],
+          "evidence": [
+            {
+              "source_sha": "8f95d34dd5a7db5a15a2b0ae6e6ebb03ca76669b",
+              "command": "node node_modules/vitest/vitest.mjs run packages/goal/goal/tests/goal.spec.ts packages/goal/goal-round-driver/tests/goal-round-driver.spec.ts",
+              "test_entry": "packages/goal/goal/tests/goal.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:084a7a9db3ea7771a208ae978fce85ef140227ac486a1524bcc431f6d7a4d3ab",
+              "recorded_at": "2026-12-11T05:31:43.534Z",
+              "pr": null
+            }
+          ]
         },
         {
           "id": "G03-A02",
@@ -227,7 +343,9 @@
     {
       "id": "G04",
       "name": "Session 持久化及投影重建",
-      "depends_on": ["G03"],
+      "depends_on": [
+        "G03"
+      ],
       "status": "in_progress",
       "pr": null,
       "blocked_reason": null,
@@ -254,7 +372,9 @@
     {
       "id": "G05",
       "name": "权限、执行意图及操作回执",
-      "depends_on": ["G04"],
+      "depends_on": [
+        "G04"
+      ],
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
@@ -272,7 +392,9 @@
     {
       "id": "G06",
       "name": "成果验证及证据驱动终态",
-      "depends_on": ["G05"],
+      "depends_on": [
+        "G05"
+      ],
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
@@ -290,7 +412,9 @@
     {
       "id": "G07",
       "name": "产品入口接通及文档任务链",
-      "depends_on": ["G06"],
+      "depends_on": [
+        "G06"
+      ],
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
@@ -308,7 +432,9 @@
     {
       "id": "G08",
       "name": "崩溃恢复、取消及不确定副作用",
-      "depends_on": ["G07"],
+      "depends_on": [
+        "G07"
+      ],
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
@@ -326,7 +452,9 @@
     {
       "id": "G09",
       "name": "Windows 便携版发行验收",
-      "depends_on": ["G08"],
+      "depends_on": [
+        "G08"
+      ],
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
@@ -345,7 +473,9 @@
     {
       "id": "G10",
       "name": "Runtime 独立运行及 Agent 引擎解耦",
-      "depends_on": ["G08"],
+      "depends_on": [
+        "G08"
+      ],
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
@@ -363,7 +493,9 @@
     {
       "id": "G10.01",
       "name": "Runtime 无 UI 独立运行",
-      "depends_on": ["G08"],
+      "depends_on": [
+        "G08"
+      ],
       "parent": "G10",
       "status": "pending",
       "pr": null,
@@ -382,7 +514,9 @@
     {
       "id": "G10.02",
       "name": "Agent 执行公共合同",
-      "depends_on": ["G10.01"],
+      "depends_on": [
+        "G10.01"
+      ],
       "parent": "G10",
       "status": "pending",
       "pr": null,
@@ -401,7 +535,9 @@
     {
       "id": "G10.03",
       "name": "Harness 独立装配及适配",
-      "depends_on": ["G10.02"],
+      "depends_on": [
+        "G10.02"
+      ],
       "parent": "G10",
       "status": "pending",
       "pr": null,
@@ -420,7 +556,9 @@
     {
       "id": "G10.04",
       "name": "确定性测试引擎替换验证",
-      "depends_on": ["G10.03"],
+      "depends_on": [
+        "G10.03"
+      ],
       "parent": "G10",
       "status": "pending",
       "pr": null,
@@ -439,7 +577,9 @@
     {
       "id": "G10.05",
       "name": "引擎权限、预算及副作用隔离",
-      "depends_on": ["G10.03"],
+      "depends_on": [
+        "G10.03"
+      ],
       "parent": "G10",
       "status": "pending",
       "pr": null,
@@ -458,7 +598,10 @@
     {
       "id": "G10.06",
       "name": "第二种真实 Agent 引擎替换验证",
-      "depends_on": ["G10.04", "G10.05"],
+      "depends_on": [
+        "G10.04",
+        "G10.05"
+      ],
       "parent": "G10",
       "status": "pending",
       "pr": null,
@@ -477,7 +620,9 @@
     {
       "id": "G10.07",
       "name": "Harness 插件兼容及生命周期回归",
-      "depends_on": ["G10.03"],
+      "depends_on": [
+        "G10.03"
+      ],
       "parent": "G10",
       "status": "pending",
       "pr": null,
@@ -496,7 +641,10 @@
     {
       "id": "G10.08",
       "name": "通用核心独立抽取及替换验收",
-      "depends_on": ["G10.04", "G10.05"],
+      "depends_on": [
+        "G10.04",
+        "G10.05"
+      ],
       "parent": "G10",
       "status": "pending",
       "pr": null,
@@ -515,7 +663,9 @@
     {
       "id": "G11",
       "name": "确定性工作流及无模型运行",
-      "depends_on": ["G10"],
+      "depends_on": [
+        "G10"
+      ],
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
@@ -533,7 +683,9 @@
     {
       "id": "G12",
       "name": "上下文来源、隔离及预算",
-      "depends_on": ["G10"],
+      "depends_on": [
+        "G10"
+      ],
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
@@ -551,7 +703,9 @@
     {
       "id": "G13",
       "name": "模型适配及受控模型切换",
-      "depends_on": ["G12"],
+      "depends_on": [
+        "G12"
+      ],
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
@@ -569,7 +723,9 @@
     {
       "id": "G14",
       "name": "长期记忆及删除机制",
-      "depends_on": ["G12"],
+      "depends_on": [
+        "G12"
+      ],
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
@@ -587,7 +743,10 @@
     {
       "id": "G15",
       "name": "多 Agent 协作及子预算",
-      "depends_on": ["G08", "G13"],
+      "depends_on": [
+        "G08",
+        "G13"
+      ],
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
@@ -605,7 +764,10 @@
     {
       "id": "G16",
       "name": "Side Chat 及版本化修订",
-      "depends_on": ["G03", "G15"],
+      "depends_on": [
+        "G03",
+        "G15"
+      ],
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
@@ -623,7 +785,10 @@
     {
       "id": "G17",
       "name": "办公、研究、创作及 Coding 能力扩展",
-      "depends_on": ["G11", "G13"],
+      "depends_on": [
+        "G11",
+        "G13"
+      ],
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
@@ -641,7 +806,9 @@
     {
       "id": "G18",
       "name": "知识组织及来源验证",
-      "depends_on": ["G14"],
+      "depends_on": [
+        "G14"
+      ],
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
@@ -659,7 +826,9 @@
     {
       "id": "G19",
       "name": "经验沉淀及复用",
-      "depends_on": ["G18"],
+      "depends_on": [
+        "G18"
+      ],
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
@@ -677,7 +846,10 @@
     {
       "id": "G20",
       "name": "技能生成、验证及组合",
-      "depends_on": ["G11", "G19"],
+      "depends_on": [
+        "G11",
+        "G19"
+      ],
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
@@ -695,7 +867,10 @@
     {
       "id": "G21",
       "name": "反思、纠错及策略调整",
-      "depends_on": ["G19", "G20"],
+      "depends_on": [
+        "G19",
+        "G20"
+      ],
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
@@ -713,7 +888,9 @@
     {
       "id": "G22",
       "name": "持续学习及知识迁移",
-      "depends_on": ["G21"],
+      "depends_on": [
+        "G21"
+      ],
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
@@ -731,7 +908,9 @@
     {
       "id": "G23",
       "name": "受控自主演进",
-      "depends_on": ["G22"],
+      "depends_on": [
+        "G22"
+      ],
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
@@ -749,7 +928,10 @@
     {
       "id": "G24",
       "name": "存储实现迁移及回滚",
-      "depends_on": ["G08", "G10"],
+      "depends_on": [
+        "G08",
+        "G10"
+      ],
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
@@ -767,7 +949,10 @@
     {
       "id": "G25",
       "name": "Tauri 2 / Rust 产品迁移",
-      "depends_on": ["G10", "G11"],
+      "depends_on": [
+        "G10",
+        "G11"
+      ],
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
@@ -785,7 +970,9 @@
     {
       "id": "G26",
       "name": "Docker 及其他平台扩展",
-      "depends_on": ["G10"],
+      "depends_on": [
+        "G10"
+      ],
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
