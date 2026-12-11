@@ -168,9 +168,14 @@ export function checkPluginRecordCallers(files: ReadonlyMap<string, string>): Pl
     throw new Error(`verify-plugin-record-callers: ${OWNER_FILE} no longer exports function ${RESTRICTED_NAME}; update this gate with the move or rename.`)
   }
   const paths = [...files.keys()]
-  if (!paths.some(file => file.startsWith(EXPERIMENTAL_PREFIX))
-    || !paths.some(file => file.startsWith('packages/') && !isAdmittedCaller(file))) {
-    throw new Error('verify-plugin-record-callers: the corpus lacks experimental or release package source; the file listing no longer matches the repository.')
+  // An empty or narrowed corpus would pass vacuously. Require both a release package source and
+  // one admitted, non-owner reference, so a boundary change cannot silently disable discovery.
+  if (!paths.some(file => file.startsWith('packages/') && !isAdmittedCaller(file))) {
+    throw new Error('verify-plugin-record-callers: the corpus lacks release package source; the file listing no longer matches the repository.')
+  }
+  if (!paths.some(file => file !== OWNER_FILE && isAdmittedCaller(file)
+    && findPluginRecordReferences(file, files.get(file) ?? '').length > 0)) {
+    throw new Error('verify-plugin-record-callers: the corpus lacks an admitted reference; the file listing no longer matches the repository.')
   }
   return paths
     .filter(file => !isAdmittedCaller(file))
