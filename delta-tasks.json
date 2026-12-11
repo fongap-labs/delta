@@ -20,7 +20,7 @@
         {
           "id": "G00-A01",
           "description": "机器可读任务依赖图存在且格式有效",
-          "test_entry": "scripts/delta-task-state.spec.ts",
+          "test_entry": "scripts/verify-repository-references.spec.ts",
           "commands": [
             "node scripts/delta-task-verify.mjs --validate"
           ],
@@ -28,7 +28,7 @@
             "scripts/delta-task-lib.mjs",
             "scripts/delta-task-verify.mjs",
             "scripts/delta-task-select.mjs",
-            "scripts/delta-task-state.spec.ts"
+            "scripts/verify-repository-references.spec.ts"
           ],
           "evidence": [
             {
@@ -167,7 +167,7 @@
         {
           "id": "G00-A04",
           "description": "任务选择及状态校验程序可运行",
-          "test_entry": "scripts/delta-task-state.spec.ts",
+          "test_entry": "scripts/verify-repository-references.spec.ts",
           "commands": [
             "node scripts/delta-task-select.mjs --validate"
           ],
@@ -175,7 +175,7 @@
             "scripts/delta-task-lib.mjs",
             "scripts/delta-task-verify.mjs",
             "scripts/delta-task-select.mjs",
-            "scripts/delta-task-state.spec.ts"
+            "scripts/verify-repository-references.spec.ts"
           ],
           "evidence": [
             {
