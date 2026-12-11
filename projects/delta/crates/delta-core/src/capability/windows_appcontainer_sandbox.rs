@@ -231,7 +231,7 @@ struct PrivateTempDir(Option<PathBuf>);
 
 impl PrivateTempDir {
     fn create_under(parent: &Path, prefix: &str) -> Result<Self, String> {
-        fs::create_dir_all(&parent)
+        fs::create_dir_all(parent)
             .map_err(|error| format!("creating AppContainer temp root failed: {error}"))?;
         let path = parent.join(format!("{prefix}-{}", uuid::Uuid::new_v4()));
         fs::create_dir(&path).map_err(|error| {
@@ -403,20 +403,21 @@ fn update_acl(
         ));
     }
 
-    let mut explicit = EXPLICIT_ACCESS_W::default();
-    explicit.grfAccessPermissions = access;
-    explicit.grfAccessMode = mode;
-    explicit.grfInheritance = if should_inherit {
-        SUB_CONTAINERS_AND_OBJECTS_INHERIT
-    } else {
-        0
-    };
-    explicit.Trustee = TRUSTEE_W {
-        pMultipleTrustee: null_mut(),
-        MultipleTrusteeOperation: NO_MULTIPLE_TRUSTEE,
-        TrusteeForm: TRUSTEE_IS_SID,
-        TrusteeType: TRUSTEE_IS_UNKNOWN,
-        ptstrName: sid.cast(),
+    let explicit = EXPLICIT_ACCESS_W {
+        grfAccessPermissions: access,
+        grfAccessMode: mode,
+        grfInheritance: if should_inherit {
+            SUB_CONTAINERS_AND_OBJECTS_INHERIT
+        } else {
+            0
+        },
+        Trustee: TRUSTEE_W {
+            pMultipleTrustee: null_mut(),
+            MultipleTrusteeOperation: NO_MULTIPLE_TRUSTEE,
+            TrusteeForm: TRUSTEE_IS_SID,
+            TrusteeType: TRUSTEE_IS_UNKNOWN,
+            ptstrName: sid.cast(),
+        },
     };
     let mut new_acl = null_mut();
     // SAFETY: `explicit` and `old_acl` remain valid for the duration of the call.
@@ -691,13 +692,13 @@ fn spawn_appcontainer_process(
 fn pipe() -> Result<(OwnedHandle, OwnedHandle), String> {
     let mut read = null_mut();
     let mut write = null_mut();
-    let mut security = SECURITY_ATTRIBUTES {
+    let security = SECURITY_ATTRIBUTES {
         nLength: size_of::<SECURITY_ATTRIBUTES>() as u32,
         lpSecurityDescriptor: null_mut(),
         bInheritHandle: 1,
     };
     // SAFETY: pointers refer to writable outputs and a valid attributes struct.
-    if unsafe { CreatePipe(&mut read, &mut write, &mut security, 0) } == 0 {
+    if unsafe { CreatePipe(&mut read, &mut write, &security, 0) } == 0 {
         return Err(last_error("creating worker pipes"));
     }
     let read = unsafe { OwnedHandle::from_raw_handle(read as RawHandle) };
@@ -731,7 +732,7 @@ fn environment_block(
             Ok(entry)
         })
         .collect::<Result<Vec<_>, String>>()?;
-    variables.sort_by(|left, right| left.cmp(right));
+    variables.sort();
     let mut block = Vec::new();
     for variable in variables {
         block.extend(variable);

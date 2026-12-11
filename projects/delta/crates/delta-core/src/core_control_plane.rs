@@ -1246,6 +1246,19 @@ impl CoreControlPlane {
         json!({"ok": true})
     }
 
+    /// Create or update the durable session row before its first turn. Product shells use this
+    /// typed port when they must set session-level options (workspace, model, unattended) before
+    /// starting a run; the runtime remains the authority for everything that follows.
+    pub fn ensure_session(
+        &self,
+        session_id: &str,
+        workspace: Option<&str>,
+        model_id: &str,
+    ) -> Result<Value, String> {
+        control_plane::ensure_session(&self.state_dir, session_id, workspace, model_id)
+            .map_err(|error| error.to_string())
+    }
+
     pub fn list_sessions(&self, workspace: Option<&str>) -> Result<Value, String> {
         control_plane::list_sessions(&self.state_dir, workspace).map_err(|error| error.to_string())
     }

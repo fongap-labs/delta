@@ -476,3 +476,57 @@ fn model_request_event_has_one_definition() {
         }
     }
 }
+
+/// The headless shell must boot the real core without the Tauri desktop shell.
+mod headless_cli {
+    use std::process::{Command, Stdio};
+
+    fn headless() -> Command {
+        Command::new(env!("CARGO_BIN_EXE_delta-headless"))
+    }
+
+    #[test]
+    fn self_test_runs_the_core_without_the_desktop_shell() {
+        let output = headless()
+            .arg("self-test")
+            .output()
+            .expect("start delta-headless self-test");
+        assert!(
+            output.status.success(),
+            "self-test failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let summary: serde_json::Value =
+            serde_json::from_slice(&output.stdout).expect("self-test prints one JSON summary");
+        assert_eq!(summary["ok"], true);
+        assert_eq!(summary["command"], "self-test");
+        assert!(summary["stateDir"].as_str().is_some());
+    }
+
+    #[test]
+    fn self_test_keeps_an_explicit_state_directory() {
+        let state = tempfile::tempdir().expect("temporary state directory");
+        let output = headless()
+            .args(["self-test", "--state-dir"])
+            .arg(state.path())
+            .output()
+            .expect("start delta-headless self-test");
+        assert!(
+            output.status.success(),
+            "self-test failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(state.path().join("run_events.db").exists());
+    }
+
+    #[test]
+    fn run_without_a_prompt_is_a_usage_error() {
+        let output = headless()
+            .arg("run")
+            .stdin(Stdio::null())
+            .output()
+            .expect("start delta-headless run");
+        assert_eq!(output.status.code(), Some(2));
+        assert!(String::from_utf8_lossy(&output.stderr).contains("prompt"));
+    }
+}

@@ -1098,6 +1098,7 @@ mod tests {
 
     /// A gzip-compressed tar of `files` (path, body, mode) and `links` (path, target), with a
     /// manifest of `format` that lists the regular files.
+    #[cfg(unix)]
     fn tar_gz_of(format: &str, files: &[(&str, &str, u32)], links: &[(&str, &str)]) -> Vec<u8> {
         let mut listed: Vec<serde_json::Value> = files
             .iter()
@@ -1143,6 +1144,7 @@ mod tests {
         builder.into_inner().unwrap().finish().unwrap()
     }
 
+    #[cfg(unix)]
     fn tar_source_for(bytes: &[u8]) -> PackSource {
         PackSource {
             archive: ArchiveFormat::TarGz,
