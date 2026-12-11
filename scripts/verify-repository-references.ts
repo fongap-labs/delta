@@ -42,11 +42,17 @@ function activeLines(file: string, lines: string[]): string[] {
   return lines.map((line, index) => index >= start && (nextHeading < 0 || index < nextHeading) ? line : '')
 }
 
+/** Exact machine-readable source pins that are data, not maintained prose references. */
+const APPROVED_PIN_LINES: ReadonlyMap<string, RegExp> = new Map([
+  ['upstream.lock.json', /^\s*"(?:commit|baseCommit|initialImportCommit)"\s*:\s*"[a-f0-9]{40}",?\s*$/],
+  ['delta-baseline.json', /^\s*"baseline_sha"\s*:\s*"[a-f0-9]{40}",?\s*$/],
+  ['delta-tasks.json', /^\s*"source_sha"\s*:\s*"[a-f0-9]{40}",?\s*$/],
+])
+
 /** Permit exact immutable source pins and their runtime assertion. */
 function isApprovedBaselinePin(file: string, line: string): boolean {
-  if (file === 'upstream.lock.json') {
-    return /^\s*"(?:commit|baseCommit|initialImportCommit)"\s*:\s*"[a-f0-9]{40}",?\s*$/.test(line)
-  }
+  const approvedPin = APPROVED_PIN_LINES.get(file)
+  if (approvedPin !== undefined) return approvedPin.test(line)
   if (file !== 'scripts/delta-verify.mjs') return false
   return /^\s*\|\| lock\.upstream\?\.commit !== '[a-f0-9]{40}'\s*$/.test(line)
     || /^\s*\|\| lock\.deltaImport\?\.baseCommit !== '[a-f0-9]{40}'\)\s*\{\s*$/.test(line)

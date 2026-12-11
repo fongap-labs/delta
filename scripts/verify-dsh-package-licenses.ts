@@ -63,6 +63,10 @@ export function inspectDshPackageLicenses(root: string): DshPackageLicenseReport
     const name = manifest.name
     if (typeof name !== 'string' || !DSH_PACKAGE_NAME.test(name)) continue
 
+    // Only distributed npm packages must declare MIT. The private workspace
+    // root is governed by the repository LICENSE, so it is not an npm package.
+    if (manifest.private === true) continue
+
     packageCount++
     if (manifest.license !== 'MIT') {
       const normalizedFile = file.split(sep).join('/')

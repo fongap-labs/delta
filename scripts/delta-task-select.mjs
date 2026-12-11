@@ -1,79 +1,115 @@
+#!/usr/bin/env node
 /**
- * Deterministic task selection and validation for Delta G+ development.
- * Reads delta-tasks.json and outputs the next executable task.
+ * Deterministic task selection for Delta G+ development.
+ * Reads delta-tasks.json, validates it, and prints the next executable task.
+ *
+ * Usage:
+ *   node scripts/delta-task-select.mjs [--root <dir>] [--validate] [--json]
  */
-import { readFileSync, existsSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { dirname, join } from 'node:path'
+import { selectNextTask, validateTaskState } from './delta-task-lib.mjs'
 
-const root = dirname(dirname(fileURLToPath(import.meta.url)))
-const args = process.argv.slice(2)
+const defaultRoot = dirname(dirname(fileURLToPath(import.meta.url)))
 
-function loadTasks() {
-  const path = join(root, 'delta-tasks.json')
-  if (!existsSync(path)) {
-    console.error('delta-tasks.json not found')
-    process.exit(1)
+/** Parse the small fixed CLI surface without a dependency. */
+function parseArgs(argv) {
+  const options = { root: defaultRoot, isValidateOnly: false, isJson: false }
+  for (let index = 0; index < argv.length; index += 1) {
+    const argument = argv[index]
+    if (argument === '--root') {
+      const value = argv[index + 1]
+      if (value === undefined) throw new Error('--root requires a directory')
+      options.root = resolve(value)
+      index += 1
+    } else if (argument === '--validate') {
+      options.isValidateOnly = true
+    } else if (argument === '--json') {
+      options.isJson = true
+    } else {
+      throw new Error(`unknown argument: ${argument}`)
+    }
   }
-  return JSON.parse(readFileSync(path, 'utf8'))
+  return options
 }
 
-function findNextTask(state) {
-  const { tasks } = state
-  // Find tasks with all dependencies passed and status pending or in_progress
-  for (const task of tasks) {
-    if (task.status === 'passed' || task.status === 'blocked') continue
-    const depsPassed = task.depends_on.every(dep => {
-      const depTask = tasks.find(t => t.id === dep)
-      return depTask?.status === 'passed'
-    })
-    if (depsPassed) return task
+/** Run one git command in the repository and return trimmed output. */
+function git(root, args) {
+  return execFileSync('git', args, {
+    cwd: root,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }).trim()
+}
+
+/** Bind evidence validity to the current HEAD and its history. */
+function gitContext(root) {
+  const headSha = git(root, ['rev-parse', 'HEAD'])
+  return {
+    headSha,
+    isAncestor(ancestor, descendant) {
+      try {
+        git(root, ['merge-base', '--is-ancestor', ancestor, descendant])
+        return true
+      } catch {
+        return false
+      }
+    },
+    changedFilesSince: sha => git(root, ['diff', '--name-only', `${sha}..HEAD`])
+      .split('\n')
+      .filter(Boolean)
+      .map(file => file.replace(/\\/g, '/')),
   }
-  return null
 }
 
 function main() {
-  const state = loadTasks()
-  if (args.includes('--validate')) {
-    console.log('Validating task state...')
-    const { tasks } = state
-    // Check for dependency cycles
-    const visited = new Set()
-    const visiting = new Set()
-    function hasCycle(taskId) {
-      if (visiting.has(taskId)) return true
-      if (visited.has(taskId)) return false
-      visiting.add(taskId)
-      const task = tasks.find(t => t.id === taskId)
-      if (!task) { visiting.delete(taskId); return false }
-      for (const dep of task.depends_on) {
-        if (hasCycle(dep)) return true
-      }
-      visiting.delete(taskId)
-      visited.add(taskId)
-      return false
-    }
-    for (const task of tasks) {
-      if (hasCycle(task.id)) {
-        console.error('Dependency cycle detected at task: ' + task.id)
-        process.exit(1)
-      }
-    }
-    console.log('Task state schema valid. ' + tasks.length + ' tasks loaded.')
+  const options = parseArgs(process.argv.slice(2))
+  const path = join(options.root, 'delta-tasks.json')
+  if (!existsSync(path)) throw new Error(`delta-tasks.json not found under ${options.root}`)
+  const state = JSON.parse(readFileSync(path, 'utf8'))
+  const violations = validateTaskState(state, gitContext(options.root))
+  if (violations.length > 0) {
+    console.error('delta-task-select: invalid task state:')
+    for (const violation of violations) console.error(`  ${violation}`)
+    process.exit(1)
+  }
+  if (options.isValidateOnly) {
+    console.log(`delta-task-select: task graph valid. ${state.tasks.length} tasks loaded.`)
     return
   }
-  const next = findNextTask(state)
-  if (next) {
-    console.log(JSON.stringify({
-      task_id: next.id,
-      name: next.name,
-      status: next.status,
-      depends_on: next.depends_on,
-      acceptance: next.acceptance
-    }, null, 2))
-  } else {
-    console.log('All tasks completed or blocked.')
+  const next = selectNextTask(state)
+  if (next === null) {
+    console.log('delta-task-select: no executable task; every task is passed, blocked, or carried by an open PR.')
+    return
+  }
+  const summary = {
+    task_id: next.id,
+    name: next.name,
+    status: next.status,
+    depends_on: next.depends_on,
+    acceptance: next.acceptance.map(acceptance => ({
+      id: acceptance.id,
+      description: acceptance.description,
+      test_entry: acceptance.test_entry,
+      commands: acceptance.commands,
+    })),
+  }
+  if (options.isJson) {
+    console.log(JSON.stringify(summary, null, 2))
+    return
+  }
+  console.log(`${next.id} [${next.status}] ${next.name}`)
+  for (const acceptance of summary.acceptance) {
+    const command = acceptance.commands.length > 0 ? ` -> ${acceptance.commands.join('; ')}` : ''
+    console.log(`  ${acceptance.id}: ${acceptance.description}${command}`)
   }
 }
 
-main()
+try {
+  main()
+} catch (error) {
+  console.error(`delta-task-select: ${error instanceof Error ? error.message : String(error)}`)
+  process.exit(1)
+}
