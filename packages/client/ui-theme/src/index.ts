@@ -10,10 +10,6 @@ import type {} from '@deepseek-ai/dsh-host-webserver'
 import { bootThemeInjections } from './boot-theme.ts'
 import { DEFAULT_PREFERENCE, FONT_SIZE_SPECS, fontSizeSchema, THEME_PREFERENCES } from './theme-settings.ts'
 
-export {
-  DESIGN_TOKEN_VALUES, getDesignTokenNumber, getDesignTokenSnapshot, getDesignTokenValue,
-  type DesignTokenTheme,
-} from './generated/design-token-values.ts'
 export type { DesignTokenName } from './generated/design-tokens.ts'
 
 export {
