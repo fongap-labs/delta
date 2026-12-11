@@ -74,7 +74,7 @@ function git(root: string, args: string[]): string {
 
 function initRepo(root: string): void {
   git(root, ['init', '-q'])
-  git(root, ['config', 'user.email', 'delta-task@example.com'])
+  git(root, ['config', 'user.email', 'delta-task'])
   git(root, ['config', 'user.name', 'Delta Task Test'])
   writeFileSync(join(root, 'input.ts'), 'export const value = 1\n')
   git(root, ['add', '.'])
