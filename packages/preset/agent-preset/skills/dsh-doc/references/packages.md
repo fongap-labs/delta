@@ -210,6 +210,7 @@
 | 插件包 | 接受配置 |
 |---|---|
 | `@delta/forge` | 是 |
+| `@delta/memory` | 否 |
 
 ## document
 
@@ -299,6 +300,14 @@
 | `@deepseek-ai/dsh-llm-pi-ai` | 是 |
 | `@deepseek-ai/dsh-llm-retry` | 是 |
 | `@deepseek-ai/dsh-token-meter` | 是 |
+
+## lsp
+
+| 插件包 | 接受配置 |
+|---|---|
+| `@deepseek-ai/dsh-lsp` | 否 |
+| `@deepseek-ai/dsh-lsp-stdio` | 是 |
+| `@deepseek-ai/dsh-tool-lsp` | 是 |
 
 ## mcp
 
@@ -424,6 +433,9 @@
 | 插件包 | 接受配置 |
 |---|---|
 | `@deepseek-ai/dsh-subagent` | 是 |
+| `@deepseek-ai/dsh-subagent-acp` | 是 |
+| `@deepseek-ai/dsh-subagent-claude-code` | 是 |
+| `@deepseek-ai/dsh-subagent-codex` | 是 |
 | `@deepseek-ai/dsh-subagent-dsh-sdk` | 是 |
 | `@deepseek-ai/dsh-subagent-fork-in-process` | 是 |
 | `@deepseek-ai/dsh-subagent-spawn-in-process` | 是 |

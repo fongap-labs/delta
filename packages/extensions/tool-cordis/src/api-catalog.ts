@@ -8396,8 +8396,12 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type SideChatId = Branded<\'side-chat-id\'>;',
   },
   {
+    name: 'SideChatReturnAction',
+    declaration: 'export type SideChatReturnAction = \'send-to-main\' | \'steer-main\';',
+  },
+  {
     name: 'SideChatReturnRequest',
-    declaration: 'export interface SideChatReturnRequest {\n    readonly sideChatSessionId: SessionId;\n    readonly sideChatId: SideChatId;\n    readonly action: \'send-to-main\';\n}',
+    declaration: 'export interface SideChatReturnRequest {\n    readonly sideChatSessionId: SessionId;\n    readonly sideChatId: SideChatId;\n    readonly action: SideChatReturnAction;\n}',
   },
   {
     name: 'SignInAttemptId',
