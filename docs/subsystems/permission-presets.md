@@ -14,7 +14,7 @@
 interface PresetSpec {
   /** The `sandbox/mode` value the preset writes through. */
   sandbox: SandboxMode
-  /** The approval value the preset writes through `approval/mode` or `approval/policy`. */
+  /** The `approval/policy` value the preset writes through. */
   approval: ApprovalPolicy
   /** The display label a client shows for this preset; the raw table key when omitted. */
   name?: string

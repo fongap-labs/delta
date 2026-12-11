@@ -30,10 +30,12 @@ type ApprovalOutcome = 'allowed-once' | 'rejected' | 'cancelled' | 'unavailable'
 应答者和远程客户端通过 `ApprovalDecision` 表达用户选择；会话内授权会在服务端记为 `allowed-session`，之后同会话同操作类别的请求无需再次询问。其 `grantKey` 保存在决定事件中，并纳入 `approvalState` 投影。审计事件也会区分按策略自动批准和同一工具调用内复用的决定。
 
 ```ts type-equiv
-/** User answer, including a grant for the current Session and operation class. */
+/** User answer to an approval request, including a grant for this Session. */
 type ApprovalDecision = ApprovalOutcome | 'allowed-session'
+```
 
-/** Audited result, including approvals fulfilled by policy or the current call. */
+```ts type-equiv
+/** Audited result, including grants fulfilled by the active policy or call. */
 type ApprovalAuditOutcome = ApprovalDecision | 'allowed-by-policy' | 'allowed-by-call'
 ```
 
@@ -46,10 +48,15 @@ type ApprovalAuditOutcome = ApprovalDecision | 'allowed-by-policy' | 'allowed-by
  * A session's approval policy — what happens to an {@link ApprovalService}
  * ask BEFORE any interactive answerer sees it:
  *
- * - `'ask-every'` — request approval before each tool dispatch.
- * - `'ask'` (the default) — delegate approval requests to composed answerers.
- * - `'allow'` — grant approval requests without prompting.
- * - `'never'` — reject approval requests deterministically without prompting.
+ * - `'ask'` (the default) — ask for approval only when an operation requires it.
+ * - `'ask-every'` — ask before dispatching each tool call.
+ * - `'allow'` — automatically grant approval requests.
+ * - `'never'` — reject approval requests without prompting.
+ *
+ * With `'ask'` and `'ask-every'`, requests delegate to the composed answerers;
+ * with none composed, the chain falls through to the fail-closed `'unavailable'`.
+ * The strict headless stance is `'never'`; `'allow'` is reserved for explicit
+ * Full access selections.
  */
 type ApprovalPolicy = 'ask' | 'ask-every' | 'allow' | 'never'
 ```
@@ -81,7 +88,7 @@ interface ApprovalRequest extends ApprovalRequestEvent {
   readonly callId?: ToolCallId
   /** The asker's human-readable explanation of WHY it is asking. */
   readonly reason?: string
-  /** Stable class of operation covered by a Session grant; defaults to `toolName`. */
+  /** Stable class of operation covered by a session grant; defaults to `toolName`. */
   readonly approvalScope?: string
   /**
    * Aborting withdraws the question: the request settles `'cancelled'`
