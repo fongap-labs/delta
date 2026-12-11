@@ -192,8 +192,11 @@ it('automatically discovers a new transitive private package and aggregates miss
 
 it('builds portable artifacts without repeating primary runtime preparation', () => {
   const portable = readFileSync(new URL('../scripts/package-delta-portable.mjs', import.meta.url), 'utf8')
-  expect(portable).toContain("JSON.parse(readFileSync(join(repositoryRoot, 'upstream.lock.json'), 'utf8')).upstream.commit")
-  expect(portable).toContain('harnessSource: harnessSourceCommit')
+  expect(portable).toContain("writeFileSync(join(otherOutput, 'VERSION.json')")
+  expect(portable).toContain('sourceCommit,')
+  expect(portable).toContain('sourceDirty:')
+  expect(portable).toContain("platform: 'win32-x64'")
+  expect(portable).not.toContain('harnessSource')
   const runtime = readFileSync(new URL('../scripts/prepare-runtime.ts', import.meta.url), 'utf8')
   expect(portable).toContain("['scripts/build.ts', '--profile', 'local', '--scope', 'artifacts']")
   expect(portable).not.toContain("'apps/desktop/scripts/prepare-primary-runtime.ts'")
@@ -222,7 +225,7 @@ it('stages the centrally assembled portable layout with configured names', () =>
   expect(createPortableCliLauncher('Delta.exe', 'delta')).toContain('"%~dp0Delta.exe" --expose-internals')
   const verifier = readFileSync(new URL('../scripts/verify-delta-release.mjs', import.meta.url), 'utf8')
   expect(verifier).toContain("['App', 'Data', launcherName, 'Other'].sort().join(',')")
-  expect(verifier).toContain("`App/${executableName}`")
+  expect(verifier).toContain('`App/${executableName}`')
   expect(verifier).toContain('path === launcherName')
 })
 
