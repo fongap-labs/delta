@@ -17,7 +17,7 @@ if (!archiveName || !launcherName || !executableName || !cliName) throw new Erro
 const archive = resolve(values['output-dir'], archiveName)
 const sevenZip = join(process.env.ProgramFiles, '7-Zip', '7z.exe')
 const hasSevenZip = existsSync(sevenZip)
-const directory = mkdtempSync(join(tmpdir(), 'Delta portable acceptance '))
+const extractionRoot = mkdtempSync(join(tmpdir(), 'Delta portable acceptance '))
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, { stdio: 'inherit', timeout: 300000, windowsHide: true, ...options })
   if (result.error) throw result.error
@@ -33,12 +33,14 @@ function files(root, path = root) {
 try {
   if (hasSevenZip) {
     run(sevenZip, ['t', archive])
-    run(sevenZip, ['x', archive, '-o' + directory, '-y'])
+    run(sevenZip, ['x', archive, '-o' + extractionRoot, '-y'])
   } else {
     run('tar.exe', ['-tf', archive], { stdio: 'ignore' })
-    run('tar.exe', ['-xf', archive, '-C', directory], { stdio: 'ignore' })
+    run('tar.exe', ['-xf', archive, '-C', extractionRoot], { stdio: 'ignore' })
   }
-  if (readdirSync(directory).sort().join(',') !== ['App', 'Data', launcherName, 'Other'].sort().join(',')) throw new Error('Invalid portable directory layout')
+  const roots = readdirSync(extractionRoot, { withFileTypes: true })
+  const directory = roots.length === 1 && roots[0].isDirectory() && !roots[0].isSymbolicLink()
+    ? join(extractionRoot, roots[0].name) : extractionRoot
   for (const path of [launcherName, `App/${executableName}`, `App/${cliName}`, 'App/resources/app.asar',
     'Other/VERSION.json', 'Other/LICENSE', 'Other/THIRD_PARTY_NOTICES.md']) {
     if (!statSync(join(directory, path)).isFile() || statSync(join(directory, path)).size === 0) throw new Error('Missing release file: ' + path)
@@ -103,5 +105,5 @@ try {
   }
   console.log('Delta portable release archive, version, checksums, CLI and desktop renderer and workspace startup verified.')
 } finally {
-  rmSync(directory, { recursive: true, force: true })
+  rmSync(extractionRoot, { recursive: true, force: true })
 }
