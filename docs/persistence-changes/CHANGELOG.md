@@ -7,6 +7,49 @@ kind: persistence-change-changelog
 
 本时间线按日期倒序排列。每条记录保留兼容性决策和验证证据，并对应同 ID 的机器 schema 快照。
 
+## 2026-12-11-side-chat-return-source
+
+### 概述
+
+Side Chat 结果回传把新的 `side-chat-return` 来源变体加入 user 消息源组，新增 `action` 字段，标题请求的消息联合也随之扩展。本记录确认该扩展可在同一 Session 版本内读取。
+
+### 声明
+
+```yaml persistence-change
+schemaVersion: 1
+id: 2026-12-11-side-chat-return-source
+baseline: false
+changes:
+  - root: "event:agent/inbox/spliced"
+    previous: "2026-12-08-permission-approval-modes"
+    after: "f0c88d8bc32579e46cc56648e6b7a772808f6352b4730d0fa1789b664c295b0c"
+    decision: same-version
+  - root: "event:developer/message"
+    previous: "2026-12-08-permission-approval-modes"
+    after: "2f7aa654e6063f76e7701662abd86aa03c0f06ed67b071f183451b72737c4d47"
+    decision: same-version
+  - root: "event:session/title-llm-request"
+    previous: "2026-12-08-permission-approval-modes"
+    after: "140a78b9e780e9c96ab84966bc75bcfef3a8c9ee843548f3d4341bb1384d2b51"
+    decision: same-version
+  - root: "event:user/message"
+    previous: "2026-12-08-permission-approval-modes"
+    after: "c5edb9294599e3281d69dcf38709245ccb0e2ccee854bbd8bb30f97e4343389b"
+    decision: same-version
+```
+
+### 兼容性
+
+旧读取器读取新记录时，`side-chat-return` 仍是 `kind: "user"` 的消息来源，来源 JSON 原样保留；`action` 只被 Side Chat 界面用于区分发送到主会话与引导主会话，旧构建没有该功能时按普通用户消息呈现，历史、回放与恢复语义不变。新读取器读取旧记录时 `action` 缺失，按普通用户消息处理，不推断回传语义。标题请求的消息数组只是多出该来源变体，其余分支保持可读，因此保留 Session 版本。
+
+### 验证
+
+由 `pnpm run persistence-changes --record` 生成声明与 schema 快照后，持久化变更记录、目录与 schema 校验通过；Session Controller 与 ui-chat 套件此前已通过。
+
+### 开发备注
+
+无。
+
 ## 2026-12-08-permission-approval-modes
 
 ### 概述
