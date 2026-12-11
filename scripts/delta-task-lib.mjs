@@ -372,8 +372,9 @@ export function validateTaskState(state, context) {
 
 /**
  * Select the next executable task in fixed id order.
- * Passed, blocked, open-PR, and parent tasks are skipped; dependencies must
- * already be passed.
+ * Passed, blocked, fully PR-carried, and parent tasks are skipped; dependencies
+ * must already be passed. An in-progress task stays selectable while its PR is
+ * open because that PR does not yet carry every acceptance item.
  * @param state - parsed task record
  * @returns the next task, or null when nothing is executable
  */
@@ -383,7 +384,7 @@ export function selectNextTask(state) {
   return tasks.find(task =>
     task.status !== 'passed'
     && task.status !== 'blocked'
-    && task.pr?.state !== 'open'
+    && !(task.pr?.state === 'open' && task.status === 'pr_open')
     && !tasks.some(candidate => candidate.parent === task.id)
     && task.depends_on.every(dependency => byId.get(dependency)?.status === 'passed')) ?? null
 }

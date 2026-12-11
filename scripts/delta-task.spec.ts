@@ -253,7 +253,7 @@ describe('delta task selection', () => {
     writeState(root, state([
       task({ id: 'G2', name: 'second' }),
       task({ id: 'G10', name: 'tenth' }),
-      task({ id: 'G11', name: 'open PR', pr: { number: 7, state: 'open' } }),
+      task({ id: 'G11', name: 'open PR', status: 'pr_open', pr: { number: 7, state: 'open' } }),
       task({ id: 'G12', name: 'parent' }),
       task({ id: 'G12.01', name: 'child', parent: 'G12' }),
     ]))
@@ -261,6 +261,17 @@ describe('delta task selection', () => {
     expect(result.status).toBe(0)
     const selected = JSON.parse(result.stdout) as { task_id: string }
     expect(selected.task_id).toBe('G2')
+  })
+
+  it('keeps an in-progress task selectable while its PR is open', () => {
+    const root = tempRoot()
+    initRepo(root)
+    writeState(root, state([
+      task({ id: 'G01', status: 'in_progress', pr: { number: 9, state: 'open' } }),
+    ]))
+    const result = run(selectScript, ['--root', root, '--json'], root)
+    expect(result.status).toBe(0)
+    expect((JSON.parse(result.stdout) as { task_id: string }).task_id).toBe('G01')
   })
 
   it('advances only after dependencies pass', () => {
