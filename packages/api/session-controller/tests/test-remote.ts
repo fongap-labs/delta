@@ -320,6 +320,7 @@ async function installControllers(
     const lockedSessions = new Set<SessionId>()
     ctx.provide('workspaceRegistry', {
       get lockedSessionIds() { return [...lockedSessions] },
+      archivedSessionIds: [],
       list: () => [],
       lockSession: async (sessionId: SessionId) => { lockedSessions.add(sessionId) },
       unlockSession: async (sessionId: SessionId) => { lockedSessions.delete(sessionId) },

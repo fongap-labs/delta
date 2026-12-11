@@ -25,7 +25,7 @@ describe('pinned collapsible headers', () => {
     ).toEqual(expect.arrayContaining([
       'position: sticky',
       'top: 0',
-      'z-index: 1',
+      'z-index: var(--delta-layer-local-1)',
       'background: var(--delta-alias-bg-base)',
     ]))
   })
@@ -33,7 +33,7 @@ describe('pinned collapsible headers', () => {
   it('leaves the compaction row unpinned: its checkpoint opens in the Sidebar, not below it', () => {
     const css = read('MessageItem.module.css')
     expect(declarationsFrom(css, '.compactionButton')).toEqual(expect.arrayContaining([
-      'height: calc(24px + var(--delta-content-font-delta, 0px))',
+      'height: calc(var(--delta-size-24) + var(--delta-content-font-delta, 0px))',
     ]))
     expect(declarationsFrom(css, '.compactionButton')).not.toContain('position: sticky')
     expect(css).not.toMatch(/compactionBody|--delta-compaction-header-height/)

@@ -28,6 +28,13 @@
     // not declaration path aliases, keep each package/vendor source compiled
     // under its own tsconfig boundary.
     "paths": {
+      // Delta-owned packages keep their own scope; these aliases resolve source launch.
+      "@delta/browser-use": ["./packages/delta/browser-use/src"],
+      "@delta/computer-use": ["./packages/delta/computer-use/src"],
+      "@delta/forge": ["./packages/delta/forge/src"],
+      "@delta/memory": ["./packages/delta/memory/src"],
+      "@delta/worktree": ["./packages/delta/worktree/src"],
+      "@deepseek-ai/dsh-session-persistence-jsonl/internal/win32": ["./packages/session/session-persistence-jsonl/src/win32.ts"],
       "@deepseek-ai/dsh-client-script-realm": ["./packages/client/script-realm/src/index.ts"],
       "@deepseek-ai/dsh-client-script-realm/client": ["./packages/client/script-realm/src/client/index.ts"],
       "@deepseek-ai/dsh-client-script-realm-iframe": ["./packages/client/script-realm-iframe/src/index.ts"],

@@ -78,6 +78,11 @@ function streamingReply(text: string): SessionEventLikeEntry[] {
 async function renderChat(events: readonly SessionEventLikeEntry[]) {
   const runtime = await SlotTestRuntime.create()
   onTestFinished(() => runtime.dispose())
+  runtime.ctx.provide('uiRenderer', {
+    mount: () => () => {},
+    bindSnapshotSelector:
+      (source: { getSnapshot: () => unknown }) => (selector: (value: unknown) => unknown) => selector(source.getSnapshot()),
+  } as never)
   runtime.ctx.provide('fileDrag', { actions: { prepare: async () => ({ start: () => true, release: () => {} }), reportFailure: () => {} }, read: () => undefined })
   const chatSettings = stubConfigForm<ChatSettings>()
   runtime.ctx.provide('configForms', {
@@ -102,6 +107,8 @@ async function renderChat(events: readonly SessionEventLikeEntry[]) {
       openSession(SID)
     }),
     openSession,
+    searchNavigation: createSnapshotStore<null>(null),
+    clearSearchNavigation: vi.fn(),
   } as never)
   const locale = new LocaleRuntime(runtime.ctx)
   runtime.ctx.provide('locale', locale)
@@ -117,6 +124,7 @@ async function renderChat(events: readonly SessionEventLikeEntry[]) {
   openSession(SID)
   await runtime.root.declare({
     'main': { kind: 'keyed', scope: 'root' },
+    'shell.overlay': { kind: 'list', scope: 'root' },
     'settings.general.item': { kind: 'list', scope: 'root' },
   }, AppRoot)
   await runtime.mount({ inject: [...injectConversation], apply: applyConversation }, syncedConfig({ busyEnter: 'queue', maxConcurrentFileUploads: 2 }))

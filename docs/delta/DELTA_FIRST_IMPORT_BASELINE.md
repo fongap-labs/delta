@@ -89,7 +89,7 @@ PR #151 更新本地记忆排序，PR #153 增加 Goal Round 无进展保护，P
 
 此树含 339 个 pnpm 工作区项目：321 个内部包项目、8 个 vendor 项目、4 个应用项目、1 个 native/system 根项目和 5 个 native/system 包。另有 330 个 `packages/**/package.json` 清单，其中 9 个位于模板或测试夹具子目录，不匹配工作区。上述计数按 Git tree 与 `pnpm-workspace.yaml` 的范围区分，不能把所有清单数等同于可删除包数。
 
-依赖图完整解析以 PR #155 合并提交 [7c79bf7](https://github.com/fongap-labs/delta/commit/7c79bf7f3dabd3a92b86cf99b6ea8e997af9ab35) 为源；PR #158 至 #165 未更改 `package.json` 或 `pnpm-workspace.yaml`，因此 ed3f7bf 上的 339 个工作区项目仍有唯一包名、所有 `workspace:` 引用均可解析。内部边计数为 `dependencies` 812、`optionalDependencies` 4、`peerDependencies` 1,230、`devDependencies` 3,410；`dependencies` 与 `optionalDependencies` 的运行依赖图无有向环。纳入 peer 依赖后，Cordis、Cordis Loader 与 Cordis Include 之间仍有来自既有插件契约的三节点环，不能据此移除兼容边。静态图不覆盖动态装配、安装脚本和真实发行闭包。
+依赖图完整解析以[PR #155 合并提交](https://github.com/fongap-labs/delta/commit/7c79bf7f3dabd3a92b86cf99b6ea8e997af9ab35)为源；PR #158 至 #165 未更改 `package.json` 或 `pnpm-workspace.yaml`，因此该基线提交上的 339 个工作区项目仍有唯一包名、所有 `workspace:` 引用均可解析。内部边计数为 `dependencies` 812、`optionalDependencies` 4、`peerDependencies` 1,230、`devDependencies` 3,410；`dependencies` 与 `optionalDependencies` 的运行依赖图无有向环。纳入 peer 依赖后，Cordis、Cordis Loader 与 Cordis Include 之间仍有来自既有插件契约的三节点环，不能据此移除兼容边。静态图不覆盖动态装配、安装脚本和真实发行闭包。
 
 纳入根项目依赖及 Bundle/Cordis 补丁静态引用后仍有 9 个静态零入边包：3 个应用或 native 构建根、5 个公开可选扩展包和 1 个公开 Cordis 插件；其中 `@deepseek-ai/dsh-subagent-claude-code` 还由 Bundle 动态补丁引用。55 个原有内部包只有至多一个 TS/JS 源文件也不足以证明可合并。没有任何包因静态入边数量而被删除或合并；P0-2 收敛目标仍未完成。
 
@@ -101,4 +101,4 @@ PR #153 为 Goal Round 驱动器增加无进展保护：仅对连续三轮相同
 
 PR #157 将 Bash 与 PowerShell 后台进程的提供方启动失败和沙箱 runner 故障标记为失败，保留普通非零退出为完成及信号终止为用户取消；Action Worker PR #2338 的中央回归测试与 Delta 中央 Windows、Linux 和 Security 检查均通过。
 
-PR #165 修复 Pi AI 适配器按外层 HTTP 状态优先分类；Action Worker 测试包固定于提交 `7ce176ae621f8e0ed1ae8de84936032968266025`，中央回归覆盖 Mistral 网关 5xx 响应包含上游 401、quota 或 invalid 文案，以及 429/400 状态优先级。Action Worker Central CI run `47584906113` 的 Windows、Linux 与 Security 检查通过，开发 PR 治理 run `47586176226` 通过，随后 PR #165 squash 合并为 `ed3f7bf9515c46b4ce498ee4653fa6cf108f53ad`。这些检查不等于该代码快照的真实桌面或发行验收；当前代码基线的状态见持续开发计划。
+PR #165 修复 Pi AI 适配器按外层 HTTP 状态优先分类；Action Worker 测试包固定于[测试包提交](https://github.com/fongap-labs/action-worker/commit/7ce176ae621f8e0ed1ae8de84936032968266025)，中央回归覆盖 Mistral 网关 5xx 响应包含上游 401、quota 或 invalid 文案，以及 429/400 状态优先级。Action Worker Central CI run `47584906113` 的 Windows、Linux 与 Security 检查通过，开发 PR 治理 run `47586176226` 通过，随后 PR #165 squash 合并为 [PR #165 合并提交](https://github.com/fongap-labs/delta/commit/ed3f7bf9515c46b4ce498ee4653fa6cf108f53ad)。这些检查不等于该代码快照的真实桌面或发行验收；当前代码基线的状态见持续开发计划。

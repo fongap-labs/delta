@@ -136,7 +136,7 @@ export interface SessionSideChatPromoteValue {
   readonly promotedAt: number
 }
 
-/** Explicit provenance for a user-approved Side Chat result sent to its parent. */
+/** How a user-approved Side Chat result is delivered to its parent session. */
 export type SideChatReturnAction = 'send-to-main' | 'steer-main'
 
 export interface SideChatReturnRequest {
