@@ -28,17 +28,6 @@ import {
   presentLspCall,
 } from './render.ts'
 
-export {
-  DEFAULT_MAX_LOCATIONS,
-  DEFAULT_MAX_RESULT_CHARS,
-  formatHover,
-  formatLocations,
-  LSP_OPERATIONS,
-  parseLspArgs,
-  presentLspCall,
-  renderUri,
-} from './render.ts'
-
 /** Cordis plugin name for loader diagnostics. */
 export const name = 'tool-lsp'
 
@@ -46,10 +35,10 @@ export const name = 'tool-lsp'
 export const inject = ['tools', 'lsp', 'systemPrompt', 'workingDirectory']
 
 /** Default tool-call timeout budget (ms), covering the queued open/query/close lifecycle. */
-export const DEFAULT_LSP_TOOL_TIMEOUT_MS = 60_000
+const DEFAULT_LSP_TOOL_TIMEOUT_MS = 60_000
 
 /** The stable system-prompt guidance positioning LSP as a precision aid. */
-export const LSP_PROMPT_TEXT =
+const LSP_PROMPT_TEXT =
   'Use search/read for ordinary navigation. Use lsp when textual matches are ambiguous or before a change requires precise definitions, implementations, or references. Positions are one-based line and character (UTF-16) at the cursor; an off-symbol position may return no results. findReferences always includes the declaration.'
 
 /** Plugin configuration: result caps and the timeout budget. */

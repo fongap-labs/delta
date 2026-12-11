@@ -21,7 +21,7 @@ import type {
   LspService,
 } from './types.ts'
 
-export { LspProviderId } from './brand.ts'
+export type { LspProviderId } from './brand.ts'
 export type {
   LspHover,
   LspLocation,
@@ -68,7 +68,7 @@ export class LspError extends HarnessError {
  * @param filePath - the source path to inspect.
  * @returns the normalized extension, or `''` when there is none.
  */
-export function finalExtension(filePath: string): string {
+function finalExtension(filePath: string): string {
   const lastSlash = Math.max(filePath.lastIndexOf('/'), filePath.lastIndexOf('\\'))
   const base = lastSlash >= 0 ? filePath.slice(lastSlash + 1) : filePath
   const dot = base.lastIndexOf('.')

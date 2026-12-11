@@ -24,8 +24,6 @@ const memoryDomain = defineDomain({
   },
 })
 
-export const name = 'delta-memory'
-
 export default class DeltaMemory extends Service {
   static inject = ['tools', 'storageDomain', 'workspaceRegistry', 'approval']
 
