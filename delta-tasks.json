@@ -3,16 +3,19 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-11T05:35:52.252Z",
+  "last_updated": "2026-12-11T05:45:44.470Z",
   "tasks": [
     {
       "id": "G00",
       "name": "开工基线及可重现开发状态机制",
       "depends_on": [],
       "status": "in_progress",
-      "pr": { "number": 203, "state": "open" },
+      "pr": {
+        "number": 203,
+        "state": "open"
+      },
       "blocked_reason": null,
-      "notes": "任务图、选择器和证据校验已实现；缺少可重复的文档任务夹具与性能测量方法，基线性能字段仍为 null。llm-replay 在 dev 上存在 4 项既有失败（重试默认值漂移、请求扩展隐私白名单为空），G00-A02 因此未通过。",
+      "notes": "任务图、选择器和证据校验已实现，G00-A02 的 llm-replay 既有失败已修复并通过；仍缺少可重复的文档任务夹具与性能测量方法，基线性能字段仍为 null。",
       "acceptance": [
         {
           "id": "G00-A01",
@@ -49,6 +52,17 @@
               "artifact_digest": "sha256:f8f62574f263d281fc8f707440151a0504dae622c9ebf6fe0631a221fc5439af",
               "recorded_at": "2026-12-11T05:35:49.314Z",
               "pr": null
+            },
+            {
+              "source_sha": "17bc9adba2bf3fe41f07121b1add001bdbbfc688",
+              "command": "node scripts/delta-task-verify.mjs --validate",
+              "test_entry": "scripts/delta-task.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f8f62574f263d281fc8f707440151a0504dae622c9ebf6fe0631a221fc5439af",
+              "recorded_at": "2026-12-11T05:45:41.582Z",
+              "pr": 203
             }
           ]
         },
@@ -84,6 +98,17 @@
               "artifact_digest": "sha256:d6c87dfc5092cb3e3b8def483a28dbd937d306b276e504bc62b8f843c9fba070",
               "recorded_at": "2026-12-11T05:35:52.130Z",
               "pr": null
+            },
+            {
+              "source_sha": "17bc9adba2bf3fe41f07121b1add001bdbbfc688",
+              "command": "node node_modules/vitest/vitest.mjs run packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+              "test_entry": "packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:2e3023844f1552c78c38ea4e05b5b5f12bc8c8b57a56a277bc1f144a77af1e9c",
+              "recorded_at": "2026-12-11T05:45:44.350Z",
+              "pr": 203
             }
           ]
         },
@@ -130,6 +155,17 @@
               "artifact_digest": "sha256:f552f46ae58868c98766cba1888c696698781f76c56be867633e6c04c7cceb70",
               "recorded_at": "2026-12-11T05:35:52.252Z",
               "pr": null
+            },
+            {
+              "source_sha": "17bc9adba2bf3fe41f07121b1add001bdbbfc688",
+              "command": "node scripts/delta-task-select.mjs --validate",
+              "test_entry": "scripts/delta-task.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f552f46ae58868c98766cba1888c696698781f76c56be867633e6c04c7cceb70",
+              "recorded_at": "2026-12-11T05:45:44.470Z",
+              "pr": 203
             }
           ]
         },
