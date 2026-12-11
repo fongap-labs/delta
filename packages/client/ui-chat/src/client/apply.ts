@@ -185,7 +185,7 @@ export function apply(ctx: Context): void {
     ctx.uiWorkspace.openWorkspace(workspaceId, beforeOpen)
   const createSideChat = async (
     sourceSessionId: SessionId, selectedText: string | null, sideChatId: SideChatId,
-    sourceAnchor?: SideChatAnchorRequest, contextMode: SideChatContextMode = 'related-discussion',
+    sourceAnchor?: SideChatAnchorRequest, contextMode: SideChatContextMode = 'full-branch',
   ): Promise<void> => {
     let sessionId = brandString<SessionId>(`side-chat-${sideChatId}`)
     try {

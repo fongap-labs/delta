@@ -112,8 +112,8 @@ export function SideChatBody({
   const [connectAttempt, setConnectAttempt] = useState(0)
   const [mountAttempt, setMountAttempt] = useState(0)
   const [isQuoteExpanded, setIsQuoteExpanded] = useState(false)
-  const [contextMode, setContextMode] = useState<SideChatContextMode>('related-discussion')
-  const [newContextMode, setNewContextMode] = useState<SideChatContextMode>('related-discussion')
+  const [contextMode, setContextMode] = useState<SideChatContextMode>('full-branch')
+  const [newContextMode, setNewContextMode] = useState<SideChatContextMode>('full-branch')
   const [titleDraft, setTitleDraft] = useState('')
   const [resultText, setResultText] = useState('')
   const [resultState, setResultState] = useState<SideChatReturnState>('idle')
@@ -244,7 +244,7 @@ export function SideChatBody({
   }, [sessionId, currentSummary?.title, currentSummary?.displayTitle])
 
   useEffect(() => {
-    setContextMode(sideChatSummary?.contextMode ?? relation?.contextMode ?? 'related-discussion')
+    setContextMode(sideChatSummary?.contextMode ?? relation?.contextMode ?? 'full-branch')
   }, [sessionId, sideChatSummary?.contextMode, relation?.contextMode])
 
   const retry = (): void => {

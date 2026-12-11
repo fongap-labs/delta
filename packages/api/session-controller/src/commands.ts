@@ -100,7 +100,7 @@ function sideChatRequestFingerprint(request: SessionSideChatCreateRequest): stri
   return createHash('sha256').update(JSON.stringify({
     sideChatId: request.sideChatId,
     parentSessionId: request.parentSessionId,
-    contextMode: request.contextMode ?? 'related-discussion',
+    contextMode: request.contextMode ?? 'full-branch',
     sourceAnchor: anchor === undefined ? null : {
       ...(anchor.sourceMessageId === undefined ? {} : { sourceMessageId: anchor.sourceMessageId }),
       sourceEventSeq: anchor.sourceEventSeq,
@@ -365,7 +365,7 @@ export class SessionCommandController {
     const sourceAnchor = request.sourceAnchor === undefined
       ? undefined
       : this.validateSideChatAnchor(request.parentSessionId, source.events, request.sourceAnchor)
-    const contextMode: SideChatContextMode = request.contextMode ?? 'related-discussion'
+    const contextMode: SideChatContextMode = request.contextMode ?? 'full-branch'
     const createdAt = Date.now()
     const sessionId = brandString<SessionId>(`side-chat-${request.sideChatId}`)
     if (sessionId === request.parentSessionId) {

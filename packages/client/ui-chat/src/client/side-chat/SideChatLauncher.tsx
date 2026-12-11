@@ -31,7 +31,7 @@ export function SideChatLauncher({ sessionId, useSessions, openSideChat, createS
           {t('launcher.open')} ({related.length})
         </Button>
       )}
-      <Button size="sm" onClick={() => { void createSideChat(parentSessionId, 'related-discussion') }}>
+      <Button size="sm" onClick={() => { void createSideChat(parentSessionId, 'full-branch') }}>
         {t('launcher.new')}
       </Button>
     </>

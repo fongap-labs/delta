@@ -24,7 +24,7 @@ export function TextSelectionActions({
 }: TextSelectionActionsProps) {
   const [isBusy, setIsBusy] = useState(false)
   const [error, setError] = useState<'add' | SideChatFailureStage | null>(null)
-  const [contextMode, setContextMode] = useState<SideChatContextMode>('related-discussion')
+  const [contextMode, setContextMode] = useState<SideChatContextMode>('full-branch')
   const operation = useRef<{
     sourceSessionId: SessionId
     selectedText: string
