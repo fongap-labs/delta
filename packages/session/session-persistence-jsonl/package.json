@@ -29,8 +29,8 @@
   "files": [
     "locale/*.json",
     "lib/index.js",
-    "lib/win32.js",
     "lib/worker.cjs",
+    "lib/win32.js",
     "lib/types/**/*.d.ts",
     "lib/types/**/*.d.ts.map",
     "lib/**/*.js.map",
