@@ -114,6 +114,7 @@ describe('maintained repository reference policy', () => {
     expect(findRepositoryReferences('delta-tasks.json', `        "source_sha": "${hash}",`, commits)).toEqual([])
     expect(findRepositoryReferences('delta-baseline.json', `  "baseline_sha": "${hash}",`, commits)).toEqual([])
     expect(findRepositoryReferences('upstream.lock.json', `  "commit": "${hash}",`, commits)).toEqual([])
+    expect(findRepositoryReferences('packages/client/ui-theme/generated/design-audit.json', `    "revision": "${hash}",`, commits)).toEqual([])
     expect(findRepositoryReferences('delta-tasks.json', `  "note": "${hash}",`, commits)).toEqual([
       { file: 'delta-tasks.json', line: 1, kind: 'commit-hash' },
     ])

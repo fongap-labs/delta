@@ -543,7 +543,7 @@ describe('Session file uploads', () => {
     expect(followup).toHaveBeenCalledOnce()
   })
 
-  it('persists Side Chat return provenance and deduplicates the same request id', async () => {
+  it('persists the Side Chat return action and deduplicates the same request id', async () => {
     const { controller, followup } = await uploadHarness()
     const attribution: SideChatReturnRequest = {
       sideChatSessionId: brandString<SessionId>('side-chat-result'),

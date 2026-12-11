@@ -47,6 +47,7 @@ const APPROVED_PIN_LINES: ReadonlyMap<string, RegExp> = new Map([
   ['upstream.lock.json', /^\s*"(?:commit|baseCommit|initialImportCommit)"\s*:\s*"[a-f0-9]{40}",?\s*$/],
   ['delta-baseline.json', /^\s*"baseline_sha"\s*:\s*"[a-f0-9]{40}",?\s*$/],
   ['delta-tasks.json', /^\s*"source_sha"\s*:\s*"[a-f0-9]{40}",?\s*$/],
+  ['packages/client/ui-theme/generated/design-audit.json', /^\s*"revision"\s*:\s*"[a-f0-9]{40}",?\s*$/],
 ])
 
 /** Permit exact immutable source pins and their runtime assertion. */
