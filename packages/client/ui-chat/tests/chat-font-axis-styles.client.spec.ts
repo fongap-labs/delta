@@ -22,8 +22,8 @@ describe('chat flow font-size axis', () => {
   it('think text reads the secondary tier (one step under the body size)', () => {
     const css = read('ReasoningRow.module.css')
     expect(declarationsFrom(css, '.summary')).toEqual(expect.arrayContaining([
-      'font-size: var(--delta-content-font-size-secondary, 13px)',
-      'line-height: calc(20px + var(--delta-content-font-delta-secondary, 0px))',
+      'font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13))',
+      'line-height: calc(var(--delta-line-height-20) + var(--delta-content-font-delta-secondary, 0px))',
       'white-space: nowrap',
     ]))
     expect(declarationsFrom(css, '.summaryText')).toEqual(expect.arrayContaining([
@@ -34,14 +34,14 @@ describe('chat flow font-size axis', () => {
 
   it('command and context summaries read the secondary tier on the shared row line', () => {
     expect(declarationsFrom(read('CommandStatusRow.module.css'), '.summary')).toEqual(expect.arrayContaining([
-      'font-size: var(--delta-content-font-size-secondary, 13px)',
-      'line-height: calc(24px + var(--delta-content-font-delta, 0px))',
+      'font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13))',
+      'line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px))',
     ]))
     const context = read('ContextInjectionRow.module.css')
     for (const selector of ['.source', '.summary']) {
       expect(declarationsFrom(context, selector)).toEqual(expect.arrayContaining([
-        'font-size: var(--delta-content-font-size-secondary, 13px)',
-        'line-height: calc(24px + var(--delta-content-font-delta, 0px))',
+        'font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13))',
+        'line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px))',
       ]))
     }
   })
@@ -51,14 +51,14 @@ describe('chat flow font-size axis', () => {
     // The user clock reads the secondary tier. The assistant tail is one
     // further pixel down, matching its usage trigger and supporting metadata.
     expect(declarationsFrom(actions, '.timeStart')).toEqual(expect.arrayContaining([
-      'font-size: var(--delta-content-font-size-secondary, 13px)',
+      'font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13))',
     ]))
     expect(declarationsFrom(actions, '.timeEnd')).toEqual(expect.arrayContaining([
-      'font-size: calc(var(--delta-content-font-size-secondary, 13px) - 1px)',
+      'font-size: calc(var(--delta-content-font-size-secondary, var(--delta-font-size-13)) - var(--delta-font-size-1))',
     ]))
     expect(declarationsFrom(actions, '.action svg')).toEqual(expect.arrayContaining([
-      'width: calc(15px + var(--delta-content-font-delta, 0px))',
-      'height: calc(15px + var(--delta-content-font-delta, 0px))',
+      'width: calc(var(--delta-size-15) + var(--delta-content-font-delta, 0px))',
+      'height: calc(var(--delta-size-15) + var(--delta-content-font-delta, 0px))',
     ]))
   })
 
@@ -66,20 +66,20 @@ describe('chat flow font-size axis', () => {
     const css = read('MessageItem.module.css')
     for (const selector of ['.compactionTitle', '.compactionSummary']) {
       expect(declarationsFrom(css, selector)).toEqual(expect.arrayContaining([
-        'font-size: var(--delta-content-font-size-secondary, 13px)',
-        'line-height: calc(24px + var(--delta-content-font-delta, 0px))',
+        'font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13))',
+        'line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px))',
       ]))
     }
     expect(declarationsFrom(css, '.compactionLeading svg')).toEqual(expect.arrayContaining([
-      'width: calc(14px + var(--delta-content-font-delta, 0px))',
-      'height: calc(14px + var(--delta-content-font-delta, 0px))',
+      'width: calc(var(--delta-size-14) + var(--delta-content-font-delta, 0px))',
+      'height: calc(var(--delta-size-14) + var(--delta-content-font-delta, 0px))',
     ]))
   })
 
   it('the inherited-history caption glyph scales with its label', () => {
     expect(declarationsFrom(read('MessageItem.module.css'), '.inheritedHistoryIcon')).toEqual(expect.arrayContaining([
-      'width: calc(14px + var(--delta-content-font-delta, 0px))',
-      'height: calc(14px + var(--delta-content-font-delta, 0px))',
+      'width: calc(var(--delta-size-14) + var(--delta-content-font-delta, 0px))',
+      'height: calc(var(--delta-size-14) + var(--delta-content-font-delta, 0px))',
     ]))
   })
 
@@ -90,14 +90,14 @@ describe('chat flow font-size axis', () => {
     expect(declarationsFrom(read('ReasoningRow.module.css'), '.thinkBody'))
       .toEqual(expect.arrayContaining([`padding: 4px 0 4px ${indent}`]))
     expect(declarationsFrom(read('ContextInjectionRow.module.css'), '.body'))
-      .toEqual(expect.arrayContaining([`margin: 4px 0 0 ${indent}`]))
+      .toEqual(expect.arrayContaining(['margin: var(--delta-space-1) 0 0 calc(var(--delta-space-5-5) + var(--delta-content-font-delta, 0px))']))
   })
 
   it('the usage-details trigger reads the secondary tier like its clock label', () => {
     const css = read('TurnUsagePanel.module.css')
     expect(declarationsFrom(css, '.trigger')).toEqual(expect.arrayContaining([
-      'font-size: calc(var(--delta-content-font-size-secondary, 13px) - 1px)',
-      'line-height: calc(24px + var(--delta-content-font-delta, 0px))',
+      'font-size: calc(var(--delta-content-font-size-secondary, var(--delta-font-size-13)) - var(--delta-font-size-1))',
+      'line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px))',
     ]))
   })
 
@@ -107,13 +107,13 @@ describe('chat flow font-size axis', () => {
     // stays one height at every font size.
     const css = read('TurnUsagePanel.module.css')
     expect(declarationsFrom(css, '.trigger')).toEqual(expect.arrayContaining([
-      'height: calc(28px + var(--delta-content-font-delta, 0px))',
+      'height: calc(var(--delta-size-28) + var(--delta-content-font-delta, 0px))',
       'white-space: nowrap',
       'min-width: 0',
     ]))
     expect(declarationsFrom(css, '.trigger svg')).toEqual(expect.arrayContaining([
-      'width: calc(15px + var(--delta-content-font-delta, 0px))',
-      'height: calc(15px + var(--delta-content-font-delta, 0px))',
+      'width: calc(var(--delta-size-15) + var(--delta-content-font-delta, 0px))',
+      'height: calc(var(--delta-size-15) + var(--delta-content-font-delta, 0px))',
     ]))
     // A narrow column trims the pill label to an ellipsis instead of letting
     // it overflow or widen the chat column.
@@ -130,9 +130,9 @@ describe('chat flow font-size axis', () => {
     // label-padding rebate between adjacent pills resets so the icon pair
     // keeps the row's plain 8px rhythm instead of overlapping.
     const css = read('TurnUsagePanel.module.css')
-    const narrow = /@media \(max-width: 480px\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? ''
+    const narrow = /@media \(--delta-breakpoint-phone\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? ''
     expect(narrow).toMatch(/\.trigger \{[^}]*justify-content: center/)
-    expect(narrow).toMatch(/\.trigger \{[^}]*width: calc\(28px \+ var\(--delta-content-font-delta, 0px\)\)/)
+    expect(narrow).toMatch(/\.trigger \{[^}]*width: calc\(var\(--delta-size-28\) \+ var\(--delta-content-font-delta, 0px\)\)/)
     expect(narrow).toMatch(/\.trigger \{[^}]*padding: var\(--delta-space-1-5\)/s)
     expect(narrow).toMatch(/\.trigger \.label \{[^}]*display: none/)
     expect(narrow).toMatch(/\.root \+ \.root \{[^}]*margin-left: 0/)
