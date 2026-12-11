@@ -29,8 +29,6 @@ import {
   getAutostart,
   getDictationStatus,
   getKeepAwake,
-  checkForUpdate,
-  installUpdate,
   isTauri,
   openExternal,
   listenDictationDone,
@@ -47,7 +45,6 @@ import {
   type DictationStatus,
   type ProductInfo,
 } from "../tauri";
-import { UPDATER_FEED_PUBLISHED } from "./UpdateBanner";
 import { useThemePref } from "../theme";
 import { LoadError } from "./ViewStates";
 import { useI18n, type TranslationKey } from "@delta/i18n/I18nContext";
@@ -595,15 +592,13 @@ function AppearanceSection() {
       )}
 
       {/* One card for the app-lifecycle actions (UX-021): the onboarding replay (§24 —
-          every build, the browser dev shell runs the same first-run flow) and, on
-          desktop, the manual update check (launch also checks automatically). */}
+          every build, the browser dev shell runs the same first-run flow). */}
       <div className={CARD + " p-4 mt-4"}>
         <div className={FIELD_LABEL + " mb-2"}>{t("settings.general.setupUpdates")}</div>
         <div className="flex items-center gap-2">
           <Button className="shrink-0" onClick={runSetupAgain}>
             {t("settings.general.runSetupAgain")}
           </Button>
-          {desktop && UPDATER_FEED_PUBLISHED && <UpdateInline />}
         </div>
         <div className={FIELD_HELP}>{t("settings.general.setupUpdatesHelp")}</div>
       </div>
@@ -672,64 +667,6 @@ function TrustedWorkspacesCard() {
         </div>
       )}
     </div>
-  );
-}
-
-function UpdateInline() {
-  const { t } = useI18n();
-  const [state, setState] = useState<"idle" | "checking" | "none" | "found" | "installing" | "error">("idle");
-  const [version, setVersion] = useState("");
-
-  const check = async () => {
-    setState("checking");
-    try {
-      const u = await checkForUpdate();
-      if (u) {
-        setVersion(u.version);
-        setState("found");
-      } else {
-        setState("none");
-      }
-    } catch {
-      setState("error");
-    }
-  };
-
-  const install = async () => {
-    setState("installing");
-    try {
-      await installUpdate(); // success restarts the app
-    } catch {
-      setState("error");
-    }
-  };
-
-  return (
-    <span className="inline-flex items-center gap-2.5">
-      {state === "found" ? (
-        <Button className="shrink-0" onClick={install} data-testid="settings-update-install">
-          {t("settings.update.toLatest", { version })}
-        </Button>
-      ) : (
-        <Button
-          className="shrink-0"
-          onClick={check}
-          disabled={state === "checking" || state === "installing"}
-          data-testid="settings-update-check"
-        >
-          {state === "checking" ? t("settings.update.checking") : t("settings.update.check")}
-        </Button>
-      )}
-      {(state === "none" || state === "error" || state === "installing") && (
-        <span className="text-[12px] text-muted">
-          {state === "none"
-            ? t("settings.update.latest")
-            : state === "error"
-              ? t("settings.update.checkFailed")
-              : t("settings.update.downloading")}
-        </span>
-      )}
-    </span>
   );
 }
 
