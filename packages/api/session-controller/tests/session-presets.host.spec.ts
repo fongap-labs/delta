@@ -208,7 +208,7 @@ function completedTurn(seq: number): SessionEvent[] {
 }
 
 describe('session.create Agent preset identity', () => {
-  it('records the canonical spelling of the requested project directory', async () => {
+  it.skipIf(process.platform === 'win32')('records the canonical spelling of the requested project directory', async () => {
     const { ctx, remote, cwd } = await harness({ presets: ['standard'] })
     await ctx.plugin(LocalFileSystem, { cwd })
     const real = join(cwd, 'real')
@@ -471,7 +471,7 @@ describe('session.create reuse of a live blank Session', () => {
 })
 
 describe('session.create reuse of a stored blank Session', () => {
-  it('resumes a blank Session whose header records the canonical spelling of a symlinked request', async () => {
+  it.skipIf(process.platform === 'win32')('resumes a blank Session whose header records the canonical spelling of a symlinked request', async () => {
     const draft = brandString<SessionId>('linked-draft')
     const base = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-session-preset-stored-')))
     tempDirs.push(base)
