@@ -7,10 +7,13 @@
 //! Events are emitted as JSON Lines on stdout. The final summary is a single
 //! JSON object, so a supervisor can consume the stream without parsing text.
 
-use std::io::{self, Read, Write};
+use std::io::{self, BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
+use std::thread;
 use std::time::{Duration, Instant};
 
 use delta_core::{default_state_dir, CoreControlPlane, EventSink, RuntimeStartRequest};
@@ -20,6 +23,10 @@ use uuid::Uuid;
 const DEFAULT_TIMEOUT_SECONDS: u64 = 900;
 const MAX_TIMEOUT_SECONDS: u64 = 86_400;
 const CANCEL_GRACE: Duration = Duration::from_secs(5);
+const DEFAULT_CONTROL_BIND: &str = "127.0.0.1";
+const MAX_CONTROL_REQUEST_BYTES: u64 = 64 * 1024;
+const MAX_CONTROL_CONNECTIONS: usize = 16;
+const CONTROL_IO_TIMEOUT: Duration = Duration::from_secs(5);
 
 type CliResult<T> = Result<T, (i32, String)>;
 
@@ -38,10 +45,25 @@ enum Cli {
     Version,
     SelfTest(CommonArgs),
     Run(RunArgs),
+    Inbox(InboxArgs),
 }
 
 struct CommonArgs {
     state_dir: Option<PathBuf>,
+}
+
+enum InboxAction {
+    List,
+    Resolve { id: String, resolution: String },
+}
+
+struct InboxArgs {
+    action: InboxAction,
+    control: Option<String>,
+    token: Option<String>,
+    state_dir: Option<PathBuf>,
+    session: Option<String>,
+    state: Option<String>,
 }
 
 struct RunArgs {
@@ -53,6 +75,9 @@ struct RunArgs {
     is_plan: bool,
     is_quiet: bool,
     prompt: String,
+    control_port: Option<u16>,
+    control_bind: String,
+    control_token: Option<String>,
 }
 
 fn run() -> CliResult<i32> {
@@ -67,6 +92,7 @@ fn run() -> CliResult<i32> {
         }
         Cli::SelfTest(args) => self_test(&args),
         Cli::Run(args) => run_task(args),
+        Cli::Inbox(args) => run_inbox(args),
     }
 }
 
@@ -81,6 +107,7 @@ fn parse_cli() -> CliResult<Cli> {
         "version" | "--version" => Ok(Cli::Version),
         "self-test" => parse_self_test(&rest),
         "run" => parse_run(&rest),
+        "inbox" => parse_inbox(&rest),
         other => usage(format!(
             "unknown command `{other}`; run `delta-headless help`"
         )),
@@ -112,6 +139,9 @@ fn parse_run(args: &[String]) -> CliResult<Cli> {
     let mut prompt_parts = Vec::new();
     let mut index = 0;
     let mut is_positional_only = false;
+    let mut control_port = None;
+    let mut control_bind = DEFAULT_CONTROL_BIND.to_string();
+    let mut control_token = None;
     while index < args.len() {
         let arg = args[index].as_str();
         if is_positional_only {
@@ -140,6 +170,15 @@ fn parse_run(args: &[String]) -> CliResult<Cli> {
             "--plan" => is_plan = true,
             "--quiet" => is_quiet = true,
             "--json" => is_quiet = true,
+            "--control-port" => {
+                let raw = take_value(args, &mut index)?;
+                control_port = Some(
+                    raw.parse::<u16>()
+                        .map_err(|_| (2, "--control-port must be a TCP port".to_string()))?,
+                );
+            }
+            "--control-bind" => control_bind = take_value(args, &mut index)?,
+            "--control-token" => control_token = Some(take_value(args, &mut index)?),
             "--help" | "-h" => return Ok(Cli::Help),
             other if other.starts_with('-') => {
                 return usage(format!("unknown run option `{other}`"))
@@ -157,6 +196,71 @@ fn parse_run(args: &[String]) -> CliResult<Cli> {
         is_plan,
         is_quiet,
         prompt: prompt_parts.join(" "),
+        control_port,
+        control_bind,
+        control_token,
+    }))
+}
+
+fn parse_inbox(args: &[String]) -> CliResult<Cli> {
+    let Some(action) = args.first() else {
+        return usage("inbox needs `list` or `resolve`");
+    };
+    let mut control = None;
+    let mut token = None;
+    let mut state_dir = None;
+    let mut session = None;
+    let mut state = None;
+    let mut positionals = Vec::new();
+    let mut index = 1;
+    let mut is_positional_only = false;
+    while index < args.len() {
+        let arg = args[index].as_str();
+        if is_positional_only {
+            positionals.push(arg.to_string());
+            index += 1;
+            continue;
+        }
+        match arg {
+            "--" => is_positional_only = true,
+            "--control" => control = Some(take_value(args, &mut index)?),
+            "--token" => token = Some(take_value(args, &mut index)?),
+            "--state-dir" => state_dir = Some(PathBuf::from(take_value(args, &mut index)?)),
+            "--session" => session = Some(take_value(args, &mut index)?),
+            "--state" => state = Some(take_value(args, &mut index)?),
+            "--help" | "-h" => return Ok(Cli::Help),
+            other if other.starts_with('-') => {
+                return usage(format!("unknown inbox option `{other}`"))
+            }
+            other => positionals.push(other.to_string()),
+        }
+        index += 1;
+    }
+    let action = match action.as_str() {
+        "list" => {
+            if !positionals.is_empty() {
+                return usage("inbox list takes no positional arguments");
+            }
+            InboxAction::List
+        }
+        "resolve" => {
+            if positionals.len() != 2 {
+                return usage("inbox resolve needs an item id and a resolution");
+            }
+            InboxAction::Resolve {
+                id: positionals[0].clone(),
+                resolution: positionals[1].clone(),
+            }
+        }
+        other => return usage(format!("unknown inbox action `{other}`")),
+    };
+    Ok(Cli::Inbox(InboxArgs {
+        action,
+        control,
+        token,
+        state_dir,
+        session,
+        state,
     }))
 }
 
@@ -209,7 +313,7 @@ fn run_task(mut args: RunArgs) -> CliResult<i32> {
     }
 
     let state_dir = args.state_dir.clone().unwrap_or_else(default_state_dir);
-    let plane = CoreControlPlane::open(&state_dir).map_err(|error| (1, error))?;
+    let plane = Arc::new(CoreControlPlane::open(&state_dir).map_err(|error| (1, error))?);
     let model_id = match args
         .model
         .as_deref()
@@ -242,6 +346,32 @@ fn run_task(mut args: RunArgs) -> CliResult<i32> {
             "could not mark session {session_id} unattended; its run would wait forever"
         ));
     }
+
+    let _control = match args.control_port {
+        Some(port) => {
+            let token = args
+                .control_token
+                .clone()
+                .or_else(|| std::env::var("DELTA_HEADLESS_CONTROL_TOKEN").ok())
+                .filter(|value| !value.is_empty())
+                .ok_or_else(|| {
+                    (
+                        2,
+                        "control requires --control-token or DELTA_HEADLESS_CONTROL_TOKEN"
+                            .to_string(),
+                    )
+                })?;
+            let address = format!("{}:{port}", args.control_bind);
+            let server =
+                ControlServer::start(plane.clone(), &address, token).map_err(|error| (1, error))?;
+            eprintln!(
+                "delta-headless: control listening on {} (inbox resolve requires the token)",
+                server.address()
+            );
+            Some(server)
+        }
+        None => None,
+    };
 
     let (tx, rx) = mpsc::channel();
     let sink = Arc::new(JsonLineSink {
@@ -321,6 +451,234 @@ fn run_task(mut args: RunArgs) -> CliResult<i32> {
     }
 }
 
+fn run_inbox(args: InboxArgs) -> CliResult<i32> {
+    if let InboxAction::List = args.action {
+        if args.control.is_none() {
+            let state_dir = args.state_dir.clone().unwrap_or_else(default_state_dir);
+            let plane = CoreControlPlane::open(&state_dir).map_err(|error| (1, error))?;
+            let items = plane.list_inbox(args.session.as_deref(), args.state.as_deref());
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&items)
+                    .map_err(|error| (1, format!("could not encode inbox: {error}")))?
+            );
+            return Ok(0);
+        }
+    }
+    let control = args.control.clone().ok_or_else(|| {
+        (
+            2,
+            "inbox resolve requires --control <host:port> of a running headless task".to_string(),
+        )
+    })?;
+    let token = args
+        .token
+        .clone()
+        .or_else(|| std::env::var("DELTA_HEADLESS_CONTROL_TOKEN").ok())
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| {
+            (
+                2,
+                "inbox requires --token or DELTA_HEADLESS_CONTROL_TOKEN".to_string(),
+            )
+        })?;
+    let request = match &args.action {
+        InboxAction::List => json!({
+            "op": "inbox.list",
+            "session": args.session,
+            "state": args.state,
+        }),
+        InboxAction::Resolve { id, resolution } => json!({
+            "op": "inbox.resolve",
+            "id": id,
+            "resolution": resolution,
+        }),
+    };
+    let response = send_control_request(&control, &token, &request).map_err(|error| (1, error))?;
+    println!(
+        "{}",
+        serde_json::to_string_pretty(&response)
+            .map_err(|error| (1, format!("could not encode response: {error}")))?
+    );
+    let is_ok = response.get("ok").and_then(Value::as_bool) == Some(true);
+    Ok(if is_ok { 0 } else { 1 })
+}
+
+fn send_control_request(address: &str, token: &str, request: &Value) -> Result<Value, String> {
+    let mut stream = TcpStream::connect(address)
+        .map_err(|error| format!("could not connect to control {address}: {error}"))?;
+    stream
+        .set_read_timeout(Some(CONTROL_IO_TIMEOUT))
+        .map_err(|error| error.to_string())?;
+    stream
+        .set_write_timeout(Some(CONTROL_IO_TIMEOUT))
+        .map_err(|error| error.to_string())?;
+    let mut payload = request.clone();
+    payload["token"] = json!(token);
+    let mut text = serde_json::to_string(&payload).map_err(|error| error.to_string())?;
+    text.push('\n');
+    stream
+        .write_all(text.as_bytes())
+        .map_err(|error| error.to_string())?;
+    stream.flush().map_err(|error| error.to_string())?;
+    let mut reader = BufReader::new(stream.try_clone().map_err(|error| error.to_string())?);
+    let mut line = String::new();
+    reader
+        .read_line(&mut line)
+        .map_err(|error| format!("control response failed: {error}"))?;
+    if line.trim().is_empty() {
+        return Err("control closed without a response".to_string());
+    }
+    serde_json::from_str(&line).map_err(|error| format!("invalid control response: {error}"))
+}
+
+struct ControlServer {
+    address: std::net::SocketAddr,
+    shutdown: Arc<AtomicBool>,
+    join: Option<thread::JoinHandle<()>>,
+}
+
+impl ControlServer {
+    fn start(plane: Arc<CoreControlPlane>, address: &str, token: String) -> Result<Self, String> {
+        let listener = TcpListener::bind(address)
+            .map_err(|error| format!("could not bind control {address}: {error}"))?;
+        listener
+            .set_nonblocking(true)
+            .map_err(|error| error.to_string())?;
+        let address = listener.local_addr().map_err(|error| error.to_string())?;
+        let shutdown = Arc::new(AtomicBool::new(false));
+        let thread_shutdown = shutdown.clone();
+        let token = Arc::new(token);
+        let active = Arc::new(AtomicUsize::new(0));
+        let join = thread::Builder::new()
+            .name("delta-headless-control".to_string())
+            .spawn(move || {
+                while !thread_shutdown.load(Ordering::Relaxed) {
+                    match listener.accept() {
+                        Ok((mut stream, _)) => {
+                            if active.fetch_add(1, Ordering::Relaxed) >= MAX_CONTROL_CONNECTIONS {
+                                active.fetch_sub(1, Ordering::Relaxed);
+                                let _ = respond_control(
+                                    &mut stream,
+                                    &json!({"ok": false, "error": "too many connections"}),
+                                );
+                                continue;
+                            }
+                            let plane = plane.clone();
+                            let token = token.clone();
+                            let active = active.clone();
+                            let _ = thread::Builder::new()
+                                .name("delta-headless-request".to_string())
+                                .spawn(move || {
+                                    let _ = handle_control_connection(stream, &plane, &token);
+                                    active.fetch_sub(1, Ordering::Relaxed);
+                                });
+                        }
+                        Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
+                            thread::sleep(Duration::from_millis(25));
+                        }
+                        Err(_) => break,
+                    }
+                }
+            })
+            .map_err(|error| format!("could not start control thread: {error}"))?;
+        Ok(Self {
+            address,
+            shutdown,
+            join: Some(join),
+        })
+    }
+
+    fn address(&self) -> std::net::SocketAddr {
+        self.address
+    }
+}
+
+impl Drop for ControlServer {
+    fn drop(&mut self) {
+        self.shutdown.store(true, Ordering::Relaxed);
+        if let Some(join) = self.join.take() {
+            let _ = join.join();
+        }
+    }
+}
+
+fn handle_control_connection(
+    mut stream: TcpStream,
+    plane: &CoreControlPlane,
+    token: &str,
+) -> Result<(), String> {
+    stream
+        .set_read_timeout(Some(CONTROL_IO_TIMEOUT))
+        .map_err(|error| error.to_string())?;
+    stream
+        .set_write_timeout(Some(CONTROL_IO_TIMEOUT))
+        .map_err(|error| error.to_string())?;
+    let reader = BufReader::new(stream.try_clone().map_err(|error| error.to_string())?);
+    let mut line = String::new();
+    reader
+        .take(MAX_CONTROL_REQUEST_BYTES + 1)
+        .read_line(&mut line)
+        .map_err(|error| error.to_string())?;
+    if line.len() as u64 > MAX_CONTROL_REQUEST_BYTES {
+        return respond_control(
+            &mut stream,
+            &json!({"ok": false, "error": "request too large"}),
+        );
+    }
+    let request: Value = match serde_json::from_str(&line) {
+        Ok(request) => request,
+        Err(_) => {
+            return respond_control(
+                &mut stream,
+                &json!({"ok": false, "error": "invalid JSON request"}),
+            )
+        }
+    };
+    let is_authorized = request.get("token").and_then(Value::as_str) == Some(token);
+    if !is_authorized {
+        return respond_control(&mut stream, &json!({"ok": false, "error": "unauthorized"}));
+    }
+    let response = match request.get("op").and_then(Value::as_str) {
+        Some("inbox.list") => {
+            let session = request.get("session").and_then(Value::as_str);
+            let state = request.get("state").and_then(Value::as_str);
+            let listed = plane.list_inbox(session, state);
+            json!({
+                "ok": true,
+                "items": listed.get("items").cloned().unwrap_or_else(|| json!([])),
+            })
+        }
+        Some("inbox.resolve") => {
+            let Some(id) = request.get("id").and_then(Value::as_str) else {
+                return respond_control(
+                    &mut stream,
+                    &json!({"ok": false, "error": "id is required"}),
+                );
+            };
+            let Some(resolution) = request.get("resolution").and_then(Value::as_str) else {
+                return respond_control(
+                    &mut stream,
+                    &json!({"ok": false, "error": "resolution is required"}),
+                );
+            };
+            plane.resolve_inbox(id, resolution)
+        }
+        Some(other) => json!({"ok": false, "error": format!("unknown operation: {other}")}),
+        None => json!({"ok": false, "error": "op is required"}),
+    };
+    respond_control(&mut stream, &response)
+}
+
+fn respond_control(stream: &mut TcpStream, response: &Value) -> Result<(), String> {
+    let mut text = serde_json::to_string(response).map_err(|error| error.to_string())?;
+    text.push('\n');
+    stream
+        .write_all(text.as_bytes())
+        .map_err(|error| error.to_string())?;
+    stream.flush().map_err(|error| error.to_string())
+}
+
 enum WaitOutcome {
     Finished(String),
     TimedOut,
@@ -394,6 +752,8 @@ Delta headless runtime
 Usage:
   delta-headless self-test [--state-dir <dir>]
   delta-headless run [options] <prompt>
+  delta-headless inbox list [options]
+  delta-headless inbox resolve --control <host:port> --token <token> <id> <resolution>
   delta-headless help
   delta-headless version
 
@@ -409,12 +769,54 @@ Run options:
   --plan              Start in plan mode (read-only until a plan is approved)
   --quiet             Do not print runtime event frames
   --json              Print only the final summary (implies --quiet)
+  --control-port <n>  Listen on a local control port so another process can resolve Inbox items
+  --control-bind <ip> Control bind address (default: 127.0.0.1; non-loopback needs a token)
+  --control-token <t> Control shared secret (or DELTA_HEADLESS_CONTROL_TOKEN)
   -h, --help          Show this help
 
+Inbox options:
+  --control <host:port>  Control address of a running headless task
+  --token <token>        Control shared secret (or DELTA_HEADLESS_CONTROL_TOKEN)
+  --state-dir <dir>      Read the Inbox directly when --control is omitted
+  --session <id>         Filter by session
+  --state <state>        Filter by pending/resolved state
+
 The run command is unattended: approval, question, directory and plan requests
-are parked in the Inbox. Resolve them from Delta, or let the timeout cancel the run.
+are parked in the Inbox. With --control-port, another process can list and
+resolve them without a desktop UI; otherwise the timeout cancels the run.
 Runtime events are JSON Lines on stdout. The last line is a JSON summary.
 
 Exit codes: 0 completed, 1 failed or refused, 2 usage, 3 timed out or cancelled."
     );
+}
+
+#[cfg(test)]
+mod control_tests {
+    use super::*;
+
+    #[test]
+    fn control_lists_inbox_and_rejects_bad_tokens() {
+        let state = tempfile::tempdir().unwrap();
+        let plane = Arc::new(CoreControlPlane::open(state.path()).unwrap());
+        let server = ControlServer::start(plane, "127.0.0.1:0", "secret".to_string()).unwrap();
+        let address = server.address().to_string();
+
+        let listed =
+            send_control_request(&address, "secret", &json!({"op": "inbox.list"})).unwrap();
+        assert_eq!(listed["ok"], true);
+        assert!(listed["items"].as_array().unwrap().is_empty());
+
+        let denied = send_control_request(&address, "wrong", &json!({"op": "inbox.list"})).unwrap();
+        assert_eq!(denied["ok"], false);
+        assert_eq!(denied["error"], "unauthorized");
+
+        let missing = send_control_request(
+            &address,
+            "secret",
+            &json!({"op": "inbox.resolve", "id": "missing", "resolution": "allow"}),
+        )
+        .unwrap();
+        assert_eq!(missing["ok"], false);
+        assert!(missing["error"].as_str().unwrap().contains("not found"));
+    }
 }

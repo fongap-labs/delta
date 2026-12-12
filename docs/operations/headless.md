@@ -67,6 +67,41 @@ delta-headless run \
 | 2 | 参数错误 |
 | 3 | 超时或取消 |
 
+## 无界面审批
+
+`run` 默认是 unattended：审批、提问、目录授权和计划确认会进入 Inbox，不会自动批准。要让另一个进程处理这些决定，启动时开启 local control channel：
+
+```bash
+delta-headless run \
+  --state-dir /data/delta \
+  --workspace /data/workspace \
+  --control-port 8765 \
+  --control-token "$DELTA_HEADLESS_CONTROL_TOKEN" \
+  "清理工作区中的临时文件"
+```
+
+控制通道只监听 loopback（默认 `127.0.0.1`），使用 JSON Lines over TCP，每个连接处理一个请求，必须携带 token。另一个进程可以列出并处理 Inbox：
+
+```bash
+# 列出当前会话的待处理项
+delta-headless inbox list \
+  --control 127.0.0.1:8765 \
+  --token "$DELTA_HEADLESS_CONTROL_TOKEN" \
+  --session headless-<uuid> \
+  --state pending
+
+# 批准一次工具调用；也支持 always_tool / always_command / always_task
+delta-headless inbox resolve \
+  --control 127.0.0.1:8765 \
+  --token "$DELTA_HEADLESS_CONTROL_TOKEN" \
+  <inbox-item-id> allow
+```
+
+- `inbox list` 省略 `--control` 时直接读取状态目录中的 Inbox，只读，不会唤醒运行中的任务。
+- `inbox resolve` 必须连接到**拥有该 Runtime 的 `run` 进程**；直接打开状态目录无法完成审批。
+- 非 loopback 绑定需要显式 `--control-bind` 和 token，仅建议在受控容器网络内使用；当前没有 HTTP/SSE 或 TLS。
+- 令牌可以放在 `DELTA_HEADLESS_CONTROL_TOKEN`，避免出现在命令行历史中。
+
 ## 安全
 
 - 首次运行前必须在 Delta 中选择出站档位；没有档位时模型请求会被拒绝。
@@ -96,6 +131,6 @@ CMD ["self-test"]
 
 ## 当前限制
 
-- 尚未提供 HTTP / SSE 服务端；远程接入需要后续在 Transport 层实现，不能绕过现有审批与出站规则。
-- 尚未提供 Inbox 命令行处理；审批和提问需要桌面端处理，或等待超时取消。
+- 尚未提供 HTTP/SSE 服务端；当前 control channel 是本地 JSON Lines TCP，远程接入需要后续 Transport 层实现，不能绕过现有审批与出站规则。
+- control channel 没有 TLS 和远程认证，只应绑定 loopback 或受控容器网络。
 - Docker 镜像与跨平台运行尚未完成实机验证。
