@@ -7,8 +7,7 @@
 //! via `listen("delta-runtime-event")`. No localhost HTTP/WebSocket hop.
 //!
 //! The shell also lives in the system tray and exposes native commands:
-//! folder picker, autostart (open-at-login), keep-awake, dictation, and
-//! auto-update.
+//! folder picker, autostart (open-at-login), keep-awake, and dictation.
 
 use std::path::PathBuf;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
@@ -509,104 +508,6 @@ fn show_main(app: &tauri::AppHandle) {
     }
 }
 
-// --- Auto-update (tauri-plugin-updater) -------------------------------------------
-// The GUI drives updates through these commands (same invoke bridge as everything
-// else — no global plugin JS): check, background pre-download, install. Update
-// artifacts are minisign-verified against the pubkey in tauri.conf.json before
-// anything is installed; the manifest lives at the endpoint configured there
-// (the fongap-labs/delta GitHub releases latest.json).
-
-#[derive(serde::Serialize)]
-struct UpdateInfo {
-    version: String,
-    notes: String,
-}
-
-#[tauri::command]
-async fn check_for_update(app: tauri::AppHandle) -> Result<Option<UpdateInfo>, String> {
-    use tauri_plugin_updater::UpdaterExt;
-    let updater = app.updater().map_err(|e| e.to_string())?;
-    let update = updater.check().await.map_err(|e| e.to_string())?;
-    Ok(update.map(|u| UpdateInfo {
-        version: u.version.clone(),
-        notes: u.body.clone().unwrap_or_default(),
-    }))
-}
-
-/// Update bytes pre-fetched by `download_update`, keyed by version. The GUI kicks the
-/// download off as soon as a release is offered, so clicking "Restart to update" installs
-/// from memory instead of sitting on a multi-minute download behind a spinner.
-struct PendingUpdate(Mutex<Option<(String, Vec<u8>)>>);
-
-#[tauri::command]
-async fn download_update(
-    app: tauri::AppHandle,
-    pending: tauri::State<'_, PendingUpdate>,
-) -> Result<(), String> {
-    use tauri_plugin_updater::UpdaterExt;
-    let updater = app.updater().map_err(|e| e.to_string())?;
-    let Some(update) = updater.check().await.map_err(|e| e.to_string())? else {
-        return Err("no update available".into());
-    };
-    // Periodic re-checks re-invoke this for the same release — the cached bytes stand.
-    // (Guard scope stays sync: a std MutexGuard must not live across an await.)
-    {
-        let slot = pending.0.lock().unwrap();
-        if slot
-            .as_ref()
-            .map(|(v, _)| v == &update.version)
-            .unwrap_or(false)
-        {
-            return Ok(());
-        }
-    }
-    let bytes = update
-        .download(|_, _| {}, || {})
-        .await
-        .map_err(|e| e.to_string())?;
-    *pending.0.lock().unwrap() = Some((update.version.clone(), bytes));
-    Ok(())
-}
-
-/// Drop the pre-fetched bundle. Invoked on "Later": a dismissed release would
-/// otherwise pin tens of MB in memory for the rest of an app run that can last
-/// weeks. Changing one's mind just re-downloads.
-#[tauri::command]
-fn clear_pending_update(pending: tauri::State<'_, PendingUpdate>) {
-    *pending.0.lock().unwrap() = None;
-}
-
-#[tauri::command]
-async fn install_update(
-    app: tauri::AppHandle,
-    pending: tauri::State<'_, PendingUpdate>,
-) -> Result<(), String> {
-    use tauri_plugin_updater::UpdaterExt;
-    let updater = app.updater().map_err(|e| e.to_string())?;
-    let Some(update) = updater.check().await.map_err(|e| e.to_string())? else {
-        return Err("no update available".into());
-    };
-    // Pre-fetched bytes for this exact version install instantly; a stale or missing
-    // cache falls back to the original blocking download-and-install.
-    let cached = {
-        let mut slot = pending.0.lock().unwrap();
-        match slot.take() {
-            Some((v, bytes)) if v == update.version => Some(bytes),
-            _ => None,
-        }
-    };
-    match cached {
-        Some(bytes) => update.install(bytes).map_err(|e| e.to_string())?,
-        None => update
-            .download_and_install(|_, _| {}, || {})
-            .await
-            .map_err(|e| e.to_string())?,
-    }
-    // Installer-based Windows builds never reach here because the installer relaunches.
-    // macOS: the .app was swapped in place — restart into the new version.
-    app.restart();
-}
-
 pub fn run() {
     // The Rust Runtime is embedded directly in the Tauri shell. The
     // frontend talks only through Tauri IPC invoke/listen.
@@ -620,7 +521,6 @@ pub fn run() {
             show_main(app);
         }))
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
@@ -646,10 +546,6 @@ pub fn run() {
             mark_dictation_passed,
             delete_dictation_model,
             dictation_level,
-            check_for_update,
-            download_update,
-            clear_pending_update,
-            install_update,
             runtime_ipc::health,
             runtime_ipc::runtime_run,
             runtime_ipc::runtime_resume,
@@ -813,7 +709,6 @@ pub fn run() {
                 None
             };
             app.manage(KeepAwake(Mutex::new(ka)));
-            app.manage(PendingUpdate(Mutex::new(None)));
             // Voice recordings are transient; only the explicitly installed local SenseVoice model
             // lives in the existing application state directory.
             app.manage(Arc::new(Dictation::new(state_dir().join("models"))));

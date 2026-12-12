@@ -48,6 +48,12 @@ while IFS= read -r path; do
       rust=true
       ;;
 
+    # The i18n package is TypeScript consumed by the desktop build, not the
+    # retired Python runtime. Keep it on the desktop lane.
+    packages/i18n/*)
+      desktop=true
+      ;;
+
     # Python runtime and repository-level Python tests.
     core/*|providers/*|integrations/*|packages/*|apps/tui/*|tests/*)
       python=true

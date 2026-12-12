@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 - 修复: 增加根 `package.json`，恢复 next 分支 PR 的中央 CI 准备检查。
+- 维护: 移除未启用的自动更新插件、命令、界面与更新清单，删除 `tauri-plugin-updater` 依赖并收紧相应安全公告说明。
+- 修复 [security]: 将 `serde_json` 升至 1.0.157，修复 RawValue 反序列化校验缺失（RUSTSEC-2026-0649），并移除已解决的 zip/zstd 公告例外。
+- 修复: 将 i18n 包变更识别为桌面端，避免误触发已退场的 Python 测试包。
 
 - 维护: 将 Delta Beta 分支的智能体规则统一接入中央工程治理，保留产品架构合同并精简重复入口。
 
