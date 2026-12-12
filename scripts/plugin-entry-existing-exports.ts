@@ -46,8 +46,9 @@ export const EXISTING_PLUGIN_ENTRY_EXPORTS = {
     'BUSY_ENTER_BEHAVIORS', 'BUSY_ENTER_FIELD', 'CONVERSATION_SETTINGS_NAMESPACE', 'DEFAULT_BUSY_ENTER_BEHAVIOR',
   ],
   '@deepseek-ai/dsh-client-ui-theme': [
-    'DEFAULT_FONT_SIZE', 'DEFAULT_PREFERENCE', 'FONT_SIZE_FIELD', 'FONT_SIZE_MAX', 'FONT_SIZE_MIN', 'THEME_PREFERENCES',
-    'THEME_PREFERENCE_FIELD', 'THEME_SETTINGS_NAMESPACE',
+    'DEFAULT_FONT_SIZE', 'DEFAULT_PREFERENCE', 'DESIGN_TOKEN_VALUES', 'FONT_SIZE_FIELD', 'FONT_SIZE_MAX', 'FONT_SIZE_MIN',
+    'THEME_PREFERENCES', 'THEME_PREFERENCE_FIELD', 'THEME_SETTINGS_NAMESPACE', 'getDesignTokenNumber',
+    'getDesignTokenSnapshot', 'getDesignTokenValue',
   ],
   '@deepseek-ai/dsh-commands': ['CommandDefinitionId', 'CommandId', 'name', 'parseCommand'],
   '@deepseek-ai/dsh-compaction-tool-result-pruner': ['DEFAULTS', 'PRUNE_MARKER', 'codePointLength', 'resolveConfig'],
@@ -96,6 +97,7 @@ export const EXISTING_PLUGIN_ENTRY_EXPORTS = {
     'parseSessionLog', 'prepareSessionSnapshotFixtureForComparison', 'resolveScriptedEntry',
   ],
   '@deepseek-ai/dsh-llm-retry': ['RetryId'],
+  '@deepseek-ai/dsh-lsp': ['LspProviderId', 'finalExtension'],
   '@deepseek-ai/dsh-mcp-client': ['createMcpToolDefinition'],
   '@deepseek-ai/dsh-office-kit': ['Config', 'OfficeKitGeneration', 'OfficeKitKey', 'OfficeSourceKey'],
   '@deepseek-ai/dsh-permission-presets': ['AUTO_PRESET', 'CUSTOM_PRESET'],
@@ -185,6 +187,10 @@ export const EXISTING_PLUGIN_ENTRY_EXPORTS = {
     'formatGrepOutput', 'parseGlobArgs', 'parseGrepArgs', 'parseGrepMatches', 'presentGlobCall', 'presentGlobResult',
     'presentGrepCall', 'presentGrepResult', 'previewLine', 'resolveRgPath', 'runRipgrep', 'sampleAcrossTopLevel',
     'toWorkdirRelative', 'trySaveFormattedResult',
+  ],
+  '@deepseek-ai/dsh-tool-lsp': [
+    'DEFAULT_LSP_TOOL_TIMEOUT_MS', 'DEFAULT_MAX_LOCATIONS', 'DEFAULT_MAX_RESULT_CHARS', 'LSP_OPERATIONS',
+    'LSP_PROMPT_TEXT', 'formatHover', 'formatLocations', 'parseLspArgs', 'presentLspCall', 'renderUri',
   ],
   '@deepseek-ai/dsh-tool-web': [
     'DEFAULT_FETCH_MAX_OUTPUT_CHARS', 'DEFAULT_WEB_TOOL_TIMEOUT_MS', 'WEB_SEARCH_MAX_QUERIES', 'WEB_SEARCH_MAX_RESULTS',
