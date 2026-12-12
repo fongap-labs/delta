@@ -362,7 +362,12 @@ function collectModuleViolations(facts: ClientPackageFacts): string[] {
         // The iframe provider shares the registry's Realm error identity; this is an infrastructure edge, not UI composition.
         const realmProvider = pkg.name === '@deepseek-ai/dsh-client-script-realm-iframe'
           && specifier === '@deepseek-ai/dsh-client-script-realm/client'
-        if (pkg.manifest.startsWith(CLIENT_FEATURE_PREFIX) && !isInfrastructureRow(byName.get(supplier)) && !realmProvider) {
+        // The sidebar chat renders ui-conversation's shared embedded panel; a second slot registration
+        // is the duplication this composition already removed, so the component edge is deliberate.
+        const embeddedPanel = pkg.name === '@deepseek-ai/dsh-client-ui-subagent'
+          && specifier === '@deepseek-ai/dsh-client-ui-conversation/client'
+        if (pkg.manifest.startsWith(CLIENT_FEATURE_PREFIX) && !isInfrastructureRow(byName.get(supplier))
+          && !realmProvider && !embeddedPanel) {
           violations.push(
             pkg.manifest + ': client feature package requests runtime external ' + JSON.stringify(specifier)
             + '; request only rows under ' + INFRASTRUCTURE_PREFIX + ', import shared types only,'
