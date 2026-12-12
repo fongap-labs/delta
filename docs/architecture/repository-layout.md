@@ -130,6 +130,8 @@ Rust workspace crates，每个 crate 对应一个独立的 Rust 边界：
 | `delta-connect` | 连接器注册表合同 |
 | `delta-sync` | 中继 / OAuth broker 合同及 Null 实现 |
 
+`delta-core` 同时提供 `delta-headless` 无界面可执行入口。它只通过 `CoreControlPlane` 公共端口驱动同一 Runtime，不依赖 Tauri、WebView 或前端资源；使用方式见 [`Headless 运行`](../operations/headless.md)。
+
 ## `projects/delta/contracts/`
 
 版本化的跨进程 / 跨仓库合同定义。合同是 Foundation 与 Suite 之间唯一的扩展边界。合同变更需要版本升级和合同测试。

@@ -43,6 +43,10 @@ path = "src/bin/inspect_citation.rs"
 name = "inspect_validation"
 path = "src/bin/inspect_validation.rs"
 
+[[bin]]
+name = "delta-headless"
+path = "src/bin/run_headless_agent.rs"
+
 [dependencies]
 base64 = "0.22"
 csv = "1"

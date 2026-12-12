@@ -1,0 +1,101 @@
+# Headless 运行
+
+`delta-headless` 是 Delta Core 的无界面入口。它与桌面端使用同一个 `CoreControlPlane`、同一套数据库、审批、账本和 Capability 边界，不启动 Tauri、WebView 或前端资源。
+
+## 边界
+
+- 权威仍在 Rust Core；无界面入口只是传输与进程外壳。
+- 事件按 JSON Lines 输出到 stdout，最后一行是 JSON 摘要，便于进程管理器或容器采集。
+- 自检使用临时状态目录，不访问网络。
+- 运行任务默认标记为 unattended：审批、提问、目录授权和计划确认进入 Inbox，不会自动批准。
+- 超时后取消当前 Run，并保留已产生的账本与不确定副作用记录。
+
+## 构建
+
+仓库当前按 crate 构建，没有根级 Cargo workspace：
+
+```bash
+cargo build --manifest-path projects/delta/crates/delta-core/Cargo.toml \
+  --bin delta-headless --release
+```
+
+产物位于 `projects/delta/crates/delta-core/target/release/delta-headless`（Windows 为 `.exe`）。
+
+## 自检
+
+不指定 `--state-dir` 时使用系统临时目录，结束后删除：
+
+```bash
+delta-headless self-test
+```
+
+输出示例：
+
+```json
+{"ok":true,"command":"self-test","stateDir":"/tmp/delta-headless-self-test-..."}
+```
+
+指定目录时保留数据，便于在真实状态目录上做冒烟检查：
+
+```bash
+delta-headless self-test --state-dir /data/delta
+```
+
+## 运行任务
+
+```bash
+delta-headless run \
+  --state-dir /data/delta \
+  --model anthropic:claude-sonnet-4-6 \
+  --workspace /data/workspace \
+  --timeout 900 \
+  "整理本周会议记录并生成周报"
+```
+
+- 省略 `--model` 时使用 Delta 中已配置的默认模型；没有默认模型会直接失败，不会猜测。
+- 省略 `--session` 时新建 `headless-<uuid>` 会话；也可以复用已有会话。
+- 提示词也可以从 stdin 读取。
+- `--plan` 以计划模式启动；无界面环境没有交互审批，计划请求会停在 Inbox，直到超时。
+- `--quiet` 只输出最终摘要；`--json` 等价于 `--quiet`。
+
+退出码：
+
+| 退出码 | 含义 |
+|---:|---|
+| 0 | Run 完成（`turn_end.status` 为 `completed`） |
+| 1 | 启动被拒绝、运行失败或配置缺失 |
+| 2 | 参数错误 |
+| 3 | 超时或取消 |
+
+## 安全
+
+- 首次运行前必须在 Delta 中选择出站档位；没有档位时模型请求会被拒绝。
+- unattended 不等于自动批准；需要确认的调用进入 Inbox，由用户处理。
+- 超时取消不会把已执行的副作用伪装成未发生；未确认状态保持 `Uncertain`。
+- 无界面入口不提供网络监听端口，避免默认暴露控制面。
+
+## Docker 预留
+
+容器化时只需要 Core 与无界面入口，不需要 Tauri 和前端构建；数据卷挂载到 `DELTA_STATE_DIR`。示意 Dockerfile（尚未在本仓库 CI 中验证）：
+
+```dockerfile
+FROM rust:1.89-bookworm AS build
+WORKDIR /src
+COPY projects/delta/crates/delta-core ./projects/delta/crates/delta-core
+COPY projects/delta/crates/delta-sdk ./projects/delta/crates/delta-sdk
+RUN cargo build --manifest-path projects/delta/crates/delta-core/Cargo.toml \
+    --bin delta-headless --release
+
+FROM debian:bookworm-slim
+COPY --from=build /src/projects/delta/crates/delta-core/target/release/delta-headless /usr/local/bin/
+ENV DELTA_STATE_DIR=/data
+VOLUME ["/data"]
+ENTRYPOINT ["delta-headless"]
+CMD ["self-test"]
+```
+
+## 当前限制
+
+- 尚未提供 HTTP / SSE 服务端；远程接入需要后续在 Transport 层实现，不能绕过现有审批与出站规则。
+- 尚未提供 Inbox 命令行处理；审批和提问需要桌面端处理，或等待超时取消。
+- Docker 镜像与跨平台运行尚未完成实机验证。
