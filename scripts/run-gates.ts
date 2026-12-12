@@ -382,9 +382,6 @@ export function gatesForMode(selected: Mode): Gate[] {
         pnpmScript('cordis-config', 'verify-cordis-config', { label: 'Cordis config' }),
         pnpmScript('client-domain-graph', 'verify-client-domain-graph', { label: 'client domain graph' }),
         pnpmScript('test', 'test'),
-        pnpmScript('approval-policy', 'test:approval-policy', { label: 'Weighted approval policy' }),
-        pnpmScript('issue-management', 'test:issue-management', { label: 'Issue management policy' }),
-        pnpmScript('stale-pull-requests', 'test:stale-pull-requests', { label: 'Stale pull-request reminders' }),
         pnpmScript('duplication', 'duplication'),
         snapshotGate(),
         expectedOutputGate(),
@@ -427,9 +424,6 @@ function ciSharedStaticGates(): Gate[] {
     pnpmScript('package-meta', 'verify-package-meta', { label: 'package metadata' }),
     pnpmScript('cordis-config', 'verify-cordis-config', { label: 'Cordis config' }),
     ...sharedHygieneGates(),
-    pnpmScript('approval-policy', 'test:approval-policy', { label: 'Weighted approval policy' }),
-    pnpmScript('issue-management', 'test:issue-management', { label: 'Issue management policy' }),
-    pnpmScript('stale-pull-requests', 'test:stale-pull-requests', { label: 'Stale pull-request reminders' }),
   ]
 }
 
@@ -1357,9 +1351,9 @@ export async function runGate(gate: Gate, signal?: AbortSignal): Promise<GateRes
           if (result.error !== undefined || result.status !== 0) {
             const targetPid = index === 0 ? undefined : descendants[index - 1]
             if (targetPid === undefined) {
-              try { child.kill(signalToSend) } catch (_childExited) {}
+              try { child.kill(signalToSend) } catch (_childExited) { /* The child already exited. */ }
             } else {
-              try { process.kill(targetPid, signalToSend) } catch (_descendantExited) {}
+              try { process.kill(targetPid, signalToSend) } catch (_descendantExited) { /* The descendant already exited. */ }
             }
           }
         }

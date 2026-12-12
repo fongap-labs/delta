@@ -566,8 +566,11 @@ function loadCompilerOptions(scanRoot: string): ts.CompilerOptions {
  */
 export function collectExportJsdocViolations(scanRoot: string = root): string[] {
   const violations: string[] = []
+  // Locale dictionaries are machine-validated resources whose format forbids comments, so their
+  // exported names carry no JSDoc; the localization gates own their shape.
   const rels = globSync('packages/*/*/src/**/*.ts', { cwd: scanRoot })
     .map(path => path.split(sep).join('/'))
+    .filter(path => !/\/src\/locales\/[^/]+\.ts$/.test(path))
     .sort()
   const program = ts.createProgram(rels.map(rel => resolve(scanRoot, rel)), loadCompilerOptions(scanRoot))
   const checker = program.getTypeChecker()

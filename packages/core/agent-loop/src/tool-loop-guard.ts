@@ -32,13 +32,14 @@ function canonicalJson(value: unknown): string | undefined {
 }
 
 function canonicalArguments(raw: string): string {
+  let parsed: unknown
   try {
-    const normalized = canonicalJson(JSON.parse(raw) as unknown)
-    if (normalized !== undefined) return normalized
-  } catch {
+    parsed = JSON.parse(raw)
+  } catch (invalidJson) {
     // Invalid model JSON is still fingerprinted exactly; tool validation owns its error.
+    void invalidJson
   }
-  return JSON.stringify(raw)
+  return canonicalJson(parsed) ?? JSON.stringify(raw)
 }
 
 function fingerprint(calls: readonly ToolCallBlock[]): string {

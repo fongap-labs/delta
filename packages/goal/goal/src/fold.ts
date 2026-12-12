@@ -368,7 +368,11 @@ function resetTaskUsage(state: GoalFoldState): void {
   state.executionUsageAvailable = true
 }
 
-/** Apply one session event to the strict durable goal fold. */
+/**
+ * Apply one session event to the strict durable goal fold.
+ * @param state - the mutable fold accumulator to advance.
+ * @param event - the durable Session event to apply.
+ */
 export function applyGoalEvent(state: GoalFoldState, event: SessionEvent): void {
   if (event.type === 'goal/change') {
     const change = decodeGoalChange(event.data)

@@ -20,7 +20,7 @@ for (const [sourceName, outputName, width, height] of outputs) {
   const rendered = await sharp(source).resize(width, height, { fit: 'fill' }).png({ compressionLevel: 9 }).toBuffer()
   const outputPath = join(assets, outputName)
   let existing
-  try { existing = await readFile(outputPath) } catch { /* The asset is generated on first run. */ }
+  try { existing = await readFile(outputPath) } catch (missingAsset) { void missingAsset /* The asset is generated on first run. */ }
   if (existing?.equals(rendered)) continue
   stale.push(outputName)
   if (mode === '--generate') await writeFile(outputPath, rendered)

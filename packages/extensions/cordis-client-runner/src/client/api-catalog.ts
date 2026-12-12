@@ -592,6 +592,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface ConnectionWebSocketEventMap {\n    readonly open: object;\n    readonly error: object;\n    readonly close: object;\n    readonly message: {\n        readonly data: unknown;\n    };\n}',
   },
   {
+    name: 'DesignTokenName',
+    declaration: 'export type DesignTokenName = typeof DESIGN_TOKEN_NAMES[number];',
+  },
+  {
     name: 'DraftInitializationOptions',
     declaration: 'export interface DraftInitializationOptions {\n    readonly prompt?: string;\n    readonly clearPreviousDraft?: boolean;\n    readonly whenDraftExists?: \'replace\' | \'append\' | \'keep\';\n}',
   },
@@ -677,11 +681,11 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ISession',
-    declaration: 'export interface ISession {\n    readonly sessionId: SessionId;\n    readonly projections: ProjectionsFace;\n    beginSubmission(input: BeginSubmissionInput): SubmissionHandle;\n    prompt(content: PromptContentPart[], mode: \'queue\' | \'steer\', signal?: AbortSignal, requestId?: SessionRequestId): Promise<RemoteResult<{\n        accepted: true;\n    }>>;\n    readAttachment(attachment: ImageAttachmentRef): Promise<RemoteResult<{\n        attachment: ImageAttachmentRef;\n        data: Uint8Array;\n    }>>;\n    updateQueue(itemId: MessageId, action: QueueAction): Promise<RemoteResult<{\n        accepted: true;\n    }>>;\n    cancel(): Promise<RemoteResult<{\n        accepted: true;\n    }>>;\n    rename(title: string): Promise<RemoteResult<{\n        title: string;\n        seq: SessionSeq;\n    }>>;\n    loadOlder(options?: {\n        deferConsumption?: boolean;\n    }): Promise<void>;\n    consumeOlder(): boolean;\n    loadThrough(seq: SessionSeq): Promise<void>;\n    command(line: string): Promise<RemoteResult<{\n        matched: boolean;\n    }>>;\n}',
+    declaration: 'export interface ISession {\n    readonly sessionId: SessionId;\n    readonly projections: ProjectionsFace;\n    beginSubmission(input: BeginSubmissionInput): SubmissionHandle;\n    prompt(content: PromptContentPart[], mode: \'queue\' | \'steer\', signal?: AbortSignal, requestId?: SessionRequestId, sideChatReturn?: SideChatReturnRequest): Promise<RemoteResult<{\n        accepted: true;\n    }>>;\n    readAttachment(attachment: ImageAttachmentRef): Promise<RemoteResult<{\n        attachment: ImageAttachmentRef;\n        data: Uint8Array;\n    }>>;\n    updateQueue(itemId: MessageId, action: QueueAction): Promise<RemoteResult<{\n        accepted: true;\n    }>>;\n    cancel(): Promise<RemoteResult<{\n        accepted: true;\n    }>>;\n    rename(title: string): Promise<RemoteResult<{\n        title: string;\n        seq: SessionSeq;\n    }>>;\n    loadOlder(options?: {\n        deferConsumption?: boolean;\n    }): Promise<void>;\n    consumeOlder(): boolean;\n    loadThrough(seq: SessionSeq): Promise<void>;\n    command(line: string): Promise<RemoteResult<{\n        matched: boolean;\n    }>>;\n}',
   },
   {
     name: 'ISessions',
-    declaration: 'export interface ISessions {\n    readonly list: ObservableSnapshot<SessionListState>;\n    retain(target: SessionTarget, options: SessionRetainOptions): SessionReference;\n    using<T>(target: SessionTarget, options: SessionRetainOptions, operation: (reference: SessionReference) => T | Promise<T>): Promise<T>;\n    retainInfo(id: SessionId): ObservableSnapshot<SessionRetainInfo>;\n    readonly searchResultLimit: number;\n    create(opts?: {\n        workspaceId?: WorkspaceId;\n        cwd?: string;\n        sessionId?: SessionId;\n        agentPreset?: string;\n    }): Promise<SessionId>;\n    subagentAddress(id: SessionId): SubagentAddress | undefined;\n    refreshProjections(sessionId: SessionId): Promise<void>;\n    refresh(): Promise<void>;\n    listLockedSessions(): Promise<readonly SessionLockedSummary[]>;\n    deleteSession(sessionId: SessionId): Promise<void>;\n    authenticatorStatus(): Promise<SessionLockStatusValue>;\n    beginAuthenticatorSetup(): Promise<SessionLockSetupValue>;\n    confirmAuthenticatorSetup(code: string): Promise<void>;\n    lockSession(sessionId: SessionId, code: string): Promise<void>;\n    unlockSession(sessionId: SessionId, code: string): Promise<void>;\n    search(query: string, signal: AbortSignal): Promise<RemoteResult<{\n        items: SessionSearchResultItem[];\n        hasMore: boolean;\n    }>>;\n    fork(opts: {\n        sessionId: SessionId;\n        atSeq?: number;\n        increaseTitle?: boolean;\n        onCreated?: (childId: SessionId) => void;\n        allowMigration?: boolean;\n    }): Promise<SessionId>;\n    scope(id: SessionId): AgentContext | undefined;\n    scopeOf(ctx: Context): SessionId | undefined;\n    sessionOf(ctx: Context): SessionFace | undefined;\n    binding(id: SessionId): SessionBinding | undefined;\n}',
+    declaration: 'export interface ISessions {\n    readonly list: ObservableSnapshot<SessionListState>;\n    retain(target: SessionTarget, options: SessionRetainOptions): SessionReference;\n    using<T>(target: SessionTarget, options: SessionRetainOptions, operation: (reference: SessionReference) => T | Promise<T>): Promise<T>;\n    retainInfo(id: SessionId): ObservableSnapshot<SessionRetainInfo>;\n    readonly searchResultLimit: number;\n    create(opts?: {\n        workspaceId?: WorkspaceId;\n        cwd?: string;\n        sessionId?: SessionId;\n        agentPreset?: string;\n    }): Promise<SessionId>;\n    createSideChat(opts: SessionSideChatCreateRequest): Promise<SessionSideChatCreateValue>;\n    updateSideChatContext(opts: SessionSideChatContextUpdateRequest): Promise<void>;\n    promoteSideChat(opts: SessionSideChatPromoteRequest): Promise<void>;\n    subagentAddress(id: SessionId): SubagentAddress | undefined;\n    refreshProjections(sessionId: SessionId): Promise<void>;\n    refresh(): Promise<void>;\n    listLockedSessions(): Promise<readonly SessionLockedSummary[]>;\n    deleteSession(sessionId: SessionId): Promise<void>;\n    authenticatorStatus(): Promise<SessionLockStatusValue>;\n    beginAuthenticatorSetup(): Promise<SessionLockSetupValue>;\n    confirmAuthenticatorSetup(code: string): Promise<void>;\n    lockSession(sessionId: SessionId, code: string): Promise<void>;\n    unlockSession(sessionId: SessionId, code: string): Promise<void>;\n    search(query: string, signal: AbortSignal): Promise<RemoteResult<{\n        items: SessionSearchResultItem[];\n        hasMore: boolean;\n    }>>;\n    fork(opts: {\n        sessionId: SessionId;\n        atSeq?: number;\n        increaseTitle?: boolean;\n        onCreated?: (childId: SessionId) => void;\n        allowMigration?: boolean;\n    }): Promise<SessionId>;\n    scope(id: SessionId): AgentContext | undefined;\n    scopeOf(ctx: Context): SessionId | undefined;\n    sessionOf(ctx: Context): SessionFace | undefined;\n    binding(id: SessionId): SessionBinding | undefined;\n}',
   },
   {
     name: 'KeyedHooksSources',
@@ -988,6 +992,22 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface SessionSearchResultItem {\n    sessionId: SessionId;\n    seq?: number;\n    snippet: string;\n}',
   },
   {
+    name: 'SessionSideChatContextUpdateRequest',
+    declaration: 'export interface SessionSideChatContextUpdateRequest {\n    readonly sessionId: SessionId;\n    readonly contextMode: SideChatContextMode;\n}',
+  },
+  {
+    name: 'SessionSideChatCreateRequest',
+    declaration: 'export interface SessionSideChatCreateRequest {\n    readonly sideChatId: SideChatId;\n    readonly parentSessionId: SessionId;\n    readonly sourceAnchor?: SideChatAnchorRequest;\n    readonly contextMode?: SideChatContextMode;\n}',
+  },
+  {
+    name: 'SessionSideChatCreateValue',
+    declaration: 'export interface SessionSideChatCreateValue {\n    readonly sideChatId: SideChatId;\n    readonly sessionId: SessionId;\n}',
+  },
+  {
+    name: 'SessionSideChatPromoteRequest',
+    declaration: 'export interface SessionSideChatPromoteRequest {\n    readonly sessionId: SessionId;\n}',
+  },
+  {
     name: 'SessionSnapshot',
     declaration: 'export interface SessionSnapshot {\n    readonly sessionId: SessionId;\n    readonly pendingSubmissions: readonly PendingSubmission[];\n    readonly running: boolean;\n    readonly subagent: {\n        readonly address: SubagentAddress;\n    } | null;\n    readonly removed: boolean;\n    readonly openState: OpenState;\n    readonly openError: RemoteFailure | null;\n    readonly hasMore: boolean;\n    readonly historyWasPartial: boolean;\n    readonly loadingOlder: boolean;\n    readonly historyLoadStatus: \'idle\' | \'loading\' | \'pendingConsumption\' | \'error\';\n    readonly promptError: PromptError | null;\n    readonly blank: boolean;\n    readonly lastAgentError: string | null;\n    readonly promptAttempted: boolean;\n    readonly awaitingFirstTurn: boolean;\n}',
   },
@@ -998,6 +1018,26 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SessionTarget',
     declaration: 'export type SessionTarget = SessionId | SubagentAddress;',
+  },
+  {
+    name: 'SideChatAnchorRequest',
+    declaration: 'export interface SideChatAnchorRequest {\n    readonly sourceMessageId?: MessageId;\n    readonly sourceEventSeq: number;\n    readonly stream?: {\n        readonly turn: number;\n        readonly step: number;\n    };\n    readonly selectedText: string;\n    readonly startOffset: number;\n    readonly endOffset: number;\n}',
+  },
+  {
+    name: 'SideChatContextMode',
+    declaration: 'export type SideChatContextMode = \'local-reference\' | \'related-discussion\' | \'full-branch\' | \'independent\';',
+  },
+  {
+    name: 'SideChatId',
+    declaration: 'export type SideChatId = Branded<\'side-chat-id\'>;',
+  },
+  {
+    name: 'SideChatReturnAction',
+    declaration: 'export type SideChatReturnAction = \'send-to-main\' | \'steer-main\';',
+  },
+  {
+    name: 'SideChatReturnRequest',
+    declaration: 'export interface SideChatReturnRequest {\n    readonly sideChatSessionId: SessionId;\n    readonly sideChatId: SideChatId;\n    readonly action: SideChatReturnAction;\n}',
   },
   {
     name: 'SlotComponent',
@@ -1105,11 +1145,11 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ThemeTokenOverrides',
-    declaration: 'export type ThemeTokenOverrides = Record<string, ThemeTokenModes>;',
+    declaration: 'export type ThemeTokenOverrides = Partial<Record<DesignTokenName, ThemeTokenModes>>;',
   },
   {
     name: 'ThemeTokens',
-    declaration: 'export type ThemeTokens = Record<string, string>;',
+    declaration: 'export type ThemeTokens = Partial<Record<DesignTokenName, string>>;',
   },
   {
     name: 'TranslateNS',

@@ -38,7 +38,12 @@ export class SideChatStartError extends Error {
   }
 }
 
-/** Classify stable Remote failure codes without exposing their diagnostics to the UI. */
+/**
+ * Classify stable Remote failure codes without exposing their diagnostics to the UI.
+ * @param error - the failure raised while starting a Side Chat.
+ * @param fallback - the stage to report for an unclassified failure.
+ * @returns the failure stage the UI presents.
+ */
 export function sideChatFailureStage(error: unknown, fallback: SideChatFailureStage): SideChatFailureStage {
   if (error instanceof SideChatStartError) return error.stage
   const remote = remoteErrorOf(error)
@@ -57,7 +62,12 @@ export function sideChatFailureStage(error: unknown, fallback: SideChatFailureSt
   }
 }
 
-/** Carry the most recent known Session identity through a safe retry. */
+/**
+ * Carry the most recent known Session identity through a safe retry.
+ * @param error - the failure raised while starting a Side Chat.
+ * @param fallback - the identity to reuse when the failure recorded none.
+ * @returns the identity a retry should address.
+ */
 export function sideChatRetrySessionId(error: unknown, fallback: SessionId): SessionId {
   return error instanceof SideChatStartError ? error.retrySessionId : fallback
 }

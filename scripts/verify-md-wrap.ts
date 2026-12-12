@@ -23,7 +23,7 @@ const PATTERNS = [
   'packages/*/*/docs/*.md',
   'snapshots/**/system-prompt.expected.md',
   'packages/**/system-prompt.expected.md',
-  'AGENTS.md',
+  // Root AGENTS.md is the centrally generated entrypoint; its line layout is not this repository's to reflow.
   'packages/AGENTS.md',
   'snapshots/AGENTS.md',
 ]

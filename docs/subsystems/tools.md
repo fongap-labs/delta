@@ -80,6 +80,14 @@ interface ToolDefinition extends ToolSchema {
    */
   isConcurrencySafe?(args: unknown): boolean
   /**
+   * Pure operation-class key for a session-scoped approval grant. Calls with
+   * the same tool name and returned key share a grant for the current Session.
+   * Omit to use the tool name as the class.
+   * @param args - the parsed tool arguments.
+   * @returns a stable operation class, or `undefined` to use the tool name.
+   */
+  approvalScope?(args: unknown): string | undefined
+  /**
    * Optional: how to present the PENDING state of one call in a UI, derived from
    * the call's `args` (parsed arguments, `unknown` — the tool validates/narrows
    * its own input). Returns a {@link ToolCallView} (a `card`-tagged render intent),
@@ -551,7 +559,7 @@ type PreToolDecision =
   | { kind: 'allow' }
   | { kind: 'deny'; reason: string; info?: ToolErrorInfo }
   | { kind: 'cancel' }
-  | { kind: 'ask'; reason?: string; displayReason?: { readonly en: string; readonly [locale: string]: string } }
+  | { kind: 'ask'; reason?: string; displayReason?: { readonly en: string; readonly [locale: string]: string }; approvalScope?: string }
 ```
 
 ```ts type-equiv

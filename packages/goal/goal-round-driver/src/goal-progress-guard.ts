@@ -12,12 +12,19 @@ interface GoalResponseIdentity {
   readonly responseHash: string
 }
 
+/** One round's progress identity plus the count of identical consecutive rounds. */
 export interface GoalProgressObservation extends GoalResponseIdentity {
   readonly consecutiveRounds: number
 }
 
+/** Consecutive identical completed rounds that stop automatic continuation. */
 export const MAX_IDENTICAL_NO_PROGRESS_ROUNDS = 3
 
+/**
+ * Fingerprint the visible text of one goal round's response.
+ * @param content - the round's response content blocks.
+ * @returns the stable fingerprint, or `undefined` without visible text.
+ */
 export function fingerprintGoalResponse(content: readonly GoalResponseContentBlock[]): string | undefined {
   const hash = createHash('sha256')
   let hasVisibleText = false
@@ -32,6 +39,12 @@ export function fingerprintGoalResponse(content: readonly GoalResponseContentBlo
   return hasVisibleText ? hash.digest('hex') : undefined
 }
 
+/**
+ * Advance the no-progress observation with one completed round.
+ * @param previous - the prior observation, when one exists.
+ * @param response - the round just completed.
+ * @returns the updated observation.
+ */
 export function observeGoalResponse(
   previous: GoalProgressObservation | undefined,
   response: GoalResponseIdentity,

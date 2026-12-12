@@ -1003,6 +1003,16 @@
     },
     {
       "doc": "docs/subsystems/approval.md",
+      "symbol": "ApprovalDecision",
+      "source": "packages/interaction/user-approval/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/approval.md",
+      "symbol": "ApprovalAuditOutcome",
+      "source": "packages/interaction/user-approval/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/approval.md",
       "symbol": "ApprovalOutcome",
       "source": "packages/interaction/user-approval/src/types.ts"
     },

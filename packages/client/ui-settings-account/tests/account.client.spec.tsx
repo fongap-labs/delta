@@ -31,13 +31,13 @@ function mount(status: 'signed-out' | 'credential-stored' = 'signed-out') {
   const props = {
     ...operations,
     wide: true,
-    settingsShortcut: undefined,
+    settingsOpen: false,
     openSettings,
     useAccount: <T,>(select: (snapshot: AccountSnapshot) => T) => select(account),
     useTheme: <T,>(select: (snapshot: ThemeSnapshot) => T) => select(theme),
     t: (key: string) => key,
   }
-  render(<AccountMenu {...props as unknown as ComponentProps<typeof AccountMenu>} />)
+  render(<AccountMenu {...(props as object as ComponentProps<typeof AccountMenu>)} />)
   return { account, openSettings, operations, start }
 }
 

@@ -114,11 +114,23 @@ export interface ISessions {
     sessionId?: SessionId
     agentPreset?: string
   }): Promise<SessionId>
-  /** Create or recover a Side Chat after Host authorization of its source Session. */
+  /**
+   * Create or recover a Side Chat after Host authorization of its source Session.
+   * @param opts - source Session, Side Chat id, and optional context anchor.
+   * @returns the created or recovered Side Chat identity.
+   */
   createSideChat(opts: SessionSideChatCreateRequest): Promise<SessionSideChatCreateValue>
-  /** Replace one Side Chat's bounded context snapshot using a Host-recorded event. */
+  /**
+   * Replace one Side Chat's bounded context snapshot using a Host-recorded event.
+   * @param opts - Side Chat identity and replacement context.
+   * @returns fulfillment after the Host commits the replacement.
+   */
   updateSideChatContext(opts: SessionSideChatContextUpdateRequest): Promise<void>
-  /** Promote one Side Chat into the visible Session list while retaining its parent link. */
+  /**
+   * Promote one Side Chat into the visible Session list while retaining its parent link.
+   * @param opts - Side Chat identity to promote.
+   * @returns fulfillment after the Host commits the promotion.
+   */
   promoteSideChat(opts: SessionSideChatPromoteRequest): Promise<void>
   /**
    * Resolve an already discovered direct-parent address without opening it.

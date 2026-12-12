@@ -17,6 +17,13 @@ import type {} from '@deepseek-ai/dsh-typert-registry'
 import { sideChatRelationSchema } from './list.ts'
 import type { SideChatContextSnapshot, SideChatRelation } from './types.ts'
 
+/**
+ * Replace the one durable Side Chat context message with the current snapshot.
+ * @param messages - the Agent's current input messages.
+ * @param relation - the Side Chat whose context is being refreshed.
+ * @param context - the snapshot to install, or an empty one to remove the context.
+ * @returns a new list with at most one context message, placed first.
+ */
 export function replaceSideChatContextMessages(
   messages: readonly UserMessage[],
   relation: SideChatRelation,
@@ -329,7 +336,11 @@ export class ApiSessionAgentController {
     return this.inOrder(named, async () => this.created(await this.claim(named, request)))
   }
 
-  /** Create or recover the deterministic Session for one Side Chat operation. */
+  /**
+   * Create or recover the deterministic Session for one Side Chat operation.
+   * @param request - Side Chat identity, relation, and request fingerprint.
+   * @returns the published Session identity and its Agent.
+   */
   async createSideChatSession(request: ApiSessionSideChatCreateRequest): Promise<ApiSessionCreated> {
     return this.inOrder(request.sessionId, async () => {
       const live = this.ctx.agents.get(request.sessionId)
@@ -390,6 +401,7 @@ export class ApiSessionAgentController {
   /**
    * Resolve the preset id and pre-publication Agent setup for a create or resume.
    * @param presetId - requested preset or the configured default when omitted.
+   * @param sideChat - whether the Session is a Side Chat and needs its context seam.
    * @returns the resolved preset identity and Agent setup callback.
    */
   async composeAgent(presetId: string | undefined, sideChat = false): Promise<ApiSessionComposition> {

@@ -24,8 +24,7 @@ const memoryDomain = defineDomain({
   },
 })
 
-export const name = 'delta-memory'
-
+/** Delta-owned long-term memory service over the storage domain. */
 export default class DeltaMemory extends Service {
   static inject = ['tools', 'storageDomain', 'workspaceRegistry', 'approval']
 
