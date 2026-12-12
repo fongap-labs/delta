@@ -292,6 +292,31 @@ describe('Session projection discovery', () => {
       .toEqual(['session.v3.jsonl', `session.v${SESSION_FORMAT_VERSION}.jsonl`].sort())
   })
 
+  it('rebuilds from the persisted log exactly the projection values the live registry served', async () => {
+    const fixture = await harness()
+    const live = fixture.ctx.sessions.create(brandString<SessionId>('live-fold-source'))
+    live.append('session/title', { title: 'persisted title', messageSeqs: [], source: { kind: 'user' } })
+    const appended = live.snapshotEvents()
+    expect(fixture.ctx.sessionProjections.snapshot(live).values.title).toBe('persisted title')
+
+    // The same committed events, written as a cold log and folded again from disk.
+    const cold = await stored(fixture, brandString<SessionId>('cold-fold-target'))
+    await writeFile(cold.path, `${cold.bytes}${appended.map(event => `${JSON.stringify(event)}\n`).join('')}`)
+    const writer = await fixture.ctx.sessionPersistence.open(cold.header.id, 'write')
+    try {
+      await writer.flush()
+    } finally {
+      await writer.close()
+    }
+    expect(fixture.ctx.sessions.get(cold.header.id)).toBeUndefined()
+
+    const rebuilt = await fixture.controller.projections(
+      { sessionId: cold.header.id },
+      new AbortController().signal,
+    )
+    expect(rebuilt).toMatchObject({ kind: 'sequenced', values: { title: 'persisted title' } })
+  })
+
   it('reports unsupported current-format events instead of deferring migration', async () => {
     const fixture = await harness()
     const parent = await stored(fixture, brandString<SessionId>('corrupt-current'))
