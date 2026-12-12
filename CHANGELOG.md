@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 维护: 移除 next 分支 CHANGELOG.md 的 merge=union 合并规则，与 main、dev 分支及中央变更规范保持一致。
+
 - 维护: 将 Delta Beta 分支的智能体规则统一接入中央工程治理，保留产品架构合同并精简重复入口。
 
 - 修复: 三种模型流式协议按 SSE 空行边界处理事件并合并多行 data；非法 JSON 数据帧明确失败，保留坏帧前已输出的部分文本。Responses 的 incomplete 回复也不再误报为成功。
