@@ -1,4 +1,3 @@
-/** Simplified Chinese copy for the session-history search tool. */
 export const zh = {
   'searchSessionHistory': {
     'toolSummary': '在显式选择的单个工作区中搜索已索引的事件文本，按相关性返回只读摘录及来源事件信息；不会恢复会话。',

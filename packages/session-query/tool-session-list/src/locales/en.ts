@@ -1,4 +1,3 @@
-/** English copy for the session-history search tool. */
 export const en = {
   'searchSessionHistory': {
     'toolSummary': 'Search indexed event text in one explicitly selected Workspace. Returns ranked, read-only excerpts with source event sequence IDs; it does not restore Sessions.',
