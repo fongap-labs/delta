@@ -2,15 +2,16 @@
 
 ## [Unreleased]
 
-- 修复 [security]: 将 next 分支 `filelock` 升至 4.3.0，修复依赖审计报告的 30 个已知漏洞，恢复 next 合并队列 CI。
 - 维护: 更新 Action Worker 通知工作流到中央批准模板，加入 `merge_group` 观察入口，恢复 next 合并队列的中央 CI 证据。
-
+- 修复 [security]: 将 next 分支 `filelock` 升至 4.3.0，修复依赖审计报告的 30 个已知漏洞，恢复 next 合并队列 CI。
+- 维护: 移除 next 分支 CHANGELOG.md 的 merge=union 合并规则，与 main、dev 分支及中央变更规范保持一致。
 - 修复: 增加根 `package.json`，恢复 next 分支 PR 的中央 CI 准备检查。
 - 维护: 移除未启用的自动更新插件、命令、界面与更新清单，删除 `tauri-plugin-updater` 依赖并收紧相应安全公告说明。
 - 修复 [security]: 将 `serde_json` 升至 1.0.157，修复 RawValue 反序列化校验缺失（RUSTSEC-2026-0649），并移除已解决的 zip/zstd 公告例外。
 - 修复: 将 i18n 包变更识别为桌面端，避免误触发已退场的 Python 测试包。
 - 维护: 新增 P0 基线与架构审计，记录九职责域映射、目标差距与后续可独立验收的切片。
 - 新增: 增加 `delta-headless` 无界面入口，复用 Core 控制面完成自检和任务运行，验证 Runtime 可脱离桌面启动。
+- 新增: Headless 控制通道支持在无桌面环境列出并处理 Inbox 审批，决议通过 token 保护的本地 TCP JSON Lines 传给运行中的 Runtime。
 - 修复 [security]: 将 `serde_json` 升至 1.0.157，并移除已不再命中的 zip/zstd 安全公告例外。
 
 - 维护: 将 Delta Beta 分支的智能体规则统一接入中央工程治理，保留产品架构合同并精简重复入口。
