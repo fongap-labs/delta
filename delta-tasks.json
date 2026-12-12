@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-11T07:15:42.463Z",
+  "last_updated": "2026-12-12T02:29:49.182Z",
   "tasks": [
     {
       "id": "G00",
@@ -517,23 +517,60 @@
       "status": "in_progress",
       "pr": null,
       "blocked_reason": null,
-      "notes": "Session JSONL/SQLite 持久化与投影注册表已有实现和测试；尚需按 G04 验收项固定证据并核对重建一致性。",
+      "notes": "磁盘重建与在线投影的等值断言已补齐；现有 JSONL/SQLite 套件覆盖写入、迁移与并发租约，验收证据待在新提交上记录。",
       "acceptance": [
         {
           "id": "G04-A01",
           "description": "Session 持久化后可从事件日志重建投影",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "packages/api/session-controller/tests/projection-discovery.host.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/api/session-controller/tests/projection-discovery.host.spec.ts"
+          ],
+          "inputs": [
+            "packages/api/session-controller/src",
+            "packages/api/session-controller/tests",
+            "packages/session/session-persistence-jsonl/src"
+          ],
+          "evidence": [
+            {
+              "source_sha": "1350ca1d12187ef840850492df6ba6cb2f4a5413",
+              "command": "node node_modules/vitest/vitest.mjs run packages/api/session-controller/tests/projection-discovery.host.spec.ts",
+              "test_entry": "packages/api/session-controller/tests/projection-discovery.host.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:e47c11b090a9b2a4e6ea43b66c26c4fd8bb0f851f2fa0bf18b00f847c7f059bf",
+              "recorded_at": "2026-12-12T02:29:45.348Z",
+              "pr": null
+            }
+          ]
         },
         {
           "id": "G04-A02",
           "description": "投影重建与在线状态一致，且失败时保留严格回放错误",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "packages/api/session-controller/tests/projection-discovery.host.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/api/session-controller/tests/projection-discovery.host.spec.ts packages/session/session-projection/tests/registry.spec.ts"
+          ],
+          "inputs": [
+            "packages/api/session-controller/src",
+            "packages/api/session-controller/tests",
+            "packages/session/session-projection/src",
+            "packages/session/session-projection/tests"
+          ],
+          "evidence": [
+            {
+              "source_sha": "1350ca1d12187ef840850492df6ba6cb2f4a5413",
+              "command": "node node_modules/vitest/vitest.mjs run packages/api/session-controller/tests/projection-discovery.host.spec.ts packages/session/session-projection/tests/registry.spec.ts",
+              "test_entry": "packages/api/session-controller/tests/projection-discovery.host.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:01c6518450431bd883796a55d717f2f467b3e61be441282ebbc6dfff01ad3f07",
+              "recorded_at": "2026-12-12T02:29:49.182Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
