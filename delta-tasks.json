@@ -493,7 +493,8 @@
             "scripts/verify-subsystem-pages.ts",
             "docs/delta",
             "docs/subsystems",
-            "packages"
+            "packages/*/README.md",
+            "packages/*/*/package.json"
           ],
           "evidence": [
             {
@@ -535,7 +536,7 @@
             "scripts/package-graph.ts",
             "package.json",
             "pnpm-workspace.yaml",
-            "packages"
+            "packages/*/*/package.json"
           ],
           "evidence": [
             {
@@ -611,7 +612,8 @@
           ],
           "inputs": [
             "scripts/verify-product-neutrality.ts",
-            "packages"
+            "packages/*/*/package.json",
+            "packages/*/*/src"
           ],
           "evidence": [
             {
@@ -675,8 +677,7 @@
           ],
           "inputs": [
             "scripts/verify-repository-references.ts",
-            "scripts/verify-repository-references.spec.ts",
-            "packages"
+            "packages/*/*/package.json"
           ],
           "evidence": [
             {
