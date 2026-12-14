@@ -225,7 +225,7 @@ where
             search_file(root, scope_root, display_root, &mut state)?;
         }
     } else if root_metadata.is_dir() {
-        if selected_root_is_restricted(root, scope_root, is_workspace_scope, true) {
+        if is_restricted_root(root, scope_root, is_workspace_scope, true) {
             state.skipped_restricted_paths += 1;
         } else {
             search_directory(
@@ -457,13 +457,13 @@ fn open_search_file(path: &Path) -> io::Result<File> {
     Ok(file)
 }
 
-fn selected_root_is_restricted(
+fn is_restricted_root(
     root: &Path,
     scope_root: &Path,
     is_workspace_scope: bool,
     is_directory: bool,
 ) -> bool {
-    if !is_directory && should_skip_file_name(root) {
+    if !is_directory && is_restricted_file(root) {
         return true;
     }
     let relative = root.strip_prefix(scope_root).unwrap_or(root);
@@ -472,26 +472,26 @@ fn selected_root_is_restricted(
     } else {
         relative.parent().unwrap_or(Path::new(""))
     };
-    path_has_restricted_directory(directory_path)
-        || (!is_workspace_scope && is_restricted_directory_name(scope_root.file_name()))
+    has_restricted_directory(directory_path)
+        || (!is_workspace_scope && is_restricted_dir(scope_root.file_name()))
 }
 
 fn should_skip_directory(path: &Path, scope_root: &Path, is_workspace_scope: bool) -> bool {
     let relative = path.strip_prefix(scope_root).unwrap_or(path);
-    path_has_restricted_directory(relative)
-        || (!is_workspace_scope && is_restricted_directory_name(scope_root.file_name()))
+    has_restricted_directory(relative)
+        || (!is_workspace_scope && is_restricted_dir(scope_root.file_name()))
 }
 
 fn should_skip_file(path: &Path, scope_root: &Path, is_workspace_scope: bool) -> bool {
-    if should_skip_file_name(path) {
+    if is_restricted_file(path) {
         return true;
     }
     let relative = path.strip_prefix(scope_root).unwrap_or(path);
-    path_has_restricted_directory(relative.parent().unwrap_or(Path::new("")))
-        || (!is_workspace_scope && is_restricted_directory_name(scope_root.file_name()))
+    has_restricted_directory(relative.parent().unwrap_or(Path::new("")))
+        || (!is_workspace_scope && is_restricted_dir(scope_root.file_name()))
 }
 
-fn should_skip_file_name(path: &Path) -> bool {
+fn is_restricted_file(path: &Path) -> bool {
     let name = path
         .file_name()
         .and_then(|name| name.to_str())
@@ -512,14 +512,14 @@ fn should_skip_file_name(path: &Path) -> bool {
         )
 }
 
-fn path_has_restricted_directory(path: &Path) -> bool {
+fn has_restricted_directory(path: &Path) -> bool {
     path.components().any(|component| match component {
-        Component::Normal(name) => is_restricted_directory_name(Some(name)),
+        Component::Normal(name) => is_restricted_dir(Some(name)),
         _ => false,
     })
 }
 
-fn is_restricted_directory_name(name: Option<&std::ffi::OsStr>) -> bool {
+fn is_restricted_dir(name: Option<&std::ffi::OsStr>) -> bool {
     name.and_then(|name| name.to_str())
         .is_some_and(|name| RESTRICTED_DIRECTORIES.contains(&name.to_ascii_lowercase().as_str()))
 }
