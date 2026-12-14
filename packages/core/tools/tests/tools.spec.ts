@@ -15,6 +15,13 @@ import ApprovalService, { type ApprovalOutcome, type ApprovalRequest } from '@de
 import ToolRuntime, { ToolContextUnavailableError, defineTool, JsonSchemaError, parameterSchemaSpecToJsonSchema, validateArgs, ToolArgsError, ToolNotFoundError, TOOL_ABORTED, TOOL_ABORTED_BEFORE_DISPATCH, type InferArgs, type ParameterSchemaSpec, type PreToolDecision, type PostToolDecision, type JsonSchemaNode, type ToolDefinition, type ToolDispatchExecution, type ToolExecutionResult, type ToolExecutionToken } from '@deepseek-ai/dsh-tools'
 import { defineContentToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
+import type { KvTable } from '@deepseek-ai/dsh-storage-domain'
+import DeltaMemory from '../../../delta/memory/src/index.ts'
+import { extractExperience, queryExperiences, type ExperienceEntry, type ExperienceTable } from '../../../delta/memory/src/experience.ts'
+import { registerExperienceTools } from '../../../delta/memory/src/experience-tools.ts'
+import { queryKnowledge, recordKnowledge, reviseKnowledge, verifyKnowledge, type KnowledgeEntry, type KnowledgeTable } from '../../../delta/memory/src/knowledge.ts'
+import { registerKnowledgeTools } from '../../../delta/memory/src/knowledge-tools.ts'
+import { registerMemoryTools, type MemoryRecord } from '../../../delta/memory/src/workspace-memory-tools.ts'
 
 declare module '@deepseek-ai/dsh-llm' {
   interface MessageSourceMap {
@@ -3191,4 +3198,193 @@ it('settles every unowned call when cancellation precedes the batch', async () =
   } finally {
     await ctx.fiber.dispose()
   }
+})
+
+/** Delta memory, knowledge and experience capabilities exercised through the real tool runtime. */
+function deltaMemoryTable(): KvTable<string, MemoryRecord> {
+  const records = new Map<string, MemoryRecord>()
+  return {
+    get: (key: string) => records.get(key),
+    entries: () => [...records.entries()][Symbol.iterator](),
+    keys: () => [...records.keys()][Symbol.iterator](),
+    get size() { return records.size },
+    put: async (key: string, value: MemoryRecord) => { records.set(key, value) },
+    delete: async (key: string) => records.delete(key),
+  } as unknown as KvTable<string, MemoryRecord>
+}
+
+function deltaKnowledgeTable(): KnowledgeTable {
+  const records = new Map<string, KnowledgeEntry>()
+  return {
+    get: (id: string) => records.get(id),
+    entries: () => [...records.entries()][Symbol.iterator](),
+    put: async (id: string, value: KnowledgeEntry) => { records.set(id, value) },
+    delete: async (id: string) => records.delete(id),
+  }
+}
+
+function deltaExperienceTable(): ExperienceTable {
+  const records = new Map<string, ExperienceEntry>()
+  return {
+    get: (id: string) => records.get(id),
+    entries: () => [...records.entries()][Symbol.iterator](),
+    put: async (id: string, value: ExperienceEntry) => { records.set(id, value) },
+  }
+}
+
+async function deltaCapabilityHarness(outcome: ApprovalOutcome = 'allowed-once') {
+  const ctx = new Context()
+  await ctx.plugin(SessionProjectionRegistry)
+  await ctx.plugin(SystemPrompt)
+  await ctx.plugin(ToolRuntime)
+  ctx.provide('workspaceRegistry', {
+    get: (id: string) => {
+      const names: Record<string, string> = { 'ws-a': 'Workspace A', 'ws-b': 'Workspace B' }
+      if (names[id] === undefined) return undefined
+      return { title: names[id], sessionIds: [`session-${id}`] }
+    },
+  } as never)
+  ctx.provide('approval', {
+    requiresApprovalForEveryTool: () => false,
+    request: async () => outcome,
+  } as never)
+  const agent = { session: { id: 'session-ws-a' } } as unknown as Agent
+  let call = 0
+  const callTool = async (name: string, args: unknown): Promise<ToolExecutionResult> => executeToolFixture(ctx, {
+    signal: new AbortController().signal,
+    callId: brandString<ToolCallId>(`delta-${++call}`),
+    name,
+    arguments: args,
+    agent,
+  })
+  return { ctx, callTool }
+}
+
+function deltaValue(result: ToolExecutionResult): Record<string, unknown> {
+  expect(result.isError, JSON.stringify(result.error ?? result.content)).toBe(false)
+  return result.value as Record<string, unknown>
+}
+
+describe('Delta workspace memory capability', () => {
+  it('saves authorized memory, isolates workspaces and removes it from later searches', async () => {
+    const table = deltaMemoryTable()
+    const { ctx, callTool } = await deltaCapabilityHarness()
+    let id = 0
+    registerMemoryTools(ctx, table, () => `memory-${++id}`, () => 1000 + id)
+    expect(deltaValue(await callTool('memory_save', {
+      workspace_id: 'ws-a', kind: 'preference', text: 'prefers markdown reports',
+    }))).toMatchObject({ status: 'saved' })
+    expect(deltaValue(await callTool('memory_search', { workspace_id: 'ws-a', query: 'markdown' })))
+      .toMatchObject({ status: 'success', total: 1 })
+    const denied = await callTool('memory_search', { workspace_id: 'ws-b' })
+    expect(denied.isError).toBe(true)
+    expect(denied.error?.message).toContain('Workspace access denied')
+    const saved = deltaValue(await callTool('memory_search', { workspace_id: 'ws-a' }))
+    const memoryId = (saved['memories'] as Array<{ memory_id: string }>)[0]?.memory_id
+    expect(deltaValue(await callTool('memory_forget', { workspace_id: 'ws-a', memory_id: memoryId })))
+      .toMatchObject({ status: 'forgotten' })
+    expect(deltaValue(await callTool('memory_search', { workspace_id: 'ws-a' }))).toMatchObject({ total: 0 })
+  })
+
+  it('does not persist when approval is rejected', async () => {
+    const table = deltaMemoryTable()
+    const { ctx, callTool } = await deltaCapabilityHarness('rejected')
+    let id = 0
+    registerMemoryTools(ctx, table, () => `memory-${++id}`, () => 1000 + id)
+    expect(deltaValue(await callTool('memory_save', {
+      workspace_id: 'ws-a', kind: 'fact', text: 'unauthorized',
+    }))).toMatchObject({ status: 'denied' })
+    expect(table.size).toBe(0)
+  })
+})
+
+describe('Delta workspace knowledge capability', () => {
+  it('records sourced knowledge, hides model output until evidence verifies it, and enforces versions', async () => {
+    const table = deltaKnowledgeTable()
+    const { ctx, callTool } = await deltaCapabilityHarness()
+    let id = 0
+    registerKnowledgeTools(ctx, table, () => `knowledge-${++id}`, () => 1000 + id)
+    const recorded = deltaValue(await callTool('knowledge_record', {
+      workspace_id: 'ws-a', subject: 'draft', content: 'the sky is green',
+      source_kind: 'model', source_ref: 'turn-1',
+    }))
+    expect(recorded).toMatchObject({ status: 'recorded', verified: false })
+    const knowledgeId = recorded['knowledge_id']
+    expect(deltaValue(await callTool('knowledge_query', { workspace_id: 'ws-a' }))).toMatchObject({ entries: [] })
+    expect(deltaValue(await callTool('knowledge_verify', {
+      workspace_id: 'ws-a', knowledge_id: knowledgeId, evidence_refs: ['photo-1'],
+    }))).toMatchObject({ status: 'verified' })
+    expect(deltaValue(await callTool('knowledge_revise', {
+      workspace_id: 'ws-a', knowledge_id: knowledgeId, expected_version: 9, content: 'stale',
+    }))).toMatchObject({ status: 'conflict' })
+    expect(deltaValue(await callTool('knowledge_revise', {
+      workspace_id: 'ws-a', knowledge_id: knowledgeId, expected_version: 1, content: 'revised',
+    }))).toMatchObject({ status: 'revised', version: 2 })
+    expect(deltaValue(await callTool('knowledge_forget', {
+      workspace_id: 'ws-a', knowledge_id: knowledgeId,
+    }))).toMatchObject({ status: 'forgotten' })
+    expect(queryKnowledge(table, 'ws-a', true)).toHaveLength(0)
+  })
+
+  it('rejects model output as a fact and enforces authorization', async () => {
+    const original = recordKnowledge({
+      id: 'k1', workspaceId: 'ws-a', subject: 'draft', content: 'guess',
+      source: { kind: 'model', ref: 'm1' }, now: 1,
+    })
+    expect(original.verified).toBe(false)
+    expect(verifyKnowledge(original, [], 2)).toBeNull()
+    expect(verifyKnowledge(original, ['e1'], 2)?.verified).toBe(true)
+    expect(reviseKnowledge(original, 2, 'stale', { kind: 'user', ref: 'u1' }, 2)).toBeNull()
+  })
+})
+
+describe('Delta reusable experience capability', () => {
+  it('extracts only verified evidence-backed outcomes and tracks cross-task reuse', async () => {
+    const table = deltaExperienceTable()
+    const { ctx, callTool } = await deltaCapabilityHarness()
+    let id = 0
+    registerExperienceTools(ctx, table, () => `experience-${++id}`, () => 1000 + id)
+    expect(deltaValue(await callTool('experience_record', {
+      task_ref: 'claim', verified: false, outcome: 'success', method: 'guess',
+      reason: '', evidence_refs: [],
+    }))).toMatchObject({ status: 'rejected_unverified' })
+    const first = deltaValue(await callTool('experience_record', {
+      task_ref: 'task-1', verified: true, outcome: 'success', method: 'read before write',
+      reason: '', evidence_refs: ['proof-1'],
+    }))
+    expect(first).toMatchObject({ status: 'recorded' })
+    const second = deltaValue(await callTool('experience_record', {
+      task_ref: 'task-2', verified: true, outcome: 'failure', method: 'split the batch',
+      reason: 'budget exhausted', evidence_refs: ['proof-2'],
+    }))
+    expect(deltaValue(await callTool('experience_query', { outcome: 'failure' })))
+      .toMatchObject({ entries: [{ task_ref: 'task-2' }] })
+    expect(deltaValue(await callTool('experience_reuse', { experience_id: second['experience_id'] })))
+      .toMatchObject({ status: 'reused', reuse_count: 1 })
+    const ordered = deltaValue(await callTool('experience_query', {}))
+    expect((ordered['entries'] as Array<{ experience_id: unknown }>)[0]?.experience_id).toBe(second['experience_id'])
+    expect(extractExperience({
+      taskRef: 'unverified', verified: false, outcome: 'success', method: 'x', reason: '', evidenceRefs: ['e'],
+    }, 'x', 1)).toBeNull()
+    expect(queryExperiences(table, 'success')).toHaveLength(1)
+  })
+
+  it('mounts capabilities only when the product enables them', async () => {
+    for (const enable of [false, true]) {
+      const ctx = new Context()
+      await ctx.plugin(SessionProjectionRegistry)
+      await ctx.plugin(SystemPrompt)
+      await ctx.plugin(ToolRuntime)
+      ctx.provide('workspaceRegistry', { get: () => ({ title: 'A', sessionIds: ['session-ws-a'] }) } as never)
+      ctx.provide('approval', { requiresApprovalForEveryTool: () => false, request: async () => 'allowed-once' } as never)
+      ctx.provide('storageDomain', {
+        open: async () => ({ table: () => deltaKnowledgeTable(), close: async () => {} }),
+      } as never)
+      const fiber = await ctx.plugin(DeltaMemory, { enableKnowledge: enable, enableExperience: enable })
+      expect(ctx.tools.get('memory_save')).toBeDefined()
+      expect(ctx.tools.get('knowledge_record') !== undefined).toBe(enable)
+      expect(ctx.tools.get('experience_record') !== undefined).toBe(enable)
+      await fiber.dispose()
+    }
+  })
 })
