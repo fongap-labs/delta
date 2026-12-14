@@ -7,10 +7,11 @@
  *   node scripts/delta-task-select.mjs [--root <dir>] [--validate] [--json]
  */
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { selectNextTask, validateTaskState } from './delta-task-lib.mjs'
+import { matchesInput, selectNextTask, validateTaskState } from './delta-task-lib.mjs'
 
 const defaultRoot = dirname(dirname(fileURLToPath(import.meta.url)))
 
@@ -44,11 +45,25 @@ function git(root, args) {
   }).trim()
 }
 
+/** Content identity of the acceptance inputs at HEAD, stable across squash merges. */
+function inputFingerprint(root, inputs) {
+  const listing = execFileSync('git', ['ls-tree', '-r', 'HEAD'], {
+    cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  const lines = listing.split('\n')
+    .map(line => line.split('\t'))
+    .filter(parts => parts.length === 2 && inputs.some(input => matchesInput(parts[1], input)))
+    .map(parts => `${parts[1]}:${parts[0].split(/\s+/)[2]}`)
+    .sort()
+  return `sha256:${createHash('sha256').update(lines.join('\n')).digest('hex')}`
+}
+
 /** Bind evidence validity to the current HEAD and its history. */
 function gitContext(root) {
   const headSha = git(root, ['rev-parse', 'HEAD'])
   return {
     headSha,
+    computeInputFingerprint: inputs => inputFingerprint(root, inputs),
     isAncestor(ancestor, descendant) {
       try {
         git(root, ['merge-base', '--is-ancestor', ancestor, descendant])
