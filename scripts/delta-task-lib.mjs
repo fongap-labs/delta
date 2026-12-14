@@ -125,6 +125,17 @@ export function evidenceIssue(evidence, acceptance, context) {
     return 'passing evidence must have exit_status 0'
   }
   if (!isTimestamp(evidence.recorded_at)) return 'recorded_at must be an ISO timestamp'
+  // A squash merge rewrites commit SHAs. When the evidence carries an input
+  // fingerprint, content identity replaces ancestry as the validity contract.
+  if (isNonEmptyString(evidence.input_fingerprint)) {
+    if (context.computeInputFingerprint === undefined) {
+      return 'input fingerprint requires a fingerprint-capable verification context'
+    }
+    if (context.computeInputFingerprint(acceptance.inputs) !== evidence.input_fingerprint) {
+      return `acceptance inputs changed since ${evidence.source_sha}`
+    }
+    return null
+  }
   if (!context.isAncestor(evidence.source_sha, context.headSha)) {
     return `source ${evidence.source_sha} is not an ancestor of HEAD ${context.headSha}`
   }
@@ -187,6 +198,10 @@ function validateEvidenceShape(evidence, acceptance, label, violations) {
   }
   if (!isTimestamp(evidence.recorded_at)) {
     violations.push(`${label}: evidence recorded_at must be an ISO timestamp`)
+  }
+  if (evidence.input_fingerprint !== null && evidence.input_fingerprint !== undefined
+    && !isNonEmptyString(evidence.input_fingerprint)) {
+    violations.push(`${label}: input_fingerprint must be null or a non-empty string`)
   }
   if (evidence.artifact_digest !== null && evidence.artifact_digest !== undefined
     && !isNonEmptyString(evidence.artifact_digest)) {

@@ -64,7 +64,8 @@
               "result": "passed",
               "artifact_digest": "sha256:f8f62574f263d281fc8f707440151a0504dae622c9ebf6fe0631a221fc5439af",
               "recorded_at": "2026-12-11T05:29:29.024Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c41d421f0b1c1d1ebdd15a4ab9eecdc5667c18fbf19a1ab0986ce32ceb8a8a33"
             },
             {
               "source_sha": "474442628b3ea8693b8ce4b2994752bc755c2148",
@@ -75,7 +76,8 @@
               "result": "passed",
               "artifact_digest": "sha256:f8f62574f263d281fc8f707440151a0504dae622c9ebf6fe0631a221fc5439af",
               "recorded_at": "2026-12-11T05:35:49.314Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c41d421f0b1c1d1ebdd15a4ab9eecdc5667c18fbf19a1ab0986ce32ceb8a8a33"
             },
             {
               "source_sha": "17bc9adba2bf3fe41f07121b1add001bdbbfc688",
@@ -86,7 +88,8 @@
               "result": "passed",
               "artifact_digest": "sha256:f8f62574f263d281fc8f707440151a0504dae622c9ebf6fe0631a221fc5439af",
               "recorded_at": "2026-12-11T05:45:41.582Z",
-              "pr": 203
+              "pr": 203,
+              "input_fingerprint": "sha256:c41d421f0b1c1d1ebdd15a4ab9eecdc5667c18fbf19a1ab0986ce32ceb8a8a33"
             },
             {
               "source_sha": "d2bd3268ca5a7b8ed8776f0b0da1bb812f51917d",
@@ -97,7 +100,8 @@
               "result": "passed",
               "artifact_digest": "sha256:f8f62574f263d281fc8f707440151a0504dae622c9ebf6fe0631a221fc5439af",
               "recorded_at": "2026-12-11T06:13:29.072Z",
-              "pr": 203
+              "pr": 203,
+              "input_fingerprint": "sha256:c41d421f0b1c1d1ebdd15a4ab9eecdc5667c18fbf19a1ab0986ce32ceb8a8a33"
             },
             {
               "source_sha": "7063e45a5e204a65651a9b6a342889f3c8dbeb90",
@@ -108,7 +112,8 @@
               "result": "passed",
               "artifact_digest": "sha256:f8f62574f263d281fc8f707440151a0504dae622c9ebf6fe0631a221fc5439af",
               "recorded_at": "2026-12-11T06:30:39.273Z",
-              "pr": 203
+              "pr": 203,
+              "input_fingerprint": "sha256:c41d421f0b1c1d1ebdd15a4ab9eecdc5667c18fbf19a1ab0986ce32ceb8a8a33"
             },
             {
               "source_sha": "2eb67c4d0dbd741be1ef079c0c95507a6d7d30d5",
@@ -119,7 +124,8 @@
               "result": "passed",
               "artifact_digest": "sha256:f8f62574f263d281fc8f707440151a0504dae622c9ebf6fe0631a221fc5439af",
               "recorded_at": "2026-12-11T07:15:38.655Z",
-              "pr": 203
+              "pr": 203,
+              "input_fingerprint": "sha256:c41d421f0b1c1d1ebdd15a4ab9eecdc5667c18fbf19a1ab0986ce32ceb8a8a33"
             },
             {
               "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
@@ -130,7 +136,8 @@
               "result": "passed",
               "artifact_digest": "sha256:f8f62574f263d281fc8f707440151a0504dae622c9ebf6fe0631a221fc5439af",
               "recorded_at": "2026-12-13T14:34:32.889Z",
-              "pr": 203
+              "pr": 203,
+              "input_fingerprint": "sha256:c41d421f0b1c1d1ebdd15a4ab9eecdc5667c18fbf19a1ab0986ce32ceb8a8a33"
             },
             {
               "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
@@ -141,7 +148,8 @@
               "result": "passed",
               "artifact_digest": "sha256:f8f62574f263d281fc8f707440151a0504dae622c9ebf6fe0631a221fc5439af",
               "recorded_at": "2026-12-13T15:38:27.894Z",
-              "pr": 203
+              "pr": 203,
+              "input_fingerprint": "sha256:c41d421f0b1c1d1ebdd15a4ab9eecdc5667c18fbf19a1ab0986ce32ceb8a8a33"
             }
           ]
         },
@@ -165,7 +173,8 @@
               "result": "failed",
               "artifact_digest": "sha256:299ac46b1e69855dae400f156c0b6b63af5c594a05eb0d77650c365b2760bf5d",
               "recorded_at": "2026-12-11T05:29:31.841Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:706c0d6b0879ba42b20c1f415c3d5d9cd8c2596ac3b58017c61a42339a20b922"
             },
             {
               "source_sha": "474442628b3ea8693b8ce4b2994752bc755c2148",
@@ -176,7 +185,8 @@
               "result": "failed",
               "artifact_digest": "sha256:d6c87dfc5092cb3e3b8def483a28dbd937d306b276e504bc62b8f843c9fba070",
               "recorded_at": "2026-12-11T05:35:52.130Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:706c0d6b0879ba42b20c1f415c3d5d9cd8c2596ac3b58017c61a42339a20b922"
             },
             {
               "source_sha": "17bc9adba2bf3fe41f07121b1add001bdbbfc688",
@@ -187,7 +197,8 @@
               "result": "passed",
               "artifact_digest": "sha256:2e3023844f1552c78c38ea4e05b5b5f12bc8c8b57a56a277bc1f144a77af1e9c",
               "recorded_at": "2026-12-11T05:45:44.350Z",
-              "pr": 203
+              "pr": 203,
+              "input_fingerprint": "sha256:706c0d6b0879ba42b20c1f415c3d5d9cd8c2596ac3b58017c61a42339a20b922"
             },
             {
               "source_sha": "d2bd3268ca5a7b8ed8776f0b0da1bb812f51917d",
@@ -198,7 +209,8 @@
               "result": "passed",
               "artifact_digest": "sha256:9ee7d212e560eaf1c2f99617f6703ccba4db32097bb1c1aa21d2ea5a6860708c",
               "recorded_at": "2026-12-11T06:13:31.834Z",
-              "pr": 203
+              "pr": 203,
+              "input_fingerprint": "sha256:706c0d6b0879ba42b20c1f415c3d5d9cd8c2596ac3b58017c61a42339a20b922"
             },
             {
               "source_sha": "7063e45a5e204a65651a9b6a342889f3c8dbeb90",
@@ -209,7 +221,8 @@
               "result": "passed",
               "artifact_digest": "sha256:e96710c48ea0ac5c422ea42c383e468ddf5fb73c1740f30f2f04d4785aec3137",
               "recorded_at": "2026-12-11T06:30:42.186Z",
-              "pr": 203
+              "pr": 203,
+              "input_fingerprint": "sha256:706c0d6b0879ba42b20c1f415c3d5d9cd8c2596ac3b58017c61a42339a20b922"
             },
             {
               "source_sha": "2eb67c4d0dbd741be1ef079c0c95507a6d7d30d5",
@@ -220,7 +233,8 @@
               "result": "passed",
               "artifact_digest": "sha256:c4d16147ba37a394db566e35d617fffc51a7c219e88884991fec3d45411dcac5",
               "recorded_at": "2026-12-11T07:15:42.295Z",
-              "pr": 203
+              "pr": 203,
+              "input_fingerprint": "sha256:706c0d6b0879ba42b20c1f415c3d5d9cd8c2596ac3b58017c61a42339a20b922"
             },
             {
               "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
@@ -231,7 +245,8 @@
               "result": "passed",
               "artifact_digest": "sha256:2e72b6027b4acfbc351527cfe15870fb98b459f1041ae74b383f4cfb3ace2f4a",
               "recorded_at": "2026-12-13T14:34:44.026Z",
-              "pr": 203
+              "pr": 203,
+              "input_fingerprint": "sha256:706c0d6b0879ba42b20c1f415c3d5d9cd8c2596ac3b58017c61a42339a20b922"
             },
             {
               "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
@@ -242,7 +257,8 @@
               "result": "passed",
               "artifact_digest": "sha256:31daa49f1adce84aa56440e748e731a865bff74325a20eba6bc2ba99e0762894",
               "recorded_at": "2026-12-13T15:38:32.965Z",
-              "pr": 203
+              "pr": 203,
+              "input_fingerprint": "sha256:706c0d6b0879ba42b20c1f415c3d5d9cd8c2596ac3b58017c61a42339a20b922"
             }
           ]
         },
@@ -270,7 +286,8 @@
               "result": "passed",
               "artifact_digest": "sha256:e504c4a31e92719fab67000e1c3cb80263718cefd305866bf7200e799c6a7603",
               "recorded_at": "2026-12-13T15:39:37.067Z",
-              "pr": 203
+              "pr": 203,
+              "input_fingerprint": "sha256:b2093e24a2a8fcb1dfb7a25eb111d767f05e01b04d7c2d0cd280ec45f6b7f987"
             },
             {
               "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
@@ -281,7 +298,8 @@
               "result": "passed",
               "artifact_digest": "sha256:1fee85aac7275192a47b6ff0e9e77b1fcc5bb727de703bce507b71e5cecd6681",
               "recorded_at": "2026-12-13T15:39:41.708Z",
-              "pr": 203
+              "pr": 203,
+              "input_fingerprint": "sha256:b2093e24a2a8fcb1dfb7a25eb111d767f05e01b04d7c2d0cd280ec45f6b7f987"
             }
           ]
         },
@@ -308,7 +326,8 @@
               "result": "passed",
               "artifact_digest": "sha256:f552f46ae58868c98766cba1888c696698781f76c56be867633e6c04c7cceb70",
               "recorded_at": "2026-12-11T05:29:31.979Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c41d421f0b1c1d1ebdd15a4ab9eecdc5667c18fbf19a1ab0986ce32ceb8a8a33"
             },
             {
               "source_sha": "474442628b3ea8693b8ce4b2994752bc755c2148",
@@ -319,7 +338,8 @@
               "result": "passed",
               "artifact_digest": "sha256:f552f46ae58868c98766cba1888c696698781f76c56be867633e6c04c7cceb70",
               "recorded_at": "2026-12-11T05:35:52.252Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c41d421f0b1c1d1ebdd15a4ab9eecdc5667c18fbf19a1ab0986ce32ceb8a8a33"
             },
             {
               "source_sha": "17bc9adba2bf3fe41f07121b1add001bdbbfc688",
@@ -330,7 +350,8 @@
               "result": "passed",
               "artifact_digest": "sha256:f552f46ae58868c98766cba1888c696698781f76c56be867633e6c04c7cceb70",
               "recorded_at": "2026-12-11T05:45:44.470Z",
-              "pr": 203
+              "pr": 203,
+              "input_fingerprint": "sha256:c41d421f0b1c1d1ebdd15a4ab9eecdc5667c18fbf19a1ab0986ce32ceb8a8a33"
             },
             {
               "source_sha": "d2bd3268ca5a7b8ed8776f0b0da1bb812f51917d",
@@ -341,7 +362,8 @@
               "result": "passed",
               "artifact_digest": "sha256:f552f46ae58868c98766cba1888c696698781f76c56be867633e6c04c7cceb70",
               "recorded_at": "2026-12-11T06:13:31.939Z",
-              "pr": 203
+              "pr": 203,
+              "input_fingerprint": "sha256:c41d421f0b1c1d1ebdd15a4ab9eecdc5667c18fbf19a1ab0986ce32ceb8a8a33"
             },
             {
               "source_sha": "7063e45a5e204a65651a9b6a342889f3c8dbeb90",
@@ -352,7 +374,8 @@
               "result": "passed",
               "artifact_digest": "sha256:f552f46ae58868c98766cba1888c696698781f76c56be867633e6c04c7cceb70",
               "recorded_at": "2026-12-11T06:30:42.301Z",
-              "pr": 203
+              "pr": 203,
+              "input_fingerprint": "sha256:c41d421f0b1c1d1ebdd15a4ab9eecdc5667c18fbf19a1ab0986ce32ceb8a8a33"
             },
             {
               "source_sha": "2eb67c4d0dbd741be1ef079c0c95507a6d7d30d5",
@@ -363,7 +386,8 @@
               "result": "passed",
               "artifact_digest": "sha256:f552f46ae58868c98766cba1888c696698781f76c56be867633e6c04c7cceb70",
               "recorded_at": "2026-12-11T07:15:42.462Z",
-              "pr": 203
+              "pr": 203,
+              "input_fingerprint": "sha256:c41d421f0b1c1d1ebdd15a4ab9eecdc5667c18fbf19a1ab0986ce32ceb8a8a33"
             },
             {
               "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
@@ -374,7 +398,8 @@
               "result": "passed",
               "artifact_digest": "sha256:f552f46ae58868c98766cba1888c696698781f76c56be867633e6c04c7cceb70",
               "recorded_at": "2026-12-13T14:34:44.335Z",
-              "pr": 203
+              "pr": 203,
+              "input_fingerprint": "sha256:c41d421f0b1c1d1ebdd15a4ab9eecdc5667c18fbf19a1ab0986ce32ceb8a8a33"
             },
             {
               "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
@@ -385,7 +410,8 @@
               "result": "passed",
               "artifact_digest": "sha256:f552f46ae58868c98766cba1888c696698781f76c56be867633e6c04c7cceb70",
               "recorded_at": "2026-12-13T15:39:41.897Z",
-              "pr": 203
+              "pr": 203,
+              "input_fingerprint": "sha256:c41d421f0b1c1d1ebdd15a4ab9eecdc5667c18fbf19a1ab0986ce32ceb8a8a33"
             }
           ]
         },
@@ -412,7 +438,8 @@
               "result": "passed",
               "artifact_digest": "sha256:07b854cd84d997d7988a2dcda6f58e3f57c21ac20a0e7daeff2ae7e716901590",
               "recorded_at": "2026-12-13T15:39:49.003Z",
-              "pr": 203
+              "pr": 203,
+              "input_fingerprint": "sha256:2a418c486e8b6ad384c0a8337fbb318cfcb4491a232452ec0dd23fbed85ba59b"
             }
           ]
         }
@@ -455,7 +482,8 @@
               "result": "passed",
               "artifact_digest": "sha256:40e12e6e5a1150e12281c3c5add42209b26cca5a8dd24e81778aa2e334e0484b",
               "recorded_at": "2026-12-13T16:06:46.051Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:837048ee4c929db366c107d6f5ed9797269a7307d0ea4072f494b1e99a17df22"
             },
             {
               "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
@@ -466,7 +494,8 @@
               "result": "passed",
               "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
               "recorded_at": "2026-12-13T16:06:47.520Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:837048ee4c929db366c107d6f5ed9797269a7307d0ea4072f494b1e99a17df22"
             },
             {
               "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
@@ -477,7 +506,8 @@
               "result": "passed",
               "artifact_digest": "sha256:5916b8987830c501ed9af0a0ff9da338772cf9622c854a246a7712a19a3b5998",
               "recorded_at": "2026-12-13T16:06:56.972Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:837048ee4c929db366c107d6f5ed9797269a7307d0ea4072f494b1e99a17df22"
             },
             {
               "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
@@ -488,7 +518,8 @@
               "result": "passed",
               "artifact_digest": "sha256:ba94c5a832cec37bf6608d7c17deb8ebdc7918186e390a2ead19bd5104e6d34d",
               "recorded_at": "2026-12-13T16:06:58.996Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:837048ee4c929db366c107d6f5ed9797269a7307d0ea4072f494b1e99a17df22"
             }
           ]
         }
@@ -530,7 +561,8 @@
               "result": "passed",
               "artifact_digest": "sha256:ba94c5a832cec37bf6608d7c17deb8ebdc7918186e390a2ead19bd5104e6d34d",
               "recorded_at": "2026-12-13T15:39:51.658Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:bca5e35a7f6917187449870c550e32bca2b9becc3d2df7b9cdc5b0bac734578e"
             }
           ]
         }
@@ -572,7 +604,8 @@
               "result": "passed",
               "artifact_digest": "sha256:40e12e6e5a1150e12281c3c5add42209b26cca5a8dd24e81778aa2e334e0484b",
               "recorded_at": "2026-12-13T15:39:53.833Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:650caa003ba081b435b116a3a6dd89504d1e8230f6b7ab4c8bd75dc9f19abfa4"
             },
             {
               "source_sha": "7568e76c44aafda441aa88236d0c32b8dcbf4acd",
@@ -583,7 +616,8 @@
               "result": "passed",
               "artifact_digest": "sha256:40e12e6e5a1150e12281c3c5add42209b26cca5a8dd24e81778aa2e334e0484b",
               "recorded_at": "2026-12-14T13:55:30.878Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:650caa003ba081b435b116a3a6dd89504d1e8230f6b7ab4c8bd75dc9f19abfa4"
             },
             {
               "source_sha": "5a9b4e5085dbed8a90be2d596d302f755ef38092",
@@ -594,7 +628,8 @@
               "result": "passed",
               "artifact_digest": "sha256:40e12e6e5a1150e12281c3c5add42209b26cca5a8dd24e81778aa2e334e0484b",
               "recorded_at": "2026-12-14T14:14:47.329Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:650caa003ba081b435b116a3a6dd89504d1e8230f6b7ab4c8bd75dc9f19abfa4"
             }
           ]
         },
@@ -620,7 +655,8 @@
               "result": "passed",
               "artifact_digest": "sha256:4a0bb3ef0ec80fc615b7014e1605aa23faf100c69e07f31299b90cb72a831573",
               "recorded_at": "2026-12-13T15:40:18.721Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:4486baede51e0a6c624f1b851a74a1bca355fd4522202ac61e2cccbb30f07ee3"
             },
             {
               "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
@@ -631,7 +667,8 @@
               "result": "passed",
               "artifact_digest": "sha256:44fb7d78c974435b4d0ddfa407f2b3631fba7cd8c7476902f44e7fdbcb3c97a8",
               "recorded_at": "2026-12-13T15:40:36.487Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:4486baede51e0a6c624f1b851a74a1bca355fd4522202ac61e2cccbb30f07ee3"
             },
             {
               "source_sha": "7568e76c44aafda441aa88236d0c32b8dcbf4acd",
@@ -642,7 +679,8 @@
               "result": "passed",
               "artifact_digest": "sha256:b3863dbb0a0409dd609815a7deb2ab4958d340a44e1c7f3f6fb0d1ce87daa51e",
               "recorded_at": "2026-12-14T13:55:46.039Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:4486baede51e0a6c624f1b851a74a1bca355fd4522202ac61e2cccbb30f07ee3"
             },
             {
               "source_sha": "7568e76c44aafda441aa88236d0c32b8dcbf4acd",
@@ -653,7 +691,8 @@
               "result": "passed",
               "artifact_digest": "sha256:44fb7d78c974435b4d0ddfa407f2b3631fba7cd8c7476902f44e7fdbcb3c97a8",
               "recorded_at": "2026-12-14T13:55:58.869Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:4486baede51e0a6c624f1b851a74a1bca355fd4522202ac61e2cccbb30f07ee3"
             },
             {
               "source_sha": "5a9b4e5085dbed8a90be2d596d302f755ef38092",
@@ -664,7 +703,8 @@
               "result": "passed",
               "artifact_digest": "sha256:54b8a8deef204c3158c8fded26670a6f72914a94876161cd8a0a305139b51159",
               "recorded_at": "2026-12-14T14:15:06.391Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:4486baede51e0a6c624f1b851a74a1bca355fd4522202ac61e2cccbb30f07ee3"
             },
             {
               "source_sha": "5a9b4e5085dbed8a90be2d596d302f755ef38092",
@@ -675,7 +715,8 @@
               "result": "passed",
               "artifact_digest": "sha256:44fb7d78c974435b4d0ddfa407f2b3631fba7cd8c7476902f44e7fdbcb3c97a8",
               "recorded_at": "2026-12-14T14:15:14.621Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:4486baede51e0a6c624f1b851a74a1bca355fd4522202ac61e2cccbb30f07ee3"
             }
           ]
         }
@@ -715,7 +756,8 @@
               "result": "passed",
               "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
               "recorded_at": "2026-12-13T15:40:38.610Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:f8765b950dec7b5c54dc075615fd0d1db053e24452098d8f9e63abc9d11f788f"
             },
             {
               "source_sha": "e267b758c0dc806e2f24f9f0ed0a0a8635eaddbc",
@@ -726,7 +768,8 @@
               "result": "passed",
               "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
               "recorded_at": "2026-12-14T12:31:08.219Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:f8765b950dec7b5c54dc075615fd0d1db053e24452098d8f9e63abc9d11f788f"
             },
             {
               "source_sha": "2de61d512c3395d228654df371d348c37428f297",
@@ -737,7 +780,8 @@
               "result": "passed",
               "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
               "recorded_at": "2026-12-14T13:22:21.401Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:f8765b950dec7b5c54dc075615fd0d1db053e24452098d8f9e63abc9d11f788f"
             },
             {
               "source_sha": "e0ca2ac8a6a01b29c1d060f9c88eb3ae2f170c9d",
@@ -748,7 +792,8 @@
               "result": "passed",
               "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
               "recorded_at": "2026-12-14T14:03:39.167Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:f8765b950dec7b5c54dc075615fd0d1db053e24452098d8f9e63abc9d11f788f"
             },
             {
               "source_sha": "5a9b4e5085dbed8a90be2d596d302f755ef38092",
@@ -759,7 +804,8 @@
               "result": "passed",
               "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
               "recorded_at": "2026-12-14T14:15:15.848Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:f8765b950dec7b5c54dc075615fd0d1db053e24452098d8f9e63abc9d11f788f"
             }
           ]
         },
@@ -785,7 +831,8 @@
               "result": "passed",
               "artifact_digest": "sha256:5436f499ae981b089876adfba3389f9518868ebb8d0237179461521b26ff5f46",
               "recorded_at": "2026-12-13T15:40:50.072Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:8e8b4570583a3e0ce8fbf2b49a4cb899c66cfa7dabe0c253989a104333f5d2d6"
             },
             {
               "source_sha": "e267b758c0dc806e2f24f9f0ed0a0a8635eaddbc",
@@ -796,7 +843,8 @@
               "result": "passed",
               "artifact_digest": "sha256:6c4afb5ed20c04cb34ba6779453b880e6f79a793470a3af32839b94ff1bc0d98",
               "recorded_at": "2026-12-14T12:31:23.166Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:8e8b4570583a3e0ce8fbf2b49a4cb899c66cfa7dabe0c253989a104333f5d2d6"
             },
             {
               "source_sha": "2de61d512c3395d228654df371d348c37428f297",
@@ -807,7 +855,8 @@
               "result": "passed",
               "artifact_digest": "sha256:e18caf84a821e35adfab9c4f04c03acc0402be65b840a9a14230df4c53d989fb",
               "recorded_at": "2026-12-14T13:22:31.365Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:8e8b4570583a3e0ce8fbf2b49a4cb899c66cfa7dabe0c253989a104333f5d2d6"
             },
             {
               "source_sha": "e0ca2ac8a6a01b29c1d060f9c88eb3ae2f170c9d",
@@ -818,7 +867,8 @@
               "result": "passed",
               "artifact_digest": "sha256:7feb11fae79b16c650f47040e71cf8121f7195826fb99643665efe954767f0f3",
               "recorded_at": "2026-12-14T14:03:46.845Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:8e8b4570583a3e0ce8fbf2b49a4cb899c66cfa7dabe0c253989a104333f5d2d6"
             },
             {
               "source_sha": "5a9b4e5085dbed8a90be2d596d302f755ef38092",
@@ -829,7 +879,8 @@
               "result": "passed",
               "artifact_digest": "sha256:6de678a8ec24097238b43f06bb34930815d72ce3bbd5808d5a241ef5b87f4c48",
               "recorded_at": "2026-12-14T14:15:23.599Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:8e8b4570583a3e0ce8fbf2b49a4cb899c66cfa7dabe0c253989a104333f5d2d6"
             }
           ]
         }
@@ -867,7 +918,8 @@
               "result": "passed",
               "artifact_digest": "sha256:44fb7d78c974435b4d0ddfa407f2b3631fba7cd8c7476902f44e7fdbcb3c97a8",
               "recorded_at": "2026-12-13T15:41:08.105Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:614908d63fe5c919822a62f867f85ac1069c246fb975ed6feec101a835b8ef16"
             }
           ]
         }
@@ -906,7 +958,8 @@
               "result": "passed",
               "artifact_digest": "sha256:58b536be846e6fcf162701ab2bd87b3286750c3ccc7f0958545b1f8cb654deac",
               "recorded_at": "2026-12-11T05:31:31.780Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:6dfdb0b5864e27c81a3a8d253e225bbece9376ade1b0274ef5090b069bceaa56"
             },
             {
               "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
@@ -917,7 +970,8 @@
               "result": "passed",
               "artifact_digest": "sha256:2658037a42bca5ca38c590c9e2f1f5668f8ff2f82d1e6276c10983c78cecdfcb",
               "recorded_at": "2026-12-13T14:34:51.394Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:6dfdb0b5864e27c81a3a8d253e225bbece9376ade1b0274ef5090b069bceaa56"
             },
             {
               "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
@@ -928,7 +982,8 @@
               "result": "passed",
               "artifact_digest": "sha256:0dd691201ed291660d79eb5cf919dd030dfc2d27b1ed161e57341df00069c93f",
               "recorded_at": "2026-12-13T15:41:13.553Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:6dfdb0b5864e27c81a3a8d253e225bbece9376ade1b0274ef5090b069bceaa56"
             }
           ]
         },
@@ -953,7 +1008,8 @@
               "result": "passed",
               "artifact_digest": "sha256:bc57e36afb5873fe7fe78ad1756ef4074338ec7d02904ce72c84deb2e76fbae2",
               "recorded_at": "2026-12-13T15:41:17.885Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:6dfdb0b5864e27c81a3a8d253e225bbece9376ade1b0274ef5090b069bceaa56"
             }
           ]
         }
@@ -993,7 +1049,8 @@
               "result": "passed",
               "artifact_digest": "sha256:084a7a9db3ea7771a208ae978fce85ef140227ac486a1524bcc431f6d7a4d3ab",
               "recorded_at": "2026-12-11T05:31:43.534Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:d28d4978b14f88c14a5afde6e5a8cc4f4dc1c23c759adcf3d14ac633078c395a"
             },
             {
               "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
@@ -1004,7 +1061,8 @@
               "result": "passed",
               "artifact_digest": "sha256:3f428abd89ac9d22b433c5a22f3777f26b2f615f95c776983e5fe75f92af3cd1",
               "recorded_at": "2026-12-13T14:35:02.766Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:d28d4978b14f88c14a5afde6e5a8cc4f4dc1c23c759adcf3d14ac633078c395a"
             },
             {
               "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
@@ -1015,7 +1073,8 @@
               "result": "passed",
               "artifact_digest": "sha256:5807b4f750cb41d3bae61c4154920e51a9b375506a7d7a2fbe17d4135c7cf426",
               "recorded_at": "2026-12-13T15:41:27.528Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:d28d4978b14f88c14a5afde6e5a8cc4f4dc1c23c759adcf3d14ac633078c395a"
             }
           ]
         },
@@ -1043,7 +1102,8 @@
               "result": "passed",
               "artifact_digest": "sha256:44465edc32129883f01da5d6687035476c51c4b5803db9fd5eaec7956a9f82d8",
               "recorded_at": "2026-12-13T15:41:29.224Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:4faa8b3028e3cfb1b520ad31d43d79b6b28a52a542162095b59de0049d49dd93"
             },
             {
               "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
@@ -1054,7 +1114,8 @@
               "result": "passed",
               "artifact_digest": "sha256:d8187f7183c6e59ee2d2c7b3caaa2ee55399b872fb41542a1bc038a8d12b7dd5",
               "recorded_at": "2026-12-13T15:41:38.119Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:4faa8b3028e3cfb1b520ad31d43d79b6b28a52a542162095b59de0049d49dd93"
             }
           ]
         }
@@ -1093,7 +1154,8 @@
               "result": "passed",
               "artifact_digest": "sha256:e47c11b090a9b2a4e6ea43b66c26c4fd8bb0f851f2fa0bf18b00f847c7f059bf",
               "recorded_at": "2026-12-12T02:29:45.348Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:bdc3229faad4f6a01698f0ec76d798821d3098a2240511634483fbf87fc213d1"
             },
             {
               "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
@@ -1104,7 +1166,8 @@
               "result": "passed",
               "artifact_digest": "sha256:1ff56876b0dd9b31d6849af12f4309b0d6d88678305a685c155b8e35f763786a",
               "recorded_at": "2026-12-13T14:35:15.981Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:bdc3229faad4f6a01698f0ec76d798821d3098a2240511634483fbf87fc213d1"
             },
             {
               "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
@@ -1115,7 +1178,8 @@
               "result": "passed",
               "artifact_digest": "sha256:76e7a5070a6dccf951561891916bc96be59aad083655f660e32b2b1177181be7",
               "recorded_at": "2026-12-13T15:41:47.009Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:bdc3229faad4f6a01698f0ec76d798821d3098a2240511634483fbf87fc213d1"
             }
           ]
         },
@@ -1142,7 +1206,8 @@
               "result": "passed",
               "artifact_digest": "sha256:01c6518450431bd883796a55d717f2f467b3e61be441282ebbc6dfff01ad3f07",
               "recorded_at": "2026-12-12T02:29:49.182Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:8399ca21dbaed634ebe90db71c15303022c2fee2c1ceeeb2c0f09a00394d7b87"
             },
             {
               "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
@@ -1153,7 +1218,8 @@
               "result": "passed",
               "artifact_digest": "sha256:d5027fa49a39ff5d987975b24bcc3aade928393041fb36001b40c9929dc5119b",
               "recorded_at": "2026-12-13T14:35:26.693Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:8399ca21dbaed634ebe90db71c15303022c2fee2c1ceeeb2c0f09a00394d7b87"
             },
             {
               "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
@@ -1164,7 +1230,8 @@
               "result": "passed",
               "artifact_digest": "sha256:e9dc516306e60e3ff6a753704edfaf3c3436606cac7939901c56a50afffe06db",
               "recorded_at": "2026-12-13T15:41:55.535Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:8399ca21dbaed634ebe90db71c15303022c2fee2c1ceeeb2c0f09a00394d7b87"
             }
           ]
         }
@@ -1204,7 +1271,8 @@
               "result": "passed",
               "artifact_digest": "sha256:341434940bb0351be2db1c81f4c61a1e7c4f76a3a98dcec83a57ef28031f30d7",
               "recorded_at": "2026-12-13T16:10:32.901Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:36d86762dd22364c0b6fd948ea56aa0090f7120c8eadade6fbbfbbe476860f63"
             },
             {
               "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
@@ -1215,7 +1283,8 @@
               "result": "passed",
               "artifact_digest": "sha256:33ecf503eaa31e1dd099e776e9b102c54877c43d22350f73a36893148c782983",
               "recorded_at": "2026-12-13T16:10:36.735Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:36d86762dd22364c0b6fd948ea56aa0090f7120c8eadade6fbbfbbe476860f63"
             },
             {
               "source_sha": "7568e76c44aafda441aa88236d0c32b8dcbf4acd",
@@ -1226,7 +1295,8 @@
               "result": "passed",
               "artifact_digest": "sha256:97fb9ef38fa5b96934312b16d17e18fb1f61316e6423b77c09717f4085acadfc",
               "recorded_at": "2026-12-14T13:56:01.483Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:36d86762dd22364c0b6fd948ea56aa0090f7120c8eadade6fbbfbbe476860f63"
             },
             {
               "source_sha": "7568e76c44aafda441aa88236d0c32b8dcbf4acd",
@@ -1237,7 +1307,8 @@
               "result": "passed",
               "artifact_digest": "sha256:d9cfc3de0c782d5d763b4a0da35e98b5e57c6f31a272ef0c98021ce388cce457",
               "recorded_at": "2026-12-14T13:56:03.242Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:36d86762dd22364c0b6fd948ea56aa0090f7120c8eadade6fbbfbbe476860f63"
             },
             {
               "source_sha": "5a9b4e5085dbed8a90be2d596d302f755ef38092",
@@ -1248,7 +1319,8 @@
               "result": "passed",
               "artifact_digest": "sha256:7a65ad2b995eb6714fbc8ed7e9fc57a7d6d9d64fd3769c88eba452f67faa1577",
               "recorded_at": "2026-12-14T14:15:26.385Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:36d86762dd22364c0b6fd948ea56aa0090f7120c8eadade6fbbfbbe476860f63"
             },
             {
               "source_sha": "5a9b4e5085dbed8a90be2d596d302f755ef38092",
@@ -1259,7 +1331,8 @@
               "result": "passed",
               "artifact_digest": "sha256:fcc990297a9b77d0548d94d8592663cc716da9e0357758aec9b3ea077d53f035",
               "recorded_at": "2026-12-14T14:15:28.338Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:36d86762dd22364c0b6fd948ea56aa0090f7120c8eadade6fbbfbbe476860f63"
             }
           ]
         }
@@ -1298,7 +1371,8 @@
               "result": "passed",
               "artifact_digest": "sha256:2bb0dcdee8d3be7b4accb2ba8bd5b28c6b8424a7302bd2c41ff44c759997b528",
               "recorded_at": "2026-12-14T11:14:38.248Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:65e4755d900250f97915b4e9e3bc4b183d3ee690956725d3532bbbf78e80f249"
             }
           ]
         }
@@ -1337,7 +1411,8 @@
               "result": "passed",
               "artifact_digest": "sha256:f3803c0fce512854a260b1b6a8c5e29c1b87c71860f6da44ea9f73f0114b1cf3",
               "recorded_at": "2026-12-14T13:32:58.526Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:d7e8b0992b5aecedb17b939c725d8a63ff702bbb44fafdc4f51e6c0140869382"
             },
             {
               "source_sha": "8fb1b61517c5d6b4a0343f3df6f1f09889d1400a",
@@ -1348,7 +1423,8 @@
               "result": "passed",
               "artifact_digest": "sha256:6e3e8c80da2d846e2d5666c6ca70b9241548e1db17b0393299deb38d162762b7",
               "recorded_at": "2026-12-14T13:39:45.649Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:d7e8b0992b5aecedb17b939c725d8a63ff702bbb44fafdc4f51e6c0140869382"
             },
             {
               "source_sha": "7568e76c44aafda441aa88236d0c32b8dcbf4acd",
@@ -1359,7 +1435,8 @@
               "result": "passed",
               "artifact_digest": "sha256:c60f02090fd8e704893390d13baee884feafd83f761ee7d7b8b460108409db05",
               "recorded_at": "2026-12-14T13:56:47.309Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:d7e8b0992b5aecedb17b939c725d8a63ff702bbb44fafdc4f51e6c0140869382"
             },
             {
               "source_sha": "e0ca2ac8a6a01b29c1d060f9c88eb3ae2f170c9d",
@@ -1370,7 +1447,8 @@
               "result": "passed",
               "artifact_digest": "sha256:6bc253bc482810092d12d8e1b90ee47db4dd2aac9d81eb7a9da5389d5903cfc4",
               "recorded_at": "2026-12-14T14:02:26.789Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:d7e8b0992b5aecedb17b939c725d8a63ff702bbb44fafdc4f51e6c0140869382"
             },
             {
               "source_sha": "5a9b4e5085dbed8a90be2d596d302f755ef38092",
@@ -1381,7 +1459,8 @@
               "result": "passed",
               "artifact_digest": "sha256:14cf2199b880aebf10fa1d50c45e65c809e441d4a50e2590a3545594d5f4b3be",
               "recorded_at": "2026-12-14T14:16:38.556Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:d7e8b0992b5aecedb17b939c725d8a63ff702bbb44fafdc4f51e6c0140869382"
             }
           ]
         }
@@ -1423,7 +1502,8 @@
               "result": "passed",
               "artifact_digest": "sha256:01c0c15b7e2094ef3d13efd6b243df2cb7cee6e6bb3d2427d0cbbca5fec49659",
               "recorded_at": "2026-12-13T16:10:40.297Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c1badc033c7d05ff8b85f0eddb4966915053c73d456f8249331e849c4694fa5f"
             },
             {
               "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
@@ -1434,7 +1514,8 @@
               "result": "passed",
               "artifact_digest": "sha256:7b7aa3c2ca0da21e9a883eaf510e8bd920f8746bc422594b4c529783af2f1a31",
               "recorded_at": "2026-12-13T16:10:43.778Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c1badc033c7d05ff8b85f0eddb4966915053c73d456f8249331e849c4694fa5f"
             },
             {
               "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
@@ -1445,7 +1526,8 @@
               "result": "passed",
               "artifact_digest": "sha256:1a862d557dc737608b0cf6c31c7df761c0ad073ed63fea680236599e3beb3c35",
               "recorded_at": "2026-12-13T16:10:52.055Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c1badc033c7d05ff8b85f0eddb4966915053c73d456f8249331e849c4694fa5f"
             }
           ]
         }
@@ -1526,7 +1608,8 @@
               "result": "passed",
               "artifact_digest": "sha256:d219281f859980fe5a78a335843884c0fed952222a91c24b06a1e4acff490d54",
               "recorded_at": "2026-12-14T11:19:37.456Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:09ed26d77efa163eb7fd358280238fe9c3b978057314cf160c150e342928c1eb"
             }
           ]
         }
@@ -1570,7 +1653,8 @@
               "result": "passed",
               "artifact_digest": "sha256:cda4eeaeaacfa1b2edb57f5e0db7ccf3d1ebadf812d788088b425e7a57ef53f9",
               "recorded_at": "2026-12-14T11:25:45.841Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:dca9f99e35cacfa0d4d7fd2a2adac49af029381e1c13327e0427d8644a4ff779"
             },
             {
               "source_sha": "9ae6ba094e3caa886733e537a45ae12ae7276932",
@@ -1581,7 +1665,8 @@
               "result": "passed",
               "artifact_digest": "sha256:19a5a5a3224cd4e61667bd3da601e8283beb41e8057e20b3f019e37f9521bd66",
               "recorded_at": "2026-12-14T11:25:46.278Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:dca9f99e35cacfa0d4d7fd2a2adac49af029381e1c13327e0427d8644a4ff779"
             },
             {
               "source_sha": "9ae6ba094e3caa886733e537a45ae12ae7276932",
@@ -1592,7 +1677,8 @@
               "result": "passed",
               "artifact_digest": "sha256:71bdf94096e3ca6b7dc4d982a3dd38236229d7307715b4982ef8dd65bea4b699",
               "recorded_at": "2026-12-14T11:25:50.287Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:dca9f99e35cacfa0d4d7fd2a2adac49af029381e1c13327e0427d8644a4ff779"
             },
             {
               "source_sha": "c97c8ba2548e574c84aaa7091f3c088d58dbed41",
@@ -1603,7 +1689,8 @@
               "result": "passed",
               "artifact_digest": "sha256:cda4eeaeaacfa1b2edb57f5e0db7ccf3d1ebadf812d788088b425e7a57ef53f9",
               "recorded_at": "2026-12-14T11:40:00.660Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:dca9f99e35cacfa0d4d7fd2a2adac49af029381e1c13327e0427d8644a4ff779"
             },
             {
               "source_sha": "c97c8ba2548e574c84aaa7091f3c088d58dbed41",
@@ -1614,7 +1701,8 @@
               "result": "passed",
               "artifact_digest": "sha256:19a5a5a3224cd4e61667bd3da601e8283beb41e8057e20b3f019e37f9521bd66",
               "recorded_at": "2026-12-14T11:40:01.006Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:dca9f99e35cacfa0d4d7fd2a2adac49af029381e1c13327e0427d8644a4ff779"
             },
             {
               "source_sha": "c97c8ba2548e574c84aaa7091f3c088d58dbed41",
@@ -1625,7 +1713,8 @@
               "result": "passed",
               "artifact_digest": "sha256:3011d78b380ffffd318f46d4d92d90951f84a030176ba45eb051aae467164360",
               "recorded_at": "2026-12-14T11:40:11.604Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:dca9f99e35cacfa0d4d7fd2a2adac49af029381e1c13327e0427d8644a4ff779"
             }
           ]
         }
@@ -1668,7 +1757,8 @@
               "result": "passed",
               "artifact_digest": "sha256:cda4eeaeaacfa1b2edb57f5e0db7ccf3d1ebadf812d788088b425e7a57ef53f9",
               "recorded_at": "2026-12-14T11:27:16.323Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:8f5a1f4d127931e1a22e53f0c57bc1f6d0373b86ffd3ce60ee8bdb1671e717bd"
             },
             {
               "source_sha": "9ae6ba094e3caa886733e537a45ae12ae7276932",
@@ -1679,7 +1769,8 @@
               "result": "passed",
               "artifact_digest": "sha256:d0abf0bf726d762bb0fe23d5c8d6d53d6b699bb39e960f3e18a4190965dc5f6b",
               "recorded_at": "2026-12-14T11:27:25.573Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:8f5a1f4d127931e1a22e53f0c57bc1f6d0373b86ffd3ce60ee8bdb1671e717bd"
             },
             {
               "source_sha": "c97c8ba2548e574c84aaa7091f3c088d58dbed41",
@@ -1690,7 +1781,8 @@
               "result": "passed",
               "artifact_digest": "sha256:cda4eeaeaacfa1b2edb57f5e0db7ccf3d1ebadf812d788088b425e7a57ef53f9",
               "recorded_at": "2026-12-14T11:40:12.367Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:8f5a1f4d127931e1a22e53f0c57bc1f6d0373b86ffd3ce60ee8bdb1671e717bd"
             },
             {
               "source_sha": "c97c8ba2548e574c84aaa7091f3c088d58dbed41",
@@ -1701,7 +1793,8 @@
               "result": "passed",
               "artifact_digest": "sha256:d855ca03ef9d0b01f4e5d07f69f1a1d5c73451b2dee5f1c7cd800632901b44d9",
               "recorded_at": "2026-12-14T11:40:16.424Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:8f5a1f4d127931e1a22e53f0c57bc1f6d0373b86ffd3ce60ee8bdb1671e717bd"
             }
           ]
         }
@@ -1742,7 +1835,8 @@
               "result": "passed",
               "artifact_digest": "sha256:6eacfb67f0ac9af76a789b493ec1efbfc68ca701f9a8161a9c49ae6b71dddb5b",
               "recorded_at": "2026-12-14T11:28:59.540Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:ec880454233247319963ae01ddfb2c135cf9b37784761f4d1564457e04a58862"
             },
             {
               "source_sha": "9ae6ba094e3caa886733e537a45ae12ae7276932",
@@ -1753,7 +1847,8 @@
               "result": "passed",
               "artifact_digest": "sha256:231e4b1e7d9b1ef56f4c483867f13a13b77e2e5bcc990fd1294a7e0b1dd718db",
               "recorded_at": "2026-12-14T11:29:05.666Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:ec880454233247319963ae01ddfb2c135cf9b37784761f4d1564457e04a58862"
             }
           ]
         }
@@ -1796,7 +1891,8 @@
               "result": "passed",
               "artifact_digest": "sha256:03b14239106c912d449ca6972d32b2150708124c83c2a31f519c49a9aefde0cd",
               "recorded_at": "2026-12-14T11:31:12.902Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:a042f7cf5d9c67cbbc92d74e82282867866d1d1dd691e7357af26ae05f4064ea"
             },
             {
               "source_sha": "c97c8ba2548e574c84aaa7091f3c088d58dbed41",
@@ -1807,7 +1903,8 @@
               "result": "passed",
               "artifact_digest": "sha256:0c221a8b52de1914bedafdddf75545a278186f1641674a7eb0b2f036af129539",
               "recorded_at": "2026-12-14T11:40:23.307Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:a042f7cf5d9c67cbbc92d74e82282867866d1d1dd691e7357af26ae05f4064ea"
             },
             {
               "source_sha": "7568e76c44aafda441aa88236d0c32b8dcbf4acd",
@@ -1818,7 +1915,8 @@
               "result": "passed",
               "artifact_digest": "sha256:dfb12a7a5f770d69218e55cd3dcdd018189f5c0684b7b2d0eec373c2e1282939",
               "recorded_at": "2026-12-14T13:56:51.328Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:a042f7cf5d9c67cbbc92d74e82282867866d1d1dd691e7357af26ae05f4064ea"
             },
             {
               "source_sha": "5a9b4e5085dbed8a90be2d596d302f755ef38092",
@@ -1829,7 +1927,8 @@
               "result": "passed",
               "artifact_digest": "sha256:e61deb3e7a14cfa45d66f21c21fa43937b6aaa356e58589e6e079586f02356ea",
               "recorded_at": "2026-12-14T14:16:43.257Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:a042f7cf5d9c67cbbc92d74e82282867866d1d1dd691e7357af26ae05f4064ea"
             }
           ]
         }
@@ -1891,7 +1990,8 @@
               "result": "passed",
               "artifact_digest": "sha256:a70e49a0e8ff33010912969c152e07e23dd4ff66b06b11c8cdf4ba09643c4123",
               "recorded_at": "2026-12-14T11:33:18.839Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:a0e787e9d9102c947c7171c2db44a3b23144e919654457ee7bdebf8030823114"
             }
           ]
         }
@@ -1940,7 +2040,8 @@
               "result": "passed",
               "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
               "recorded_at": "2026-12-14T11:34:42.221Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:ee56c516b607bdbe22e05fef26e15c02135f114a33173795053d22bf54b6af4f"
             },
             {
               "source_sha": "9ae6ba094e3caa886733e537a45ae12ae7276932",
@@ -1951,7 +2052,8 @@
               "result": "passed",
               "artifact_digest": "sha256:40e12e6e5a1150e12281c3c5add42209b26cca5a8dd24e81778aa2e334e0484b",
               "recorded_at": "2026-12-14T11:34:42.677Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:ee56c516b607bdbe22e05fef26e15c02135f114a33173795053d22bf54b6af4f"
             },
             {
               "source_sha": "9ae6ba094e3caa886733e537a45ae12ae7276932",
@@ -1962,7 +2064,8 @@
               "result": "passed",
               "artifact_digest": "sha256:cda4eeaeaacfa1b2edb57f5e0db7ccf3d1ebadf812d788088b425e7a57ef53f9",
               "recorded_at": "2026-12-14T11:34:43.036Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:ee56c516b607bdbe22e05fef26e15c02135f114a33173795053d22bf54b6af4f"
             },
             {
               "source_sha": "9ae6ba094e3caa886733e537a45ae12ae7276932",
@@ -1973,7 +2076,8 @@
               "result": "passed",
               "artifact_digest": "sha256:78c3bd25d338c9a45bb32b1ca0ead43f4d9cb3d042749aa08fa5257ab2f45548",
               "recorded_at": "2026-12-14T11:34:55.643Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:ee56c516b607bdbe22e05fef26e15c02135f114a33173795053d22bf54b6af4f"
             },
             {
               "source_sha": "c97c8ba2548e574c84aaa7091f3c088d58dbed41",
@@ -1984,7 +2088,8 @@
               "result": "passed",
               "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
               "recorded_at": "2026-12-14T11:40:24.190Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:ee56c516b607bdbe22e05fef26e15c02135f114a33173795053d22bf54b6af4f"
             },
             {
               "source_sha": "c97c8ba2548e574c84aaa7091f3c088d58dbed41",
@@ -1995,7 +2100,8 @@
               "result": "passed",
               "artifact_digest": "sha256:40e12e6e5a1150e12281c3c5add42209b26cca5a8dd24e81778aa2e334e0484b",
               "recorded_at": "2026-12-14T11:40:25.126Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:ee56c516b607bdbe22e05fef26e15c02135f114a33173795053d22bf54b6af4f"
             },
             {
               "source_sha": "c97c8ba2548e574c84aaa7091f3c088d58dbed41",
@@ -2006,7 +2112,8 @@
               "result": "passed",
               "artifact_digest": "sha256:cda4eeaeaacfa1b2edb57f5e0db7ccf3d1ebadf812d788088b425e7a57ef53f9",
               "recorded_at": "2026-12-14T11:40:25.575Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:ee56c516b607bdbe22e05fef26e15c02135f114a33173795053d22bf54b6af4f"
             },
             {
               "source_sha": "c97c8ba2548e574c84aaa7091f3c088d58dbed41",
@@ -2017,7 +2124,8 @@
               "result": "passed",
               "artifact_digest": "sha256:02a830071a4f6ade59f44290144ea6f0aa31b8426551487c5a55a1f4db2dcb07",
               "recorded_at": "2026-12-14T11:40:46.267Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:ee56c516b607bdbe22e05fef26e15c02135f114a33173795053d22bf54b6af4f"
             }
           ]
         }
@@ -2063,7 +2171,8 @@
               "result": "passed",
               "artifact_digest": "sha256:dcceb49b13f328c26514018561f5e712683b5da71dc07dab7d0e49d847afc065",
               "recorded_at": "2026-12-14T11:46:27.798Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:a3a2a80c764101e6ba8a760b702f223851f47fa6f2515918da265759475a4f74"
             }
           ]
         }
@@ -2108,7 +2217,8 @@
               "result": "passed",
               "artifact_digest": "sha256:a4336c2ff29b2e1cf9d1c80a49f5971d8e7596f38077daa0d1c918cdd611d7cf",
               "recorded_at": "2026-12-14T11:48:13.022Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:5020bc6e1f4d60ba0afc9ce45d1698f9ed9c267d31ddb88116d43badcda17d04"
             }
           ]
         }
@@ -2145,7 +2255,8 @@
               "result": "passed",
               "artifact_digest": "sha256:d664108d9c3065a5759dd3c5f70d042594717020eb93ee79a66556b33f944c5a",
               "recorded_at": "2026-12-14T11:49:34.686Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:78c9e74e74348afb590695e7bfbee8fdf6bf612006514624d81617752fe9ced8"
             }
           ]
         }
@@ -2182,7 +2293,8 @@
               "result": "passed",
               "artifact_digest": "sha256:23218009cdac03977978f987b756feee56d2aa14237727afe094240a6f5e01a7",
               "recorded_at": "2026-12-14T11:53:13.053Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:80ac0b3f3cd6a105a69537528fc86c1ee895d887400ec76ad47a6a85a73ca689"
             },
             {
               "source_sha": "247bf89398acd08271fc8af48f36a64749e38429",
@@ -2193,7 +2305,8 @@
               "result": "passed",
               "artifact_digest": "sha256:731c597b3a6dfde8a5a39e0270bcae7a2d30bb1c82f7790a34220249cf08a99b",
               "recorded_at": "2026-12-14T12:03:58.394Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:80ac0b3f3cd6a105a69537528fc86c1ee895d887400ec76ad47a6a85a73ca689"
             },
             {
               "source_sha": "e267b758c0dc806e2f24f9f0ed0a0a8635eaddbc",
@@ -2204,7 +2317,8 @@
               "result": "passed",
               "artifact_digest": "sha256:99caf9d526de65e446562189e1cdfd3e3f693d300bdbfc79b3527f4994240cc6",
               "recorded_at": "2026-12-14T12:31:27.451Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:80ac0b3f3cd6a105a69537528fc86c1ee895d887400ec76ad47a6a85a73ca689"
             },
             {
               "source_sha": "2de61d512c3395d228654df371d348c37428f297",
@@ -2215,7 +2329,8 @@
               "result": "passed",
               "artifact_digest": "sha256:827bc1bce96ac225f9e0ff1556b509782d137ced8fda7ecf5b0835125f3f5832",
               "recorded_at": "2026-12-14T13:22:20.042Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:80ac0b3f3cd6a105a69537528fc86c1ee895d887400ec76ad47a6a85a73ca689"
             },
             {
               "source_sha": "467ae7b60557cf8fb01df85999718fedcfaecf05",
@@ -2226,7 +2341,8 @@
               "result": "passed",
               "artifact_digest": "sha256:512fc86e13eda60b1fd9f2b0b5d67e4bb608ddcada0844f2a20c94df8b7ef6db",
               "recorded_at": "2026-12-14T13:36:41.472Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:80ac0b3f3cd6a105a69537528fc86c1ee895d887400ec76ad47a6a85a73ca689"
             },
             {
               "source_sha": "8fb1b61517c5d6b4a0343f3df6f1f09889d1400a",
@@ -2237,7 +2353,8 @@
               "result": "passed",
               "artifact_digest": "sha256:b49e04a8e490b15a554f8a065f862f97f3494c364df34dc2634479ee75856e7b",
               "recorded_at": "2026-12-14T13:39:47.861Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:80ac0b3f3cd6a105a69537528fc86c1ee895d887400ec76ad47a6a85a73ca689"
             },
             {
               "source_sha": "7568e76c44aafda441aa88236d0c32b8dcbf4acd",
@@ -2248,7 +2365,8 @@
               "result": "passed",
               "artifact_digest": "sha256:6c146e9c40a5861f8f548a7cbbee4b1b8c7a8ee304cd49d9a24035d9bc761274",
               "recorded_at": "2026-12-14T13:56:54.074Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:80ac0b3f3cd6a105a69537528fc86c1ee895d887400ec76ad47a6a85a73ca689"
             },
             {
               "source_sha": "5a9b4e5085dbed8a90be2d596d302f755ef38092",
@@ -2259,7 +2377,8 @@
               "result": "passed",
               "artifact_digest": "sha256:ec3c13b033f2eb71028fd28a614c5eea312b16406caac27e6ac38ba5557b22e8",
               "recorded_at": "2026-12-14T14:16:46.639Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:80ac0b3f3cd6a105a69537528fc86c1ee895d887400ec76ad47a6a85a73ca689"
             }
           ]
         }
@@ -2303,7 +2422,8 @@
               "result": "passed",
               "artifact_digest": "sha256:937e418cfbce4a787f5d784ea36f229dbed53d759d0cdae510efce005350768f",
               "recorded_at": "2026-12-14T11:55:35.701Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:224325f98ed66e8c9155e885d69945f3166a13ccef50f03e8722e1f1cd681f83"
             }
           ]
         }
@@ -2343,7 +2463,8 @@
               "result": "passed",
               "artifact_digest": "sha256:d5dc4e362aa6b80cc9f970ae47a4310f97232fd13b8847b2934c6d62e9cce596",
               "recorded_at": "2026-12-14T11:57:50.654Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c11d64dc99c05cfe4fdef9bb5de50348f8f69a266c369095c2041b0caea92ff9"
             }
           ]
         }
@@ -2385,7 +2506,8 @@
               "result": "passed",
               "artifact_digest": "sha256:fbafe0a4dfaec8f178acf264fa120071ed74f0da749cc4df8fef281d42bfcb26",
               "recorded_at": "2026-12-14T11:59:47.949Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:8b35c398e278a70da9d00562830c07a5389585de4dfe7f863bd50fc442329165"
             }
           ]
         }
@@ -2428,7 +2550,8 @@
               "result": "passed",
               "artifact_digest": "sha256:4d25a42821dcec5ce8284df0d2d96df9a270b84073236bb9de7fd099df59abc4",
               "recorded_at": "2026-12-14T12:19:48.905Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "76e395f0a30730a9ee731e8691cb815eac15b7a0",
@@ -2439,7 +2562,8 @@
               "result": "passed",
               "artifact_digest": "sha256:a44102982eb1b0bceccea64b86e7c51bee5c5a277ee03f5b989e4bc802574393",
               "recorded_at": "2026-12-14T12:20:12.799Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "76e395f0a30730a9ee731e8691cb815eac15b7a0",
@@ -2450,7 +2574,8 @@
               "result": "passed",
               "artifact_digest": "sha256:34be62930b91416ad0e715a1e7d9f4365da2070e599fd3769c16d8938e1d6d5c",
               "recorded_at": "2026-12-14T12:20:15.913Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "76e395f0a30730a9ee731e8691cb815eac15b7a0",
@@ -2461,7 +2586,8 @@
               "result": "passed",
               "artifact_digest": "sha256:ab13fb07e016a5ec610f02ccee240c65cb09b2842ab2fcc2e78c9d6fac1a3d39",
               "recorded_at": "2026-12-14T12:26:17.200Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "76e395f0a30730a9ee731e8691cb815eac15b7a0",
@@ -2472,7 +2598,8 @@
               "result": "passed",
               "artifact_digest": "sha256:a44102982eb1b0bceccea64b86e7c51bee5c5a277ee03f5b989e4bc802574393",
               "recorded_at": "2026-12-14T12:26:42.363Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "76e395f0a30730a9ee731e8691cb815eac15b7a0",
@@ -2483,7 +2610,8 @@
               "result": "passed",
               "artifact_digest": "sha256:34be62930b91416ad0e715a1e7d9f4365da2070e599fd3769c16d8938e1d6d5c",
               "recorded_at": "2026-12-14T12:26:45.561Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "37a6e5ba6f263bbe8c5de0e2076320db871f3216",
@@ -2494,7 +2622,8 @@
               "result": "passed",
               "artifact_digest": "sha256:3715a785d2982f587e83ec9e099acea8671be67b9821b045e358318c643050ab",
               "recorded_at": "2026-12-14T12:28:18.391Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "37a6e5ba6f263bbe8c5de0e2076320db871f3216",
@@ -2505,7 +2634,8 @@
               "result": "passed",
               "artifact_digest": "sha256:a44102982eb1b0bceccea64b86e7c51bee5c5a277ee03f5b989e4bc802574393",
               "recorded_at": "2026-12-14T12:28:44.284Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "37a6e5ba6f263bbe8c5de0e2076320db871f3216",
@@ -2516,7 +2646,8 @@
               "result": "passed",
               "artifact_digest": "sha256:34be62930b91416ad0e715a1e7d9f4365da2070e599fd3769c16d8938e1d6d5c",
               "recorded_at": "2026-12-14T12:28:47.538Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "2de61d512c3395d228654df371d348c37428f297",
@@ -2527,7 +2658,8 @@
               "result": "passed",
               "artifact_digest": "sha256:a0540427bb3ea14daa44be4bd7ad085688deb887f73ac26a0dcf5b7ad852ae26",
               "recorded_at": "2026-12-14T13:21:57.617Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "2de61d512c3395d228654df371d348c37428f297",
@@ -2538,7 +2670,8 @@
               "result": "passed",
               "artifact_digest": "sha256:a44102982eb1b0bceccea64b86e7c51bee5c5a277ee03f5b989e4bc802574393",
               "recorded_at": "2026-12-14T13:22:11.779Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "2de61d512c3395d228654df371d348c37428f297",
@@ -2549,7 +2682,8 @@
               "result": "passed",
               "artifact_digest": "sha256:34be62930b91416ad0e715a1e7d9f4365da2070e599fd3769c16d8938e1d6d5c",
               "recorded_at": "2026-12-14T13:22:15.579Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "467ae7b60557cf8fb01df85999718fedcfaecf05",
@@ -2560,7 +2694,8 @@
               "result": "passed",
               "artifact_digest": "sha256:dccfad280afa60f21e4b513d05c6a15d97c2d296ea6d63406df2b6b3e2664d6e",
               "recorded_at": "2026-12-14T13:36:45.935Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "467ae7b60557cf8fb01df85999718fedcfaecf05",
@@ -2571,7 +2706,8 @@
               "result": "passed",
               "artifact_digest": "sha256:a44102982eb1b0bceccea64b86e7c51bee5c5a277ee03f5b989e4bc802574393",
               "recorded_at": "2026-12-14T13:37:31.252Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "467ae7b60557cf8fb01df85999718fedcfaecf05",
@@ -2582,7 +2718,8 @@
               "result": "passed",
               "artifact_digest": "sha256:34be62930b91416ad0e715a1e7d9f4365da2070e599fd3769c16d8938e1d6d5c",
               "recorded_at": "2026-12-14T13:37:33.338Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "8fb1b61517c5d6b4a0343f3df6f1f09889d1400a",
@@ -2593,7 +2730,8 @@
               "result": "passed",
               "artifact_digest": "sha256:cf3d06c2c2c98e25ced6b5b8279089df007d10f49e684f3f45922c35976027b8",
               "recorded_at": "2026-12-14T13:39:50.402Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "8fb1b61517c5d6b4a0343f3df6f1f09889d1400a",
@@ -2604,7 +2742,8 @@
               "result": "passed",
               "artifact_digest": "sha256:a44102982eb1b0bceccea64b86e7c51bee5c5a277ee03f5b989e4bc802574393",
               "recorded_at": "2026-12-14T13:40:07.573Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "8fb1b61517c5d6b4a0343f3df6f1f09889d1400a",
@@ -2615,7 +2754,8 @@
               "result": "passed",
               "artifact_digest": "sha256:34be62930b91416ad0e715a1e7d9f4365da2070e599fd3769c16d8938e1d6d5c",
               "recorded_at": "2026-12-14T13:40:09.400Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "7568e76c44aafda441aa88236d0c32b8dcbf4acd",
@@ -2626,7 +2766,8 @@
               "result": "passed",
               "artifact_digest": "sha256:8965994305680fd747f10922c75d025258640278fe29f92aec0494be561694a8",
               "recorded_at": "2026-12-14T13:56:56.734Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "7568e76c44aafda441aa88236d0c32b8dcbf4acd",
@@ -2637,7 +2778,8 @@
               "result": "passed",
               "artifact_digest": "sha256:a44102982eb1b0bceccea64b86e7c51bee5c5a277ee03f5b989e4bc802574393",
               "recorded_at": "2026-12-14T13:57:09.461Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "7568e76c44aafda441aa88236d0c32b8dcbf4acd",
@@ -2648,7 +2790,8 @@
               "result": "passed",
               "artifact_digest": "sha256:34be62930b91416ad0e715a1e7d9f4365da2070e599fd3769c16d8938e1d6d5c",
               "recorded_at": "2026-12-14T13:57:11.103Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "e0ca2ac8a6a01b29c1d060f9c88eb3ae2f170c9d",
@@ -2659,7 +2802,8 @@
               "result": "passed",
               "artifact_digest": "sha256:52d374fedb2896a1336dd5cba722e8af4d36a54a88b7171d5ddb5b23bd722858",
               "recorded_at": "2026-12-14T14:02:29.536Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "e0ca2ac8a6a01b29c1d060f9c88eb3ae2f170c9d",
@@ -2670,7 +2814,8 @@
               "result": "passed",
               "artifact_digest": "sha256:beec7e40dc010bba77c7fd3b3898dcc76a575a224841ad0d58f3c0e1d63fd57d",
               "recorded_at": "2026-12-14T14:02:33.202Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "e0ca2ac8a6a01b29c1d060f9c88eb3ae2f170c9d",
@@ -2681,7 +2826,8 @@
               "result": "passed",
               "artifact_digest": "sha256:a44102982eb1b0bceccea64b86e7c51bee5c5a277ee03f5b989e4bc802574393",
               "recorded_at": "2026-12-14T14:02:44.811Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "e0ca2ac8a6a01b29c1d060f9c88eb3ae2f170c9d",
@@ -2692,7 +2838,8 @@
               "result": "passed",
               "artifact_digest": "sha256:34be62930b91416ad0e715a1e7d9f4365da2070e599fd3769c16d8938e1d6d5c",
               "recorded_at": "2026-12-14T14:02:46.559Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "5a9b4e5085dbed8a90be2d596d302f755ef38092",
@@ -2703,7 +2850,8 @@
               "result": "passed",
               "artifact_digest": "sha256:a61dde85544a4f82997e1af9d990c7930cbda1c8d419cef0414164066572c647",
               "recorded_at": "2026-12-14T14:16:49.731Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "5a9b4e5085dbed8a90be2d596d302f755ef38092",
@@ -2714,7 +2862,8 @@
               "result": "passed",
               "artifact_digest": "sha256:0d4d3b5ec6839b7b57f070b0ef2f36190db59f3733afddadce2c7fb5de191372",
               "recorded_at": "2026-12-14T14:16:53.956Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "5a9b4e5085dbed8a90be2d596d302f755ef38092",
@@ -2725,7 +2874,8 @@
               "result": "passed",
               "artifact_digest": "sha256:a44102982eb1b0bceccea64b86e7c51bee5c5a277ee03f5b989e4bc802574393",
               "recorded_at": "2026-12-14T14:17:07.817Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             },
             {
               "source_sha": "5a9b4e5085dbed8a90be2d596d302f755ef38092",
@@ -2736,7 +2886,8 @@
               "result": "passed",
               "artifact_digest": "sha256:34be62930b91416ad0e715a1e7d9f4365da2070e599fd3769c16d8938e1d6d5c",
               "recorded_at": "2026-12-14T14:17:09.479Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:c697b5e4cb3dfddfa0bfc83de7b167596ed77ae45ed548e2feecd042a6e36882"
             }
           ]
         }
@@ -2777,7 +2928,8 @@
               "result": "passed",
               "artifact_digest": "sha256:a1e65c7f76e6acfe8fa707a7bfdfb83a8cdce1ed14b3b889826d56df80bbfbae",
               "recorded_at": "2026-12-14T12:26:49.778Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:71f3acdb431a635bed07f367f8f6414782f3197589e2c99b818f5a745401c72b"
             },
             {
               "source_sha": "37a6e5ba6f263bbe8c5de0e2076320db871f3216",
@@ -2788,7 +2940,8 @@
               "result": "passed",
               "artifact_digest": "sha256:23126c9bc5859a6cffffa1d8f25f2e5020cedcb786505d9899dbf10e51a2f87f",
               "recorded_at": "2026-12-14T12:28:51.495Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:71f3acdb431a635bed07f367f8f6414782f3197589e2c99b818f5a745401c72b"
             },
             {
               "source_sha": "2de61d512c3395d228654df371d348c37428f297",
@@ -2799,7 +2952,8 @@
               "result": "passed",
               "artifact_digest": "sha256:16eb7ffe2f1b0175c7c0f12231f095f6e460ea89fac28e1a9babb795287fed84",
               "recorded_at": "2026-12-14T13:22:17.942Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:71f3acdb431a635bed07f367f8f6414782f3197589e2c99b818f5a745401c72b"
             },
             {
               "source_sha": "467ae7b60557cf8fb01df85999718fedcfaecf05",
@@ -2810,7 +2964,8 @@
               "result": "passed",
               "artifact_digest": "sha256:df17d2897d52e6409e1d480801f2614939ebc8ff5b12a9d35ca324156de9a95f",
               "recorded_at": "2026-12-14T13:37:35.963Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:71f3acdb431a635bed07f367f8f6414782f3197589e2c99b818f5a745401c72b"
             },
             {
               "source_sha": "8fb1b61517c5d6b4a0343f3df6f1f09889d1400a",
@@ -2821,7 +2976,8 @@
               "result": "passed",
               "artifact_digest": "sha256:57c19c35922286aa7fd34668c2cd70f0f2cf1bb31818d622e59cac8b8bf60652",
               "recorded_at": "2026-12-14T13:40:11.767Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:71f3acdb431a635bed07f367f8f6414782f3197589e2c99b818f5a745401c72b"
             },
             {
               "source_sha": "7568e76c44aafda441aa88236d0c32b8dcbf4acd",
@@ -2832,7 +2988,8 @@
               "result": "passed",
               "artifact_digest": "sha256:efe483c84eefe5105e898839ab13c3372e5a52b16009feabd726aba4818a0e6f",
               "recorded_at": "2026-12-14T13:57:13.740Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:71f3acdb431a635bed07f367f8f6414782f3197589e2c99b818f5a745401c72b"
             },
             {
               "source_sha": "e0ca2ac8a6a01b29c1d060f9c88eb3ae2f170c9d",
@@ -2843,7 +3000,8 @@
               "result": "passed",
               "artifact_digest": "sha256:c4080aede5d473f8973c3098b99a8b002098a786785006a1ed88cf76e81d330b",
               "recorded_at": "2026-12-14T14:02:49.476Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:71f3acdb431a635bed07f367f8f6414782f3197589e2c99b818f5a745401c72b"
             },
             {
               "source_sha": "e0ca2ac8a6a01b29c1d060f9c88eb3ae2f170c9d",
@@ -2854,7 +3012,8 @@
               "result": "passed",
               "artifact_digest": "sha256:2a6e2b999a8034d4d66697fc54a846c3c9b1e98528b32e3b017beb86e863a483",
               "recorded_at": "2026-12-14T14:02:53.240Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:71f3acdb431a635bed07f367f8f6414782f3197589e2c99b818f5a745401c72b"
             },
             {
               "source_sha": "5a9b4e5085dbed8a90be2d596d302f755ef38092",
@@ -2865,7 +3024,8 @@
               "result": "passed",
               "artifact_digest": "sha256:578dee427b1538ed3a810beed73792efbe08d6e55bfcca2933ba62b69f68aaac",
               "recorded_at": "2026-12-14T14:17:12.228Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:71f3acdb431a635bed07f367f8f6414782f3197589e2c99b818f5a745401c72b"
             },
             {
               "source_sha": "5a9b4e5085dbed8a90be2d596d302f755ef38092",
@@ -2876,7 +3036,8 @@
               "result": "passed",
               "artifact_digest": "sha256:66f8685c6fc1f87f5e6743d4122fb0d04bef89f73393da40622f98b05b9b35cd",
               "recorded_at": "2026-12-14T14:17:16.264Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:71f3acdb431a635bed07f367f8f6414782f3197589e2c99b818f5a745401c72b"
             }
           ]
         }
@@ -2918,7 +3079,8 @@
               "result": "passed",
               "artifact_digest": "sha256:bbebb24e4ed63948b9a79ae2e2b6d7288c0753044e24f212a562b3db271b4f88",
               "recorded_at": "2026-12-14T12:33:54.233Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:bf13e1f56c1b3b05316b3227e7ff83f54a61608cdc3852df569f08ad5b8ba97f"
             },
             {
               "source_sha": "411e7bfb544296ac0ef21a323b292e9b389ff561",
@@ -2929,7 +3091,8 @@
               "result": "passed",
               "artifact_digest": "sha256:cda4eeaeaacfa1b2edb57f5e0db7ccf3d1ebadf812d788088b425e7a57ef53f9",
               "recorded_at": "2026-12-14T12:33:54.563Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:bf13e1f56c1b3b05316b3227e7ff83f54a61608cdc3852df569f08ad5b8ba97f"
             }
           ]
         }
@@ -2971,7 +3134,8 @@
               "result": "passed",
               "artifact_digest": "sha256:293afb250d280f803810625c3fda1b39dfb70608bfcb4fe1fd19ea37a743e1c0",
               "recorded_at": "2026-12-14T12:36:08.769Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:3a5795629954537079a675d8c0c730ad751c974a16acdc6228e40edc6d682439"
             }
           ]
         }
@@ -3009,7 +3173,8 @@
               "result": "passed",
               "artifact_digest": "sha256:7a767f7eee407a5a34f6f3b0fbe5580fbcf6d56c1d12e80398804d8ea3ab4560",
               "recorded_at": "2026-12-14T12:37:57.092Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:80ac0b3f3cd6a105a69537528fc86c1ee895d887400ec76ad47a6a85a73ca689"
             },
             {
               "source_sha": "2de61d512c3395d228654df371d348c37428f297",
@@ -3020,7 +3185,8 @@
               "result": "passed",
               "artifact_digest": "sha256:6078b1d8675a42793e9751a9f315701a3b83439db2bc4ca3570e1d44592077be",
               "recorded_at": "2026-12-14T13:23:14.898Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:80ac0b3f3cd6a105a69537528fc86c1ee895d887400ec76ad47a6a85a73ca689"
             },
             {
               "source_sha": "467ae7b60557cf8fb01df85999718fedcfaecf05",
@@ -3031,7 +3197,8 @@
               "result": "passed",
               "artifact_digest": "sha256:82d8bb4e1f36fbdc215f813020fc71835b5dd1934edf593f1efc27c71fdac7bf",
               "recorded_at": "2026-12-14T13:37:38.378Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:80ac0b3f3cd6a105a69537528fc86c1ee895d887400ec76ad47a6a85a73ca689"
             },
             {
               "source_sha": "8fb1b61517c5d6b4a0343f3df6f1f09889d1400a",
@@ -3042,7 +3209,8 @@
               "result": "passed",
               "artifact_digest": "sha256:90ca2daa3e18257a38c22b68f6a027f94cdc3bc09576597138e4361cc5c88e4e",
               "recorded_at": "2026-12-14T13:40:14.308Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:80ac0b3f3cd6a105a69537528fc86c1ee895d887400ec76ad47a6a85a73ca689"
             },
             {
               "source_sha": "7568e76c44aafda441aa88236d0c32b8dcbf4acd",
@@ -3053,7 +3221,8 @@
               "result": "passed",
               "artifact_digest": "sha256:9ea08bc7af34cb76779eee19458a681a83e59d6c2f360d36730cd801a13a2f09",
               "recorded_at": "2026-12-14T13:57:16.645Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:80ac0b3f3cd6a105a69537528fc86c1ee895d887400ec76ad47a6a85a73ca689"
             },
             {
               "source_sha": "5a9b4e5085dbed8a90be2d596d302f755ef38092",
@@ -3064,7 +3233,8 @@
               "result": "passed",
               "artifact_digest": "sha256:7e6738af98569da254a60d0ba1425b40c248934707a5c4f698ad3f88f6899d11",
               "recorded_at": "2026-12-14T14:17:20.008Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:80ac0b3f3cd6a105a69537528fc86c1ee895d887400ec76ad47a6a85a73ca689"
             }
           ]
         }
@@ -3103,7 +3273,8 @@
               "result": "passed",
               "artifact_digest": "sha256:9d7b219496896f5e1fc9c5408ce73d284c09c968560469d69a17eab8a450fd74",
               "recorded_at": "2026-12-14T13:07:00.382Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:22157b3ce5493ff34c34b4c2100e81863c6339affee659721c5e66e83dd727c9"
             },
             {
               "source_sha": "2de61d512c3395d228654df371d348c37428f297",
@@ -3114,7 +3285,8 @@
               "result": "passed",
               "artifact_digest": "sha256:5fbf15ca48527ecb7592eb2db9cdaf0a3eccfe3e9a1e66c30041cdd52ea3b383",
               "recorded_at": "2026-12-14T13:23:24.654Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:22157b3ce5493ff34c34b4c2100e81863c6339affee659721c5e66e83dd727c9"
             }
           ]
         }
@@ -3159,7 +3331,8 @@
               "result": "passed",
               "artifact_digest": "sha256:be4943ca04c27734a6b36b2fa00de71818be115d4f268a48c49c736d12564b16",
               "recorded_at": "2026-12-14T13:08:14.788Z",
-              "pr": null
+              "pr": null,
+              "input_fingerprint": "sha256:163b983ac46208ab794954334c8ddffb639301d567bd61e630a439aa69b80e39"
             }
           ]
         }

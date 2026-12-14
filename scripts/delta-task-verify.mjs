@@ -17,6 +17,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   hasValidPassingEvidence,
+  matchesInput,
   validateTaskState,
 } from './delta-task-lib.mjs'
 
@@ -83,11 +84,25 @@ function git(root, args) {
   }).trim()
 }
 
+/** Content identity of the acceptance inputs at HEAD, stable across squash merges. */
+function inputFingerprint(root, inputs) {
+  const listing = execFileSync('git', ['ls-tree', '-r', 'HEAD'], {
+    cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  const lines = listing.split('\n')
+    .map(line => line.split('\t'))
+    .filter(parts => parts.length === 2 && inputs.some(input => matchesInput(parts[1], input)))
+    .map(parts => `${parts[1]}:${parts[0].split(/\s+/)[2]}`)
+    .sort()
+  return `sha256:${createHash('sha256').update(lines.join('\n')).digest('hex')}`
+}
+
 /** Bind evidence validity to the current HEAD and its history. */
 function gitContext(root) {
   const headSha = git(root, ['rev-parse', 'HEAD'])
   return {
     headSha,
+    computeInputFingerprint: inputs => inputFingerprint(root, inputs),
     isAncestor(ancestor, descendant) {
       try {
         git(root, ['merge-base', '--is-ancestor', ancestor, descendant])
@@ -147,6 +162,7 @@ function record(options) {
         exit_status: exitStatus,
         result,
         artifact_digest: `sha256:${createHash('sha256').update(output).digest('hex')}`,
+        input_fingerprint: inputFingerprint(root, acceptance.inputs),
         recorded_at: new Date().toISOString(),
         pr: task.pr?.state === 'open' ? task.pr.number : null,
       })
