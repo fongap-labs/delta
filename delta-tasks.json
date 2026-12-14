@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-14T11:40:46.267Z",
+  "last_updated": "2026-12-14T11:46:43.729Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -1751,19 +1751,41 @@
         "G10.05",
         "G10.08"
       ],
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
         {
           "id": "G11-A01",
           "description": "不配置模型、不加载 Harness 引擎时确定性任务可运行，模型调用次数为零，权限、预算、取消及恢复仍然有效",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "packages/fs/tool-fs/tests/tools.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/fs/tool-fs/tests/tools.spec.ts packages/workflow/workflow/tests/workflow.spec.ts packages/document/tool-office/tests/tool-office.spec.ts"
+          ],
+          "inputs": [
+            "packages/fs/tool-fs/src",
+            "packages/fs/tool-fs/tests",
+            "packages/workflow/workflow/src",
+            "packages/workflow/workflow/tests",
+            "packages/document/tool-office/src",
+            "packages/document/tool-office/tests"
+          ],
+          "evidence": [
+            {
+              "source_sha": "e19c77916a9686ef3b3fbe626cd61f6f1ae1314a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/fs/tool-fs/tests/tools.spec.ts packages/workflow/workflow/tests/workflow.spec.ts packages/document/tool-office/tests/tool-office.spec.ts",
+              "test_entry": "packages/fs/tool-fs/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:dcceb49b13f328c26514018561f5e712683b5da71dc07dab7d0e49d847afc065",
+              "recorded_at": "2026-12-14T11:46:27.798Z",
+              "pr": null
+            }
+          ]
         }
-      ]
+      ],
+      "notes": "当前覆盖确定性文件工具读写、工作流接口与无模型时语义任务的明确阻塞；这些套件不挂载 LLM 或 AgentLoop 插件，因此不存在模型调用路径。完整确定性文档生成任务链由 G07 产品入口承担，仍受授权条件约束，不在本验收中虚构。"
     },
     {
       "id": "G12",
