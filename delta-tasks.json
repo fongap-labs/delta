@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-14T13:40:14.310Z",
+  "last_updated": "2026-12-14T13:57:16.647Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -573,6 +573,17 @@
               "artifact_digest": "sha256:40e12e6e5a1150e12281c3c5add42209b26cca5a8dd24e81778aa2e334e0484b",
               "recorded_at": "2026-12-13T15:39:53.833Z",
               "pr": null
+            },
+            {
+              "source_sha": "7568e76c44aafda441aa88236d0c32b8dcbf4acd",
+              "command": "pnpm exec tsx scripts/verify-dependency-gate.ts",
+              "test_entry": "scripts/verify-dependency-gate.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:40e12e6e5a1150e12281c3c5add42209b26cca5a8dd24e81778aa2e334e0484b",
+              "recorded_at": "2026-12-14T13:55:30.878Z",
+              "pr": null
             }
           ]
         },
@@ -609,6 +620,28 @@
               "result": "passed",
               "artifact_digest": "sha256:44fb7d78c974435b4d0ddfa407f2b3631fba7cd8c7476902f44e7fdbcb3c97a8",
               "recorded_at": "2026-12-13T15:40:36.487Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7568e76c44aafda441aa88236d0c32b8dcbf4acd",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-repository-references.spec.ts",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:b3863dbb0a0409dd609815a7deb2ab4958d340a44e1c7f3f6fb0d1ce87daa51e",
+              "recorded_at": "2026-12-14T13:55:46.039Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7568e76c44aafda441aa88236d0c32b8dcbf4acd",
+              "command": "pnpm exec tsx scripts/verify-repository-references.ts",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:44fb7d78c974435b4d0ddfa407f2b3631fba7cd8c7476902f44e7fdbcb3c97a8",
+              "recorded_at": "2026-12-14T13:55:58.869Z",
               "pr": null
             }
           ]
@@ -1106,6 +1139,28 @@
               "artifact_digest": "sha256:33ecf503eaa31e1dd099e776e9b102c54877c43d22350f73a36893148c782983",
               "recorded_at": "2026-12-13T16:10:36.735Z",
               "pr": null
+            },
+            {
+              "source_sha": "7568e76c44aafda441aa88236d0c32b8dcbf4acd",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:97fb9ef38fa5b96934312b16d17e18fb1f61316e6423b77c09717f4085acadfc",
+              "recorded_at": "2026-12-14T13:56:01.483Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7568e76c44aafda441aa88236d0c32b8dcbf4acd",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/session/tests/fork.spec.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:d9cfc3de0c782d5d763b4a0da35e98b5e57c6f31a272ef0c98021ce388cce457",
+              "recorded_at": "2026-12-14T13:56:03.242Z",
+              "pr": null
             }
           ]
         }
@@ -1194,6 +1249,17 @@
               "result": "passed",
               "artifact_digest": "sha256:6e3e8c80da2d846e2d5666c6ca70b9241548e1db17b0393299deb38d162762b7",
               "recorded_at": "2026-12-14T13:39:45.649Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7568e76c44aafda441aa88236d0c32b8dcbf4acd",
+              "command": "node node_modules/vitest/vitest.mjs run --config vitest.e2e.config.ts apps/cli/tests/profiles/sdk/keyless-smoke.e2e.ts",
+              "test_entry": "apps/cli/tests/profiles/sdk/keyless-smoke.e2e.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:c60f02090fd8e704893390d13baee884feafd83f761ee7d7b8b460108409db05",
+              "recorded_at": "2026-12-14T13:56:47.309Z",
               "pr": null
             }
           ]
@@ -1621,6 +1687,17 @@
               "artifact_digest": "sha256:0c221a8b52de1914bedafdddf75545a278186f1641674a7eb0b2f036af129539",
               "recorded_at": "2026-12-14T11:40:23.307Z",
               "pr": null
+            },
+            {
+              "source_sha": "7568e76c44aafda441aa88236d0c32b8dcbf4acd",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts packages/core/agent-loop/tests/contract-regressions.spec.ts packages/core/agent-loop/tests/cancel.spec.ts packages/core/tool-executor-ptc/tests/ptc.spec.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:dfb12a7a5f770d69218e55cd3dcdd018189f5c0684b7b2d0eec373c2e1282939",
+              "recorded_at": "2026-12-14T13:56:51.328Z",
+              "pr": null
             }
           ]
         }
@@ -2029,6 +2106,17 @@
               "artifact_digest": "sha256:b49e04a8e490b15a554f8a065f862f97f3494c364df34dc2634479ee75856e7b",
               "recorded_at": "2026-12-14T13:39:47.861Z",
               "pr": null
+            },
+            {
+              "source_sha": "7568e76c44aafda441aa88236d0c32b8dcbf4acd",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:6c146e9c40a5861f8f548a7cbbee4b1b8c7a8ee304cd49d9a24035d9bc761274",
+              "recorded_at": "2026-12-14T13:56:54.074Z",
+              "pr": null
             }
           ]
         }
@@ -2383,6 +2471,39 @@
               "artifact_digest": "sha256:34be62930b91416ad0e715a1e7d9f4365da2070e599fd3769c16d8938e1d6d5c",
               "recorded_at": "2026-12-14T13:40:09.400Z",
               "pr": null
+            },
+            {
+              "source_sha": "7568e76c44aafda441aa88236d0c32b8dcbf4acd",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:8965994305680fd747f10922c75d025258640278fe29f92aec0494be561694a8",
+              "recorded_at": "2026-12-14T13:56:56.734Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7568e76c44aafda441aa88236d0c32b8dcbf4acd",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-export-jsdoc.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:a44102982eb1b0bceccea64b86e7c51bee5c5a277ee03f5b989e4bc802574393",
+              "recorded_at": "2026-12-14T13:57:09.461Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7568e76c44aafda441aa88236d0c32b8dcbf4acd",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-package-readme-model-experience.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:34be62930b91416ad0e715a1e7d9f4365da2070e599fd3769c16d8938e1d6d5c",
+              "recorded_at": "2026-12-14T13:57:11.103Z",
+              "pr": null
             }
           ]
         }
@@ -2466,6 +2587,17 @@
               "result": "passed",
               "artifact_digest": "sha256:57c19c35922286aa7fd34668c2cd70f0f2cf1bb31818d622e59cac8b8bf60652",
               "recorded_at": "2026-12-14T13:40:11.767Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7568e76c44aafda441aa88236d0c32b8dcbf4acd",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:efe483c84eefe5105e898839ab13c3372e5a52b16009feabd726aba4818a0e6f",
+              "recorded_at": "2026-12-14T13:57:13.740Z",
               "pr": null
             }
           ]
@@ -2633,6 +2765,17 @@
               "artifact_digest": "sha256:90ca2daa3e18257a38c22b68f6a027f94cdc3bc09576597138e4361cc5c88e4e",
               "recorded_at": "2026-12-14T13:40:14.308Z",
               "pr": null
+            },
+            {
+              "source_sha": "7568e76c44aafda441aa88236d0c32b8dcbf4acd",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:9ea08bc7af34cb76779eee19458a681a83e59d6c2f360d36730cd801a13a2f09",
+              "recorded_at": "2026-12-14T13:57:16.645Z",
+              "pr": null
             }
           ]
         }
@@ -2780,7 +2923,7 @@
       "depends_on": [],
       "status": "blocked",
       "pr": null,
-      "blocked_reason": "对应能力实现后才能确定优化范围与冻结基线",
+      "blocked_reason": "轻量产品运行时基线已实测并写入 delta-baseline.json（冷启动 P95 150.53ms、工具调度 P95 0.56ms、4000 事件堆增长 2.57MB）；尚无候选版本与冻结基线对比及真实环境回归，故性能放行未成立。",
       "acceptance": [
         {
           "id": "G27-A01",
