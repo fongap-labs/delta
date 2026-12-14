@@ -719,6 +719,46 @@ mod tests {
         assert!(open_search_file(&link).is_err());
     }
 
+    #[cfg(windows)]
+    #[test]
+    fn grep_skips_windows_junction_entries() {
+        use std::os::windows::fs::MetadataExt;
+        use std::process::Command;
+
+        let workspace = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        fs::write(outside.path().join("private.txt"), "JUNCTION_MARKER").unwrap();
+        let junction = workspace.path().join("linked");
+        let command = format!(
+            "New-Item -ItemType Junction -Path {} -Target {} | Out-Null",
+            powershell_quote(&junction),
+            powershell_quote(outside.path())
+        );
+        let output = Command::new("powershell.exe")
+            .args(["-NoProfile", "-NonInteractive", "-Command", &command])
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "junction creation failed: {}{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+
+        let metadata = fs::symlink_metadata(&junction).unwrap();
+        assert_ne!(metadata.file_attributes() & 0x400, 0);
+
+        let result = search(workspace.path(), workspace.path(), "JUNCTION_MARKER", 50);
+        assert!(result["matches"].as_array().unwrap().is_empty());
+        assert_eq!(result["skipped_restricted_paths"], 1);
+        assert_eq!(result["incomplete"], true);
+    }
+
+    #[cfg(windows)]
+    fn powershell_quote(path: &Path) -> String {
+        format!("'{}'", path.to_string_lossy().replace('\'', "''"))
+    }
+
     #[test]
     fn grep_metadata_is_read_only_and_root_paths_obey_read_grants() {
         let registration = registration();

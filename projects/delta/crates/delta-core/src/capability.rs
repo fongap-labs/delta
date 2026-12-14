@@ -19,6 +19,7 @@
 //!   diagnostics · exit state
 
 mod abi;
+mod bounded_workspace_search;
 mod catalog;
 mod host;
 #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
@@ -30,7 +31,6 @@ mod runners;
 mod shell;
 #[cfg(windows)]
 mod windows_appcontainer_sandbox;
-mod bounded_workspace_search;
 
 pub use abi::*;
 pub use catalog::{
