@@ -8,6 +8,7 @@
 - 维护: 增加 Windows junction 回归验证，确认代码搜索会跳过目录重解析点。
 - 修复: 精简代码搜索辅助函数名以符合 Rust 命名门禁。
 - 修复: 在 Coding 写入指导中明确 write_file 工具名并保留审批要求。
+- 维护: 更新 P0 基线审计中的 Windows junction 验证证据与未覆盖项。
 - 维护: 更新 Action Worker 通知工作流到中央批准模板，加入 `merge_group` 观察入口，恢复 next 合并队列的中央 CI 证据。
 - 修复 [security]: 将 next 分支 `filelock` 升至 4.3.0，修复依赖审计报告的 30 个已知漏洞，恢复 next 合并队列 CI。
 - 维护: 移除 next 分支 CHANGELOG.md 的 merge=union 合并规则，与 main、dev 分支及中央变更规范保持一致。
