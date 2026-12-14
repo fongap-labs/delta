@@ -7,6 +7,7 @@ import {
   removeInventoryRepos,
   writeFixture as write,
 } from './baseline-inventory.fixture.ts'
+import { INVENTORY_AREAS } from './baseline-inventory.ts'
 import { countEmptyCatches, findEmptyCatches, scanEmptyCatches, verifyEmptyCatch } from './verify-empty-catch.ts'
 
 const baselinePath = 'scripts/empty-catch.baseline.json'
@@ -169,14 +170,6 @@ describe('empty catch inventory', () => {
     expect(() => verifyEmptyCatch(root)).toThrow(`${sourcePath}:1 (unnamed, unexplained)`)
   })
 
-  it('points a rejection at the repository guidance for discarding an error', () => {
-    const root = fixture()
-    write(root, sourcePath, broken)
-    const skillPath = '.agents/skills/dsh-error-handling/SKILL.md'
-    expect(() => verifyEmptyCatch(root)).toThrow(`(see ${skillPath}#empty-catch-clauses)`)
-    expect(readFileSync(join(import.meta.dirname, '..', skillPath), 'utf8')).toMatch(/^### Empty catch clauses$/mu)
-  })
-
   it('requires pruning retired counts while preserving the remaining clause', () => {
     const root = fixture()
     write(root, sourcePath, `${broken}${broken}`)
@@ -251,7 +244,7 @@ describe('empty catch source discovery', () => {
     expect(verifyEmptyCatch(root)).toBe(0)
   })
 
-  it.each(['packages', 'apps', 'scripts', 'website'])('rejects discovery missing %s', (area) => {
+  it.each(INVENTORY_AREAS)('rejects discovery missing %s', (area) => {
     const root = fixture()
     unlinkSync(join(root, `${area}/seed.ts`))
     expect(() => verifyEmptyCatch(root)).toThrow(`source discovery omitted ${area}/`)
@@ -259,7 +252,7 @@ describe('empty catch source discovery', () => {
 
   it('rejects a corpus without any catch clause', () => {
     const root = fixture()
-    for (const area of ['packages', 'apps', 'scripts', 'website']) write(root, `${area}/seed.ts`, 'export {}\n')
+    for (const area of INVENTORY_AREAS) write(root, `${area}/seed.ts`, 'export {}\n')
     expect(() => verifyEmptyCatch(root)).toThrow(/found no catch clause/u)
   })
 

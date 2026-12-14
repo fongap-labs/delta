@@ -9,12 +9,12 @@
     "pnpm_workspace_projects": 339,
     "markdown_files": 283,
     "git_tracked_file_size_bytes": 40626649,
-    "cold_start_ms": null,
-    "local_tool_dispatch_ms": null,
+    "cold_start_ms": 129.85,
+    "local_tool_dispatch_ms": 0.21,
     "task_execution_success_rate": null,
     "recovery_success_rate": null,
     "model_call_count": null,
     "token_consumption": null
   },
-  "notes": "Baseline metrics to be measured with actual tooling"
+  "notes": "Product-runtime baseline measured on win32-x64 node-v26.13.0 with `node node_modules/tsx/dist/cli.mjs scripts/benchmark-product-runtime.ts`: CLI cold start 30 runs median 129.85ms / P95 150.53ms, deterministic tool dispatch 50 runs median 0.21ms / P95 0.56ms, 4000 session events heap growth 2.57MB. Other metrics remain unmeasured."
 }
