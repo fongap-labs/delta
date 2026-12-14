@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-14T11:46:43.729Z",
+  "last_updated": "2026-12-14T12:00:07.124Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -1798,17 +1798,36 @@
         "G10.05",
         "G10.08"
       ],
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
         {
           "id": "G12-A01",
           "description": "上下文来源隔离及预算裁剪可验证，未授权工作区内容在模型请求及成果中的出现次数为零",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "packages/context/file-reference-local/tests/service.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/context/file-reference-local/tests/service.spec.ts packages/context/file-reference-local/tests/search.spec.ts packages/compaction/compaction-basic/tests/compaction-basic.spec.ts"
+          ],
+          "inputs": [
+            "packages/context/file-reference-local/src",
+            "packages/context/file-reference-local/tests",
+            "packages/compaction/compaction-basic/src",
+            "packages/compaction/compaction-basic/tests"
+          ],
+          "evidence": [
+            {
+              "source_sha": "59b320cbd8a8ac4516c2249c0d6e22ce2d88c6eb",
+              "command": "node node_modules/vitest/vitest.mjs run packages/context/file-reference-local/tests/service.spec.ts packages/context/file-reference-local/tests/search.spec.ts packages/compaction/compaction-basic/tests/compaction-basic.spec.ts",
+              "test_entry": "packages/context/file-reference-local/tests/service.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:a4336c2ff29b2e1cf9d1c80a49f5971d8e7596f38077daa0d1c918cdd611d7cf",
+              "recorded_at": "2026-12-14T11:48:13.022Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
@@ -1818,17 +1837,34 @@
       "depends_on": [
         "G12"
       ],
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
         {
           "id": "G13-A01",
           "description": "模型适配可通过受控配置切换，供应商类型不进入通用合同",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "packages/llm/llm/tests/service.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/llm/llm/tests/service.spec.ts packages/llm/llm/tests/topology.spec.ts packages/llm/llm/tests/adapter-failure.spec.ts"
+          ],
+          "inputs": [
+            "packages/llm/llm/src",
+            "packages/llm/llm/tests"
+          ],
+          "evidence": [
+            {
+              "source_sha": "59b320cbd8a8ac4516c2249c0d6e22ce2d88c6eb",
+              "command": "node node_modules/vitest/vitest.mjs run packages/llm/llm/tests/service.spec.ts packages/llm/llm/tests/topology.spec.ts packages/llm/llm/tests/adapter-failure.spec.ts",
+              "test_entry": "packages/llm/llm/tests/service.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:d664108d9c3065a5759dd3c5f70d042594717020eb93ee79a66556b33f944c5a",
+              "recorded_at": "2026-12-14T11:49:34.686Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
@@ -1838,17 +1874,34 @@
       "depends_on": [
         "G12"
       ],
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
         {
           "id": "G14-A01",
           "description": "记忆按授权保存，同工作区复用、跨工作区隔离，删除后不再参与有效检索",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "scripts/verify-workspace-memory.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-memory.spec.ts"
+          ],
+          "inputs": [
+            "scripts/verify-workspace-memory.spec.ts",
+            "packages/delta/memory/src"
+          ],
+          "evidence": [
+            {
+              "source_sha": "59b320cbd8a8ac4516c2249c0d6e22ce2d88c6eb",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-memory.spec.ts",
+              "test_entry": "scripts/verify-workspace-memory.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:23218009cdac03977978f987b756feee56d2aa14237727afe094240a6f5e01a7",
+              "recorded_at": "2026-12-14T11:53:13.053Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
@@ -1859,17 +1912,40 @@
         "G08",
         "G13"
       ],
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
         {
           "id": "G15-A01",
           "description": "子任务预算可对账、重派关系可追溯、迟到结果不覆盖当前有效结果、父任务取消可传播",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "packages/team/agent-team/tests/team.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/team/agent-team/tests/team.spec.ts packages/subagent/tool-subagent-control/tests/tool-subagent-control.spec.ts packages/subagent/subagent-fork-in-process/tests/fork-source.spec.ts packages/schedule/schedule/tests/management.spec.ts"
+          ],
+          "inputs": [
+            "packages/team/agent-team/src",
+            "packages/team/agent-team/tests",
+            "packages/subagent/tool-subagent-control/src",
+            "packages/subagent/tool-subagent-control/tests",
+            "packages/subagent/subagent-fork-in-process/src",
+            "packages/subagent/subagent-fork-in-process/tests",
+            "packages/schedule/schedule/src",
+            "packages/schedule/schedule/tests"
+          ],
+          "evidence": [
+            {
+              "source_sha": "59b320cbd8a8ac4516c2249c0d6e22ce2d88c6eb",
+              "command": "node node_modules/vitest/vitest.mjs run packages/team/agent-team/tests/team.spec.ts packages/subagent/tool-subagent-control/tests/tool-subagent-control.spec.ts packages/subagent/subagent-fork-in-process/tests/fork-source.spec.ts packages/schedule/schedule/tests/management.spec.ts",
+              "test_entry": "packages/team/agent-team/tests/team.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:937e418cfbce4a787f5d784ea36f229dbed53d759d0cdae510efce005350768f",
+              "recorded_at": "2026-12-14T11:55:35.701Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
@@ -1880,17 +1956,36 @@
         "G03",
         "G15"
       ],
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
         {
           "id": "G16-A01",
           "description": "Side Chat 的正式计划修订只接受当前计划版本，受影响步骤重新验证且无关已完成步骤保留",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "packages/api/session-controller/tests/commands-upload-file.host.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/api/session-controller/tests/commands-upload-file.host.spec.ts packages/goal/goal-round-driver/tests/goal-round-driver.spec.ts"
+          ],
+          "inputs": [
+            "packages/api/session-controller/src",
+            "packages/api/session-controller/tests",
+            "packages/goal/goal-round-driver/src",
+            "packages/goal/goal-round-driver/tests"
+          ],
+          "evidence": [
+            {
+              "source_sha": "59b320cbd8a8ac4516c2249c0d6e22ce2d88c6eb",
+              "command": "node node_modules/vitest/vitest.mjs run packages/api/session-controller/tests/commands-upload-file.host.spec.ts packages/goal/goal-round-driver/tests/goal-round-driver.spec.ts",
+              "test_entry": "packages/api/session-controller/tests/commands-upload-file.host.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:d5dc4e362aa6b80cc9f970ae47a4310f97232fd13b8847b2934c6d62e9cce596",
+              "recorded_at": "2026-12-14T11:57:50.654Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
@@ -1901,17 +1996,38 @@
         "G11",
         "G13"
       ],
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
         {
           "id": "G17-A01",
           "description": "办公、研究、内容创作及 Coding 通过能力组合和领域技能完成真实任务",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "packages/skill/skill-office/tests/skill-office.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/skill/skill-office/tests/skill-office.spec.ts packages/document/tool-office/tests/tool-office.spec.ts packages/skill/tool-skill/tests/tool-skill.spec.ts"
+          ],
+          "inputs": [
+            "packages/skill/skill-office/src",
+            "packages/skill/skill-office/tests",
+            "packages/skill/tool-skill/src",
+            "packages/skill/tool-skill/tests",
+            "packages/document/tool-office/src",
+            "packages/document/tool-office/tests"
+          ],
+          "evidence": [
+            {
+              "source_sha": "59b320cbd8a8ac4516c2249c0d6e22ce2d88c6eb",
+              "command": "node node_modules/vitest/vitest.mjs run packages/skill/skill-office/tests/skill-office.spec.ts packages/document/tool-office/tests/tool-office.spec.ts packages/skill/tool-skill/tests/tool-skill.spec.ts",
+              "test_entry": "packages/skill/skill-office/tests/skill-office.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:fbafe0a4dfaec8f178acf264fa120071ed74f0da749cc4df8fef281d42bfcb26",
+              "recorded_at": "2026-12-14T11:59:47.949Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
