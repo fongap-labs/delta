@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- 维护: 当路径检测选择 Rust 时，Windows 中央 CI 运行 `delta-core` 锁定测试，补足 Rust 变更的 Windows 回归覆盖。
 - 维护: 更新 Action Worker 通知工作流到中央批准模板，加入 `merge_group` 观察入口，恢复 next 合并队列的中央 CI 证据。
 - 修复 [security]: 将 next 分支 `filelock` 升至 4.3.0，修复依赖审计报告的 30 个已知漏洞，恢复 next 合并队列 CI。
 - 维护: 移除 next 分支 CHANGELOG.md 的 merge=union 合并规则，与 main、dev 分支及中央变更规范保持一致。
