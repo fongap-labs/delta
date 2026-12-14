@@ -129,17 +129,17 @@ export function verifyKnowledge(
  * model output never appears as an established fact in the model context.
  * @param table - knowledge table
  * @param workspaceId - owning workspace
- * @param includeUnverified - expose pending entries for review
+ * @param isUnverifiedIncluded - expose pending entries for review
  * @returns matching entries in stable update order
  */
 export function queryKnowledge(
   table: KnowledgeTable,
   workspaceId: string,
-  includeUnverified = false,
+  isUnverifiedIncluded = false,
 ): KnowledgeEntry[] {
   return [...table.entries()]
     .map(([, entry]) => entry)
     .filter(entry => entry.workspaceId === workspaceId)
-    .filter(entry => includeUnverified || entry.verified)
+    .filter(entry => isUnverifiedIncluded || entry.verified)
     .sort((left, right) => right.updatedAt - left.updatedAt || left.id.localeCompare(right.id))
 }

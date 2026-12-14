@@ -245,7 +245,7 @@ export function registerKnowledgeTools(
     async execute(args, rawExec) {
       const exec = approvalExec(rawExec)
       const workspaceId = boundedString(args.workspace_id, 'Workspace ID', 128)
-      const includeUnverified = args.include_unverified === true
+      const isUnverifiedIncluded = args.include_unverified === true
       const workspace = requireWorkspace(ctx, workspaceId, exec.agent)
       const outcome = await requestApproval(ctx, exec, 'knowledge_query',
         'The agent wants to read knowledge from a local workspace.',
@@ -255,7 +255,7 @@ export function registerKnowledgeTools(
       requireWorkspace(ctx, workspaceId, exec.agent)
       return {
         status: 'success' as const,
-        entries: queryKnowledge(table, workspaceId, includeUnverified).map(entryView),
+        entries: queryKnowledge(table, workspaceId, isUnverifiedIncluded).map(entryView),
       }
     },
   }))
