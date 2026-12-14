@@ -3,7 +3,7 @@ run-name: private-ref-${{ github.sha }}
 
 on:
   push:
-    branches: [main]
+    branches: [main, next]
 
 permissions:
   contents: read

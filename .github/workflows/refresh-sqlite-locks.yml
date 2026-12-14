@@ -2,7 +2,7 @@ name: Private SQLite lockfile refresh
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, next]
     types: [opened, reopened, synchronize]
     paths:
       - ".github/workflows/refresh-sqlite-locks.yml"
