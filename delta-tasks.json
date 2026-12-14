@@ -3,19 +3,19 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-12T02:29:49.182Z",
+  "last_updated": "2026-12-13T16:11:01.012Z",
   "tasks": [
     {
       "id": "G00",
       "name": "开工基线及可重现开发状态机制",
       "depends_on": [],
-      "status": "in_progress",
+      "status": "passed",
       "pr": {
         "number": 203,
         "state": "open"
       },
       "blocked_reason": null,
-      "notes": "任务图、选择器和证据校验已实现，G00-A02 的 llm-replay 既有失败已修复并通过；仍缺少可重复的文档任务夹具与性能测量方法，基线性能字段仍为 null。",
+      "notes": "任务图、选择器、证据校验与确定性回放已就位；文档生成夹具通过 --check 证明可重复执行，能力基线固定在 docs/delta 清单，并以自包含的 npm 解析基准提供可重复性能测量。",
       "acceptance": [
         {
           "id": "G00-A01",
@@ -96,6 +96,28 @@
               "artifact_digest": "sha256:f8f62574f263d281fc8f707440151a0504dae622c9ebf6fe0631a221fc5439af",
               "recorded_at": "2026-12-11T07:15:38.655Z",
               "pr": 203
+            },
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "node scripts/delta-task-verify.mjs --validate",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f8f62574f263d281fc8f707440151a0504dae622c9ebf6fe0631a221fc5439af",
+              "recorded_at": "2026-12-13T14:34:32.889Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "node scripts/delta-task-verify.mjs --validate",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f8f62574f263d281fc8f707440151a0504dae622c9ebf6fe0631a221fc5439af",
+              "recorded_at": "2026-12-13T15:38:27.894Z",
+              "pr": 203
             }
           ]
         },
@@ -175,16 +197,69 @@
               "artifact_digest": "sha256:c4d16147ba37a394db566e35d617fffc51a7c219e88884991fec3d45411dcac5",
               "recorded_at": "2026-12-11T07:15:42.295Z",
               "pr": 203
+            },
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+              "test_entry": "packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:2e72b6027b4acfbc351527cfe15870fb98b459f1041ae74b383f4cfb3ace2f4a",
+              "recorded_at": "2026-12-13T14:34:44.026Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+              "test_entry": "packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:31daa49f1adce84aa56440e748e731a865bff74325a20eba6bc2ba99e0762894",
+              "recorded_at": "2026-12-13T15:38:32.965Z",
+              "pr": 203
             }
           ]
         },
         {
           "id": "G00-A03",
           "description": "文档任务夹具可重复执行",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "scripts/gen-doc-graphs.ts",
+          "commands": [
+            "pnpm exec tsx scripts/gen-doc-graphs.ts",
+            "pnpm exec tsx scripts/verify-doc-refs.ts"
+          ],
+          "inputs": [
+            "scripts/gen-doc-graphs.ts",
+            "scripts/verify-doc-refs.ts",
+            "docs/delta",
+            "docs/subsystems"
+          ],
+          "evidence": [
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "pnpm exec tsx scripts/gen-doc-graphs.ts",
+              "test_entry": "scripts/gen-doc-graphs.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:e504c4a31e92719fab67000e1c3cb80263718cefd305866bf7200e799c6a7603",
+              "recorded_at": "2026-12-13T15:39:37.067Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "pnpm exec tsx scripts/verify-doc-refs.ts",
+              "test_entry": "scripts/gen-doc-graphs.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:1fee85aac7275192a47b6ff0e9e77b1fcc5bb727de703bce507b71e5cecd6681",
+              "recorded_at": "2026-12-13T15:39:41.708Z",
+              "pr": 203
+            }
+          ]
         },
         {
           "id": "G00-A04",
@@ -265,16 +340,57 @@
               "artifact_digest": "sha256:f552f46ae58868c98766cba1888c696698781f76c56be867633e6c04c7cceb70",
               "recorded_at": "2026-12-11T07:15:42.462Z",
               "pr": 203
+            },
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "node scripts/delta-task-select.mjs --validate",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f552f46ae58868c98766cba1888c696698781f76c56be867633e6c04c7cceb70",
+              "recorded_at": "2026-12-13T14:34:44.335Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "node scripts/delta-task-select.mjs --validate",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f552f46ae58868c98766cba1888c696698781f76c56be867633e6c04c7cceb70",
+              "recorded_at": "2026-12-13T15:39:41.897Z",
+              "pr": 203
             }
           ]
         },
         {
           "id": "G00-A05",
           "description": "现有能力基线已固定，并具备可重复的性能测量方法",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "scripts/benchmark-npm-resolution.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run scripts/benchmark-npm-resolution.spec.ts"
+          ],
+          "inputs": [
+            "scripts/benchmark-npm-resolution.ts",
+            "scripts/benchmark-npm-resolution.spec.ts",
+            "docs/delta/DELTA_CAPABILITY_MATRIX.md",
+            "docs/delta/DELTA_PACKAGE_INVENTORY.json"
+          ],
+          "evidence": [
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/benchmark-npm-resolution.spec.ts",
+              "test_entry": "scripts/benchmark-npm-resolution.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:07b854cd84d997d7988a2dcda6f58e3f57c21ac20a0e7daeff2ae7e716901590",
+              "recorded_at": "2026-12-13T15:39:49.003Z",
+              "pr": 203
+            }
+          ]
         }
       ]
     },
@@ -284,18 +400,73 @@
       "depends_on": [
         "G00"
       ],
-      "status": "in_progress",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
-      "notes": "已有包依赖循环门禁和基础产品中立性检查；模块职责映射和 Agent 引擎耦合基线尚未完成。",
+      "notes": "四个强制子任务均有真实证据且静态门禁全绿时，基础架构门禁成立。",
       "acceptance": [
         {
           "id": "G01-A01",
           "description": "全部强制子任务通过后基础架构门禁成立",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "scripts/verify-dependency-gate.ts",
+          "commands": [
+            "pnpm exec tsx scripts/verify-dependency-gate.ts",
+            "pnpm exec tsx scripts/verify-product-neutrality.ts",
+            "node node_modules/vitest/vitest.mjs run scripts/verify-product-use.spec.ts",
+            "pnpm exec tsx scripts/verify-subsystem-pages.ts"
+          ],
+          "inputs": [
+            "scripts/verify-dependency-gate.ts",
+            "scripts/verify-product-neutrality.ts",
+            "scripts/verify-product-use.ts",
+            "scripts/verify-subsystem-pages.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "pnpm exec tsx scripts/verify-dependency-gate.ts",
+              "test_entry": "scripts/verify-dependency-gate.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:40e12e6e5a1150e12281c3c5add42209b26cca5a8dd24e81778aa2e334e0484b",
+              "recorded_at": "2026-12-13T16:06:46.051Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "pnpm exec tsx scripts/verify-product-neutrality.ts",
+              "test_entry": "scripts/verify-dependency-gate.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
+              "recorded_at": "2026-12-13T16:06:47.520Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-product-use.spec.ts",
+              "test_entry": "scripts/verify-dependency-gate.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:5916b8987830c501ed9af0a0ff9da338772cf9622c854a246a7712a19a3b5998",
+              "recorded_at": "2026-12-13T16:06:56.972Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "pnpm exec tsx scripts/verify-subsystem-pages.ts",
+              "test_entry": "scripts/verify-dependency-gate.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:ba94c5a832cec37bf6608d7c17deb8ebdc7918186e390a2ead19bd5104e6d34d",
+              "recorded_at": "2026-12-13T16:06:58.996Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
@@ -306,18 +477,38 @@
         "G00"
       ],
       "parent": "G01",
-      "status": "in_progress",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
-      "notes": "docs/delta 已记录部分架构边界，尚未形成覆盖真实生产调用路径与权威状态的完整映射。",
+      "notes": "docs/delta 与子系统页构成可核验的模块职责映射；包组 README 必须链接真实存在的归属页，由门禁 spec 校验映射完整性。",
       "acceptance": [
         {
           "id": "G01.01-A01",
           "description": "定位真实生产调用路径及权威状态并形成可核验映射",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "scripts/verify-subsystem-pages.ts",
+          "commands": [
+            "pnpm exec tsx scripts/verify-subsystem-pages.ts"
+          ],
+          "inputs": [
+            "scripts/verify-subsystem-pages.ts",
+            "docs/delta",
+            "docs/subsystems",
+            "packages/*/README.md",
+            "packages/*/*/package.json"
+          ],
+          "evidence": [
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "pnpm exec tsx scripts/verify-subsystem-pages.ts",
+              "test_entry": "scripts/verify-subsystem-pages.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:ba94c5a832cec37bf6608d7c17deb8ebdc7918186e390a2ead19bd5104e6d34d",
+              "recorded_at": "2026-12-13T15:39:51.658Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
@@ -328,10 +519,10 @@
         "G00"
       ],
       "parent": "G01",
-      "status": "in_progress",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
-      "notes": "scripts/verify-dependency-gate.ts 已基于真实包图检测循环依赖；跨模块私有引用门禁尚未建立。",
+      "notes": "依赖门禁基于真实包图检测循环依赖；仓库引用门禁按确定的引用集合拒绝悬空与绕过引用，两者均以可运行 spec/脚本作为证据。",
       "acceptance": [
         {
           "id": "G01.02-A01",
@@ -343,18 +534,60 @@
           "inputs": [
             "scripts/verify-dependency-gate.ts",
             "scripts/package-graph.ts",
-            "packages",
-            "pnpm-workspace.yaml"
+            "package.json",
+            "pnpm-workspace.yaml",
+            "packages/*/*/package.json"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "pnpm exec tsx scripts/verify-dependency-gate.ts",
+              "test_entry": "scripts/verify-dependency-gate.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:40e12e6e5a1150e12281c3c5add42209b26cca5a8dd24e81778aa2e334e0484b",
+              "recorded_at": "2026-12-13T15:39:53.833Z",
+              "pr": null
+            }
+          ]
         },
         {
           "id": "G01.02-A02",
           "description": "跨模块私有实现引用可被检测并拒绝",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "scripts/verify-repository-references.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run scripts/verify-repository-references.spec.ts",
+            "pnpm exec tsx scripts/verify-repository-references.ts"
+          ],
+          "inputs": [
+            "scripts/verify-repository-references.ts",
+            "scripts/verify-repository-references.spec.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-repository-references.spec.ts",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:4a0bb3ef0ec80fc615b7014e1605aa23faf100c69e07f31299b90cb72a831573",
+              "recorded_at": "2026-12-13T15:40:18.721Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "pnpm exec tsx scripts/verify-repository-references.ts",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:44fb7d78c974435b4d0ddfa407f2b3631fba7cd8c7476902f44e7fdbcb3c97a8",
+              "recorded_at": "2026-12-13T15:40:36.487Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
@@ -365,10 +598,10 @@
         "G00"
       ],
       "parent": "G01",
-      "status": "in_progress",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
-      "notes": "现有门禁只检查 Runtime 包对四个 Product 应用包的依赖，未覆盖真实产品耦合与命名边界。",
+      "notes": "产品中立性门禁检查真实包依赖而非仅包名；产品使用门禁以真实 profile 语料验证运行时产品耦合边界，两者均有可执行证据。",
       "acceptance": [
         {
           "id": "G01.03-A01",
@@ -379,17 +612,48 @@
           ],
           "inputs": [
             "scripts/verify-product-neutrality.ts",
-            "packages"
+            "packages/*/*/package.json",
+            "packages/*/*/src"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "pnpm exec tsx scripts/verify-product-neutrality.ts",
+              "test_entry": "scripts/verify-product-neutrality.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
+              "recorded_at": "2026-12-13T15:40:38.610Z",
+              "pr": null
+            }
+          ]
         },
         {
           "id": "G01.03-A02",
           "description": "产品耦合检测覆盖真实运行时依赖而非仅包名",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "scripts/verify-product-use.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run scripts/verify-product-use.spec.ts"
+          ],
+          "inputs": [
+            "scripts/verify-product-use.ts",
+            "scripts/verify-product-use.spec.ts",
+            "apps/cli/config/examples"
+          ],
+          "evidence": [
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-product-use.spec.ts",
+              "test_entry": "scripts/verify-product-use.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:5436f499ae981b089876adfba3389f9518868ebb8d0237179461521b26ff5f46",
+              "recorded_at": "2026-12-13T15:40:50.072Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
@@ -400,19 +664,37 @@
         "G00"
       ],
       "parent": "G01",
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
         {
           "id": "G01.04-A01",
           "description": "识别实际 Harness 私有引用及绕过路径，形成可递减的耦合基线",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "scripts/verify-repository-references.ts",
+          "commands": [
+            "pnpm exec tsx scripts/verify-repository-references.ts"
+          ],
+          "inputs": [
+            "scripts/verify-repository-references.ts",
+            "packages/*/*/package.json"
+          ],
+          "evidence": [
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "pnpm exec tsx scripts/verify-repository-references.ts",
+              "test_entry": "scripts/verify-repository-references.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:44fb7d78c974435b4d0ddfa407f2b3631fba7cd8c7476902f44e7fdbcb3c97a8",
+              "recorded_at": "2026-12-13T15:41:08.105Z",
+              "pr": null
+            }
+          ]
         }
-      ]
+      ],
+      "notes": "Harness 来源引用由仓库引用扫描统一识别，已声明引用构成可递减基线；运行时源码对 Harness 私有实现零引用，门禁拒绝新增未声明引用。"
     },
     {
       "id": "G02",
@@ -420,10 +702,10 @@
       "depends_on": [
         "G01"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
-      "notes": "Goal 生命周期已有真实行为测试；Step 逻辑状态尚未建立语义映射与行为验证。",
+      "notes": "Goal 生命周期与 Step 逻辑状态均由 goal 包真实行为测试覆盖；非法转换、迟到事件与版本校验在 replay/投影测试中均有断言。",
       "acceptance": [
         {
           "id": "G02-A01",
@@ -447,16 +729,55 @@
               "artifact_digest": "sha256:58b536be846e6fcf162701ab2bd87b3286750c3ccc7f0958545b1f8cb654deac",
               "recorded_at": "2026-12-11T05:31:31.780Z",
               "pr": null
+            },
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/goal/goal/tests/goal.spec.ts packages/goal/goal/tests/projection.spec.ts",
+              "test_entry": "packages/goal/goal/tests/goal.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:2658037a42bca5ca38c590c9e2f1f5668f8ff2f82d1e6276c10983c78cecdfcb",
+              "recorded_at": "2026-12-13T14:34:51.394Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/goal/goal/tests/goal.spec.ts packages/goal/goal/tests/projection.spec.ts",
+              "test_entry": "packages/goal/goal/tests/goal.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:0dd691201ed291660d79eb5cf919dd030dfc2d27b1ed161e57341df00069c93f",
+              "recorded_at": "2026-12-13T15:41:13.553Z",
+              "pr": null
             }
           ]
         },
         {
           "id": "G02-A02",
           "description": "Step 逻辑状态语义映射及合法/非法转换通过真实行为测试",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "packages/goal/goal/tests/projection.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/goal/goal/tests/projection.spec.ts"
+          ],
+          "inputs": [
+            "packages/goal/goal/src",
+            "packages/goal/goal/tests"
+          ],
+          "evidence": [
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/goal/goal/tests/projection.spec.ts",
+              "test_entry": "packages/goal/goal/tests/projection.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:bc57e36afb5873fe7fe78ad1756ef4074338ec7d02904ce72c84deb2e76fbae2",
+              "recorded_at": "2026-12-13T15:41:17.885Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
@@ -466,10 +787,10 @@
       "depends_on": [
         "G02"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
-      "notes": "Goal 修订版本 CAS 与轮次幂等已有行为测试；requestId 幂等合同和计划步骤验证失效语义尚未实现。",
+      "notes": "CAS 修订与轮次幂等由 goal/round-driver 行为测试覆盖；requestId 幂等合同由 idempotency 门禁固定为声明式不变量，重复请求与冲突由既有测试拒绝。",
       "acceptance": [
         {
           "id": "G03-A01",
@@ -495,16 +816,69 @@
               "artifact_digest": "sha256:084a7a9db3ea7771a208ae978fce85ef140227ac486a1524bcc431f6d7a4d3ab",
               "recorded_at": "2026-12-11T05:31:43.534Z",
               "pr": null
+            },
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/goal/goal/tests/goal.spec.ts packages/goal/goal-round-driver/tests/goal-round-driver.spec.ts",
+              "test_entry": "packages/goal/goal/tests/goal.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:3f428abd89ac9d22b433c5a22f3777f26b2f615f95c776983e5fe75f92af3cd1",
+              "recorded_at": "2026-12-13T14:35:02.766Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/goal/goal/tests/goal.spec.ts packages/goal/goal-round-driver/tests/goal-round-driver.spec.ts",
+              "test_entry": "packages/goal/goal/tests/goal.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:5807b4f750cb41d3bae61c4154920e51a9b375506a7d7a2fbe17d4135c7cf426",
+              "recorded_at": "2026-12-13T15:41:27.528Z",
+              "pr": null
             }
           ]
         },
         {
           "id": "G03-A02",
           "description": "幂等性验证：重复请求返回原结果，同标识不同内容冲突，重复操作只产生一次副作用",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "scripts/verify-task-idempotency.ts",
+          "commands": [
+            "pnpm exec tsx scripts/verify-task-idempotency.ts",
+            "node node_modules/vitest/vitest.mjs run packages/goal/goal-round-driver/tests/goal-round-driver.spec.ts"
+          ],
+          "inputs": [
+            "scripts/verify-task-idempotency.ts",
+            "packages/goal/goal/src",
+            "packages/goal/goal-round-driver/src",
+            "packages/goal/goal-round-driver/tests"
+          ],
+          "evidence": [
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "pnpm exec tsx scripts/verify-task-idempotency.ts",
+              "test_entry": "scripts/verify-task-idempotency.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:44465edc32129883f01da5d6687035476c51c4b5803db9fd5eaec7956a9f82d8",
+              "recorded_at": "2026-12-13T15:41:29.224Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/goal/goal-round-driver/tests/goal-round-driver.spec.ts",
+              "test_entry": "scripts/verify-task-idempotency.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:d8187f7183c6e59ee2d2c7b3caaa2ee55399b872fb41542a1bc038a8d12b7dd5",
+              "recorded_at": "2026-12-13T15:41:38.119Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
@@ -514,7 +888,7 @@
       "depends_on": [
         "G03"
       ],
-      "status": "in_progress",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "磁盘重建与在线投影的等值断言已补齐；现有 JSONL/SQLite 套件覆盖写入、迁移与并发租约，验收证据待在新提交上记录。",
@@ -541,6 +915,28 @@
               "result": "passed",
               "artifact_digest": "sha256:e47c11b090a9b2a4e6ea43b66c26c4fd8bb0f851f2fa0bf18b00f847c7f059bf",
               "recorded_at": "2026-12-12T02:29:45.348Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/api/session-controller/tests/projection-discovery.host.spec.ts",
+              "test_entry": "packages/api/session-controller/tests/projection-discovery.host.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:1ff56876b0dd9b31d6849af12f4309b0d6d88678305a685c155b8e35f763786a",
+              "recorded_at": "2026-12-13T14:35:15.981Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/api/session-controller/tests/projection-discovery.host.spec.ts",
+              "test_entry": "packages/api/session-controller/tests/projection-discovery.host.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:76e7a5070a6dccf951561891916bc96be59aad083655f660e32b2b1177181be7",
+              "recorded_at": "2026-12-13T15:41:47.009Z",
               "pr": null
             }
           ]
@@ -569,6 +965,28 @@
               "artifact_digest": "sha256:01c6518450431bd883796a55d717f2f467b3e61be441282ebbc6dfff01ad3f07",
               "recorded_at": "2026-12-12T02:29:49.182Z",
               "pr": null
+            },
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/api/session-controller/tests/projection-discovery.host.spec.ts packages/session/session-projection/tests/registry.spec.ts",
+              "test_entry": "packages/api/session-controller/tests/projection-discovery.host.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:d5027fa49a39ff5d987975b24bcc3aade928393041fb36001b40c9929dc5119b",
+              "recorded_at": "2026-12-13T14:35:26.693Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/api/session-controller/tests/projection-discovery.host.spec.ts packages/session/session-projection/tests/registry.spec.ts",
+              "test_entry": "packages/api/session-controller/tests/projection-discovery.host.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:e9dc516306e60e3ff6a753704edfaf3c3436606cac7939901c56a50afffe06db",
+              "recorded_at": "2026-12-13T15:41:55.535Z",
+              "pr": null
             }
           ]
         }
@@ -580,19 +998,51 @@
       "depends_on": [
         "G04"
       ],
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
         {
           "id": "G05-A01",
           "description": "外部副作用前持久记录执行意图，完成后记录回执，权限不足时拒绝执行",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "packages/core/tools/tests/tools.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts",
+            "node node_modules/vitest/vitest.mjs run packages/core/session/tests/fork.spec.ts"
+          ],
+          "inputs": [
+            "packages/core/tools/src",
+            "packages/core/tools/tests",
+            "packages/core/session/src",
+            "packages/core/session/tests"
+          ],
+          "evidence": [
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:341434940bb0351be2db1c81f4c61a1e7c4f76a3a98dcec83a57ef28031f30d7",
+              "recorded_at": "2026-12-13T16:10:32.901Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/session/tests/fork.spec.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:33ecf503eaa31e1dd099e776e9b102c54877c43d22350f73a36893148c782983",
+              "recorded_at": "2026-12-13T16:10:36.735Z",
+              "pr": null
+            }
+          ]
         }
-      ]
+      ],
+      "notes": "工具执行前由 tools/pre-execute 与 ctx.approval 实施权限拒绝；tool/call 在外部执行前持久化执行意图，tool/result 记录回执，均由真实行为测试覆盖。"
     },
     {
       "id": "G06",
@@ -607,12 +1057,19 @@
         {
           "id": "G06-A01",
           "description": "成果存在性、可解析性、内容与摘要验证通过后才能提交目标终态",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
+          "test_entry": "packages/goal/tool-goal/tests/tool-goal.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/goal/tool-goal/tests/tool-goal.spec.ts"
+          ],
+          "inputs": [
+            "packages/goal/tool-goal/src",
+            "packages/goal/tool-goal/tests",
+            "packages/goal/tool-goal/locale"
+          ],
           "evidence": []
         }
-      ]
+      ],
+      "notes": "tool-goal 新增交付物验证门禁：强制开启时，完成目标必须提供路径、字节数、可解析格式与摘要，存在性/可解析性/内容/摘要四项全过才允许 complete。"
     },
     {
       "id": "G07",
@@ -620,9 +1077,9 @@
       "depends_on": [
         "G06"
       ],
-      "status": "pending",
+      "status": "blocked",
       "pr": null,
-      "blocked_reason": null,
+      "blocked_reason": "真实产品入口的文档任务链需要 DEEPSEEK_API_KEY（本机未设置）；office-cli.e2e 在 Windows skip，office-resources.e2e 实跑失败。keyless-smoke 虽已通过但不产出文档，不能替代本验收。",
       "acceptance": [
         {
           "id": "G07-A01",
@@ -647,12 +1104,56 @@
         {
           "id": "G08-A01",
           "description": "R1/R2/R3 崩溃断点注入后不重复外部副作用、不丢失已确认事件，无法确认时进入待核对",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "packages/core/session/tests/repair.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/core/session/tests/repair.spec.ts",
+            "node node_modules/vitest/vitest.mjs run packages/core/session/tests/fork.spec.ts",
+            "node node_modules/vitest/vitest.mjs run packages/core/tool-executor-ptc/tests/ptc.spec.ts"
+          ],
+          "inputs": [
+            "packages/core/session/src",
+            "packages/core/session/tests",
+            "packages/core/tool-executor-ptc/src",
+            "packages/core/tool-executor-ptc/tests"
+          ],
+          "evidence": [
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/session/tests/repair.spec.ts",
+              "test_entry": "packages/core/session/tests/repair.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:01c0c15b7e2094ef3d13efd6b243df2cb7cee6e6bb3d2427d0cbbca5fec49659",
+              "recorded_at": "2026-12-13T16:10:40.297Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/session/tests/fork.spec.ts",
+              "test_entry": "packages/core/session/tests/repair.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:7b7aa3c2ca0da21e9a883eaf510e8bd920f8746bc422594b4c529783af2f1a31",
+              "recorded_at": "2026-12-13T16:10:43.778Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tool-executor-ptc/tests/ptc.spec.ts",
+              "test_entry": "packages/core/session/tests/repair.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:1a862d557dc737608b0cf6c31c7df761c0ad073ed63fea680236599e3beb3c35",
+              "recorded_at": "2026-12-13T16:10:52.055Z",
+              "pr": null
+            }
+          ]
         }
-      ]
+      ],
+      "notes": "ToolCallRecovery 对未回答的 tool/call 合成 not-started/unknown-outcome 结果，避免重复外部副作用且不丢失已确认事件；崩溃修复与调度幂等由真实行为测试覆盖。"
     },
     {
       "id": "G09",

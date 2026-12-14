@@ -24,6 +24,7 @@ import {
   goalToolExecution,
   requireDirectHuman,
 } from './authority.ts'
+import { verifyDeliverable, type DeliverableRecord } from './deliverable-verification.ts'
 import { renderWrapupContext } from './wrapup.ts'
 
 export const name = 'tool-goal'
@@ -51,6 +52,7 @@ type ToolGoalLocale = {
       readonly updateMaxToolCalls: string
       readonly updateMaxExecutionMs: string
       readonly updateBlockedReason: string
+      readonly updateVerifiedDeliverable: string
     }
     readonly present: {
       readonly get: string
@@ -73,16 +75,20 @@ const { tool: toolText } = toolGoalLocale
 export interface Config {
   /** Minimum admitted goal rounds before the model may self-report `blocked`. */
   blockedAfterConsecutiveRounds?: number
+  /** Require a verified deliverable record before a goal may be marked complete. */
+  requireVerifiedDeliverable?: boolean
 }
 
 /** Schemastery config for the goal-tool policy. */
 export const Config: z<Config> = z.object({
   blockedAfterConsecutiveRounds: z.number().step(1).min(1).default(3),
+  requireVerifiedDeliverable: z.boolean().default(false),
 })
 
 /** Fully materialized tool policy. */
 interface ResolvedConfig {
   readonly blockedAfterConsecutiveRounds: number
+  readonly requireVerifiedDeliverable: boolean
 }
 
 type UpdateAction = 'edit' | 'pause' | 'resume' | 'complete' | 'blocked'
@@ -176,7 +182,7 @@ function resolveConfig(config: Config): ResolvedConfig {
   if (!Number.isSafeInteger(blockedAfter) || blockedAfter < 1) {
     throw new TypeError('blockedAfterConsecutiveRounds must be a positive safe integer')
   }
-  return { blockedAfterConsecutiveRounds: blockedAfter }
+  return { blockedAfterConsecutiveRounds: blockedAfter, requireVerifiedDeliverable: config.requireVerifiedDeliverable ?? false }
 }
 
 /** Whether optional text is meaningful rather than a strict-schema empty filler. */
@@ -354,6 +360,17 @@ export function apply(ctx: Context, config: Config): void {
         type: 'string',
         description: toolText.parameters.updateBlockedReason,
       },
+      verified_deliverable: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          path: { type: 'string', required: true },
+          bytes: { type: 'number', required: true },
+          format: { type: 'string', required: true },
+          summary: { type: 'string', required: true },
+        },
+        description: toolText.parameters.updateVerifiedDeliverable,
+      },
     },
     output: GOAL_OUTPUT,
     execute(args, exec) {
@@ -401,6 +418,32 @@ export function apply(ctx: Context, config: Config): void {
           'GOAL_TOOL_BLOCK_THRESHOLD',
         )
       }
+      if (args.action === 'complete' && resolved.requireVerifiedDeliverable) {
+        const raw = args.verified_deliverable
+        if (raw === undefined) {
+          throw new HarnessError(
+            'verified_deliverable is required with action complete while verification is enforced',
+            'GOAL_TOOL_DELIVERABLE_UNVERIFIED',
+          )
+        }
+        const record: DeliverableRecord = {
+          path: raw.path as string,
+          bytes: raw.bytes as number,
+          format: raw.format as DeliverableRecord['format'],
+          summary: raw.summary as string,
+        }
+        const verification = verifyDeliverable(record)
+        if (!verification.verified) {
+          const reasons = verification.checks
+            .filter(check => !check.passed)
+            .map(check => `${check.name}: ${check.reason ?? 'failed'}`)
+            .join('; ')
+          throw new HarnessError(
+            `deliverable verification failed: ${reasons}`,
+            'GOAL_TOOL_DELIVERABLE_UNVERIFIED',
+          )
+        }
+      }
       const goal = args.action === 'complete'
         ? ctx.goals.complete(execution.agent, ref)
         : ctx.goals.block(execution.agent, ref, {
@@ -429,9 +472,9 @@ export function apply(ctx: Context, config: Config): void {
         : args.action === 'edit' && hasText(args.objective)
           ? args.objective
           : args.action === 'edit' && hasRoundCap(args.max_goal_rounds) ? args.max_goal_rounds
-          : args.action === 'edit' && args.max_goal_output_tokens !== undefined ? args.max_goal_output_tokens
-            : args.action === 'edit' && args.max_goal_tool_calls !== undefined ? args.max_goal_tool_calls
-              : args.action === 'edit' && args.max_goal_execution_ms !== undefined ? args.max_goal_execution_ms : args.goal_id,
+            : args.action === 'edit' && args.max_goal_output_tokens !== undefined ? args.max_goal_output_tokens
+              : args.action === 'edit' && args.max_goal_tool_calls !== undefined ? args.max_goal_tool_calls
+                : args.action === 'edit' && args.max_goal_execution_ms !== undefined ? args.max_goal_execution_ms : args.goal_id,
     ),
   }))
 }
