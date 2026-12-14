@@ -114,7 +114,7 @@ fn build_files(_context: &CapabilityContext) -> Vec<CapabilityRegistration> {
 
 /// Workspace search is read-only and uses the same read grants as file access.
 fn build_search(_context: &CapabilityContext) -> Vec<CapabilityRegistration> {
-    vec![super::workspace_search::registration()]
+    vec![super::bounded_workspace_search::registration()]
 }
 
 /// Shell registration — the registration is stateless; the executor is needed at

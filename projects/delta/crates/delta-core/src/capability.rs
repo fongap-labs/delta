@@ -30,7 +30,7 @@ mod runners;
 mod shell;
 #[cfg(windows)]
 mod windows_appcontainer_sandbox;
-mod workspace_search;
+mod bounded_workspace_search;
 
 pub use abi::*;
 pub use catalog::{
