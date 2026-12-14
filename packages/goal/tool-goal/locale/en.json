@@ -23,7 +23,8 @@
       "updateMaxOutputTokens": "Replacement cumulative output-token cap; use \"unlimited\" to remove it; valid only with action edit.",
       "updateMaxToolCalls": "Replacement cumulative tool-call cap; use \"unlimited\" to remove it; valid only with action edit.",
       "updateMaxExecutionMs": "Replacement active execution-time cap in milliseconds; use \"unlimited\" to remove it; valid only with action edit.",
-      "updateBlockedReason": "Required only with action blocked: the concrete condition that persisted across rounds and blocks progress."
+      "updateBlockedReason": "Required only with action blocked: the concrete condition that persisted across rounds and blocks progress.",
+      "updateVerifiedDeliverable": "Required with action complete when verification is enforced: the produced file's workspace-relative path, byte count, parseable format, and human-readable summary. Completion is rejected unless existence, parseability, content, and summary all verify."
     },
     "present": {
       "get": "Read current goal",

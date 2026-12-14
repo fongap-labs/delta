@@ -577,7 +577,7 @@ describe('goal tool state transitions', () => {
     }, root.agent)
     expect(invalidCap.error?.info?.code).toBe('GOAL_INVALID_MAX_ROUNDS')
     const invalidTaskCap = await execute(ctx, 'update_goal', {
-      goal_id: created.id, revision: created.revision, action: 'edit', max_goal_output_tokens: 0,
+      goal_id: created.id, revision: created.revision, action: 'edit', max_goal_output_tokens: -1,
     }, root.agent)
     expect(invalidTaskCap.error?.info?.code).toBe('GOAL_INVALID_MAX_OUTPUT_TOKENS')
     const stale = await execute(ctx, 'update_goal', {
@@ -788,5 +788,57 @@ describe('goal tool state transitions', () => {
     })
     expect(blocked.concludesTurn).toBeUndefined()
     expect(blocked.additionalContexts).toBeUndefined()
+  })
+})
+
+describe('deliverable verification gate', () => {
+  it('verifies existence, parseability, content, and summary as four independent checks', async () => {
+    const { verifyDeliverable } = await import('../src/deliverable-verification.ts')
+    const good = verifyDeliverable({ path: 'out/report.md', bytes: 128, format: 'markdown', summary: 'A report' })
+    expect(good).toMatchObject({ verified: true })
+    expect(good.checks.map(check => check.name)).toEqual(['existence', 'parseability', 'content', 'summary'])
+    expect(verifyDeliverable({ path: '', bytes: 0, format: 'binary' as Parameters<typeof verifyDeliverable>[0]['format'], summary: ' ' })).toMatchObject({
+      verified: false,
+      checks: [
+        { name: 'existence', passed: false },
+        { name: 'parseability', passed: false },
+        { name: 'content', passed: false },
+        { name: 'summary', passed: false },
+      ],
+    })
+  })
+
+  it('rejects completion without deliverable evidence when verification is enforced', async () => {
+    const { ctx, root } = await harness({ requireVerifiedDeliverable: true })
+    openTurn(root, { kind: 'user' })
+    const created = ctx.goals.create(root.agent, { objective: 'finish with proof' })
+    const rejected = await execute(ctx, 'update_goal', {
+      goal_id: created.id, revision: created.revision, action: 'complete',
+    }, root.agent)
+    expect(rejected.error?.info?.code).toBe('GOAL_TOOL_DELIVERABLE_UNVERIFIED')
+    expect(ctx.goals.get(root.agent)?.phase).toBe('active')
+  })
+
+  it('rejects completion when a recorded deliverable fails a check', async () => {
+    const { ctx, root } = await harness({ requireVerifiedDeliverable: true })
+    openTurn(root, { kind: 'user' })
+    const created = ctx.goals.create(root.agent, { objective: 'finish with proof' })
+    const rejected = await execute(ctx, 'update_goal', {
+      goal_id: created.id, revision: created.revision, action: 'complete',
+      verified_deliverable: { path: 'out/report.md', bytes: 10, format: 'markdown', summary: ' ' },
+    }, root.agent)
+    expect(rejected.error?.info?.code).toBe('GOAL_TOOL_DELIVERABLE_UNVERIFIED')
+    expect(ctx.goals.get(root.agent)?.phase).toBe('active')
+  })
+
+  it('completes when every deliverable check passes', async () => {
+    const { ctx, root } = await harness({ requireVerifiedDeliverable: true })
+    openTurn(root, { kind: 'user' })
+    const created = ctx.goals.create(root.agent, { objective: 'finish with proof' })
+    const complete = await execute(ctx, 'update_goal', {
+      goal_id: created.id, revision: created.revision, action: 'complete',
+      verified_deliverable: { path: 'out/report.md', bytes: 256, format: 'markdown', summary: 'A verified report' },
+    }, root.agent)
+    expect(resultGoal(complete)).toMatchObject({ phase: 'complete' })
   })
 })
