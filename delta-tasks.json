@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-14T12:32:09.644Z",
+  "last_updated": "2026-12-14T13:08:30.329Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -2262,17 +2262,49 @@
         "G11",
         "G19"
       ],
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
         {
           "id": "G20-A01",
           "description": "技能可生成、隔离验证、组合复用，且不绑定具体 Agent 引擎私有格式",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "packages/skill/skill/tests/skill.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/skill/skill/tests/skill.spec.ts packages/skill/tool-skill/tests/tool-skill.spec.ts",
+            "node node_modules/tsx/dist/cli.mjs scripts/verify-engine-contract.ts"
+          ],
+          "inputs": [
+            "packages/skill/skill/src",
+            "packages/skill/skill/tests",
+            "packages/skill/tool-skill/src",
+            "packages/skill/tool-skill/tests",
+            "scripts/verify-engine-contract.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "411e7bfb544296ac0ef21a323b292e9b389ff561",
+              "command": "node node_modules/vitest/vitest.mjs run packages/skill/skill/tests/skill.spec.ts packages/skill/tool-skill/tests/tool-skill.spec.ts",
+              "test_entry": "packages/skill/skill/tests/skill.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:bbebb24e4ed63948b9a79ae2e2b6d7288c0753044e24f212a562b3db271b4f88",
+              "recorded_at": "2026-12-14T12:33:54.233Z",
+              "pr": null
+            },
+            {
+              "source_sha": "411e7bfb544296ac0ef21a323b292e9b389ff561",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-engine-contract.ts",
+              "test_entry": "packages/skill/skill/tests/skill.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:cda4eeaeaacfa1b2edb57f5e0db7ccf3d1ebadf812d788088b425e7a57ef53f9",
+              "recorded_at": "2026-12-14T12:33:54.563Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
@@ -2283,17 +2315,38 @@
         "G19",
         "G20"
       ],
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
         {
           "id": "G21-A01",
           "description": "反思可定位失败条件并提出受现有预算约束的修复动作，预算耗尽后进入明确阻塞状态",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "packages/goal/tool-goal/tests/tool-goal.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/goal/tool-goal/tests/tool-goal.spec.ts packages/llm/llm-retry/tests/transport-recovery.spec.ts packages/core/agent-loop/tests/contract-regressions.spec.ts"
+          ],
+          "inputs": [
+            "packages/goal/tool-goal/src",
+            "packages/goal/tool-goal/tests",
+            "packages/llm/llm-retry/src",
+            "packages/llm/llm-retry/tests",
+            "packages/core/agent-loop/src",
+            "packages/core/agent-loop/tests"
+          ],
+          "evidence": [
+            {
+              "source_sha": "411e7bfb544296ac0ef21a323b292e9b389ff561",
+              "command": "node node_modules/vitest/vitest.mjs run packages/goal/tool-goal/tests/tool-goal.spec.ts packages/llm/llm-retry/tests/transport-recovery.spec.ts packages/core/agent-loop/tests/contract-regressions.spec.ts",
+              "test_entry": "packages/goal/tool-goal/tests/tool-goal.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:293afb250d280f803810625c3fda1b39dfb70608bfcb4fe1fd19ea37a743e1c0",
+              "recorded_at": "2026-12-14T12:36:08.769Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
@@ -2303,17 +2356,35 @@
       "depends_on": [
         "G21"
       ],
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
         {
           "id": "G22-A01",
           "description": "跨任务、跨领域迁移产生可验证收益，且不依赖在线训练模型",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "scripts/verify-workspace-experience.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-experience.spec.ts scripts/verify-workspace-knowledge.spec.ts"
+          ],
+          "inputs": [
+            "scripts/verify-workspace-experience.spec.ts",
+            "scripts/verify-workspace-knowledge.spec.ts",
+            "packages/delta/memory/src"
+          ],
+          "evidence": [
+            {
+              "source_sha": "411e7bfb544296ac0ef21a323b292e9b389ff561",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-experience.spec.ts scripts/verify-workspace-knowledge.spec.ts",
+              "test_entry": "scripts/verify-workspace-experience.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:7a767f7eee407a5a34f6f3b0fbe5580fbcf6d56c1d12e80398804d8ea3ab4560",
+              "recorded_at": "2026-12-14T12:37:57.092Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
@@ -2323,17 +2394,36 @@
       "depends_on": [
         "G22"
       ],
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
         {
           "id": "G23-A01",
           "description": "自主改进经过隔离验证、能力评测、权限检查、必要人工批准、版本化部署及回滚",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "packages/boot/plugin-manager/tests/operations.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/boot/plugin-manager/tests/operations.spec.ts packages/boot/app-boot/tests/profile-compatibility.spec.ts"
+          ],
+          "inputs": [
+            "packages/boot/plugin-manager/src",
+            "packages/boot/plugin-manager/tests",
+            "packages/boot/app-boot/src",
+            "packages/boot/app-boot/tests"
+          ],
+          "evidence": [
+            {
+              "source_sha": "411e7bfb544296ac0ef21a323b292e9b389ff561",
+              "command": "node node_modules/vitest/vitest.mjs run packages/boot/plugin-manager/tests/operations.spec.ts packages/boot/app-boot/tests/profile-compatibility.spec.ts",
+              "test_entry": "packages/boot/plugin-manager/tests/operations.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:9d7b219496896f5e1fc9c5408ce73d284c09c968560469d69a17eab8a450fd74",
+              "recorded_at": "2026-12-14T13:07:00.382Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
@@ -2349,17 +2439,36 @@
         "G10.05",
         "G10.08"
       ],
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
         {
           "id": "G24-A01",
           "description": "存储迁移保留原数据读取、增量写入、完整性核对与回退路径",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "packages/session/session-projection-cache/tests/fixtures.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/session/session-projection-cache/tests/fixtures.spec.ts packages/storage/storage-json/tests/json-backend.spec.ts"
+          ],
+          "inputs": [
+            "packages/session/session-projection-cache/src",
+            "packages/session/session-projection-cache/tests",
+            "packages/storage/storage-json/src",
+            "packages/storage/storage-json/tests"
+          ],
+          "evidence": [
+            {
+              "source_sha": "411e7bfb544296ac0ef21a323b292e9b389ff561",
+              "command": "node node_modules/vitest/vitest.mjs run packages/session/session-projection-cache/tests/fixtures.spec.ts packages/storage/storage-json/tests/json-backend.spec.ts",
+              "test_entry": "packages/session/session-projection-cache/tests/fixtures.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:be4943ca04c27734a6b36b2fa00de71818be115d4f268a48c49c736d12564b16",
+              "recorded_at": "2026-12-14T13:08:14.788Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
