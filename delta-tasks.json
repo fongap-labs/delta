@@ -1057,12 +1057,19 @@
         {
           "id": "G06-A01",
           "description": "成果存在性、可解析性、内容与摘要验证通过后才能提交目标终态",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
+          "test_entry": "packages/goal/tool-goal/tests/tool-goal.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/goal/tool-goal/tests/tool-goal.spec.ts"
+          ],
+          "inputs": [
+            "packages/goal/tool-goal/src",
+            "packages/goal/tool-goal/tests",
+            "packages/goal/tool-goal/locale"
+          ],
           "evidence": []
         }
-      ]
+      ],
+      "notes": "tool-goal 新增交付物验证门禁：强制开启时，完成目标必须提供路径、字节数、可解析格式与摘要，存在性/可解析性/内容/摘要四项全过才允许 complete。"
     },
     {
       "id": "G07",
@@ -1070,9 +1077,9 @@
       "depends_on": [
         "G06"
       ],
-      "status": "pending",
+      "status": "blocked",
       "pr": null,
-      "blocked_reason": null,
+      "blocked_reason": "真实产品入口的文档任务链需要 DEEPSEEK_API_KEY（本机未设置）；office-cli.e2e 在 Windows skip，office-resources.e2e 实跑失败。keyless-smoke 虽已通过但不产出文档，不能替代本验收。",
       "acceptance": [
         {
           "id": "G07-A01",
