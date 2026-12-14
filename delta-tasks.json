@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-14T11:19:45.329Z",
+  "last_updated": "2026-12-14T11:35:09.168Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -1278,17 +1278,62 @@
         "G10.01"
       ],
       "parent": "G10",
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
         {
           "id": "G10.02-A01",
           "description": "公共合同覆盖真实调用路径且不暴露 Harness 私有类型",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "scripts/verify-engine-contract.ts",
+          "commands": [
+            "node node_modules/tsx/dist/cli.mjs scripts/verify-engine-contract.ts",
+            "node node_modules/tsx/dist/cli.mjs scripts/verify-engine-contract.ts --self-test",
+            "node node_modules/vitest/vitest.mjs run packages/core/agent/tests/agent.spec.ts"
+          ],
+          "inputs": [
+            "scripts/verify-engine-contract.ts",
+            "packages/core/agent/src",
+            "packages/core/agent/package.json",
+            "packages/core/agent/tests",
+            "packages/core/agent-loop/src",
+            "packages/core/agent-loop/package.json"
+          ],
+          "evidence": [
+            {
+              "source_sha": "9ae6ba094e3caa886733e537a45ae12ae7276932",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-engine-contract.ts",
+              "test_entry": "scripts/verify-engine-contract.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:cda4eeaeaacfa1b2edb57f5e0db7ccf3d1ebadf812d788088b425e7a57ef53f9",
+              "recorded_at": "2026-12-14T11:25:45.841Z",
+              "pr": null
+            },
+            {
+              "source_sha": "9ae6ba094e3caa886733e537a45ae12ae7276932",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-engine-contract.ts --self-test",
+              "test_entry": "scripts/verify-engine-contract.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:19a5a5a3224cd4e61667bd3da601e8283beb41e8057e20b3f019e37f9521bd66",
+              "recorded_at": "2026-12-14T11:25:46.278Z",
+              "pr": null
+            },
+            {
+              "source_sha": "9ae6ba094e3caa886733e537a45ae12ae7276932",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/agent/tests/agent.spec.ts",
+              "test_entry": "scripts/verify-engine-contract.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:71bdf94096e3ca6b7dc4d982a3dd38236229d7307715b4982ef8dd65bea4b699",
+              "recorded_at": "2026-12-14T11:25:50.287Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
@@ -1299,17 +1344,50 @@
         "G10.02"
       ],
       "parent": "G10",
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
         {
           "id": "G10.03-A01",
           "description": "Harness 可通过公共合同独立装配，核心不直接引用其私有实现",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "packages/core/agent-loop/tests/scope-lifecycle.spec.ts",
+          "commands": [
+            "node node_modules/tsx/dist/cli.mjs scripts/verify-engine-contract.ts",
+            "node node_modules/vitest/vitest.mjs run packages/core/agent-loop/tests/scope-lifecycle.spec.ts"
+          ],
+          "inputs": [
+            "scripts/verify-engine-contract.ts",
+            "packages/core/agent/src",
+            "packages/core/agent/package.json",
+            "packages/core/agent-loop/src",
+            "packages/core/agent-loop/package.json",
+            "packages/core/agent-loop/tests"
+          ],
+          "evidence": [
+            {
+              "source_sha": "9ae6ba094e3caa886733e537a45ae12ae7276932",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-engine-contract.ts",
+              "test_entry": "packages/core/agent-loop/tests/scope-lifecycle.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:cda4eeaeaacfa1b2edb57f5e0db7ccf3d1ebadf812d788088b425e7a57ef53f9",
+              "recorded_at": "2026-12-14T11:27:16.323Z",
+              "pr": null
+            },
+            {
+              "source_sha": "9ae6ba094e3caa886733e537a45ae12ae7276932",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/agent-loop/tests/scope-lifecycle.spec.ts",
+              "test_entry": "packages/core/agent-loop/tests/scope-lifecycle.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:d0abf0bf726d762bb0fe23d5c8d6d53d6b699bb39e960f3e18a4190965dc5f6b",
+              "recorded_at": "2026-12-14T11:27:25.573Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
@@ -1320,17 +1398,48 @@
         "G10.03"
       ],
       "parent": "G10",
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
         {
           "id": "G10.04-A01",
           "description": "确定性测试引擎可替换 Harness 并通过合同、异常、取消及状态一致性验证",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "packages/bundle/headless/tests/headless.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/core/agent/tests/agent.spec.ts",
+            "node node_modules/vitest/vitest.mjs run packages/bundle/headless/tests/headless.spec.ts"
+          ],
+          "inputs": [
+            "packages/core/agent/src",
+            "packages/core/agent/tests",
+            "packages/bundle/headless/src",
+            "packages/bundle/headless/tests"
+          ],
+          "evidence": [
+            {
+              "source_sha": "9ae6ba094e3caa886733e537a45ae12ae7276932",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/agent/tests/agent.spec.ts",
+              "test_entry": "packages/bundle/headless/tests/headless.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:6eacfb67f0ac9af76a789b493ec1efbfc68ca701f9a8161a9c49ae6b71dddb5b",
+              "recorded_at": "2026-12-14T11:28:59.540Z",
+              "pr": null
+            },
+            {
+              "source_sha": "9ae6ba094e3caa886733e537a45ae12ae7276932",
+              "command": "node node_modules/vitest/vitest.mjs run packages/bundle/headless/tests/headless.spec.ts",
+              "test_entry": "packages/bundle/headless/tests/headless.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:231e4b1e7d9b1ef56f4c483867f13a13b77e2e5bcc990fd1294a7e0b1dd718db",
+              "recorded_at": "2026-12-14T11:29:05.666Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
@@ -1341,17 +1450,39 @@
         "G10.03"
       ],
       "parent": "G10",
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
         {
           "id": "G10.05-A01",
           "description": "更换引擎不会绕过权限、预算、隐私及成果验证",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "packages/core/tools/tests/tools.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts packages/core/agent-loop/tests/contract-regressions.spec.ts packages/core/agent-loop/tests/cancel.spec.ts packages/core/tool-executor-ptc/tests/ptc.spec.ts"
+          ],
+          "inputs": [
+            "packages/core/tools/src",
+            "packages/core/tools/tests",
+            "packages/core/agent-loop/src",
+            "packages/core/agent-loop/tests",
+            "packages/core/tool-executor-ptc/src",
+            "packages/core/tool-executor-ptc/tests",
+            "scripts/verify-engine-contract.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "9ae6ba094e3caa886733e537a45ae12ae7276932",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts packages/core/agent-loop/tests/contract-regressions.spec.ts packages/core/agent-loop/tests/cancel.spec.ts packages/core/tool-executor-ptc/tests/ptc.spec.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:03b14239106c912d449ca6972d32b2150708124c83c2a31f519c49a9aefde0cd",
+              "recorded_at": "2026-12-14T11:31:12.902Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
@@ -1363,9 +1494,9 @@
         "G10.05"
       ],
       "parent": "G10",
-      "status": "pending",
+      "status": "blocked",
       "pr": null,
-      "blocked_reason": null,
+      "blocked_reason": "需要第二种真实 Agent 实现及经授权模型；本机未设置 DEEPSEEK_API_KEY 且无常驻授权模型端点，确定性测试替身不能替代真实引擎替换验收。",
       "acceptance": [
         {
           "id": "G10.06-A01",
@@ -1384,17 +1515,36 @@
         "G10.03"
       ],
       "parent": "G10",
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
         {
           "id": "G10.07-A01",
           "description": "现有 Harness 插件经真实消费者测试兼容，禁用引擎后不残留后台任务及资源",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "packages/boot/app-boot/tests/plugin-compatibility.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/boot/app-boot/tests/plugin-compatibility.spec.ts packages/core/agent-loop/tests/resource-lifecycle.spec.ts packages/core/agent-loop/tests/shutdown-drain.spec.ts"
+          ],
+          "inputs": [
+            "packages/boot/app-boot/src",
+            "packages/boot/app-boot/tests",
+            "packages/core/agent-loop/src",
+            "packages/core/agent-loop/tests"
+          ],
+          "evidence": [
+            {
+              "source_sha": "9ae6ba094e3caa886733e537a45ae12ae7276932",
+              "command": "node node_modules/vitest/vitest.mjs run packages/boot/app-boot/tests/plugin-compatibility.spec.ts packages/core/agent-loop/tests/resource-lifecycle.spec.ts packages/core/agent-loop/tests/shutdown-drain.spec.ts",
+              "test_entry": "packages/boot/app-boot/tests/plugin-compatibility.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:a70e49a0e8ff33010912969c152e07e23dd4ff66b06b11c8cdf4ba09643c4123",
+              "recorded_at": "2026-12-14T11:33:18.839Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
@@ -1406,17 +1556,77 @@
         "G10.05"
       ],
       "parent": "G10",
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
         {
           "id": "G10.08-A01",
           "description": "通用模块可独立装配、测试及抽取，不依赖 Delta UI 或 Harness 私有模块",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "scripts/verify-runtime-closure.spec.ts",
+          "commands": [
+            "node node_modules/tsx/dist/cli.mjs scripts/verify-product-neutrality.ts",
+            "node node_modules/tsx/dist/cli.mjs scripts/verify-dependency-gate.ts",
+            "node node_modules/tsx/dist/cli.mjs scripts/verify-engine-contract.ts",
+            "node node_modules/vitest/vitest.mjs run scripts/verify-product-use.spec.ts scripts/verify-runtime-closure.spec.ts"
+          ],
+          "inputs": [
+            "scripts/verify-product-neutrality.ts",
+            "scripts/verify-dependency-gate.ts",
+            "scripts/verify-engine-contract.ts",
+            "scripts/verify-product-use.ts",
+            "scripts/verify-product-use.spec.ts",
+            "scripts/verify-runtime-closure.ts",
+            "scripts/verify-runtime-closure.spec.ts",
+            "packages/core/agent/src",
+            "packages/core/agent/package.json"
+          ],
+          "evidence": [
+            {
+              "source_sha": "9ae6ba094e3caa886733e537a45ae12ae7276932",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-product-neutrality.ts",
+              "test_entry": "scripts/verify-runtime-closure.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
+              "recorded_at": "2026-12-14T11:34:42.221Z",
+              "pr": null
+            },
+            {
+              "source_sha": "9ae6ba094e3caa886733e537a45ae12ae7276932",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-dependency-gate.ts",
+              "test_entry": "scripts/verify-runtime-closure.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:40e12e6e5a1150e12281c3c5add42209b26cca5a8dd24e81778aa2e334e0484b",
+              "recorded_at": "2026-12-14T11:34:42.677Z",
+              "pr": null
+            },
+            {
+              "source_sha": "9ae6ba094e3caa886733e537a45ae12ae7276932",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-engine-contract.ts",
+              "test_entry": "scripts/verify-runtime-closure.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:cda4eeaeaacfa1b2edb57f5e0db7ccf3d1ebadf812d788088b425e7a57ef53f9",
+              "recorded_at": "2026-12-14T11:34:43.036Z",
+              "pr": null
+            },
+            {
+              "source_sha": "9ae6ba094e3caa886733e537a45ae12ae7276932",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-product-use.spec.ts scripts/verify-runtime-closure.spec.ts",
+              "test_entry": "scripts/verify-runtime-closure.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:78c3bd25d338c9a45bb32b1ca0ead43f4d9cb3d042749aa08fa5257ab2f45548",
+              "recorded_at": "2026-12-14T11:34:55.643Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
