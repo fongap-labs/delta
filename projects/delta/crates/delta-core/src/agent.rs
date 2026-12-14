@@ -87,7 +87,7 @@ const TOOL_SECTIONS: &[PromptSection] = &[
     },
     PromptSection {
         tools: &["write_file"],
-        text: "- Keep source changes small and use the normal Runtime write and validation path; do not bypass its approval.\n",
+        text: "- Use write_file for approved source changes. Keep edits small, follow the normal Runtime write and validation path, and never bypass its approval.\n",
     },
     PromptSection {
         tools: &["run_shell"],
