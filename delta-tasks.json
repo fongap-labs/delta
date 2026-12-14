@@ -3,7 +3,31 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-14T11:14:46.244Z",
+  "last_updated": "2026-12-14T11:19:45.329Z",
+  "dependency_exceptions": [
+    {
+      "task": "G08",
+      "removed_dependency": "G07",
+      "reason": "R1/R2/R3 recovery acceptance is deterministic and independent of the model-gated product entry; a blocked G07 must not stop deterministic recovery work."
+    },
+    {
+      "tasks": [
+        "G11",
+        "G12",
+        "G24"
+      ],
+      "removed_dependency": "G10",
+      "replacement_dependencies": [
+        "G10.01",
+        "G10.02",
+        "G10.03",
+        "G10.04",
+        "G10.05",
+        "G10.08"
+      ],
+      "reason": "Sanctioned exception so the real-model subtasks G10.06/G10.07 cannot block deterministic capability development; G14 inherits the exception through G12."
+    }
+  ],
   "tasks": [
     {
       "id": "G00",
@@ -1107,9 +1131,9 @@
       "id": "G08",
       "name": "崩溃恢复、取消及不确定副作用",
       "depends_on": [
-        "G07"
+        "G06"
       ],
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -1165,7 +1189,7 @@
           ]
         }
       ],
-      "notes": "ToolCallRecovery 对未回答的 tool/call 合成 not-started/unknown-outcome 结果，避免重复外部副作用且不丢失已确认事件；崩溃修复与调度幂等由真实行为测试覆盖。"
+      "notes": "ToolCallRecovery 对未回答的 tool/call 合成 not-started/unknown-outcome 结果，避免重复外部副作用且不丢失已确认事件；崩溃修复与调度幂等由真实行为测试覆盖。依赖例外：R1/R2/R3 验收为确定性行为测试，不依赖 G07 的模型授权产品入口；G07 因缺少授权模型而阻塞时，不得阻断确定性恢复能力的开发。"
     },
     {
       "id": "G09",
@@ -1173,9 +1197,9 @@
       "depends_on": [
         "G08"
       ],
-      "status": "pending",
+      "status": "blocked",
       "pr": null,
-      "blocked_reason": null,
+      "blocked_reason": "当前环境缺少 Windows x64 便携候选包的实机验收证据；实机验收标记为待验证，不阻塞其他依赖满足的任务。",
       "notes": "缺少 Windows 实机证据时保持待验证，不阻塞其他依赖满足的任务。",
       "acceptance": [
         {
@@ -1215,17 +1239,35 @@
         "G08"
       ],
       "parent": "G10",
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
         {
           "id": "G10.01-A01",
           "description": "不加载 Product UI 时 Runtime 可独立运行",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "apps/cli/tests/profiles/headless/tests/keyless-smoke.e2e.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run --config vitest.e2e.config.ts apps/cli/tests/profiles/headless/tests/keyless-smoke.e2e.ts"
+          ],
+          "inputs": [
+            "apps/cli/src",
+            "apps/cli/tests/profiles/headless/tests",
+            "packages/test-support/loader-smoke"
+          ],
+          "evidence": [
+            {
+              "source_sha": "d81a5f01ac6ca6b5f1e49c20f39a9b4d96769e26",
+              "command": "node node_modules/vitest/vitest.mjs run --config vitest.e2e.config.ts apps/cli/tests/profiles/headless/tests/keyless-smoke.e2e.ts",
+              "test_entry": "apps/cli/tests/profiles/headless/tests/keyless-smoke.e2e.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:d219281f859980fe5a78a335843884c0fed952222a91c24b06a1e4acff490d54",
+              "recorded_at": "2026-12-14T11:19:37.456Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
@@ -1382,7 +1424,12 @@
       "id": "G11",
       "name": "确定性工作流及无模型运行",
       "depends_on": [
-        "G10"
+        "G10.01",
+        "G10.02",
+        "G10.03",
+        "G10.04",
+        "G10.05",
+        "G10.08"
       ],
       "status": "pending",
       "pr": null,
@@ -1402,7 +1449,12 @@
       "id": "G12",
       "name": "上下文来源、隔离及预算",
       "depends_on": [
-        "G10"
+        "G10.01",
+        "G10.02",
+        "G10.03",
+        "G10.04",
+        "G10.05",
+        "G10.08"
       ],
       "status": "pending",
       "pr": null,
@@ -1648,7 +1700,12 @@
       "name": "存储实现迁移及回滚",
       "depends_on": [
         "G08",
-        "G10"
+        "G10.01",
+        "G10.02",
+        "G10.03",
+        "G10.04",
+        "G10.05",
+        "G10.08"
       ],
       "status": "pending",
       "pr": null,
