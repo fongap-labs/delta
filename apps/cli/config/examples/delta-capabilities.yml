@@ -1,0 +1,8 @@
+# Product overlay: mount Delta's workspace knowledge and reusable experience
+# capabilities through the shipped SDK profile.
+- insert:
+    - id: delta-capabilities
+      name: '../../../../packages/delta/memory/src/index.ts'
+      config:
+        enableKnowledge: true
+        enableExperience: true

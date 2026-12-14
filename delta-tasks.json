@@ -2264,14 +2264,16 @@
           "test_entry": "packages/core/tools/tests/tools.spec.ts",
           "commands": [
             "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts",
+            "node node_modules/vitest/vitest.mjs run --config vitest.e2e.config.ts apps/cli/tests/profiles/sdk/keyless-smoke.e2e.ts -t \"drives Delta knowledge\"",
             "node node_modules/tsx/dist/cli.mjs scripts/verify-export-jsdoc.ts",
             "node node_modules/tsx/dist/cli.mjs scripts/verify-package-readme-model-experience.ts"
           ],
           "inputs": [
             "packages/core/tools/tests/tools.spec.ts",
-            "packages/core/tools/tests/tools.spec.ts",
             "packages/delta/memory/src",
-            "apps/cli/config/examples/knowledge.yml"
+            "apps/cli/config/examples/knowledge.yml",
+            "apps/cli/config/examples/delta-capabilities.yml",
+            "apps/cli/tests/profiles/sdk/keyless-smoke.e2e.ts"
           ],
           "evidence": [
             {
@@ -2524,14 +2526,15 @@
           "description": "仅从已验证任务提取成功方法和失败原因，并可跨任务复用",
           "test_entry": "packages/core/tools/tests/tools.spec.ts",
           "commands": [
-            "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts"
+            "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts",
+            "node node_modules/vitest/vitest.mjs run --config vitest.e2e.config.ts apps/cli/tests/profiles/sdk/keyless-smoke.e2e.ts -t \"drives Delta knowledge\""
           ],
           "inputs": [
             "packages/core/tools/tests/tools.spec.ts",
-            "packages/core/tools/tests/tools.spec.ts",
-            "packages/core/tools/tests/tools.spec.ts",
             "packages/delta/memory/src",
-            "apps/cli/config/examples/experience.yml"
+            "apps/cli/config/examples/experience.yml",
+            "apps/cli/config/examples/delta-capabilities.yml",
+            "apps/cli/tests/profiles/sdk/keyless-smoke.e2e.ts"
           ],
           "evidence": [
             {

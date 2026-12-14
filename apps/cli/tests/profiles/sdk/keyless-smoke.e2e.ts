@@ -894,3 +894,94 @@ it('writes and verifies a document from the product entry with keyless replay', 
     await rm(root, { recursive: true, force: true })
   }
 }, 90_000)
+
+it('drives Delta knowledge and experience tools from the product entry', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-sdk-capabilities-'))
+  const scripted = [
+    { type: 'tool_use', id: 'record-knowledge', name: 'knowledge_record', input: {
+      workspace_id: 'ws-a', subject: 'source', content: 'delta-42 is confirmed',
+      source_kind: 'user', source_ref: 'user-message',
+    } },
+    { type: 'tool_use', id: 'query-knowledge', name: 'knowledge_query', input: { workspace_id: 'ws-a' } },
+    { type: 'tool_use', id: 'record-experience', name: 'experience_record', input: {
+      task_ref: 'doc-task', verified: true, outcome: 'success', method: 'verify before delivery',
+      reason: '', evidence_refs: ['doc-check'],
+    } },
+    { type: 'tool_use', id: 'query-experience', name: 'experience_query', input: {} },
+  ]
+  const requests: Record<string, unknown>[] = []
+  const modelServer = createServer((request, response) => {
+    let body = ''
+    request.setEncoding('utf8')
+    request.on('data', (chunk) => { body += chunk })
+    request.on('end', () => {
+      const index = requests.length
+      requests.push(JSON.parse(body) as Record<string, unknown>)
+      response.writeHead(200, { 'content-type': 'text/event-stream' })
+      const call = scripted[index]
+      response.end(call === undefined
+        ? messagesResponse({ type: 'text', text: 'capabilities verified' }, 'end_turn')
+        : messagesResponse(call, 'tool_use'))
+    })
+  })
+  await new Promise<void>(resolve => modelServer.listen(0, '127.0.0.1', resolve))
+  const address = modelServer.address()
+  if (address === null || typeof address === 'string') throw new Error('model server did not bind a TCP port')
+  const patch = fileURLToPath(new URL('../../../config/examples/delta-capabilities.yml', import.meta.url))
+  const child = execa(launch.command, [...launch.args, '--profile', 'sdk', '--patch', patch], {
+    cwd: root,
+    env: {
+      ...launch.env,
+      DSH_HOME: join(root, '.dsh'),
+      DSH_PERMISSION_MODE: 'danger-full-access',
+      DSH_TELEMETRY_DISABLED: '1',
+      DEEPSEEK_API_KEY: 'keyless-capabilities-no-call',
+      DEEPSEEK_BASE_URL: `http://127.0.0.1:${address.port}`,
+    },
+    timeout: 60_000,
+    killSignal: 'SIGKILL',
+    reject: false,
+  })
+  const lines: string[] = []
+  let stdoutBuffer = ''
+  let stderr = ''
+  child.stdout.on('data', (chunk: Buffer) => {
+    stdoutBuffer += chunk.toString('utf8')
+    const parts = stdoutBuffer.split('\n')
+    stdoutBuffer = parts.pop() ?? ''
+    lines.push(...parts)
+  })
+  child.stderr.on('data', (chunk: Buffer) => { stderr += chunk.toString('utf8') })
+  try {
+    child.stdin.write(`${JSON.stringify({
+      jsonrpc: '2.0', id: 1, method: 'initialize',
+      params: { cwd: root, provider: 'deepseek-official', model: 'deepseek-v4-pro', maxTokens: 2048 },
+    })}\n`)
+    expect(await waitForLine(lines, value => value.id === 1, () => stderr)).toHaveProperty('result')
+    child.stdin.write(`${JSON.stringify({
+      jsonrpc: '2.0', id: 2, method: 'session/prompt',
+      params: { sessionId: 'main', contentBlocks: [{ type: 'text', text: 'Record and reuse verified workspace knowledge.' }] },
+    })}\n`)
+    expect(await waitForLine(lines, value => value.id === 2, () => stderr)).toHaveProperty('result')
+    await waitForLine(lines, (value) => {
+      const params = value.params as { sessionId?: string; event?: { type?: string } } | undefined
+      return value.method === 'session.event' && params?.sessionId === 'main' && params.event?.type === 'turn/end'
+    }, () => stderr)
+    const toolNames = (requests[0]?.tools as { name?: string }[] | undefined)?.map(tool => tool.name) ?? []
+    for (const name of ['knowledge_record', 'knowledge_query', 'experience_record', 'experience_query']) {
+      expect(toolNames, `${name} must be mounted by the product overlay`).toContain(name)
+    }
+    const transcript = JSON.stringify(requests)
+    expect(transcript).toContain('delta-42 is confirmed')
+    expect(transcript).toContain('verify before delivery')
+    child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'shutdown' })}\n`)
+    expect(await waitForLine(lines, value => value.id === 3, () => stderr)).toHaveProperty('result')
+    const exit = await child
+    expect(exit.exitCode, `signal=${String(exit.signal)}; stderr=${stderr}`).toBe(0)
+  } finally {
+    child.kill('SIGKILL')
+    await child
+    await modelServer.close()
+    await rm(root, { recursive: true, force: true })
+  }
+}, 90_000)
