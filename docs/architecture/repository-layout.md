@@ -4,7 +4,7 @@
 
 > 本文只描述**当前有效的物理仓库结构与命名规则**。长期逻辑模块和目标依赖方向见 [`target-architecture.md`](target-architecture.md)。
 
-Experience / Runtime / Trust / Work / Capability / Automation / Learning 是逻辑职责，不要求机械地创建同名的顶层目录、crate 或进程。
+Experience / Runtime / Intelligence / Trust / Work / Capability / Automation / Storage / Platform 是逻辑职责，不要求机械地创建同名的顶层目录、crate 或进程。Learning 属于 Intelligence，不是单独的顶层职责域。
 
 ## 命名总原则
 
@@ -204,18 +204,7 @@ docs/
 
 ## 目标依赖方向
 
-```text
-Experience (TypeScript)
-        ↓
-Runtime (Rust)
-   ┌────┼────┐
-   ▼    ▼    ▼
- Trust Work Capability
-   │           │
-   ├──────┐    ▼
-   ▼      ▼  Worker / External
-Automation Learning
-```
+目标依赖方向以 [`target-architecture.md`](target-architecture.md) 为准，避免在目录规范中维护第二份逻辑模块图。
 
 ## 禁止模糊目录
 

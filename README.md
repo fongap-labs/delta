@@ -4,7 +4,7 @@
 
 # Delta
 
-本地优先的个人 AI 工作助手，专注于日常办公、研究分析与内容创作。
+本地优先的个人 AI 工作助手，帮助完成日常办公、研究分析、内容创作与 Coding，并使用同一套 Runtime、安全控制和成果验证流程。
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-286F78?style=flat-square&labelColor=1D3F45)](LICENSE) [![Python](https://img.shields.io/badge/Python-3.12-3E7F86?style=flat-square&labelColor=1D3F45)](projects/delta/.python-version) [![Node.js](https://img.shields.io/badge/Node.js-22-4E7C6F?style=flat-square&labelColor=1D3F45)](projects/delta/.nvmrc) [![Rust](https://img.shields.io/badge/Rust-stable-8C6D3F?style=flat-square&labelColor=1D3F45)](projects/delta/rust-toolchain.toml) [![Tauri](https://img.shields.io/badge/Tauri-2-2D5C6B?style=flat-square&labelColor=1D3F45)](projects/delta/apps/desktop) [![Status](https://img.shields.io/badge/Status-pre--release-7A5C2E?style=flat-square&labelColor=1D3F45)](CHANGELOG.md) [![Release](https://img.shields.io/github/v/release/fongap-labs/delta?label=Latest&display_name=tag&sort=semver&style=flat-square&labelColor=1D3F45)](https://github.com/fongap-labs/delta/releases/latest)
 
@@ -36,6 +36,7 @@ Delta 是一个运行在你电脑上的 AI 助手（Agent，能自主规划并�
 | 日常办公 | 整理文档、处理表格与 PDF、准备演示文稿 |
 | 研究分析 | 设计试验、统计分析、撰写研究报告 |
 | 内容创作 | 写作与编辑、图文素材、多平台发布准备 |
+| Coding | 理解代码库、修改代码、运行工程检查并交付变更 |
 
 ## 你的第一个任务
 
@@ -153,7 +154,7 @@ npm run tauri dev              # 启动桌面应用（首次编译 Rust 需要�
 ```mermaid
 flowchart TB
     UI["体验层 Experience<br/>TypeScript / React：你看到的界面"] --> RT["运行时 Runtime<br/>Rust：会话、运行与规则"]
-    RT --> MOD["Trust 信任 · Work 工作 · Capability 能力<br/>Automation 自动化 · Learning 学习（规划中）"]
+    RT --> MOD["Intelligence 智能 · Trust 信任 · Work 工作<br/>Capability 能力 · Automation 自动化<br/>Storage 存储 · Platform 平台"]
     MOD --> SRC["原生工具 · Worker · MCP · Connector · 外部适配器"]
     classDef brand fill:#286F78,stroke:#1D3F45,color:#FBF9F9
     classDef soft fill:#E7F0F1,stroke:#286F78,color:#1D3F45
@@ -166,7 +167,7 @@ flowchart TB
 - **运行时（Runtime）**：Delta 的核心。它对工作状态、审批和验证拥有**权威（Authority）**，即某件事只由一个模块负责。
 - **能力（Capability）**：Delta 能调用的功能，如读取 PDF、网页搜索、统计计算。它的来源可以是原生工具、受控 Worker（独立的执行进程）、MCP（外部工具协议）或 Connector（外部服务连接器）。
 - **自动化（Automation）**：Delta 能根据预定义规则自动执行任务序列，例如：读取邮箱→生成摘要→发送到 Slack。
-- **学习（Learning）**：规划中，**尚未启用**。目前 Delta 不会从你的对话或确认行为中保存任何内容，也不会据此调整决策；设置页的“记忆”只是存放在本机的笔记，暂不参与对话。后续设计原则：只在你看得见并确认后写入，作为带来源的数据（而不是指令）提供给模型，并按工作区隔离。
+- **记忆与学习（Intelligence）**：记忆建议默认关闭。开启后，模型可以提出带来源的记忆建议；只有你接受或修改后，内容才会保存在本机。已保存的记忆目前不会自动注入模型上下文，也不会改变权限或审批。
 - **Skill（技能）**：可复用的工作方法，定义步骤和验证方式，但不能改写安全规则。
 - **扩展**：可选扩展只依赖公开合同；Delta 核心不依赖任何具体扩展，反向依赖是禁止的。
 

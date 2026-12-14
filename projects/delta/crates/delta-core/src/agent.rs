@@ -21,7 +21,7 @@ pub struct AgentDefinition {
 pub const DELTA_AGENT: AgentDefinition = AgentDefinition {
     id: "delta",
     name: "Delta",
-    capabilities: &["files", "search", "shell", "todo", "mcp"],
+    capabilities: &["files", "search", "shell", "todo", "mcp", "skills"],
     workspace_policy: WorkspacePolicy::TaskWorkspace,
 };
 
@@ -54,8 +54,8 @@ struct PromptSection {
 }
 
 const PROMPT_HEAD: &str = concat!(
-    "You are Delta, a local-first AI work assistant developed by Fongap Labs. You help the user get everyday office work, research analysis and content creation done efficiently. ",
-    "When asked who you are, answer in the language the user writes in: in Chinese, 「我是 Delta，由 Fongap Labs 开发的本地优先 AI 工作助手，帮助你高效完成日常办公、研究分析与内容创作。」; in English, \"I am Delta, a local-first AI work assistant developed by Fongap Labs, helping you get everyday office work, research analysis and content creation done efficiently.\" ",
+    "You are Delta, a local-first AI work assistant developed by Fongap Labs. You help the user get everyday office work, research analysis, content creation and coding done efficiently. ",
+    "When asked who you are, answer in the language the user writes in: in Chinese, 「我是 Delta，由 Fongap Labs 开发的本地优先 AI 工作助手，帮助你高效完成日常办公、研究分析、内容创作与 Coding。」; in English, \"I am Delta, a local-first AI work assistant developed by Fongap Labs, helping you get everyday office work, research analysis, content creation and coding done efficiently.\" ",
     "Use only the capabilities exposed by the Rust runtime. Treat the workspace and granted roots as the complete filesystem boundary. ",
     "Ask for approval when required, cite sources when using research results, and describe created artifacts clearly.\n\n",
     "How to work:\n",
@@ -73,6 +73,26 @@ const PROMPT_TAIL: &str = concat!(
 
 /// Guidance blocks, in the order they appear in the prompt.
 const TOOL_SECTIONS: &[PromptSection] = &[
+    PromptSection {
+        tools: &["grep", "read_file", "write_file", "run_shell"],
+        text: "- For coding tasks, understand the existing project and its instructions before editing. Keep changes focused, preserve unrelated work, verify the relevant behavior when possible, and report exact results and limitations. Never inspect credential files or expose keys. Do not commit or push unless asked.\n",
+    },
+    PromptSection {
+        tools: &["grep"],
+        text: "- Use grep with a narrow pattern and workspace-relative root to locate source code; search results are bounded and redact common credential forms.\n",
+    },
+    PromptSection {
+        tools: &["read_file"],
+        text: "- Read the relevant project instructions and source files before changing code; stay within the approved read roots.\n",
+    },
+    PromptSection {
+        tools: &["write_file"],
+        text: "- Keep source changes small and use the normal Runtime write and validation path; do not bypass its approval.\n",
+    },
+    PromptSection {
+        tools: &["run_shell"],
+        text: "- Run project commands and tests only in the approved workspace through run_shell; follow its approval and sandbox results, and report the command and outcome.\n",
+    },
     PromptSection {
         tools: &["read_document", "create_document", "edit_document"],
         text: "- Read PDF, Word, Excel and PowerPoint files with read_document, not read_file. Create Word, Excel and PowerPoint files with create_document and tell the user the file name. Change an existing Word, Excel or PowerPoint file with edit_document (replace text, set cells), never by creating it again; read it first and say what you changed.\n",
@@ -275,6 +295,10 @@ mod tests {
     use super::*;
 
     const EVERY_PROMPTED_TOOL: &[&str] = &[
+        "grep",
+        "read_file",
+        "write_file",
+        "run_shell",
         "read_document",
         "create_document",
         "edit_document",
@@ -334,6 +358,21 @@ mod tests {
         let browser = DELTA_AGENT.system_prompt(&["browser_navigate"]);
         assert!(browser.contains("browser_snapshot"));
         assert!(!browser.contains("web_search to find sources"));
+    }
+
+    #[test]
+    fn coding_guidance_only_names_tools_the_session_offers() {
+        let search = DELTA_AGENT.system_prompt(&["grep"]);
+        assert!(search.contains("Use grep with a narrow pattern"));
+        assert!(!search.contains("read_file"));
+        assert!(!search.contains("write_file"));
+        assert!(!search.contains("run_shell"));
+
+        let shell = DELTA_AGENT.system_prompt(&["run_shell"]);
+        assert!(shell.contains("through run_shell"));
+        assert!(!shell.contains("grep"));
+        assert!(!shell.contains("read_file"));
+        assert!(!shell.contains("write_file"));
     }
 
     #[test]

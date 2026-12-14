@@ -1,17 +1,17 @@
 # P0 基线与架构审计
 
-> 状态：进行中。本文记录 `next` 在 2026-12-11 的实测基线、与目标架构的差距以及后续可独立验收的切片。它不把规划写成已完成能力。
+> 状态：进行中。本文记录 `next` 在 2026-12-14 的基线、与目标架构的差距以及后续可独立验收的切片。静态清点以本次审计基线 `a2aa9035` 为准；不把规划写成已完成能力。
 >
-> 本文包含两个待合并 PR 的实测结果：Headless 入口（#207）与移除未启用更新插件/刷新依赖锁（#208）。未合并前，这些能力不属于 `next` 的当前事实。
+> Headless 入口（#207）、Inbox 控制通道（#211）和更新依赖清理（#208）均已进入当前 `next`。下面的验证数据注明了实际运行环境与范围。
 
 ## 1. 结论摘要
 
-Delta 已经具备可信 Runtime 的骨架：Rust 权威控制面、审批、账本、幂等、沙箱、Capability ABI、Skill、MCP、自动化和恢复路径都在 `next` 中真实存在，Rust 与前端测试基本可用。当前最大的差距不在“再写一个 Agent”，而在以下四件事：
+Delta 已经具备可信 Runtime 的骨架：Rust 权威控制面、审批、账本、幂等、沙箱、Capability ABI、Skill、MCP、自动化和恢复路径都在 `next` 中真实存在，仓库也有 Rust 与前端验证套件；本次审计只执行了文中注明的 Headless 控制测试。当前最大的差距不在“再写一个 Agent”，而在以下四件事：
 
-1. 产品边界仍是三域（办公、研究、创作），尚未把 Coding 纳入统一工作能力；
-2. 只有单一 Delta Agent，没有统一的 Agent Adapter、子 Agent 和团队协作；
+1. 基线 `a2aa9035` 的产品与架构文档将 Coding 排除在产品范围之外；本次切片正在把它纳入统一 Runtime，并增加只读代码搜索和 Coding 工作技能；
+2. 只有单一 Delta Agent，没有统一的外部 Agent Adapter、子 Agent 和团队协作；
 3. 没有 DeepSeek Harness 插件兼容层，也没有真实插件兼容矩阵；
-4. 桌面 UI 仍集中在少数超大模块，Headless/远程部署只有最小 CLI，没有 Transport 服务端。
+4. 桌面 UI 仍集中在少数超大模块；Headless 已有 CLI、Inbox 和本地 TCP 控制通道，但没有 HTTP/SSE Transport 或已验证的 Docker 镜像。
 
 P0 的首要交付不是扩大功能面，而是把边界、可验证入口和工程基线固定下来。
 
@@ -19,23 +19,19 @@ P0 的首要交付不是扩大功能面，而是把边界、可验证入口和�
 
 | 项目 | 实测 |
 |---|---|
-| 基线提交 | `474cf3df`（`origin/next`） |
-| 审计日期 | 2026-12-11 |
-| 跟踪文件 | 768 |
-| Git 对象 | 约 46.5 MiB（packed） |
-| Rust | 147 个文件，约 80.9k 行 |
-| TypeScript | 141 个文件，约 15.2k 行 |
-| TSX | 138 个文件，约 27.7k 行 |
-| Python | 109 个文件，约 12.0k 行 |
+| 基线提交 | `a2aa9035`（`origin/next`，2026-12-12） |
+| 审计日期 | 2026-12-14 |
+| 跟踪文件 | 770 |
+| Rust | 148 个文件，87,341 行 |
+| TypeScript | 141 个文件，16,583 行 |
+| TSX | 136 个文件，29,406 行 |
+| Python | 109 个文件，14,339 行 |
 | Rust crate | 6 个（`delta-core`、`delta-computer`、`delta-connect`、`delta-sdk`、`delta-stt`、`delta-sync`） |
-| Rust 锁文件 | 8 个，按 crate 分开 |
-| 前端测试 | 81 个文件，532 个测试通过（移除未启用 updater 后） |
-| Rust 单元测试 | 1045 个；排除本机挂起的 Windows AppContainer/Shell 测试后 1018 通过、4 ignored |
-| Rust 集成测试 | `contract_wire` 20、`native_recovery_e2e` 1、`redaction_golden` 4、`tool_loop_e2e` 2、`headless_cli` 3 |
-| 前端生产构建 | JS 约 1.15 MB（gzip 335 kB），PDF worker 约 1.26 MB |
-| Headless | `delta-headless` 自检通过；本地 mock OpenAI SSE 端到端 Run 完成 |
+| Rust 锁文件 | 8 个，按 crate / 应用分开；另有 `uv.lock` |
+| Headless 控制测试 | 基线只运行 `delta-headless` 测试目标：1 通过；需要本机 loopback 权限 |
+| Coding 搜索基线 | 尚无代码库文本搜索工具；文件读写与 Shell 已存在 |
 
-环境限制：本机没有 Python、`uv`、Docker；Windows AppContainer 相关测试会挂起超过 60 秒。上述数字是可复现的本地基线，不代表其他平台的完整结果。
+环境限制：本机 Rust 1.100.1、Node.js 26.13.0、npm 11.20.0 可用；没有 Python、`uv`、Docker 或前端 `node_modules`。沙箱内 loopback 测试收到 Windows 错误 10013；在授予本机 loopback 访问后，基线 Headless 测试通过。Linux/macOS 与 Docker 未验证。此前 `474cf3df` 上的前端 / Rust 全量数字属于历史结果，不作为本基线的当前验证。
 
 ## 3. 现有 Authority 映射
 
@@ -47,7 +43,7 @@ P0 的首要交付不是扩大功能面，而是把边界、可验证入口和�
 | Work | `artifact.rs`、`source_citation.rs`、`validation.rs` | Rust Work 模块 |
 | Capability | `capability/`、`skills.rs`、`mcp*.rs`、`extension_manifest.rs` | `Rust Capability Host` + `Worker/MCP` 边界 |
 | Automation | `automation.rs`、`inbox.rs`、`folder_trigger.rs` | Rust Automation 模块 |
-| Intelligence / Learning | `memory.rs`、`retrieval/`、`conversation_search.rs`、`runtime` 中的压缩与上下文预算 | `Rust Runtime / Memory` |
+| Intelligence | `memory.rs`、`retrieval/`、`conversation_search.rs`、`runtime` 中的压缩与上下文预算 | `Rust Runtime / Memory` |
 | Storage | `application.rs`、`taskstore.rs`、各 SQLite 文件 | 各领域自己的 Store，尚无统一存储抽象 |
 | Platform | `apps/desktop/src-tauri`、`delta-computer`、`delta-stt`、`packaging/` | 平台外壳，不拥有 Runtime 权威 |
 
@@ -57,44 +53,45 @@ P0 的首要交付不是扩大功能面，而是把边界、可验证入口和�
 
 | 目标 | 当前状态 | 差距与影响 | 优先级 |
 |---|---|---|---|
-| 四产品域（办公/研究/创作/Coding） | 文档仍为三域；`DELTA_BLUEPRINT.md` 明确“不做 Coding Agent” | 产品边界、工具集、验证流程和 UI 入口都缺 Coding 闭环 | P0 |
+| 四产品方向（办公/研究/创作/Coding） | 基线文档仍为三域；本切片更新产品合同并补充 `grep` 和 Coding Skill | 更完整的项目编辑、验证入口及外部 Agent 协作仍待后续切片 | P0 |
 | 三级模块化 | 已有 crate/模块边界，但存在 `App.tsx`、`core_control_plane.rs` 等超大文件 | 变更耦合、审查成本高；没有稳定公共合同索引 | P0/P1 |
 | `Agent Router` / `Subagent` / `Team` | 只有静态 `DELTA_AGENT`，无子 Agent、团队板和并行协作 | 无法按任务选择 Native/外部 Agent，也无法交叉验证 | P1 |
 | 外部 Agent Adapter | 没有统一 Adapter；仅有 MCP/Connector | `Codex`、`Claude Code`、`OpenCode`、`Gemini CLI` 无法接入 | P1 |
 | Harness 插件兼容 | 文档多次借鉴 Harness，但没有兼容运行环境或插件矩阵 | 无法复用 Harness 生态，也无法独立启停 | P1/P2 |
 | 上下文工程 | 已有预算、压缩、工具结果外置、记忆 | 缺统一 `Context Engine`、经验记忆和 `Skill` 晋级闭环 | P1 |
 | 多 Agent UI | 当前 UI 围绕单 Agent 会话 | 缺 Agent 选择、委派、团队进度和交叉验证展示 | P2 |
-| Headless / Docker | `delta-headless` CLI 已可用 | 缺 HTTP/SSE、认证、Inbox CLI、可验证 Dockerfile | P0/P3 |
+| Headless / Docker | `delta-headless` CLI 有 `inbox list` / `inbox resolve`；运行中的任务可通过带 token 的本地 TCP 控制通道列出和处理 Inbox | 缺 HTTP/SSE Transport 和可验证 Dockerfile；Docker 未在本机验证 | P0/P3 |
 | UI 体验 | 单页应用，品牌色已集中；`App.tsx` 约 2.0k 行，`Transcript.tsx` 约 1.3k 行 | 信息密度高、面板堆叠；移动/平板适配未验证 | P3 |
-| 工程治理 | 无根 Cargo workspace；8 个锁文件；更新插件已删除 | 依赖版本分散；本地全量测试存在挂起项；缺性能基线 | P0/P1 |
+| 工程治理 | 无根 Cargo workspace；8 个锁文件；更新插件已删除 | 依赖版本分散；本次审计未运行 Rust/前端全量测试；缺性能基线 | P0/P1 |
 | 性能目标 | 未建立冷启动、内存、Token、取消延迟基线 | 无法证明 30%～70% 的提升 | P0 |
 
 ## 5. 主要风险
 
-1. **测试可靠性**：Windows AppContainer/Shell 测试在本机挂起，说明测试缺少统一的墙钟超时或环境前置检查；这会拖慢 CI 和本地回归。
-2. **边界漂移**：三域文档与四域目标并存；如果不先更新权威文档，后续 Coding/外部 Agent 改动会缺少合同依据。
-3. **Headless 安全**：当前 CLI 不监听网络；未来增加 HTTP/SSE 时必须先有认证、工作区隔离和出站规则，不能把 Tauri 的隐式信任带到服务端。
+1. **验证覆盖**：本机仅验证了 Headless 控制测试；完整 Windows 沙箱测试、Linux/macOS 构建和前端套件未运行。新增跨平台能力前需先确认 CI 覆盖与运行时限制。
+2. **边界漂移**：基线文档把 Coding 排除在产品范围之外；本切片更新产品与架构合同，并补充最小 Coding 能力，后续外部 Agent 仍需单独定义边界。
+3. **Headless 安全**：现有带 token 的本地 TCP 通道不能直接代表远程服务端安全。增加 HTTP/SSE 时必须具备认证、工作区隔离和出站规则，不能把 Tauri 的隐式信任带到服务端。
 4. **依赖分散**：每个 crate 独立锁文件，升级和漏洞处置需要重复操作；但立即引入 workspace 会影响 Tauri 打包路径，需要单独验证。
 5. **UI 单点复杂度**：`App.tsx` 同时承担会话、导航、任务、更新、通知等职责，任何新 Agent 能力都会继续放大它。
 
 ## 6. 建议的实施切片
 
-### P0-1 边界与文档对齐（独立 PR）
+### P0-1 Coding 边界与首个工具切片（当前任务分支）
 
-- 新增 ADR，记录四产品域、九职责域、外部 Agent 边界与 Harness 兼容为“目标能力”，不改变当前 Authority。
-- 更新 `target-architecture.md`、`README.md`、`DELTA_BLUEPRINT.md` 的相关章节；删除“不做 Coding Agent”的旧结论，改为“Coding 是统一工作能力的一部分，不另建 IDE/Runtime”。
-- 验收：文档不再互相矛盾；ADR 索引更新；不修改运行代码。
+- 新增 ADR，记录四产品方向、九职责域、外部 Agent 边界与 Harness 兼容为目标能力，不改变当前 Authority。
+- 更新 `target-architecture.md`、`README.md`、`DELTA_BLUEPRINT.md`，将 Coding 作为统一工作能力，不另建 IDE/Runtime。
+- 增加受现有读授权约束的有界代码搜索与内置 Coding 工作技能；不声称已实现外部 Agent、Harness 或完整 IDE 能力。
+- 验收：文档合同对齐；搜索工具有注册、路径授权、资源上限和脱敏行为验证；相关 Rust 检查通过。
 
-### P0-2 Headless 闭环（独立 PR）
+### P0-2 远程 Headless 与容器部署（后续切片）
 
-- 为 `delta-headless` 增加 Inbox 列表/处理命令，让 unattended Run 可以在无桌面环境完成审批或明确拒绝。
 - 增加最小 HTTP/SSE Transport（默认绑定 loopback，要求 bearer token），复用同一 `CoreControlPlane`，不复制业务逻辑。
 - 提交经过实际构建验证的 Dockerfile；如果本机没有 Docker，必须在 PR 中标注“未实机验证”，不得声称完成。
-- 验收：无桌面环境下完成一次需要审批的任务；取消/超时/恢复路径可复现。
+- 现有 `delta-headless` 已提供 Inbox CLI 与 token 保护的本地 TCP 控制通道；扩展前须复用同一 Inbox / CoreControlPlane 权威。
+- 验收：无桌面环境下完成一次需要审批的任务；取消/超时/恢复路径可复现；容器构建和运行证据明确。
 
 ### P0-3 测试与性能基线（独立 PR）
 
-- 为 AppContainer/Shell 测试增加统一超时与环境能力探测，挂起必须转为明确失败或跳过，而不是无限等待。
+- 检查 AppContainer/Shell 测试的超时与环境前置条件；根据实际 CI 结果修复不可诊断的挂起或误失败，不得把未复现的问题写成已发生故障。
 - 建立可复现的冷启动、空闲内存、工具调度、取消延迟、Token 消耗基线脚本；先记录，再优化。
 - 验收：CI 快速阶段可在目标时间内失败/通过；基线数据有固定硬件、模型和任务集。
 
@@ -119,7 +116,8 @@ P0 的首要交付不是扩大功能面，而是把边界、可验证入口和�
 
 ## 7. 未验证项
 
-- Windows AppContainer 全量测试未完成（本机挂起）。
+- Windows AppContainer 全量测试本次未运行；本机只验证了 Headless 控制测试。
+- 新增 `grep` 的 Windows reparse-point 文件拒绝路径已在本机编译，但未完成真实 reparse-point 行为测试；创建测试链接受系统权限限制（OS error 1314）。
 - Linux/macOS 沙箱与构建未在本机验证。
 - Docker 镜像与远程 Headless Transport 尚未实现。
 - 外部 Agent CLI、Harness 插件和真实模型兼容矩阵尚未开始。

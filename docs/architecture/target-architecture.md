@@ -6,13 +6,13 @@
 
 ## 1. 总体形态
 
-Delta 是一个本地优先的个人工作 AI Agent，只围绕三个产品域：
+Delta 是一个本地优先的个人工作 AI Agent，覆盖四个产品方向：
 
 ```text
-日常办公 | 研究分析 | 内容创作
+日常办公 | 研究分析 | 内容创作 | Coding
 ```
 
-底层是一套统一的工作系统，不是三个 Agent、三个 Runtime 或三个产品。
+底层是一套统一的工作系统，不是四个 Agent、四个 Runtime 或四套产品。
 
 ```text
                          Delta Desktop
@@ -26,21 +26,25 @@ Delta 是一个本地优先的个人工作 AI Agent，只围绕三个产品域�
                               │
         ┌─────────────┬───────┼────────┬─────────────┐
         ▼             ▼       ▼        ▼             ▼
-      Trust          Work  Capability Automation   Learning
-                              │
-                 ┌────────────┼────────────┐
-                 ▼            ▼            ▼
-              日常办公       研究分析       内容创作
-                              │
-                       Task Workers
-                 Python / PowerShell / Shell
+      Trust          Work  Capability Automation Intelligence
+        │             │       │        │             │
+        └─────────────┴───────┴────────┴──────┬──────┘
+                                               ▼
+                                     Storage / Platform
+                                               │
+                                        Task Workers
+                                 Python / PowerShell / Shell
+                                               │
+                    ┌──────────────┬───────────┼──────────┐
+                    ▼              ▼           ▼          ▼
+                 日常办公        研究分析      内容创作     Coding
 ```
 
 一句话边界：
 
 > **TypeScript 负责产品交互，Rust 负责 Runtime、状态、规则与事实；Python、PowerShell、Shell 只作为受控的工作执行语言。**
 
-## 2. 三个产品域
+## 2. 四个产品方向
 
 ### 日常办公
 
@@ -77,7 +81,15 @@ Delta 是一个本地优先的个人工作 AI Agent，只围绕三个产品域�
 
 包括长短文、自媒体内容、图文、信息图、图片生成与处理、短视频脚本 / 分镜 / 字幕 / 轻量生成处理，以及发布素材。专业的媒体模型 / 编辑器可以作为受控的外部能力接入，不要求核心 Runtime 自己实现媒体引擎。
 
-## 3. 七个长期逻辑模块
+### Coding
+
+```text
+理解代码库 → 定位问题 → 修改代码 → 运行检查 → 审查差异 → 交付变更
+```
+
+覆盖项目理解、代码编辑、终端命令、Git、测试与工程验证。Coding 复用 Delta 的工作区授权、Runtime、审批、沙箱、Artifact 与 Validation；Delta 不另建 IDE 或核心 Agent Runtime。外部 Coding Agent 只能作为可选 Capability 接入。
+
+## 3. 九个长期逻辑模块
 
 ### Experience（体验层）
 
@@ -90,6 +102,18 @@ UI 不自行推导权威业务事实。
 Rust 负责 Session / Run / Turn（会话 / 运行 / 轮次）、Agent loop、Context / Compaction（上下文与压缩）、模型调用与流式输出（Model invocation / streaming）、工具分发（Tool dispatch）、Steering、Retry / Resume / Recovery（重试 / 恢复）的编排。
 
 Runtime 决定下一步做什么，但不拥有无限的权限。
+
+### Intelligence（智能）
+
+负责目标理解、任务规划、Agent 路由、上下文编译、记忆、检索、压缩策略和经验评估。它向 Runtime 提供有界的建议与上下文，不拥有权限、审批或正式工作状态。
+
+记忆与经验演进包括 Preference、Experience、Failure Memory、Skill Candidate、Evaluation、Version、Promotion / Rollback / Retirement。
+
+```text
+工作：Goal → Run → Artifact
+学习：Run → Feedback → Experience
+演进：Experience → Skill Candidate → Evaluate → Promote / Reject
+```
 
 ### Trust（信任）
 
@@ -105,21 +129,19 @@ Rust 负责 Workspace、Source（来源）、Citation（引用）、Artifact（�
 
 主要的扩展面。Rust 作为 Host / Registry / Policy 边界；Native Tool（原生工具）、Worker、MCP、Connector（连接器）与 External Adapter（外部适配器）提供具体能力。
 
-三个产品域主要通过 Capability / Skill 深化，而不是通过增加 Runtime 或 Agent 数量来扩张。
+四个产品方向主要通过 Capability / Skill 深化，而不是通过增加 Runtime 或 Agent 数量来扩张。
 
 ### Automation（自动化）
 
 Scheduler（调度器）、定时 / 条件任务（Scheduled / Conditional Task）、唤醒（Wake）、收件箱（Inbox）、通知（Notification）、入站事件（Inbound Event），以及 Connector lifecycle（连接器生命周期）。Automation 不能绕过 Runtime / Trust / Work。
 
-### Learning（学习）
+### Storage（存储）
 
-Memory（记忆）、Preference（偏好）、Experience（经验）、Failure Memory（失败记忆）、Skill Candidate（候选 Skill）、Evaluation（评估）、Version（版本），以及 Promotion（晋级）/ Rollback（回滚）/ Retirement（退役）。
+为领域 Store 提供 SQLite、文件存储、索引、缓存、备份及迁移所需的技术适配。各领域仍拥有自己的数据语义和状态权威；Storage 不成为跨领域的第二套业务数据库。SQLite 是默认实现，替换实现须通过相同存储合同与迁移验证。
 
-```text
-工作：Goal → Run → Artifact
-学习：Run → Feedback → Experience
-进化：Experience → Skill Candidate → Evaluate → Promote / Reject
-```
+### Platform（平台）
+
+提供桌面、Headless、容器、服务端及操作系统适配。Tauri、HTTP/SSE 和其他 Transport 只承载同一业务合同，不复制 Runtime 或 Trust 逻辑；没有验证需要时，不为本地桌面强制启动网络服务。
 
 ## 4. Skill 是主要的扩展单位
 
@@ -136,7 +158,7 @@ templates
 optional scripts
 ```
 
-Learning 可以提出候选 Skill，但不能未经治理就把一次成功的任务提升为永久的高权限能力。
+Intelligence 可以提出候选 Skill，但不能未经治理就把一次成功的任务提升为永久的高权限能力。
 
 ## 5. 语言边界
 
@@ -195,21 +217,25 @@ Delta 优先采用模块化单体，不为逻辑模块机械地创建本地微�
 Experience (TypeScript)
         ↓
 Runtime (Rust)
-   ┌────┼────┐
-   ▼    ▼    ▼
- Trust Work Capability
-   │           │
-   ├──────┐    ▼
-   ▼      ▼  Worker / External
-Automation Learning
+   ┌────┼─────┬─────┬───────────┬───────────┐
+   ▼    ▼     ▼     ▼           ▼           ▼
+ Trust Work Capability Automation Intelligence Storage
+                         │           │
+                         └─────┬─────┘
+                               ▼
+                    Worker / optional Adapter
+                               ▲
+                        Platform transports
 ```
 
 原则：
 
 - 变化快的 Capability / Experience 不污染变化慢的 Trust；
-- Learning 不反向拥有 Trust；
+- Intelligence 不反向拥有 Trust；
 - Worker 不反向拥有 Runtime；
 - Automation 不绕过 Runtime；
+- Storage 不拥有领域业务状态；
+- Platform transport 不复制 Runtime / Trust；
 - Work 的正式事实只由受信任的控制面登记；
 - 没有充分证据，不增加新进程、新服务、新协议或顶级抽象。
 
@@ -233,17 +259,17 @@ TypeScript Experience
         ↓
 Rust Runtime / Trust / Work
         ↓
-Capability / Automation / Learning
+Intelligence / Capability / Automation / Storage
         ↓
-Controlled Worker / External
+Controlled Worker / optional External Adapter
 ```
 
 并且：
 
-- 三个产品域可以持续扩展；
+- 四个产品方向可以持续扩展；
 - Skill 是主要的扩展单位；
 - Worker 不拥有核心 Authority；
 - Human Control、Recovery、Ledger、Validation 保持稳定；
-- Learning 能改善方法，但不能自行扩权；
+- Intelligence 能改善方法，但不能自行扩权；
 - 本地核心工作不依赖不必要的外部服务；
 - 架构和命名都由真实边界驱动，而不是由品牌包装驱动。

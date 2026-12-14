@@ -112,6 +112,11 @@ fn build_files(_context: &CapabilityContext) -> Vec<CapabilityRegistration> {
     ]
 }
 
+/// Workspace search is read-only and uses the same read grants as file access.
+fn build_search(_context: &CapabilityContext) -> Vec<CapabilityRegistration> {
+    vec![super::workspace_search::registration()]
+}
+
 /// Shell registration — the registration is stateless; the executor is needed at
 /// execution time, not at registration time.
 fn build_shell(_context: &CapabilityContext) -> Vec<CapabilityRegistration> {
@@ -241,6 +246,14 @@ pub const CAPABILITIES: &[Capability] = &[
         build: build_files,
         requires: &["workspace"],
         risk: &[RiskClass::Read, RiskClass::WriteLocal],
+    },
+    Capability {
+        id: "search",
+        name: "Workspace Search",
+        description: "Search text in approved workspace files (grep).",
+        build: build_search,
+        requires: &["workspace"],
+        risk: &[RiskClass::Read],
     },
     Capability {
         id: "shell",

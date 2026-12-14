@@ -70,6 +70,7 @@ impl CapabilityHost {
         };
         let ids = &[
             "files",
+            "search",
             "shell",
             "todo",
             "web",
