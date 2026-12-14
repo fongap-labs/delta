@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-14T12:29:32.076Z",
+  "last_updated": "2026-12-14T12:32:09.644Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -424,7 +424,7 @@
       "depends_on": [
         "G00"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "四个强制子任务均有真实证据且静态门禁全绿时，基础架构门禁成立。",
@@ -622,7 +622,7 @@
         "G00"
       ],
       "parent": "G01",
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "产品中立性门禁检查真实包依赖而非仅包名；产品使用门禁以真实 profile 语料验证运行时产品耦合边界，两者均有可执行证据。",
@@ -650,6 +650,17 @@
               "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
               "recorded_at": "2026-12-13T15:40:38.610Z",
               "pr": null
+            },
+            {
+              "source_sha": "e267b758c0dc806e2f24f9f0ed0a0a8635eaddbc",
+              "command": "pnpm exec tsx scripts/verify-product-neutrality.ts",
+              "test_entry": "scripts/verify-product-neutrality.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
+              "recorded_at": "2026-12-14T12:31:08.219Z",
+              "pr": null
             }
           ]
         },
@@ -675,6 +686,17 @@
               "result": "passed",
               "artifact_digest": "sha256:5436f499ae981b089876adfba3389f9518868ebb8d0237179461521b26ff5f46",
               "recorded_at": "2026-12-13T15:40:50.072Z",
+              "pr": null
+            },
+            {
+              "source_sha": "e267b758c0dc806e2f24f9f0ed0a0a8635eaddbc",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-product-use.spec.ts",
+              "test_entry": "scripts/verify-product-use.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:6c4afb5ed20c04cb34ba6779453b880e6f79a793470a3af32839b94ff1bc0d98",
+              "recorded_at": "2026-12-14T12:31:23.166Z",
               "pr": null
             }
           ]
@@ -726,7 +748,7 @@
       "depends_on": [
         "G01"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "Goal 生命周期与 Step 逻辑状态均由 goal 包真实行为测试覆盖；非法转换、迟到事件与版本校验在 replay/投影测试中均有断言。",
@@ -811,7 +833,7 @@
       "depends_on": [
         "G02"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "CAS 修订与轮次幂等由 goal/round-driver 行为测试覆盖；requestId 幂等合同由 idempotency 门禁固定为声明式不变量，重复请求与冲突由既有测试拒绝。",
@@ -912,7 +934,7 @@
       "depends_on": [
         "G03"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "磁盘重建与在线投影的等值断言已补齐；现有 JSONL/SQLite 套件覆盖写入、迁移与并发租约，验收证据待在新提交上记录。",
@@ -1022,7 +1044,7 @@
       "depends_on": [
         "G04"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -1074,7 +1096,7 @@
       "depends_on": [
         "G05"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -1133,7 +1155,7 @@
       "depends_on": [
         "G06"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -1239,7 +1261,7 @@
         "G08"
       ],
       "parent": "G10",
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -1278,7 +1300,7 @@
         "G10.01"
       ],
       "parent": "G10",
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -1377,7 +1399,7 @@
         "G10.02"
       ],
       "parent": "G10",
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -1453,7 +1475,7 @@
         "G10.03"
       ],
       "parent": "G10",
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -1505,7 +1527,7 @@
         "G10.03"
       ],
       "parent": "G10",
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -1581,7 +1603,7 @@
         "G10.03"
       ],
       "parent": "G10",
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -1622,7 +1644,7 @@
         "G10.05"
       ],
       "parent": "G10",
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -1751,7 +1773,7 @@
         "G10.05",
         "G10.08"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -1798,7 +1820,7 @@
         "G10.05",
         "G10.08"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -1837,7 +1859,7 @@
       "depends_on": [
         "G12"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -1874,7 +1896,7 @@
       "depends_on": [
         "G12"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -1911,6 +1933,17 @@
               "artifact_digest": "sha256:731c597b3a6dfde8a5a39e0270bcae7a2d30bb1c82f7790a34220249cf08a99b",
               "recorded_at": "2026-12-14T12:03:58.394Z",
               "pr": null
+            },
+            {
+              "source_sha": "e267b758c0dc806e2f24f9f0ed0a0a8635eaddbc",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-memory.spec.ts",
+              "test_entry": "scripts/verify-workspace-memory.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:99caf9d526de65e446562189e1cdfd3e3f693d300bdbfc79b3527f4994240cc6",
+              "recorded_at": "2026-12-14T12:31:27.451Z",
+              "pr": null
             }
           ]
         }
@@ -1923,7 +1956,7 @@
         "G08",
         "G13"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -1967,7 +2000,7 @@
         "G03",
         "G15"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -2007,7 +2040,7 @@
         "G11",
         "G13"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -2048,7 +2081,7 @@
       "depends_on": [
         "G14"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -2177,7 +2210,7 @@
       "depends_on": [
         "G18"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
