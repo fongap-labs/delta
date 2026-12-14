@@ -728,7 +728,12 @@ fn parse_contract(text: &str, fallback: &str) -> Result<SkillContract, ShadowRea
 fn parse_string_list(value: &str) -> Result<Vec<String>, ShadowReadError> {
     let trimmed = value.trim();
     if trimmed.starts_with('[') {
-        let parsed: Vec<String> = serde_json::from_str(trimmed).map_err(|_| {
+        let array_value = trimmed
+            .rfind(']')
+            .filter(|end| trimmed[end + 1..].trim_start().starts_with('#'))
+            .map(|end| &trimmed[..=end])
+            .unwrap_or(trimmed);
+        let parsed: Vec<String> = serde_json::from_str(array_value).map_err(|_| {
             ShadowReadError::Parse(format!("skill field must be a JSON string array: {value}"))
         })?;
         return Ok(parsed);
@@ -1467,7 +1472,7 @@ mod tests {
     #[test]
     fn skill_contract_json_array_capabilities() {
         let contract = parse_contract(
-            "---\nname: brief\ncapabilities: [\"file.read\",\"search\"]\n---\nDo it",
+            "---\nname: brief\ncapabilities: [\"file.read\",\"search\"] # 技能所需能力列表\n---\nDo it",
             "fallback",
         )
         .unwrap();

@@ -4,7 +4,7 @@
 
 > 本文只描述**当前有效的物理仓库结构与命名规则**。长期逻辑模块和目标依赖方向见 [`target-architecture.md`](target-architecture.md)。
 
-Experience / Runtime / Intelligence / Trust / Work / Capability / Automation / Storage / Platform 是逻辑职责，不要求机械地创建同名的顶层目录、crate 或进程。Learning 属于 Intelligence，不是单独的顶层职责域。
+Experience（体验）/ Runtime（运行时）/ Intelligence（智能）/ Trust（信任）/ Work（工作）/ Capability（能力）/ Automation（自动化）/ Storage（存储）/ Platform（平台）是逻辑职责，不要求机械地创建同名的顶层目录、crate 或进程。Learning（学习）属于 Intelligence，不是单独的顶层职责域。
 
 ## 命名总原则
 
@@ -86,7 +86,7 @@ delta-artifact
 | `projects/delta/apps/` | 用户可运行的应用（当前为 `projects/delta/apps/desktop/`） |
 | `projects/delta/contracts/` | 版本化的跨进程 / 跨仓库合同定义（`README.md` 为中文说明，`CONTRACT_RULES.md` 为英文机器读取规则；JSON Schema 位于 `projects/delta/schemas/`） |
 | `projects/delta/core/` | 少量 Python 辅助代码（`roots.py`、`pdf_support.py`），不再承载 Runtime |
-| `projects/delta/crates/` | Rust workspace crates（`delta-core`、`delta-computer`、`delta-stt`、`delta-sdk` 等） |
+| `projects/delta/crates/` | Rust 工作区（workspace）代码包（`delta-core`、`delta-computer`、`delta-stt`、`delta-sdk` 等），承载可信运行时与桌面平台能力 |
 | `projects/delta/delta_extension_api/` | 面向已安装扩展的稳定 Python 扩展 API |
 | `projects/delta/integrations/` | Connector、Tool、Web 等外部能力（当前子目录：`capabilities`、`connectors`、`managed`、`tools`、`web`） |
 | `projects/delta/packages/` | 跨模块的基础能力、迁移 bridge，以及 Python Worker SDK（`delta_worker_sdk`） |
@@ -157,7 +157,7 @@ Anthropic-compatible
 
 - Integration 不拥有 Runtime / Trust / Work 权威；
 - Skill 不直接获得额外权限；
-- MCP / Connector 不绕过 Policy / Approval / Ledger / Validation；
+- MCP / Connector（连接器）必须遵循策略、审批、账本与成果验证流程，不得绕过统一控制；
 - Python 能力通过受控的 Capability ABI 使用；
 - Connector / provider 代码只依赖只读的 `SecretSource`，不得自行创建文件型 `CredentialStore`；具体的保险库只允许出现在 headless / operator 兼容入口中；
 - Connector 工具的启用状态由 Rust `ApplicationStore` 统一拥有，不得写入 `secrets.json`，也不得由 Extension 维护第二套状态。
@@ -192,13 +192,13 @@ docs/
 
 权威入口：
 
-- 产品：[`docs/DELTA_BLUEPRINT.md`](../DELTA_BLUEPRINT.md)；
-- 目标架构：[`docs/architecture/target-architecture.md`](target-architecture.md)；
-- 当前 Runtime 合同：[`docs/architecture/runtime-public-contract.md`](runtime-public-contract.md)；
-- Capability ABI：[`docs/architecture/capability-abi.md`](capability-abi.md)；
+- 产品蓝图：[`docs/DELTA_BLUEPRINT.md`](../DELTA_BLUEPRINT.md)；
+- 目标架构说明与职责边界：[`docs/architecture/target-architecture.md`](target-architecture.md)；
+- 当前 Runtime 运行时合同：[`docs/architecture/runtime-public-contract.md`](runtime-public-contract.md)；
+- Capability 能力接口（ABI）及扩展调用约定：[`docs/architecture/capability-abi.md`](capability-abi.md)；
 - 当前结构与命名：本文（[`docs/architecture/repository-layout.md`](repository-layout.md)）；
 - 历史决策：[`docs/architecture/adr/`](adr/README.md)；
-- 治理文档：[`docs/governance/`](../governance/)。
+- 治理文档目录：[`docs/governance/`](../governance/README.md)。
 
 已完成且不再定义当前架构的一次性迁移说明，不留在 active 的架构目录中；历史通过 Git / PR / ADR / CHANGELOG 追溯。
 

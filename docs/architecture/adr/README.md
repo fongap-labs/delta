@@ -43,7 +43,7 @@
 | [0082](0082-foundation-suite-clean-cut.md) | Foundation 与 Suite 的干净切割（已接受；合同包、CI 闸门与迁移阶段） |
 | [0083](0083-product-edition-marker.md) | Delta / Delta Pro 只由 About 的 edition 标记区分（已接受） |
 | [0084](0084-auto-approve-reviewer.md) | 自动放行审阅者（提议，默认关闭） |
-| [0085](0085-office-worker.md) | Office Worker（已接受） |
+| [0085](0085-office-worker.md) | Office Worker 办公任务执行器（已接受） |
 | [0086](0086-vision-bridge.md) | 视觉桥接（已接受） |
 | [0087](0087-scholarly-literature-tools.md) | 学术文献工具（已采用，待联网验证） |
 | [0088](0088-deterministic-table-tools.md) | 确定性表格对账与核查（已采用） |

@@ -4,7 +4,7 @@ description: Understand code, make changes, code review and verify projects / �
 source: builtin
 version: 1
 side_effect: local_write
-capabilities: ["file.read", "file.search", "file.write", "shell.execute"]
+capabilities: ["file.read", "file.search", "file.write", "shell.execute"] # 文件读取、代码搜索、文件写入与经审批的命令执行能力
 permissions: []
 ---
 

@@ -93,12 +93,12 @@ fn run_search(
     let Some(pattern) = job.arguments.get("pattern").and_then(Value::as_str) else {
         return CapabilityResult::failed(&job.job_id, "pattern is required", Some("arguments"));
     };
-    let case_sensitive = job
+    let is_case_sensitive = job
         .arguments
         .get("case_sensitive")
         .and_then(Value::as_bool)
         .unwrap_or(true);
-    let regex = match compile_pattern(pattern, case_sensitive) {
+    let regex = match compile_pattern(pattern, is_case_sensitive) {
         Ok(regex) => regex,
         Err(error) => {
             return CapabilityResult::failed(&job.job_id, &error, Some("arguments"));
@@ -150,7 +150,7 @@ fn run_search(
     }
 }
 
-fn compile_pattern(pattern: &str, case_sensitive: bool) -> Result<Regex, String> {
+fn compile_pattern(pattern: &str, is_case_sensitive: bool) -> Result<Regex, String> {
     if pattern.trim().is_empty() {
         return Err("pattern must not be empty".to_owned());
     }
@@ -158,7 +158,7 @@ fn compile_pattern(pattern: &str, case_sensitive: bool) -> Result<Regex, String>
         return Err(format!("pattern exceeds {MAX_PATTERN_BYTES} bytes"));
     }
     RegexBuilder::new(pattern)
-        .case_insensitive(!case_sensitive)
+        .case_insensitive(!is_case_sensitive)
         .size_limit(1024 * 1024)
         .dfa_size_limit(1024 * 1024)
         .build()
@@ -209,7 +209,7 @@ where
     };
     let root_metadata =
         fs::symlink_metadata(root).map_err(|error| SearchError::Io(error.to_string()))?;
-    let scope_is_workspace = workspace_root.is_some_and(|workspace| workspace == scope_root);
+    let is_workspace_scope = workspace_root.is_some_and(|workspace| workspace == scope_root);
     let display_root = workspace_root
         .filter(|workspace| root.starts_with(workspace))
         .or_else(|| {
@@ -219,19 +219,19 @@ where
         })
         .unwrap_or(root);
     if root_metadata.is_file() {
-        if should_skip_file(root, scope_root, scope_is_workspace) {
+        if should_skip_file(root, scope_root, is_workspace_scope) {
             state.skipped_restricted_paths += 1;
         } else {
             search_file(root, scope_root, display_root, &mut state)?;
         }
     } else if root_metadata.is_dir() {
-        if selected_root_is_restricted(root, scope_root, scope_is_workspace, true) {
+        if selected_root_is_restricted(root, scope_root, is_workspace_scope, true) {
             state.skipped_restricted_paths += 1;
         } else {
             search_directory(
                 root,
                 scope_root,
-                scope_is_workspace,
+                is_workspace_scope,
                 display_root,
                 0,
                 &mut state,
@@ -257,7 +257,7 @@ where
 fn search_directory<F>(
     root: &Path,
     scope_root: &Path,
-    scope_is_workspace: bool,
+    is_workspace_scope: bool,
     display_root: &Path,
     depth: usize,
     state: &mut SearchState<'_, F>,
@@ -285,13 +285,13 @@ where
     }
     let entries = fs::read_dir(&canonical).map_err(|error| SearchError::Io(error.to_string()))?;
     let mut paths = Vec::new();
-    let mut entry_limit_reached = false;
+    let mut has_entry_limit = false;
     for entry in entries {
         if (state.is_cancelled)() {
             return Err(SearchError::Cancelled);
         }
         if state.visited_entries >= MAX_SCAN_ENTRIES {
-            entry_limit_reached = true;
+            has_entry_limit = true;
             break;
         }
         paths.push(
@@ -316,27 +316,27 @@ where
             continue;
         }
         if metadata.is_dir() {
-            if should_skip_directory(&path, scope_root, scope_is_workspace) {
+            if should_skip_directory(&path, scope_root, is_workspace_scope) {
                 state.skipped_restricted_paths += 1;
                 continue;
             }
             search_directory(
                 &path,
                 scope_root,
-                scope_is_workspace,
+                is_workspace_scope,
                 display_root,
                 depth + 1,
                 state,
             )?;
         } else if metadata.is_file() {
-            if should_skip_file(&path, scope_root, scope_is_workspace) {
+            if should_skip_file(&path, scope_root, is_workspace_scope) {
                 state.skipped_restricted_paths += 1;
                 continue;
             }
             search_file(&path, scope_root, display_root, state)?;
         }
     }
-    if entry_limit_reached {
+    if has_entry_limit {
         state.is_truncated = true;
     }
     Ok(())
@@ -460,7 +460,7 @@ fn open_search_file(path: &Path) -> io::Result<File> {
 fn selected_root_is_restricted(
     root: &Path,
     scope_root: &Path,
-    scope_is_workspace: bool,
+    is_workspace_scope: bool,
     is_directory: bool,
 ) -> bool {
     if !is_directory && should_skip_file_name(root) {
@@ -473,22 +473,22 @@ fn selected_root_is_restricted(
         relative.parent().unwrap_or(Path::new(""))
     };
     path_has_restricted_directory(directory_path)
-        || (!scope_is_workspace && is_restricted_directory_name(scope_root.file_name()))
+        || (!is_workspace_scope && is_restricted_directory_name(scope_root.file_name()))
 }
 
-fn should_skip_directory(path: &Path, scope_root: &Path, scope_is_workspace: bool) -> bool {
+fn should_skip_directory(path: &Path, scope_root: &Path, is_workspace_scope: bool) -> bool {
     let relative = path.strip_prefix(scope_root).unwrap_or(path);
     path_has_restricted_directory(relative)
-        || (!scope_is_workspace && is_restricted_directory_name(scope_root.file_name()))
+        || (!is_workspace_scope && is_restricted_directory_name(scope_root.file_name()))
 }
 
-fn should_skip_file(path: &Path, scope_root: &Path, scope_is_workspace: bool) -> bool {
+fn should_skip_file(path: &Path, scope_root: &Path, is_workspace_scope: bool) -> bool {
     if should_skip_file_name(path) {
         return true;
     }
     let relative = path.strip_prefix(scope_root).unwrap_or(path);
     path_has_restricted_directory(relative.parent().unwrap_or(Path::new("")))
-        || (!scope_is_workspace && is_restricted_directory_name(scope_root.file_name()))
+        || (!is_workspace_scope && is_restricted_directory_name(scope_root.file_name()))
 }
 
 fn should_skip_file_name(path: &Path) -> bool {

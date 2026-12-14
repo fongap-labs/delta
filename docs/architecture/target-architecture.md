@@ -26,7 +26,7 @@ Delta 是一个本地优先的个人工作 AI Agent，覆盖四个产品方向�
                               │
         ┌─────────────┬───────┼────────┬─────────────┐
         ▼             ▼       ▼        ▼             ▼
-      Trust          Work  Capability Automation Intelligence
+      Trust 信任     Work 工作  Capability 能力 Automation 自动化 Intelligence 智能
         │             │       │        │             │
         └─────────────┴───────┴────────┴──────┬──────┘
                                                ▼
@@ -112,7 +112,7 @@ Runtime 决定下一步做什么，但不拥有无限的权限。
 ```text
 工作：Goal → Run → Artifact
 学习：Run → Feedback → Experience
-演进：Experience → Skill Candidate → Evaluate → Promote / Reject
+演进：Experience（经验）→ Skill Candidate（技能候选）→ Evaluate（评估）→ Promote（晋级）/ Reject（拒绝）
 ```
 
 ### Trust（信任）
@@ -219,7 +219,7 @@ Experience (TypeScript)
 Runtime (Rust)
    ┌────┼─────┬─────┬───────────┬───────────┐
    ▼    ▼     ▼     ▼           ▼           ▼
- Trust Work Capability Automation Intelligence Storage
+ Trust 信任  Work 工作  Capability 能力  Automation 自动化  Intelligence 智能  Storage 存储
                          │           │
                          └─────┬─────┘
                                ▼
@@ -235,7 +235,7 @@ Runtime (Rust)
 - Worker 不反向拥有 Runtime；
 - Automation 不绕过 Runtime；
 - Storage 不拥有领域业务状态；
-- Platform transport 不复制 Runtime / Trust；
+- Platform 传输层不复制 Runtime（运行时）与 Trust（信任）职责；
 - Work 的正式事实只由受信任的控制面登记；
 - 没有充分证据，不增加新进程、新服务、新协议或顶级抽象。
 
@@ -259,9 +259,9 @@ TypeScript Experience
         ↓
 Rust Runtime / Trust / Work
         ↓
-Intelligence / Capability / Automation / Storage
+Intelligence（智能）/ Capability（能力）/ Automation（自动化）/ Storage（存储）
         ↓
-Controlled Worker / optional External Adapter
+受控 Worker（执行器）/ 可选 External Adapter（外部适配器）
 ```
 
 并且：

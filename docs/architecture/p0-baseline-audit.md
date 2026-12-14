@@ -26,7 +26,7 @@ P0 的首要交付不是扩大功能面，而是把边界、可验证入口和�
 | TypeScript | 141 个文件，16,583 行 |
 | TSX | 136 个文件，29,406 行 |
 | Python | 109 个文件，14,339 行 |
-| Rust crate | 6 个（`delta-core`、`delta-computer`、`delta-connect`、`delta-sdk`、`delta-stt`、`delta-sync`） |
+| Rust crate（Rust 软件包） | 6 个基础软件包（`delta-core`、`delta-computer`、`delta-connect`、`delta-sdk`、`delta-stt`、`delta-sync`），组成运行时、桌面能力、连接器与同步组件 |
 | Rust 锁文件 | 8 个，按 crate / 应用分开；另有 `uv.lock` |
 | Headless 控制测试 | 基线只运行 `delta-headless` 测试目标：1 通过；需要本机 loopback 权限 |
 | Coding 搜索基线 | 尚无代码库文本搜索工具；文件读写与 Shell 已存在 |
@@ -38,11 +38,11 @@ P0 的首要交付不是扩大功能面，而是把边界、可验证入口和�
 | 目标职责域 | 当前主要实现 | 权威所有者 |
 |---|---|---|
 | Experience | `apps/desktop/src`（React） | UI 只拥有展示与交互，不拥有业务事实 |
-| Runtime | `runtime.rs`、`runtime/*`、`core_control_plane.rs`、`control_plane.rs` | `Rust RuntimeHost` / `CoreControlPlane` |
-| Trust | `policy.rs`、`approval.rs`、`ledger.rs`、`idemlog.rs`、`egress.rs`、`capability/*sandbox*` | Rust Trust 模块 |
-| Work | `artifact.rs`、`source_citation.rs`、`validation.rs` | Rust Work 模块 |
-| Capability | `capability/`、`skills.rs`、`mcp*.rs`、`extension_manifest.rs` | `Rust Capability Host` + `Worker/MCP` 边界 |
-| Automation | `automation.rs`、`inbox.rs`、`folder_trigger.rs` | Rust Automation 模块 |
+| 运行时（Runtime） | `runtime.rs`、`runtime/*`、`core_control_plane.rs`、`control_plane.rs` | Rust RuntimeHost（运行时主机）与 CoreControlPlane（核心控制面） |
+| 信任（Trust） | `policy.rs`、`approval.rs`、`ledger.rs`、`idemlog.rs`、`egress.rs`、`capability/*sandbox*` | Rust 信任模块，负责权限、审批与审计边界 |
+| 工作（Work） | `artifact.rs`、`source_citation.rs`、`validation.rs` | Rust 工作模块，负责成果、来源和验证状态 |
+| 能力（Capability） | `capability/`、`skills.rs`、`mcp*.rs`、`extension_manifest.rs` | Rust 能力主机与 Worker/MCP 边界，提供受控工具扩展 |
+| 自动化（Automation） | `automation.rs`、`inbox.rs`、`folder_trigger.rs` | Rust 自动化模块，管理触发器、收件箱和通知 |
 | Intelligence | `memory.rs`、`retrieval/`、`conversation_search.rs`、`runtime` 中的压缩与上下文预算 | `Rust Runtime / Memory` |
 | Storage | `application.rs`、`taskstore.rs`、各 SQLite 文件 | 各领域自己的 Store，尚无统一存储抽象 |
 | Platform | `apps/desktop/src-tauri`、`delta-computer`、`delta-stt`、`packaging/` | 平台外壳，不拥有 Runtime 权威 |

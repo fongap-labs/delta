@@ -414,7 +414,7 @@ Capability 是执行能力。
 可能来自：
 
 - Rust 原生工具（Native Tool）；
-- Python / PowerShell / Shell Worker；
+- 由 Python、PowerShell 与 Shell Worker 执行具体任务；
 - MCP；
 - 连接器（Connector）；
 - 外部图片 / 视频 / Office / Research 服务。

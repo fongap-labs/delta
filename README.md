@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="projects/delta/resources/brand/delta-logo-256x256.png" width="112" alt="Delta 标志">
+<img src="projects/delta/resources/brand/delta-logo-256x256.png" width="112" alt="Delta 标志，本地优先个人人工智能工作助手产品图标">
 
 # Delta
 
 本地优先的个人 AI 工作助手，帮助完成日常办公、研究分析、内容创作与 Coding，并使用同一套 Runtime、安全控制和成果验证流程。
 
-[![License](https://img.shields.io/badge/License-Apache%202.0-286F78?style=flat-square&labelColor=1D3F45)](LICENSE) [![Python](https://img.shields.io/badge/Python-3.12-3E7F86?style=flat-square&labelColor=1D3F45)](projects/delta/.python-version) [![Node.js](https://img.shields.io/badge/Node.js-22-4E7C6F?style=flat-square&labelColor=1D3F45)](projects/delta/.nvmrc) [![Rust](https://img.shields.io/badge/Rust-stable-8C6D3F?style=flat-square&labelColor=1D3F45)](projects/delta/rust-toolchain.toml) [![Tauri](https://img.shields.io/badge/Tauri-2-2D5C6B?style=flat-square&labelColor=1D3F45)](projects/delta/apps/desktop) [![Status](https://img.shields.io/badge/Status-pre--release-7A5C2E?style=flat-square&labelColor=1D3F45)](CHANGELOG.md) [![Release](https://img.shields.io/github/v/release/fongap-labs/delta?label=Latest&display_name=tag&sort=semver&style=flat-square&labelColor=1D3F45)](https://github.com/fongap-labs/delta/releases/latest)
+[![License](https://img.shields.io/badge/License-Apache%202.0-286F78?style=flat-square&labelColor=1D3F45)](LICENSE) [![Python](https://img.shields.io/badge/Python-3.12-3E7F86?style=flat-square&labelColor=1D3F45)](projects/delta/.python-version) [![Node.js](https://img.shields.io/badge/Node.js-22-4E7C6F?style=flat-square&labelColor=1D3F45)](projects/delta/.nvmrc) [![Rust](https://img.shields.io/badge/Rust-stable-8C6D3F?style=flat-square&labelColor=1D3F45)](projects/delta/rust-toolchain.toml) [![Tauri](https://img.shields.io/badge/Tauri-2-2D5C6B?style=flat-square&labelColor=1D3F45)](projects/delta/apps/desktop) [![Status](https://img.shields.io/badge/Status-pre--release-7A5C2E?style=flat-square&labelColor=1D3F45)](CHANGELOG.md) [![Release](https://img.shields.io/github/v/release/fongap-labs/delta?label=Latest&display_name=tag&sort=semver&style=flat-square&labelColor=1D3F45)](https://github.com/fongap-labs/delta/releases/latest) 这些徽章用于查看许可证、主要技术栈、框架与发行状态。
 
 [快速开始](#快速开始) · [贡献指南](CONTRIBUTING.md) · [安全策略](SECURITY.md)
 
@@ -64,10 +64,6 @@ flowchart LR
     D --> E["你：确认需要批准的动作（文件保存）"]
     E --> F["Delta：完成交付物"]
     F --> G["你：接收周报与待办清单"]
-    classDef brand fill:#286F78,stroke:#1D3F45,color:#FBF9F9
-    classDef soft fill:#E7F0F1,stroke:#286F78,color:#1D3F45
-    class G brand
-    class A,B,C,D,E,F soft
 ```
 
 如果某个动作需要确认（比如把周报发到外部），Delta 会先问你。
@@ -115,7 +111,8 @@ Delta 提供两种使用方式：**便携包直接运行**（无需安装开发�
 git clone https://github.com/fongap-labs/delta.git
 cd delta
 uv sync --locked --extra dev   # 安装 Python 依赖，严格按锁文件版本
-cd projects/delta/apps/desktop
+cd projects/delta
+cd apps/desktop
 npm install                    # 安装前端依赖
 npm run tauri dev              # 启动桌面应用（首次编译 Rust 需要几分钟）
 ```
@@ -156,12 +153,6 @@ flowchart TB
     UI["体验层 Experience<br/>TypeScript / React：你看到的界面"] --> RT["运行时 Runtime<br/>Rust：会话、运行与规则"]
     RT --> MOD["Intelligence 智能 · Trust 信任 · Work 工作<br/>Capability 能力 · Automation 自动化<br/>Storage 存储 · Platform 平台"]
     MOD --> SRC["原生工具 · Worker · MCP · Connector · 外部适配器"]
-    classDef brand fill:#286F78,stroke:#1D3F45,color:#FBF9F9
-    classDef soft fill:#E7F0F1,stroke:#286F78,color:#1D3F45
-    classDef warm fill:#F4EDE0,stroke:#8C6D3F,color:#3B2E1A
-    class RT brand
-    class UI,MOD soft
-    class SRC warm
 ```
 
 - **运行时（Runtime）**：Delta 的核心。它对工作状态、审批和验证拥有**权威（Authority）**，即某件事只由一个模块负责。
@@ -179,7 +170,7 @@ flowchart TB
 | `projects/delta/crates/` | Rust 代码，包括运行时 |
 | `projects/delta/core/` | Python 核心包（`pdf_support.py`、`roots.py` 等文档处理工具） |
 | `projects/delta/integrations/`、`projects/delta/packages/` | 能力、连接器与共享包 |
-| `projects/delta/contracts/`、`projects/delta/schemas/`、`projects/delta/delta_extension_api/` | 合同、JSON Schema 与扩展接口 |
+| `projects/delta/contracts/`、`projects/delta/schemas/`、`projects/delta/delta_extension_api/` | 跨进程合同、JSON 结构定义及扩展接口规范 |
 | `projects/delta/packaging/`、`projects/delta/resources/`、`projects/delta/scripts/` | 打包、品牌资源与维护脚本 |
 | `docs/` | 产品、架构与治理文档 |
 
@@ -198,11 +189,7 @@ Delta 的共用工程规则由 **Action Worker**（Fongap Labs 的统一 CI 与�
 flowchart LR
     M["维护者：启动发布<br/>并输入版本号"] --> AW["Action Worker：<br/>检出不可变源码"]
     AW --> B["Windows 构建<br/>便携版 zip 与 SBOM"]
-    B --> R["GitHub Release<br/>delta-v + 版本号"]
-    classDef brand fill:#286F78,stroke:#1D3F45,color:#FBF9F9
-    classDef soft fill:#E7F0F1,stroke:#286F78,color:#1D3F45
-    class R brand
-    class M,AW,B soft
+    B --> R["GitHub Release：Delta 正式发行版本和下载入口<br/>delta-v + 版本号"]
 ```
 
 - 版本号只来自发布时手动输入的值，仓库文件中的版本字段不参与决定。

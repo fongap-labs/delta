@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - 新增: 将 Coding 纳入四个统一产品方向，增加内置 Coding 工作技能和受授权路径约束的只读代码搜索，复用现有 Runtime、审批、沙箱与成果验证。
+- 修复: 规范代码搜索的内部布尔命名，并支持技能数组的 YAML 行尾注释，保留机器能力标识和中文说明。
 - 维护: 更新 Action Worker 通知工作流到中央批准模板，加入 `merge_group` 观察入口，恢复 next 合并队列的中央 CI 证据。
 - 修复 [security]: 将 next 分支 `filelock` 升至 4.3.0，修复依赖审计报告的 30 个已知漏洞，恢复 next 合并队列 CI。
 - 维护: 移除 next 分支 CHANGELOG.md 的 merge=union 合并规则，与 main、dev 分支及中央变更规范保持一致。
