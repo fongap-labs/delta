@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-14T12:03:58.399Z",
+  "last_updated": "2026-12-14T12:27:14.657Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -2048,17 +2048,93 @@
       "depends_on": [
         "G14"
       ],
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
         {
           "id": "G18-A01",
           "description": "知识条目具有来源、版本、权限和删除机制，模型生成内容不被直接认定为事实",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "scripts/verify-workspace-knowledge.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-knowledge.spec.ts scripts/verify-workspace-memory.spec.ts",
+            "node node_modules/tsx/dist/cli.mjs scripts/verify-export-jsdoc.ts",
+            "node node_modules/tsx/dist/cli.mjs scripts/verify-package-readme-model-experience.ts"
+          ],
+          "inputs": [
+            "scripts/verify-workspace-knowledge.spec.ts",
+            "scripts/verify-workspace-memory.spec.ts",
+            "packages/delta/memory/src",
+            "apps/cli/config/examples/knowledge.yml"
+          ],
+          "evidence": [
+            {
+              "source_sha": "76e395f0a30730a9ee731e8691cb815eac15b7a0",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-knowledge.spec.ts scripts/verify-workspace-memory.spec.ts",
+              "test_entry": "scripts/verify-workspace-knowledge.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:4d25a42821dcec5ce8284df0d2d96df9a270b84073236bb9de7fd099df59abc4",
+              "recorded_at": "2026-12-14T12:19:48.905Z",
+              "pr": null
+            },
+            {
+              "source_sha": "76e395f0a30730a9ee731e8691cb815eac15b7a0",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-export-jsdoc.ts",
+              "test_entry": "scripts/verify-workspace-knowledge.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:a44102982eb1b0bceccea64b86e7c51bee5c5a277ee03f5b989e4bc802574393",
+              "recorded_at": "2026-12-14T12:20:12.799Z",
+              "pr": null
+            },
+            {
+              "source_sha": "76e395f0a30730a9ee731e8691cb815eac15b7a0",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-package-readme-model-experience.ts",
+              "test_entry": "scripts/verify-workspace-knowledge.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:34be62930b91416ad0e715a1e7d9f4365da2070e599fd3769c16d8938e1d6d5c",
+              "recorded_at": "2026-12-14T12:20:15.913Z",
+              "pr": null
+            },
+            {
+              "source_sha": "76e395f0a30730a9ee731e8691cb815eac15b7a0",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-knowledge.spec.ts scripts/verify-workspace-memory.spec.ts",
+              "test_entry": "scripts/verify-workspace-knowledge.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:ab13fb07e016a5ec610f02ccee240c65cb09b2842ab2fcc2e78c9d6fac1a3d39",
+              "recorded_at": "2026-12-14T12:26:17.200Z",
+              "pr": null
+            },
+            {
+              "source_sha": "76e395f0a30730a9ee731e8691cb815eac15b7a0",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-export-jsdoc.ts",
+              "test_entry": "scripts/verify-workspace-knowledge.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:a44102982eb1b0bceccea64b86e7c51bee5c5a277ee03f5b989e4bc802574393",
+              "recorded_at": "2026-12-14T12:26:42.363Z",
+              "pr": null
+            },
+            {
+              "source_sha": "76e395f0a30730a9ee731e8691cb815eac15b7a0",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-package-readme-model-experience.ts",
+              "test_entry": "scripts/verify-workspace-knowledge.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:34be62930b91416ad0e715a1e7d9f4365da2070e599fd3769c16d8938e1d6d5c",
+              "recorded_at": "2026-12-14T12:26:45.561Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
@@ -2068,17 +2144,37 @@
       "depends_on": [
         "G18"
       ],
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
         {
           "id": "G19-A01",
           "description": "仅从已验证任务提取成功方法和失败原因，并可跨任务复用",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "scripts/verify-workspace-experience.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-experience.spec.ts scripts/verify-workspace-memory.spec.ts scripts/verify-workspace-knowledge.spec.ts"
+          ],
+          "inputs": [
+            "scripts/verify-workspace-experience.spec.ts",
+            "scripts/verify-workspace-memory.spec.ts",
+            "scripts/verify-workspace-knowledge.spec.ts",
+            "packages/delta/memory/src",
+            "apps/cli/config/examples/experience.yml"
+          ],
+          "evidence": [
+            {
+              "source_sha": "76e395f0a30730a9ee731e8691cb815eac15b7a0",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-experience.spec.ts scripts/verify-workspace-memory.spec.ts scripts/verify-workspace-knowledge.spec.ts",
+              "test_entry": "scripts/verify-workspace-experience.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:a1e65c7f76e6acfe8fa707a7bfdfb83a8cdce1ed14b3b889826d56df80bbfbae",
+              "recorded_at": "2026-12-14T12:26:49.778Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },

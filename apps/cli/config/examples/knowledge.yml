@@ -1,0 +1,7 @@
+# Product overlay: mount Delta's workspace knowledge capability through the
+# existing @delta/memory plugin with its knowledge domain enabled.
+- insert:
+    - id: delta-knowledge
+      name: '@delta/memory'
+      config:
+        enableKnowledge: true
