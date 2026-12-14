@@ -68,6 +68,7 @@ impl SideEffectClass {
 /// under another name. A skill of the same name in the user's own folders replaces the built-in
 /// one. Like every skill they hold instructions only; each tool they suggest still asks.
 const BUILTIN_SKILLS: &[(&str, &str)] = &[
+    ("coding", include_str!("../skills/coding/SKILL.md")),
     (
         "wechat-article",
         include_str!("../skills/wechat-article/SKILL.md"),
@@ -727,7 +728,12 @@ fn parse_contract(text: &str, fallback: &str) -> Result<SkillContract, ShadowRea
 fn parse_string_list(value: &str) -> Result<Vec<String>, ShadowReadError> {
     let trimmed = value.trim();
     if trimmed.starts_with('[') {
-        let parsed: Vec<String> = serde_json::from_str(trimmed).map_err(|_| {
+        let array_value = trimmed
+            .rfind(']')
+            .filter(|end| trimmed[end + 1..].trim_start().starts_with('#'))
+            .map(|end| &trimmed[..=end])
+            .unwrap_or(trimmed);
+        let parsed: Vec<String> = serde_json::from_str(array_value).map_err(|_| {
             ShadowReadError::Parse(format!("skill field must be a JSON string array: {value}"))
         })?;
         return Ok(parsed);
@@ -1466,7 +1472,7 @@ mod tests {
     #[test]
     fn skill_contract_json_array_capabilities() {
         let contract = parse_contract(
-            "---\nname: brief\ncapabilities: [\"file.read\",\"search\"]\n---\nDo it",
+            "---\nname: brief\ncapabilities: [\"file.read\",\"search\"] # 技能所需能力列表\n---\nDo it",
             "fallback",
         )
         .unwrap();
@@ -1522,6 +1528,7 @@ mod tests {
         assert_eq!(
             names,
             [
+                "coding",
                 "five-image-note",
                 "literature-review",
                 "multi-source-search",
@@ -1557,7 +1564,7 @@ mod tests {
     }
 
     #[test]
-    fn find_skill_reaches_each_content_skill_in_chinese_and_english() {
+    fn find_skill_reaches_each_builtin_in_chinese_and_english() {
         let temp = tempfile::tempdir().unwrap();
         let store = SkillStore::open(temp.path()).unwrap();
         let first = |query: &str| -> String {
@@ -1567,12 +1574,45 @@ mod tests {
                 .unwrap_or_default()
                 .to_owned()
         };
+        assert_eq!(first("代码修改"), "coding");
+        assert_eq!(first("code review"), "coding");
         assert_eq!(first("公众号文章"), "wechat-article");
         assert_eq!(first("WeChat article"), "wechat-article");
         assert_eq!(first("五图图文笔记"), "five-image-note");
         assert_eq!(first("小红书"), "five-image-note");
         assert_eq!(first("短视频素材包"), "short-video-pack");
         assert_eq!(first("video"), "short-video-pack");
+    }
+
+    #[test]
+    fn coding_skill_defines_a_verified_repository_workflow_without_permissions() {
+        let temp = tempfile::tempdir().unwrap();
+        let store = SkillStore::open(temp.path()).unwrap();
+        let skill = store.read_for_session("s1", None, "coding").unwrap();
+        assert_eq!(skill["ok"], true);
+        let instructions = skill["instructions"].as_str().unwrap();
+        for required in [
+            "AGENTS.md",
+            "grep",
+            "read_file",
+            "write_file",
+            "run_shell",
+            "git diff",
+            "未获得用户授权时不能提交、推送、发布或部署",
+            "不能把未运行的检查报告为通过。",
+        ] {
+            assert!(instructions.contains(required), "missing {required}");
+        }
+        let row = builtin_rows(&store)
+            .into_iter()
+            .find(|row| row["name"] == "coding")
+            .unwrap();
+        assert_eq!(row["permissions"], json!([]));
+        assert_eq!(row["side_effect"], "local_write");
+        assert_eq!(
+            row["capabilities"],
+            json!(["file.read", "file.search", "file.write", "shell.execute"])
+        );
     }
 
     #[test]
@@ -1648,7 +1688,7 @@ mod tests {
         let deleted = store.delete("wechat-article", None).unwrap();
         assert_eq!(deleted["ok"], false);
         assert!(deleted["error"].as_str().unwrap().contains("built-in"));
-        assert_eq!(builtin_rows(&store).len(), 5, "nothing was removed");
+        assert_eq!(builtin_rows(&store).len(), 6, "nothing was removed");
     }
 
     #[test]
@@ -1665,7 +1705,7 @@ mod tests {
             .unwrap();
         assert_eq!(mine["scope"], "global");
         assert_eq!(mine["instructions"], "My way.");
-        assert_eq!(builtin_rows(&store).len(), 4);
+        assert_eq!(builtin_rows(&store).len(), 5);
         assert_eq!(
             store
                 .update("wechat-article", &json!({"instructions": "Changed."}), None)
@@ -1673,7 +1713,7 @@ mod tests {
             true
         );
         assert_eq!(store.delete("wechat-article", None).unwrap()["ok"], true);
-        assert_eq!(builtin_rows(&store).len(), 5, "the built-in one is back");
+        assert_eq!(builtin_rows(&store).len(), 6, "the built-in one is back");
     }
 
     #[test]

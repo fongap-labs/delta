@@ -19,6 +19,7 @@
 //!   diagnostics · exit state
 
 mod abi;
+mod bounded_workspace_search;
 mod catalog;
 mod host;
 #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
@@ -221,6 +222,7 @@ mod tests {
                 "ask_user",
                 "create_document",
                 "edit_document",
+                "grep",
                 "propose_plan",
                 "read_document",
                 "read_file",
@@ -240,6 +242,35 @@ mod tests {
                 "write_file"
             ]
         );
+    }
+
+    #[test]
+    fn grep_executes_through_the_product_capability_host() {
+        let workspace = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(workspace.path().join("src")).unwrap();
+        std::fs::write(
+            workspace.path().join("src/main.rs"),
+            "fn main() {}\n// CODING_MARKER\n",
+        )
+        .unwrap();
+        let host = CapabilityHost::product_defaults().unwrap();
+        let call = ToolCall {
+            id: "call-grep".to_string(),
+            name: "grep".to_string(),
+            arguments: serde_json::json!({"pattern": "CODING_MARKER", "root": "src"}),
+        };
+
+        let result = host.execute(&call, &tool_context(workspace.path()));
+        assert_eq!(
+            result.state,
+            crate::runtime::ToolExitState::Completed,
+            "{:?}",
+            result.error
+        );
+        assert_eq!(result.output["matches"].as_array().unwrap().len(), 1);
+        assert_eq!(result.output["matches"][0]["path"], "src/main.rs");
+        assert_eq!(result.output["matches"][0]["line"], 2);
+        assert_eq!(result.output["matches"][0]["text"], "// CODING_MARKER");
     }
 
     #[test]

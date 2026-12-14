@@ -152,6 +152,11 @@ _SECRET_FLAG = re.compile(
     r"(?i)(--?(?:password|passwd|token|secret|api[-_]?key|access[-_]?key|credential)s?)(\s+|=)"
     r"(\"[^\"]*\"|'[^']*'|[^\s\"';&|-][^\s\"';&|]*)"
 )
+# Configuration assignments such as `DATABASE_PASSWORD=x`, YAML keys and JSON string values.
+_SECRET_ASSIGNMENT = re.compile(
+    r"""(?i)(^|[\s,{;])(["']?(?:[A-Za-z0-9.]+(?:[_-]+[A-Za-z0-9.]+)*[_-]+)?(?:password|passwd|token|secret|credential|(?:api|access|private|signing)[_-]?key|client[_-]?secret|auth(?:entication)?[_-]?token)["']?)(\s*[:=]\s*)"""
+    r"""("(?:\\.|[^"\\\r\n])*"|'(?:''|[^'\r\n])*'|[^\s,;#}\]]+)"""
+)
 # `https://host/x?token=abc` and the same without a scheme (`curl 'host/x?token=abc'`).
 _QUERY_CREDENTIAL = re.compile(
     r"(?i)([?&](?:token|access_token|refresh_token|api_key|apikey|key|secret|password|credential|sig|signature|auth)=)"
@@ -182,6 +187,19 @@ def redact_text(value: str) -> str:
     )
     out = _SECRET_FLAG.sub(
         lambda m: m.group(0) if _keep_marker(m, 3) else m.group(1) + m.group(2) + _REDACTED, out
+    )
+    out = _SECRET_ASSIGNMENT.sub(
+        lambda m: (
+            m.group(0)
+            if _keep_marker(m, 4)
+            else m.group(1)
+            + m.group(2)
+            + m.group(3)
+            + (m.group(4)[0] + _REDACTED + m.group(4)[0]
+               if m.group(4).startswith(('"', "'")) and m.group(4)[-1] == m.group(4)[0]
+               else _REDACTED)
+        ),
+        out,
     )
     return _TOKEN_SHAPES.sub(_REDACTED, out)
 

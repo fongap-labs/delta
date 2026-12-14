@@ -13,10 +13,10 @@ Delta 是一个本地优先的个人工作 AI Agent。
 一级产品方向固定为：
 
 ```text
-日常办公 | 研究分析 | 内容创作
+日常办公 | 研究分析 | 内容创作 | Coding
 ```
 
-它不是单纯聊天客户端，也不是模型聚合器，更不是 Coding Agent。
+它不是单纯聊天客户端或模型聚合器。Coding 是统一工作能力的一部分，不另建 IDE 或核心 Runtime。
 
 Delta 的目标是把真实工作推进为可检查、可恢复、可验证、可追溯、可继续改进的成果：
 
@@ -46,7 +46,7 @@ Completion / Resume / Learning
 
 ---
 
-## 2. 三项核心能力
+## 2. 四项核心能力
 
 ### 2.1 日常办公
 
@@ -258,25 +258,29 @@ Delta 负责工作流、来源、资产、版本和成果管理。专业图片 /
 - 内容效果数据整理；
 - 阅读、互动、传播和选题复盘。
 
+### 2.4 Coding
+
+Coding 面向真实项目任务，不另建 IDE 或核心 Runtime。
+
+```text
+理解代码库 → 定位问题 → 修改代码 → 运行工程检查 → 审查差异 → 交付变更
+```
+
+范围包括代码库理解、源文件和配置修改、终端命令、Git、构建、测试、代码审查与可追溯交付。工作必须留在用户授权的项目工作区，通过现有 Runtime、Capability、审批、沙箱和 Validation 完成。外部 Coding Agent 属于可选适配器，不能绕过 Delta 的 Trust 控制。
+
 ---
 
 ## 3. 产品边界
 
-### 3.1 不做 Coding Agent
+### 3.1 Coding 是统一工作方向
 
-Delta 不以软件开发作为产品方向，不建设：
+Delta 支持在用户授权的项目工作区内理解代码、定位实现、修改代码、运行项目检查、使用 Git 并交付可审查的变更。Coding 与办公、研究和创作共用同一 Runtime、工具体系、审批、来源、成果物及验证流程。
 
-- IDE；
-- 大型代码仓库理解产品；
-- Git / Pull Request 产品工作流；
-- 代码审查平台；
-- 面向软件工程的独立 Agent Runtime。
-
-已有 Coding 专用产品面后续按真实依赖逐步缩小、隔离或移除。
+Delta 不复制完整 IDE，不另建代码审查平台、独立 Coding Agent 或核心 Runtime。编辑器、Git 客户端和外部 Coding Agent 可以作为受控的可选能力接入；它们不能绕过工作区授权、Runtime 审批和结果验证。
 
 ### 3.2 保留脚本能力（Scripting）
 
-为完成三类工作，Delta 可以编写、执行、检查和修正：
+为完成四个工作方向，Delta 可以编写、执行、检查和修正：
 
 - Python；
 - PowerShell；
@@ -287,11 +291,12 @@ Delta 不以软件开发作为产品方向，不建设：
 - 统计分析和绘图；
 - Excel / CSV / PDF / DOCX 处理；
 - Office 自动化；
+- Coding 项目的构建、测试、代码生成和轻量脚本；
 - 文件批处理；
 - 图片和音视频处理；
 - 可复用的小型任务脚本。
 
-> **Coding 不做产品，Scripting 保留为一级执行能力。**
+脚本与命令仍须经过现有 Capability 权限、审批和沙箱控制；Coding 不获得额外权限。
 
 ### 3.3 模型协议只保留两类
 
@@ -306,7 +311,7 @@ Provider 聚合、多 Key、权重、fallback、额度和复杂路由继续外�
 
 ### 3.4 一个主 Agent
 
-三个产品域不对应三个永久 Agent。
+四个产品方向不对应四个永久 Agent。
 
 默认形态是一个 Delta 主 Agent，通过 Skills / Capabilities 组合完成任务。
 
@@ -390,19 +395,7 @@ Delta 应能够回答：
 
 Delta 不再使用旧的 Workspace / Orchestration / Learning / Source / Context / Execution / Storage 七层模型作为目标架构。
 
-长期逻辑模块按稳定职责重新划分为：
-
-| 模块 | 长期职责 | 主要语言 |
-| --- | --- | --- |
-| **Experience**（体验层） | UI、进度、实时调整（Steer）、审批、预览、编辑、设置 | TypeScript |
-| **Runtime**（运行时） | 会话 / 运行 / 轮次（Session / Run / Turn）、Agent 循环、上下文、模型调用、工具分发（Tool dispatch）、恢复 | Rust |
-| **Trust**（信任） | 策略（Policy）、风险、审批、账本（Ledger）、幂等、密钥、沙箱 | Rust |
-| **Work**（工作） | 工作区、来源、引用、成果物、版本、验证、来源证明（Provenance） | Rust |
-| **Capability**（能力） | 工具、Skill、Worker，以及办公、研究、媒体、MCP、连接器等能力 | Rust Host + Workers |
-| **Automation**（自动化） | 调度器、唤醒、收件箱、通知、后台任务与入站触发 | Rust 权威 |
-| **Learning**（学习） | 记忆、偏好、经验、失败记忆、Skill 评估与晋级 | Rust 权威 |
-
-这仍然是七个模块，但数字不是设计目标。以后如果真实职责证明需要合并或拆分，可以通过 ADR 调整。
+长期职责域为 **Experience、Runtime、Intelligence、Trust、Work、Capability、Automation、Storage、Platform**。职责边界、状态所有权、依赖方向与主要实现以 [`target-architecture.md`](architecture/target-architecture.md) 为唯一权威。Learning 是 Intelligence 的职责范围，不单列为顶层模块。
 
 关键是：
 
@@ -421,7 +414,7 @@ Capability 是执行能力。
 可能来自：
 
 - Rust 原生工具（Native Tool）；
-- Python / PowerShell / Shell Worker；
+- 由 Python、PowerShell 与 Shell Worker 执行具体任务；
 - MCP；
 - 连接器（Connector）；
 - 外部图片 / 视频 / Office / Research 服务。
@@ -525,7 +518,7 @@ Rust + TypeScript
 
 TypeScript = Experience（体验层）。
 
-Rust = Runtime、Trust、Work、Automation 与 Learning 的权威，以及 Capability Host（能力宿主）。
+Rust = Runtime、Intelligence、Trust、Work、Capability Host、Automation 与 Storage 的核心实现。Learning 属于 Intelligence；Platform 适配器按具体边界实现。
 
 ### 8.2 Python / R / PowerShell / Shell
 
@@ -547,7 +540,7 @@ Worker 必须满足：
 
 ### 8.3 模块化单体
 
-核心默认是一个本地 Rust Runtime，不因为七个逻辑模块创建七个进程。
+核心默认是一个本地 Rust Runtime，不因为九个逻辑职责域创建九个进程。
 
 没有真实隔离、崩溃容错或生态要求时，不引入本地微服务。
 
@@ -586,8 +579,8 @@ Workspace
 
 任何新能力进入主线前必须回答：
 
-1. 它直接改善**日常办公、研究分析或内容创作**中的哪一个真实工作环节？
-2. 它属于七个长期模块中的哪一个？
+1. 它直接改善**日常办公、研究分析、内容创作或 Coding**中的哪一个真实工作环节？
+2. 它属于九个长期职责域中的哪一个？
 3. 谁拥有状态和最终 Authority？
 4. 是否可以作为 Skill / Capability，而不扩张 Runtime？
 5. 是否增加了不必要的新进程、新服务、新协议或新 Agent？
@@ -612,7 +605,7 @@ Delta 的成功不按：
 
 真正指标是：
 
-- 三类工作是否能可靠完成；
+- 四个产品方向是否能可靠完成；
 - 研究分析是否能够从问题和设计走到报告，而不只处理已有数据；
 - 用户是否可以实时修正长期任务；
 - Artifact 是否真实、可验证、可追溯；

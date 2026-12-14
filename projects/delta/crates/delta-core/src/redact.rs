@@ -11,8 +11,8 @@
 //! - body-ish keys (`body`, `content`, `html`) are replaced wholesale;
 //! - strings lose credential query parameters of http(s) URLs;
 //! - free text (a shell command, a tool result) loses credentials that announce themselves:
-//!   `Authorization:`/`Cookie:` headers, `--password x` style flags, `?token=x` query parameters and
-//!   well-known token shapes.
+//!   `Authorization:`/`Cookie:` headers, secret-key assignments, `--password x` style flags,
+//!   `?token=x` query parameters and well-known token shapes.
 //!
 //! What stays: tool names, stages, statuses, risk levels, paths, the *shape* of the arguments (key
 //! names and value types) and every value that is not a credential.
@@ -121,8 +121,8 @@ pub fn redact_json_text(text: &str) -> String {
 //
 // The patterns are the same text as in `packages/sanitize.py` and use no look-around.
 
-fn regexes() -> &'static [Regex; 5] {
-    static CELL: OnceLock<[Regex; 5]> = OnceLock::new();
+fn regexes() -> &'static [Regex; 6] {
+    static CELL: OnceLock<[Regex; 6]> = OnceLock::new();
     CELL.get_or_init(|| {
         let build = |pattern: &str| Regex::new(pattern).expect("valid redaction pattern");
         [
@@ -139,6 +139,10 @@ fn regexes() -> &'static [Regex; 5] {
             // `--password hunter2`, `--token=abc`, `-secret "a b"`
             build(
                 r#"(?i)(--?(?:password|passwd|token|secret|api[-_]?key|access[-_]?key|credential)s?)(\s+|=)("[^"]*"|'[^']*'|[^\s"';&|-][^\s"';&|]*)"#,
+            ),
+            // Configuration assignments such as `DATABASE_PASSWORD=x`, YAML and JSON keys.
+            build(
+                r#"(?i)(^|[\s,{;])(["']?(?:[A-Za-z0-9.]+(?:[_-]+[A-Za-z0-9.]+)*[_-]+)?(?:password|passwd|token|secret|credential|(?:api|access|private|signing)[_-]?key|client[_-]?secret|auth(?:entication)?[_-]?token)["']?)(\s*[:=]\s*)("(?:\\.|[^"\\\r\n])*"|'(?:''|[^'\r\n])*'|[^\s,;#}\]]+)"#,
             ),
             // well-known token shapes
             build(
@@ -166,16 +170,41 @@ fn replace_secret(text: &str, pattern: &Regex, secret_group: usize) -> String {
         .into_owned()
 }
 
+fn replace_assignment(text: &str, pattern: &Regex) -> String {
+    pattern
+        .replace_all(text, |caps: &Captures| {
+            let whole = caps.get(0).map_or("", |m| m.as_str());
+            let secret = caps.get(4).map_or("", |m| m.as_str());
+            if secret.starts_with("[redacted") {
+                return whole.to_string();
+            }
+            let mut out = String::new();
+            out.push_str(caps.get(1).map_or("", |m| m.as_str()));
+            out.push_str(caps.get(2).map_or("", |m| m.as_str()));
+            out.push_str(caps.get(3).map_or("", |m| m.as_str()));
+            if secret.starts_with('"') && secret.ends_with('"') {
+                out.push_str(&format!("\"{REDACTED}\""));
+            } else if secret.starts_with('\'') && secret.ends_with('\'') {
+                out.push_str(&format!("'{REDACTED}'"));
+            } else {
+                out.push_str(REDACTED);
+            }
+            out
+        })
+        .into_owned()
+}
+
 /// Scrub credentials that announce themselves inside free text. Idempotent.
 pub fn redact_text(value: &str) -> String {
     if value.is_empty() {
         return String::new();
     }
-    let [query, auth, cookie, flag, shapes] = regexes();
+    let [query, auth, cookie, flag, assignment, shapes] = regexes();
     let mut out = replace_secret(value, query, 2);
     out = replace_secret(&out, auth, 3);
     out = replace_secret(&out, cookie, 3);
     out = replace_secret(&out, flag, 3);
+    out = replace_assignment(&out, assignment);
     shapes.replace_all(&out, REDACTED).into_owned()
 }
 
@@ -294,6 +323,14 @@ mod tests {
             assert_eq!(redact_text(text), text);
             assert_eq!(redact_url_credentials(text), text);
         }
+    }
+
+    #[test]
+    fn free_text_secret_assignments_are_redacted_without_hiding_counts() {
+        let input = "DATABASE_PASSWORD=hunter2, \"api_key\": \"abc123\", AWS_SECRET_ACCESS_KEY=def456, api_key: \"escaped\\\"value\", token_count=3, monkey=banana";
+        let expected = "DATABASE_PASSWORD=[redacted], \"api_key\": \"[redacted]\", AWS_SECRET_ACCESS_KEY=[redacted], api_key: \"[redacted]\", token_count=3, monkey=banana";
+        assert_eq!(redact_text(input), expected);
+        assert_eq!(redact_text(expected), expected);
     }
 
     #[test]
