@@ -117,7 +117,7 @@ P0 的首要交付不是扩大功能面，而是把边界、可验证入口和�
 ## 7. 未验证项
 
 - Windows AppContainer 全量测试本次未运行；本机只验证了 Headless 控制测试。
-- 新增 `grep` 的 Windows 目录重解析点遍历行为已在本机通过真实 NTFS junction 验证；文件重解析点拒绝分支已编译，但未单独完成文件级运行时验证。
+- 新增 `grep` 的 Windows 目录重解析点遍历行为已在本机通过真实 NTFS junction 验证；文件重解析点拒绝分支已编译，但未单独完成文件级运行时验证。Windows 的目录枚举仍由 `cap-std` 按固定路径执行，祖先句柄用于阻止父目录改名替换；同一已打开目录并发修改 reparse 元数据的情形未验证。
 - Linux/macOS 沙箱与构建未在本机验证。
 - Docker 镜像与远程 Headless Transport 尚未实现。
 - 外部 Agent CLI、Harness 插件和真实模型兼容矩阵尚未开始。

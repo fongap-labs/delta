@@ -154,7 +154,7 @@ _SECRET_FLAG = re.compile(
 )
 # Configuration assignments such as `DATABASE_PASSWORD=x`, YAML keys and JSON string values.
 _SECRET_ASSIGNMENT = re.compile(
-    r"""(?i)(^|[\s,{;])(["']?(?:[A-Za-z0-9.-]+[_-])*(?:password|passwd|token|secret|credential|(?:api|access|private|signing)[_-]?key|client[_-]?secret|auth(?:entication)?[_-]?token)["']?)(\s*[:=]\s*)"""
+    r"""(?i)(^|[\s,{;])(["']?(?:[A-Za-z0-9.]+(?:[_-]+[A-Za-z0-9.]+)*[_-]+)?(?:password|passwd|token|secret|credential|(?:api|access|private|signing)[_-]?key|client[_-]?secret|auth(?:entication)?[_-]?token)["']?)(\s*[:=]\s*)"""
     r"""("(?:\\.|[^"\\\r\n])*"|'(?:''|[^'\r\n])*'|[^\s,;#}\]]+)"""
 )
 # `https://host/x?token=abc` and the same without a scheme (`curl 'host/x?token=abc'`).

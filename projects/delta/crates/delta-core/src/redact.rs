@@ -142,7 +142,7 @@ fn regexes() -> &'static [Regex; 6] {
             ),
             // Configuration assignments such as `DATABASE_PASSWORD=x`, YAML and JSON keys.
             build(
-                r#"(?i)(^|[\s,{;])(["']?(?:[A-Za-z0-9.-]+[_-])*(?:password|passwd|token|secret|credential|(?:api|access|private|signing)[_-]?key|client[_-]?secret|auth(?:entication)?[_-]?token)["']?)(\s*[:=]\s*)("(?:\\.|[^"\\\r\n])*"|'(?:''|[^'\r\n])*'|[^\s,;#}\]]+)"#,
+                r#"(?i)(^|[\s,{;])(["']?(?:[A-Za-z0-9.]+(?:[_-]+[A-Za-z0-9.]+)*[_-]+)?(?:password|passwd|token|secret|credential|(?:api|access|private|signing)[_-]?key|client[_-]?secret|auth(?:entication)?[_-]?token)["']?)(\s*[:=]\s*)("(?:\\.|[^"\\\r\n])*"|'(?:''|[^'\r\n])*'|[^\s,;#}\]]+)"#,
             ),
             // well-known token shapes
             build(

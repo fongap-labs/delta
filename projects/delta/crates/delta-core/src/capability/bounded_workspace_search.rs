@@ -242,8 +242,8 @@ where
             "path contains an invalid grant-relative component".to_owned(),
         ));
     }
-    let scope_dir = open_scoped_root_directory(scope_root)
-        .map_err(|error| SearchError::Io(error.to_string()))?;
+    let scope_dir =
+        open_scoped_root(scope_root).map_err(|error| SearchError::Io(error.to_string()))?;
     let is_workspace_scope = workspace_root.is_some_and(|workspace| workspace == scope_root);
     if components.is_empty() {
         let display_root = display_root(root, workspace_root, false);
@@ -329,7 +329,7 @@ where
             }
             let child = match directory.open_dir_nofollow(name) {
                 Ok(child) => child,
-                Err(error) if is_skipped_open_error(&error) => {
+                Err(error) if is_skipped_error(&error) => {
                     state.skipped_restricted_paths += 1;
                     return Ok(());
                 }
@@ -337,9 +337,7 @@ where
             };
             ancestors.push(directory);
             directory = child;
-            if directory_is_reparse_point(&directory)
-                .map_err(|error| SearchError::Io(error.to_string()))?
-            {
+            if dir_is_reparse(&directory).map_err(|error| SearchError::Io(error.to_string()))? {
                 state.skipped_restricted_paths += 1;
                 return Ok(());
             }
@@ -353,15 +351,13 @@ where
             }
             let child = match directory.open_dir_nofollow(name) {
                 Ok(child) => child,
-                Err(error) if is_skipped_open_error(&error) => {
+                Err(error) if is_skipped_error(&error) => {
                     state.skipped_restricted_paths += 1;
                     return Ok(());
                 }
                 Err(error) => return Err(SearchError::Io(error.to_string())),
             };
-            if directory_is_reparse_point(&child)
-                .map_err(|error| SearchError::Io(error.to_string()))?
-            {
+            if dir_is_reparse(&child).map_err(|error| SearchError::Io(error.to_string()))? {
                 state.skipped_restricted_paths += 1;
                 return Ok(());
             }
@@ -385,17 +381,15 @@ where
                 state.skipped_restricted_paths += 1;
                 return Ok(());
             }
-            let file = match open_cap_search_file(&directory, name) {
+            let file = match open_search_file(&directory, name) {
                 Ok(file) => file,
-                Err(error) if is_skipped_open_error(&error) => {
+                Err(error) if is_skipped_error(&error) => {
                     state.skipped_restricted_paths += 1;
                     return Ok(());
                 }
                 Err(error) => return Err(SearchError::Io(error.to_string())),
             };
-            if cap_file_is_reparse_point(&file)
-                .map_err(|error| SearchError::Io(error.to_string()))?
-            {
+            if file_is_reparse(&file).map_err(|error| SearchError::Io(error.to_string()))? {
                 state.skipped_restricted_paths += 1;
                 return Ok(());
             }
@@ -492,15 +486,13 @@ where
             }
             let child = match directory.open_dir_nofollow(&name) {
                 Ok(child) => child,
-                Err(error) if is_skipped_open_error(&error) => {
+                Err(error) if is_skipped_error(&error) => {
                     state.skipped_restricted_paths += 1;
                     continue;
                 }
                 Err(error) => return Err(SearchError::Io(error.to_string())),
             };
-            if directory_is_reparse_point(&child)
-                .map_err(|error| SearchError::Io(error.to_string()))?
-            {
+            if dir_is_reparse(&child).map_err(|error| SearchError::Io(error.to_string()))? {
                 state.skipped_restricted_paths += 1;
                 continue;
             }
@@ -510,17 +502,15 @@ where
                 state.skipped_restricted_paths += 1;
                 continue;
             }
-            let file = match open_cap_search_file(directory, &name) {
+            let file = match open_search_file(directory, &name) {
                 Ok(file) => file,
-                Err(error) if is_skipped_open_error(&error) => {
+                Err(error) if is_skipped_error(&error) => {
                     state.skipped_restricted_paths += 1;
                     continue;
                 }
                 Err(error) => return Err(SearchError::Io(error.to_string())),
             };
-            if cap_file_is_reparse_point(&file)
-                .map_err(|error| SearchError::Io(error.to_string()))?
-            {
+            if file_is_reparse(&file).map_err(|error| SearchError::Io(error.to_string()))? {
                 state.skipped_restricted_paths += 1;
                 continue;
             }
@@ -629,9 +619,9 @@ struct ScopedRootDirectory {
     ancestors: Vec<Dir>,
 }
 
-fn open_scoped_root_directory(path: &Path) -> io::Result<ScopedRootDirectory> {
+fn open_scoped_root(path: &Path) -> io::Result<ScopedRootDirectory> {
     #[cfg(windows)]
-    let (directory, ancestors) = open_scoped_root_from_volume(path)?;
+    let (directory, ancestors) = open_root_chain(path)?;
     #[cfg(not(windows))]
     let (directory, ancestors) = (
         Dir::open_ambient_dir(path, cap_std::ambient_authority())?,
@@ -644,7 +634,7 @@ fn open_scoped_root_directory(path: &Path) -> io::Result<ScopedRootDirectory> {
             "read grant root changed while opening",
         ));
     }
-    if directory_is_reparse_point(&directory)? {
+    if dir_is_reparse(&directory)? {
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
             "read grant root is a reparse point",
@@ -657,7 +647,7 @@ fn open_scoped_root_directory(path: &Path) -> io::Result<ScopedRootDirectory> {
 }
 
 #[cfg(windows)]
-fn open_scoped_root_from_volume(path: &Path) -> io::Result<(Dir, Vec<Dir>)> {
+fn open_root_chain(path: &Path) -> io::Result<(Dir, Vec<Dir>)> {
     // Windows directory enumeration in cap-std uses paths. Keep each ancestor open without
     // FILE_SHARE_DELETE so renaming a parent cannot redirect enumeration to a replacement path.
     let mut components = path.components();
@@ -677,7 +667,7 @@ fn open_scoped_root_from_volume(path: &Path) -> io::Result<(Dir, Vec<Dir>)> {
     let mut anchor = OsString::from(prefix.as_os_str());
     anchor.push("\\");
     let mut directory = Dir::open_ambient_dir(Path::new(&anchor), cap_std::ambient_authority())?;
-    if directory_is_reparse_point(&directory)? {
+    if dir_is_reparse(&directory)? {
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
             "read grant root contains a reparse point",
@@ -689,7 +679,7 @@ fn open_scoped_root_from_volume(path: &Path) -> io::Result<(Dir, Vec<Dir>)> {
         match component {
             Component::Normal(name) => {
                 let child = directory.open_dir_nofollow(name)?;
-                if directory_is_reparse_point(&child)? {
+                if dir_is_reparse(&child)? {
                     return Err(io::Error::new(
                         io::ErrorKind::PermissionDenied,
                         "read grant root contains a reparse point",
@@ -710,7 +700,7 @@ fn open_scoped_root_from_volume(path: &Path) -> io::Result<(Dir, Vec<Dir>)> {
     Ok((directory, ancestors))
 }
 
-fn open_cap_search_file(directory: &Dir, name: &OsString) -> io::Result<CapFile> {
+fn open_search_file(directory: &Dir, name: &OsString) -> io::Result<CapFile> {
     let mut options = CapOpenOptions::new();
     options.read(true).follow(FollowSymlinks::No);
     #[cfg(unix)]
@@ -718,7 +708,7 @@ fn open_cap_search_file(directory: &Dir, name: &OsString) -> io::Result<CapFile>
     directory.open_with(name, &options)
 }
 
-fn is_skipped_open_error(error: &io::Error) -> bool {
+fn is_skipped_error(error: &io::Error) -> bool {
     if matches!(
         error.kind(),
         io::ErrorKind::NotFound | io::ErrorKind::PermissionDenied | io::ErrorKind::InvalidInput
@@ -737,11 +727,11 @@ fn is_skipped_open_error(error: &io::Error) -> bool {
     }
 }
 
-fn cap_file_is_reparse_point(file: &CapFile) -> io::Result<bool> {
+fn file_is_reparse(file: &CapFile) -> io::Result<bool> {
     #[cfg(windows)]
     {
         use std::os::windows::io::AsRawHandle;
-        handle_is_reparse_point(file.as_raw_handle())
+        handle_is_reparse(file.as_raw_handle())
     }
     #[cfg(unix)]
     {
@@ -753,11 +743,11 @@ fn cap_file_is_reparse_point(file: &CapFile) -> io::Result<bool> {
     }
 }
 
-fn directory_is_reparse_point(directory: &Dir) -> io::Result<bool> {
+fn dir_is_reparse(directory: &Dir) -> io::Result<bool> {
     #[cfg(windows)]
     {
         use std::os::windows::io::AsRawHandle;
-        handle_is_reparse_point(directory.as_raw_handle())
+        handle_is_reparse(directory.as_raw_handle())
     }
     #[cfg(unix)]
     {
@@ -770,7 +760,7 @@ fn directory_is_reparse_point(directory: &Dir) -> io::Result<bool> {
 }
 
 #[cfg(windows)]
-fn handle_is_reparse_point(handle: std::os::windows::io::RawHandle) -> io::Result<bool> {
+fn handle_is_reparse(handle: std::os::windows::io::RawHandle) -> io::Result<bool> {
     use std::mem::MaybeUninit;
     use windows_sys::Win32::Storage::FileSystem::{
         GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_REPARSE_POINT,
@@ -1044,7 +1034,7 @@ mod tests {
             is_truncated: false,
         };
 
-        let scope_dir = open_scoped_root_directory(&root).unwrap();
+        let scope_dir = open_scoped_root(&root).unwrap();
         let context = SearchDirectoryContext {
             scope_root: &root,
             is_workspace_scope: true,
@@ -1090,7 +1080,12 @@ mod tests {
         )
         .unwrap();
 
-        let result = search(&file, root, "PASSWORD|api_key|token_count|monkey", 10);
+        let result = search(
+            &file,
+            root,
+            "PASSWORD|api_key|SECRET_ACCESS_KEY|token_count|monkey",
+            10,
+        );
         let text = result["matches"]
             .as_array()
             .unwrap()
@@ -1147,8 +1142,8 @@ mod tests {
         assert!(result["matches"].as_array().unwrap().is_empty());
         assert_eq!(result["skipped_restricted_paths"], 1);
         let scope_root = fs::canonicalize(workspace.path()).unwrap();
-        let scope_dir = open_scoped_root_directory(&scope_root).unwrap();
-        assert!(open_cap_search_file(&scope_dir.directory, &OsString::from("linked.txt")).is_err());
+        let scope_dir = open_scoped_root(&scope_root).unwrap();
+        assert!(open_search_file(&scope_dir.directory, &OsString::from("linked.txt")).is_err());
     }
 
     #[cfg(windows)]
@@ -1162,7 +1157,7 @@ mod tests {
 
         let root = fs::canonicalize(&root).unwrap();
         let moved_parent = temp.path().join("container-moved");
-        let scope_dir = open_scoped_root_directory(&root).unwrap();
+        let scope_dir = open_scoped_root(&root).unwrap();
         let regex = compile_pattern("PINNED_ROOT_MARKER", true).unwrap();
         let mut state = SearchState {
             regex: &regex,
@@ -1241,7 +1236,7 @@ mod tests {
             skipped_restricted_paths: 0,
             is_truncated: false,
         };
-        let scope_dir = open_scoped_root_directory(&scope_root).unwrap();
+        let scope_dir = open_scoped_root(&scope_root).unwrap();
         let context = SearchDirectoryContext {
             scope_root: &scope_root,
             is_workspace_scope: true,
