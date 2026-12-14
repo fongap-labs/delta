@@ -16,5 +16,5 @@
     "model_call_count": null,
     "token_consumption": null
   },
-  "notes": "Product-runtime baseline measured on win32-x64 node-v26.13.0 with `node node_modules/tsx/dist/cli.mjs scripts/benchmark-product-runtime.ts`: CLI cold start 30 runs median 129.85ms / P95 150.53ms, deterministic tool dispatch 50 runs median 0.21ms / P95 0.56ms, 4000 session events heap growth 2.57MB. Other metrics remain unmeasured."
+  "notes": "Product-runtime baseline measured on win32-x64 node-v26.13.0 with `node node_modules/tsx/dist/cli.mjs scripts/benchmark-product-runtime.ts`: CLI cold start 30 runs median 129.85ms / P95 150.53ms, deterministic tool dispatch 50 runs median 0.21ms / P95 0.56ms, 4000 session events heap growth 2.57MB. Other metrics remain unmeasured. Repeats under concurrent portable packaging showed high variance (cold-start P95 154-274ms, tool-dispatch P95 0.28-0.68ms), so candidate-versus-baseline comparisons require an otherwise idle environment."
 }
