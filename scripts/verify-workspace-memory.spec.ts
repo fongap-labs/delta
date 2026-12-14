@@ -20,12 +20,12 @@ type ApprovalOutcome = 'allowed-once' | 'rejected' | 'cancelled' | 'unavailable'
 function memoryTable(): KvTable<string, MemoryRecord> {
   const records = new Map<string, MemoryRecord>()
   return {
-    get: key => records.get(key),
+    get: (key: string) => records.get(key),
     entries: () => [...records.entries()][Symbol.iterator](),
     keys: () => [...records.keys()][Symbol.iterator](),
     get size() { return records.size },
-    put: async (key, value) => { records.set(key, value) },
-    delete: async key => records.delete(key),
+    put: async (key: string, value: MemoryRecord) => { records.set(key, value) },
+    delete: async (key: string) => records.delete(key),
   } as unknown as KvTable<string, MemoryRecord>
 }
 
