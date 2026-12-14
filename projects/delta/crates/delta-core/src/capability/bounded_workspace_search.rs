@@ -1,10 +1,16 @@
 //! Bounded, read-only text search over paths already granted to the Runtime.
 
-use std::fs::{self, File, OpenOptions};
+use std::ffi::OsString;
+#[cfg(any(target_os = "linux", target_os = "android"))]
+use std::fs;
 use std::io::{self, Read};
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
+#[cfg(unix)]
+use cap_fs_ext::OpenOptionsExt;
+use cap_fs_ext::{DirExt, FollowSymlinks, OpenOptions as CapOpenOptions, OpenOptionsFollowExt};
+use cap_std::fs::{Dir, File as CapFile};
 use regex::{Regex, RegexBuilder};
 use serde_json::{json, Value};
 
@@ -118,15 +124,20 @@ fn run_search(
         .workspace
         .as_deref()
         .and_then(|workspace| Path::new(workspace).canonicalize().ok());
-    let scope_root = job
+    let Some(scope_root) = job
         .grants
         .read_roots
         .iter()
         .map(PathBuf::from)
         .filter(|grant| root.starts_with(grant))
         .max_by_key(|grant| grant.components().count())
-        .or_else(|| workspace_root.clone())
-        .unwrap_or_else(|| root.clone());
+    else {
+        return CapabilityResult::failed(
+            &job.job_id,
+            "path is outside the read grants",
+            Some("grant_denied"),
+        );
+    };
     let max_results = job
         .arguments
         .get("max_results")
@@ -184,6 +195,12 @@ struct SearchState<'a, F> {
     is_truncated: bool,
 }
 
+struct SearchDirectoryContext<'a> {
+    scope_root: &'a Path,
+    is_workspace_scope: bool,
+    display_root: &'a Path,
+}
+
 fn search_path<F>(
     root: &Path,
     scope_root: &Path,
@@ -207,40 +224,56 @@ where
         skipped_restricted_paths: 0,
         is_truncated: false,
     };
-    let root_metadata =
-        fs::symlink_metadata(root).map_err(|error| SearchError::Io(error.to_string()))?;
-    let is_workspace_scope = workspace_root.is_some_and(|workspace| workspace == scope_root);
-    let display_root = workspace_root
-        .filter(|workspace| root.starts_with(workspace))
-        .or_else(|| {
-            root_metadata
-                .is_file()
-                .then(|| root.parent().unwrap_or(root))
+    let relative_root = root
+        .strip_prefix(scope_root)
+        .map_err(|_| SearchError::Io("path is outside the read grant".to_owned()))?;
+    let components = relative_root
+        .components()
+        .filter_map(|component| match component {
+            Component::Normal(name) => Some(name.to_os_string()),
+            Component::CurDir => None,
+            Component::ParentDir | Component::RootDir | Component::Prefix(_) => {
+                Some(OsString::new())
+            }
         })
-        .unwrap_or(root);
-    if root_metadata.is_file() {
-        if should_skip_file(root, scope_root, is_workspace_scope) {
+        .collect::<Vec<_>>();
+    if components.iter().any(|component| component.is_empty()) {
+        return Err(SearchError::Io(
+            "path contains an invalid grant-relative component".to_owned(),
+        ));
+    }
+    let scope_dir = open_scoped_root_directory(scope_root)
+        .map_err(|error| SearchError::Io(error.to_string()))?;
+    let is_workspace_scope = workspace_root.is_some_and(|workspace| workspace == scope_root);
+    if components.is_empty() {
+        let display_root = display_root(root, workspace_root, false);
+        if should_skip_directory(root, scope_root, is_workspace_scope) {
             state.skipped_restricted_paths += 1;
         } else {
-            search_file(root, scope_root, display_root, &mut state)?;
-        }
-    } else if root_metadata.is_dir() {
-        if is_restricted_root(root, scope_root, is_workspace_scope, true) {
-            state.skipped_restricted_paths += 1;
-        } else {
+            let mut before_entry = |_: &Path| {};
             search_directory(
+                &scope_dir.directory,
                 root,
-                scope_root,
-                is_workspace_scope,
-                display_root,
+                &SearchDirectoryContext {
+                    scope_root,
+                    is_workspace_scope,
+                    display_root,
+                },
                 0,
+                &mut before_entry,
                 &mut state,
             )?;
         }
     } else {
-        return Err(SearchError::Io(
-            "path must be a file or directory".to_owned(),
-        ));
+        search_relative_root(
+            scope_dir,
+            &components,
+            root,
+            scope_root,
+            workspace_root,
+            is_workspace_scope,
+            &mut state,
+        )?;
     }
     Ok(json!({
         "matches": state.matches,
@@ -254,16 +287,157 @@ where
     }))
 }
 
-fn search_directory<F>(
+fn search_relative_root<F>(
+    scope_directory: ScopedRootDirectory,
+    components: &[OsString],
     root: &Path,
     scope_root: &Path,
+    workspace_root: Option<&Path>,
     is_workspace_scope: bool,
-    display_root: &Path,
-    depth: usize,
     state: &mut SearchState<'_, F>,
 ) -> Result<(), SearchError>
 where
     F: Fn() -> bool,
+{
+    let ScopedRootDirectory {
+        mut directory,
+        mut ancestors,
+    } = scope_directory;
+    let mut logical_path = scope_root.to_path_buf();
+    for (index, name) in components.iter().enumerate() {
+        if (state.is_cancelled)() {
+            return Err(SearchError::Cancelled);
+        }
+        let is_final = index + 1 == components.len();
+        let child_path = logical_path.join(name);
+        let metadata = directory
+            .symlink_metadata(name)
+            .map_err(|error| SearchError::Io(error.to_string()))?;
+        if metadata.file_type().is_symlink() {
+            state.skipped_restricted_paths += 1;
+            return Ok(());
+        }
+        if !is_final {
+            if should_skip_directory(&child_path, scope_root, is_workspace_scope) {
+                state.skipped_restricted_paths += 1;
+                return Ok(());
+            }
+            if !metadata.is_dir() {
+                return Err(SearchError::Io(
+                    "requested path has a non-directory parent".to_owned(),
+                ));
+            }
+            let child = match directory.open_dir_nofollow(name) {
+                Ok(child) => child,
+                Err(error) if is_skipped_open_error(&error) => {
+                    state.skipped_restricted_paths += 1;
+                    return Ok(());
+                }
+                Err(error) => return Err(SearchError::Io(error.to_string())),
+            };
+            ancestors.push(directory);
+            directory = child;
+            if directory_is_reparse_point(&directory)
+                .map_err(|error| SearchError::Io(error.to_string()))?
+            {
+                state.skipped_restricted_paths += 1;
+                return Ok(());
+            }
+            logical_path = child_path;
+            continue;
+        }
+        if metadata.is_dir() {
+            if should_skip_directory(&child_path, scope_root, is_workspace_scope) {
+                state.skipped_restricted_paths += 1;
+                return Ok(());
+            }
+            let child = match directory.open_dir_nofollow(name) {
+                Ok(child) => child,
+                Err(error) if is_skipped_open_error(&error) => {
+                    state.skipped_restricted_paths += 1;
+                    return Ok(());
+                }
+                Err(error) => return Err(SearchError::Io(error.to_string())),
+            };
+            if directory_is_reparse_point(&child)
+                .map_err(|error| SearchError::Io(error.to_string()))?
+            {
+                state.skipped_restricted_paths += 1;
+                return Ok(());
+            }
+            let display_root = display_root(root, workspace_root, false);
+            let mut before_entry = |_: &Path| {};
+            return search_directory(
+                &child,
+                &child_path,
+                &SearchDirectoryContext {
+                    scope_root,
+                    is_workspace_scope,
+                    display_root,
+                },
+                0,
+                &mut before_entry,
+                state,
+            );
+        }
+        if metadata.is_file() {
+            if should_skip_file(&child_path, scope_root, is_workspace_scope) {
+                state.skipped_restricted_paths += 1;
+                return Ok(());
+            }
+            let file = match open_cap_search_file(&directory, name) {
+                Ok(file) => file,
+                Err(error) if is_skipped_open_error(&error) => {
+                    state.skipped_restricted_paths += 1;
+                    return Ok(());
+                }
+                Err(error) => return Err(SearchError::Io(error.to_string())),
+            };
+            if cap_file_is_reparse_point(&file)
+                .map_err(|error| SearchError::Io(error.to_string()))?
+            {
+                state.skipped_restricted_paths += 1;
+                return Ok(());
+            }
+            let opened_metadata = file
+                .metadata()
+                .map_err(|error| SearchError::Io(error.to_string()))?;
+            if !opened_metadata.is_file() {
+                state.skipped_restricted_paths += 1;
+                return Ok(());
+            }
+            let display_root = display_root(root, workspace_root, true);
+            return search_file(
+                file,
+                opened_metadata.len(),
+                &child_path,
+                display_root,
+                state,
+            );
+        }
+        return Ok(());
+    }
+    Ok(())
+}
+
+fn display_root<'a>(root: &'a Path, workspace_root: Option<&'a Path>, is_file: bool) -> &'a Path {
+    workspace_root
+        .filter(|workspace| root.starts_with(workspace))
+        .or_else(|| if is_file { root.parent() } else { Some(root) })
+        .unwrap_or(root)
+}
+
+fn search_directory<F, H>(
+    directory: &Dir,
+    root: &Path,
+    context: &SearchDirectoryContext<'_>,
+    depth: usize,
+    before_entry: &mut H,
+    state: &mut SearchState<'_, F>,
+) -> Result<(), SearchError>
+where
+    F: Fn() -> bool,
+    H: FnMut(&Path),
 {
     if depth > MAX_DEPTH || state.is_truncated {
         state.is_truncated = true;
@@ -272,20 +446,11 @@ where
     if (state.is_cancelled)() {
         return Err(SearchError::Cancelled);
     }
-    let metadata =
-        fs::symlink_metadata(root).map_err(|error| SearchError::Io(error.to_string()))?;
-    if metadata.file_type().is_symlink() || !metadata.is_dir() {
-        return Ok(());
-    }
-    let canonical = fs::canonicalize(root).map_err(|error| SearchError::Io(error.to_string()))?;
-    if !canonical.starts_with(scope_root) {
-        return Err(SearchError::Io(
-            "directory is outside the read grant".to_owned(),
-        ));
-    }
-    let entries = fs::read_dir(&canonical).map_err(|error| SearchError::Io(error.to_string()))?;
-    let mut paths = Vec::new();
+    let mut names = Vec::new();
     let mut has_entry_limit = false;
+    let entries = directory
+        .entries()
+        .map_err(|error| SearchError::Io(error.to_string()))?;
     for entry in entries {
         if (state.is_cancelled)() {
             return Err(SearchError::Cancelled);
@@ -294,46 +459,85 @@ where
             has_entry_limit = true;
             break;
         }
-        paths.push(
-            entry
-                .map_err(|error| SearchError::Io(error.to_string()))?
-                .path(),
-        );
+        let entry = entry.map_err(|error| SearchError::Io(error.to_string()))?;
+        names.push(entry.file_name());
         state.visited_entries += 1;
     }
-    paths.sort();
-    for path in paths {
+    names.sort();
+    for name in names {
         if (state.is_cancelled)() {
             return Err(SearchError::Cancelled);
         }
         if state.is_truncated {
             break;
         }
-        let metadata =
-            fs::symlink_metadata(&path).map_err(|error| SearchError::Io(error.to_string()))?;
+        let path = root.join(&name);
+        before_entry(&path);
+        let metadata = match directory.symlink_metadata(&name) {
+            Ok(metadata) => metadata,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                state.skipped_restricted_paths += 1;
+                continue;
+            }
+            Err(error) => return Err(SearchError::Io(error.to_string())),
+        };
         if metadata.file_type().is_symlink() {
             state.skipped_restricted_paths += 1;
             continue;
         }
         if metadata.is_dir() {
-            if should_skip_directory(&path, scope_root, is_workspace_scope) {
+            if should_skip_directory(&path, context.scope_root, context.is_workspace_scope) {
                 state.skipped_restricted_paths += 1;
                 continue;
             }
-            search_directory(
+            let child = match directory.open_dir_nofollow(&name) {
+                Ok(child) => child,
+                Err(error) if is_skipped_open_error(&error) => {
+                    state.skipped_restricted_paths += 1;
+                    continue;
+                }
+                Err(error) => return Err(SearchError::Io(error.to_string())),
+            };
+            if directory_is_reparse_point(&child)
+                .map_err(|error| SearchError::Io(error.to_string()))?
+            {
+                state.skipped_restricted_paths += 1;
+                continue;
+            }
+            search_directory(&child, &path, context, depth + 1, before_entry, state)?;
+        } else if metadata.is_file() {
+            if should_skip_file(&path, context.scope_root, context.is_workspace_scope) {
+                state.skipped_restricted_paths += 1;
+                continue;
+            }
+            let file = match open_cap_search_file(directory, &name) {
+                Ok(file) => file,
+                Err(error) if is_skipped_open_error(&error) => {
+                    state.skipped_restricted_paths += 1;
+                    continue;
+                }
+                Err(error) => return Err(SearchError::Io(error.to_string())),
+            };
+            if cap_file_is_reparse_point(&file)
+                .map_err(|error| SearchError::Io(error.to_string()))?
+            {
+                state.skipped_restricted_paths += 1;
+                continue;
+            }
+            let opened_metadata = file
+                .metadata()
+                .map_err(|error| SearchError::Io(error.to_string()))?;
+            if !opened_metadata.is_file() {
+                state.skipped_restricted_paths += 1;
+                continue;
+            }
+            search_file(
+                file,
+                opened_metadata.len(),
                 &path,
-                scope_root,
-                is_workspace_scope,
-                display_root,
-                depth + 1,
+                context.display_root,
                 state,
             )?;
-        } else if metadata.is_file() {
-            if should_skip_file(&path, scope_root, is_workspace_scope) {
-                state.skipped_restricted_paths += 1;
-                continue;
-            }
-            search_file(&path, scope_root, display_root, state)?;
         }
     }
     if has_entry_limit {
@@ -342,41 +546,32 @@ where
     Ok(())
 }
 
-fn search_file<F>(
+fn search_file<F, R>(
+    file: R,
+    file_size: u64,
     path: &Path,
-    scope_root: &Path,
     display_root: &Path,
     state: &mut SearchState<'_, F>,
 ) -> Result<(), SearchError>
 where
     F: Fn() -> bool,
+    R: Read,
 {
     if state.scanned_files >= MAX_SCAN_FILES || state.matches.len() >= state.max_results {
         state.is_truncated = true;
         return Ok(());
     }
-    let canonical = fs::canonicalize(path).map_err(|error| SearchError::Io(error.to_string()))?;
-    if !canonical.starts_with(scope_root) {
-        return Err(SearchError::Io("file is outside the read grant".to_owned()));
-    }
-    let file = open_search_file(&canonical).map_err(|error| SearchError::Io(error.to_string()))?;
-    let metadata = file
-        .metadata()
-        .map_err(|error| SearchError::Io(error.to_string()))?;
-    if !metadata.is_file() {
-        return Ok(());
-    }
-    if metadata.len() > MAX_FILE_BYTES {
+    if file_size > MAX_FILE_BYTES {
         state.skipped_large_files += 1;
         return Ok(());
     }
     let remaining_bytes = MAX_SCAN_BYTES.saturating_sub(state.scanned_bytes);
-    if metadata.len() > remaining_bytes {
+    if file_size > remaining_bytes {
         state.is_truncated = true;
         return Ok(());
     }
     let read_limit = MAX_FILE_BYTES.min(remaining_bytes).saturating_add(1);
-    let capacity = usize::try_from(metadata.len().min(read_limit)).unwrap_or(0);
+    let capacity = usize::try_from(file_size.min(read_limit)).unwrap_or(0);
     let mut bytes = Vec::with_capacity(capacity);
     let mut reader = file.take(read_limit);
     let mut buffer = [0; 8192];
@@ -408,7 +603,7 @@ where
     if text.contains('\0') {
         return Ok(());
     }
-    let display_path = normalized_path(canonical.strip_prefix(display_root).unwrap_or(&canonical));
+    let display_path = normalized_path(path.strip_prefix(display_root).unwrap_or(path));
     for (index, line) in text.lines().enumerate() {
         if (state.is_cancelled)() {
             return Err(SearchError::Cancelled);
@@ -429,51 +624,238 @@ where
     Ok(())
 }
 
-fn open_search_file(path: &Path) -> io::Result<File> {
-    let mut options = OpenOptions::new();
-    options.read(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
-    }
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::OpenOptionsExt;
-        options.custom_flags(windows_sys::Win32::Storage::FileSystem::FILE_FLAG_OPEN_REPARSE_POINT);
-    }
-    let file = options.open(path)?;
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::MetadataExt;
-        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
-        if file.metadata()?.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
-            return Err(io::Error::new(
-                io::ErrorKind::PermissionDenied,
-                "reparse-point files are not searchable",
-            ));
-        }
-    }
-    Ok(file)
+struct ScopedRootDirectory {
+    directory: Dir,
+    ancestors: Vec<Dir>,
 }
 
-fn is_restricted_root(
-    root: &Path,
-    scope_root: &Path,
-    is_workspace_scope: bool,
-    is_directory: bool,
-) -> bool {
-    if !is_directory && is_restricted_file(root) {
+fn open_scoped_root_directory(path: &Path) -> io::Result<ScopedRootDirectory> {
+    #[cfg(windows)]
+    let (directory, ancestors) = open_scoped_root_from_volume(path)?;
+    #[cfg(not(windows))]
+    let (directory, ancestors) = (
+        Dir::open_ambient_dir(path, cap_std::ambient_authority())?,
+        Vec::new(),
+    );
+
+    if opened_directory_path(&directory)? != path {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "read grant root changed while opening",
+        ));
+    }
+    if directory_is_reparse_point(&directory)? {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "read grant root is a reparse point",
+        ));
+    }
+    Ok(ScopedRootDirectory {
+        directory,
+        ancestors,
+    })
+}
+
+#[cfg(windows)]
+fn open_scoped_root_from_volume(path: &Path) -> io::Result<(Dir, Vec<Dir>)> {
+    // Windows directory enumeration in cap-std uses paths. Keep each ancestor open without
+    // FILE_SHARE_DELETE so renaming a parent cannot redirect enumeration to a replacement path.
+    let mut components = path.components();
+    let Some(Component::Prefix(prefix)) = components.next() else {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "read grant root must be an absolute Windows path",
+        ));
+    };
+    if !matches!(components.next(), Some(Component::RootDir)) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "read grant root must be an absolute Windows path",
+        ));
+    }
+
+    let mut anchor = OsString::from(prefix.as_os_str());
+    anchor.push("\\");
+    let mut directory = Dir::open_ambient_dir(Path::new(&anchor), cap_std::ambient_authority())?;
+    if directory_is_reparse_point(&directory)? {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "read grant root contains a reparse point",
+        ));
+    }
+
+    let mut ancestors = Vec::new();
+    for component in components {
+        match component {
+            Component::Normal(name) => {
+                let child = directory.open_dir_nofollow(name)?;
+                if directory_is_reparse_point(&child)? {
+                    return Err(io::Error::new(
+                        io::ErrorKind::PermissionDenied,
+                        "read grant root contains a reparse point",
+                    ));
+                }
+                ancestors.push(directory);
+                directory = child;
+            }
+            Component::CurDir => {}
+            _ => {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "read grant root contains an invalid path component",
+                ));
+            }
+        }
+    }
+    Ok((directory, ancestors))
+}
+
+fn open_cap_search_file(directory: &Dir, name: &OsString) -> io::Result<CapFile> {
+    let mut options = CapOpenOptions::new();
+    options.read(true).follow(FollowSymlinks::No);
+    #[cfg(unix)]
+    options.custom_flags(libc::O_NONBLOCK | libc::O_CLOEXEC);
+    directory.open_with(name, &options)
+}
+
+fn is_skipped_open_error(error: &io::Error) -> bool {
+    if matches!(
+        error.kind(),
+        io::ErrorKind::NotFound | io::ErrorKind::PermissionDenied | io::ErrorKind::InvalidInput
+    ) {
         return true;
     }
-    let relative = root.strip_prefix(scope_root).unwrap_or(root);
-    let directory_path = if is_directory {
-        relative
-    } else {
-        relative.parent().unwrap_or(Path::new(""))
+    #[cfg(unix)]
+    {
+        error
+            .raw_os_error()
+            .is_some_and(|code| code == libc::ELOOP || code == libc::ENOTDIR)
+    }
+    #[cfg(not(unix))]
+    {
+        false
+    }
+}
+
+fn cap_file_is_reparse_point(file: &CapFile) -> io::Result<bool> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::io::AsRawHandle;
+        handle_is_reparse_point(file.as_raw_handle())
+    }
+    #[cfg(unix)]
+    {
+        Ok(file.metadata()?.file_type().is_symlink())
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        Ok(file.metadata()?.file_type().is_symlink())
+    }
+}
+
+fn directory_is_reparse_point(directory: &Dir) -> io::Result<bool> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::io::AsRawHandle;
+        handle_is_reparse_point(directory.as_raw_handle())
+    }
+    #[cfg(unix)]
+    {
+        Ok(directory.dir_metadata()?.file_type().is_symlink())
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        Ok(directory.dir_metadata()?.file_type().is_symlink())
+    }
+}
+
+#[cfg(windows)]
+fn handle_is_reparse_point(handle: std::os::windows::io::RawHandle) -> io::Result<bool> {
+    use std::mem::MaybeUninit;
+    use windows_sys::Win32::Storage::FileSystem::{
+        GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_REPARSE_POINT,
     };
-    has_restricted_directory(directory_path)
-        || (!is_workspace_scope && is_restricted_dir(scope_root.file_name()))
+
+    let mut information = MaybeUninit::<BY_HANDLE_FILE_INFORMATION>::uninit();
+    let succeeded = unsafe { GetFileInformationByHandle(handle as _, information.as_mut_ptr()) };
+    if succeeded == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let information = unsafe { information.assume_init() };
+    Ok(information.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT != 0)
+}
+
+#[cfg(any(target_os = "linux", target_os = "android"))]
+fn opened_directory_path(directory: &Dir) -> io::Result<PathBuf> {
+    use std::os::fd::AsRawFd;
+
+    fs::read_link(format!("/proc/self/fd/{}", directory.as_raw_fd()))
+}
+
+#[cfg(target_os = "macos")]
+fn opened_directory_path(directory: &Dir) -> io::Result<PathBuf> {
+    use std::ffi::CStr;
+    use std::os::fd::AsRawFd;
+    use std::os::unix::ffi::OsStrExt;
+
+    let mut buffer = vec![0 as libc::c_char; 1024];
+    let status =
+        unsafe { libc::fcntl(directory.as_raw_fd(), libc::F_GETPATH, buffer.as_mut_ptr()) };
+    if status == -1 {
+        return Err(io::Error::last_os_error());
+    }
+    let path = unsafe { CStr::from_ptr(buffer.as_ptr()) };
+    Ok(PathBuf::from(std::ffi::OsStr::from_bytes(path.to_bytes())))
+}
+
+#[cfg(windows)]
+fn opened_directory_path(directory: &Dir) -> io::Result<PathBuf> {
+    use std::os::windows::ffi::OsStringExt;
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::Storage::FileSystem::{
+        GetFinalPathNameByHandleW, FILE_NAME_NORMALIZED, VOLUME_NAME_DOS,
+    };
+
+    let mut buffer = vec![0_u16; 512];
+    loop {
+        let length = unsafe {
+            GetFinalPathNameByHandleW(
+                directory.as_raw_handle(),
+                buffer.as_mut_ptr(),
+                buffer.len() as u32,
+                FILE_NAME_NORMALIZED | VOLUME_NAME_DOS,
+            )
+        };
+        if length == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        let length = length as usize;
+        if length < buffer.len() {
+            return Ok(PathBuf::from(std::ffi::OsString::from_wide(
+                &buffer[..length],
+            )));
+        }
+        if length >= 32_768 {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "opened file path exceeds the Windows path limit",
+            ));
+        }
+        buffer.resize(length + 1, 0);
+    }
+}
+
+#[cfg(not(any(
+    target_os = "linux",
+    target_os = "android",
+    target_os = "macos",
+    windows
+)))]
+fn opened_directory_path(_directory: &Dir) -> io::Result<PathBuf> {
+    Err(io::Error::new(
+        io::ErrorKind::Unsupported,
+        "opened grant path cannot be verified on this platform",
+    ))
 }
 
 fn should_skip_directory(path: &Path, scope_root: &Path, is_workspace_scope: bool) -> bool {
@@ -547,6 +929,7 @@ fn truncate_chars(value: &str, max_chars: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     fn search(root: &Path, workspace: &Path, pattern: &str, max_results: usize) -> Value {
         let root = fs::canonicalize(root).unwrap();
@@ -661,7 +1044,22 @@ mod tests {
             is_truncated: false,
         };
 
-        search_directory(&root, &root, true, &root, 0, &mut state).unwrap();
+        let scope_dir = open_scoped_root_directory(&root).unwrap();
+        let context = SearchDirectoryContext {
+            scope_root: &root,
+            is_workspace_scope: true,
+            display_root: &root,
+        };
+        let mut before_entry = |_: &Path| {};
+        search_directory(
+            &scope_dir.directory,
+            &root,
+            &context,
+            0,
+            &mut before_entry,
+            &mut state,
+        )
+        .unwrap();
 
         assert_eq!(state.visited_entries, MAX_SCAN_ENTRIES);
         assert_eq!(state.matches.len(), 1);
@@ -679,6 +1077,38 @@ mod tests {
         let line = result["matches"][0]["text"].as_str().unwrap();
         assert!(line.contains("[redacted]"), "{line}");
         assert!(!line.contains(&fake_key));
+    }
+
+    #[test]
+    fn grep_redacts_secret_assignments_and_preserves_non_secret_counts() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let file = root.join("config.toml");
+        fs::write(
+            &file,
+            "DATABASE_PASSWORD=hunter2\n\"api_key\": \"abc123\"\nAWS_SECRET_ACCESS_KEY=def456\napi_key: \"escaped\\\"value\"\ntoken_count=3\nmonkey=banana\n",
+        )
+        .unwrap();
+
+        let result = search(&file, root, "PASSWORD|api_key|token_count|monkey", 10);
+        let text = result["matches"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| item["text"].as_str().unwrap())
+            .collect::<Vec<_>>()
+            .join("\n");
+
+        assert!(text.contains("DATABASE_PASSWORD=[redacted]"), "{text}");
+        assert!(text.contains("\"api_key\": \"[redacted]\""), "{text}");
+        assert!(text.contains("AWS_SECRET_ACCESS_KEY=[redacted]"), "{text}");
+        assert!(text.contains("api_key: \"[redacted]\""), "{text}");
+        assert!(text.contains("token_count=3"), "{text}");
+        assert!(text.contains("monkey=banana"), "{text}");
+        assert!(!text.contains("hunter2"), "{text}");
+        assert!(!text.contains("abc123"), "{text}");
+        assert!(!text.contains("def456"), "{text}");
+        assert!(!text.contains("escaped"), "{text}");
     }
 
     #[test]
@@ -716,7 +1146,170 @@ mod tests {
         let result = search(workspace.path(), workspace.path(), "SYMLINK_MARKER", 50);
         assert!(result["matches"].as_array().unwrap().is_empty());
         assert_eq!(result["skipped_restricted_paths"], 1);
-        assert!(open_search_file(&link).is_err());
+        let scope_root = fs::canonicalize(workspace.path()).unwrap();
+        let scope_dir = open_scoped_root_directory(&scope_root).unwrap();
+        assert!(open_cap_search_file(&scope_dir.directory, &OsString::from("linked.txt")).is_err());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn grep_pins_windows_root_ancestors_during_path_based_enumeration() {
+        let temp = tempfile::tempdir().unwrap();
+        let parent = temp.path().join("container");
+        let root = parent.join("workspace");
+        fs::create_dir_all(&root).unwrap();
+        fs::write(root.join("source.rs"), "PINNED_ROOT_MARKER\n").unwrap();
+
+        let root = fs::canonicalize(&root).unwrap();
+        let moved_parent = temp.path().join("container-moved");
+        let scope_dir = open_scoped_root_directory(&root).unwrap();
+        let regex = compile_pattern("PINNED_ROOT_MARKER", true).unwrap();
+        let mut state = SearchState {
+            regex: &regex,
+            max_results: 50,
+            is_cancelled: || false,
+            matches: Vec::new(),
+            scanned_files: 0,
+            scanned_bytes: 0,
+            visited_entries: 0,
+            skipped_large_files: 0,
+            skipped_restricted_paths: 0,
+            is_truncated: false,
+        };
+        let context = SearchDirectoryContext {
+            scope_root: &root,
+            is_workspace_scope: true,
+            display_root: &root,
+        };
+        let mut attempted_rename = false;
+        let mut before_entry = |_: &Path| {
+            if !attempted_rename {
+                attempted_rename = true;
+                assert!(fs::rename(&parent, &moved_parent).is_err());
+            }
+        };
+
+        search_directory(
+            &scope_dir.directory,
+            &root,
+            &context,
+            0,
+            &mut before_entry,
+            &mut state,
+        )
+        .unwrap();
+
+        assert!(attempted_rename);
+        assert_eq!(state.matches.len(), 1);
+        assert_eq!(state.matches[0]["text"], "PINNED_ROOT_MARKER");
+    }
+
+    #[cfg(any(
+        windows,
+        target_os = "linux",
+        target_os = "android",
+        target_os = "macos"
+    ))]
+    #[test]
+    fn grep_does_not_enumerate_a_directory_replaced_with_a_link_after_listing() {
+        let workspace = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let linked = workspace.path().join("linked");
+        fs::create_dir_all(&linked).unwrap();
+        fs::write(linked.join("initial.txt"), "INITIAL_MARKER").unwrap();
+        let outside_name = "OUTSIDE_DIRECTORY_NAME_UNIQUE";
+        fs::create_dir_all(outside.path().join(outside_name)).unwrap();
+        fs::write(
+            outside.path().join(outside_name).join("private.txt"),
+            "OUTSIDE_CONTENT_MARKER",
+        )
+        .unwrap();
+        let scope_root = fs::canonicalize(workspace.path()).unwrap();
+        let moved = workspace.path().join("original");
+        let link = linked.clone();
+        let outside_path = outside.path().to_path_buf();
+        let regex = compile_pattern("OUTSIDE_CONTENT_MARKER", true).unwrap();
+        let mut state = SearchState {
+            regex: &regex,
+            max_results: 50,
+            is_cancelled: || false,
+            matches: Vec::new(),
+            scanned_files: 0,
+            scanned_bytes: 0,
+            visited_entries: 0,
+            skipped_large_files: 0,
+            skipped_restricted_paths: 0,
+            is_truncated: false,
+        };
+        let scope_dir = open_scoped_root_directory(&scope_root).unwrap();
+        let context = SearchDirectoryContext {
+            scope_root: &scope_root,
+            is_workspace_scope: true,
+            display_root: &scope_root,
+        };
+        let mut did_swap = false;
+        let mut before_entry = |path: &Path| {
+            if !did_swap && path.file_name() == Some(std::ffi::OsStr::new("linked")) {
+                fs::rename(&link, &moved).unwrap();
+                create_directory_link(&outside_path, &link);
+                did_swap = true;
+            }
+        };
+        search_directory(
+            &scope_dir.directory,
+            &scope_root,
+            &context,
+            0,
+            &mut before_entry,
+            &mut state,
+        )
+        .unwrap();
+
+        let result = json!({
+            "matches": state.matches,
+            "searched_files": state.scanned_files,
+            "visited_entries": state.visited_entries,
+            "skipped_restricted_paths": state.skipped_restricted_paths
+        })
+        .to_string();
+        assert!(did_swap);
+        assert!(!result.contains(outside_name), "{result}");
+        assert!(!result.contains("OUTSIDE_CONTENT_MARKER"), "{result}");
+        assert_eq!(state.matches.len(), 0);
+        assert_eq!(state.scanned_files, 0);
+        assert_eq!(state.visited_entries, 1);
+        assert_eq!(state.skipped_restricted_paths, 1);
+    }
+
+    #[cfg(any(
+        windows,
+        target_os = "linux",
+        target_os = "android",
+        target_os = "macos"
+    ))]
+    fn create_directory_link(target: &Path, link: &Path) {
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(target, link).unwrap();
+        #[cfg(windows)]
+        {
+            use std::process::Command;
+
+            let command = format!(
+                "New-Item -ItemType Junction -Path {} -Target {} | Out-Null",
+                powershell_quote(link),
+                powershell_quote(target)
+            );
+            let output = Command::new("powershell.exe")
+                .args(["-NoProfile", "-NonInteractive", "-Command", &command])
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "junction creation failed: {}{}",
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr)
+            );
+        }
     }
 
     #[cfg(windows)]

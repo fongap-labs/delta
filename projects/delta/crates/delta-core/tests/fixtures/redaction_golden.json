@@ -118,6 +118,15 @@
       }
     },
     {
+      "name": "configuration assignments redact credentials but preserve counts",
+      "input": {
+        "output": "DATABASE_PASSWORD=hunter2, \"api_key\": \"abc123\", AWS_SECRET_ACCESS_KEY=def456, api_key: \"escaped\\\"value\", token_count=3, monkey=banana"
+      },
+      "expected": {
+        "output": "DATABASE_PASSWORD=[redacted], \"api_key\": \"[redacted]\", AWS_SECRET_ACCESS_KEY=[redacted], api_key: \"[redacted]\", token_count=3, monkey=banana"
+      }
+    },
+    {
       "name": "query credentials without a scheme",
       "input": {
         "command": "curl 'example.com/x?api_key=AAA&name=bob&sig=ZZZ'"
