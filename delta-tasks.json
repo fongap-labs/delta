@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-14T11:35:09.168Z",
+  "last_updated": "2026-12-14T11:40:46.267Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -1332,6 +1332,39 @@
               "artifact_digest": "sha256:71bdf94096e3ca6b7dc4d982a3dd38236229d7307715b4982ef8dd65bea4b699",
               "recorded_at": "2026-12-14T11:25:50.287Z",
               "pr": null
+            },
+            {
+              "source_sha": "c97c8ba2548e574c84aaa7091f3c088d58dbed41",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-engine-contract.ts",
+              "test_entry": "scripts/verify-engine-contract.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:cda4eeaeaacfa1b2edb57f5e0db7ccf3d1ebadf812d788088b425e7a57ef53f9",
+              "recorded_at": "2026-12-14T11:40:00.660Z",
+              "pr": null
+            },
+            {
+              "source_sha": "c97c8ba2548e574c84aaa7091f3c088d58dbed41",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-engine-contract.ts --self-test",
+              "test_entry": "scripts/verify-engine-contract.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:19a5a5a3224cd4e61667bd3da601e8283beb41e8057e20b3f019e37f9521bd66",
+              "recorded_at": "2026-12-14T11:40:01.006Z",
+              "pr": null
+            },
+            {
+              "source_sha": "c97c8ba2548e574c84aaa7091f3c088d58dbed41",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/agent/tests/agent.spec.ts",
+              "test_entry": "scripts/verify-engine-contract.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:3011d78b380ffffd318f46d4d92d90951f84a030176ba45eb051aae467164360",
+              "recorded_at": "2026-12-14T11:40:11.604Z",
+              "pr": null
             }
           ]
         }
@@ -1385,6 +1418,28 @@
               "result": "passed",
               "artifact_digest": "sha256:d0abf0bf726d762bb0fe23d5c8d6d53d6b699bb39e960f3e18a4190965dc5f6b",
               "recorded_at": "2026-12-14T11:27:25.573Z",
+              "pr": null
+            },
+            {
+              "source_sha": "c97c8ba2548e574c84aaa7091f3c088d58dbed41",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-engine-contract.ts",
+              "test_entry": "packages/core/agent-loop/tests/scope-lifecycle.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:cda4eeaeaacfa1b2edb57f5e0db7ccf3d1ebadf812d788088b425e7a57ef53f9",
+              "recorded_at": "2026-12-14T11:40:12.367Z",
+              "pr": null
+            },
+            {
+              "source_sha": "c97c8ba2548e574c84aaa7091f3c088d58dbed41",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/agent-loop/tests/scope-lifecycle.spec.ts",
+              "test_entry": "packages/core/agent-loop/tests/scope-lifecycle.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:d855ca03ef9d0b01f4e5d07f69f1a1d5c73451b2dee5f1c7cd800632901b44d9",
+              "recorded_at": "2026-12-14T11:40:16.424Z",
               "pr": null
             }
           ]
@@ -1480,6 +1535,17 @@
               "result": "passed",
               "artifact_digest": "sha256:03b14239106c912d449ca6972d32b2150708124c83c2a31f519c49a9aefde0cd",
               "recorded_at": "2026-12-14T11:31:12.902Z",
+              "pr": null
+            },
+            {
+              "source_sha": "c97c8ba2548e574c84aaa7091f3c088d58dbed41",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts packages/core/agent-loop/tests/contract-regressions.spec.ts packages/core/agent-loop/tests/cancel.spec.ts packages/core/tool-executor-ptc/tests/ptc.spec.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:0c221a8b52de1914bedafdddf75545a278186f1641674a7eb0b2f036af129539",
+              "recorded_at": "2026-12-14T11:40:23.307Z",
               "pr": null
             }
           ]
@@ -1624,6 +1690,50 @@
               "result": "passed",
               "artifact_digest": "sha256:78c3bd25d338c9a45bb32b1ca0ead43f4d9cb3d042749aa08fa5257ab2f45548",
               "recorded_at": "2026-12-14T11:34:55.643Z",
+              "pr": null
+            },
+            {
+              "source_sha": "c97c8ba2548e574c84aaa7091f3c088d58dbed41",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-product-neutrality.ts",
+              "test_entry": "scripts/verify-runtime-closure.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
+              "recorded_at": "2026-12-14T11:40:24.190Z",
+              "pr": null
+            },
+            {
+              "source_sha": "c97c8ba2548e574c84aaa7091f3c088d58dbed41",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-dependency-gate.ts",
+              "test_entry": "scripts/verify-runtime-closure.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:40e12e6e5a1150e12281c3c5add42209b26cca5a8dd24e81778aa2e334e0484b",
+              "recorded_at": "2026-12-14T11:40:25.126Z",
+              "pr": null
+            },
+            {
+              "source_sha": "c97c8ba2548e574c84aaa7091f3c088d58dbed41",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-engine-contract.ts",
+              "test_entry": "scripts/verify-runtime-closure.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:cda4eeaeaacfa1b2edb57f5e0db7ccf3d1ebadf812d788088b425e7a57ef53f9",
+              "recorded_at": "2026-12-14T11:40:25.575Z",
+              "pr": null
+            },
+            {
+              "source_sha": "c97c8ba2548e574c84aaa7091f3c088d58dbed41",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-product-use.spec.ts scripts/verify-runtime-closure.spec.ts",
+              "test_entry": "scripts/verify-runtime-closure.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:02a830071a4f6ade59f44290144ea6f0aa31b8426551487c5a55a1f4db2dcb07",
+              "recorded_at": "2026-12-14T11:40:46.267Z",
               "pr": null
             }
           ]
