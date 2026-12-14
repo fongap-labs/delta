@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-14T13:37:38.380Z",
+  "last_updated": "2026-12-14T13:40:14.310Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -1184,6 +1184,17 @@
               "artifact_digest": "sha256:f3803c0fce512854a260b1b6a8c5e29c1b87c71860f6da44ea9f73f0114b1cf3",
               "recorded_at": "2026-12-14T13:32:58.526Z",
               "pr": null
+            },
+            {
+              "source_sha": "8fb1b61517c5d6b4a0343f3df6f1f09889d1400a",
+              "command": "node node_modules/vitest/vitest.mjs run --config vitest.e2e.config.ts apps/cli/tests/profiles/sdk/document-chain.e2e.ts",
+              "test_entry": "apps/cli/tests/profiles/sdk/document-chain.e2e.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:6e3e8c80da2d846e2d5666c6ca70b9241548e1db17b0393299deb38d162762b7",
+              "recorded_at": "2026-12-14T13:39:45.649Z",
+              "pr": null
             }
           ]
         }
@@ -2007,6 +2018,17 @@
               "artifact_digest": "sha256:512fc86e13eda60b1fd9f2b0b5d67e4bb608ddcada0844f2a20c94df8b7ef6db",
               "recorded_at": "2026-12-14T13:36:41.472Z",
               "pr": null
+            },
+            {
+              "source_sha": "8fb1b61517c5d6b4a0343f3df6f1f09889d1400a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/memory/tests/workspace-memory.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-memory.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:b49e04a8e490b15a554f8a065f862f97f3494c364df34dc2634479ee75856e7b",
+              "recorded_at": "2026-12-14T13:39:47.861Z",
+              "pr": null
             }
           ]
         }
@@ -2328,6 +2350,39 @@
               "artifact_digest": "sha256:34be62930b91416ad0e715a1e7d9f4365da2070e599fd3769c16d8938e1d6d5c",
               "recorded_at": "2026-12-14T13:37:33.338Z",
               "pr": null
+            },
+            {
+              "source_sha": "8fb1b61517c5d6b4a0343f3df6f1f09889d1400a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/memory/tests/workspace-knowledge.spec.ts packages/delta/memory/tests/workspace-memory.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-knowledge.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:cf3d06c2c2c98e25ced6b5b8279089df007d10f49e684f3f45922c35976027b8",
+              "recorded_at": "2026-12-14T13:39:50.402Z",
+              "pr": null
+            },
+            {
+              "source_sha": "8fb1b61517c5d6b4a0343f3df6f1f09889d1400a",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-export-jsdoc.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-knowledge.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:a44102982eb1b0bceccea64b86e7c51bee5c5a277ee03f5b989e4bc802574393",
+              "recorded_at": "2026-12-14T13:40:07.573Z",
+              "pr": null
+            },
+            {
+              "source_sha": "8fb1b61517c5d6b4a0343f3df6f1f09889d1400a",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-package-readme-model-experience.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-knowledge.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:34be62930b91416ad0e715a1e7d9f4365da2070e599fd3769c16d8938e1d6d5c",
+              "recorded_at": "2026-12-14T13:40:09.400Z",
+              "pr": null
             }
           ]
         }
@@ -2400,6 +2455,17 @@
               "result": "passed",
               "artifact_digest": "sha256:df17d2897d52e6409e1d480801f2614939ebc8ff5b12a9d35ca324156de9a95f",
               "recorded_at": "2026-12-14T13:37:35.963Z",
+              "pr": null
+            },
+            {
+              "source_sha": "8fb1b61517c5d6b4a0343f3df6f1f09889d1400a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/memory/tests/workspace-experience.spec.ts packages/delta/memory/tests/workspace-memory.spec.ts packages/delta/memory/tests/workspace-knowledge.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-experience.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:57c19c35922286aa7fd34668c2cd70f0f2cf1bb31818d622e59cac8b8bf60652",
+              "recorded_at": "2026-12-14T13:40:11.767Z",
               "pr": null
             }
           ]
@@ -2555,6 +2621,17 @@
               "result": "passed",
               "artifact_digest": "sha256:82d8bb4e1f36fbdc215f813020fc71835b5dd1934edf593f1efc27c71fdac7bf",
               "recorded_at": "2026-12-14T13:37:38.378Z",
+              "pr": null
+            },
+            {
+              "source_sha": "8fb1b61517c5d6b4a0343f3df6f1f09889d1400a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/memory/tests/workspace-experience.spec.ts packages/delta/memory/tests/workspace-knowledge.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-experience.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:90ca2daa3e18257a38c22b68f6a027f94cdc3bc09576597138e4361cc5c88e4e",
+              "recorded_at": "2026-12-14T13:40:14.308Z",
               "pr": null
             }
           ]
