@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-14T12:00:07.124Z",
+  "last_updated": "2026-12-14T12:03:58.399Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -1899,6 +1899,17 @@
               "result": "passed",
               "artifact_digest": "sha256:23218009cdac03977978f987b756feee56d2aa14237727afe094240a6f5e01a7",
               "recorded_at": "2026-12-14T11:53:13.053Z",
+              "pr": null
+            },
+            {
+              "source_sha": "247bf89398acd08271fc8af48f36a64749e38429",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-memory.spec.ts",
+              "test_entry": "scripts/verify-workspace-memory.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:731c597b3a6dfde8a5a39e0270bcae7a2d30bb1c82f7790a34220249cf08a99b",
+              "recorded_at": "2026-12-14T12:03:58.394Z",
               "pr": null
             }
           ]
