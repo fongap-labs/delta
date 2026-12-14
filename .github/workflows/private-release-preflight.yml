@@ -19,9 +19,9 @@ concurrency:
 jobs:
   private-release-check:
     name: Validate source-owned release request
-    uses: fongap-labs/action-worker/.github/workflows/private-release-preflight.yml@1f46ad902cf0e9391ce4bf9f6394b776577405d8
+    uses: fongap-labs/action-worker/.github/workflows/private-release-preflight.yml@6e7d7f1130f6fae762f42ad887446fd67de12bf7
     with:
       source_sha: ${{ github.sha }}
-      action_worker_sha: 1f46ad902cf0e9391ce4bf9f6394b776577405d8
+      action_worker_sha: 6e7d7f1130f6fae762f42ad887446fd67de12bf7
       product: delta
       requested_version: ${{ inputs.requested_version }}
