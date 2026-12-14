@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest'
 import {
   registerMemoryTools,
   type MemoryRecord,
-} from '../packages/delta/memory/src/workspace-memory-tools.ts'
+} from '../src/workspace-memory-tools.ts'
 
 type ApprovalOutcome = 'allowed-once' | 'rejected' | 'cancelled' | 'unavailable'
 

@@ -9,15 +9,15 @@ import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import ToolRuntime, { type ToolExecutionResult } from '@deepseek-ai/dsh-tools'
 import { describe, expect, it } from 'vitest'
-import DeltaMemory from '../packages/delta/memory/src/index.ts'
+import DeltaMemory from '../src/index.ts'
 import {
   extractExperience,
   queryExperiences,
   recordReuse,
   type ExperienceEntry,
   type ExperienceTable,
-} from '../packages/delta/memory/src/experience.ts'
-import { registerExperienceTools } from '../packages/delta/memory/src/experience-tools.ts'
+} from '../src/experience.ts'
+import { registerExperienceTools } from '../src/experience-tools.ts'
 
 /** Minimal authoritative table for the capability and its tools. */
 function experienceTable(): ExperienceTable {
@@ -140,7 +140,7 @@ describe('experience plugin assembly', () => {
   })
 
   it('is exposed by the shipped CLI product overlay', () => {
-    const patch = readFileSync(new URL('../apps/cli/config/examples/experience.yml', import.meta.url), 'utf8')
+    const patch = readFileSync(new URL('../../../../apps/cli/config/examples/experience.yml', import.meta.url), 'utf8')
     expect(patch).toContain("name: '@delta/memory'")
     expect(patch).toContain('enableExperience: true')
   })

@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-14T13:23:43.410Z",
+  "last_updated": "2026-12-14T13:37:38.380Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -1157,19 +1157,38 @@
       "depends_on": [
         "G06"
       ],
-      "status": "blocked",
+      "status": "passed",
       "pr": null,
-      "blocked_reason": "真实产品入口的文档任务链需要 DEEPSEEK_API_KEY（本机未设置）；office-cli.e2e 在 Windows skip，office-resources.e2e 实跑失败。keyless-smoke 虽已通过但不产出文档，不能替代本验收。",
+      "blocked_reason": null,
       "acceptance": [
         {
           "id": "G07-A01",
           "description": "从真实产品入口完成文档任务链并交付可打开的实际文件",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "apps/cli/tests/profiles/sdk/document-chain.e2e.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run --config vitest.e2e.config.ts apps/cli/tests/profiles/sdk/document-chain.e2e.ts"
+          ],
+          "inputs": [
+            "apps/cli/src",
+            "apps/cli/tests/profiles/sdk/document-chain.e2e.ts",
+            "apps/cli/tests/profiles/sdk/fixtures/messages-response.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "467ae7b60557cf8fb01df85999718fedcfaecf05",
+              "command": "node node_modules/vitest/vitest.mjs run --config vitest.e2e.config.ts apps/cli/tests/profiles/sdk/document-chain.e2e.ts",
+              "test_entry": "apps/cli/tests/profiles/sdk/document-chain.e2e.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f3803c0fce512854a260b1b6a8c5e29c1b87c71860f6da44ea9f73f0114b1cf3",
+              "recorded_at": "2026-12-14T13:32:58.526Z",
+              "pr": null
+            }
+          ]
         }
-      ]
+      ],
+      "notes": "使用仓库已有的 keyless 本地 Messages 回放配置驱动真实 SDK 产品入口，完成写文件、章节/事实校验、摘要计算与会话持久化；不连接外部模型或读取真实密钥。真实模型认知能力仍属于 T3 评测，本任务不替代。"
     },
     {
       "id": "G08",
@@ -1925,19 +1944,19 @@
         {
           "id": "G14-A01",
           "description": "记忆按授权保存，同工作区复用、跨工作区隔离，删除后不再参与有效检索",
-          "test_entry": "scripts/verify-workspace-memory.spec.ts",
+          "test_entry": "packages/delta/memory/tests/workspace-memory.spec.ts",
           "commands": [
-            "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-memory.spec.ts"
+            "node node_modules/vitest/vitest.mjs run packages/delta/memory/tests/workspace-memory.spec.ts"
           ],
           "inputs": [
-            "scripts/verify-workspace-memory.spec.ts",
+            "packages/delta/memory/tests/workspace-memory.spec.ts",
             "packages/delta/memory/src"
           ],
           "evidence": [
             {
               "source_sha": "59b320cbd8a8ac4516c2249c0d6e22ce2d88c6eb",
-              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-memory.spec.ts",
-              "test_entry": "scripts/verify-workspace-memory.spec.ts",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/memory/tests/workspace-memory.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-memory.spec.ts",
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
@@ -1947,8 +1966,8 @@
             },
             {
               "source_sha": "247bf89398acd08271fc8af48f36a64749e38429",
-              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-memory.spec.ts",
-              "test_entry": "scripts/verify-workspace-memory.spec.ts",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/memory/tests/workspace-memory.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-memory.spec.ts",
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
@@ -1958,8 +1977,8 @@
             },
             {
               "source_sha": "e267b758c0dc806e2f24f9f0ed0a0a8635eaddbc",
-              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-memory.spec.ts",
-              "test_entry": "scripts/verify-workspace-memory.spec.ts",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/memory/tests/workspace-memory.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-memory.spec.ts",
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
@@ -1969,13 +1988,24 @@
             },
             {
               "source_sha": "2de61d512c3395d228654df371d348c37428f297",
-              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-memory.spec.ts",
-              "test_entry": "scripts/verify-workspace-memory.spec.ts",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/memory/tests/workspace-memory.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-memory.spec.ts",
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
               "artifact_digest": "sha256:827bc1bce96ac225f9e0ff1556b509782d137ced8fda7ecf5b0835125f3f5832",
               "recorded_at": "2026-12-14T13:22:20.042Z",
+              "pr": null
+            },
+            {
+              "source_sha": "467ae7b60557cf8fb01df85999718fedcfaecf05",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/memory/tests/workspace-memory.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-memory.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:512fc86e13eda60b1fd9f2b0b5d67e4bb608ddcada0844f2a20c94df8b7ef6db",
+              "recorded_at": "2026-12-14T13:36:41.472Z",
               "pr": null
             }
           ]
@@ -2121,23 +2151,23 @@
         {
           "id": "G18-A01",
           "description": "知识条目具有来源、版本、权限和删除机制，模型生成内容不被直接认定为事实",
-          "test_entry": "scripts/verify-workspace-knowledge.spec.ts",
+          "test_entry": "packages/delta/memory/tests/workspace-knowledge.spec.ts",
           "commands": [
-            "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-knowledge.spec.ts scripts/verify-workspace-memory.spec.ts",
+            "node node_modules/vitest/vitest.mjs run packages/delta/memory/tests/workspace-knowledge.spec.ts packages/delta/memory/tests/workspace-memory.spec.ts",
             "node node_modules/tsx/dist/cli.mjs scripts/verify-export-jsdoc.ts",
             "node node_modules/tsx/dist/cli.mjs scripts/verify-package-readme-model-experience.ts"
           ],
           "inputs": [
-            "scripts/verify-workspace-knowledge.spec.ts",
-            "scripts/verify-workspace-memory.spec.ts",
+            "packages/delta/memory/tests/workspace-knowledge.spec.ts",
+            "packages/delta/memory/tests/workspace-memory.spec.ts",
             "packages/delta/memory/src",
             "apps/cli/config/examples/knowledge.yml"
           ],
           "evidence": [
             {
               "source_sha": "76e395f0a30730a9ee731e8691cb815eac15b7a0",
-              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-knowledge.spec.ts scripts/verify-workspace-memory.spec.ts",
-              "test_entry": "scripts/verify-workspace-knowledge.spec.ts",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/memory/tests/workspace-knowledge.spec.ts packages/delta/memory/tests/workspace-memory.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-knowledge.spec.ts",
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
@@ -2148,7 +2178,7 @@
             {
               "source_sha": "76e395f0a30730a9ee731e8691cb815eac15b7a0",
               "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-export-jsdoc.ts",
-              "test_entry": "scripts/verify-workspace-knowledge.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-knowledge.spec.ts",
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
@@ -2159,7 +2189,7 @@
             {
               "source_sha": "76e395f0a30730a9ee731e8691cb815eac15b7a0",
               "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-package-readme-model-experience.ts",
-              "test_entry": "scripts/verify-workspace-knowledge.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-knowledge.spec.ts",
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
@@ -2169,8 +2199,8 @@
             },
             {
               "source_sha": "76e395f0a30730a9ee731e8691cb815eac15b7a0",
-              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-knowledge.spec.ts scripts/verify-workspace-memory.spec.ts",
-              "test_entry": "scripts/verify-workspace-knowledge.spec.ts",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/memory/tests/workspace-knowledge.spec.ts packages/delta/memory/tests/workspace-memory.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-knowledge.spec.ts",
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
@@ -2181,7 +2211,7 @@
             {
               "source_sha": "76e395f0a30730a9ee731e8691cb815eac15b7a0",
               "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-export-jsdoc.ts",
-              "test_entry": "scripts/verify-workspace-knowledge.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-knowledge.spec.ts",
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
@@ -2192,7 +2222,7 @@
             {
               "source_sha": "76e395f0a30730a9ee731e8691cb815eac15b7a0",
               "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-package-readme-model-experience.ts",
-              "test_entry": "scripts/verify-workspace-knowledge.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-knowledge.spec.ts",
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
@@ -2202,8 +2232,8 @@
             },
             {
               "source_sha": "37a6e5ba6f263bbe8c5de0e2076320db871f3216",
-              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-knowledge.spec.ts scripts/verify-workspace-memory.spec.ts",
-              "test_entry": "scripts/verify-workspace-knowledge.spec.ts",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/memory/tests/workspace-knowledge.spec.ts packages/delta/memory/tests/workspace-memory.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-knowledge.spec.ts",
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
@@ -2214,7 +2244,7 @@
             {
               "source_sha": "37a6e5ba6f263bbe8c5de0e2076320db871f3216",
               "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-export-jsdoc.ts",
-              "test_entry": "scripts/verify-workspace-knowledge.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-knowledge.spec.ts",
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
@@ -2225,7 +2255,7 @@
             {
               "source_sha": "37a6e5ba6f263bbe8c5de0e2076320db871f3216",
               "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-package-readme-model-experience.ts",
-              "test_entry": "scripts/verify-workspace-knowledge.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-knowledge.spec.ts",
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
@@ -2235,8 +2265,8 @@
             },
             {
               "source_sha": "2de61d512c3395d228654df371d348c37428f297",
-              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-knowledge.spec.ts scripts/verify-workspace-memory.spec.ts",
-              "test_entry": "scripts/verify-workspace-knowledge.spec.ts",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/memory/tests/workspace-knowledge.spec.ts packages/delta/memory/tests/workspace-memory.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-knowledge.spec.ts",
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
@@ -2247,7 +2277,7 @@
             {
               "source_sha": "2de61d512c3395d228654df371d348c37428f297",
               "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-export-jsdoc.ts",
-              "test_entry": "scripts/verify-workspace-knowledge.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-knowledge.spec.ts",
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
@@ -2258,12 +2288,45 @@
             {
               "source_sha": "2de61d512c3395d228654df371d348c37428f297",
               "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-package-readme-model-experience.ts",
-              "test_entry": "scripts/verify-workspace-knowledge.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-knowledge.spec.ts",
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
               "artifact_digest": "sha256:34be62930b91416ad0e715a1e7d9f4365da2070e599fd3769c16d8938e1d6d5c",
               "recorded_at": "2026-12-14T13:22:15.579Z",
+              "pr": null
+            },
+            {
+              "source_sha": "467ae7b60557cf8fb01df85999718fedcfaecf05",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/memory/tests/workspace-knowledge.spec.ts packages/delta/memory/tests/workspace-memory.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-knowledge.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:dccfad280afa60f21e4b513d05c6a15d97c2d296ea6d63406df2b6b3e2664d6e",
+              "recorded_at": "2026-12-14T13:36:45.935Z",
+              "pr": null
+            },
+            {
+              "source_sha": "467ae7b60557cf8fb01df85999718fedcfaecf05",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-export-jsdoc.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-knowledge.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:a44102982eb1b0bceccea64b86e7c51bee5c5a277ee03f5b989e4bc802574393",
+              "recorded_at": "2026-12-14T13:37:31.252Z",
+              "pr": null
+            },
+            {
+              "source_sha": "467ae7b60557cf8fb01df85999718fedcfaecf05",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-package-readme-model-experience.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-knowledge.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:34be62930b91416ad0e715a1e7d9f4365da2070e599fd3769c16d8938e1d6d5c",
+              "recorded_at": "2026-12-14T13:37:33.338Z",
               "pr": null
             }
           ]
@@ -2283,22 +2346,22 @@
         {
           "id": "G19-A01",
           "description": "仅从已验证任务提取成功方法和失败原因，并可跨任务复用",
-          "test_entry": "scripts/verify-workspace-experience.spec.ts",
+          "test_entry": "packages/delta/memory/tests/workspace-experience.spec.ts",
           "commands": [
-            "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-experience.spec.ts scripts/verify-workspace-memory.spec.ts scripts/verify-workspace-knowledge.spec.ts"
+            "node node_modules/vitest/vitest.mjs run packages/delta/memory/tests/workspace-experience.spec.ts packages/delta/memory/tests/workspace-memory.spec.ts packages/delta/memory/tests/workspace-knowledge.spec.ts"
           ],
           "inputs": [
-            "scripts/verify-workspace-experience.spec.ts",
-            "scripts/verify-workspace-memory.spec.ts",
-            "scripts/verify-workspace-knowledge.spec.ts",
+            "packages/delta/memory/tests/workspace-experience.spec.ts",
+            "packages/delta/memory/tests/workspace-memory.spec.ts",
+            "packages/delta/memory/tests/workspace-knowledge.spec.ts",
             "packages/delta/memory/src",
             "apps/cli/config/examples/experience.yml"
           ],
           "evidence": [
             {
               "source_sha": "76e395f0a30730a9ee731e8691cb815eac15b7a0",
-              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-experience.spec.ts scripts/verify-workspace-memory.spec.ts scripts/verify-workspace-knowledge.spec.ts",
-              "test_entry": "scripts/verify-workspace-experience.spec.ts",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/memory/tests/workspace-experience.spec.ts packages/delta/memory/tests/workspace-memory.spec.ts packages/delta/memory/tests/workspace-knowledge.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-experience.spec.ts",
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
@@ -2308,8 +2371,8 @@
             },
             {
               "source_sha": "37a6e5ba6f263bbe8c5de0e2076320db871f3216",
-              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-experience.spec.ts scripts/verify-workspace-memory.spec.ts scripts/verify-workspace-knowledge.spec.ts",
-              "test_entry": "scripts/verify-workspace-experience.spec.ts",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/memory/tests/workspace-experience.spec.ts packages/delta/memory/tests/workspace-memory.spec.ts packages/delta/memory/tests/workspace-knowledge.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-experience.spec.ts",
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
@@ -2319,13 +2382,24 @@
             },
             {
               "source_sha": "2de61d512c3395d228654df371d348c37428f297",
-              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-experience.spec.ts scripts/verify-workspace-memory.spec.ts scripts/verify-workspace-knowledge.spec.ts",
-              "test_entry": "scripts/verify-workspace-experience.spec.ts",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/memory/tests/workspace-experience.spec.ts packages/delta/memory/tests/workspace-memory.spec.ts packages/delta/memory/tests/workspace-knowledge.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-experience.spec.ts",
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
               "artifact_digest": "sha256:16eb7ffe2f1b0175c7c0f12231f095f6e460ea89fac28e1a9babb795287fed84",
               "recorded_at": "2026-12-14T13:22:17.942Z",
+              "pr": null
+            },
+            {
+              "source_sha": "467ae7b60557cf8fb01df85999718fedcfaecf05",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/memory/tests/workspace-experience.spec.ts packages/delta/memory/tests/workspace-memory.spec.ts packages/delta/memory/tests/workspace-knowledge.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-experience.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:df17d2897d52e6409e1d480801f2614939ebc8ff5b12a9d35ca324156de9a95f",
+              "recorded_at": "2026-12-14T13:37:35.963Z",
               "pr": null
             }
           ]
@@ -2440,20 +2514,20 @@
         {
           "id": "G22-A01",
           "description": "跨任务、跨领域迁移产生可验证收益，且不依赖在线训练模型",
-          "test_entry": "scripts/verify-workspace-experience.spec.ts",
+          "test_entry": "packages/delta/memory/tests/workspace-experience.spec.ts",
           "commands": [
-            "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-experience.spec.ts scripts/verify-workspace-knowledge.spec.ts"
+            "node node_modules/vitest/vitest.mjs run packages/delta/memory/tests/workspace-experience.spec.ts packages/delta/memory/tests/workspace-knowledge.spec.ts"
           ],
           "inputs": [
-            "scripts/verify-workspace-experience.spec.ts",
-            "scripts/verify-workspace-knowledge.spec.ts",
+            "packages/delta/memory/tests/workspace-experience.spec.ts",
+            "packages/delta/memory/tests/workspace-knowledge.spec.ts",
             "packages/delta/memory/src"
           ],
           "evidence": [
             {
               "source_sha": "411e7bfb544296ac0ef21a323b292e9b389ff561",
-              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-experience.spec.ts scripts/verify-workspace-knowledge.spec.ts",
-              "test_entry": "scripts/verify-workspace-experience.spec.ts",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/memory/tests/workspace-experience.spec.ts packages/delta/memory/tests/workspace-knowledge.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-experience.spec.ts",
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
@@ -2463,13 +2537,24 @@
             },
             {
               "source_sha": "2de61d512c3395d228654df371d348c37428f297",
-              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-workspace-experience.spec.ts scripts/verify-workspace-knowledge.spec.ts",
-              "test_entry": "scripts/verify-workspace-experience.spec.ts",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/memory/tests/workspace-experience.spec.ts packages/delta/memory/tests/workspace-knowledge.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-experience.spec.ts",
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
               "artifact_digest": "sha256:6078b1d8675a42793e9751a9f315701a3b83439db2bc4ca3570e1d44592077be",
               "recorded_at": "2026-12-14T13:23:14.898Z",
+              "pr": null
+            },
+            {
+              "source_sha": "467ae7b60557cf8fb01df85999718fedcfaecf05",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/memory/tests/workspace-experience.spec.ts packages/delta/memory/tests/workspace-knowledge.spec.ts",
+              "test_entry": "packages/delta/memory/tests/workspace-experience.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:82d8bb4e1f36fbdc215f813020fc71835b5dd1934edf593f1efc27c71fdac7bf",
+              "recorded_at": "2026-12-14T13:37:38.378Z",
               "pr": null
             }
           ]

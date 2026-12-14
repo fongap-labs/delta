@@ -9,7 +9,7 @@ import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import ToolRuntime, { type ToolExecutionResult } from '@deepseek-ai/dsh-tools'
 import { describe, expect, it } from 'vitest'
-import DeltaMemory from '../packages/delta/memory/src/index.ts'
+import DeltaMemory from '../src/index.ts'
 import {
   queryKnowledge,
   recordKnowledge,
@@ -17,8 +17,8 @@ import {
   verifyKnowledge,
   type KnowledgeEntry,
   type KnowledgeTable,
-} from '../packages/delta/memory/src/knowledge.ts'
-import { registerKnowledgeTools } from '../packages/delta/memory/src/knowledge-tools.ts'
+} from '../src/knowledge.ts'
+import { registerKnowledgeTools } from '../src/knowledge-tools.ts'
 
 type ApprovalOutcome = 'allowed-once' | 'rejected' | 'cancelled' | 'unavailable'
 
@@ -204,7 +204,7 @@ describe('knowledge plugin assembly', () => {
   })
 
   it('is exposed by the shipped CLI product overlay', () => {
-    const patch = readFileSync(new URL('../apps/cli/config/examples/knowledge.yml', import.meta.url), 'utf8')
+    const patch = readFileSync(new URL('../../../../apps/cli/config/examples/knowledge.yml', import.meta.url), 'utf8')
     expect(patch).toContain("name: '@delta/memory'")
     expect(patch).toContain('enableKnowledge: true')
   })
