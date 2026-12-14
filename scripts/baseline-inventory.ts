@@ -16,7 +16,7 @@ import { resolve } from 'node:path'
 import ts from 'typescript'
 
 /** Source areas every inventory gate must find, so a narrowed scan cannot pass silently. */
-const AREAS = ['packages/', 'apps/', 'scripts/'] as const
+export const INVENTORY_AREAS = Object.freeze(['packages', 'apps', 'scripts'] as const)
 
 /** Source extensions an inventory gate scans, including tests and configuration files. */
 const SOURCE_EXTENSIONS = /\.(?:[cm]?[jt]s|[jt]sx)$/u
@@ -93,9 +93,9 @@ export function listInventorySources(repoRoot: string, name: string): string[] {
     if (stat?.isSymbolicLink()) throw new Error(`${name}: source symlink is unsupported: ${file}`)
     return stat?.isFile() === true
   })
-  for (const area of AREAS) {
-    if (!present.some(file => file.startsWith(area))) {
-      throw new Error(`${name}: source discovery omitted ${area}`)
+  for (const area of INVENTORY_AREAS) {
+    if (!present.some(file => file.startsWith(`${area}/`))) {
+      throw new Error(`${name}: source discovery omitted ${area}/`)
     }
   }
   return present

@@ -2,6 +2,7 @@ import { readFileSync, symlinkSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createInventoryRepo, gitFixture as git, removeInventoryRepos, writeFixture as write } from './baseline-inventory.fixture.ts'
+import { INVENTORY_AREAS } from './baseline-inventory.ts'
 import { countUnknownCasts, findUnknownCasts, scanUnknownCasts, verifyNoUnknownCasts } from './verify-no-unknown-casts.ts'
 
 const baselinePath = 'scripts/no-unknown-casts.baseline.json'
@@ -214,7 +215,7 @@ describe('unknown assertion source discovery', () => {
     expect(verifyNoUnknownCasts(root)).toBe(0)
   })
 
-  it.each(['packages', 'apps', 'scripts', 'website'])('rejects discovery missing %s', (area) => {
+  it.each(INVENTORY_AREAS)('rejects discovery missing %s', (area) => {
     const root = fixture()
     unlinkSync(join(root, `${area}/seed.ts`))
     expect(() => verifyNoUnknownCasts(root)).toThrow(`source discovery omitted ${area}/`)
@@ -222,7 +223,7 @@ describe('unknown assertion source discovery', () => {
 
   it('rejects an empty source corpus', () => {
     const root = fixture()
-    for (const area of ['packages', 'apps', 'scripts', 'website']) unlinkSync(join(root, `${area}/seed.ts`))
+    for (const area of INVENTORY_AREAS) unlinkSync(join(root, `${area}/seed.ts`))
     expect(() => verifyNoUnknownCasts(root)).toThrow(/source discovery omitted/u)
   })
 

@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { INVENTORY_AREAS } from './baseline-inventory.ts'
 
 /** Repository roots created by {@link createInventoryRepo}, removed by {@link removeInventoryRepos}. */
 const roots: string[] = []
@@ -39,7 +40,7 @@ export function createInventoryRepo(baselinePath: string, seed: string): string 
   const root = mkdtempSync(join(tmpdir(), 'dsh-inventory-'))
   roots.push(root)
   gitFixture(root, 'init', '--quiet')
-  for (const area of ['packages', 'apps', 'scripts', 'website']) {
+  for (const area of INVENTORY_AREAS) {
     writeFixture(root, `${area}/seed.ts`, seed)
   }
   writeFixture(root, baselinePath, '{}\n')
