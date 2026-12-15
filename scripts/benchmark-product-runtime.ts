@@ -13,8 +13,11 @@ import ToolRuntime, { defineTool } from '@deepseek-ai/dsh-tools'
 
 const root = resolve(import.meta.dirname, '..')
 const CLI_ENTRY = resolve(root, 'apps/cli/lib/bin.js')
-const COLD_START_RUNS = 30
-const DISPATCH_RUNS = 50
+// Sample counts are configurable because the P95 estimator of a 30-sample set
+// is effectively the second-largest value: one OS hiccup would dominate it.
+// The contract requires at least 30 cold-start measurements.
+const COLD_START_RUNS = Number(process.env.DELTA_BENCH_COLD_START_RUNS ?? '30')
+const DISPATCH_RUNS = Number(process.env.DELTA_BENCH_DISPATCH_RUNS ?? '50')
 const SESSION_EVENTS = 2000
 
 /** Median and P95 of one measured sample set. */
