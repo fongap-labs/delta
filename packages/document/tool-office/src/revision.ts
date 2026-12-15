@@ -40,6 +40,19 @@ export const PRESENTATION_SCRIPT = fileURLToPath(new URL('../python/office_prese
 /** The PDF page and text engine shipped beside the built package. */
 export const PDF_SCRIPT = fileURLToPath(new URL('../python/office_pdf.py', import.meta.url))
 
+/** The tabular analysis engine shipped beside the built package. */
+export const DATA_SCRIPT = fileURLToPath(new URL('../python/office_data.py', import.meta.url))
+
+/** Deterministic analysis of one tabular source. */
+export interface DataResult {
+  readonly rows: number
+  readonly columns: readonly string[]
+  readonly missing: Readonly<Record<string, number>>
+  readonly dtypes: Readonly<Record<string, string>>
+  readonly numeric: Readonly<Record<string, Readonly<Record<string, number | null>>>>
+  readonly grouped?: Readonly<Record<string, Readonly<Record<string, number | string | null>>>>
+}
+
 /** Result of one PDF operation. */
 export interface PdfResult {
   readonly status: 'ok'
@@ -215,5 +228,25 @@ export async function runOfficePdf(
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
     throw new OfficeToolError(`PDF operation failed: ${detail}`, 'OFFICE_CONVERSION_FAILED', { cause: error })
+  }
+}
+
+/**
+ * Analyze one CSV or Excel source through the packaged Python.
+ * @param python - bundled interpreter path.
+ * @param request - input, optional sheet, grouping column, metric, and row limit.
+ * @returns shape, missing counts, dtypes, numeric summary, and optional grouping.
+ * @throws OfficeToolError when the engine rejects the request or fails.
+ */
+export async function runOfficeData(
+  python: string,
+  request: { readonly input: string; readonly sheet?: string; readonly groupBy?: string; readonly metric?: string; readonly top?: number },
+): Promise<DataResult> {
+  try {
+    const stdout = await runPython(python, [DATA_SCRIPT], JSON.stringify(request))
+    return JSON.parse(stdout.trim()) as DataResult
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error)
+    throw new OfficeToolError(`Data analysis failed: ${detail}`, 'OFFICE_CONVERSION_FAILED', { cause: error })
   }
 }

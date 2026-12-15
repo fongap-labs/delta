@@ -30,7 +30,7 @@ import { checkParameterNames, checkRenderArguments, checkConversionArguments, ex
 import { renderFileContent, renderImagesContent, type OfficeFileFormats, type OfficeFileValue,
   type OfficeRenderValue } from './content.ts'
 import { OFFICE_KIT_FAILURE_CODES, OfficeToolError } from './error.ts'
-import { resolveOfficePython, runOfficePdf, runOfficePresentation, runOfficeRevision, runOfficeWorkbook, type RevisionOperation } from './revision.ts'
+import { resolveOfficePython, runOfficeData, runOfficePdf, runOfficePresentation, runOfficeRevision, runOfficeWorkbook, type RevisionOperation } from './revision.ts'
 
 export type { OfficeToolErrorCode } from './error.ts'
 
@@ -87,7 +87,19 @@ const IMAGE_SCHEMA = {
 } as const
 
 const MISSING_FONTS_SCHEMA = { type: 'array', required: true, items: { type: 'string' } } as const
-const OFFICE_TOOL_NAMES: readonly string[] = ['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation', 'office_pdf']
+const OFFICE_TOOL_NAMES: readonly string[] = ['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation', 'office_pdf', 'office_analyze_data']
+
+/** Parameters of the tabular analysis tool. */
+const DATA_PARAMETERS = {
+  input: { type: 'string', required: true, description: 'CSV or Excel file to analyze; never modified.' },
+  sheet: { type: 'string', description: 'Worksheet name for Excel input; defaults to the first sheet.' },
+  groupBy: { type: 'string', description: 'Column whose distinct values group the summary.' },
+  metric: { type: 'string', description: 'Numeric column aggregated per group; omit to count rows.' },
+  top: { type: 'integer', description: 'Maximum grouped rows returned, in source order.' },
+} as const
+
+/** Accepted parameter names of the analysis tool. */
+const DATA_PARAMETER_NAMES: readonly string[] = Object.keys(DATA_PARAMETERS)
 
 /** Parameters of the PDF page and text tool. */
 const PDF_PARAMETERS = {
@@ -180,6 +192,7 @@ const PARAMETER_NAMES: Readonly<Record<OfficeToolName, readonly string[]>> = {
   office_edit_workbook: WORKBOOK_PARAMETER_NAMES,
   office_edit_presentation: PRESENTATION_PARAMETER_NAMES,
   office_pdf: PDF_PARAMETER_NAMES,
+  office_analyze_data: DATA_PARAMETER_NAMES,
 }
 
 /** Output definition of a file-producing `operation` whose `format` is one of `formats`. */
@@ -571,6 +584,58 @@ export function apply(ctx: Context, config: Config): void {
       }
     },
     presentCall: args => ({ card: 'generic', title: `Read ${args.input}`, kind: 'read', locations: [{ path: args.input }] }),
+  }), { when })
+  ctx.tools.register(defineTool({
+    name: 'office_analyze_data',
+    description: 'Compute descriptive statistics and grouped summaries for CSV or Excel data. The tool performs the arithmetic; report its numbers instead of estimating them.',
+    parameters: DATA_PARAMETERS,
+    output: {
+      schema: {
+        type: 'object', additionalProperties: false,
+        properties: {
+          operation: { type: 'string', const: 'analyze_data', required: true },
+          input: { type: 'string', required: true },
+          rows: { type: 'integer', required: true },
+          columns: { type: 'array', items: { type: 'string' }, required: true },
+          missing: { type: 'object', additionalProperties: true, required: true },
+          dtypes: { type: 'object', additionalProperties: true, required: true },
+          numeric: { type: 'object', additionalProperties: true, required: true },
+          grouped: { type: 'object', additionalProperties: true },
+        },
+      },
+      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+    },
+    isConcurrencySafe: () => true,
+    async execute(args, exec) {
+      checkParameterNames('office_analyze_data', args, PARAMETER_NAMES)
+      if (!/\.(?:csv|xlsx|xlsm|xls)$/i.test(args.input)) {
+        throw new ToolArgsError(['invalid arguments: input must be a CSV or Excel file'])
+      }
+      if (exec.agent === undefined) {
+        throw new ToolContextUnavailableError('cannot analyze data: Office tools run only in an Agent step')
+      }
+      const cwd = await ctx.workingDirectory.ensure(exec.agent, exec.signal)
+      const { target, info } = await readableInput(ctx, args.input, { cwd, signal: exec.signal })
+      await authorizeContent(ctx, target, info, exec.signal)
+      const result = await runOfficeData(resolveOfficePython(), {
+        input: resolve(cwd, args.input),
+        ...args.sheet === undefined ? {} : { sheet: args.sheet },
+        ...args.groupBy === undefined ? {} : { groupBy: args.groupBy },
+        ...args.metric === undefined ? {} : { metric: args.metric },
+        ...args.top === undefined ? {} : { top: args.top },
+      })
+      return {
+        operation: 'analyze_data' as const,
+        input: args.input,
+        rows: result.rows,
+        columns: [...result.columns],
+        missing: { ...result.missing },
+        dtypes: { ...result.dtypes },
+        numeric: result.numeric,
+        ...result.grouped === undefined ? {} : { grouped: result.grouped },
+      }
+    },
+    presentCall: args => ({ card: 'generic', title: `Analyze ${args.input}`, kind: 'read', locations: [{ path: args.input }] }),
   }), { when })
 }
 
