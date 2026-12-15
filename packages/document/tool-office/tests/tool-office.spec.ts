@@ -219,11 +219,8 @@ describe('office schema', () => {
     expect(schemas.map(schema => Object.keys(schema.parameters.properties ?? {}))).toEqual([
       ['input', 'pages', 'sheet', 'range', 'dpi'], ['input', 'format', 'sheet'], ['input', 'format'],
       ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author', 'revision_id', 'revision_action', 'list_revisions', 'list_paragraphs', 'paragraph', 'paragraph_text', 'list_tables', 'table', 'row', 'column', 'cell_text'],
-      ['input', 'output', 'sheet', 'cell', 'value', 'number', 'formula', 'name'],
-      ['input', 'output', 'find', 'replace', 'slide', 'shape', 'text', 'list_shapes'],
-      ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author'],
       ['input', 'output', 'sheet', 'cell', 'value', 'number', 'formula', 'name', 'list_sheets'],
-      ['input', 'output', 'find', 'replace', 'slide', 'shape', 'text'],
+      ['input', 'output', 'find', 'replace', 'slide', 'shape', 'text', 'list_shapes'],
       ['input', 'output', 'pages', 'extra', 'text'],
       ['input', 'sheet', 'groupBy', 'metric', 'top', 'x', 'y'],
       ['inputs', 'terms'],
