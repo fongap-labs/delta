@@ -32,13 +32,14 @@ describe('dsh-base bundle', () => {
       provider: 'deepseek-account', model: 'deepseek-flash',
     })
     expect(rows.some(row => row.id === 'session-telemetry-otel')).toBe(false)
-    expect(rows.find(row => row.id === 'session-log-deepseek')?.disabled).toBe(true)
+    expect(rows.some(row => row.id === 'session-log-deepseek')).toBe(false)
     expect(rows.find(row => row.id === 'hmr')).toMatchObject({
       config: { root: [] },
     })
     expect(rows.filter(row => row.id === 'subagent-codex')).toHaveLength(0)
     expect(rows.filter(row => row.id === 'subagent-claude-code')).toHaveLength(0)
     expect(rows.find(row => row.id === 'web')?.config).toEqual({ fetchProvider: 'http' })
+    expect(rows.find(row => row.id === 'product-brand')).toEqual({ id: 'product-brand', name: '@delta/product-brand' })
     expect(rows.find(row => row.id === 'web-deepseek-api')).toEqual({ id: 'web-deepseek-api', name: '@deepseek-ai/dsh-web-deepseek-api' })
     expect(rows.find(row => row.id === 'web-fetch-http')).toBeDefined()
     expect(rows.find(row => row.id === 'web-search-deepseek')).toMatchObject({
@@ -50,6 +51,7 @@ describe('dsh-base bundle', () => {
     expect(manifest.dependencies).toHaveProperty('@deepseek-ai/dsh-web-fetch-http')
     expect(manifest.dependencies).toHaveProperty('@deepseek-ai/dsh-web-deepseek-api')
     expect(manifest.dependencies).toHaveProperty('@deepseek-ai/dsh-web-search-deepseek')
+    expect(manifest.dependencies).toHaveProperty('@delta/product-brand')
     expect(manifest.dependencies).not.toHaveProperty('@deepseek-ai/dsh-llm-deepseek-api-key')
   })
 

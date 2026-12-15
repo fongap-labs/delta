@@ -1434,7 +1434,7 @@ export interface PiAiProviderProfile {
    * to answer instead.
    */
   defaultInput?: PiAiModality[]
-  /** Provider request headers, validated against Fetch when the profile resolves; Harness attribution wins reserved names. */
+  /** Provider request headers, validated against Fetch when the profile resolves; Delta attribution wins reserved names. */
   headers?: Record<string, string>
   /** Provider-neutral pi-ai reasoning level. */
   reasoning?: ModelThinkingLevel
@@ -2733,7 +2733,7 @@ export interface Config extends SessionTitleLlmConfig {
 ```ts config-catalog
 /** Plugin config (all optional — the built-in facts resolve without defaults). */
 export interface Config {
-  /** DeepSeek Harness home directory exposed as `DSH_HOME`; defaults to `$DSH_HOME` or `~/.dsh`. */
+  /** Delta home directory exposed as `DSH_HOME`; defaults to `$DSH_HOME` or `~/.dsh`. */
   dshHome?: string
 }
 ```
@@ -2770,7 +2770,7 @@ export interface Config {
   providerName?: string
   /** Whether project and user roots are included around custom roots. */
   includeDefaultRoots?: boolean
-  /** DeepSeek Harness config root. Defaults to `$DSH_HOME` or `~/.dsh`. */
+  /** Delta config root. Defaults to `$DSH_HOME` or `~/.dsh`. */
   dshHome?: string
   /** Shared agent config root. Defaults to `$DSH_AGENTS_HOME` or `~/.agents`. */
   agentsHome?: string
@@ -4249,6 +4249,25 @@ export interface ForgeProviderConfig {
 ```
 <!-- END GENERATED config-catalog:@delta/forge -->
 
+<!-- BEGIN GENERATED config-catalog:@delta/memory -->
+<a id="deltamemory"></a>
+
+## `@delta/memory`
+
+- `inject`: `tools` · `storageDomain` · `workspaceRegistry` · `approval`
+- `source`: [`packages/delta/memory/src/index.ts:78`](../packages/delta/memory/src/index.ts)
+
+```ts config-catalog
+/** Deployment configuration for the co-located memory and knowledge capabilities. */
+export interface DeltaMemoryConfig {
+  /** Mount the knowledge tools and their durable domain. Defaults to disabled. */
+  enableKnowledge?: boolean
+  /** Mount the experience tools and their durable domain. Defaults to disabled. */
+  enableExperience?: boolean
+}
+```
+<!-- END GENERATED config-catalog:@delta/memory -->
+
 ## 无配置的可加载插件
 
 这些插件通过 `cordis.yml` 中不含 `config:` 块的条目加载；它们未声明任何配置接口。
@@ -4364,7 +4383,7 @@ export interface ForgeProviderConfig {
 | `@deepseek-ai/dsh-tools` | `systemPrompt` | [`packages/core/tools/src/index.ts`](../packages/core/tools/src/index.ts) |
 | `@deepseek-ai/dsh-user-questions` | — | [`packages/interaction/user-questions/src/index.ts`](../packages/interaction/user-questions/src/index.ts) |
 | `@deepseek-ai/dsh-workspace` | `storageDomain` · `sessionPersistence` | [`packages/workspace/workspace/src/index.ts`](../packages/workspace/workspace/src/index.ts) |
-| `@delta/memory` | `tools` · `storageDomain` · `workspaceRegistry` · `approval` | [`packages/delta/memory/src/index.ts`](../packages/delta/memory/src/index.ts) |
+| `@delta/product-brand` | `systemPrompt` | [`packages/delta/product-brand/src/index.ts`](../packages/delta/product-brand/src/index.ts) |
 <!-- END GENERATED config-catalog:no-config -->
 
 ## Seam 包（不可直接加载）

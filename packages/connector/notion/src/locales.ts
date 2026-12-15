@@ -60,8 +60,8 @@ export const COPY: McpAccountCopy<ShippedText> = {
       en: 'Sign out of Notion?',
     },
     body: {
-      zh: '将删除 DSH 保存的 Notion 授权，之后对话中无法使用 Notion。如需在 Notion 一侧撤销连接，请到 Notion 的设置中处理。',
-      en: 'This deletes the Notion authorization DSH saved, so conversations can no longer use Notion. To revoke the connection on Notion\'s side, use Notion\'s settings.',
+      zh: '将删除 Delta 保存的 Notion 授权，之后对话中无法使用 Notion。如需在 Notion 一侧撤销连接，请到 Notion 的设置中处理。',
+      en: 'This deletes the Notion authorization Delta saved, so conversations can no longer use Notion. To revoke the connection on Notion\'s side, use Notion\'s settings.',
     },
   },
   notice: {

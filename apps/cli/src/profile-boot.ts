@@ -98,7 +98,7 @@ export const PROFILE_ROOT_FILENAME = 'cordis.yml'
  * one either succeeds or reports the concurrent recreation.
  * @param name - the profile name to create or replace.
  * @param fromDefaultProfile - shipped profile template to copy.
- * @param home - Harness home containing the profile directory.
+ * @param home - Delta home containing the profile directory.
  * @throws when the template is unknown, the target name is shipped, another process recreates the target
  *   between the two renames, or a file-system operation fails; a restore failure is an `AggregateError`
  *   that names the staging path holding the previous profile.

@@ -60,8 +60,8 @@ export const COPY: McpAccountCopy<ShippedText> = {
       en: 'Sign out of Tencent Docs?',
     },
     body: {
-      zh: '将删除 DSH 保存的腾讯文档授权，之后对话中无法使用腾讯文档。',
-      en: 'This deletes the Tencent Docs authorization DSH saved, so conversations can no longer use Tencent Docs.',
+      zh: '将删除 Delta 保存的腾讯文档授权，之后对话中无法使用腾讯文档。',
+      en: 'This deletes the Tencent Docs authorization Delta saved, so conversations can no longer use Tencent Docs.',
     },
   },
   notice: {

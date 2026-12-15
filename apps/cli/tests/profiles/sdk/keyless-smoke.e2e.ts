@@ -783,14 +783,14 @@ it.each(['standard', 'ptc'] as const)('lists and loads the packaged dsh-doc skil
     return value.method === 'session.event' && params?.sessionId === 'dsh-doc' && params.event?.type === 'turn/end'
   }, () => stderr)
   expect(requests).toHaveLength(toolUses.length + 1)
-  expect(JSON.stringify(requests[0]!.messages)).toMatch(/- `dsh-doc`: Use when a task needs facts about DeepSeek Harness/)
+  expect(JSON.stringify(requests[0]!.messages)).toMatch(/- `dsh-doc`: Use when a task needs facts about Delta/)
   if (mode === 'ptc') expect(requests[0]!.tools.map(tool => tool.name)).toEqual(['run_code'])
   else {
     const messages = requests[1]!.messages as { content: { tool_use_id?: string }[] }[]
     const loaded = JSON.stringify(messages.flatMap(message => message.content).find(block => block.tool_use_id === 'dsh-doc'))
     const directory = join(repoRoot, 'packages/preset/agent-preset/skills/dsh-doc')
     expect(loaded).toContain(JSON.stringify(`Base directory for this skill: ${directory}`).slice(1, -1))
-    expect(loaded).toContain('# DeepSeek Harness documentation')
+    expect(loaded).toContain('# Delta documentation')
   }
   await send(3, 'shutdown')
   const exit = await child

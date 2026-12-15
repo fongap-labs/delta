@@ -17,7 +17,7 @@ docker compose logs --follow delta
 
 ## 数据和工作区
 
-命名卷 `delta-data` 挂载到 `/data/delta`，用于保存 DSH 配置、凭据和会话数据。Compose 同时把宿主机的 `./workspace` 挂载到容器的 `/workspace`，在 Web UI 中选择该目录即可编辑宿主机文件。用环境变量 `DELTA_WORKSPACE` 可将工作区改为另一条宿主机路径；在 Linux 上，该目录必须允许镜像内 UID 1000 的 `node` 用户读写。
+命名卷 `delta-data` 挂载到 `/data/delta`，用于保存 Delta 配置、凭据和会话数据。Compose 同时把宿主机的 `./workspace` 挂载到容器的 `/workspace`，在 Web UI 中选择该目录即可编辑宿主机文件。用环境变量 `DELTA_WORKSPACE` 可将工作区改为另一条宿主机路径；在 Linux 上，该目录必须允许镜像内 UID 1000 的 `node` 用户读写。
 
 `docker compose down` 会保留命名卷。只有明确要删除配置、凭据和会话时才运行 `docker compose down --volumes`。请把 `delta-data` 纳入你自己的备份流程。
 

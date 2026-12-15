@@ -1,11 +1,11 @@
 # LLM 适配器
 
 
-本文介绍如何为 Harness 接入新的模型提供方。
+本文介绍如何为 Delta 接入新的模型提供方。
 
 ## 概述
 
-LLM 适配器是一个继承 `LlmAdapter` 并实现 `stream()` 方法的类，它会将 Harness 的提供方无关请求转换为具体提供方的 API 调用，并将响应转换回 Harness 分片。
+LLM 适配器是一个继承 `LlmAdapter` 并实现 `stream()` 方法的类，它会将 Delta 的提供方无关请求转换为具体提供方的 API 调用，并将响应转换回 Delta 分片。
 
 ## 最小实现
 

@@ -542,6 +542,12 @@
       config:
         personaPrefix: 'Respond to the user in the language used in the conversation unless the user requests another language. Keep machine-facing identifiers and tool instructions in English.'
 
+    # Delta product identity over the capability default. It registers after
+    # system-prompt and reuses the harness:identity section name, so no upstream
+    # core file changes and a composition without this row keeps the default.
+    - id: product-brand
+      name: '@delta/product-brand'
+
     # Agents created at startup. The base stays empty; raw overlays may create
     # agents, while Web creates sessions on client request.
     - id: agent-loop

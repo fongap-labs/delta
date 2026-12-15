@@ -1,9 +1,9 @@
 <!-- 由 scripts/gen-cli-help.ts 生成，请勿手动修改。
      运行 `pnpm run gen-cli-help` 重新生成。 -->
 
-# dsh 命令行帮助
+# Delta 命令行帮助
 
-本参考收录启动器、子命令和随附 profile 的完整帮助。同一份帮助只展示一次，并列出所有调用方式。命令帮助输出保留原文。
+Delta 的标准命令是 `delta`；本页记录随附的 `dsh` 兼容入口。本参考收录启动器、子命令和随附 profile 的完整帮助。同一份帮助只展示一次，并列出所有调用方式。命令帮助输出保留原文。
 
 运行 `pnpm run gen-cli-help` 重新生成；运行 `pnpm run verify-cli-help` 检查是否与当前命令一致。
 
@@ -26,8 +26,8 @@
 Usage: dsh [--profile] <name> [options] [app-args...]
        dsh plugin --profile <name> <pnpm-args...>
 
-dsh: boot a DeepSeek Harness profile — an ordered stack of plugin-bundle patch
-layers under your own overrides.
+dsh: boot a Delta profile (dsh compatibility command) — an ordered stack of
+plugin-bundle patch layers under your own overrides.
 
 Arguments:
   args                           arguments for the booted profile's app (see:
@@ -143,7 +143,7 @@ Examples:
 ```text
 Usage: dsh --profile sdk [options]
 
-Serve DeepSeek Harness SDK clients over stdio JSON-RPC.
+Serve Delta SDK clients over stdio JSON-RPC.
 
 Options:
   -h, --help  show this help
@@ -161,7 +161,7 @@ Example:
 ```text
 Usage: dsh --profile sdk-minimal [options]
 
-Serve DeepSeek Harness SDK clients over stdio JSON-RPC.
+Serve Delta SDK clients over stdio JSON-RPC.
 
 Options:
   -h, --help  show this help
@@ -179,7 +179,7 @@ Example:
 ```text
 Usage: dsh --profile web [options]
 
-Serve the DeepSeek Harness browser UI.
+Serve the Delta browser UI.
 
 Options:
   --host <host>                  bind address: one concrete IPv4 or IPv6 literal

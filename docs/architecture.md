@@ -1,4 +1,4 @@
-# DeepSeek Harness 架构
+# Delta 架构
 
 
 改动 `packages/` 下的任何内容之前，请先阅读本文。本文假定你已了解 Cordis；如果尚未了解，请先阅读[入门](cordis-primer.md)或[教程](cordis-tutorial/index.md)。

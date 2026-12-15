@@ -1,7 +1,7 @@
 # 第一个插件
 
 
-本教程会创建一个最小的 Harness 插件，并将其加载到 Web UI 中。请从已完成[从源码运行路径](../../../../README.md)的仓库检出开始。
+本教程会创建一个最小的 Delta 插件，并将其加载到 Web UI 中。请从已完成[从源码运行路径](../../../../README.md)的仓库检出开始。
 
 ## 创建本地项目
 
@@ -13,7 +13,7 @@ mkdir -p scratch-plugin/src
 
 ## 插件是什么
 
-在 Harness 中，插件是一个导出 `apply` 函数的 TypeScript 模块。框架在加载时调用 `apply`，传入一个 `ctx`（上下文对象），你通过 `ctx` 注册能力：
+在 Delta 中，插件是一个导出 `apply` 函数的 TypeScript 模块。框架在加载时调用 `apply`，传入一个 `ctx`（上下文对象），你通过 `ctx` 注册能力：
 
 ```ts
 import type { Context } from '@deepseek-ai/cordis'

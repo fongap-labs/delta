@@ -112,6 +112,19 @@ export function shortName(name: string): string {
 }
 
 /**
+ * Present upstream product names as Delta in metadata copy.
+ * Longest phrase first; word boundaries keep `DSH_HOME`, `__DSH_BOOT__`,
+ * `engines.dsh`, and scoped package names unchanged.
+ * @param text - upstream or third-party display text.
+ * @returns the same text with the product name unified.
+ */
+export function productBrandText(text: string): string {
+  return text
+    .replace(/\b(?:[Tt]he\s+)?DeepSeek Harness\b/gu, 'Delta')
+    .replace(/\b(?:[Tt]he\s+)?DSH\b/gu, 'Delta')
+}
+
+/**
  * Resolve installed package metadata without changing its technical identity.
  * @param pkg - package identity and local metadata.
  * @param resolveText - current-locale package text resolver.
@@ -121,8 +134,8 @@ export function packageText(
   pkg: Pick<PackageView, 'name' | 'meta'>, resolveText: PluginManagerFace['resolveText'],
 ): { title: string; description: string | undefined; beta: boolean } {
   return {
-    title: pkg.meta?.title === undefined ? pkg.name : resolveText(pkg.meta.title),
-    description: pkg.meta?.description === undefined ? undefined : resolveText(pkg.meta.description) || undefined,
+    title: pkg.meta?.title === undefined ? pkg.name : productBrandText(resolveText(pkg.meta.title)),
+    description: pkg.meta?.description === undefined ? undefined : productBrandText(resolveText(pkg.meta.description)) || undefined,
     beta: EXPERIMENTAL_BUNDLES.has(pkg.name),
   }
 }
@@ -137,8 +150,8 @@ export function rowText(
   row: Pick<PackageRow, 'moduleName' | 'meta'>, resolveText: PluginManagerFace['resolveText'],
 ): { title: string; description: string | undefined } {
   return {
-    title: row.meta?.title === undefined ? row.moduleName : resolveText(row.meta.title),
-    description: row.meta?.description === undefined ? undefined : resolveText(row.meta.description) || undefined,
+    title: row.meta?.title === undefined ? row.moduleName : productBrandText(resolveText(row.meta.title)),
+    description: row.meta?.description === undefined ? undefined : productBrandText(resolveText(row.meta.description)) || undefined,
   }
 }
 

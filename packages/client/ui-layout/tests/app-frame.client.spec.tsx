@@ -210,6 +210,13 @@ describe('AppFrame', () => {
     expect(document.title).toBe('Product')
   })
 
+  it('prefers the Delta build title over the compatibility variable', () => {
+    vi.stubEnv('DSH_CLIENT_TITLE', 'Upstream')
+    vi.stubEnv('DELTA_CLIENT_TITLE', 'Delta Build')
+    mountFrame()
+    expect(document.title).toBe('Delta Build')
+  })
+
   it('renders owner props for the default sidebar and prospective right panel', () => {
     const { frame, rightOwner, sidebarOwner, slotCalls } = mountFrame()
     expect(tracks(frame)).toEqual([280, 0])

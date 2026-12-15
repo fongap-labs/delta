@@ -21,7 +21,7 @@ export const zh = {
   hint: '飞书账号与这台电脑终端里的飞书 CLI 共用。',
   'app.linked': '飞书应用：{id}',
   failed: '操作未完成，请重试',
-  'failed.linkApp': '飞书应用关联未完成。若飞书页面已显示成功，请检查 DSH 对本机配置与系统凭据的访问权限，再次关联时请选择已有应用',
+  'failed.linkApp': '飞书应用关联未完成。若飞书页面已显示成功，请检查 Delta 对本机配置与系统凭据的访问权限，再次关联时请选择已有应用',
   'action.connect': '连接飞书',
   'action.linkApp': '关联飞书应用',
   'action.signIn': '登录飞书账号',
@@ -69,7 +69,7 @@ export const en: Record<FeishuTextKey, string> = {
   hint: 'The Feishu account is shared with the Feishu CLI in this computer\'s terminal.',
   'app.linked': 'Feishu app: {id}',
   failed: 'The action did not finish. Try again.',
-  'failed.linkApp': 'Feishu app linking did not finish. If the Feishu page reported success, check DSH access to local configuration and system credentials, then choose the existing app when linking again.',
+  'failed.linkApp': 'Feishu app linking did not finish. If the Feishu page reported success, check Delta access to local configuration and system credentials, then choose the existing app when linking again.',
   'action.connect': 'Connect Feishu',
   'action.linkApp': 'Link Feishu app',
   'action.signIn': 'Sign in to Feishu',
@@ -94,4 +94,4 @@ export const en: Record<FeishuTextKey, string> = {
 }
 
 /** The dictionary of every shipped language. */
-export const dictionaries = { zh, en, }
+export const dictionaries = { zh, en }
