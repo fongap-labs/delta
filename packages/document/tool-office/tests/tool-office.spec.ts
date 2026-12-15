@@ -8,6 +8,7 @@ import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
 import * as PtcToolExecutor from '@deepseek-ai/dsh-tool-executor-ptc'
 import { provideWorkingDirectoryFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { execFileSync } from 'node:child_process'
 import { access, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -214,11 +215,12 @@ describe('office schema', () => {
   it('declares the model-facing description and parameters', async () => {
     const { ctx } = await setup()
     const schemas = ctx.tools.schemas()
-    expect(schemas.map(schema => schema.name)).toEqual(['office_render', 'office_convert', 'office_recalculate'])
+    expect(schemas.map(schema => schema.name)).toEqual(['office_render', 'office_convert', 'office_recalculate', 'office_revise'])
     expect(schemas.map(schema => Object.keys(schema.parameters.properties ?? {}))).toEqual([
       ['input', 'pages', 'sheet', 'range', 'dpi'], ['input', 'format', 'sheet'], ['input', 'format'],
+      ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author'],
     ])
-    expect(schemas.map(schema => schema.parameters.required)).toEqual([['input'], ['input', 'format'], ['input', 'format']])
+    expect(schemas.map(schema => schema.parameters.required)).toEqual([['input'], ['input', 'format'], ['input', 'format'], ['input', 'output']])
     expect(schemas[0]?.description).toBe('Render document pages, slides, or worksheet areas as images you can view.')
     expect(schemas[1]?.parameters).toMatchObject({ properties: { format: { enum: ['pdf', 'docx', 'odt', 'txt', 'xlsx', 'ods', 'csv', 'pptx', 'odp'] } } })
     expect(schemas[2]?.parameters).toMatchObject({ properties: { format: { enum: ['xlsx', 'ods'] } } })
@@ -234,7 +236,7 @@ describe('office schema', () => {
 
   it('removes the tool when its plugin fiber is disposed', async () => {
     const { ctx, fiber } = await setup()
-    expect(ctx.tools.definitions()).toHaveLength(3)
+    expect(ctx.tools.definitions()).toHaveLength(4)
     await fiber.dispose()
     expect(ctx.tools.definitions()).toHaveLength(0)
   })
@@ -439,7 +441,7 @@ describe('Office service failures', () => {
 
   it('stays registered without the Office service, fails each call as unavailable, and uses the service once it is provided', async () => {
     const { ctx, kit } = await setup({ kit: false })
-    expect(ctx.tools.schemas().map(tool => tool.name)).toEqual(['office_render', 'office_convert', 'office_recalculate'])
+    expect(ctx.tools.schemas().map(tool => tool.name)).toEqual(['office_render', 'office_convert', 'office_recalculate', 'office_revise'])
     for (const [args, verb] of [
       [{ operation: 'render', input: 'deck.pptx' }, 'render'],
       [{ operation: 'convert', input: 'deck.pptx', format: 'pdf' }, 'convert'],
@@ -607,7 +609,7 @@ describe('arguments and paths', () => {
     [{ operation: 'convert', input: 'deck.pptx', format: 'pdf', dpi: 96 }, 'dpi applies only to office_render'],
     [{ operation: 'recalculate', input: 'book.xlsx', format: 'xlsx', sheet: 'Data' }, 'sheet applies only to office_render or office_convert'],
     [{ operation: 'recalculate', input: 'book.xlsx', format: 'xlsx', pages: [1] }, 'pages applies only to office_render'],
-    [{ operation: 'render', input: 'deck.pptx', output: 'deck.pdf' }, 'office_render does not accept output'],
+    [{ operation: 'render', input: 'deck.pptx', output: 'deck.pdf' }, 'output applies only to office_revise'],
     [{ operation: 'render', input: 'book.xlsx', pages: [1] }, 'pages does not apply to spreadsheets'],
     [{ operation: 'render', input: 'deck.pptx', pages: [] }, 'pages must list distinct one-based page numbers'],
     [{ operation: 'render', input: 'deck.pptx', pages: [0] }, 'pages must list distinct one-based page numbers'],
@@ -626,7 +628,7 @@ describe('arguments and paths', () => {
   it('prefixes argument refusals with the argument error label', async () => {
     const { ctx } = await setup()
     expect(text(await office(ctx, { operation: 'render', input: 'deck.pptx', output: 'deck.pdf' })))
-      .toBe('Error: invalid arguments: office_render does not accept output')
+      .toBe('Error: invalid arguments: output applies only to office_revise')
     expect(text(await office(ctx, { operation: 'render', input: 'deck.pptx', dpi: 23 })))
       .toBe('Error: invalid arguments: dpi must be an integer from 24 to 600')
   })
@@ -796,5 +798,33 @@ describe('output lifetime', () => {
     expect(converted.isError).toBe(true)
     expect(text(converted)).toContain('subagent tree is unavailable')
     expect(errorInfo(converted)).toEqual({ name: 'SubagentError', code: 'UNSUPPORTED_CAPABILITY' })
+  })
+})
+
+describe('revise', () => {
+  const primaryRuntime = process.env.DSH_PRIMARY_RUNTIME
+  const bundledPython = primaryRuntime === undefined
+    ? undefined
+    : join(primaryRuntime, 'dependencies', 'python', process.platform === 'win32' ? 'python.exe' : 'bin/python3')
+
+  it.skipIf(bundledPython === undefined)('records tracked changes and resolves them through the bundled Python', async () => {
+    execFileSync(bundledPython!, ['-c', 'from docx import Document\ndoc = Document()\ndoc.add_paragraph("Alpha beta gamma.")\ndoc.save("source.docx")'], { cwd: dir })
+    const { ctx } = await setup()
+    const revised = await office(ctx, { operation: 'revise', input: 'source.docx', output: 'revised.docx', find: 'beta', replace: 'BETA' })
+    expect(revised.isError).toBe(false)
+    expect(text(revised)).toContain('"matched":true')
+    const accepted = await office(ctx, { operation: 'revise', input: 'revised.docx', output: 'accepted.docx', resolve: 'accept' })
+    expect(accepted.isError).toBe(false)
+    const body = execFileSync(bundledPython!, ['-c', 'from docx import Document\nprint(Document("accepted.docx").paragraphs[0].text)'], { cwd: dir, encoding: 'utf8' })
+    expect(body.trim()).toBe('Alpha BETA gamma.')
+  })
+
+  it.skipIf(bundledPython === undefined)('rejects revisions back to the original text', async () => {
+    execFileSync(bundledPython!, ['-c', 'from docx import Document\ndoc = Document()\ndoc.add_paragraph("keep this anchor")\ndoc.save("reject-source.docx")'], { cwd: dir })
+    const { ctx } = await setup()
+    expect((await office(ctx, { operation: 'revise', input: 'reject-source.docx', output: 'reject-revised.docx', mode: 'delete', find: 'anchor' })).isError).toBe(false)
+    expect((await office(ctx, { operation: 'revise', input: 'reject-revised.docx', output: 'reject-restored.docx', resolve: 'reject' })).isError).toBe(false)
+    const body = execFileSync(bundledPython!, ['-c', 'from docx import Document\nprint(Document("reject-restored.docx").paragraphs[0].text)'], { cwd: dir, encoding: 'utf8' })
+    expect(body.trim()).toBe('keep this anchor')
   })
 })
