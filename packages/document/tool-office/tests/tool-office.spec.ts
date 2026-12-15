@@ -224,6 +224,11 @@ describe('office schema', () => {
       ['input', 'output', 'pages', 'extra', 'text', 'angle'],
       ['input', 'sheet', 'groupBy', 'metric', 'top', 'x', 'y'],
       ['inputs', 'terms'],
+      ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author', 'list_comments', 'comment_text'],
+      ['input', 'output', 'sheet', 'cell', 'value', 'number', 'formula', 'name'],
+      ['input', 'output', 'find', 'replace', 'slide', 'shape', 'text'],
+      ['input', 'output', 'pages', 'extra', 'text'],
+      ['input', 'sheet', 'groupBy', 'metric', 'top'],
     ])
     expect(schemas.map(schema => schema.parameters.required)).toEqual([['input'], ['input', 'format'], ['input', 'format'], ['input', 'output'], ['input', 'output'], ['input', 'output'], ['input'], ['input'], ['inputs', 'terms']])
     expect(schemas[0]?.description).toBe('Render document pages, slides, or worksheet areas as images you can view.')
@@ -968,5 +973,17 @@ describe('revise', () => {
     expect((await office(ctx, { operation: 'revise', input: 'table-edited.docx', output: 'table-accepted.docx', resolve: 'accept' })).isError).toBe(false)
     const body = execFileSync(bundledPython!, ['-c', 'from docx import Document\nprint(Document("table-accepted.docx").tables[0].cell(1, 1).text)'], { cwd: dir, encoding: 'utf8' })
     expect(body.trim()).toBe('B2')
+  })
+
+  it.skipIf(bundledPython === undefined)('adds and lists Word comments', async () => {
+    execFileSync(bundledPython!, ['-c', 'from docx import Document\ndoc = Document()\ndoc.add_paragraph("Alpha beta gamma")\ndoc.save("comments.docx")'], { cwd: dir })
+    const { ctx } = await setup()
+    const added = await office(ctx, { operation: 'revise', input: 'comments.docx', output: 'comments-added.docx', find: 'beta', comment_text: 'Check this word' })
+    expect(added.isError, text(added)).toBe(false)
+    const listed = await office(ctx, { operation: 'revise', input: 'comments-added.docx', output: 'comments-listed.docx', list_comments: true })
+    expect(listed.isError, text(listed)).toBe(false)
+    expect(text(listed)).toContain('"text":"Check this word"')
+    const anchored = execFileSync(bundledPython!, ['-c', 'from docx import Document\ndoc = Document("comments-added.docx")\nprint(doc.element.body.xml.count("commentRangeStart"), doc.element.body.xml.count("commentRangeEnd"))'], { cwd: dir, encoding: 'utf8' })
+    expect(anchored.trim()).toBe('1 1')
   })
 })

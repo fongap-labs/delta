@@ -286,6 +286,76 @@ def _set_table_cell(document, table_index, row_index, column_index, text, author
     insertion = _revision(element, "ins", author, timestamp)
     insertion.append(_make_run(text, _run_properties(element), False))
     element.append(insertion)
+COMMENT_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml"
+
+
+def _comments_part(document):
+    from docx.opc.constants import RELATIONSHIP_TYPE as RT
+
+    try:
+        return document.part.part_related_by(RT.COMMENTS)
+    except KeyError:
+        return None
+
+
+def _comments(document):
+    """Every stored comment with its author, date, and text."""
+    part = _comments_part(document)
+    if part is None:
+        return []
+    from docx.oxml import parse_xml
+
+    root = parse_xml(part.blob)
+    return [
+        {
+            "id": int(comment.get(qn("w:id")) or 0),
+            "author": comment.get(qn("w:author")) or "",
+            "date": comment.get(qn("w:date")) or "",
+            "text": "".join(node.text or "" for node in comment.iter(qn("w:t"))),
+        }
+        for comment in root.iter(qn("w:comment"))
+    ]
+
+
+def _add_comment(document, find, text, author, timestamp):
+    """Anchor a new comment around the first run containing find."""
+    from xml.sax.saxutils import escape
+
+    from docx.opc.constants import RELATIONSHIP_TYPE as RT
+    from docx.opc.packuri import PackURI
+    from docx.opc.part import Part
+    from docx.oxml import parse_xml
+    from docx.oxml.ns import nsdecls
+    from lxml import etree
+
+    target = None
+    for paragraph in document.element.body.iter(qn("w:p")):
+        for run in paragraph.iter(qn("w:r")):
+            if find in "".join(node.text or "" for node in run.iter(qn("w:t"))):
+                target = run
+                break
+        if target is not None:
+            break
+    if target is None:
+        return False
+    part = _comments_part(document)
+    if part is None:
+        root = parse_xml(f'<w:comments {nsdecls("w")}/>')
+        part = Part(PackURI("/word/comments.xml"), COMMENT_CONTENT_TYPE, b"", document.part.package)
+        document.part.relate_to(part, RT.COMMENTS)
+    else:
+        root = parse_xml(part.blob)
+    next_id = max([int(comment.get(qn("w:id")) or 0) for comment in root.iter(qn("w:comment"))] + [0]) + 1
+    root.append(parse_xml(
+        f'<w:comment {nsdecls("w")} w:id="{next_id}" w:author="{escape(author)}" w:date="{timestamp}">'
+        f'<w:p><w:r><w:t xml:space="preserve">{escape(text)}</w:t></w:r></w:p></w:comment>'
+    ))
+    part._blob = etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
+    parent = target.getparent()
+    index = list(parent).index(target)
+    parent.insert(index, parse_xml(f'<w:commentRangeStart {nsdecls("w")} w:id="{next_id}"/>'))
+    parent.insert(index + 2, parse_xml(f'<w:commentRangeEnd {nsdecls("w")} w:id="{next_id}"/>'))
+    parent.insert(index + 3, parse_xml(f'<w:r {nsdecls("w")}><w:commentReference w:id="{next_id}"/></w:r>'))
     return True
 
 
@@ -366,6 +436,12 @@ def main() -> int:
             column_index = int(operation["column"])
             matched = _set_table_cell(document, table_index, row_index, column_index, operation["text"], author, timestamp)
             applied.append({"op": kind, "table": table_index, "row": row_index, "column": column_index, "matched": matched})
+        if kind == "list_comments":
+            applied.append({"op": kind})
+            continue
+        if kind == "add_comment":
+            matched = _add_comment(document, operation["find"], operation["text"], author, timestamp)
+            applied.append({"op": kind, "find": operation["find"], "matched": matched})
             continue
         find = operation["find"]
         if kind == "replace":
@@ -393,6 +469,7 @@ def main() -> int:
     }, sys.stdout)
     json.dump({"status": "ok", "author": author, "applied": applied, "paragraphs": _paragraphs(document)}, sys.stdout)
     json.dump({"status": "ok", "author": author, "applied": applied, "tables": _tables(document)}, sys.stdout)
+    json.dump({"status": "ok", "author": author, "applied": applied, "comments": _comments(document)}, sys.stdout)
     sys.stdout.write("\n")
     return 0
 
