@@ -416,6 +416,7 @@ def main() -> int:
             revision_id = int(operation["id"])
             resolved = _resolve_one(document, revision_id, kind == "accept_revision")
             applied.append({"op": kind, "id": revision_id, "matched": resolved})
+            continue
         if kind == "list_paragraphs":
             applied.append({"op": kind})
             continue
@@ -427,6 +428,7 @@ def main() -> int:
                 continue
             matched = _set_paragraph(paragraphs[target_index - 1], operation["text"], author, timestamp)
             applied.append({"op": kind, "index": target_index, "matched": matched})
+            continue
         if kind == "list_tables":
             applied.append({"op": kind})
             continue
@@ -436,6 +438,7 @@ def main() -> int:
             column_index = int(operation["column"])
             matched = _set_table_cell(document, table_index, row_index, column_index, operation["text"], author, timestamp)
             applied.append({"op": kind, "table": table_index, "row": row_index, "column": column_index, "matched": matched})
+            continue
         if kind == "list_comments":
             applied.append({"op": kind})
             continue
