@@ -218,7 +218,7 @@ describe('office schema', () => {
     expect(schemas.map(schema => schema.name)).toEqual(['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation', 'office_pdf', 'office_analyze_data', 'office_cross_check'])
     expect(schemas.map(schema => Object.keys(schema.parameters.properties ?? {}))).toEqual([
       ['input', 'pages', 'sheet', 'range', 'dpi'], ['input', 'format', 'sheet'], ['input', 'format'],
-      ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author'],
+      ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author', 'revision_id', 'revision_action', 'list_revisions'],
       ['input', 'output', 'sheet', 'cell', 'value', 'number', 'formula', 'name'],
       ['input', 'output', 'find', 'replace', 'slide', 'shape', 'text', 'list_shapes'],
       ['input', 'output', 'pages', 'extra', 'text'],
@@ -897,5 +897,34 @@ describe('revise', () => {
     expect(body).toContain('"term":"Budget total"')
     expect(body).toContain('"missingIn":["report.docx"]')
     expect(body).toContain('"locations":["p1"]')
+  })
+
+  it.skipIf(bundledPython === undefined)('accepts and rejects individual tracked revisions', async () => {
+    execFileSync(bundledPython!, ['-c', 'from docx import Document\ndoc = Document()\ndoc.add_paragraph("alpha one")\ndoc.add_paragraph("beta two")\ndoc.save("items.docx")'], { cwd: dir })
+    const { ctx } = await setup()
+    expect((await office(ctx, { operation: 'revise', input: 'items.docx', output: 'items-one.docx', find: 'one', replace: 'ONE' })).isError).toBe(false)
+    expect((await office(ctx, { operation: 'revise', input: 'items-one.docx', output: 'items-two.docx', find: 'two', replace: 'TWO' })).isError).toBe(false)
+
+    const listed = await office(ctx, { operation: 'revise', input: 'items-two.docx', output: 'items-listed.docx', list_revisions: true })
+    expect(listed.isError).toBe(false)
+    const revisions = (JSON.parse(text(listed)) as { revisions: { id: number; kind: string; text: string }[] }).revisions
+    expect(revisions).toHaveLength(4)
+    const insertionOne = revisions.find(revision => revision.kind === 'insertion' && revision.text === 'ONE')!
+    const insertionTwo = revisions.find(revision => revision.kind === 'insertion' && revision.text === 'TWO')!
+    const deletionTwo = revisions.find(revision => revision.kind === 'deletion' && revision.text === 'two')!
+
+    const accepted = await office(ctx, { operation: 'revise', input: 'items-two.docx', output: 'items-accepted.docx', revision_id: insertionOne.id, revision_action: 'accept' })
+    expect(accepted.isError).toBe(false)
+    // Accepting an insertion keeps the same visible text; it only removes the revision wrapper.
+    const acceptedValue = JSON.parse(text(accepted)) as { applied: unknown[]; revisions: unknown[] }
+    expect(acceptedValue.applied).toContainEqual({ op: 'accept_revision', id: insertionOne.id, matched: true })
+    expect(acceptedValue.revisions).toHaveLength(3)
+
+    const restored = await office(ctx, { operation: 'revise', input: 'items-accepted.docx', output: 'items-restored.docx', revision_id: deletionTwo.id, revision_action: 'reject' })
+    expect(restored.isError).toBe(false)
+    const rejected = await office(ctx, { operation: 'revise', input: 'items-restored.docx', output: 'items-rejected.docx', revision_id: insertionTwo.id, revision_action: 'reject' })
+    expect(rejected.isError).toBe(false)
+    const body = execFileSync(bundledPython!, ['-c', 'from docx import Document\nprint("|".join(p.text for p in Document("items-rejected.docx").paragraphs))'], { cwd: dir, encoding: 'utf8' })
+    expect(body.trim()).toBe('alpha ONE|beta two')
   })
 })

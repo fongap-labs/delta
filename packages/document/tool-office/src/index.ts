@@ -161,6 +161,9 @@ const REVISE_PARAMETERS = {
   mode: { type: 'string', enum: ['replace', 'insert_after', 'delete'], description: 'Edit kind; defaults to replace.' },
   resolve: { type: 'string', enum: ['none', 'accept', 'reject'], description: 'Accept or reject every revision instead of editing; defaults to none.' },
   author: { type: 'string', description: 'Revision author recorded in the document; defaults to Delta.' },
+  revision_id: { type: 'integer', description: 'Revision id from a previous call, for revision_action.' },
+  revision_action: { type: 'string', enum: ['accept', 'reject'], description: 'Accept or reject that one revision.' },
+  list_revisions: { type: 'boolean', description: 'List the stored revisions instead of editing.' },
 } as const
 
 /** Accepted parameter names of the revision tool. */
@@ -324,10 +327,25 @@ export function apply(ctx: Context, config: Config): void {
               properties: {
                 op: { type: 'string', required: true },
                 find: { type: 'string' },
+                id: { type: 'integer' },
                 matched: { type: 'boolean' },
               },
             },
           },
+          revisions: {
+            type: 'array', required: true,
+            items: {
+              type: 'object', additionalProperties: false,
+              properties: {
+                id: { type: 'integer', required: true },
+                kind: { type: 'string', required: true },
+                author: { type: 'string', required: true },
+                date: { type: 'string', required: true },
+                text: { type: 'string', required: true },
+              },
+            },
+          },
+          diff: { type: 'array', items: { type: 'string' }, required: true },
         },
       },
       render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
@@ -346,10 +364,18 @@ export function apply(ctx: Context, config: Config): void {
       if (!args.input.endsWith('.docx') || !args.output.endsWith('.docx')) {
         throw new ToolArgsError(['invalid arguments: input and output must be .docx files'])
       }
-      if (resolution === 'none' && (args.find === undefined || args.find === '')) {
+      const isList = args.list_revisions === true
+      const hasRevision = args.revision_id !== undefined || args.revision_action !== undefined
+      if (hasRevision && (args.revision_id === undefined || args.revision_action === undefined)) {
+        throw new ToolArgsError(['invalid arguments: revision_action requires revision_id'])
+      }
+      if ([isList, hasRevision].filter(Boolean).length > 1) {
+        throw new ToolArgsError(['invalid arguments: use one of list_revisions, revision_action, or a text edit'])
+      }
+      if (!isList && !hasRevision && resolution === 'none' && (args.find === undefined || args.find === '')) {
         throw new ToolArgsError(['invalid arguments: find is required unless resolve accepts or rejects revisions'])
       }
-      if (resolution === 'none' && mode !== 'delete' && args.replace === undefined) {
+      if (!isList && !hasRevision && resolution === 'none' && mode !== 'delete' && args.replace === undefined) {
         throw new ToolArgsError(['invalid arguments: replace is required for replace and insert_after modes'])
       }
       if (exec.agent === undefined) {
@@ -358,11 +384,15 @@ export function apply(ctx: Context, config: Config): void {
       const cwd = await ctx.workingDirectory.ensure(exec.agent, exec.signal)
       const { target, info } = await readableInput(ctx, args.input, { cwd, signal: exec.signal })
       await authorizeContent(ctx, target, info, exec.signal)
-      const operations: RevisionOperation[] = resolution === 'none'
-        ? [mode === 'insert_after'
-          ? { op: 'insert_after', find: args.find as string, text: args.replace as string }
-          : { op: mode, find: args.find as string, ...args.replace === undefined ? {} : { replace: args.replace } }]
-        : [{ op: resolution === 'accept' ? 'accept_all' : 'reject_all' }]
+      const operations: RevisionOperation[] = isList
+        ? [{ op: 'list_revisions' }]
+        : hasRevision
+          ? [{ op: args.revision_action === 'accept' ? 'accept_revision' : 'reject_revision', id: args.revision_id as number }]
+          : resolution === 'none'
+            ? [mode === 'insert_after'
+              ? { op: 'insert_after', find: args.find as string, text: args.replace as string }
+              : { op: mode, find: args.find as string, ...args.replace === undefined ? {} : { replace: args.replace } }]
+            : [{ op: resolution === 'accept' ? 'accept_all' : 'reject_all' }]
       const result = await runOfficeRevision(resolveOfficePython(), {
         input: resolve(cwd, args.input),
         output: resolve(cwd, args.output),
@@ -377,8 +407,11 @@ export function apply(ctx: Context, config: Config): void {
         applied: result.applied.map(entry => ({
           op: entry.op,
           ...entry.find === undefined ? {} : { find: entry.find },
+          ...entry.id === undefined ? {} : { id: entry.id },
           ...entry.matched === undefined ? {} : { matched: entry.matched },
         })),
+        revisions: result.revisions.map(revision => ({ ...revision })),
+        diff: [...result.diff],
       }
     },
     presentCall: args => ({ card: 'generic', title: `Revise ${args.input}`, kind: 'edit', locations: [{ path: args.input }] }),
