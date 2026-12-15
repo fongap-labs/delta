@@ -558,7 +558,10 @@ body {
   --delta-alias-brand-illustration-medium: color-mix(in srgb, var(--delta-color-brand-primary) 70%, var(--delta-alias-label-on-color));
   --delta-alias-brand-illustration-soft: color-mix(in srgb, var(--delta-color-brand-primary) 34%, var(--delta-alias-bg-base));
   --delta-alias-brand-primary: var(--delta-color-brand-primary-light);
+  --delta-alias-brand-primary-disabled: color-mix(in srgb, var(--delta-color-brand-primary) 38%, var(--delta-alias-bg-base));
   --delta-alias-brand-primary-invert: var(--delta-static-neutral-bluish-1000);
+  --delta-alias-brand-primary-pressed: color-mix(in srgb, var(--delta-color-brand-primary) 82%, var(--delta-static-neutral-bluish-1000));
+  --delta-alias-brand-surface-selected: color-mix(in srgb, var(--delta-color-brand-primary) 14%, transparent);
   --delta-alias-brand-surface-subtle: color-mix(in srgb, var(--delta-color-brand-primary) 8%, transparent);
   --delta-alias-brand-text: var(--delta-static-neutral-bluish-1000);
   --delta-alias-button-contrast-fill: var(--delta-static-neutral-bluish-700);
@@ -879,7 +882,10 @@ body[data-delta-dark-theme] {
   --delta-alias-brand-illustration-medium: color-mix(in srgb, var(--delta-color-brand-primary) 70%, var(--delta-alias-label-on-color));
   --delta-alias-brand-illustration-soft: color-mix(in srgb, var(--delta-color-brand-primary) 34%, var(--delta-alias-bg-base));
   --delta-alias-brand-primary: var(--delta-color-brand-primary-dark);
+  --delta-alias-brand-primary-disabled: color-mix(in srgb, var(--delta-color-brand-primary) 38%, var(--delta-alias-bg-base));
   --delta-alias-brand-primary-invert: var(--delta-static-neutral-bluish-50);
+  --delta-alias-brand-primary-pressed: color-mix(in srgb, var(--delta-color-brand-primary) 82%, var(--delta-static-neutral-bluish-00));
+  --delta-alias-brand-surface-selected: color-mix(in srgb, var(--delta-color-brand-primary) 14%, transparent);
   --delta-alias-brand-surface-subtle: color-mix(in srgb, var(--delta-color-brand-primary) 8%, transparent);
   --delta-alias-brand-text: var(--delta-static-neutral-bluish-50);
   --delta-alias-button-contrast-fill: var(--delta-static-neutral-bluish-50);
