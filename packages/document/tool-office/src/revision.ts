@@ -137,18 +137,12 @@ export interface WorkbookResult {
 
 /** One text edit or resolution requested from the revision engine. */
 export interface RevisionOperation {
-  readonly op: 'replace' | 'insert_after' | 'delete' | 'accept_all' | 'reject_all' | 'list_revisions' | 'accept_revision' | 'reject_revision'
+  readonly op: 'replace' | 'insert_after' | 'delete' | 'accept_all' | 'reject_all' | 'list_revisions' | 'accept_revision' | 'reject_revision' | 'list_paragraphs' | 'set_paragraph' | 'list_tables' | 'set_table_cell' | 'list_comments' | 'add_comment'
   readonly id?: number
-  readonly op: 'replace' | 'insert_after' | 'delete' | 'accept_all' | 'reject_all' | 'list_paragraphs' | 'set_paragraph'
-  readonly op: 'replace' | 'insert_after' | 'delete' | 'accept_all' | 'reject_all' | 'list_comments' | 'add_comment'
   readonly find?: string
   readonly replace?: string
   readonly text?: string
   readonly index?: number
-  readonly op: 'replace' | 'insert_after' | 'delete' | 'accept_all' | 'reject_all' | 'list_tables' | 'set_table_cell'
-  readonly find?: string
-  readonly replace?: string
-  readonly text?: string
   readonly table?: number
   readonly row?: number
   readonly column?: number
@@ -158,26 +152,25 @@ export interface RevisionOperation {
 export interface RevisionResult {
   readonly status: 'ok'
   readonly author: string
-  readonly applied: readonly { readonly op: string; readonly find?: string; readonly id?: number; readonly matched?: boolean }[]
-  readonly revisions: readonly { readonly id: number; readonly kind: 'insertion' | 'deletion'; readonly author: string; readonly date: string; readonly text: string }[]
-  readonly diff: readonly string[]
-  readonly applied: readonly { readonly op: string; readonly find?: string; readonly index?: number; readonly matched?: boolean }[]
-  readonly paragraphs: readonly { readonly index: number; readonly style: string; readonly text: string }[]
   readonly applied: readonly {
     readonly op: string
     readonly find?: string
+    readonly id?: number
+    readonly index?: number
     readonly table?: number
     readonly row?: number
     readonly column?: number
     readonly matched?: boolean
   }[]
+  readonly revisions: readonly { readonly id: number; readonly kind: 'insertion' | 'deletion'; readonly author: string; readonly date: string; readonly text: string }[]
+  readonly diff: readonly string[]
+  readonly paragraphs: readonly { readonly index: number; readonly style: string; readonly text: string }[]
   readonly tables: readonly {
     readonly table: number
     readonly rows: number
     readonly columns: number
     readonly firstRow: readonly string[]
   }[]
-  readonly applied: readonly { readonly op: string; readonly find?: string; readonly matched?: boolean }[]
   readonly comments: readonly { readonly id: number; readonly author: string; readonly date: string; readonly text: string }[]
 }
 
