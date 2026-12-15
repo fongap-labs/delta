@@ -3529,14 +3529,20 @@
       "depends_on": [],
       "status": "blocked",
       "pr": null,
-      "blocked_reason": "轻量产品运行时基线已实测并写入 delta-baseline.json（冷启动 P95 150.53ms、工具调度 P95 0.56ms、4000 事件堆增长 2.57MB）；尚无候选版本与冻结基线对比及真实环境回归，故性能放行未成立。",
+      "blocked_reason": "已建立 P95 对比门禁（10% 固定容差，100 次冷启动样本）。在高负载开发机上冷启动中位数稳定（约 128ms，基线 129.85ms）但 P95 受操作系统进程创建抖动影响超过 10%，工具调度同样波动；该门禁必须在空闲的专用 Windows Runner 上运行才能作出放行结论，当前不宣称通过。",
       "acceptance": [
         {
           "id": "G27-A01",
           "description": "适用 P95 指标较冻结基线恶化不超过 10%，稳定性及体验回归通过",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
+          "test_entry": "scripts/verify-performance-baseline.ts",
+          "commands": [
+            "node node_modules/tsx/dist/cli.mjs scripts/verify-performance-baseline.ts"
+          ],
+          "inputs": [
+            "scripts/verify-performance-baseline.ts",
+            "scripts/benchmark-product-runtime.ts",
+            "delta-baseline.json"
+          ],
           "evidence": []
         }
       ]
