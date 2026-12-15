@@ -108,6 +108,7 @@ const PDF_PARAMETERS = {
   pages: { type: 'string', description: 'Page selection such as 1-3,5 for extraction or text.' },
   extra: { type: 'array', items: { type: 'string' }, description: 'Additional PDFs appended by a merge, in order.' },
   text: { type: 'boolean', description: 'Extract text instead of writing a PDF.' },
+  angle: { type: 'integer', description: 'Rotate the selected pages by this multiple of 90 degrees.' },
 } as const
 
 /** Accepted parameter names of the PDF tool. */
@@ -530,7 +531,7 @@ export function apply(ctx: Context, config: Config): void {
         type: 'object', additionalProperties: false,
         properties: {
           operation: { type: 'string', const: 'pdf', required: true },
-          mode: { type: 'string', enum: ['merge', 'extract', 'text'], required: true },
+          mode: { type: 'string', enum: ['merge', 'extract', 'text', 'rotate'], required: true },
           input: { type: 'string', required: true },
           output: { type: 'string' },
           pages: { type: 'array', items: { type: 'integer' } },
@@ -548,7 +549,8 @@ export function apply(ctx: Context, config: Config): void {
       const isText = args.text === true
       const hasExtra = Array.isArray(args.extra) && args.extra.length > 0
       const hasPages = args.pages !== undefined
-      if ([isText, hasExtra, hasPages].filter(Boolean).length !== 1) {
+      const isRotate = args.angle !== undefined
+      if (isRotate ? isText || hasExtra : [isText, hasExtra, hasPages].filter(Boolean).length !== 1) {
         throw new ToolArgsError(['invalid arguments: provide exactly one of text, extra, or pages'])
       }
       if (!isText && (args.output === undefined || !args.output.endsWith('.pdf'))) {
@@ -566,7 +568,8 @@ export function apply(ctx: Context, config: Config): void {
         await authorizeContent(ctx, resolved.target, resolved.info, exec.signal)
       }
       const result = await runOfficePdf(resolveOfficePython(), {
-        mode: isText ? 'text' : hasExtra ? 'merge' : 'extract',
+        mode: isText ? 'text' : hasExtra ? 'merge' : isRotate ? 'rotate' : 'extract',
+        ...isRotate ? { angle: args.angle as number } : {},
         input: resolve(cwd, args.input),
         ...args.output === undefined ? {} : { output: resolve(cwd, args.output) },
         ...args.pages === undefined ? {} : { pages: args.pages },

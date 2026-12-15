@@ -221,7 +221,7 @@ describe('office schema', () => {
       ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author'],
       ['input', 'output', 'sheet', 'cell', 'value', 'number', 'formula', 'name'],
       ['input', 'output', 'find', 'replace', 'slide', 'shape', 'text'],
-      ['input', 'output', 'pages', 'extra', 'text'],
+      ['input', 'output', 'pages', 'extra', 'text', 'angle'],
       ['input', 'sheet', 'groupBy', 'metric', 'top'],
     ])
     expect(schemas.map(schema => schema.parameters.required)).toEqual([['input'], ['input', 'format'], ['input', 'format'], ['input', 'output'], ['input', 'output'], ['input', 'output'], ['input'], ['input']])
@@ -866,6 +866,10 @@ describe('revise', () => {
     const extracted = await office(ctx, { operation: 'pdf', input: 'pdf-part.pdf', text: true })
     expect(extracted.isError).toBe(false)
     expect(text(extracted)).toContain('"mode":"text"')
+    const rotated = await office(ctx, { operation: 'pdf', input: 'pdf-part.pdf', output: 'pdf-rotated.pdf', pages: '1', angle: 90 })
+    expect(rotated.isError, text(rotated)).toBe(false)
+    const rotation = execFileSync(bundledPython!, ['-c', 'from pypdf import PdfReader\nprint(PdfReader("pdf-rotated.pdf").pages[0].rotation)'], { cwd: dir, encoding: 'utf8' })
+    expect(rotation.trim()).toBe('90')
   })
 
   it.skipIf(bundledPython === undefined)('analyzes tabular data through the bundled Python', async () => {

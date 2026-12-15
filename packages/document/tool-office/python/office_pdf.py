@@ -63,6 +63,18 @@ def main() -> int:
         for index in indexes:
             writer.add_page(reader.pages[index])
         pages = [index + 1 for index in indexes]
+    elif mode == "rotate":
+        angle = int(request["angle"])
+        if angle % 90 != 0:
+            raise SystemExit("rotation angle must be a multiple of 90")
+        reader = PdfReader(request["input"])
+        indexes = _pages(request.get("pages"), len(reader.pages))
+        selected = set(indexes)
+        for index, page in enumerate(reader.pages):
+            if index in selected:
+                page.rotate(angle)
+            writer.add_page(page)
+        pages = [index + 1 for index in indexes]
     else:
         raise SystemExit(f"unsupported mode: {mode}")
     with open(request["output"], "wb") as destination:
