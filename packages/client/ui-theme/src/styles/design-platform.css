@@ -668,7 +668,7 @@ body {
   --delta-alias-state-error-surface-muted: color-mix(in srgb, var(--delta-alias-state-error-primary) 12%, transparent);
   --delta-alias-state-error-surface-quiet: color-mix(in srgb, var(--delta-alias-state-error-primary) 8%, transparent);
   --delta-alias-state-error-surface-subtle: color-mix(in srgb, var(--delta-alias-state-error-primary) 10%, transparent);
-  --delta-alias-state-focus-ring: var(--delta-alias-state-business-primary);
+  --delta-alias-state-focus-ring: var(--delta-alias-brand-primary);
   --delta-alias-state-idle-primary: var(--delta-static-neutral-300);
   --delta-alias-state-success-border-subtle: color-mix(in srgb, var(--delta-alias-state-success-primary) 20%, transparent);
   --delta-alias-state-success-primary: var(--delta-static-green-500);
@@ -989,7 +989,7 @@ body[data-delta-dark-theme] {
   --delta-alias-state-error-surface-muted: color-mix(in srgb, var(--delta-alias-state-error-primary) 12%, transparent);
   --delta-alias-state-error-surface-quiet: color-mix(in srgb, var(--delta-alias-state-error-primary) 8%, transparent);
   --delta-alias-state-error-surface-subtle: color-mix(in srgb, var(--delta-alias-state-error-primary) 10%, transparent);
-  --delta-alias-state-focus-ring: var(--delta-alias-state-business-primary);
+  --delta-alias-state-focus-ring: var(--delta-alias-brand-primary);
   --delta-alias-state-idle-primary: var(--delta-static-neutral-600);
   --delta-alias-state-success-border-subtle: color-mix(in srgb, var(--delta-alias-state-success-primary) 20%, transparent);
   --delta-alias-state-success-primary: var(--delta-static-green-500);
