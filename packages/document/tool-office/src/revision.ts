@@ -1,0 +1,252 @@
+/** Packaged-Python bridge for tracked-change Word revisions. */
+
+import { spawn } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { parsePrimaryRuntime, workspaceDependencyPaths } from '@deepseek-ai/dsh-tool-workspace-dependencies'
+import { OfficeToolError } from './error.ts'
+
+const REVISION_TIMEOUT_MS = 120_000
+
+/** Run the interpreter with a JSON request on stdin and bounded output. */
+function runPython(python: string, args: readonly string[], input: string): Promise<string> {
+  return new Promise((resolveOutput, reject) => {
+    const child = spawn(python, [...args], { windowsHide: true })
+    let stdout = ''
+    let stderr = ''
+    const timer = setTimeout(() => child.kill(), REVISION_TIMEOUT_MS)
+    child.stdout.on('data', (chunk: Buffer) => { stdout += chunk.toString('utf8') })
+    child.stderr.on('data', (chunk: Buffer) => { stderr += chunk.toString('utf8') })
+    child.on('error', (error) => { clearTimeout(timer); reject(error) })
+    child.on('close', (code) => {
+      clearTimeout(timer)
+      if (code === 0) resolveOutput(stdout)
+      else reject(new Error(`exit ${String(code)}: ${stderr.trim().slice(0, 2000)}`))
+    })
+    child.stdin.end(input)
+  })
+}
+
+/** The revision engine shipped beside the built package. */
+export const REVISION_SCRIPT = fileURLToPath(new URL('../python/office_revision.py', import.meta.url))
+
+/** The workbook editor shipped beside the built package. */
+export const WORKBOOK_SCRIPT = fileURLToPath(new URL('../python/office_workbook.py', import.meta.url))
+
+/** The presentation editor shipped beside the built package. */
+export const PRESENTATION_SCRIPT = fileURLToPath(new URL('../python/office_presentation.py', import.meta.url))
+
+/** The PDF page and text engine shipped beside the built package. */
+export const PDF_SCRIPT = fileURLToPath(new URL('../python/office_pdf.py', import.meta.url))
+
+/** The tabular analysis engine shipped beside the built package. */
+export const DATA_SCRIPT = fileURLToPath(new URL('../python/office_data.py', import.meta.url))
+
+/** Deterministic analysis of one tabular source. */
+export interface DataResult {
+  readonly rows: number
+  readonly columns: readonly string[]
+  readonly missing: Readonly<Record<string, number>>
+  readonly dtypes: Readonly<Record<string, string>>
+  readonly numeric: Readonly<Record<string, Readonly<Record<string, number | null>>>>
+  readonly grouped?: Readonly<Record<string, Readonly<Record<string, number | string | null>>>>
+}
+
+/** Result of one PDF operation. */
+export interface PdfResult {
+  readonly status: 'ok'
+  readonly mode: 'merge' | 'extract' | 'text'
+  readonly pages?: readonly number[] | null
+  readonly pageCount?: number
+  readonly text?: string
+  readonly truncated?: boolean
+}
+
+/** One presentation edit requested from the editor. */
+export interface PresentationOperation {
+  readonly op: 'replace_text' | 'set_text'
+  readonly find?: string
+  readonly replace?: string
+  readonly slide?: number
+  readonly shape?: number
+  readonly text?: string
+}
+
+/** Per-shape change report returned by the presentation editor. */
+export interface PresentationResult {
+  readonly status: 'ok'
+  readonly changes: readonly {
+    readonly op: string
+    readonly slide: number
+    readonly shape: number
+    readonly before: string
+    readonly after: string
+  }[]
+}
+
+/** One workbook edit requested from the editor. */
+export interface WorkbookOperation {
+  readonly op: 'set_cell' | 'rename_sheet'
+  readonly sheet?: string
+  readonly cell?: string
+  readonly value?: string | number
+  readonly formula?: string
+  readonly name?: string
+}
+
+/** Per-cell change report returned by the workbook editor. */
+export interface WorkbookResult {
+  readonly status: 'ok'
+  readonly changes: readonly {
+    readonly op: string
+    readonly sheet?: string
+    readonly cell?: string
+    readonly before?: string | null
+    readonly after?: string | null
+    readonly name?: string
+  }[]
+}
+
+/** One text edit or resolution requested from the revision engine. */
+export interface RevisionOperation {
+  readonly op: 'replace' | 'insert_after' | 'delete' | 'accept_all' | 'reject_all'
+  readonly find?: string
+  readonly replace?: string
+  readonly text?: string
+}
+
+/** Result reported by the revision engine for one request. */
+export interface RevisionResult {
+  readonly status: 'ok'
+  readonly author: string
+  readonly applied: readonly { readonly op: string; readonly find?: string; readonly matched?: boolean }[]
+}
+
+/**
+ * Resolve the packaged Python interpreter from the primary runtime contract.
+ * @param primaryRuntime - runtime payload root, by default `DSH_PRIMARY_RUNTIME`.
+ * @returns absolute path of the bundled interpreter.
+ * @throws OfficeToolError when the runtime is absent or its metadata is invalid.
+ */
+export function resolveOfficePython(primaryRuntime = process.env.DSH_PRIMARY_RUNTIME): string {
+  if (primaryRuntime === undefined || primaryRuntime.trim() === '') {
+    throw new OfficeToolError(
+      'Word revision needs the bundled Python runtime; start Delta from its packaged installation.',
+      'OFFICE_UNAVAILABLE',
+    )
+  }
+  try {
+    const manifest = parsePrimaryRuntime(JSON.parse(readFileSync(join(primaryRuntime, 'runtime.json'), 'utf8')))
+    if (manifest.platform !== process.platform || manifest.arch !== process.arch) {
+      throw new Error(`runtime targets ${manifest.platform}-${manifest.arch}`)
+    }
+    return workspaceDependencyPaths(primaryRuntime, manifest).python
+  } catch (error) {
+    throw new OfficeToolError(
+      `Word revision cannot use the bundled Python runtime: ${error instanceof Error ? error.message : String(error)}`,
+      'OFFICE_UNAVAILABLE',
+      { cause: error },
+    )
+  }
+}
+
+/**
+ * Apply tracked-change operations to one Word document through the packaged Python.
+ * @param python - bundled interpreter path.
+ * @param request - input, output, author, and operations.
+ * @returns the engine's per-operation report.
+ * @throws OfficeToolError when the engine rejects the request or fails.
+ */
+export async function runOfficeRevision(
+  python: string,
+  request: { readonly input: string; readonly output: string; readonly author: string; readonly operations: readonly RevisionOperation[] },
+): Promise<RevisionResult> {
+  try {
+    const stdout = await runPython(python, [REVISION_SCRIPT], JSON.stringify(request))
+    return JSON.parse(stdout.trim()) as RevisionResult
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error)
+    throw new OfficeToolError(`Word revision failed: ${detail}`, 'OFFICE_CONVERSION_FAILED', { cause: error })
+  }
+}
+
+/**
+ * Edit one workbook through the packaged Python and report every changed cell.
+ * @param python - bundled interpreter path.
+ * @param request - input, output, and the edits to apply.
+ * @returns the per-cell change report.
+ * @throws OfficeToolError when the editor rejects the request or fails.
+ */
+export async function runOfficeWorkbook(
+  python: string,
+  request: { readonly input: string; readonly output: string; readonly operations: readonly WorkbookOperation[] },
+): Promise<WorkbookResult> {
+  try {
+    const stdout = await runPython(python, [WORKBOOK_SCRIPT], JSON.stringify(request))
+    return JSON.parse(stdout.trim()) as WorkbookResult
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error)
+    throw new OfficeToolError(`Workbook edit failed: ${detail}`, 'OFFICE_CONVERSION_FAILED', { cause: error })
+  }
+}
+
+/**
+ * Edit one presentation through the packaged Python and report every changed shape.
+ * @param python - bundled interpreter path.
+ * @param request - input, output, and the edits to apply.
+ * @returns the per-shape change report.
+ * @throws OfficeToolError when the editor rejects the request or fails.
+ */
+export async function runOfficePresentation(
+  python: string,
+  request: { readonly input: string; readonly output: string; readonly operations: readonly PresentationOperation[] },
+): Promise<PresentationResult> {
+  try {
+    const stdout = await runPython(python, [PRESENTATION_SCRIPT], JSON.stringify(request))
+    return JSON.parse(stdout.trim()) as PresentationResult
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error)
+    throw new OfficeToolError(`Presentation edit failed: ${detail}`, 'OFFICE_CONVERSION_FAILED', { cause: error })
+  }
+}
+
+/**
+ * Run one PDF page or text operation through the packaged Python.
+ * @param python - bundled interpreter path.
+ * @param request - mode, input, optional pages, extra merge sources, and output.
+ * @returns the operation report, including extracted text in text mode.
+ * @throws OfficeToolError when the engine rejects the request or fails.
+ */
+export async function runOfficePdf(
+  python: string,
+  request: { readonly mode: 'merge' | 'extract' | 'text'; readonly input: string; readonly output?: string; readonly pages?: string; readonly extra?: readonly string[] },
+): Promise<PdfResult> {
+  try {
+    const stdout = await runPython(python, [PDF_SCRIPT], JSON.stringify(request))
+    return JSON.parse(stdout.trim()) as PdfResult
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error)
+    throw new OfficeToolError(`PDF operation failed: ${detail}`, 'OFFICE_CONVERSION_FAILED', { cause: error })
+  }
+}
+
+/**
+ * Analyze one CSV or Excel source through the packaged Python.
+ * @param python - bundled interpreter path.
+ * @param request - input, optional sheet, grouping column, metric, and row limit.
+ * @returns shape, missing counts, dtypes, numeric summary, and optional grouping.
+ * @throws OfficeToolError when the engine rejects the request or fails.
+ */
+export async function runOfficeData(
+  python: string,
+  request: { readonly input: string; readonly sheet?: string; readonly groupBy?: string; readonly metric?: string; readonly top?: number },
+): Promise<DataResult> {
+  try {
+    const stdout = await runPython(python, [DATA_SCRIPT], JSON.stringify(request))
+    return JSON.parse(stdout.trim()) as DataResult
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error)
+    throw new OfficeToolError(`Data analysis failed: ${detail}`, 'OFFICE_CONVERSION_FAILED', { cause: error })
+  }
+}

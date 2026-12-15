@@ -8,6 +8,7 @@ import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
 import * as PtcToolExecutor from '@deepseek-ai/dsh-tool-executor-ptc'
 import { provideWorkingDirectoryFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { execFileSync } from 'node:child_process'
 import { access, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -214,11 +215,16 @@ describe('office schema', () => {
   it('declares the model-facing description and parameters', async () => {
     const { ctx } = await setup()
     const schemas = ctx.tools.schemas()
-    expect(schemas.map(schema => schema.name)).toEqual(['office_render', 'office_convert', 'office_recalculate'])
+    expect(schemas.map(schema => schema.name)).toEqual(['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation', 'office_pdf', 'office_analyze_data'])
     expect(schemas.map(schema => Object.keys(schema.parameters.properties ?? {}))).toEqual([
       ['input', 'pages', 'sheet', 'range', 'dpi'], ['input', 'format', 'sheet'], ['input', 'format'],
+      ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author'],
+      ['input', 'output', 'sheet', 'cell', 'value', 'number', 'formula', 'name'],
+      ['input', 'output', 'find', 'replace', 'slide', 'shape', 'text'],
+      ['input', 'output', 'pages', 'extra', 'text'],
+      ['input', 'sheet', 'groupBy', 'metric', 'top'],
     ])
-    expect(schemas.map(schema => schema.parameters.required)).toEqual([['input'], ['input', 'format'], ['input', 'format']])
+    expect(schemas.map(schema => schema.parameters.required)).toEqual([['input'], ['input', 'format'], ['input', 'format'], ['input', 'output'], ['input', 'output'], ['input', 'output'], ['input'], ['input']])
     expect(schemas[0]?.description).toBe('Render document pages, slides, or worksheet areas as images you can view.')
     expect(schemas[1]?.parameters).toMatchObject({ properties: { format: { enum: ['pdf', 'docx', 'odt', 'txt', 'xlsx', 'ods', 'csv', 'pptx', 'odp'] } } })
     expect(schemas[2]?.parameters).toMatchObject({ properties: { format: { enum: ['xlsx', 'ods'] } } })
@@ -234,7 +240,7 @@ describe('office schema', () => {
 
   it('removes the tool when its plugin fiber is disposed', async () => {
     const { ctx, fiber } = await setup()
-    expect(ctx.tools.definitions()).toHaveLength(3)
+    expect(ctx.tools.definitions()).toHaveLength(8)
     await fiber.dispose()
     expect(ctx.tools.definitions()).toHaveLength(0)
   })
@@ -439,7 +445,7 @@ describe('Office service failures', () => {
 
   it('stays registered without the Office service, fails each call as unavailable, and uses the service once it is provided', async () => {
     const { ctx, kit } = await setup({ kit: false })
-    expect(ctx.tools.schemas().map(tool => tool.name)).toEqual(['office_render', 'office_convert', 'office_recalculate'])
+    expect(ctx.tools.schemas().map(tool => tool.name)).toEqual(['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation', 'office_pdf', 'office_analyze_data'])
     for (const [args, verb] of [
       [{ operation: 'render', input: 'deck.pptx' }, 'render'],
       [{ operation: 'convert', input: 'deck.pptx', format: 'pdf' }, 'convert'],
@@ -607,7 +613,7 @@ describe('arguments and paths', () => {
     [{ operation: 'convert', input: 'deck.pptx', format: 'pdf', dpi: 96 }, 'dpi applies only to office_render'],
     [{ operation: 'recalculate', input: 'book.xlsx', format: 'xlsx', sheet: 'Data' }, 'sheet applies only to office_render or office_convert'],
     [{ operation: 'recalculate', input: 'book.xlsx', format: 'xlsx', pages: [1] }, 'pages applies only to office_render'],
-    [{ operation: 'render', input: 'deck.pptx', output: 'deck.pdf' }, 'office_render does not accept output'],
+    [{ operation: 'render', input: 'deck.pptx', output: 'deck.pdf' }, 'output applies only to office_revise or office_edit_workbook or office_edit_presentation or office_pdf'],
     [{ operation: 'render', input: 'book.xlsx', pages: [1] }, 'pages does not apply to spreadsheets'],
     [{ operation: 'render', input: 'deck.pptx', pages: [] }, 'pages must list distinct one-based page numbers'],
     [{ operation: 'render', input: 'deck.pptx', pages: [0] }, 'pages must list distinct one-based page numbers'],
@@ -626,7 +632,7 @@ describe('arguments and paths', () => {
   it('prefixes argument refusals with the argument error label', async () => {
     const { ctx } = await setup()
     expect(text(await office(ctx, { operation: 'render', input: 'deck.pptx', output: 'deck.pdf' })))
-      .toBe('Error: invalid arguments: office_render does not accept output')
+      .toBe('Error: invalid arguments: output applies only to office_revise or office_edit_workbook or office_edit_presentation or office_pdf')
     expect(text(await office(ctx, { operation: 'render', input: 'deck.pptx', dpi: 23 })))
       .toBe('Error: invalid arguments: dpi must be an integer from 24 to 600')
   })
@@ -796,5 +802,80 @@ describe('output lifetime', () => {
     expect(converted.isError).toBe(true)
     expect(text(converted)).toContain('subagent tree is unavailable')
     expect(errorInfo(converted)).toEqual({ name: 'SubagentError', code: 'UNSUPPORTED_CAPABILITY' })
+  })
+})
+
+describe('revise', () => {
+  const primaryRuntime = process.env.DSH_PRIMARY_RUNTIME
+  const bundledPython = primaryRuntime === undefined
+    ? undefined
+    : join(primaryRuntime, 'dependencies', 'python', process.platform === 'win32' ? 'python.exe' : 'bin/python3')
+
+  it.skipIf(bundledPython === undefined)('records tracked changes and resolves them through the bundled Python', async () => {
+    execFileSync(bundledPython!, ['-c', 'from docx import Document\ndoc = Document()\ndoc.add_paragraph("Alpha beta gamma.")\ndoc.save("source.docx")'], { cwd: dir })
+    const { ctx } = await setup()
+    const revised = await office(ctx, { operation: 'revise', input: 'source.docx', output: 'revised.docx', find: 'beta', replace: 'BETA' })
+    expect(revised.isError).toBe(false)
+    expect(text(revised)).toContain('"matched":true')
+    const accepted = await office(ctx, { operation: 'revise', input: 'revised.docx', output: 'accepted.docx', resolve: 'accept' })
+    expect(accepted.isError).toBe(false)
+    const body = execFileSync(bundledPython!, ['-c', 'from docx import Document\nprint(Document("accepted.docx").paragraphs[0].text)'], { cwd: dir, encoding: 'utf8' })
+    expect(body.trim()).toBe('Alpha BETA gamma.')
+  })
+
+  it.skipIf(bundledPython === undefined)('rejects revisions back to the original text', async () => {
+    execFileSync(bundledPython!, ['-c', 'from docx import Document\ndoc = Document()\ndoc.add_paragraph("keep this anchor")\ndoc.save("reject-source.docx")'], { cwd: dir })
+    const { ctx } = await setup()
+    expect((await office(ctx, { operation: 'revise', input: 'reject-source.docx', output: 'reject-revised.docx', mode: 'delete', find: 'anchor' })).isError).toBe(false)
+    expect((await office(ctx, { operation: 'revise', input: 'reject-revised.docx', output: 'reject-restored.docx', resolve: 'reject' })).isError).toBe(false)
+    const body = execFileSync(bundledPython!, ['-c', 'from docx import Document\nprint(Document("reject-restored.docx").paragraphs[0].text)'], { cwd: dir, encoding: 'utf8' })
+    expect(body.trim()).toBe('keep this anchor')
+  })
+
+  it.skipIf(bundledPython === undefined)('edits workbook cells and renames a sheet through the bundled Python', async () => {
+    execFileSync(bundledPython!, ['-c', 'from openpyxl import Workbook\nwb = Workbook()\nws = wb.active\nws.title = "Sheet1"\nws["A1"] = 1\nws["A2"] = 2\nwb.save("book-source.xlsx")'], { cwd: dir })
+    const { ctx } = await setup()
+    const edited = await office(ctx, { operation: 'edit_workbook', input: 'book-source.xlsx', output: 'book-edited.xlsx', sheet: 'Sheet1', cell: 'B2', formula: '=SUM(A1:A2)' })
+    expect(edited.isError).toBe(false)
+    expect(text(edited)).toContain('"after":"=SUM(A1:A2)"')
+    const renamed = await office(ctx, { operation: 'edit_workbook', input: 'book-edited.xlsx', output: 'book-renamed.xlsx', sheet: 'Sheet1', name: 'Data' })
+    expect(renamed.isError).toBe(false)
+    const readBack = execFileSync(bundledPython!, ['-c', 'from openpyxl import load_workbook\nwb = load_workbook("book-renamed.xlsx")\nprint(wb.sheetnames[0], wb["Data"]["B2"].value)'], { cwd: dir, encoding: 'utf8' })
+    expect(readBack.trim()).toBe('Data =SUM(A1:A2)')
+  })
+
+  it.skipIf(bundledPython === undefined)('edits presentation text through the bundled Python', async () => {
+    execFileSync(bundledPython!, ['-c', 'from pptx import Presentation\np = Presentation()\ns = p.slides.add_slide(p.slide_layouts[1])\ns.shapes.title.text = "Quarterly old report"\np.save("deck-source.pptx")'], { cwd: dir })
+    const { ctx } = await setup()
+    const edited = await office(ctx, { operation: 'edit_presentation', input: 'deck-source.pptx', output: 'deck-edited.pptx', find: 'old', replace: 'new' })
+    expect(edited.isError).toBe(false)
+    expect(text(edited)).toContain('"after":"Quarterly new report"')
+    const readBack = execFileSync(bundledPython!, ['-c', 'from pptx import Presentation\nprint(Presentation("deck-edited.pptx").slides[0].shapes.title.text)'], { cwd: dir, encoding: 'utf8' })
+    expect(readBack.trim()).toBe('Quarterly new report')
+  })
+
+  it.skipIf(bundledPython === undefined)('merges, splits, and reads text from PDFs through the bundled Python', async () => {
+    execFileSync(bundledPython!, ['-c', 'from pypdf import PdfWriter\ndef make(path, count):\n    writer = PdfWriter()\n    for _ in range(count):\n        writer.add_blank_page(width=612, height=792)\n    with open(path, "wb") as handle:\n        writer.write(handle)\nmake("pdf-a.pdf", 2)\nmake("pdf-b.pdf", 3)'], { cwd: dir })
+    const { ctx } = await setup()
+    const merged = await office(ctx, { operation: 'pdf', input: 'pdf-a.pdf', extra: ['pdf-b.pdf'], output: 'pdf-merged.pdf' })
+    expect(merged.isError).toBe(false)
+    expect(text(merged)).toContain('"pageCount":5')
+    const split = await office(ctx, { operation: 'pdf', input: 'pdf-merged.pdf', pages: '2-3', output: 'pdf-part.pdf' })
+    expect(split.isError).toBe(false)
+    expect(text(split)).toContain('"pageCount":2')
+    const extracted = await office(ctx, { operation: 'pdf', input: 'pdf-part.pdf', text: true })
+    expect(extracted.isError).toBe(false)
+    expect(text(extracted)).toContain('"mode":"text"')
+  })
+
+  it.skipIf(bundledPython === undefined)('analyzes tabular data through the bundled Python', async () => {
+    await writeFile(join(dir, 'sales.csv'), 'region,amount\nnorth,10\nnorth,20\nsouth,5\n')
+    const { ctx } = await setup()
+    const analyzed = await office(ctx, { operation: 'analyze_data', input: 'sales.csv' })
+    expect(analyzed.isError).toBe(false)
+    expect(text(analyzed)).toContain('"rows":3')
+    const grouped = await office(ctx, { operation: 'analyze_data', input: 'sales.csv', groupBy: 'region', metric: 'amount' })
+    expect(grouped.isError).toBe(false)
+    expect(text(grouped)).toContain('"sum":30')
   })
 })
