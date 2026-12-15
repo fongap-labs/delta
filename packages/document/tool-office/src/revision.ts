@@ -67,7 +67,7 @@ export interface PdfResult {
 
 /** One presentation edit requested from the editor. */
 export interface PresentationOperation {
-  readonly op: 'replace_text' | 'set_text'
+  readonly op: 'replace_text' | 'set_text' | 'list_shapes'
   readonly find?: string
   readonly replace?: string
   readonly slide?: number
@@ -85,6 +85,7 @@ export interface PresentationResult {
     readonly before: string
     readonly after: string
   }[]
+  readonly shapes: readonly { readonly slide: number; readonly shape: number; readonly text: string }[]
 }
 
 /** One workbook edit requested from the editor. */
