@@ -30,7 +30,7 @@ import { checkParameterNames, checkRenderArguments, checkConversionArguments, ex
 import { renderFileContent, renderImagesContent, type OfficeFileFormats, type OfficeFileValue,
   type OfficeRenderValue } from './content.ts'
 import { OFFICE_KIT_FAILURE_CODES, OfficeToolError } from './error.ts'
-import { resolveOfficePython, runOfficePresentation, runOfficeRevision, runOfficeWorkbook, type RevisionOperation } from './revision.ts'
+import { resolveOfficePython, runOfficePdf, runOfficePresentation, runOfficeRevision, runOfficeWorkbook, type RevisionOperation } from './revision.ts'
 
 export type { OfficeToolErrorCode } from './error.ts'
 
@@ -87,7 +87,19 @@ const IMAGE_SCHEMA = {
 } as const
 
 const MISSING_FONTS_SCHEMA = { type: 'array', required: true, items: { type: 'string' } } as const
-const OFFICE_TOOL_NAMES: readonly string[] = ['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation']
+const OFFICE_TOOL_NAMES: readonly string[] = ['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation', 'office_pdf']
+
+/** Parameters of the PDF page and text tool. */
+const PDF_PARAMETERS = {
+  input: { type: 'string', required: true, description: 'PDF to read; never modified.' },
+  output: { type: 'string', description: 'Destination .pdf for merge or page extraction.' },
+  pages: { type: 'string', description: 'Page selection such as 1-3,5 for extraction or text.' },
+  extra: { type: 'array', items: { type: 'string' }, description: 'Additional PDFs appended by a merge, in order.' },
+  text: { type: 'boolean', description: 'Extract text instead of writing a PDF.' },
+} as const
+
+/** Accepted parameter names of the PDF tool. */
+const PDF_PARAMETER_NAMES: readonly string[] = Object.keys(PDF_PARAMETERS)
 
 /** Parameters of the presentation editing tool. */
 const PRESENTATION_PARAMETERS = {
@@ -167,6 +179,7 @@ const PARAMETER_NAMES: Readonly<Record<OfficeToolName, readonly string[]>> = {
   office_revise: REVISE_PARAMETER_NAMES,
   office_edit_workbook: WORKBOOK_PARAMETER_NAMES,
   office_edit_presentation: PRESENTATION_PARAMETER_NAMES,
+  office_pdf: PDF_PARAMETER_NAMES,
 }
 
 /** Output definition of a file-producing `operation` whose `format` is one of `formats`. */
@@ -494,6 +507,70 @@ export function apply(ctx: Context, config: Config): void {
       }
     },
     presentCall: args => ({ card: 'generic', title: `Edit ${args.input}`, kind: 'edit', locations: [{ path: args.input }] }),
+  }), { when })
+  ctx.tools.register(defineTool({
+    name: 'office_pdf',
+    description: 'Merge PDFs, extract a page selection into a new PDF, or extract text. Input files stay unchanged.',
+    parameters: PDF_PARAMETERS,
+    output: {
+      schema: {
+        type: 'object', additionalProperties: false,
+        properties: {
+          operation: { type: 'string', const: 'pdf', required: true },
+          mode: { type: 'string', enum: ['merge', 'extract', 'text'], required: true },
+          input: { type: 'string', required: true },
+          output: { type: 'string' },
+          pages: { type: 'array', items: { type: 'integer' } },
+          pageCount: { type: 'integer' },
+          text: { type: 'string' },
+          truncated: { type: 'boolean' },
+        },
+      },
+      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+    },
+    isConcurrencySafe: () => false,
+    async execute(args, exec) {
+      checkParameterNames('office_pdf', args, PARAMETER_NAMES)
+      if (!args.input.endsWith('.pdf')) throw new ToolArgsError(['invalid arguments: input must be a .pdf file'])
+      const isText = args.text === true
+      const hasExtra = Array.isArray(args.extra) && args.extra.length > 0
+      const hasPages = args.pages !== undefined
+      if ([isText, hasExtra, hasPages].filter(Boolean).length !== 1) {
+        throw new ToolArgsError(['invalid arguments: provide exactly one of text, extra, or pages'])
+      }
+      if (!isText && (args.output === undefined || !args.output.endsWith('.pdf'))) {
+        throw new ToolArgsError(['invalid arguments: output must be a .pdf file unless text is requested'])
+      }
+      if (exec.agent === undefined) {
+        throw new ToolContextUnavailableError('cannot read a PDF: Office tools run only in an Agent step')
+      }
+      const cwd = await ctx.workingDirectory.ensure(exec.agent, exec.signal)
+      const { target, info } = await readableInput(ctx, args.input, { cwd, signal: exec.signal })
+      await authorizeContent(ctx, target, info, exec.signal)
+      const extras = (args.extra ?? []) as string[]
+      for (const extra of extras) {
+        const resolved = await readableInput(ctx, extra, { cwd, signal: exec.signal })
+        await authorizeContent(ctx, resolved.target, resolved.info, exec.signal)
+      }
+      const result = await runOfficePdf(resolveOfficePython(), {
+        mode: isText ? 'text' : hasExtra ? 'merge' : 'extract',
+        input: resolve(cwd, args.input),
+        ...args.output === undefined ? {} : { output: resolve(cwd, args.output) },
+        ...args.pages === undefined ? {} : { pages: args.pages },
+        ...hasExtra ? { extra: extras.map(extra => resolve(cwd, extra)) } : {},
+      })
+      return {
+        operation: 'pdf' as const,
+        mode: result.mode,
+        input: args.input,
+        ...args.output === undefined ? {} : { output: args.output },
+        ...result.pages == null ? {} : { pages: [...result.pages] },
+        ...result.pageCount === undefined ? {} : { pageCount: result.pageCount },
+        ...result.text === undefined ? {} : { text: result.text },
+        ...result.truncated === undefined ? {} : { truncated: result.truncated },
+      }
+    },
+    presentCall: args => ({ card: 'generic', title: `Read ${args.input}`, kind: 'read', locations: [{ path: args.input }] }),
   }), { when })
 }
 
