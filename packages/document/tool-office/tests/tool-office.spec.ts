@@ -218,7 +218,7 @@ describe('office schema', () => {
     expect(schemas.map(schema => schema.name)).toEqual(['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation', 'office_pdf', 'office_analyze_data'])
     expect(schemas.map(schema => Object.keys(schema.parameters.properties ?? {}))).toEqual([
       ['input', 'pages', 'sheet', 'range', 'dpi'], ['input', 'format', 'sheet'], ['input', 'format'],
-      ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author'],
+      ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author', 'list_comments', 'comment_text'],
       ['input', 'output', 'sheet', 'cell', 'value', 'number', 'formula', 'name'],
       ['input', 'output', 'find', 'replace', 'slide', 'shape', 'text'],
       ['input', 'output', 'pages', 'extra', 'text'],
@@ -877,5 +877,17 @@ describe('revise', () => {
     const grouped = await office(ctx, { operation: 'analyze_data', input: 'sales.csv', groupBy: 'region', metric: 'amount' })
     expect(grouped.isError).toBe(false)
     expect(text(grouped)).toContain('"sum":30')
+  })
+
+  it.skipIf(bundledPython === undefined)('adds and lists Word comments', async () => {
+    execFileSync(bundledPython!, ['-c', 'from docx import Document\ndoc = Document()\ndoc.add_paragraph("Alpha beta gamma")\ndoc.save("comments.docx")'], { cwd: dir })
+    const { ctx } = await setup()
+    const added = await office(ctx, { operation: 'revise', input: 'comments.docx', output: 'comments-added.docx', find: 'beta', comment_text: 'Check this word' })
+    expect(added.isError, text(added)).toBe(false)
+    const listed = await office(ctx, { operation: 'revise', input: 'comments-added.docx', output: 'comments-listed.docx', list_comments: true })
+    expect(listed.isError, text(listed)).toBe(false)
+    expect(text(listed)).toContain('"text":"Check this word"')
+    const anchored = execFileSync(bundledPython!, ['-c', 'from docx import Document\ndoc = Document("comments-added.docx")\nprint(doc.element.body.xml.count("commentRangeStart"), doc.element.body.xml.count("commentRangeEnd"))'], { cwd: dir, encoding: 'utf8' })
+    expect(anchored.trim()).toBe('1 1')
   })
 })

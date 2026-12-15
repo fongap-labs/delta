@@ -151,6 +151,8 @@ const REVISE_PARAMETERS = {
   mode: { type: 'string', enum: ['replace', 'insert_after', 'delete'], description: 'Edit kind; defaults to replace.' },
   resolve: { type: 'string', enum: ['none', 'accept', 'reject'], description: 'Accept or reject every revision instead of editing; defaults to none.' },
   author: { type: 'string', description: 'Revision author recorded in the document; defaults to Delta.' },
+  list_comments: { type: 'boolean', description: 'List stored Word comments instead of editing.' },
+  comment_text: { type: 'string', description: 'Comment anchored at the first occurrence of find.' },
 } as const
 
 /** Accepted parameter names of the revision tool. */
@@ -306,6 +308,18 @@ export function apply(ctx: Context, config: Config): void {
           input: { type: 'string', required: true },
           output: { type: 'string', required: true },
           author: { type: 'string', required: true },
+          comments: {
+            type: 'array', required: true,
+            items: {
+              type: 'object', additionalProperties: false,
+              properties: {
+                id: { type: 'integer', required: true },
+                author: { type: 'string', required: true },
+                date: { type: 'string', required: true },
+                text: { type: 'string', required: true },
+              },
+            },
+          },
           applied: {
             type: 'array', required: true,
             items: {
@@ -335,10 +349,18 @@ export function apply(ctx: Context, config: Config): void {
       if (!args.input.endsWith('.docx') || !args.output.endsWith('.docx')) {
         throw new ToolArgsError(['invalid arguments: input and output must be .docx files'])
       }
-      if (resolution === 'none' && (args.find === undefined || args.find === '')) {
+      const isCommentList = args.list_comments === true
+      const isCommentAdd = args.comment_text !== undefined
+      if (isCommentList && isCommentAdd) {
+        throw new ToolArgsError(['invalid arguments: use list_comments or comment_text, not both'])
+      }
+      if (isCommentAdd && (args.find === undefined || args.find === '')) {
+        throw new ToolArgsError(['invalid arguments: a comment needs find to anchor it'])
+      }
+      if (!isCommentList && !isCommentAdd && resolution === 'none' && (args.find === undefined || args.find === '')) {
         throw new ToolArgsError(['invalid arguments: find is required unless resolve accepts or rejects revisions'])
       }
-      if (resolution === 'none' && mode !== 'delete' && args.replace === undefined) {
+      if (!isCommentList && !isCommentAdd && resolution === 'none' && mode !== 'delete' && args.replace === undefined) {
         throw new ToolArgsError(['invalid arguments: replace is required for replace and insert_after modes'])
       }
       if (exec.agent === undefined) {
@@ -347,11 +369,15 @@ export function apply(ctx: Context, config: Config): void {
       const cwd = await ctx.workingDirectory.ensure(exec.agent, exec.signal)
       const { target, info } = await readableInput(ctx, args.input, { cwd, signal: exec.signal })
       await authorizeContent(ctx, target, info, exec.signal)
-      const operations: RevisionOperation[] = resolution === 'none'
-        ? [mode === 'insert_after'
-          ? { op: 'insert_after', find: args.find as string, text: args.replace as string }
-          : { op: mode, find: args.find as string, ...args.replace === undefined ? {} : { replace: args.replace } }]
-        : [{ op: resolution === 'accept' ? 'accept_all' : 'reject_all' }]
+      const operations: RevisionOperation[] = isCommentList
+        ? [{ op: 'list_comments' }]
+        : isCommentAdd
+          ? [{ op: 'add_comment', find: args.find as string, text: args.comment_text as string }]
+          : resolution === 'none'
+            ? [mode === 'insert_after'
+              ? { op: 'insert_after', find: args.find as string, text: args.replace as string }
+              : { op: mode, find: args.find as string, ...args.replace === undefined ? {} : { replace: args.replace } }]
+            : [{ op: resolution === 'accept' ? 'accept_all' : 'reject_all' }]
       const result = await runOfficeRevision(resolveOfficePython(), {
         input: resolve(cwd, args.input),
         output: resolve(cwd, args.output),
@@ -368,6 +394,7 @@ export function apply(ctx: Context, config: Config): void {
           ...entry.find === undefined ? {} : { find: entry.find },
           ...entry.matched === undefined ? {} : { matched: entry.matched },
         })),
+        comments: result.comments.map(comment => ({ id: comment.id, author: comment.author, date: comment.date, text: comment.text })),
       }
     },
     presentCall: args => ({ card: 'generic', title: `Revise ${args.input}`, kind: 'edit', locations: [{ path: args.input }] }),

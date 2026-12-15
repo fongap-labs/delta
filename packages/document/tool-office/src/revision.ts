@@ -110,7 +110,7 @@ export interface WorkbookResult {
 
 /** One text edit or resolution requested from the revision engine. */
 export interface RevisionOperation {
-  readonly op: 'replace' | 'insert_after' | 'delete' | 'accept_all' | 'reject_all'
+  readonly op: 'replace' | 'insert_after' | 'delete' | 'accept_all' | 'reject_all' | 'list_comments' | 'add_comment'
   readonly find?: string
   readonly replace?: string
   readonly text?: string
@@ -121,6 +121,7 @@ export interface RevisionResult {
   readonly status: 'ok'
   readonly author: string
   readonly applied: readonly { readonly op: string; readonly find?: string; readonly matched?: boolean }[]
+  readonly comments: readonly { readonly id: number; readonly author: string; readonly date: string; readonly text: string }[]
 }
 
 /**
