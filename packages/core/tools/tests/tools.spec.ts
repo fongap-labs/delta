@@ -22,6 +22,8 @@ import { registerExperienceTools } from '../../../delta/memory/src/experience-to
 import { queryKnowledge, recordKnowledge, reviseKnowledge, verifyKnowledge, type KnowledgeEntry, type KnowledgeTable } from '../../../delta/memory/src/knowledge.ts'
 import { registerKnowledgeTools } from '../../../delta/memory/src/knowledge-tools.ts'
 import { registerMemoryTools, type MemoryRecord } from '../../../delta/memory/src/workspace-memory-tools.ts'
+import { isCorroborated, queryClaims, recordEvidence, type ResearchClaim, type ResearchTable } from '../../../delta/memory/src/research.ts'
+import { registerResearchTools } from '../../../delta/memory/src/research-tools.ts'
 
 declare module '@deepseek-ai/dsh-llm' {
   interface MessageSourceMap {
@@ -3384,6 +3386,74 @@ describe('Delta reusable experience capability', () => {
       expect(ctx.tools.get('memory_save')).toBeDefined()
       expect(ctx.tools.get('knowledge_record') !== undefined).toBe(enable)
       expect(ctx.tools.get('experience_record') !== undefined).toBe(enable)
+      await fiber.dispose()
+    }
+  })
+})
+
+function deltaResearchTable(): ResearchTable {
+  const records = new Map<string, ResearchClaim>()
+  return {
+    get: (id: string) => records.get(id),
+    entries: () => [...records.entries()][Symbol.iterator](),
+    put: async (id: string, value: ResearchClaim) => { records.set(id, value) },
+    delete: async (id: string) => records.delete(id),
+  }
+}
+
+describe('Delta research evidence capability', () => {
+  it('never corroborates an inference or a repeated source', () => {
+    const claim = recordEvidence(undefined, {
+      id: 'r1', workspaceId: 'ws-a', statement: 'The sky is green', kind: 'inference',
+      source: { url: 'https://example.com/a', accessedAt: 1 }, now: 1,
+    })
+    expect(claim.corroborated).toBe(false)
+    const second = recordEvidence(claim, {
+      id: 'r2', workspaceId: 'ws-a', statement: 'The sky is green', kind: 'inference',
+      source: { url: 'https://example.com/b', accessedAt: 2 }, now: 2,
+    })
+    expect(second.sources).toHaveLength(2)
+    expect(second.corroborated).toBe(false)
+    expect(isCorroborated('fact', [{ url: 'a', accessedAt: 1 }, { url: 'a', accessedAt: 2 }])).toBe(false)
+    expect(isCorroborated('fact', [{ url: 'a', accessedAt: 1 }, { url: 'b', accessedAt: 2 }])).toBe(true)
+  })
+
+  it('cross-verifies a sourced claim, queries it, and forgets it through the tool', async () => {
+    const table = deltaResearchTable()
+    const { ctx, callTool } = await deltaCapabilityHarness()
+    let id = 0
+    registerResearchTools(ctx, table, () => `claim-${++id}`, () => 1000 + id)
+    const first = deltaValue(await callTool('research_evidence', {
+      workspace_id: 'ws-a', action: 'record', statement: 'Revenue grew', kind: 'fact', source_url: 'https://example.com/a',
+    }))
+    expect(first).toMatchObject({ status: 'recorded', source_count: 1, corroborated: false })
+    const second = deltaValue(await callTool('research_evidence', {
+      workspace_id: 'ws-a', action: 'record', statement: 'revenue grew', kind: 'fact', source_url: 'https://example.com/b',
+    }))
+    expect(second).toMatchObject({ status: 'cross_verified', source_count: 2, corroborated: true })
+    expect(second['claim_id']).toBe(first['claim_id'])
+    const listed = deltaValue(await callTool('research_evidence', { workspace_id: 'ws-a', action: 'query' }))
+    expect(listed['claims']).toHaveLength(1)
+    expect(deltaValue(await callTool('research_evidence', {
+      workspace_id: 'ws-a', action: 'forget', claim_id: first['claim_id'],
+    }))).toMatchObject({ status: 'forgotten' })
+    expect(queryClaims(table, 'ws-a')).toHaveLength(0)
+    const denied = await callTool('research_evidence', { workspace_id: 'ws-b', action: 'query' })
+    expect(denied.isError).toBe(true)
+    expect(denied.error?.message).toContain('Workspace access denied')
+  })
+
+  it('mounts the research tool only when the product enables it', async () => {
+    for (const enable of [false, true]) {
+      const ctx = new Context()
+      await ctx.plugin(SessionProjectionRegistry)
+      await ctx.plugin(SystemPrompt)
+      await ctx.plugin(ToolRuntime)
+      ctx.provide('workspaceRegistry', { get: () => ({ title: 'A', sessionIds: ['session-ws-a'] }) } as never)
+      ctx.provide('approval', { requiresApprovalForEveryTool: () => false, request: async () => 'allowed-once' } as never)
+      ctx.provide('storageDomain', { open: async () => ({ table: () => deltaResearchTable(), close: async () => {} }) } as never)
+      const fiber = await ctx.plugin(DeltaMemory, { enableResearch: enable })
+      expect(ctx.tools.get('research_evidence') !== undefined).toBe(enable)
       await fiber.dispose()
     }
   })
