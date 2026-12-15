@@ -96,7 +96,7 @@
   --delta-scrollbar-thumb-hover: var(--delta-alias-scrollbar-hover-l2);
   color: var(--delta-alias-label-primary);
   font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
-  font-family: var(--delta-font-mono, ui-monospace, monospace);
+  font-family: var(--delta-font-family-code, ui-monospace, monospace);
   line-height: var(--delta-line-height-relaxed);
   white-space: pre;
 }
