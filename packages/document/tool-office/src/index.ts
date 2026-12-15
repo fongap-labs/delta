@@ -428,6 +428,8 @@ export function apply(ctx: Context, config: Config): void {
         throw new ToolArgsError(['invalid arguments: find is required unless resolve accepts or rejects revisions'])
       }
       if (!isParagraphList && !hasParagraphEdit && resolution === 'none' && mode !== 'delete' && args.replace === undefined) {
+        throw new ToolArgsError(['invalid arguments: replace is required for replace and insert_after modes'])
+      }
       const isTableList = args.list_tables === true
       const hasTableEdit = args.table !== undefined || args.row !== undefined || args.column !== undefined || args.cell_text !== undefined
       const isCompleteTableEdit = args.table !== undefined && args.row !== undefined
