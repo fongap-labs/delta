@@ -131,6 +131,7 @@ const PRESENTATION_PARAMETERS = {
   slide: { type: 'integer', description: 'One-based slide number for a targeted text replacement.' },
   shape: { type: 'integer', description: 'One-based shape number on that slide.' },
   text: { type: 'string', description: 'Complete replacement text for the targeted shape.' },
+  list_shapes: { type: 'boolean', description: 'List every text shape with its slide and shape number instead of editing.' },
 } as const
 
 /** Accepted parameter names of the presentation tool. */
@@ -472,6 +473,14 @@ export function apply(ctx: Context, config: Config): void {
         type: 'object', additionalProperties: false,
         properties: {
           operation: { type: 'string', const: 'edit_presentation', required: true },
+          shapes: { type: 'array', items: {
+            type: 'object', additionalProperties: false,
+            properties: {
+              slide: { type: 'integer', required: true },
+              shape: { type: 'integer', required: true },
+              text: { type: 'string', required: true },
+            },
+          } },
           input: { type: 'string', required: true },
           output: { type: 'string', required: true },
           changes: {
@@ -485,6 +494,7 @@ export function apply(ctx: Context, config: Config): void {
                 before: { type: 'string', required: true },
                 after: { type: 'string', required: true },
               },
+
             },
           },
         },
@@ -497,10 +507,11 @@ export function apply(ctx: Context, config: Config): void {
       if (!args.input.endsWith('.pptx') || !args.output.endsWith('.pptx')) {
         throw new ToolArgsError(['invalid arguments: input and output must be .pptx files'])
       }
+      const isList = args.list_shapes === true
       const hasFind = args.find !== undefined
       const hasTargeted = args.slide !== undefined && args.shape !== undefined && args.text !== undefined
-      if (hasFind === hasTargeted) {
-        throw new ToolArgsError(['invalid arguments: provide find, or slide with shape and text'])
+      if (isList ? hasFind || hasTargeted : hasFind === hasTargeted) {
+        throw new ToolArgsError(['invalid arguments: provide list_shapes, find, or slide with shape and text'])
       }
       if (exec.agent === undefined) {
         throw new ToolContextUnavailableError('cannot edit a presentation: Office tools run only in an Agent step')
@@ -508,9 +519,11 @@ export function apply(ctx: Context, config: Config): void {
       const cwd = await ctx.workingDirectory.ensure(exec.agent, exec.signal)
       const { target, info } = await readableInput(ctx, args.input, { cwd, signal: exec.signal })
       await authorizeContent(ctx, target, info, exec.signal)
-      const operation = hasFind
-        ? { op: 'replace_text' as const, find: args.find as string, ...args.replace === undefined ? {} : { replace: args.replace } }
-        : { op: 'set_text' as const, slide: args.slide as number, shape: args.shape as number, text: args.text as string }
+      const operation = isList
+        ? { op: 'list_shapes' as const }
+        : hasFind
+          ? { op: 'replace_text' as const, find: args.find as string, ...args.replace === undefined ? {} : { replace: args.replace } }
+          : { op: 'set_text' as const, slide: args.slide as number, shape: args.shape as number, text: args.text as string }
       const result = await runOfficePresentation(resolveOfficePython(), {
         input: resolve(cwd, args.input),
         output: resolve(cwd, args.output),
@@ -527,6 +540,7 @@ export function apply(ctx: Context, config: Config): void {
           before: change.before,
           after: change.after,
         })),
+        shapes: result.shapes.map(shape => ({ slide: shape.slide, shape: shape.shape, text: shape.text })),
       }
     },
     presentCall: args => ({ card: 'generic', title: `Edit ${args.input}`, kind: 'edit', locations: [{ path: args.input }] }),

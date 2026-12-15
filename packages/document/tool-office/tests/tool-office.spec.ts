@@ -220,7 +220,7 @@ describe('office schema', () => {
       ['input', 'pages', 'sheet', 'range', 'dpi'], ['input', 'format', 'sheet'], ['input', 'format'],
       ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author'],
       ['input', 'output', 'sheet', 'cell', 'value', 'number', 'formula', 'name'],
-      ['input', 'output', 'find', 'replace', 'slide', 'shape', 'text'],
+      ['input', 'output', 'find', 'replace', 'slide', 'shape', 'text', 'list_shapes'],
       ['input', 'output', 'pages', 'extra', 'text'],
       ['input', 'sheet', 'groupBy', 'metric', 'top'],
       ['inputs', 'terms'],
@@ -854,6 +854,9 @@ describe('revise', () => {
     const edited = await office(ctx, { operation: 'edit_presentation', input: 'deck-source.pptx', output: 'deck-edited.pptx', find: 'old', replace: 'new' })
     expect(edited.isError).toBe(false)
     expect(text(edited)).toContain('"after":"Quarterly new report"')
+    const listed = await office(ctx, { operation: 'edit_presentation', input: 'deck-edited.pptx', output: 'deck-listed.pptx', list_shapes: true })
+    expect(listed.isError).toBe(false)
+    expect(text(listed)).toContain('"text":"Quarterly new report"')
     const readBack = execFileSync(bundledPython!, ['-c', 'from pptx import Presentation\nprint(Presentation("deck-edited.pptx").slides[0].shapes.title.text)'], { cwd: dir, encoding: 'utf8' })
     expect(readBack.trim()).toBe('Quarterly new report')
   })
