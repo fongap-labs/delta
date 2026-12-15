@@ -249,6 +249,43 @@ def _set_paragraph(paragraph, text, author, timestamp):
     for child in built:
         parent.insert(index, child)
         index += 1
+def _tables(document):
+    """Every table with its dimensions and header row."""
+    return [
+        {
+            "table": index,
+            "rows": len(table.rows),
+            "columns": len(table.columns),
+            "firstRow": [cell.text for cell in table.rows[0].cells] if len(table.rows) else [],
+        }
+        for index, table in enumerate(document.tables, start=1)
+    ]
+
+
+def _set_table_cell(document, table_index, row_index, column_index, text, author, timestamp):
+    """Replace one table cell's text as a tracked change in its first paragraph."""
+    tables = document.tables
+    if table_index < 1 or table_index > len(tables):
+        return False
+    table = tables[table_index - 1]
+    if row_index < 1 or row_index > len(table.rows):
+        return False
+    row = table.rows[row_index - 1]
+    if column_index < 1 or column_index > len(row.cells):
+        return False
+    cell = row.cells[column_index - 1]
+    if not cell.paragraphs:
+        return False
+    paragraph = cell.paragraphs[0]
+    element = paragraph._p
+    if any(True for _ in element.iter(qn("w:ins"))) or any(True for _ in element.iter(qn("w:del"))):
+        return False
+    previous = paragraph.text
+    if previous:
+        return _rewrite_paragraph(element, previous, text, "replace", author, timestamp)
+    insertion = _revision(element, "ins", author, timestamp)
+    insertion.append(_make_run(text, _run_properties(element), False))
+    element.append(insertion)
     return True
 
 
@@ -320,6 +357,15 @@ def main() -> int:
                 continue
             matched = _set_paragraph(paragraphs[target_index - 1], operation["text"], author, timestamp)
             applied.append({"op": kind, "index": target_index, "matched": matched})
+        if kind == "list_tables":
+            applied.append({"op": kind})
+            continue
+        if kind == "set_table_cell":
+            table_index = int(operation["table"])
+            row_index = int(operation["row"])
+            column_index = int(operation["column"])
+            matched = _set_table_cell(document, table_index, row_index, column_index, operation["text"], author, timestamp)
+            applied.append({"op": kind, "table": table_index, "row": row_index, "column": column_index, "matched": matched})
             continue
         find = operation["find"]
         if kind == "replace":
@@ -346,6 +392,7 @@ def main() -> int:
         "diff": _diff(before, after),
     }, sys.stdout)
     json.dump({"status": "ok", "author": author, "applied": applied, "paragraphs": _paragraphs(document)}, sys.stdout)
+    json.dump({"status": "ok", "author": author, "applied": applied, "tables": _tables(document)}, sys.stdout)
     sys.stdout.write("\n")
     return 0
 

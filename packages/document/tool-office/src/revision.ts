@@ -143,6 +143,13 @@ export interface RevisionOperation {
   readonly replace?: string
   readonly text?: string
   readonly index?: number
+  readonly op: 'replace' | 'insert_after' | 'delete' | 'accept_all' | 'reject_all' | 'list_tables' | 'set_table_cell'
+  readonly find?: string
+  readonly replace?: string
+  readonly text?: string
+  readonly table?: number
+  readonly row?: number
+  readonly column?: number
 }
 
 /** Result reported by the revision engine for one request. */
@@ -154,6 +161,20 @@ export interface RevisionResult {
   readonly diff: readonly string[]
   readonly applied: readonly { readonly op: string; readonly find?: string; readonly index?: number; readonly matched?: boolean }[]
   readonly paragraphs: readonly { readonly index: number; readonly style: string; readonly text: string }[]
+  readonly applied: readonly {
+    readonly op: string
+    readonly find?: string
+    readonly table?: number
+    readonly row?: number
+    readonly column?: number
+    readonly matched?: boolean
+  }[]
+  readonly tables: readonly {
+    readonly table: number
+    readonly rows: number
+    readonly columns: number
+    readonly firstRow: readonly string[]
+  }[]
 }
 
 /**

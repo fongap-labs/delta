@@ -169,6 +169,11 @@ const REVISE_PARAMETERS = {
   list_paragraphs: { type: 'boolean', description: 'List body paragraphs with their index, style, and text.' },
   paragraph: { type: 'integer', description: 'One-based paragraph index to replace as a tracked change.' },
   paragraph_text: { type: 'string', description: 'New text for that paragraph.' },
+  list_tables: { type: 'boolean', description: 'List tables with their dimensions and header row.' },
+  table: { type: 'integer', description: 'One-based table index.' },
+  row: { type: 'integer', description: 'One-based row index in that table.' },
+  column: { type: 'integer', description: 'One-based cell index in that row.' },
+  cell_text: { type: 'string', description: 'New text for that cell, recorded as a tracked change.' },
 } as const
 
 /** Accepted parameter names of the revision tool. */
@@ -334,11 +339,15 @@ export function apply(ctx: Context, config: Config): void {
                 find: { type: 'string' },
                 id: { type: 'integer' },
                 index: { type: 'integer' },
+                table: { type: 'integer' },
+                row: { type: 'integer' },
+                column: { type: 'integer' },
                 matched: { type: 'boolean' },
               },
             },
           },
           revisions: {
+          tables: {
             type: 'array', required: true,
             items: {
               type: 'object', additionalProperties: false,
@@ -363,6 +372,13 @@ export function apply(ctx: Context, config: Config): void {
             },
           },
           diff: { type: 'array', items: { type: 'string' }, required: true },
+                table: { type: 'integer', required: true },
+                rows: { type: 'integer', required: true },
+                columns: { type: 'integer', required: true },
+                firstRow: { type: 'array', items: { type: 'string' }, required: true },
+              },
+            },
+          },
         },
       },
       render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
@@ -407,6 +423,17 @@ export function apply(ctx: Context, config: Config): void {
         throw new ToolArgsError(['invalid arguments: find is required unless resolve accepts or rejects revisions'])
       }
       if (!isParagraphList && !hasParagraphEdit && resolution === 'none' && mode !== 'delete' && args.replace === undefined) {
+      const isTableList = args.list_tables === true
+      const hasTableEdit = args.table !== undefined || args.row !== undefined || args.column !== undefined || args.cell_text !== undefined
+      const isCompleteTableEdit = args.table !== undefined && args.row !== undefined
+        && args.column !== undefined && args.cell_text !== undefined
+      if (hasTableEdit && !isCompleteTableEdit) {
+        throw new ToolArgsError(['invalid arguments: table, row, column and cell_text go together'])
+      }
+      if (!isTableList && !hasTableEdit && resolution === 'none' && (args.find === undefined || args.find === '')) {
+        throw new ToolArgsError(['invalid arguments: find is required unless resolve accepts or rejects revisions'])
+      }
+      if (!isTableList && !hasTableEdit && resolution === 'none' && mode !== 'delete' && args.replace === undefined) {
         throw new ToolArgsError(['invalid arguments: replace is required for replace and insert_after modes'])
       }
       if (exec.agent === undefined) {
@@ -428,6 +455,15 @@ export function apply(ctx: Context, config: Config): void {
                   ? { op: 'insert_after', find: args.find as string, text: args.replace as string }
                   : { op: mode, find: args.find as string, ...args.replace === undefined ? {} : { replace: args.replace } }]
                 : [{ op: resolution === 'accept' ? 'accept_all' : 'reject_all' }]
+      const operations: RevisionOperation[] = isTableList
+        ? [{ op: 'list_tables' }]
+        : hasTableEdit
+          ? [{ op: 'set_table_cell', table: args.table as number, row: args.row as number, column: args.column as number, text: args.cell_text as string }]
+          : resolution === 'none'
+            ? [mode === 'insert_after'
+              ? { op: 'insert_after', find: args.find as string, text: args.replace as string }
+              : { op: mode, find: args.find as string, ...args.replace === undefined ? {} : { replace: args.replace } }]
+            : [{ op: resolution === 'accept' ? 'accept_all' : 'reject_all' }]
       const result = await runOfficeRevision(resolveOfficePython(), {
         input: resolve(cwd, args.input),
         output: resolve(cwd, args.output),
@@ -443,12 +479,18 @@ export function apply(ctx: Context, config: Config): void {
           op: entry.op,
           ...entry.find === undefined ? {} : { find: entry.find },
           ...entry.id === undefined ? {} : { id: entry.id },
+          ...entry.table === undefined ? {} : { table: entry.table },
+          ...entry.row === undefined ? {} : { row: entry.row },
+          ...entry.column === undefined ? {} : { column: entry.column },
           ...entry.matched === undefined ? {} : { matched: entry.matched },
           ...entry.index === undefined ? {} : { index: entry.index },
         })),
         revisions: result.revisions.map(revision => ({ ...revision })),
         diff: [...result.diff],
         paragraphs: result.paragraphs.map(paragraph => ({ index: paragraph.index, style: paragraph.style, text: paragraph.text })),
+        tables: result.tables.map(table => ({
+          table: table.table, rows: table.rows, columns: table.columns, firstRow: [...table.firstRow],
+        })),
       }
     },
     presentCall: args => ({ card: 'generic', title: `Revise ${args.input}`, kind: 'edit', locations: [{ path: args.input }] }),
