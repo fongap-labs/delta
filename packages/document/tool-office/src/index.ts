@@ -166,6 +166,9 @@ const REVISE_PARAMETERS = {
   revision_id: { type: 'integer', description: 'Revision id from a previous call, for revision_action.' },
   revision_action: { type: 'string', enum: ['accept', 'reject'], description: 'Accept or reject that one revision.' },
   list_revisions: { type: 'boolean', description: 'List the stored revisions instead of editing.' },
+  list_paragraphs: { type: 'boolean', description: 'List body paragraphs with their index, style, and text.' },
+  paragraph: { type: 'integer', description: 'One-based paragraph index to replace as a tracked change.' },
+  paragraph_text: { type: 'string', description: 'New text for that paragraph.' },
 } as const
 
 /** Accepted parameter names of the revision tool. */
@@ -330,11 +333,13 @@ export function apply(ctx: Context, config: Config): void {
                 op: { type: 'string', required: true },
                 find: { type: 'string' },
                 id: { type: 'integer' },
+                index: { type: 'integer' },
                 matched: { type: 'boolean' },
               },
             },
           },
           revisions: {
+          paragraphs: {
             type: 'array', required: true,
             items: {
               type: 'object', additionalProperties: false,
@@ -343,6 +348,8 @@ export function apply(ctx: Context, config: Config): void {
                 kind: { type: 'string', required: true },
                 author: { type: 'string', required: true },
                 date: { type: 'string', required: true },
+                index: { type: 'integer', required: true },
+                style: { type: 'string', required: true },
                 text: { type: 'string', required: true },
               },
             },
@@ -378,6 +385,18 @@ export function apply(ctx: Context, config: Config): void {
         throw new ToolArgsError(['invalid arguments: find is required unless resolve accepts or rejects revisions'])
       }
       if (!isList && !hasRevision && resolution === 'none' && mode !== 'delete' && args.replace === undefined) {
+      const isParagraphList = args.list_paragraphs === true
+      const hasParagraphEdit = args.paragraph !== undefined || args.paragraph_text !== undefined
+      if (hasParagraphEdit && (args.paragraph === undefined || args.paragraph_text === undefined)) {
+        throw new ToolArgsError(['invalid arguments: paragraph and paragraph_text go together'])
+      }
+      if (isParagraphList && hasParagraphEdit) {
+        throw new ToolArgsError(['invalid arguments: use list_paragraphs or a paragraph edit, not both'])
+      }
+      if (!isParagraphList && !hasParagraphEdit && resolution === 'none' && (args.find === undefined || args.find === '')) {
+        throw new ToolArgsError(['invalid arguments: find is required unless resolve accepts or rejects revisions'])
+      }
+      if (!isParagraphList && !hasParagraphEdit && resolution === 'none' && mode !== 'delete' && args.replace === undefined) {
         throw new ToolArgsError(['invalid arguments: replace is required for replace and insert_after modes'])
       }
       if (exec.agent === undefined) {
@@ -390,6 +409,10 @@ export function apply(ctx: Context, config: Config): void {
         ? [{ op: 'list_revisions' }]
         : hasRevision
           ? [{ op: args.revision_action === 'accept' ? 'accept_revision' : 'reject_revision', id: args.revision_id as number }]
+      const operations: RevisionOperation[] = isParagraphList
+        ? [{ op: 'list_paragraphs' }]
+        : hasParagraphEdit
+          ? [{ op: 'set_paragraph', index: args.paragraph as number, text: args.paragraph_text as string }]
           : resolution === 'none'
             ? [mode === 'insert_after'
               ? { op: 'insert_after', find: args.find as string, text: args.replace as string }
@@ -414,6 +437,10 @@ export function apply(ctx: Context, config: Config): void {
         })),
         revisions: result.revisions.map(revision => ({ ...revision })),
         diff: [...result.diff],
+          ...entry.index === undefined ? {} : { index: entry.index },
+          ...entry.matched === undefined ? {} : { matched: entry.matched },
+        })),
+        paragraphs: result.paragraphs.map(paragraph => ({ index: paragraph.index, style: paragraph.style, text: paragraph.text })),
       }
     },
     presentCall: args => ({ card: 'generic', title: `Revise ${args.input}`, kind: 'edit', locations: [{ path: args.input }] }),

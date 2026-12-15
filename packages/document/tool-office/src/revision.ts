@@ -138,9 +138,11 @@ export interface WorkbookResult {
 export interface RevisionOperation {
   readonly op: 'replace' | 'insert_after' | 'delete' | 'accept_all' | 'reject_all' | 'list_revisions' | 'accept_revision' | 'reject_revision'
   readonly id?: number
+  readonly op: 'replace' | 'insert_after' | 'delete' | 'accept_all' | 'reject_all' | 'list_paragraphs' | 'set_paragraph'
   readonly find?: string
   readonly replace?: string
   readonly text?: string
+  readonly index?: number
 }
 
 /** Result reported by the revision engine for one request. */
@@ -150,6 +152,8 @@ export interface RevisionResult {
   readonly applied: readonly { readonly op: string; readonly find?: string; readonly id?: number; readonly matched?: boolean }[]
   readonly revisions: readonly { readonly id: number; readonly kind: 'insertion' | 'deletion'; readonly author: string; readonly date: string; readonly text: string }[]
   readonly diff: readonly string[]
+  readonly applied: readonly { readonly op: string; readonly find?: string; readonly index?: number; readonly matched?: boolean }[]
+  readonly paragraphs: readonly { readonly index: number; readonly style: string; readonly text: string }[]
 }
 
 /**
