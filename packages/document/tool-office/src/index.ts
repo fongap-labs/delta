@@ -482,26 +482,21 @@ export function apply(ctx: Context, config: Config): void {
           ? [{ op: 'list_paragraphs' }]
           : isTableList
             ? [{ op: 'list_tables' }]
-            : hasRevision
-              ? [{ op: args.revision_action === 'accept' ? 'accept_revision' : 'reject_revision', id: args.revision_id as number }]
-              : hasParagraphEdit
-                ? [{ op: 'set_paragraph', index: args.paragraph as number, text: args.paragraph_text as string }]
-                : hasTableEdit
-                  ? [{ op: 'set_table_cell', table: args.table as number, row: args.row as number, column: args.column as number, text: args.cell_text as string }]
-                  : resolution === 'none'
-                    ? [mode === 'insert_after'
-                      ? { op: 'insert_after', find: args.find as string, text: args.replace as string }
-                      : { op: mode, find: args.find as string, ...args.replace === undefined ? {} : { replace: args.replace } }]
-                    : [{ op: resolution === 'accept' ? 'accept_all' : 'reject_all' }]
-      const operations: RevisionOperation[] = isCommentList
-        ? [{ op: 'list_comments' }]
-        : isCommentAdd
-          ? [{ op: 'add_comment', find: args.find as string, text: args.comment_text as string }]
-          : resolution === 'none'
-            ? [mode === 'insert_after'
-              ? { op: 'insert_after', find: args.find as string, text: args.replace as string }
-              : { op: mode, find: args.find as string, ...args.replace === undefined ? {} : { replace: args.replace } }]
-            : [{ op: resolution === 'accept' ? 'accept_all' : 'reject_all' }]
+            : isCommentList
+              ? [{ op: 'list_comments' }]
+              : isCommentAdd
+                ? [{ op: 'add_comment', find: args.find as string, text: args.comment_text as string }]
+                : hasRevision
+                  ? [{ op: args.revision_action === 'accept' ? 'accept_revision' : 'reject_revision', id: args.revision_id as number }]
+                  : hasParagraphEdit
+                    ? [{ op: 'set_paragraph', index: args.paragraph as number, text: args.paragraph_text as string }]
+                    : hasTableEdit
+                      ? [{ op: 'set_table_cell', table: args.table as number, row: args.row as number, column: args.column as number, text: args.cell_text as string }]
+                      : resolution === 'none'
+                        ? [mode === 'insert_after'
+                          ? { op: 'insert_after', find: args.find as string, text: args.replace as string }
+                          : { op: mode, find: args.find as string, ...args.replace === undefined ? {} : { replace: args.replace } }]
+                        : [{ op: resolution === 'accept' ? 'accept_all' : 'reject_all' }]
       const result = await runOfficeRevision(resolveOfficePython(), {
         input: resolve(cwd, args.input),
         output: resolve(cwd, args.output),
