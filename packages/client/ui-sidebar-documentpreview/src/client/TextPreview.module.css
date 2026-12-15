@@ -267,7 +267,7 @@
   padding: var(--delta-space-1) var(--delta-space-2-5);
   color: var(--delta-alias-label-primary);
   font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13));
-  font-family: var(--delta-font, inherit);
+  font-family: var(--delta-font-family, inherit);
   white-space: normal;
   background: var(--delta-alias-bg-layer-2);
   border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l2);
@@ -288,7 +288,7 @@
   padding: var(--delta-space-1) var(--delta-space-2-5);
   color: var(--delta-alias-label-secondary);
   font-size: var(--delta-font-size-12);
-  font-family: var(--delta-font, inherit);
+  font-family: var(--delta-font-family, inherit);
   white-space: normal;
   background: var(--delta-alias-bg-layer-2);
   border: var(--delta-border-width-hairline) solid var(--delta-alias-border-l2);
