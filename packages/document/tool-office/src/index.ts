@@ -385,6 +385,8 @@ export function apply(ctx: Context, config: Config): void {
         throw new ToolArgsError(['invalid arguments: find is required unless resolve accepts or rejects revisions'])
       }
       if (!isList && !hasRevision && resolution === 'none' && mode !== 'delete' && args.replace === undefined) {
+        throw new ToolArgsError(['invalid arguments: replace is required for replace and insert_after modes'])
+      }
       const isParagraphList = args.list_paragraphs === true
       const hasParagraphEdit = args.paragraph !== undefined || args.paragraph_text !== undefined
       if (hasParagraphEdit && (args.paragraph === undefined || args.paragraph_text === undefined)) {
