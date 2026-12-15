@@ -30,7 +30,7 @@ const CONFIG_OUTPUT = {
   description: 'One directory page of live entries with patch ids, Config status, total, and nextOffset, or one entry\'s projected JSON Schema with shared definitions, omission acceptance, and projection limitations.',
 } as const
 const RUNTIME_OUTPUT = {
-  description: 'Object whose version field is the exact running DSH version.',
+  description: 'Object whose version field is the exact running Delta version.',
 } as const
 
 let apiCatalogPromise: Promise<typeof import('./api-catalog.ts')> | undefined
@@ -86,7 +86,7 @@ export function hostInspectProviders(ctx: Context): HostCordisInspectProviderReg
     ),
     registration(
       'Runtime',
-      'Running DSH version, the version that plugin engines.dsh ranges and DSH peer dependencies are checked against.',
+      'Running Delta runtime version, the version that plugin engines.dsh ranges and DSH peer dependencies are checked against.',
       'getVersion',
       () => ({ version: getDshRuntimeVersion() }),
       undefined,

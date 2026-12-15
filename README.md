@@ -1,10 +1,10 @@
 # Delta
 
-Delta 是本地优先、开放扩展、隐私受控的通用智能工作平台，支持多模型和多 Agent 协同。它复用 DeepSeek Harness 的成熟架构，同时由 Delta 掌握产品范围、数据边界、权限策略和发行方向。
+Delta 是本地优先、开放扩展、隐私受控的通用智能工作平台，支持多模型和多 Agent 协同。它在经许可导入的成熟 Agent 架构上构建，同时由 Delta 掌握产品范围、数据边界、权限策略和发行方向。
 
 ## 产品方向
 
-长期目标包括 Windows、macOS、Linux 桌面应用和 Docker 部署。桌面与 Docker 共用 Web 前端、Agent 执行内核和业务逻辑；Harness 原生 Agent 继续作为执行基础，外部 Agent 按已验证的集成方式接入。模块责任及当前实现边界见 [架构治理](docs/delta/DELTA_ARCHITECTURE_GOVERNANCE.md)。
+长期目标包括 Windows、macOS、Linux 桌面应用和 Docker 部署。桌面与 Docker 共用 Web 前端、Agent 执行内核和业务逻辑；原生 Agent 继续作为执行基础，外部 Agent 按已验证的集成方式接入。模块责任及当前实现边界见 [架构治理](docs/delta/DELTA_ARCHITECTURE_GOVERNANCE.md)。
 
 目标架构不代表当前平台已交付。当前发行合同仅覆盖 Windows x64 便携包；本仓库没有绑定当前开发基线 [PR #181 合并提交](https://github.com/fongap-labs/delta/commit/d953cbf36a739fea206b0d6565f18fe1135dfdf7) 的最终发行包和真实桌面验收证据。
 
@@ -18,7 +18,7 @@ Delta/
 └── Delta.exe  桌面启动程序
 ```
 
-这是发行合同。便携路径、目录权限、系统缓存和外部组件行为须以当前候选的实际验收为准；不静默复用 Harness 数据或凭据。
+这是发行合同。便携路径、目录权限、系统缓存和外部组件行为须以当前候选的实际验收为准；不静默复用上游产品的数据或凭据。
 
 Windows x64 发行由清单声明的中央组装入口生成；归档中的 `Data/` 初始为空，运行时创建必要的数据目录，`App/Delta.cmd` 为命令行入口。
 
@@ -36,6 +36,6 @@ Delta 使用 `delta` 作为标准命令。必要的 `dsh`、`@deepseek-ai/dsh-*`
 
 ## 来源与文档
 
-首轮源码基于 [Harness 固定提交](https://github.com/deepseek-ai/deepseek-harness/commit/4b399c39a6d1479cd84ca591b4d7c88e24d38a96)，裁剪和 Delta 适配在仓库外完成。当前开发基线、历史首次导入事实和发行验收状态分开记录，见 [`docs/delta/`](docs/delta/README.md) 与 [`upstream.lock.json`](upstream.lock.json)。
+首轮源码基于 [上游固定提交](https://github.com/deepseek-ai/deepseek-harness/commit/4b399c39a6d1479cd84ca591b4d7c88e24d38a96)，裁剪和 Delta 适配在仓库外完成。当前开发基线、历史首次导入事实和发行验收状态分开记录，见 [`docs/delta/`](docs/delta/README.md) 与 [`upstream.lock.json`](upstream.lock.json)。
 
 Delta 保留 [Apache License 2.0](LICENSE)、导入源码所需的 [MIT 许可文本](THIRD_PARTY_NOTICES.md#imported-source-license)及适用的第三方许可；见 [第三方声明](THIRD_PARTY_NOTICES.md)。

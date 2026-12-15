@@ -60,8 +60,8 @@ export const COPY: McpAccountCopy<ShippedText> = {
       en: 'Sign out of Linear?',
     },
     body: {
-      zh: '将删除 DSH 保存的 Linear 授权，之后对话中无法使用 Linear。如需在 Linear 一侧撤销连接，请到 Linear 的设置中处理。',
-      en: 'This deletes the Linear authorization DSH saved, so conversations can no longer use Linear. To revoke the connection on Linear\'s side, use Linear\'s settings.',
+      zh: '将删除 Delta 保存的 Linear 授权，之后对话中无法使用 Linear。如需在 Linear 一侧撤销连接，请到 Linear 的设置中处理。',
+      en: 'This deletes the Linear authorization Delta saved, so conversations can no longer use Linear. To revoke the connection on Linear\'s side, use Linear\'s settings.',
     },
   },
   notice: {

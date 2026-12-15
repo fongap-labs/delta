@@ -154,7 +154,7 @@ export function parseDshArgs(
     .name(commandName)
     .version(version, '-V, --version', 'output the version number')
     .usage(`[--profile] <name> [options] [app-args...]\n       ${commandName} plugin --profile <name> <pnpm-args...>`)
-    .description(`${commandName}: boot a ${commandName === 'delta' ? 'Delta' : 'DeepSeek Harness'} profile — an ordered stack of plugin-bundle patch layers under your own overrides.`)
+    .description(`${commandName}: boot a Delta profile${commandName === 'delta' ? '' : ' (dsh compatibility command)'} — an ordered stack of plugin-bundle patch layers under your own overrides.`)
     .addHelpText('after', helpExamples(commandName))
     .exitOverride()
     // The launcher's flags come first and end at the first token it does not

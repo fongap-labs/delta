@@ -18,7 +18,7 @@ export type RunCliOptions = Pick<RunProfileOptions, 'packageManager'> & {
   manageDesktopProfile?: boolean
   /** Product version shown by the Delta carrier's CLI. */
   deltaReleaseVersion?: string
-  /** Public command name; the Delta launcher sets this while DSH keeps its existing command. */
+  /** Public command name; the Delta launcher sets this while the dsh compatibility entry keeps its command. */
   commandName?: 'dsh' | 'delta'
 }
 

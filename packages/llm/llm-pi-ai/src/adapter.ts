@@ -122,7 +122,7 @@ export interface PiAiAdapterOptions {
    * TypeError details and non-Error values are replaced with safe guidance.
    * @param request - immutable routing metadata from the prepared call.
    * @param headers - request-owned headers initialized from the profile.
-   * @returns headers to pass to pi-ai after applying Harness attribution.
+   * @returns headers to pass to pi-ai after applying Delta attribution.
    */
   prepareHeaders?: (request: PiAiRequestHeaderContext, headers: Headers) => Headers
   /** Resolve the optional durable attachment service at request time. */

@@ -1052,7 +1052,7 @@ async function main(): Promise<void> {
   const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'icon-windows.png')
     : join(process.resourcesPath, 'icon.png')
   app.setAboutPanelOptions({
-    applicationName: process.env.DSH_CLIENT_TITLE ?? 'Delta',
+    applicationName: process.env.DELTA_CLIENT_TITLE ?? process.env.DSH_CLIENT_TITLE ?? 'Delta',
     applicationVersion: app.getVersion(),
     // The release has no separate build number; omit Electron's bundle version.
     version: '',

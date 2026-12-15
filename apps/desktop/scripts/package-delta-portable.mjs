@@ -101,6 +101,7 @@ if (existsSync(outputRoot) && readdirSync(outputRoot).length > 0) {
 }
 mkdirSync(outputRoot, { recursive: true })
 delete process.env.DSH_CLIENT_TITLE
+delete process.env.DELTA_CLIENT_TITLE
 delete process.env.DSH_CLIENT_BUILD_PROFILE
 delete process.env.DSH_BUILD_CLIENT_PROFILE
 if (process.env.DELTA_SKIP_BUILD !== '1') run('build Delta artifacts', ['scripts/build.ts', '--profile', 'local', '--scope', 'artifacts'], repositoryRoot)

@@ -2516,6 +2516,9 @@ importers:
       '@delta/forge':
         specifier: workspace:*
         version: link:../../delta/forge
+      '@delta/product-brand':
+        specifier: workspace:*
+        version: link:../../delta/product-brand
       '@delta/worktree':
         specifier: workspace:*
         version: link:../../delta/worktree
@@ -9046,6 +9049,19 @@ importers:
       zod:
         specifier: 4.6.6
         version: 4.6.6
+
+  packages/delta/product-brand:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-system-prompt':
+        specifier: workspace:*
+        version: link:../../core/system-prompt
+    devDependencies:
+      '@deepseek-ai/dsh-session-projection':
+        specifier: workspace:*
+        version: link:../../session/session-projection
 
   packages/delta/worktree: {}
 

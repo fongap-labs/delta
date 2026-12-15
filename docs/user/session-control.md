@@ -64,7 +64,7 @@ pnpm dsh --profile web --patch apps/cli/config/examples/session-control.overlay.
 - subagent 目标对 `session_send_message` 不可用，因此普通 Session 无法用它回复发送消息的 subagent。只有调用方自身 subagent 树内的成员才能使用 `send_message` 访问。
 - 自动回复可能反复唤醒两个 Session 并消耗 token。仅在用户明确要求时使用的指令依赖模型遵循；运行时不限制消息发送速率或转发跳数。
 - 接收前的取消会阻止投递。接收后的取消可能返回 `ABORTED`，但不会撤回消息。取消后或结果未知时不要自动重复发送。
-- 该工具只发送文本。它不等待接收方回答，也不与另一个 Harness 进程通信。
+- 该工具只发送文本。它不等待接收方回答，也不与另一个 Delta 进程通信。
 
 <a id="further-exploration"></a>
 ## 进一步探索

@@ -17,6 +17,7 @@
 ## 权威文档
 
 - [架构治理](DELTA_ARCHITECTURE_GOVERNANCE.md)：产品定位、目标架构、模块边界、隐私、兼容及验收原则。
+- [品牌与身份治理](DELTA_BRANDING.md)：产品名称、代理身份、提示词覆盖、兼容标识及上游同步要求。
 - [能力矩阵](DELTA_CAPABILITY_MATRIX.md)：产品目标、实现状态、证据和待验收事项。
 - [持续开发计划](DELTA_V1_DEVELOPMENT_PLAN.md)：分阶段审计、重构与验收范围。
 - [四项能力来源](DELTA_FEATURE_SOURCES.md)：CUA、浏览器、Forge、Worktree 的实现及真实验收缺口。
