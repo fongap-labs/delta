@@ -434,12 +434,10 @@ export function apply(ctx: Context, config: Config): void {
           ...entry.find === undefined ? {} : { find: entry.find },
           ...entry.id === undefined ? {} : { id: entry.id },
           ...entry.matched === undefined ? {} : { matched: entry.matched },
+          ...entry.index === undefined ? {} : { index: entry.index },
         })),
         revisions: result.revisions.map(revision => ({ ...revision })),
         diff: [...result.diff],
-          ...entry.index === undefined ? {} : { index: entry.index },
-          ...entry.matched === undefined ? {} : { matched: entry.matched },
-        })),
         paragraphs: result.paragraphs.map(paragraph => ({ index: paragraph.index, style: paragraph.style, text: paragraph.text })),
       }
     },
