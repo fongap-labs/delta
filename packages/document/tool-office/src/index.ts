@@ -96,6 +96,8 @@ const DATA_PARAMETERS = {
   groupBy: { type: 'string', description: 'Column whose distinct values group the summary.' },
   metric: { type: 'string', description: 'Numeric column aggregated per group; omit to count rows.' },
   top: { type: 'integer', description: 'Maximum grouped rows returned, in source order.' },
+  x: { type: 'string', description: 'Independent numeric column for a linear regression.' },
+  y: { type: 'string', description: 'Dependent numeric column for a linear regression.' },
 } as const
 
 /** Accepted parameter names of the analysis tool. */
@@ -601,6 +603,18 @@ export function apply(ctx: Context, config: Config): void {
           dtypes: { type: 'object', additionalProperties: true, required: true },
           numeric: { type: 'object', additionalProperties: true, required: true },
           grouped: { type: 'object', additionalProperties: true },
+          correlations: { type: 'object', additionalProperties: true },
+          regression: {
+            type: 'object', additionalProperties: false,
+            properties: {
+              x: { type: 'string', required: true },
+              y: { type: 'string', required: true },
+              rows: { type: 'integer', required: true },
+              slope: { type: 'number', required: true },
+              intercept: { type: 'number', required: true },
+              r2: { type: 'number', required: true },
+            },
+          },
         },
       },
       render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
@@ -623,6 +637,8 @@ export function apply(ctx: Context, config: Config): void {
         ...args.groupBy === undefined ? {} : { groupBy: args.groupBy },
         ...args.metric === undefined ? {} : { metric: args.metric },
         ...args.top === undefined ? {} : { top: args.top },
+        ...args.x === undefined ? {} : { x: args.x },
+        ...args.y === undefined ? {} : { y: args.y },
       })
       return {
         operation: 'analyze_data' as const,
@@ -633,6 +649,8 @@ export function apply(ctx: Context, config: Config): void {
         dtypes: { ...result.dtypes },
         numeric: result.numeric,
         ...result.grouped === undefined ? {} : { grouped: result.grouped },
+        ...result.correlations === undefined ? {} : { correlations: result.correlations },
+        ...result.regression === undefined ? {} : { regression: result.regression },
       }
     },
     presentCall: args => ({ card: 'generic', title: `Analyze ${args.input}`, kind: 'read', locations: [{ path: args.input }] }),

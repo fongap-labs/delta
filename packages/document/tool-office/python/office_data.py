@@ -49,6 +49,35 @@ def main() -> int:
         str(column): {stat: _clean(value) for stat, value in stats.items()}
         for column, stats in numeric.items()
     }
+    numeric_frame = frame.select_dtypes("number")
+    if numeric_frame.shape[1] > 1:
+        result["correlations"] = {
+            str(left): {str(right): _clean(value) for right, value in row.items()}
+            for left, row in numeric_frame.corr().to_dict().items()
+        }
+    x_column = request.get("x")
+    y_column = request.get("y")
+    if x_column is not None or y_column is not None:
+        if x_column is None or y_column is None:
+            raise SystemExit("regression requires both x and y")
+        for column in (x_column, y_column):
+            if column not in frame.columns:
+                raise SystemExit(f"unknown regression column: {column}")
+        pair = frame[[x_column, y_column]].dropna()
+        if len(pair) < 2:
+            raise SystemExit("regression requires at least two complete rows")
+        import numpy
+
+        xs = pair[x_column].astype(float).to_numpy()
+        ys = pair[y_column].astype(float).to_numpy()
+        slope, intercept = numpy.polyfit(xs, ys, 1)
+        residual = ((ys - (slope * xs + intercept)) ** 2).sum()
+        total = ((ys - ys.mean()) ** 2).sum()
+        result["regression"] = {
+            "x": x_column, "y": y_column, "rows": int(len(pair)),
+            "slope": float(slope), "intercept": float(intercept),
+            "r2": float(1 - residual / total) if total else 1.0,
+        }
     group = request.get("groupBy")
     if group is not None:
         if group not in frame.columns:
