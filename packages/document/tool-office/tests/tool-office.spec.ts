@@ -215,15 +215,16 @@ describe('office schema', () => {
   it('declares the model-facing description and parameters', async () => {
     const { ctx } = await setup()
     const schemas = ctx.tools.schemas()
-    expect(schemas.map(schema => schema.name)).toEqual(['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation', 'office_pdf'])
+    expect(schemas.map(schema => schema.name)).toEqual(['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation', 'office_pdf', 'office_analyze_data'])
     expect(schemas.map(schema => Object.keys(schema.parameters.properties ?? {}))).toEqual([
       ['input', 'pages', 'sheet', 'range', 'dpi'], ['input', 'format', 'sheet'], ['input', 'format'],
       ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author'],
       ['input', 'output', 'sheet', 'cell', 'value', 'number', 'formula', 'name'],
       ['input', 'output', 'find', 'replace', 'slide', 'shape', 'text'],
       ['input', 'output', 'pages', 'extra', 'text'],
+      ['input', 'sheet', 'groupBy', 'metric', 'top'],
     ])
-    expect(schemas.map(schema => schema.parameters.required)).toEqual([['input'], ['input', 'format'], ['input', 'format'], ['input', 'output'], ['input', 'output'], ['input', 'output'], ['input']])
+    expect(schemas.map(schema => schema.parameters.required)).toEqual([['input'], ['input', 'format'], ['input', 'format'], ['input', 'output'], ['input', 'output'], ['input', 'output'], ['input'], ['input']])
     expect(schemas[0]?.description).toBe('Render document pages, slides, or worksheet areas as images you can view.')
     expect(schemas[1]?.parameters).toMatchObject({ properties: { format: { enum: ['pdf', 'docx', 'odt', 'txt', 'xlsx', 'ods', 'csv', 'pptx', 'odp'] } } })
     expect(schemas[2]?.parameters).toMatchObject({ properties: { format: { enum: ['xlsx', 'ods'] } } })
@@ -239,7 +240,7 @@ describe('office schema', () => {
 
   it('removes the tool when its plugin fiber is disposed', async () => {
     const { ctx, fiber } = await setup()
-    expect(ctx.tools.definitions()).toHaveLength(7)
+    expect(ctx.tools.definitions()).toHaveLength(8)
     await fiber.dispose()
     expect(ctx.tools.definitions()).toHaveLength(0)
   })
@@ -444,7 +445,7 @@ describe('Office service failures', () => {
 
   it('stays registered without the Office service, fails each call as unavailable, and uses the service once it is provided', async () => {
     const { ctx, kit } = await setup({ kit: false })
-    expect(ctx.tools.schemas().map(tool => tool.name)).toEqual(['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation', 'office_pdf'])
+    expect(ctx.tools.schemas().map(tool => tool.name)).toEqual(['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation', 'office_pdf', 'office_analyze_data'])
     for (const [args, verb] of [
       [{ operation: 'render', input: 'deck.pptx' }, 'render'],
       [{ operation: 'convert', input: 'deck.pptx', format: 'pdf' }, 'convert'],
@@ -865,5 +866,16 @@ describe('revise', () => {
     const extracted = await office(ctx, { operation: 'pdf', input: 'pdf-part.pdf', text: true })
     expect(extracted.isError).toBe(false)
     expect(text(extracted)).toContain('"mode":"text"')
+  })
+
+  it.skipIf(bundledPython === undefined)('analyzes tabular data through the bundled Python', async () => {
+    await writeFile(join(dir, 'sales.csv'), 'region,amount\nnorth,10\nnorth,20\nsouth,5\n')
+    const { ctx } = await setup()
+    const analyzed = await office(ctx, { operation: 'analyze_data', input: 'sales.csv' })
+    expect(analyzed.isError).toBe(false)
+    expect(text(analyzed)).toContain('"rows":3')
+    const grouped = await office(ctx, { operation: 'analyze_data', input: 'sales.csv', groupBy: 'region', metric: 'amount' })
+    expect(grouped.isError).toBe(false)
+    expect(text(grouped)).toContain('"sum":30')
   })
 })
