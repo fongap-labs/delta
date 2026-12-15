@@ -9,6 +9,10 @@
  * @module @deepseek-ai/dsh-tool-goal/deliverable-verification
  */
 
+import { createHash } from 'node:crypto'
+import { readFileSync, statSync } from 'node:fs'
+import { isAbsolute, relative, resolve } from 'node:path'
+
 /** Parseable first-party deliverable formats and their validation strategy. */
 export const DELIVERABLE_FORMATS = ['text', 'json', 'markdown', 'docx', 'xlsx', 'pptx', 'pdf'] as const
 
@@ -94,4 +98,86 @@ export function verifyDeliverable(record: DeliverableRecord): DeliverableVerific
     checkSummary(record.summary),
   ]
   return { verified: checks.every(check => check.passed), checks }
+}
+
+/** Result of checking the recorded deliverable against the file on disk. */
+export interface RecordedDeliverableVerification extends DeliverableVerification {
+  /** SHA-256 of the actual file bytes, present only when the file was read. */
+  readonly digest?: string
+}
+
+/** Whether the on-disk bytes start with the declared format's signature. */
+function hasFormatSignature(format: DeliverableRecord['format'], head: Buffer): boolean {
+  if (format === 'pdf') return head.subarray(0, 5).toString('latin1') === '%PDF-'
+  if (format === 'docx' || format === 'xlsx' || format === 'pptx') {
+    return head[0] === 0x50 && head[1] === 0x4b && (head[2] === 3 || head[2] === 5 || head[2] === 7)
+  }
+  return true
+}
+
+/**
+ * Verify a recorded deliverable against the actual file in the workspace.
+ *
+ * The declared record is still checked first, then the file must exist, be a
+ * regular file, match the recorded byte count, open with its declared format's
+ * signature, and carry non-empty content. Text and JSON formats are decoded, so
+ * an unparseable JSON deliverable fails instead of being taken on trust.
+ *
+ * @param record - the deliverable record the model wants to commit.
+ * @param workingDirectory - workspace root the relative path resolves inside.
+ * @returns every named check plus the digest of the verified bytes.
+ */
+export function verifyRecordedDeliverable(
+  record: DeliverableRecord,
+  workingDirectory: string,
+): RecordedDeliverableVerification {
+  const declared = verifyDeliverable(record)
+  if (!declared.verified) return declared
+  const target = resolve(workingDirectory, record.path)
+  const insidePath = relative(workingDirectory, target)
+  if (insidePath.startsWith('..') || isAbsolute(insidePath)) {
+    return {
+      verified: false,
+      checks: [{ name: 'existence', passed: false, reason: 'deliverable path must stay inside the workspace' }],
+    }
+  }
+  let bytes: Buffer
+  try {
+    const stat = statSync(target)
+    if (!stat.isFile()) {
+      return { verified: false, checks: [{ name: 'existence', passed: false, reason: 'deliverable path is not a file' }] }
+    }
+    if (stat.size !== record.bytes) {
+      return {
+        verified: false,
+        checks: [{ name: 'content', passed: false, reason: `recorded ${record.bytes} bytes but the file has ${stat.size}` }],
+      }
+    }
+    bytes = readFileSync(target)
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code
+    const reason = code === 'ENOENT' ? 'deliverable file does not exist' : `deliverable file cannot be read: ${code ?? String(error)}`
+    return { verified: false, checks: [{ name: 'existence', passed: false, reason }] }
+  }
+  if (!hasFormatSignature(record.format, bytes.subarray(0, 8))) {
+    return {
+      verified: false,
+      checks: [{ name: 'parseability', passed: false, reason: `file content is not a valid ${record.format} document` }],
+    }
+  }
+  if (record.format === 'json') {
+    try {
+      JSON.parse(bytes.toString('utf8'))
+    } catch {
+      return { verified: false, checks: [{ name: 'parseability', passed: false, reason: 'file content is not valid JSON' }] }
+    }
+  }
+  if (bytes.toString('utf8').trim() === '' && !['docx', 'xlsx', 'pptx', 'pdf'].includes(record.format)) {
+    return { verified: false, checks: [{ name: 'content', passed: false, reason: 'deliverable file is empty' }] }
+  }
+  return {
+    verified: true,
+    checks: declared.checks,
+    digest: `sha256:${createHash('sha256').update(bytes).digest('hex')}`,
+  }
 }

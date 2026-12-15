@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { ToolExecutionPipeline } from '@deepseek-ai/dsh-tools/pipeline'
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
@@ -806,6 +809,30 @@ describe('deliverable verification gate', () => {
         { name: 'summary', passed: false },
       ],
     })
+  })
+
+  it('verifies the recorded deliverable against the real file on disk', async () => {
+    const { verifyRecordedDeliverable } = await import('../src/deliverable-verification.ts')
+    const root = mkdtempSync(join(tmpdir(), 'goal-deliverable-'))
+    try {
+      const markdown = '# Report\n\n## Source\ncontent\n'
+      writeFileSync(join(root, 'report.md'), markdown)
+      const record = { path: 'report.md', bytes: Buffer.byteLength(markdown), format: 'markdown' as const, summary: 'A report' }
+      expect(verifyRecordedDeliverable(record, root)).toMatchObject({
+        verified: true,
+        digest: expect.stringMatching(/^sha256:[a-f0-9]{64}$/u) as unknown,
+      })
+      expect(verifyRecordedDeliverable({ ...record, bytes: 1 }, root)).toMatchObject({ verified: false })
+      expect(verifyRecordedDeliverable({ ...record, path: 'missing.md' }, root)).toMatchObject({ verified: false })
+      writeFileSync(join(root, 'data.json'), '{not json')
+      expect(verifyRecordedDeliverable({ path: 'data.json', bytes: 9, format: 'json', summary: 'x' }, root))
+        .toMatchObject({ verified: false })
+      writeFileSync(join(root, 'fake.docx'), 'plain text')
+      expect(verifyRecordedDeliverable({ path: 'fake.docx', bytes: 10, format: 'docx', summary: 'x' }, root))
+        .toMatchObject({ verified: false })
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
   })
 
   it('rejects completion without deliverable evidence when verification is enforced', async () => {
