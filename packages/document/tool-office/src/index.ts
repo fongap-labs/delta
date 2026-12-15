@@ -339,7 +339,6 @@ export function apply(ctx: Context, config: Config): void {
             },
           },
           revisions: {
-          paragraphs: {
             type: 'array', required: true,
             items: {
               type: 'object', additionalProperties: false,
@@ -348,6 +347,15 @@ export function apply(ctx: Context, config: Config): void {
                 kind: { type: 'string', required: true },
                 author: { type: 'string', required: true },
                 date: { type: 'string', required: true },
+                text: { type: 'string', required: true },
+              },
+            },
+          },
+          paragraphs: {
+            type: 'array', required: true,
+            items: {
+              type: 'object', additionalProperties: false,
+              properties: {
                 index: { type: 'integer', required: true },
                 style: { type: 'string', required: true },
                 text: { type: 'string', required: true },
