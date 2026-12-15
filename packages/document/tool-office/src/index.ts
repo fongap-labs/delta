@@ -151,6 +151,11 @@ const REVISE_PARAMETERS = {
   mode: { type: 'string', enum: ['replace', 'insert_after', 'delete'], description: 'Edit kind; defaults to replace.' },
   resolve: { type: 'string', enum: ['none', 'accept', 'reject'], description: 'Accept or reject every revision instead of editing; defaults to none.' },
   author: { type: 'string', description: 'Revision author recorded in the document; defaults to Delta.' },
+  list_tables: { type: 'boolean', description: 'List tables with their dimensions and header row.' },
+  table: { type: 'integer', description: 'One-based table index.' },
+  row: { type: 'integer', description: 'One-based row index in that table.' },
+  column: { type: 'integer', description: 'One-based cell index in that row.' },
+  cell_text: { type: 'string', description: 'New text for that cell, recorded as a tracked change.' },
 } as const
 
 /** Accepted parameter names of the revision tool. */
@@ -313,7 +318,22 @@ export function apply(ctx: Context, config: Config): void {
               properties: {
                 op: { type: 'string', required: true },
                 find: { type: 'string' },
+                table: { type: 'integer' },
+                row: { type: 'integer' },
+                column: { type: 'integer' },
                 matched: { type: 'boolean' },
+              },
+            },
+          },
+          tables: {
+            type: 'array', required: true,
+            items: {
+              type: 'object', additionalProperties: false,
+              properties: {
+                table: { type: 'integer', required: true },
+                rows: { type: 'integer', required: true },
+                columns: { type: 'integer', required: true },
+                firstRow: { type: 'array', items: { type: 'string' }, required: true },
               },
             },
           },
@@ -335,10 +355,17 @@ export function apply(ctx: Context, config: Config): void {
       if (!args.input.endsWith('.docx') || !args.output.endsWith('.docx')) {
         throw new ToolArgsError(['invalid arguments: input and output must be .docx files'])
       }
-      if (resolution === 'none' && (args.find === undefined || args.find === '')) {
+      const isTableList = args.list_tables === true
+      const hasTableEdit = args.table !== undefined || args.row !== undefined || args.column !== undefined || args.cell_text !== undefined
+      const isCompleteTableEdit = args.table !== undefined && args.row !== undefined
+        && args.column !== undefined && args.cell_text !== undefined
+      if (hasTableEdit && !isCompleteTableEdit) {
+        throw new ToolArgsError(['invalid arguments: table, row, column and cell_text go together'])
+      }
+      if (!isTableList && !hasTableEdit && resolution === 'none' && (args.find === undefined || args.find === '')) {
         throw new ToolArgsError(['invalid arguments: find is required unless resolve accepts or rejects revisions'])
       }
-      if (resolution === 'none' && mode !== 'delete' && args.replace === undefined) {
+      if (!isTableList && !hasTableEdit && resolution === 'none' && mode !== 'delete' && args.replace === undefined) {
         throw new ToolArgsError(['invalid arguments: replace is required for replace and insert_after modes'])
       }
       if (exec.agent === undefined) {
@@ -347,11 +374,15 @@ export function apply(ctx: Context, config: Config): void {
       const cwd = await ctx.workingDirectory.ensure(exec.agent, exec.signal)
       const { target, info } = await readableInput(ctx, args.input, { cwd, signal: exec.signal })
       await authorizeContent(ctx, target, info, exec.signal)
-      const operations: RevisionOperation[] = resolution === 'none'
-        ? [mode === 'insert_after'
-          ? { op: 'insert_after', find: args.find as string, text: args.replace as string }
-          : { op: mode, find: args.find as string, ...args.replace === undefined ? {} : { replace: args.replace } }]
-        : [{ op: resolution === 'accept' ? 'accept_all' : 'reject_all' }]
+      const operations: RevisionOperation[] = isTableList
+        ? [{ op: 'list_tables' }]
+        : hasTableEdit
+          ? [{ op: 'set_table_cell', table: args.table as number, row: args.row as number, column: args.column as number, text: args.cell_text as string }]
+          : resolution === 'none'
+            ? [mode === 'insert_after'
+              ? { op: 'insert_after', find: args.find as string, text: args.replace as string }
+              : { op: mode, find: args.find as string, ...args.replace === undefined ? {} : { replace: args.replace } }]
+            : [{ op: resolution === 'accept' ? 'accept_all' : 'reject_all' }]
       const result = await runOfficeRevision(resolveOfficePython(), {
         input: resolve(cwd, args.input),
         output: resolve(cwd, args.output),
@@ -366,7 +397,13 @@ export function apply(ctx: Context, config: Config): void {
         applied: result.applied.map(entry => ({
           op: entry.op,
           ...entry.find === undefined ? {} : { find: entry.find },
+          ...entry.table === undefined ? {} : { table: entry.table },
+          ...entry.row === undefined ? {} : { row: entry.row },
+          ...entry.column === undefined ? {} : { column: entry.column },
           ...entry.matched === undefined ? {} : { matched: entry.matched },
+        })),
+        tables: result.tables.map(table => ({
+          table: table.table, rows: table.rows, columns: table.columns, firstRow: [...table.firstRow],
         })),
       }
     },

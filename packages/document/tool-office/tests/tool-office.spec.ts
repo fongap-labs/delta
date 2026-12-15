@@ -218,7 +218,7 @@ describe('office schema', () => {
     expect(schemas.map(schema => schema.name)).toEqual(['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation', 'office_pdf', 'office_analyze_data'])
     expect(schemas.map(schema => Object.keys(schema.parameters.properties ?? {}))).toEqual([
       ['input', 'pages', 'sheet', 'range', 'dpi'], ['input', 'format', 'sheet'], ['input', 'format'],
-      ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author'],
+      ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author', 'list_tables', 'table', 'row', 'column', 'cell_text'],
       ['input', 'output', 'sheet', 'cell', 'value', 'number', 'formula', 'name'],
       ['input', 'output', 'find', 'replace', 'slide', 'shape', 'text'],
       ['input', 'output', 'pages', 'extra', 'text'],
@@ -877,5 +877,18 @@ describe('revise', () => {
     const grouped = await office(ctx, { operation: 'analyze_data', input: 'sales.csv', groupBy: 'region', metric: 'amount' })
     expect(grouped.isError).toBe(false)
     expect(text(grouped)).toContain('"sum":30')
+  })
+
+  it.skipIf(bundledPython === undefined)('edits a table cell by index', async () => {
+    execFileSync(bundledPython!, ['-c', 'from docx import Document\ndoc = Document()\ntable = doc.add_table(rows=2, cols=2)\ntable.cell(0, 0).text = "h1"\ntable.cell(0, 1).text = "h2"\ntable.cell(1, 0).text = "a"\ntable.cell(1, 1).text = "b"\ndoc.save("table.docx")'], { cwd: dir })
+    const { ctx } = await setup()
+    const listed = await office(ctx, { operation: 'revise', input: 'table.docx', output: 'table-listed.docx', list_tables: true })
+    expect(listed.isError, text(listed)).toBe(false)
+    expect(JSON.parse(text(listed))).toMatchObject({ tables: [{ table: 1, rows: 2, columns: 2, firstRow: ['h1', 'h2'] }] })
+    const edited = await office(ctx, { operation: 'revise', input: 'table.docx', output: 'table-edited.docx', table: 1, row: 2, column: 2, cell_text: 'B2' })
+    expect(edited.isError, text(edited)).toBe(false)
+    expect((await office(ctx, { operation: 'revise', input: 'table-edited.docx', output: 'table-accepted.docx', resolve: 'accept' })).isError).toBe(false)
+    const body = execFileSync(bundledPython!, ['-c', 'from docx import Document\nprint(Document("table-accepted.docx").tables[0].cell(1, 1).text)'], { cwd: dir, encoding: 'utf8' })
+    expect(body.trim()).toBe('B2')
   })
 })
