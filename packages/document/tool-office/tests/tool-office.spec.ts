@@ -218,10 +218,10 @@ describe('office schema', () => {
     expect(schemas.map(schema => schema.name)).toEqual(['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation', 'office_pdf', 'office_analyze_data', 'office_cross_check'])
     expect(schemas.map(schema => Object.keys(schema.parameters.properties ?? {}))).toEqual([
       ['input', 'pages', 'sheet', 'range', 'dpi'], ['input', 'format', 'sheet'], ['input', 'format'],
-      ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author', 'revision_id', 'revision_action', 'list_revisions'],
-      ['input', 'output', 'sheet', 'cell', 'value', 'number', 'formula', 'name'],
+      ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author', 'revision_id', 'revision_action', 'list_revisions', 'list_paragraphs', 'paragraph', 'paragraph_text', 'list_tables', 'table', 'row', 'column', 'cell_text', 'list_comments', 'comment_text'],
+      ['input', 'output', 'sheet', 'cell', 'value', 'number', 'formula', 'name', 'list_sheets'],
       ['input', 'output', 'find', 'replace', 'slide', 'shape', 'text', 'list_shapes'],
-      ['input', 'output', 'pages', 'extra', 'text'],
+      ['input', 'output', 'pages', 'extra', 'text', 'angle'],
       ['input', 'sheet', 'groupBy', 'metric', 'top', 'x', 'y'],
       ['inputs', 'terms'],
     ])
@@ -840,12 +840,16 @@ describe('revise', () => {
     execFileSync(bundledPython!, ['-c', 'from openpyxl import Workbook\nwb = Workbook()\nws = wb.active\nws.title = "Sheet1"\nws["A1"] = 1\nws["A2"] = 2\nwb.save("book-source.xlsx")'], { cwd: dir })
     const { ctx } = await setup()
     const edited = await office(ctx, { operation: 'edit_workbook', input: 'book-source.xlsx', output: 'book-edited.xlsx', sheet: 'Sheet1', cell: 'B2', formula: '=SUM(A1:A2)' })
-    expect(edited.isError).toBe(false)
+    expect(edited.isError, text(edited)).toBe(false)
     expect(text(edited)).toContain('"after":"=SUM(A1:A2)"')
     const renamed = await office(ctx, { operation: 'edit_workbook', input: 'book-edited.xlsx', output: 'book-renamed.xlsx', sheet: 'Sheet1', name: 'Data' })
     expect(renamed.isError).toBe(false)
     const readBack = execFileSync(bundledPython!, ['-c', 'from openpyxl import load_workbook\nwb = load_workbook("book-renamed.xlsx")\nprint(wb.sheetnames[0], wb["Data"]["B2"].value)'], { cwd: dir, encoding: 'utf8' })
     expect(readBack.trim()).toBe('Data =SUM(A1:A2)')
+    const inventory = await office(ctx, { operation: 'edit_workbook', input: 'book-renamed.xlsx', output: 'book-inventory.xlsx', list_sheets: true })
+    expect(inventory.isError, text(inventory)).toBe(false)
+    expect(text(inventory)).toContain('"sheet":"Data"')
+    expect(text(inventory)).toContain('"usedRange":"A1:B2"')
   })
 
   it.skipIf(bundledPython === undefined)('edits presentation text through the bundled Python', async () => {
@@ -875,6 +879,10 @@ describe('revise', () => {
     expect(text(extracted)).toContain('"mode":"text"')
     // Blank pages carry no text layer, so the caller learns to render them instead.
     expect(text(extracted)).toContain('"emptyPages":[1,2]')
+    const rotated = await office(ctx, { operation: 'pdf', input: 'pdf-part.pdf', output: 'pdf-rotated.pdf', pages: '1', angle: 90 })
+    expect(rotated.isError, text(rotated)).toBe(false)
+    const rotation = execFileSync(bundledPython!, ['-c', 'from pypdf import PdfReader\nprint(PdfReader("pdf-rotated.pdf").pages[0].rotation)'], { cwd: dir, encoding: 'utf8' })
+    expect(rotation.trim()).toBe('90')
   })
 
   it.skipIf(bundledPython === undefined)('analyzes tabular data through the bundled Python', async () => {
@@ -933,5 +941,44 @@ describe('revise', () => {
     expect(rejected.isError).toBe(false)
     const body = execFileSync(bundledPython!, ['-c', 'from docx import Document\nprint("|".join(p.text for p in Document("items-rejected.docx").paragraphs))'], { cwd: dir, encoding: 'utf8' })
     expect(body.trim()).toBe('alpha ONE|beta two')
+  })
+
+  it.skipIf(bundledPython === undefined)('edits a paragraph by index and lists paragraphs', async () => {
+    execFileSync(bundledPython!, ['-c', 'from docx import Document\ndoc = Document()\ndoc.add_paragraph("same text")\ndoc.add_paragraph("same text")\ndoc.save("paragraphs.docx")'], { cwd: dir })
+    const { ctx } = await setup()
+    const listed = await office(ctx, { operation: 'revise', input: 'paragraphs.docx', output: 'paragraphs-listed.docx', list_paragraphs: true })
+    expect(listed.isError, text(listed)).toBe(false)
+    expect(JSON.parse(text(listed))).toMatchObject({ paragraphs: [{ index: 1, text: 'same text' }, { index: 2, text: 'same text' }] })
+    const edited = await office(ctx, { operation: 'revise', input: 'paragraphs.docx', output: 'paragraphs-edited.docx', paragraph: 2, paragraph_text: 'changed' })
+    expect(edited.isError, text(edited)).toBe(false)
+    expect(JSON.parse(text(edited)).applied).toContainEqual({ op: 'set_paragraph', index: 2, matched: true })
+    expect((await office(ctx, { operation: 'revise', input: 'paragraphs-edited.docx', output: 'paragraphs-accepted.docx', resolve: 'accept' })).isError).toBe(false)
+    const body = execFileSync(bundledPython!, ['-c', 'from docx import Document\nprint("|".join(p.text for p in Document("paragraphs-accepted.docx").paragraphs))'], { cwd: dir, encoding: 'utf8' })
+    expect(body.trim()).toBe('same text|changed')
+  })
+
+  it.skipIf(bundledPython === undefined)('edits a table cell by index', async () => {
+    execFileSync(bundledPython!, ['-c', 'from docx import Document\ndoc = Document()\ntable = doc.add_table(rows=2, cols=2)\ntable.cell(0, 0).text = "h1"\ntable.cell(0, 1).text = "h2"\ntable.cell(1, 0).text = "a"\ntable.cell(1, 1).text = "b"\ndoc.save("table.docx")'], { cwd: dir })
+    const { ctx } = await setup()
+    const listed = await office(ctx, { operation: 'revise', input: 'table.docx', output: 'table-listed.docx', list_tables: true })
+    expect(listed.isError, text(listed)).toBe(false)
+    expect(JSON.parse(text(listed))).toMatchObject({ tables: [{ table: 1, rows: 2, columns: 2, firstRow: ['h1', 'h2'] }] })
+    const edited = await office(ctx, { operation: 'revise', input: 'table.docx', output: 'table-edited.docx', table: 1, row: 2, column: 2, cell_text: 'B2' })
+    expect(edited.isError, text(edited)).toBe(false)
+    expect((await office(ctx, { operation: 'revise', input: 'table-edited.docx', output: 'table-accepted.docx', resolve: 'accept' })).isError).toBe(false)
+    const body = execFileSync(bundledPython!, ['-c', 'from docx import Document\nprint(Document("table-accepted.docx").tables[0].cell(1, 1).text)'], { cwd: dir, encoding: 'utf8' })
+    expect(body.trim()).toBe('B2')
+  })
+
+  it.skipIf(bundledPython === undefined)('adds and lists Word comments', async () => {
+    execFileSync(bundledPython!, ['-c', 'from docx import Document\ndoc = Document()\ndoc.add_paragraph("Alpha beta gamma")\ndoc.save("comments.docx")'], { cwd: dir })
+    const { ctx } = await setup()
+    const added = await office(ctx, { operation: 'revise', input: 'comments.docx', output: 'comments-added.docx', find: 'beta', comment_text: 'Check this word' })
+    expect(added.isError, text(added)).toBe(false)
+    const listed = await office(ctx, { operation: 'revise', input: 'comments-added.docx', output: 'comments-listed.docx', list_comments: true })
+    expect(listed.isError, text(listed)).toBe(false)
+    expect(text(listed)).toContain('"text":"Check this word"')
+    const anchored = execFileSync(bundledPython!, ['-c', 'from docx import Document\ndoc = Document("comments-added.docx")\nprint(doc.element.body.xml.count("commentRangeStart"), doc.element.body.xml.count("commentRangeEnd"))'], { cwd: dir, encoding: 'utf8' })
+    expect(anchored.trim()).toBe('1 1')
   })
 })

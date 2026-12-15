@@ -79,7 +79,7 @@ export interface DataResult {
 /** Result of one PDF operation. */
 export interface PdfResult {
   readonly status: 'ok'
-  readonly mode: 'merge' | 'extract' | 'text'
+  readonly mode: 'merge' | 'extract' | 'text' | 'rotate'
   readonly pages?: readonly number[] | null
   readonly pageCount?: number
   readonly text?: string
@@ -113,7 +113,7 @@ export interface PresentationResult {
 
 /** One workbook edit requested from the editor. */
 export interface WorkbookOperation {
-  readonly op: 'set_cell' | 'rename_sheet'
+  readonly op: 'set_cell' | 'rename_sheet' | 'list_sheets'
   readonly sheet?: string
   readonly cell?: string
   readonly value?: string | number
@@ -132,24 +132,46 @@ export interface WorkbookResult {
     readonly after?: string | null
     readonly name?: string
   }[]
+  readonly sheets: readonly { readonly sheet: string; readonly rows: number; readonly columns: number; readonly usedRange: string }[]
 }
 
 /** One text edit or resolution requested from the revision engine. */
 export interface RevisionOperation {
-  readonly op: 'replace' | 'insert_after' | 'delete' | 'accept_all' | 'reject_all' | 'list_revisions' | 'accept_revision' | 'reject_revision'
+  readonly op: 'replace' | 'insert_after' | 'delete' | 'accept_all' | 'reject_all' | 'list_revisions' | 'accept_revision' | 'reject_revision' | 'list_paragraphs' | 'set_paragraph' | 'list_tables' | 'set_table_cell' | 'list_comments' | 'add_comment'
   readonly id?: number
   readonly find?: string
   readonly replace?: string
   readonly text?: string
+  readonly index?: number
+  readonly table?: number
+  readonly row?: number
+  readonly column?: number
 }
 
 /** Result reported by the revision engine for one request. */
 export interface RevisionResult {
   readonly status: 'ok'
   readonly author: string
-  readonly applied: readonly { readonly op: string; readonly find?: string; readonly id?: number; readonly matched?: boolean }[]
+  readonly applied: readonly {
+    readonly op: string
+    readonly find?: string
+    readonly id?: number
+    readonly index?: number
+    readonly table?: number
+    readonly row?: number
+    readonly column?: number
+    readonly matched?: boolean
+  }[]
   readonly revisions: readonly { readonly id: number; readonly kind: 'insertion' | 'deletion'; readonly author: string; readonly date: string; readonly text: string }[]
   readonly diff: readonly string[]
+  readonly paragraphs: readonly { readonly index: number; readonly style: string; readonly text: string }[]
+  readonly tables: readonly {
+    readonly table: number
+    readonly rows: number
+    readonly columns: number
+    readonly firstRow: readonly string[]
+  }[]
+  readonly comments: readonly { readonly id: number; readonly author: string; readonly date: string; readonly text: string }[]
 }
 
 /**
@@ -249,7 +271,14 @@ export async function runOfficePresentation(
  */
 export async function runOfficePdf(
   python: string,
-  request: { readonly mode: 'merge' | 'extract' | 'text'; readonly input: string; readonly output?: string; readonly pages?: string; readonly extra?: readonly string[] },
+  request: {
+    readonly mode: 'merge' | 'extract' | 'text' | 'rotate'
+    readonly input: string
+    readonly output?: string
+    readonly pages?: string
+    readonly extra?: readonly string[]
+    readonly angle?: number
+  },
 ): Promise<PdfResult> {
   try {
     const stdout = await runPython(python, [PDF_SCRIPT], JSON.stringify(request))

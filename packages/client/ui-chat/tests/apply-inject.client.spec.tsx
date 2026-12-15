@@ -788,3 +788,16 @@ describe('side chat answer diff preview', () => {
     expect(latestAssistantText([])).toBe('')
   })
 })
+
+describe('side chat diff summary', () => {
+  it('counts added and removed lines', async () => {
+    const { diffSummary, lineDiff } = await import('../src/client/side-chat/answer-diff.ts')
+    expect(diffSummary(lineDiff('a\nb', 'a\nB'))).toEqual({ added: 1, removed: 1 })
+    expect(diffSummary(lineDiff('same', 'same'))).toEqual({ added: 0, removed: 0 })
+  })
+
+  it('rebuilds the original answer by rejecting every edit', async () => {
+    const { lineDiff, originalFromDiff } = await import('../src/client/side-chat/answer-diff.ts')
+    expect(originalFromDiff(lineDiff('alpha\nbeta\ngamma', 'alpha\nBETA\ngamma\nextra'))).toBe('alpha\nbeta\ngamma')
+  })
+})

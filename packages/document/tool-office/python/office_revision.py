@@ -209,6 +209,154 @@ def _diff(before, after):
         line for line in difflib.unified_diff(before.splitlines(), after.splitlines(), lineterm="", n=1)
         if not line.startswith(("---", "+++"))
     ]
+def _paragraphs(document):
+    """Every body paragraph with its one-based index, style, and text."""
+    return [
+        {
+            "index": index,
+            "style": paragraph.style.name if paragraph.style is not None else "",
+            "text": paragraph.text,
+        }
+        for index, paragraph in enumerate(document.paragraphs, start=1)
+    ]
+
+
+def _set_paragraph(paragraph, text, author, timestamp):
+    """Replace one paragraph's text as a tracked deletion plus insertion."""
+    element = paragraph._p
+    if any(True for _ in element.iter(qn("w:ins"))) or any(True for _ in element.iter(qn("w:del"))):
+        return False
+    runs = [run._r for run in paragraph.runs]
+    properties = _run_properties(element)
+    previous = paragraph.text
+    if not runs:
+        insertion = _revision(element, "ins", author, timestamp)
+        insertion.append(_make_run(text, properties, False))
+        element.append(insertion)
+        return True
+    parent = runs[0].getparent()
+    index = list(parent).index(runs[0])
+    for run in runs:
+        run.getparent().remove(run)
+    built = []
+    if previous:
+        deletion = _revision(element, "del", author, timestamp)
+        deletion.append(_make_run(previous, properties, True))
+        built.append(deletion)
+    insertion = _revision(element, "ins", author, timestamp)
+    insertion.append(_make_run(text, properties, False))
+    built.append(insertion)
+    for child in built:
+        parent.insert(index, child)
+        index += 1
+def _tables(document):
+    """Every table with its dimensions and header row."""
+    return [
+        {
+            "table": index,
+            "rows": len(table.rows),
+            "columns": len(table.columns),
+            "firstRow": [cell.text for cell in table.rows[0].cells] if len(table.rows) else [],
+        }
+        for index, table in enumerate(document.tables, start=1)
+    ]
+
+
+def _set_table_cell(document, table_index, row_index, column_index, text, author, timestamp):
+    """Replace one table cell's text as a tracked change in its first paragraph."""
+    tables = document.tables
+    if table_index < 1 or table_index > len(tables):
+        return False
+    table = tables[table_index - 1]
+    if row_index < 1 or row_index > len(table.rows):
+        return False
+    row = table.rows[row_index - 1]
+    if column_index < 1 or column_index > len(row.cells):
+        return False
+    cell = row.cells[column_index - 1]
+    if not cell.paragraphs:
+        return False
+    paragraph = cell.paragraphs[0]
+    element = paragraph._p
+    if any(True for _ in element.iter(qn("w:ins"))) or any(True for _ in element.iter(qn("w:del"))):
+        return False
+    previous = paragraph.text
+    if previous:
+        return _rewrite_paragraph(element, previous, text, "replace", author, timestamp)
+    insertion = _revision(element, "ins", author, timestamp)
+    insertion.append(_make_run(text, _run_properties(element), False))
+    element.append(insertion)
+COMMENT_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml"
+
+
+def _comments_part(document):
+    from docx.opc.constants import RELATIONSHIP_TYPE as RT
+
+    try:
+        return document.part.part_related_by(RT.COMMENTS)
+    except KeyError:
+        return None
+
+
+def _comments(document):
+    """Every stored comment with its author, date, and text."""
+    part = _comments_part(document)
+    if part is None:
+        return []
+    from docx.oxml import parse_xml
+
+    root = parse_xml(part.blob)
+    return [
+        {
+            "id": int(comment.get(qn("w:id")) or 0),
+            "author": comment.get(qn("w:author")) or "",
+            "date": comment.get(qn("w:date")) or "",
+            "text": "".join(node.text or "" for node in comment.iter(qn("w:t"))),
+        }
+        for comment in root.iter(qn("w:comment"))
+    ]
+
+
+def _add_comment(document, find, text, author, timestamp):
+    """Anchor a new comment around the first run containing find."""
+    from xml.sax.saxutils import escape
+
+    from docx.opc.constants import RELATIONSHIP_TYPE as RT
+    from docx.opc.packuri import PackURI
+    from docx.opc.part import Part
+    from docx.oxml import parse_xml
+    from docx.oxml.ns import nsdecls
+    from lxml import etree
+
+    target = None
+    for paragraph in document.element.body.iter(qn("w:p")):
+        for run in paragraph.iter(qn("w:r")):
+            if find in "".join(node.text or "" for node in run.iter(qn("w:t"))):
+                target = run
+                break
+        if target is not None:
+            break
+    if target is None:
+        return False
+    part = _comments_part(document)
+    if part is None:
+        root = parse_xml(f'<w:comments {nsdecls("w")}/>')
+        part = Part(PackURI("/word/comments.xml"), COMMENT_CONTENT_TYPE, b"", document.part.package)
+        document.part.relate_to(part, RT.COMMENTS)
+    else:
+        root = parse_xml(part.blob)
+    next_id = max([int(comment.get(qn("w:id")) or 0) for comment in root.iter(qn("w:comment"))] + [0]) + 1
+    root.append(parse_xml(
+        f'<w:comment {nsdecls("w")} w:id="{next_id}" w:author="{escape(author)}" w:date="{timestamp}">'
+        f'<w:p><w:r><w:t xml:space="preserve">{escape(text)}</w:t></w:r></w:p></w:comment>'
+    ))
+    part._blob = etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
+    parent = target.getparent()
+    index = list(parent).index(target)
+    parent.insert(index, parse_xml(f'<w:commentRangeStart {nsdecls("w")} w:id="{next_id}"/>'))
+    parent.insert(index + 2, parse_xml(f'<w:commentRangeEnd {nsdecls("w")} w:id="{next_id}"/>'))
+    parent.insert(index + 3, parse_xml(f'<w:r {nsdecls("w")}><w:commentReference w:id="{next_id}"/></w:r>'))
+    return True
 
 
 def _accept_all(document):
@@ -269,6 +417,35 @@ def main() -> int:
             resolved = _resolve_one(document, revision_id, kind == "accept_revision")
             applied.append({"op": kind, "id": revision_id, "matched": resolved})
             continue
+        if kind == "list_paragraphs":
+            applied.append({"op": kind})
+            continue
+        if kind == "set_paragraph":
+            target_index = int(operation["index"])
+            paragraphs = document.paragraphs
+            if target_index < 1 or target_index > len(paragraphs):
+                applied.append({"op": kind, "index": target_index, "matched": False})
+                continue
+            matched = _set_paragraph(paragraphs[target_index - 1], operation["text"], author, timestamp)
+            applied.append({"op": kind, "index": target_index, "matched": matched})
+            continue
+        if kind == "list_tables":
+            applied.append({"op": kind})
+            continue
+        if kind == "set_table_cell":
+            table_index = int(operation["table"])
+            row_index = int(operation["row"])
+            column_index = int(operation["column"])
+            matched = _set_table_cell(document, table_index, row_index, column_index, operation["text"], author, timestamp)
+            applied.append({"op": kind, "table": table_index, "row": row_index, "column": column_index, "matched": matched})
+            continue
+        if kind == "list_comments":
+            applied.append({"op": kind})
+            continue
+        if kind == "add_comment":
+            matched = _add_comment(document, operation["find"], operation["text"], author, timestamp)
+            applied.append({"op": kind, "find": operation["find"], "matched": matched})
+            continue
         find = operation["find"]
         if kind == "replace":
             mode, replacement = "replace", operation.get("replace", "")
@@ -293,6 +470,9 @@ def main() -> int:
         "revisions": _revisions(document),
         "diff": _diff(before, after),
     }, sys.stdout)
+    json.dump({"status": "ok", "author": author, "applied": applied, "paragraphs": _paragraphs(document)}, sys.stdout)
+    json.dump({"status": "ok", "author": author, "applied": applied, "tables": _tables(document)}, sys.stdout)
+    json.dump({"status": "ok", "author": author, "applied": applied, "comments": _comments(document)}, sys.stdout)
     sys.stdout.write("\n")
     return 0
 

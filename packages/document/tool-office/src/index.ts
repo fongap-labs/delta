@@ -119,6 +119,7 @@ const PDF_PARAMETERS = {
   pages: { type: 'string', description: 'Page selection such as 1-3,5 for extraction or text.' },
   extra: { type: 'array', items: { type: 'string' }, description: 'Additional PDFs appended by a merge, in order.' },
   text: { type: 'boolean', description: 'Extract text instead of writing a PDF.' },
+  angle: { type: 'integer', description: 'Rotate the selected pages by this multiple of 90 degrees.' },
 } as const
 
 /** Accepted parameter names of the PDF tool. */
@@ -149,6 +150,7 @@ const WORKBOOK_PARAMETERS = {
   number: { type: 'number', description: 'Numeric value written to cell.' },
   formula: { type: 'string', description: 'Formula written to cell, for example =SUM(A1:A3).' },
   name: { type: 'string', description: 'New worksheet name; renames sheet instead of editing a cell.' },
+  list_sheets: { type: 'boolean', description: 'List worksheets with their dimensions and used range.' },
 } as const
 
 /** Accepted parameter names of the workbook tool. */
@@ -166,6 +168,16 @@ const REVISE_PARAMETERS = {
   revision_id: { type: 'integer', description: 'Revision id from a previous call, for revision_action.' },
   revision_action: { type: 'string', enum: ['accept', 'reject'], description: 'Accept or reject that one revision.' },
   list_revisions: { type: 'boolean', description: 'List the stored revisions instead of editing.' },
+  list_paragraphs: { type: 'boolean', description: 'List body paragraphs with their index, style, and text.' },
+  paragraph: { type: 'integer', description: 'One-based paragraph index to replace as a tracked change.' },
+  paragraph_text: { type: 'string', description: 'New text for that paragraph.' },
+  list_tables: { type: 'boolean', description: 'List tables with their dimensions and header row.' },
+  table: { type: 'integer', description: 'One-based table index.' },
+  row: { type: 'integer', description: 'One-based row index in that table.' },
+  column: { type: 'integer', description: 'One-based cell index in that row.' },
+  cell_text: { type: 'string', description: 'New text for that cell, recorded as a tracked change.' },
+  list_comments: { type: 'boolean', description: 'List stored Word comments instead of editing.' },
+  comment_text: { type: 'string', description: 'Comment anchored at the first occurrence of find.' },
 } as const
 
 /** Accepted parameter names of the revision tool. */
@@ -322,6 +334,18 @@ export function apply(ctx: Context, config: Config): void {
           input: { type: 'string', required: true },
           output: { type: 'string', required: true },
           author: { type: 'string', required: true },
+          comments: {
+            type: 'array', required: true,
+            items: {
+              type: 'object', additionalProperties: false,
+              properties: {
+                id: { type: 'integer', required: true },
+                author: { type: 'string', required: true },
+                date: { type: 'string', required: true },
+                text: { type: 'string', required: true },
+              },
+            },
+          },
           applied: {
             type: 'array', required: true,
             items: {
@@ -330,6 +354,10 @@ export function apply(ctx: Context, config: Config): void {
                 op: { type: 'string', required: true },
                 find: { type: 'string' },
                 id: { type: 'integer' },
+                index: { type: 'integer' },
+                table: { type: 'integer' },
+                row: { type: 'integer' },
+                column: { type: 'integer' },
                 matched: { type: 'boolean' },
               },
             },
@@ -347,7 +375,30 @@ export function apply(ctx: Context, config: Config): void {
               },
             },
           },
+          paragraphs: {
+            type: 'array', required: true,
+            items: {
+              type: 'object', additionalProperties: false,
+              properties: {
+                index: { type: 'integer', required: true },
+                style: { type: 'string', required: true },
+                text: { type: 'string', required: true },
+              },
+            },
+          },
           diff: { type: 'array', items: { type: 'string' }, required: true },
+          tables: {
+            type: 'array', required: true,
+            items: {
+              type: 'object', additionalProperties: false,
+              properties: {
+                table: { type: 'integer', required: true },
+                rows: { type: 'integer', required: true },
+                columns: { type: 'integer', required: true },
+                firstRow: { type: 'array', items: { type: 'string' }, required: true },
+              },
+            },
+          },
         },
       },
       render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
@@ -380,6 +431,47 @@ export function apply(ctx: Context, config: Config): void {
       if (!isList && !hasRevision && resolution === 'none' && mode !== 'delete' && args.replace === undefined) {
         throw new ToolArgsError(['invalid arguments: replace is required for replace and insert_after modes'])
       }
+      const isParagraphList = args.list_paragraphs === true
+      const hasParagraphEdit = args.paragraph !== undefined || args.paragraph_text !== undefined
+      if (hasParagraphEdit && (args.paragraph === undefined || args.paragraph_text === undefined)) {
+        throw new ToolArgsError(['invalid arguments: paragraph and paragraph_text go together'])
+      }
+      if (isParagraphList && hasParagraphEdit) {
+        throw new ToolArgsError(['invalid arguments: use list_paragraphs or a paragraph edit, not both'])
+      }
+      if (!isParagraphList && !hasParagraphEdit && resolution === 'none' && (args.find === undefined || args.find === '')) {
+        throw new ToolArgsError(['invalid arguments: find is required unless resolve accepts or rejects revisions'])
+      }
+      if (!isParagraphList && !hasParagraphEdit && resolution === 'none' && mode !== 'delete' && args.replace === undefined) {
+        throw new ToolArgsError(['invalid arguments: replace is required for replace and insert_after modes'])
+      }
+      const isTableList = args.list_tables === true
+      const hasTableEdit = args.table !== undefined || args.row !== undefined || args.column !== undefined || args.cell_text !== undefined
+      const isCompleteTableEdit = args.table !== undefined && args.row !== undefined
+        && args.column !== undefined && args.cell_text !== undefined
+      if (hasTableEdit && !isCompleteTableEdit) {
+        throw new ToolArgsError(['invalid arguments: table, row, column and cell_text go together'])
+      }
+      if (!isTableList && !hasTableEdit && resolution === 'none' && (args.find === undefined || args.find === '')) {
+        throw new ToolArgsError(['invalid arguments: find is required unless resolve accepts or rejects revisions'])
+      }
+      if (!isTableList && !hasTableEdit && resolution === 'none' && mode !== 'delete' && args.replace === undefined) {
+        throw new ToolArgsError(['invalid arguments: replace is required for replace and insert_after modes'])
+      }
+      const isCommentList = args.list_comments === true
+      const isCommentAdd = args.comment_text !== undefined
+      if (isCommentList && isCommentAdd) {
+        throw new ToolArgsError(['invalid arguments: use list_comments or comment_text, not both'])
+      }
+      if (isCommentAdd && (args.find === undefined || args.find === '')) {
+        throw new ToolArgsError(['invalid arguments: a comment needs find to anchor it'])
+      }
+      if (!isCommentList && !isCommentAdd && resolution === 'none' && (args.find === undefined || args.find === '')) {
+        throw new ToolArgsError(['invalid arguments: find is required unless resolve accepts or rejects revisions'])
+      }
+      if (!isCommentList && !isCommentAdd && resolution === 'none' && mode !== 'delete' && args.replace === undefined) {
+        throw new ToolArgsError(['invalid arguments: replace is required for replace and insert_after modes'])
+      }
       if (exec.agent === undefined) {
         throw new ToolContextUnavailableError('cannot revise a document: Office tools run only in an Agent step')
       }
@@ -388,13 +480,25 @@ export function apply(ctx: Context, config: Config): void {
       await authorizeContent(ctx, target, info, exec.signal)
       const operations: RevisionOperation[] = isList
         ? [{ op: 'list_revisions' }]
-        : hasRevision
-          ? [{ op: args.revision_action === 'accept' ? 'accept_revision' : 'reject_revision', id: args.revision_id as number }]
-          : resolution === 'none'
-            ? [mode === 'insert_after'
-              ? { op: 'insert_after', find: args.find as string, text: args.replace as string }
-              : { op: mode, find: args.find as string, ...args.replace === undefined ? {} : { replace: args.replace } }]
-            : [{ op: resolution === 'accept' ? 'accept_all' : 'reject_all' }]
+        : isParagraphList
+          ? [{ op: 'list_paragraphs' }]
+          : isTableList
+            ? [{ op: 'list_tables' }]
+            : isCommentList
+              ? [{ op: 'list_comments' }]
+              : isCommentAdd
+                ? [{ op: 'add_comment', find: args.find as string, text: args.comment_text as string }]
+                : hasRevision
+                  ? [{ op: args.revision_action === 'accept' ? 'accept_revision' : 'reject_revision', id: args.revision_id as number }]
+                  : hasParagraphEdit
+                    ? [{ op: 'set_paragraph', index: args.paragraph as number, text: args.paragraph_text as string }]
+                    : hasTableEdit
+                      ? [{ op: 'set_table_cell', table: args.table as number, row: args.row as number, column: args.column as number, text: args.cell_text as string }]
+                      : resolution === 'none'
+                        ? [mode === 'insert_after'
+                          ? { op: 'insert_after', find: args.find as string, text: args.replace as string }
+                          : { op: mode, find: args.find as string, ...args.replace === undefined ? {} : { replace: args.replace } }]
+                        : [{ op: resolution === 'accept' ? 'accept_all' : 'reject_all' }]
       const result = await runOfficeRevision(resolveOfficePython(), {
         input: resolve(cwd, args.input),
         output: resolve(cwd, args.output),
@@ -410,10 +514,19 @@ export function apply(ctx: Context, config: Config): void {
           op: entry.op,
           ...entry.find === undefined ? {} : { find: entry.find },
           ...entry.id === undefined ? {} : { id: entry.id },
+          ...entry.table === undefined ? {} : { table: entry.table },
+          ...entry.row === undefined ? {} : { row: entry.row },
+          ...entry.column === undefined ? {} : { column: entry.column },
           ...entry.matched === undefined ? {} : { matched: entry.matched },
+          ...entry.index === undefined ? {} : { index: entry.index },
         })),
         revisions: result.revisions.map(revision => ({ ...revision })),
         diff: [...result.diff],
+        paragraphs: result.paragraphs.map(paragraph => ({ index: paragraph.index, style: paragraph.style, text: paragraph.text })),
+        tables: result.tables.map(table => ({
+          table: table.table, rows: table.rows, columns: table.columns, firstRow: [...table.firstRow],
+        })),
+        comments: result.comments.map(comment => ({ id: comment.id, author: comment.author, date: comment.date, text: comment.text })),
       }
     },
     presentCall: args => ({ card: 'generic', title: `Revise ${args.input}`, kind: 'edit', locations: [{ path: args.input }] }),
@@ -429,6 +542,18 @@ export function apply(ctx: Context, config: Config): void {
           operation: { type: 'string', const: 'edit_workbook', required: true },
           input: { type: 'string', required: true },
           output: { type: 'string', required: true },
+          sheets: {
+            type: 'array', required: true,
+            items: {
+              type: 'object', additionalProperties: false,
+              properties: {
+                sheet: { type: 'string', required: true },
+                rows: { type: 'integer', required: true },
+                columns: { type: 'integer', required: true },
+                usedRange: { type: 'string', required: true },
+              },
+            },
+          },
           changes: {
             type: 'array', required: true,
             items: {
@@ -453,10 +578,11 @@ export function apply(ctx: Context, config: Config): void {
       if (!args.input.endsWith('.xlsx') || !args.output.endsWith('.xlsx')) {
         throw new ToolArgsError(['invalid arguments: input and output must be .xlsx files'])
       }
+      const isSheetList = args.list_sheets === true
       const hasRename = args.name !== undefined
       const editValues = [args.value, args.number, args.formula].filter(candidate => candidate !== undefined)
       const hasCellEdit = args.cell !== undefined && editValues.length === 1
-      if (hasRename === hasCellEdit) {
+      if (!isSheetList && hasRename === hasCellEdit) {
         throw new ToolArgsError(['invalid arguments: provide name to rename a sheet, or cell with exactly one of value, number, formula'])
       }
       if (hasRename && args.sheet === undefined) {
@@ -468,16 +594,18 @@ export function apply(ctx: Context, config: Config): void {
       const cwd = await ctx.workingDirectory.ensure(exec.agent, exec.signal)
       const { target, info } = await readableInput(ctx, args.input, { cwd, signal: exec.signal })
       await authorizeContent(ctx, target, info, exec.signal)
-      const operation = hasRename
-        ? { op: 'rename_sheet' as const, sheet: args.sheet as string, name: args.name as string }
-        : {
-          op: 'set_cell' as const,
-          ...args.sheet === undefined ? {} : { sheet: args.sheet },
-          cell: args.cell as string,
-          ...args.formula !== undefined
-            ? { formula: args.formula }
-            : args.number !== undefined ? { value: args.number } : { value: args.value as string },
-        }
+      const operation = isSheetList
+        ? { op: 'list_sheets' as const }
+        : hasRename
+          ? { op: 'rename_sheet' as const, sheet: args.sheet as string, name: args.name as string }
+          : {
+            op: 'set_cell' as const,
+            ...args.sheet === undefined ? {} : { sheet: args.sheet },
+            cell: args.cell as string,
+            ...args.formula !== undefined
+              ? { formula: args.formula }
+              : args.number !== undefined ? { value: args.number } : { value: args.value as string },
+          }
       const result = await runOfficeWorkbook(resolveOfficePython(), {
         input: resolve(cwd, args.input),
         output: resolve(cwd, args.output),
@@ -487,6 +615,7 @@ export function apply(ctx: Context, config: Config): void {
         operation: 'edit_workbook' as const,
         input: args.input,
         output: args.output,
+        sheets: result.sheets.map(sheet => ({ sheet: sheet.sheet, rows: sheet.rows, columns: sheet.columns, usedRange: sheet.usedRange })),
         changes: result.changes.map(change => ({
           op: change.op,
           ...change.sheet === undefined ? {} : { sheet: change.sheet },
@@ -589,7 +718,7 @@ export function apply(ctx: Context, config: Config): void {
         type: 'object', additionalProperties: false,
         properties: {
           operation: { type: 'string', const: 'pdf', required: true },
-          mode: { type: 'string', enum: ['merge', 'extract', 'text'], required: true },
+          mode: { type: 'string', enum: ['merge', 'extract', 'text', 'rotate'], required: true },
           input: { type: 'string', required: true },
           output: { type: 'string' },
           pages: { type: 'array', items: { type: 'integer' } },
@@ -608,7 +737,8 @@ export function apply(ctx: Context, config: Config): void {
       const isText = args.text === true
       const hasExtra = Array.isArray(args.extra) && args.extra.length > 0
       const hasPages = args.pages !== undefined
-      if ([isText, hasExtra, hasPages].filter(Boolean).length !== 1) {
+      const isRotate = args.angle !== undefined
+      if (isRotate ? isText || hasExtra : [isText, hasExtra, hasPages].filter(Boolean).length !== 1) {
         throw new ToolArgsError(['invalid arguments: provide exactly one of text, extra, or pages'])
       }
       if (!isText && (args.output === undefined || !args.output.endsWith('.pdf'))) {
@@ -626,7 +756,8 @@ export function apply(ctx: Context, config: Config): void {
         await authorizeContent(ctx, resolved.target, resolved.info, exec.signal)
       }
       const result = await runOfficePdf(resolveOfficePython(), {
-        mode: isText ? 'text' : hasExtra ? 'merge' : 'extract',
+        mode: isText ? 'text' : hasExtra ? 'merge' : isRotate ? 'rotate' : 'extract',
+        ...isRotate ? { angle: args.angle as number } : {},
         input: resolve(cwd, args.input),
         ...args.output === undefined ? {} : { output: resolve(cwd, args.output) },
         ...args.pages === undefined ? {} : { pages: args.pages },
