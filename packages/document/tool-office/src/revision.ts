@@ -79,7 +79,7 @@ export interface DataResult {
 /** Result of one PDF operation. */
 export interface PdfResult {
   readonly status: 'ok'
-  readonly mode: 'merge' | 'extract' | 'text'
+  readonly mode: 'merge' | 'extract' | 'text' | 'rotate'
   readonly pages?: readonly number[] | null
   readonly pageCount?: number
   readonly text?: string
@@ -275,7 +275,14 @@ export async function runOfficePresentation(
  */
 export async function runOfficePdf(
   python: string,
-  request: { readonly mode: 'merge' | 'extract' | 'text'; readonly input: string; readonly output?: string; readonly pages?: string; readonly extra?: readonly string[] },
+  request: {
+    readonly mode: 'merge' | 'extract' | 'text' | 'rotate'
+    readonly input: string
+    readonly output?: string
+    readonly pages?: string
+    readonly extra?: readonly string[]
+    readonly angle?: number
+  },
 ): Promise<PdfResult> {
   try {
     const stdout = await runPython(python, [PDF_SCRIPT], JSON.stringify(request))
