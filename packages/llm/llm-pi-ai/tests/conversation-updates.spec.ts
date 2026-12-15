@@ -262,7 +262,7 @@ describe('historical tool availability on the wire', () => {
     expect(requests).toHaveLength(1)
     // 1.10 declares mid-conversation tools as additional_tools input items
     // instead of tool_search call/output pairs.
-    const input = requests[0]?.input as { type?: string; role?: string; tools?: { name?: string }[] }[]
+    const input = (requests[0] as { input?: { type?: string; role?: string; tools?: { name?: string }[] }[] } | undefined)?.input ?? []
     expect(input.map(item => item.type ?? item.role)).toEqual(['additional_tools', 'user', 'developer', 'additional_tools', 'developer'])
     expect(input[0]?.tools?.map(tool => tool.name)).toEqual(['read'])
     expect(input[3]?.tools?.map(tool => tool.name)).toEqual(['search'])
