@@ -8,7 +8,7 @@
  * @module @deepseek-ai/dsh-tool-office
  */
 
-import { basename } from 'node:path'
+import { basename, resolve } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import type { Agent } from '@deepseek-ai/dsh-agent'
@@ -21,7 +21,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import type { OfficeSourceKey } from '@deepseek-ai/dsh-office-kit/types'
 import { OfficeKitError, type OfficeDocumentExtension, type OfficeImageInputExtension, type OfficeKit,
   type OfficeKitSource, type OfficeWorkbookExtension } from '@deepseek-ai/dsh-office-kit'
-import { defineTool, ToolContextUnavailableError, type ToolActivationContext, type ToolExecution } from '@deepseek-ai/dsh-tools'
+import { defineTool, ToolArgsError, ToolContextUnavailableError, type ToolActivationContext, type ToolExecution } from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-working-directory'
 import { checkParameterNames, checkRenderArguments, checkConversionArguments, extensionOf, inputFamily, OUTPUT_FORMATS,
   RECALCULATION_FORMATS,
@@ -30,6 +30,7 @@ import { checkParameterNames, checkRenderArguments, checkConversionArguments, ex
 import { renderFileContent, renderImagesContent, type OfficeFileFormats, type OfficeFileValue,
   type OfficeRenderValue } from './content.ts'
 import { OFFICE_KIT_FAILURE_CODES, OfficeToolError } from './error.ts'
+import { resolveOfficePython, runOfficeRevision, type RevisionOperation } from './revision.ts'
 
 export type { OfficeToolErrorCode } from './error.ts'
 
@@ -86,7 +87,21 @@ const IMAGE_SCHEMA = {
 } as const
 
 const MISSING_FONTS_SCHEMA = { type: 'array', required: true, items: { type: 'string' } } as const
-const OFFICE_TOOL_NAMES: readonly string[] = ['office_render', 'office_convert', 'office_recalculate']
+const OFFICE_TOOL_NAMES: readonly string[] = ['office_render', 'office_convert', 'office_recalculate', 'office_revise']
+
+/** Parameters of the tracked-change Word revision tool. */
+const REVISE_PARAMETERS = {
+  input: { type: 'string', required: true, description: 'Word document (.docx) to revise; never modified.' },
+  output: { type: 'string', required: true, description: 'Destination .docx for the revised copy.' },
+  find: { type: 'string', description: 'Exact text to match. Required unless resolve is accept or reject.' },
+  replace: { type: 'string', description: 'Replacement text, or text inserted after find with mode insert_after.' },
+  mode: { type: 'string', enum: ['replace', 'insert_after', 'delete'], description: 'Edit kind; defaults to replace.' },
+  resolve: { type: 'string', enum: ['none', 'accept', 'reject'], description: 'Accept or reject every revision instead of editing; defaults to none.' },
+  author: { type: 'string', description: 'Revision author recorded in the document; defaults to Delta.' },
+} as const
+
+/** Accepted parameter names of the revision tool. */
+const REVISE_PARAMETER_NAMES: readonly string[] = Object.keys(REVISE_PARAMETERS)
 
 const RENDER_PARAMETERS = {
   input: { type: 'string', required: true, description: 'Path to doc, docx, odt, xls, xlsx, ods, ppt, pptx, odp, or pdf; not modified.' },
@@ -120,6 +135,7 @@ const PARAMETER_NAMES: Readonly<Record<OfficeToolName, readonly string[]>> = {
   office_render: Object.keys(RENDER_PARAMETERS),
   office_convert: Object.keys(CONVERT_PARAMETERS),
   office_recalculate: Object.keys(RECALCULATE_PARAMETERS),
+  office_revise: REVISE_PARAMETER_NAMES,
 }
 
 /** Output definition of a file-producing `operation` whose `format` is one of `formats`. */
@@ -220,6 +236,84 @@ export function apply(ctx: Context, config: Config): void {
       return convertFile(ctx, kit, agent, exec.signal, 'recalculate', args, target, source)
     },
     presentCall: args => ({ card: 'generic', title: `Recalculate ${args.input}`, kind: 'other', locations: [{ path: args.input }] }),
+  }), { when })
+  ctx.tools.register(defineTool({
+    name: 'office_revise',
+    description: 'Edit a Word document with tracked changes, or accept/reject every revision. Writes a new .docx copy; the input stays unchanged.',
+    parameters: REVISE_PARAMETERS,
+    output: {
+      schema: {
+        type: 'object', additionalProperties: false,
+        properties: {
+          operation: { type: 'string', const: 'revise', required: true },
+          input: { type: 'string', required: true },
+          output: { type: 'string', required: true },
+          author: { type: 'string', required: true },
+          applied: {
+            type: 'array', required: true,
+            items: {
+              type: 'object', additionalProperties: false,
+              properties: {
+                op: { type: 'string', required: true },
+                find: { type: 'string' },
+                matched: { type: 'boolean' },
+              },
+            },
+          },
+        },
+      },
+      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+    },
+    isConcurrencySafe: () => false,
+    async execute(args, exec) {
+      checkParameterNames('office_revise', args, PARAMETER_NAMES)
+      const mode = args.mode ?? 'replace'
+      const resolution = args.resolve ?? 'none'
+      if (mode !== 'replace' && mode !== 'insert_after' && mode !== 'delete') {
+        throw new ToolArgsError(['invalid arguments: mode must be replace, insert_after, or delete'])
+      }
+      if (resolution !== 'none' && resolution !== 'accept' && resolution !== 'reject') {
+        throw new ToolArgsError(['invalid arguments: resolve must be none, accept, or reject'])
+      }
+      if (!args.input.endsWith('.docx') || !args.output.endsWith('.docx')) {
+        throw new ToolArgsError(['invalid arguments: input and output must be .docx files'])
+      }
+      if (resolution === 'none' && (args.find === undefined || args.find === '')) {
+        throw new ToolArgsError(['invalid arguments: find is required unless resolve accepts or rejects revisions'])
+      }
+      if (resolution === 'none' && mode !== 'delete' && args.replace === undefined) {
+        throw new ToolArgsError(['invalid arguments: replace is required for replace and insert_after modes'])
+      }
+      if (exec.agent === undefined) {
+        throw new ToolContextUnavailableError('cannot revise a document: Office tools run only in an Agent step')
+      }
+      const cwd = await ctx.workingDirectory.ensure(exec.agent, exec.signal)
+      const { target, info } = await readableInput(ctx, args.input, { cwd, signal: exec.signal })
+      await authorizeContent(ctx, target, info, exec.signal)
+      const operations: RevisionOperation[] = resolution === 'none'
+        ? [mode === 'insert_after'
+          ? { op: 'insert_after', find: args.find as string, text: args.replace as string }
+          : { op: mode, find: args.find as string, ...args.replace === undefined ? {} : { replace: args.replace } }]
+        : [{ op: resolution === 'accept' ? 'accept_all' : 'reject_all' }]
+      const result = await runOfficeRevision(resolveOfficePython(), {
+        input: resolve(cwd, args.input),
+        output: resolve(cwd, args.output),
+        author: args.author ?? 'Delta',
+        operations,
+      })
+      return {
+        operation: 'revise' as const,
+        input: args.input,
+        output: args.output,
+        author: result.author,
+        applied: result.applied.map(entry => ({
+          op: entry.op,
+          ...entry.find === undefined ? {} : { find: entry.find },
+          ...entry.matched === undefined ? {} : { matched: entry.matched },
+        })),
+      }
+    },
+    presentCall: args => ({ card: 'generic', title: `Revise ${args.input}`, kind: 'edit', locations: [{ path: args.input }] }),
   }), { when })
 }
 

@@ -55,7 +55,7 @@ export interface OfficeRecalculateArgs {
 }
 
 /** Model-facing Office tool name. */
-export type OfficeToolName = 'office_render' | 'office_convert' | 'office_recalculate'
+export type OfficeToolName = 'office_render' | 'office_convert' | 'office_recalculate' | 'office_revise'
 
 /**
  * Refuse argument keys the called tool does not declare, because the open parameter object would otherwise ignore
