@@ -83,7 +83,7 @@ export function AccountMenu({
       <button ref={trigger} type="button" className={css.avatarButton} aria-label={t('menu')}
         aria-controls={cardId} aria-expanded={isOpen} onClick={() => { setIsOpen(true) }}>
         <span className={css.avatar} data-avatar-status={account.avatar?.status}>
-          {signedIn ? <AccountAvatar avatar={account.avatar} avatarFailed={avatarFailed} /> : <span className={css.deltaMark} aria-hidden="true" />}
+          {signedIn && <AccountAvatar avatar={account.avatar} avatarFailed={avatarFailed} />}
         </span>
       </button>
       {isOpen && <div id={cardId} className={css.card} role="group" aria-label={t('menu')}>

@@ -256,7 +256,7 @@
 .cardId {
   flex-shrink: 0;
   max-width: 35%;
-  font-family: var(--delta-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--delta-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: var(--delta-font-size-11);
   line-height: var(--delta-line-height-21);
   color: var(--delta-alias-label-tertiary);
@@ -369,7 +369,7 @@
   border-radius: var(--delta-radius-lg);
   background: var(--delta-alias-bg-layer-2);
   color: var(--delta-alias-label-secondary);
-  font-family: var(--delta-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--delta-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: var(--delta-font-size-12-5);
   line-height: var(--delta-line-height-normal);
   white-space: pre;

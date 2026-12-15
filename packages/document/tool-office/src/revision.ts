@@ -43,6 +43,20 @@ export const PDF_SCRIPT = fileURLToPath(new URL('../python/office_pdf.py', impor
 /** The tabular analysis engine shipped beside the built package. */
 export const DATA_SCRIPT = fileURLToPath(new URL('../python/office_data.py', import.meta.url))
 
+/** The cross-document fact checker shipped beside the built package. */
+export const CROSS_CHECK_SCRIPT = fileURLToPath(new URL('../python/office_cross_check.py', import.meta.url))
+
+/** Per-file and per-term report of a cross-document check. */
+export interface CrossCheckResult {
+  readonly status: 'ok'
+  readonly files: readonly { readonly path: string; readonly segments: number; readonly chars: number }[]
+  readonly terms: readonly {
+    readonly term: string
+    readonly occurrences: readonly { readonly file: string; readonly count: number; readonly locations: readonly string[] }[]
+    readonly missingIn: readonly string[]
+  }[]
+}
+
 /** Deterministic analysis of one tabular source. */
 export interface DataResult {
   readonly rows: number
@@ -51,6 +65,15 @@ export interface DataResult {
   readonly dtypes: Readonly<Record<string, string>>
   readonly numeric: Readonly<Record<string, Readonly<Record<string, number | null>>>>
   readonly grouped?: Readonly<Record<string, Readonly<Record<string, number | string | null>>>>
+  readonly correlations?: Readonly<Record<string, Readonly<Record<string, number | null>>>>
+  readonly regression?: {
+    readonly x: string
+    readonly y: string
+    readonly rows: number
+    readonly slope: number
+    readonly intercept: number
+    readonly r2: number
+  }
 }
 
 /** Result of one PDF operation. */
@@ -61,11 +84,13 @@ export interface PdfResult {
   readonly pageCount?: number
   readonly text?: string
   readonly truncated?: boolean
+  /** Pages whose text layer is empty; likely scanned images needing render + vision. */
+  readonly emptyPages?: readonly number[]
 }
 
 /** One presentation edit requested from the editor. */
 export interface PresentationOperation {
-  readonly op: 'replace_text' | 'set_text'
+  readonly op: 'replace_text' | 'set_text' | 'list_shapes'
   readonly find?: string
   readonly replace?: string
   readonly slide?: number
@@ -83,6 +108,7 @@ export interface PresentationResult {
     readonly before: string
     readonly after: string
   }[]
+  readonly shapes: readonly { readonly slide: number; readonly shape: number; readonly text: string }[]
 }
 
 /** One workbook edit requested from the editor. */
@@ -110,7 +136,8 @@ export interface WorkbookResult {
 
 /** One text edit or resolution requested from the revision engine. */
 export interface RevisionOperation {
-  readonly op: 'replace' | 'insert_after' | 'delete' | 'accept_all' | 'reject_all'
+  readonly op: 'replace' | 'insert_after' | 'delete' | 'accept_all' | 'reject_all' | 'list_revisions' | 'accept_revision' | 'reject_revision'
+  readonly id?: number
   readonly find?: string
   readonly replace?: string
   readonly text?: string
@@ -120,7 +147,9 @@ export interface RevisionOperation {
 export interface RevisionResult {
   readonly status: 'ok'
   readonly author: string
-  readonly applied: readonly { readonly op: string; readonly find?: string; readonly matched?: boolean }[]
+  readonly applied: readonly { readonly op: string; readonly find?: string; readonly id?: number; readonly matched?: boolean }[]
+  readonly revisions: readonly { readonly id: number; readonly kind: 'insertion' | 'deletion'; readonly author: string; readonly date: string; readonly text: string }[]
+  readonly diff: readonly string[]
 }
 
 /**
@@ -240,7 +269,15 @@ export async function runOfficePdf(
  */
 export async function runOfficeData(
   python: string,
-  request: { readonly input: string; readonly sheet?: string; readonly groupBy?: string; readonly metric?: string; readonly top?: number },
+  request: {
+    readonly input: string
+    readonly sheet?: string
+    readonly groupBy?: string
+    readonly metric?: string
+    readonly top?: number
+    readonly x?: string
+    readonly y?: string
+  },
 ): Promise<DataResult> {
   try {
     const stdout = await runPython(python, [DATA_SCRIPT], JSON.stringify(request))
@@ -248,5 +285,25 @@ export async function runOfficeData(
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
     throw new OfficeToolError(`Data analysis failed: ${detail}`, 'OFFICE_CONVERSION_FAILED', { cause: error })
+  }
+}
+
+/**
+ * Cross-check shared terms across several documents through the packaged Python.
+ * @param python - bundled interpreter path.
+ * @param request - absolute input paths and the terms to locate.
+ * @returns per-file sizes and per-term occurrences, locations, and missing files.
+ * @throws OfficeToolError when the engine rejects the request or fails.
+ */
+export async function runOfficeCrossCheck(
+  python: string,
+  request: { readonly inputs: readonly string[]; readonly terms: readonly string[] },
+): Promise<CrossCheckResult> {
+  try {
+    const stdout = await runPython(python, [CROSS_CHECK_SCRIPT], JSON.stringify(request))
+    return JSON.parse(stdout.trim()) as CrossCheckResult
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error)
+    throw new OfficeToolError(`Cross-document check failed: ${detail}`, 'OFFICE_CONVERSION_FAILED', { cause: error })
   }
 }

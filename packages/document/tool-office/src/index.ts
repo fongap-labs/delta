@@ -30,7 +30,7 @@ import { checkParameterNames, checkRenderArguments, checkConversionArguments, ex
 import { renderFileContent, renderImagesContent, type OfficeFileFormats, type OfficeFileValue,
   type OfficeRenderValue } from './content.ts'
 import { OFFICE_KIT_FAILURE_CODES, OfficeToolError } from './error.ts'
-import { resolveOfficePython, runOfficeData, runOfficePdf, runOfficePresentation, runOfficeRevision, runOfficeWorkbook, type RevisionOperation } from './revision.ts'
+import { resolveOfficePython, runOfficeCrossCheck, runOfficeData, runOfficePdf, runOfficePresentation, runOfficeRevision, runOfficeWorkbook, type RevisionOperation } from './revision.ts'
 
 export type { OfficeToolErrorCode } from './error.ts'
 
@@ -87,7 +87,16 @@ const IMAGE_SCHEMA = {
 } as const
 
 const MISSING_FONTS_SCHEMA = { type: 'array', required: true, items: { type: 'string' } } as const
-const OFFICE_TOOL_NAMES: readonly string[] = ['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation', 'office_pdf', 'office_analyze_data']
+const OFFICE_TOOL_NAMES: readonly string[] = ['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation', 'office_pdf', 'office_analyze_data', 'office_cross_check']
+
+/** Parameters of the cross-document fact checker. */
+const CROSS_CHECK_PARAMETERS = {
+  inputs: { type: 'array', items: { type: 'string' }, required: true, description: 'Workspace files (docx, xlsx, pptx, pdf, csv, md, txt) to read; never modified.' },
+  terms: { type: 'array', items: { type: 'string' }, required: true, description: 'Exact facts or phrases to locate in every file.' },
+} as const
+
+/** Accepted parameter names of the cross-check tool. */
+const CROSS_CHECK_PARAMETER_NAMES: readonly string[] = Object.keys(CROSS_CHECK_PARAMETERS)
 
 /** Parameters of the tabular analysis tool. */
 const DATA_PARAMETERS = {
@@ -96,6 +105,8 @@ const DATA_PARAMETERS = {
   groupBy: { type: 'string', description: 'Column whose distinct values group the summary.' },
   metric: { type: 'string', description: 'Numeric column aggregated per group; omit to count rows.' },
   top: { type: 'integer', description: 'Maximum grouped rows returned, in source order.' },
+  x: { type: 'string', description: 'Independent numeric column for a linear regression.' },
+  y: { type: 'string', description: 'Dependent numeric column for a linear regression.' },
 } as const
 
 /** Accepted parameter names of the analysis tool. */
@@ -122,6 +133,7 @@ const PRESENTATION_PARAMETERS = {
   slide: { type: 'integer', description: 'One-based slide number for a targeted text replacement.' },
   shape: { type: 'integer', description: 'One-based shape number on that slide.' },
   text: { type: 'string', description: 'Complete replacement text for the targeted shape.' },
+  list_shapes: { type: 'boolean', description: 'List every text shape with its slide and shape number instead of editing.' },
 } as const
 
 /** Accepted parameter names of the presentation tool. */
@@ -151,6 +163,9 @@ const REVISE_PARAMETERS = {
   mode: { type: 'string', enum: ['replace', 'insert_after', 'delete'], description: 'Edit kind; defaults to replace.' },
   resolve: { type: 'string', enum: ['none', 'accept', 'reject'], description: 'Accept or reject every revision instead of editing; defaults to none.' },
   author: { type: 'string', description: 'Revision author recorded in the document; defaults to Delta.' },
+  revision_id: { type: 'integer', description: 'Revision id from a previous call, for revision_action.' },
+  revision_action: { type: 'string', enum: ['accept', 'reject'], description: 'Accept or reject that one revision.' },
+  list_revisions: { type: 'boolean', description: 'List the stored revisions instead of editing.' },
 } as const
 
 /** Accepted parameter names of the revision tool. */
@@ -193,6 +208,7 @@ const PARAMETER_NAMES: Readonly<Record<OfficeToolName, readonly string[]>> = {
   office_edit_presentation: PRESENTATION_PARAMETER_NAMES,
   office_pdf: PDF_PARAMETER_NAMES,
   office_analyze_data: DATA_PARAMETER_NAMES,
+  office_cross_check: CROSS_CHECK_PARAMETER_NAMES,
 }
 
 /** Output definition of a file-producing `operation` whose `format` is one of `formats`. */
@@ -313,10 +329,25 @@ export function apply(ctx: Context, config: Config): void {
               properties: {
                 op: { type: 'string', required: true },
                 find: { type: 'string' },
+                id: { type: 'integer' },
                 matched: { type: 'boolean' },
               },
             },
           },
+          revisions: {
+            type: 'array', required: true,
+            items: {
+              type: 'object', additionalProperties: false,
+              properties: {
+                id: { type: 'integer', required: true },
+                kind: { type: 'string', required: true },
+                author: { type: 'string', required: true },
+                date: { type: 'string', required: true },
+                text: { type: 'string', required: true },
+              },
+            },
+          },
+          diff: { type: 'array', items: { type: 'string' }, required: true },
         },
       },
       render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
@@ -335,10 +366,18 @@ export function apply(ctx: Context, config: Config): void {
       if (!args.input.endsWith('.docx') || !args.output.endsWith('.docx')) {
         throw new ToolArgsError(['invalid arguments: input and output must be .docx files'])
       }
-      if (resolution === 'none' && (args.find === undefined || args.find === '')) {
+      const isList = args.list_revisions === true
+      const hasRevision = args.revision_id !== undefined || args.revision_action !== undefined
+      if (hasRevision && (args.revision_id === undefined || args.revision_action === undefined)) {
+        throw new ToolArgsError(['invalid arguments: revision_action requires revision_id'])
+      }
+      if ([isList, hasRevision].filter(Boolean).length > 1) {
+        throw new ToolArgsError(['invalid arguments: use one of list_revisions, revision_action, or a text edit'])
+      }
+      if (!isList && !hasRevision && resolution === 'none' && (args.find === undefined || args.find === '')) {
         throw new ToolArgsError(['invalid arguments: find is required unless resolve accepts or rejects revisions'])
       }
-      if (resolution === 'none' && mode !== 'delete' && args.replace === undefined) {
+      if (!isList && !hasRevision && resolution === 'none' && mode !== 'delete' && args.replace === undefined) {
         throw new ToolArgsError(['invalid arguments: replace is required for replace and insert_after modes'])
       }
       if (exec.agent === undefined) {
@@ -347,11 +386,15 @@ export function apply(ctx: Context, config: Config): void {
       const cwd = await ctx.workingDirectory.ensure(exec.agent, exec.signal)
       const { target, info } = await readableInput(ctx, args.input, { cwd, signal: exec.signal })
       await authorizeContent(ctx, target, info, exec.signal)
-      const operations: RevisionOperation[] = resolution === 'none'
-        ? [mode === 'insert_after'
-          ? { op: 'insert_after', find: args.find as string, text: args.replace as string }
-          : { op: mode, find: args.find as string, ...args.replace === undefined ? {} : { replace: args.replace } }]
-        : [{ op: resolution === 'accept' ? 'accept_all' : 'reject_all' }]
+      const operations: RevisionOperation[] = isList
+        ? [{ op: 'list_revisions' }]
+        : hasRevision
+          ? [{ op: args.revision_action === 'accept' ? 'accept_revision' : 'reject_revision', id: args.revision_id as number }]
+          : resolution === 'none'
+            ? [mode === 'insert_after'
+              ? { op: 'insert_after', find: args.find as string, text: args.replace as string }
+              : { op: mode, find: args.find as string, ...args.replace === undefined ? {} : { replace: args.replace } }]
+            : [{ op: resolution === 'accept' ? 'accept_all' : 'reject_all' }]
       const result = await runOfficeRevision(resolveOfficePython(), {
         input: resolve(cwd, args.input),
         output: resolve(cwd, args.output),
@@ -366,8 +409,11 @@ export function apply(ctx: Context, config: Config): void {
         applied: result.applied.map(entry => ({
           op: entry.op,
           ...entry.find === undefined ? {} : { find: entry.find },
+          ...entry.id === undefined ? {} : { id: entry.id },
           ...entry.matched === undefined ? {} : { matched: entry.matched },
         })),
+        revisions: result.revisions.map(revision => ({ ...revision })),
+        diff: [...result.diff],
       }
     },
     presentCall: args => ({ card: 'generic', title: `Revise ${args.input}`, kind: 'edit', locations: [{ path: args.input }] }),
@@ -462,6 +508,14 @@ export function apply(ctx: Context, config: Config): void {
         type: 'object', additionalProperties: false,
         properties: {
           operation: { type: 'string', const: 'edit_presentation', required: true },
+          shapes: { type: 'array', items: {
+            type: 'object', additionalProperties: false,
+            properties: {
+              slide: { type: 'integer', required: true },
+              shape: { type: 'integer', required: true },
+              text: { type: 'string', required: true },
+            },
+          } },
           input: { type: 'string', required: true },
           output: { type: 'string', required: true },
           changes: {
@@ -475,6 +529,7 @@ export function apply(ctx: Context, config: Config): void {
                 before: { type: 'string', required: true },
                 after: { type: 'string', required: true },
               },
+
             },
           },
         },
@@ -487,10 +542,11 @@ export function apply(ctx: Context, config: Config): void {
       if (!args.input.endsWith('.pptx') || !args.output.endsWith('.pptx')) {
         throw new ToolArgsError(['invalid arguments: input and output must be .pptx files'])
       }
+      const isList = args.list_shapes === true
       const hasFind = args.find !== undefined
       const hasTargeted = args.slide !== undefined && args.shape !== undefined && args.text !== undefined
-      if (hasFind === hasTargeted) {
-        throw new ToolArgsError(['invalid arguments: provide find, or slide with shape and text'])
+      if (isList ? hasFind || hasTargeted : hasFind === hasTargeted) {
+        throw new ToolArgsError(['invalid arguments: provide list_shapes, find, or slide with shape and text'])
       }
       if (exec.agent === undefined) {
         throw new ToolContextUnavailableError('cannot edit a presentation: Office tools run only in an Agent step')
@@ -498,9 +554,11 @@ export function apply(ctx: Context, config: Config): void {
       const cwd = await ctx.workingDirectory.ensure(exec.agent, exec.signal)
       const { target, info } = await readableInput(ctx, args.input, { cwd, signal: exec.signal })
       await authorizeContent(ctx, target, info, exec.signal)
-      const operation = hasFind
-        ? { op: 'replace_text' as const, find: args.find as string, ...args.replace === undefined ? {} : { replace: args.replace } }
-        : { op: 'set_text' as const, slide: args.slide as number, shape: args.shape as number, text: args.text as string }
+      const operation = isList
+        ? { op: 'list_shapes' as const }
+        : hasFind
+          ? { op: 'replace_text' as const, find: args.find as string, ...args.replace === undefined ? {} : { replace: args.replace } }
+          : { op: 'set_text' as const, slide: args.slide as number, shape: args.shape as number, text: args.text as string }
       const result = await runOfficePresentation(resolveOfficePython(), {
         input: resolve(cwd, args.input),
         output: resolve(cwd, args.output),
@@ -517,6 +575,7 @@ export function apply(ctx: Context, config: Config): void {
           before: change.before,
           after: change.after,
         })),
+        shapes: result.shapes.map(shape => ({ slide: shape.slide, shape: shape.shape, text: shape.text })),
       }
     },
     presentCall: args => ({ card: 'generic', title: `Edit ${args.input}`, kind: 'edit', locations: [{ path: args.input }] }),
@@ -537,6 +596,7 @@ export function apply(ctx: Context, config: Config): void {
           pageCount: { type: 'integer' },
           text: { type: 'string' },
           truncated: { type: 'boolean' },
+          emptyPages: { type: 'array', items: { type: 'integer' } },
         },
       },
       render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
@@ -581,6 +641,7 @@ export function apply(ctx: Context, config: Config): void {
         ...result.pageCount === undefined ? {} : { pageCount: result.pageCount },
         ...result.text === undefined ? {} : { text: result.text },
         ...result.truncated === undefined ? {} : { truncated: result.truncated },
+        ...result.emptyPages === undefined ? {} : { emptyPages: [...result.emptyPages] },
       }
     },
     presentCall: args => ({ card: 'generic', title: `Read ${args.input}`, kind: 'read', locations: [{ path: args.input }] }),
@@ -601,6 +662,18 @@ export function apply(ctx: Context, config: Config): void {
           dtypes: { type: 'object', additionalProperties: true, required: true },
           numeric: { type: 'object', additionalProperties: true, required: true },
           grouped: { type: 'object', additionalProperties: true },
+          correlations: { type: 'object', additionalProperties: true },
+          regression: {
+            type: 'object', additionalProperties: false,
+            properties: {
+              x: { type: 'string', required: true },
+              y: { type: 'string', required: true },
+              rows: { type: 'integer', required: true },
+              slope: { type: 'number', required: true },
+              intercept: { type: 'number', required: true },
+              r2: { type: 'number', required: true },
+            },
+          },
         },
       },
       render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
@@ -623,6 +696,8 @@ export function apply(ctx: Context, config: Config): void {
         ...args.groupBy === undefined ? {} : { groupBy: args.groupBy },
         ...args.metric === undefined ? {} : { metric: args.metric },
         ...args.top === undefined ? {} : { top: args.top },
+        ...args.x === undefined ? {} : { x: args.x },
+        ...args.y === undefined ? {} : { y: args.y },
       })
       return {
         operation: 'analyze_data' as const,
@@ -633,9 +708,102 @@ export function apply(ctx: Context, config: Config): void {
         dtypes: { ...result.dtypes },
         numeric: result.numeric,
         ...result.grouped === undefined ? {} : { grouped: result.grouped },
+        ...result.correlations === undefined ? {} : { correlations: result.correlations },
+        ...result.regression === undefined ? {} : { regression: result.regression },
       }
     },
     presentCall: args => ({ card: 'generic', title: `Analyze ${args.input}`, kind: 'read', locations: [{ path: args.input }] }),
+  }), { when })
+  ctx.tools.register(defineTool({
+    name: 'office_cross_check',
+    description: 'Locate shared facts across several documents and report which files contain or miss each one, with source locations.',
+    parameters: CROSS_CHECK_PARAMETERS,
+    output: {
+      schema: {
+        type: 'object', additionalProperties: false,
+        properties: {
+          operation: { type: 'string', const: 'cross_check', required: true },
+          inputs: { type: 'array', items: { type: 'string' }, required: true },
+          files: {
+            type: 'array', required: true,
+            items: {
+              type: 'object', additionalProperties: false,
+              properties: {
+                path: { type: 'string', required: true },
+                segments: { type: 'integer', required: true },
+                chars: { type: 'integer', required: true },
+              },
+            },
+          },
+          terms: {
+            type: 'array', required: true,
+            items: {
+              type: 'object', additionalProperties: false,
+              properties: {
+                term: { type: 'string', required: true },
+                occurrences: {
+                  type: 'array', required: true,
+                  items: {
+                    type: 'object', additionalProperties: false,
+                    properties: {
+                      file: { type: 'string', required: true },
+                      count: { type: 'integer', required: true },
+                      locations: { type: 'array', items: { type: 'string' }, required: true },
+                    },
+                  },
+                },
+                missingIn: { type: 'array', items: { type: 'string' }, required: true },
+              },
+            },
+          },
+        },
+      },
+      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+    },
+    isConcurrencySafe: () => true,
+    async execute(args, exec) {
+      checkParameterNames('office_cross_check', args, PARAMETER_NAMES)
+      if (!Array.isArray(args.inputs) || args.inputs.length === 0 || args.inputs.length > 20) {
+        throw new ToolArgsError(['invalid arguments: inputs must list 1 to 20 files'])
+      }
+      if (!Array.isArray(args.terms) || args.terms.length === 0 || args.terms.length > 50) {
+        throw new ToolArgsError(['invalid arguments: terms must list 1 to 50 phrases'])
+      }
+      for (const term of args.terms) {
+        if (typeof term !== 'string' || term.trim() === '') throw new ToolArgsError(['invalid arguments: terms must be non-empty strings'])
+      }
+      if (exec.agent === undefined) {
+        throw new ToolContextUnavailableError('cannot cross-check documents: Office tools run only in an Agent step')
+      }
+      const cwd = await ctx.workingDirectory.ensure(exec.agent, exec.signal)
+      const inputs = args.inputs as string[]
+      for (const input of inputs) {
+        const { target, info } = await readableInput(ctx, input, { cwd, signal: exec.signal })
+        await authorizeContent(ctx, target, info, exec.signal)
+      }
+      const absoluteInputs = new Map(inputs.map(input => [resolve(cwd, input), input]))
+      const displayPath = (path: string): string => absoluteInputs.get(path) ?? path
+      const result = await runOfficeCrossCheck(resolveOfficePython(), {
+        inputs: inputs.map(input => resolve(cwd, input)),
+        terms: args.terms as string[],
+      })
+      return {
+        operation: 'cross_check' as const,
+        inputs,
+        files: result.files.map(file => ({ path: displayPath(file.path), segments: file.segments, chars: file.chars })),
+        terms: result.terms.map(term => ({
+          term: term.term,
+          occurrences: term.occurrences.map(occurrence => ({
+            file: displayPath(occurrence.file), count: occurrence.count, locations: [...occurrence.locations],
+          })),
+          missingIn: term.missingIn.map(displayPath),
+        })),
+      }
+    },
+    presentCall: args => ({
+      card: 'generic', title: `Cross-check ${(args.inputs as string[] | undefined)?.length ?? 0} files`, kind: 'read',
+      locations: ((args.inputs as string[] | undefined) ?? []).map(path => ({ path })),
+    }),
   }), { when })
 }
 

@@ -5,7 +5,7 @@
   min-height: 0;
   overflow: hidden;
   white-space: normal;
-  font-family: var(--delta-font, sans-serif);
+  font-family: var(--delta-font-family, sans-serif);
 }
 
 .workbook {

@@ -48,8 +48,13 @@ def main() -> int:
     request = json.load(sys.stdin)
     deck = Presentation(request["input"])
     changes = []
+    shapes = []
     for operation in request["operations"]:
         kind = operation["op"]
+        if kind == "list_shapes":
+            for slide_number, shape_index, frame in _shapes(deck):
+                shapes.append({"slide": slide_number, "shape": shape_index, "text": frame.text})
+            continue
         if kind == "replace_text":
             find = operation["find"]
             replacement = operation.get("replace", "")
@@ -68,7 +73,7 @@ def main() -> int:
         else:
             raise SystemExit(f"unsupported operation: {kind}")
     deck.save(request["output"])
-    json.dump({"status": "ok", "changes": changes}, sys.stdout)
+    json.dump({"status": "ok", "changes": changes, "shapes": shapes}, sys.stdout)
     sys.stdout.write("\n")
     return 0
 
