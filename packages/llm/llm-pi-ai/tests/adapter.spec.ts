@@ -858,7 +858,9 @@ describe('provider profile lifecycle', () => {
             // which is what an unrecognized private URL resolves to. Most
             // OpenAI-compatible gateways reject that role.
             { id: 'acme-think', reasoningEfforts: { off: null, high: 'high' }, compat: { supportsDeveloperRole: false } },
-            { id: 'acme-guess', reasoningEfforts: { off: null, high: 'high' } },
+            // 1.10 no longer guesses the developer role for an unrecognized URL,
+            // so the accepting side declares it.
+            { id: 'acme-guess', reasoningEfforts: { off: null, high: 'high' }, compat: { supportsDeveloperRole: true } },
           ],
         },
       },
@@ -1336,15 +1338,15 @@ it.each([
     resolveApiKey: () => Promise.resolve('test-key'), resolveAttachments: () => store, auth: memoryAuth(),
   })
   const ref = { ...IMAGE_REF, width: 1146, height: 3657 }
-  expect(adapter.imageRequestTarget('anthropic', 'claude-sonnet-4-5', ref)).toEqual(expected)
-  const prepared = await adapter.prepareCall('anthropic', 'claude-sonnet-4-5')
+  expect(adapter.imageRequestTarget('anthropic', 'claude-sonnet-4-6', ref)).toEqual(expected)
+  const prepared = await adapter.prepareCall('anthropic', 'claude-sonnet-4-6')
   providers = { anthropic: { ...providers['anthropic'], requestImageMaxDimension: 777, requestImageMaxBytes: 333 } }
-  expect(adapter.imageRequestTarget('anthropic', 'claude-sonnet-4-5', ref)).toMatchObject({
+  expect(adapter.imageRequestTarget('anthropic', 'claude-sonnet-4-6', ref)).toMatchObject({
     height: 777, maxImageBytes: 333, imageTargetBytes: 333,
   })
   const messages = Array.from({ length: 22 }, () => createUserMessage({ content: [{ type: 'image', attachment: ref }], source: { kind: 'user' } }))
   const chunks: unknown[] = []
-  for await (const chunk of prepared.stream({ provider: 'anthropic', model: 'claude-sonnet-4-5', messages })) chunks.push(chunk)
+  for await (const chunk of prepared.stream({ provider: 'anthropic', model: 'claude-sonnet-4-6', messages })) chunks.push(chunk)
   expect(chunks.at(-1)).toMatchObject({ type: 'finish', reason: { kind: 'stop' } })
   expect(read).toHaveBeenCalledTimes(1)
   expect(read.mock.calls[0]?.[1]).toEqual(expected)
