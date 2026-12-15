@@ -110,3 +110,15 @@ export function diffSummary(diff: readonly DiffLine[]): { readonly added: number
     removed: diff.filter(line => line.kind === 'removed').length,
   }
 }
+
+/**
+ * Rebuild the original answer from a diff.
+ * @param diff - ordered diff between the answer and the edited text.
+ * @returns the answer text with every edit rejected.
+ */
+export function originalFromDiff(diff: readonly DiffLine[]): string {
+  return diff
+    .filter(line => line.kind !== 'added')
+    .map(line => line.text)
+    .join('\n')
+}
