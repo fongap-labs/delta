@@ -218,7 +218,7 @@ describe('office schema', () => {
     expect(schemas.map(schema => schema.name)).toEqual(['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation', 'office_pdf', 'office_analyze_data'])
     expect(schemas.map(schema => Object.keys(schema.parameters.properties ?? {}))).toEqual([
       ['input', 'pages', 'sheet', 'range', 'dpi'], ['input', 'format', 'sheet'], ['input', 'format'],
-      ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author'],
+      ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author', 'list_paragraphs', 'paragraph', 'paragraph_text'],
       ['input', 'output', 'sheet', 'cell', 'value', 'number', 'formula', 'name'],
       ['input', 'output', 'find', 'replace', 'slide', 'shape', 'text'],
       ['input', 'output', 'pages', 'extra', 'text'],
@@ -836,7 +836,7 @@ describe('revise', () => {
     execFileSync(bundledPython!, ['-c', 'from openpyxl import Workbook\nwb = Workbook()\nws = wb.active\nws.title = "Sheet1"\nws["A1"] = 1\nws["A2"] = 2\nwb.save("book-source.xlsx")'], { cwd: dir })
     const { ctx } = await setup()
     const edited = await office(ctx, { operation: 'edit_workbook', input: 'book-source.xlsx', output: 'book-edited.xlsx', sheet: 'Sheet1', cell: 'B2', formula: '=SUM(A1:A2)' })
-    expect(edited.isError).toBe(false)
+    expect(edited.isError, text(edited)).toBe(false)
     expect(text(edited)).toContain('"after":"=SUM(A1:A2)"')
     const renamed = await office(ctx, { operation: 'edit_workbook', input: 'book-edited.xlsx', output: 'book-renamed.xlsx', sheet: 'Sheet1', name: 'Data' })
     expect(renamed.isError).toBe(false)
@@ -877,5 +877,19 @@ describe('revise', () => {
     const grouped = await office(ctx, { operation: 'analyze_data', input: 'sales.csv', groupBy: 'region', metric: 'amount' })
     expect(grouped.isError).toBe(false)
     expect(text(grouped)).toContain('"sum":30')
+  })
+
+  it.skipIf(bundledPython === undefined)('edits a paragraph by index and lists paragraphs', async () => {
+    execFileSync(bundledPython!, ['-c', 'from docx import Document\ndoc = Document()\ndoc.add_paragraph("same text")\ndoc.add_paragraph("same text")\ndoc.save("paragraphs.docx")'], { cwd: dir })
+    const { ctx } = await setup()
+    const listed = await office(ctx, { operation: 'revise', input: 'paragraphs.docx', output: 'paragraphs-listed.docx', list_paragraphs: true })
+    expect(listed.isError, text(listed)).toBe(false)
+    expect(JSON.parse(text(listed))).toMatchObject({ paragraphs: [{ index: 1, text: 'same text' }, { index: 2, text: 'same text' }] })
+    const edited = await office(ctx, { operation: 'revise', input: 'paragraphs.docx', output: 'paragraphs-edited.docx', paragraph: 2, paragraph_text: 'changed' })
+    expect(edited.isError, text(edited)).toBe(false)
+    expect(JSON.parse(text(edited)).applied).toContainEqual({ op: 'set_paragraph', index: 2, matched: true })
+    expect((await office(ctx, { operation: 'revise', input: 'paragraphs-edited.docx', output: 'paragraphs-accepted.docx', resolve: 'accept' })).isError).toBe(false)
+    const body = execFileSync(bundledPython!, ['-c', 'from docx import Document\nprint("|".join(p.text for p in Document("paragraphs-accepted.docx").paragraphs))'], { cwd: dir, encoding: 'utf8' })
+    expect(body.trim()).toBe('same text|changed')
   })
 })

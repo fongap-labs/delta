@@ -110,17 +110,19 @@ export interface WorkbookResult {
 
 /** One text edit or resolution requested from the revision engine. */
 export interface RevisionOperation {
-  readonly op: 'replace' | 'insert_after' | 'delete' | 'accept_all' | 'reject_all'
+  readonly op: 'replace' | 'insert_after' | 'delete' | 'accept_all' | 'reject_all' | 'list_paragraphs' | 'set_paragraph'
   readonly find?: string
   readonly replace?: string
   readonly text?: string
+  readonly index?: number
 }
 
 /** Result reported by the revision engine for one request. */
 export interface RevisionResult {
   readonly status: 'ok'
   readonly author: string
-  readonly applied: readonly { readonly op: string; readonly find?: string; readonly matched?: boolean }[]
+  readonly applied: readonly { readonly op: string; readonly find?: string; readonly index?: number; readonly matched?: boolean }[]
+  readonly paragraphs: readonly { readonly index: number; readonly style: string; readonly text: string }[]
 }
 
 /**

@@ -153,6 +153,49 @@ def _rewrite_paragraph(paragraph, find, replacement, mode, author, timestamp):
     return True
 
 
+def _paragraphs(document):
+    """Every body paragraph with its one-based index, style, and text."""
+    return [
+        {
+            "index": index,
+            "style": paragraph.style.name if paragraph.style is not None else "",
+            "text": paragraph.text,
+        }
+        for index, paragraph in enumerate(document.paragraphs, start=1)
+    ]
+
+
+def _set_paragraph(paragraph, text, author, timestamp):
+    """Replace one paragraph's text as a tracked deletion plus insertion."""
+    element = paragraph._p
+    if any(True for _ in element.iter(qn("w:ins"))) or any(True for _ in element.iter(qn("w:del"))):
+        return False
+    runs = [run._r for run in paragraph.runs]
+    properties = _run_properties(element)
+    previous = paragraph.text
+    if not runs:
+        insertion = _revision(element, "ins", author, timestamp)
+        insertion.append(_make_run(text, properties, False))
+        element.append(insertion)
+        return True
+    parent = runs[0].getparent()
+    index = list(parent).index(runs[0])
+    for run in runs:
+        run.getparent().remove(run)
+    built = []
+    if previous:
+        deletion = _revision(element, "del", author, timestamp)
+        deletion.append(_make_run(previous, properties, True))
+        built.append(deletion)
+    insertion = _revision(element, "ins", author, timestamp)
+    insertion.append(_make_run(text, properties, False))
+    built.append(insertion)
+    for child in built:
+        parent.insert(index, child)
+        index += 1
+    return True
+
+
 def _accept_all(document):
     body = document.element.body
     for deletion in list(body.iter(qn("w:del"))):
@@ -202,6 +245,18 @@ def main() -> int:
             _accept_all(document) if kind == "accept_all" else _reject_all(document)
             applied.append({"op": kind})
             continue
+        if kind == "list_paragraphs":
+            applied.append({"op": kind})
+            continue
+        if kind == "set_paragraph":
+            target_index = int(operation["index"])
+            paragraphs = document.paragraphs
+            if target_index < 1 or target_index > len(paragraphs):
+                applied.append({"op": kind, "index": target_index, "matched": False})
+                continue
+            matched = _set_paragraph(paragraphs[target_index - 1], operation["text"], author, timestamp)
+            applied.append({"op": kind, "index": target_index, "matched": matched})
+            continue
         find = operation["find"]
         if kind == "replace":
             mode, replacement = "replace", operation.get("replace", "")
@@ -218,7 +273,7 @@ def main() -> int:
                 break
         applied.append({"op": kind, "find": find, "matched": matched})
     document.save(destination)
-    json.dump({"status": "ok", "author": author, "applied": applied}, sys.stdout)
+    json.dump({"status": "ok", "author": author, "applied": applied, "paragraphs": _paragraphs(document)}, sys.stdout)
     sys.stdout.write("\n")
     return 0
 

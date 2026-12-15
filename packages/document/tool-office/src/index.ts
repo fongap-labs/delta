@@ -151,6 +151,9 @@ const REVISE_PARAMETERS = {
   mode: { type: 'string', enum: ['replace', 'insert_after', 'delete'], description: 'Edit kind; defaults to replace.' },
   resolve: { type: 'string', enum: ['none', 'accept', 'reject'], description: 'Accept or reject every revision instead of editing; defaults to none.' },
   author: { type: 'string', description: 'Revision author recorded in the document; defaults to Delta.' },
+  list_paragraphs: { type: 'boolean', description: 'List body paragraphs with their index, style, and text.' },
+  paragraph: { type: 'integer', description: 'One-based paragraph index to replace as a tracked change.' },
+  paragraph_text: { type: 'string', description: 'New text for that paragraph.' },
 } as const
 
 /** Accepted parameter names of the revision tool. */
@@ -313,7 +316,19 @@ export function apply(ctx: Context, config: Config): void {
               properties: {
                 op: { type: 'string', required: true },
                 find: { type: 'string' },
+                index: { type: 'integer' },
                 matched: { type: 'boolean' },
+              },
+            },
+          },
+          paragraphs: {
+            type: 'array', required: true,
+            items: {
+              type: 'object', additionalProperties: false,
+              properties: {
+                index: { type: 'integer', required: true },
+                style: { type: 'string', required: true },
+                text: { type: 'string', required: true },
               },
             },
           },
@@ -335,10 +350,18 @@ export function apply(ctx: Context, config: Config): void {
       if (!args.input.endsWith('.docx') || !args.output.endsWith('.docx')) {
         throw new ToolArgsError(['invalid arguments: input and output must be .docx files'])
       }
-      if (resolution === 'none' && (args.find === undefined || args.find === '')) {
+      const isParagraphList = args.list_paragraphs === true
+      const hasParagraphEdit = args.paragraph !== undefined || args.paragraph_text !== undefined
+      if (hasParagraphEdit && (args.paragraph === undefined || args.paragraph_text === undefined)) {
+        throw new ToolArgsError(['invalid arguments: paragraph and paragraph_text go together'])
+      }
+      if (isParagraphList && hasParagraphEdit) {
+        throw new ToolArgsError(['invalid arguments: use list_paragraphs or a paragraph edit, not both'])
+      }
+      if (!isParagraphList && !hasParagraphEdit && resolution === 'none' && (args.find === undefined || args.find === '')) {
         throw new ToolArgsError(['invalid arguments: find is required unless resolve accepts or rejects revisions'])
       }
-      if (resolution === 'none' && mode !== 'delete' && args.replace === undefined) {
+      if (!isParagraphList && !hasParagraphEdit && resolution === 'none' && mode !== 'delete' && args.replace === undefined) {
         throw new ToolArgsError(['invalid arguments: replace is required for replace and insert_after modes'])
       }
       if (exec.agent === undefined) {
@@ -347,11 +370,15 @@ export function apply(ctx: Context, config: Config): void {
       const cwd = await ctx.workingDirectory.ensure(exec.agent, exec.signal)
       const { target, info } = await readableInput(ctx, args.input, { cwd, signal: exec.signal })
       await authorizeContent(ctx, target, info, exec.signal)
-      const operations: RevisionOperation[] = resolution === 'none'
-        ? [mode === 'insert_after'
-          ? { op: 'insert_after', find: args.find as string, text: args.replace as string }
-          : { op: mode, find: args.find as string, ...args.replace === undefined ? {} : { replace: args.replace } }]
-        : [{ op: resolution === 'accept' ? 'accept_all' : 'reject_all' }]
+      const operations: RevisionOperation[] = isParagraphList
+        ? [{ op: 'list_paragraphs' }]
+        : hasParagraphEdit
+          ? [{ op: 'set_paragraph', index: args.paragraph as number, text: args.paragraph_text as string }]
+          : resolution === 'none'
+            ? [mode === 'insert_after'
+              ? { op: 'insert_after', find: args.find as string, text: args.replace as string }
+              : { op: mode, find: args.find as string, ...args.replace === undefined ? {} : { replace: args.replace } }]
+            : [{ op: resolution === 'accept' ? 'accept_all' : 'reject_all' }]
       const result = await runOfficeRevision(resolveOfficePython(), {
         input: resolve(cwd, args.input),
         output: resolve(cwd, args.output),
@@ -366,8 +393,10 @@ export function apply(ctx: Context, config: Config): void {
         applied: result.applied.map(entry => ({
           op: entry.op,
           ...entry.find === undefined ? {} : { find: entry.find },
+          ...entry.index === undefined ? {} : { index: entry.index },
           ...entry.matched === undefined ? {} : { matched: entry.matched },
         })),
+        paragraphs: result.paragraphs.map(paragraph => ({ index: paragraph.index, style: paragraph.style, text: paragraph.text })),
       }
     },
     presentCall: args => ({ card: 'generic', title: `Revise ${args.input}`, kind: 'edit', locations: [{ path: args.input }] }),
