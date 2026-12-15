@@ -221,14 +221,7 @@ describe('office schema', () => {
       ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author', 'revision_id', 'revision_action', 'list_revisions', 'list_paragraphs', 'paragraph', 'paragraph_text', 'list_tables', 'table', 'row', 'column', 'cell_text'],
       ['input', 'output', 'sheet', 'cell', 'value', 'number', 'formula', 'name', 'list_sheets'],
       ['input', 'output', 'find', 'replace', 'slide', 'shape', 'text', 'list_shapes'],
-      ['input', 'output', 'pages', 'extra', 'text'],
-      ['input', 'sheet', 'groupBy', 'metric', 'top', 'x', 'y'],
-      ['inputs', 'terms'],
-      ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author'],
-      ['input', 'output', 'sheet', 'cell', 'value', 'number', 'formula', 'name'],
-      ['input', 'output', 'find', 'replace', 'slide', 'shape', 'text'],
       ['input', 'output', 'pages', 'extra', 'text', 'angle'],
-      ['input', 'sheet', 'groupBy', 'metric', 'top'],
     ])
     expect(schemas.map(schema => schema.parameters.required)).toEqual([['input'], ['input', 'format'], ['input', 'format'], ['input', 'output'], ['input', 'output'], ['input', 'output'], ['input'], ['input'], ['inputs', 'terms']])
     expect(schemas[0]?.description).toBe('Render document pages, slides, or worksheet areas as images you can view.')
