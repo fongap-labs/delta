@@ -65,6 +65,15 @@ export interface DataResult {
   readonly dtypes: Readonly<Record<string, string>>
   readonly numeric: Readonly<Record<string, Readonly<Record<string, number | null>>>>
   readonly grouped?: Readonly<Record<string, Readonly<Record<string, number | string | null>>>>
+  readonly correlations?: Readonly<Record<string, Readonly<Record<string, number | null>>>>
+  readonly regression?: {
+    readonly x: string
+    readonly y: string
+    readonly rows: number
+    readonly slope: number
+    readonly intercept: number
+    readonly r2: number
+  }
 }
 
 /** Result of one PDF operation. */
@@ -260,7 +269,15 @@ export async function runOfficePdf(
  */
 export async function runOfficeData(
   python: string,
-  request: { readonly input: string; readonly sheet?: string; readonly groupBy?: string; readonly metric?: string; readonly top?: number },
+  request: {
+    readonly input: string
+    readonly sheet?: string
+    readonly groupBy?: string
+    readonly metric?: string
+    readonly top?: number
+    readonly x?: string
+    readonly y?: string
+  },
 ): Promise<DataResult> {
   try {
     const stdout = await runPython(python, [DATA_SCRIPT], JSON.stringify(request))

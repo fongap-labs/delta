@@ -222,7 +222,7 @@ describe('office schema', () => {
       ['input', 'output', 'sheet', 'cell', 'value', 'number', 'formula', 'name'],
       ['input', 'output', 'find', 'replace', 'slide', 'shape', 'text', 'list_shapes'],
       ['input', 'output', 'pages', 'extra', 'text'],
-      ['input', 'sheet', 'groupBy', 'metric', 'top'],
+      ['input', 'sheet', 'groupBy', 'metric', 'top', 'x', 'y'],
       ['inputs', 'terms'],
     ])
     expect(schemas.map(schema => schema.parameters.required)).toEqual([['input'], ['input', 'format'], ['input', 'format'], ['input', 'output'], ['input', 'output'], ['input', 'output'], ['input'], ['input'], ['inputs', 'terms']])
@@ -886,6 +886,13 @@ describe('revise', () => {
     const grouped = await office(ctx, { operation: 'analyze_data', input: 'sales.csv', groupBy: 'region', metric: 'amount' })
     expect(grouped.isError).toBe(false)
     expect(text(grouped)).toContain('"sum":30')
+    await writeFile(join(dir, 'trend.csv'), 'x,y\n1,3\n2,5\n3,7\n4,9\n')
+    const trend = await office(ctx, { operation: 'analyze_data', input: 'trend.csv', x: 'x', y: 'y' })
+    expect(trend.isError).toBe(false)
+    const fitted = JSON.parse(text(trend)) as { regression: { slope: number; intercept: number; r2: number } }
+    expect(fitted.regression.slope).toBeCloseTo(2)
+    expect(fitted.regression.intercept).toBeCloseTo(1)
+    expect(fitted.regression.r2).toBeCloseTo(1)
   })
 
   it.skipIf(bundledPython === undefined)('cross-checks shared facts across documents through the bundled Python', async () => {
