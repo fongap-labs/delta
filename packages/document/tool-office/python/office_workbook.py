@@ -26,8 +26,18 @@ def main() -> int:
     request = json.load(sys.stdin)
     workbook = load_workbook(request["input"])
     changes = []
+    sheets = []
     for operation in request["operations"]:
         kind = operation["op"]
+        if kind == "list_sheets":
+            for worksheet in workbook.worksheets:
+                sheets.append({
+                    "sheet": worksheet.title,
+                    "rows": worksheet.max_row,
+                    "columns": worksheet.max_column,
+                    "usedRange": worksheet.calculate_dimension(),
+                })
+            continue
         if kind == "rename_sheet":
             sheet = workbook[operation["sheet"]]
             sheet.title = operation["name"]
@@ -44,7 +54,7 @@ def main() -> int:
             cell.value = operation["value"]
         changes.append({"op": kind, "sheet": sheet.title, "cell": operation["cell"], "before": before, "after": _cell_text(cell.value)})
     workbook.save(request["output"])
-    json.dump({"status": "ok", "changes": changes}, sys.stdout)
+    json.dump({"status": "ok", "changes": changes, "sheets": sheets}, sys.stdout)
     sys.stdout.write("\n")
     return 0
 

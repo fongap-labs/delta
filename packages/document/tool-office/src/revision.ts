@@ -113,7 +113,7 @@ export interface PresentationResult {
 
 /** One workbook edit requested from the editor. */
 export interface WorkbookOperation {
-  readonly op: 'set_cell' | 'rename_sheet'
+  readonly op: 'set_cell' | 'rename_sheet' | 'list_sheets'
   readonly sheet?: string
   readonly cell?: string
   readonly value?: string | number
@@ -132,6 +132,7 @@ export interface WorkbookResult {
     readonly after?: string | null
     readonly name?: string
   }[]
+  readonly sheets: readonly { readonly sheet: string; readonly rows: number; readonly columns: number; readonly usedRange: string }[]
 }
 
 /** One text edit or resolution requested from the revision engine. */

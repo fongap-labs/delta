@@ -221,6 +221,9 @@ describe('office schema', () => {
       ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author', 'revision_id', 'revision_action', 'list_revisions', 'list_paragraphs', 'paragraph', 'paragraph_text', 'list_tables', 'table', 'row', 'column', 'cell_text'],
       ['input', 'output', 'sheet', 'cell', 'value', 'number', 'formula', 'name'],
       ['input', 'output', 'find', 'replace', 'slide', 'shape', 'text', 'list_shapes'],
+      ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author'],
+      ['input', 'output', 'sheet', 'cell', 'value', 'number', 'formula', 'name', 'list_sheets'],
+      ['input', 'output', 'find', 'replace', 'slide', 'shape', 'text'],
       ['input', 'output', 'pages', 'extra', 'text'],
       ['input', 'sheet', 'groupBy', 'metric', 'top', 'x', 'y'],
       ['inputs', 'terms'],
@@ -846,6 +849,10 @@ describe('revise', () => {
     expect(renamed.isError).toBe(false)
     const readBack = execFileSync(bundledPython!, ['-c', 'from openpyxl import load_workbook\nwb = load_workbook("book-renamed.xlsx")\nprint(wb.sheetnames[0], wb["Data"]["B2"].value)'], { cwd: dir, encoding: 'utf8' })
     expect(readBack.trim()).toBe('Data =SUM(A1:A2)')
+    const inventory = await office(ctx, { operation: 'edit_workbook', input: 'book-renamed.xlsx', output: 'book-inventory.xlsx', list_sheets: true })
+    expect(inventory.isError, text(inventory)).toBe(false)
+    expect(text(inventory)).toContain('"sheet":"Data"')
+    expect(text(inventory)).toContain('"usedRange":"A1:B2"')
   })
 
   it.skipIf(bundledPython === undefined)('edits presentation text through the bundled Python', async () => {
