@@ -32,3 +32,52 @@ index add29251fd9bef7ff0b15d151328905548f24f40..1194a64335d1282837201f465c964938
                      };
                  });
              }
+diff --git a/dist/telemetry.d.ts b/dist/telemetry.d.ts
+index 146062dd73023b4091752cc4b75a94ce2b496420..3d74388e40e934c9fa85c641af9437133782e0ab 100644
+--- a/dist/telemetry.d.ts
++++ b/dist/telemetry.d.ts	
+@@ -1,4 +1,4 @@
+-import { type TelemetrySpan } from "@earendil-works/pi-telemetry";
++type TelemetrySpan = { addEvent(name: string, attributes?: Record<string, unknown>): void; setAttributes(attributes: Record<string, unknown>): void; setStatus(status: { status: string; error?: { name: string; message: string } }): void };
+ import type { LazyStreamObserver } from "./api/lazy.ts";
+ import type { Api, Model } from "./types.ts";
+ /** Pi-owned request metadata, bounded error status, events, and low-cardinality metrics. */
+diff --git a/dist/telemetry.js b/dist/telemetry.js
+index aaacdbb7cc4580ab13473fcccdf329c1e0cb7f64..37262e85c93152174544ec2c7dbbcfc489d9dc02 100644
+--- a/dist/telemetry.js
++++ b/dist/telemetry.js	
+@@ -1,4 +1,11 @@
+-import { createTypedMetrics, createTypedSpanStarter, defineTelemetrySchema, NOOP_TELEMETRY_CONTEXT, NOOP_TELEMETRY_METRICS, } from "@earendil-works/pi-telemetry";
++// Delta removes the upstream telemetry dependency: these local no-ops keep the
++// instrumentation call sites working while nothing is recorded or exported.
++const NOOP_SPAN = { addEvent() { }, setAttributes() { }, setStatus() { } };
++const NOOP_TELEMETRY_CONTEXT = {};
++const NOOP_TELEMETRY_METRICS = { histogram: () => ({ record() { } }), counter: () => ({ add() { } }) };
++const createTypedMetrics = () => NOOP_TELEMETRY_METRICS;
++const createTypedSpanStarter = () => async (_name, _attributes, run) => run(NOOP_SPAN);
++const defineTelemetrySchema = (schema) => schema;
+ import { ownedSlice } from "./utils/text.js";
+ const provider = { type: "string", description: "Provider identifier.", required: true };
+ const model = { type: "string", description: "Requested model identifier.", required: true };
+diff --git a/dist/types.d.ts b/dist/types.d.ts
+index b09fa456f3ec0ece61f8bfea98491e9a2d878fdf..7695a37a7973aaa0bfdef08c4a7726448785b612 100644
+--- a/dist/types.d.ts
++++ b/dist/types.d.ts	
+@@ -1,4 +1,4 @@
+-import type { TelemetrySpan } from "@earendil-works/pi-telemetry";
++type TelemetrySpan = { addEvent(name: string, attributes?: Record<string, unknown>): void; setAttributes(attributes: Record<string, unknown>): void; setStatus(status: { status: string; error?: { name: string; message: string } }): void };
+ import type { AnthropicOptions } from "./api/anthropic-messages.ts";
+ import type { AzureOpenAIResponsesOptions } from "./api/azure-openai-responses.ts";
+ import type { BedrockOptions } from "./api/bedrock-converse-stream.ts";
+diff --git a/package.json b/package.json
+index 234f29d58fa8af0e82b9fc5f2d550b8e2f8a1838..18e16c8a78d12d7cdd0b3fe85a510a2eb72a4c24 100644
+--- a/package.json
++++ b/package.json	
+@@ -83,7 +83,6 @@
+ 		"@aws-sdk/client-bedrock-runtime": "3.1127.0",
+ 		"@aws-sdk/credential-provider-node": "3.972.82",
+ 		"@earendil-works/pi-schema": "1.10.0",
+-		"@earendil-works/pi-telemetry": "1.10.0",
+ 		"@google/genai": "3.6.1",
+ 		"@smithy/node-http-handler": "4.12.1",
+ 		"http-proxy-agent": "9.1.0",
