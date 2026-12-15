@@ -407,17 +407,17 @@ export function apply(ctx: Context, config: Config): void {
       await authorizeContent(ctx, target, info, exec.signal)
       const operations: RevisionOperation[] = isList
         ? [{ op: 'list_revisions' }]
-        : hasRevision
-          ? [{ op: args.revision_action === 'accept' ? 'accept_revision' : 'reject_revision', id: args.revision_id as number }]
-      const operations: RevisionOperation[] = isParagraphList
-        ? [{ op: 'list_paragraphs' }]
-        : hasParagraphEdit
-          ? [{ op: 'set_paragraph', index: args.paragraph as number, text: args.paragraph_text as string }]
-          : resolution === 'none'
-            ? [mode === 'insert_after'
-              ? { op: 'insert_after', find: args.find as string, text: args.replace as string }
-              : { op: mode, find: args.find as string, ...args.replace === undefined ? {} : { replace: args.replace } }]
-            : [{ op: resolution === 'accept' ? 'accept_all' : 'reject_all' }]
+        : isParagraphList
+          ? [{ op: 'list_paragraphs' }]
+          : hasRevision
+            ? [{ op: args.revision_action === 'accept' ? 'accept_revision' : 'reject_revision', id: args.revision_id as number }]
+            : hasParagraphEdit
+              ? [{ op: 'set_paragraph', index: args.paragraph as number, text: args.paragraph_text as string }]
+              : resolution === 'none'
+                ? [mode === 'insert_after'
+                  ? { op: 'insert_after', find: args.find as string, text: args.replace as string }
+                  : { op: mode, find: args.find as string, ...args.replace === undefined ? {} : { replace: args.replace } }]
+                : [{ op: resolution === 'accept' ? 'accept_all' : 'reject_all' }]
       const result = await runOfficeRevision(resolveOfficePython(), {
         input: resolve(cwd, args.input),
         output: resolve(cwd, args.output),
