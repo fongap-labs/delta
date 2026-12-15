@@ -7,7 +7,7 @@ import type {
 } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { InboxState } from '@deepseek-ai/dsh-agent/types'
 import { latestSideChatReturn, sideChatReturnProgress } from './return-status.ts'
-import { diffPreview, latestAssistantText } from './answer-diff.ts'
+import { applyLineDecision, latestAssistantText, lineDiff } from './answer-diff.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import type {
@@ -139,9 +139,14 @@ export function SideChatBody({
   const isRunning = currentSummary?.running ?? false
   const latestAnswer = latestAssistantText(sideChatEntries)
   const editedResult = sendOperation.current?.text ?? resultText
-  const resultDiff = latestAnswer === '' || editedResult.trim() === ''
-    ? []
-    : diffPreview(latestAnswer, editedResult).filter(line => line.kind !== 'kept').slice(0, 12)
+  const answerDiff = latestAnswer === '' || editedResult.trim() === '' ? [] : lineDiff(latestAnswer, editedResult)
+  const resultDiff = answerDiff
+    .flatMap((line, index) => line.kind === 'kept' ? [] : [{ ...line, index }])
+    .slice(0, 12)
+  const applyDiffLine = (index: number): void => {
+    setResultText(applyLineDecision(answerDiff, editedResult, index))
+    setDraftAddedKind(undefined)
+  }
   const isPromoted = sideChatSummary?.promotedAt !== undefined || relation?.promotedAt !== undefined
 
   useEffect(() => {
@@ -501,8 +506,13 @@ export function SideChatBody({
             />
             {resultDiff.length > 0 && (
               <div aria-label={t('result.diffTitle')}>
-                {resultDiff.map((line, index) => (
-                  <div key={index} data-kind={line.kind}>{line.kind === 'added' ? '+' : '-'} {line.text}</div>
+                {resultDiff.map(line => (
+                  <div key={line.index} data-kind={line.kind}>
+                    {line.kind === 'added' ? '+' : '-'} {line.text}
+                    <button type="button" onClick={() => { applyDiffLine(line.index) }}>
+                      {t(line.kind === 'added' ? 'result.revertLine' : 'result.restoreLine')}
+                    </button>
+                  </div>
                 ))}
               </div>
             )}

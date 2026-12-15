@@ -763,14 +763,20 @@ describe('Chat inject API', () => {
 const fileDrag = { prepare: vi.fn(async () => ({ start: () => true, release: () => {} })), reportFailure: vi.fn() }
 
 describe('side chat answer diff preview', () => {
-  it('lists added and removed lines only when the return text differs', async () => {
-    const { diffPreview } = await import('../src/client/side-chat/answer-diff.ts')
-    expect(diffPreview('alpha\nbeta', 'alpha\nbeta')).toEqual([])
-    expect(diffPreview('alpha\nbeta', 'alpha\nBETA')).toEqual([
-      { kind: 'kept', text: 'alpha' },
-      { kind: 'added', text: 'BETA' },
-      { kind: 'removed', text: 'beta' },
+  it('lists ordered kept, added and removed lines', async () => {
+    const { lineDiff } = await import('../src/client/side-chat/answer-diff.ts')
+    expect(lineDiff('alpha\nbeta', 'alpha\nbeta').map(line => line.kind)).toEqual(['kept', 'kept'])
+    expect(lineDiff('alpha\nbeta', 'alpha\nBETA').map(line => [line.kind, line.text])).toEqual([
+      ['kept', 'alpha'], ['removed', 'beta'], ['added', 'BETA'],
     ])
+  })
+
+  it('applies one per-line decision', async () => {
+    const { applyLineDecision, lineDiff } = await import('../src/client/side-chat/answer-diff.ts')
+    const diff = lineDiff('alpha\nbeta', 'alpha\nBETA')
+    expect(applyLineDecision(diff, 'alpha\nBETA', 1)).toBe('alpha\nbeta\nBETA')
+    expect(applyLineDecision(diff, 'alpha\nBETA', 2)).toBe('alpha')
+    expect(applyLineDecision(diff, 'alpha\nBETA', 0)).toBe('alpha\nBETA')
   })
 
   it('reads the latest assistant answer from the side chat entries', async () => {
