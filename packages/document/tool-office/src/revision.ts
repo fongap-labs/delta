@@ -37,6 +37,19 @@ export const WORKBOOK_SCRIPT = fileURLToPath(new URL('../python/office_workbook.
 /** The presentation editor shipped beside the built package. */
 export const PRESENTATION_SCRIPT = fileURLToPath(new URL('../python/office_presentation.py', import.meta.url))
 
+/** The PDF page and text engine shipped beside the built package. */
+export const PDF_SCRIPT = fileURLToPath(new URL('../python/office_pdf.py', import.meta.url))
+
+/** Result of one PDF operation. */
+export interface PdfResult {
+  readonly status: 'ok'
+  readonly mode: 'merge' | 'extract' | 'text'
+  readonly pages?: readonly number[] | null
+  readonly pageCount?: number
+  readonly text?: string
+  readonly truncated?: boolean
+}
+
 /** One presentation edit requested from the editor. */
 export interface PresentationOperation {
   readonly op: 'replace_text' | 'set_text'
@@ -182,5 +195,25 @@ export async function runOfficePresentation(
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
     throw new OfficeToolError(`Presentation edit failed: ${detail}`, 'OFFICE_CONVERSION_FAILED', { cause: error })
+  }
+}
+
+/**
+ * Run one PDF page or text operation through the packaged Python.
+ * @param python - bundled interpreter path.
+ * @param request - mode, input, optional pages, extra merge sources, and output.
+ * @returns the operation report, including extracted text in text mode.
+ * @throws OfficeToolError when the engine rejects the request or fails.
+ */
+export async function runOfficePdf(
+  python: string,
+  request: { readonly mode: 'merge' | 'extract' | 'text'; readonly input: string; readonly output?: string; readonly pages?: string; readonly extra?: readonly string[] },
+): Promise<PdfResult> {
+  try {
+    const stdout = await runPython(python, [PDF_SCRIPT], JSON.stringify(request))
+    return JSON.parse(stdout.trim()) as PdfResult
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error)
+    throw new OfficeToolError(`PDF operation failed: ${detail}`, 'OFFICE_CONVERSION_FAILED', { cause: error })
   }
 }
