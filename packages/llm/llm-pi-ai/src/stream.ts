@@ -32,7 +32,9 @@ export function mapUsage(usage: PiUsage): TokenUsage {
 }
 
 const LEADING_HTTP_STATUS = /^[45]\d\d\b/
-const MISTRAL_HTTP_STATUS = /^Mistral API error \(([45]\d\d)\):/i
+// Provider SDK wording carries the status in parentheses, e.g.
+// `OpenAI API error (401): ...` or `Mistral API error (429): ...`.
+const API_ERROR_HTTP_STATUS = /^[^()]*? API error \(([45]\d\d)\):/i
 const HTTP_STATUS_PREFIX = /^HTTP\s+([45]\d\d)\b/i
 
 // XXX(pi-ai upstream): pi-ai flattens the caught error to `error.message`
@@ -45,7 +47,7 @@ const HTTP_STATUS_PREFIX = /^HTTP\s+([45]\d\d)\b/i
 // us capture the cause ourselves), classify on `code`/`cause` instead of text.
 function classifyPiAiError(message: string): BuiltinLlmFailureCode {
   const leadingStatus = LEADING_HTTP_STATUS.exec(message)?.[0]
-  const outerStatus = leadingStatus ?? MISTRAL_HTTP_STATUS.exec(message)?.[1] ?? HTTP_STATUS_PREFIX.exec(message)?.[1]
+  const outerStatus = leadingStatus ?? API_ERROR_HTTP_STATUS.exec(message)?.[1] ?? HTTP_STATUS_PREFIX.exec(message)?.[1]
   const statusCode = outerStatus === undefined ? undefined : Number(outerStatus)
   if (statusCode === 429 && isQuotaExceededError(message)) return QUOTA_EXCEEDED_CODE
   const statusFailure = statusCode === undefined ? undefined : classifyCommonHttpStatus(statusCode)
