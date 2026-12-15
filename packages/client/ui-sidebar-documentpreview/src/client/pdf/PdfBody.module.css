@@ -9,7 +9,7 @@
   padding: var(--delta-space-3);
   overflow: visible;
   background: var(--delta-alias-bg-document-preview);
-  font-family: var(--delta-font, sans-serif);
+  font-family: var(--delta-font-family, sans-serif);
   white-space: normal;
 }
 

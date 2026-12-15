@@ -2,7 +2,7 @@
 .document {
   min-width: 0;
   padding: var(--delta-space-2-5) var(--delta-space-3);
-  font-family: var(--delta-font, inherit);
+  font-family: var(--delta-font-family, inherit);
   white-space: normal;
 }
 

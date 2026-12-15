@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "baseline": {
-    "revision": "bd1d1845f1d2fb0b764c86088bc9a5b9ee0b332a",
+    "revision": "71b0414202d8dc24eac883358620acc2bbae4555",
     "counts": {
       "tokenDefinitions": 1119,
       "primitiveTokenDefinitions": 0,
@@ -15,28 +15,28 @@
       "legacyDesignTokens": 0,
       "deepSeekDesignTokens": 0,
       "unauthorizedDesignLiterals": 0,
-      "sourceFilesScanned": 3449,
-      "visualSourceFilesAudited": 2108,
+      "sourceFilesScanned": 3451,
+      "visualSourceFilesAudited": 2109,
       "independentDesignExports": 1,
       "independentColorPaletteFiles": 0
     }
   },
   "current": {
     "counts": {
-      "tokenDefinitions": 847,
+      "tokenDefinitions": 850,
       "primitiveTokenDefinitions": 521,
-      "semanticTokenDefinitions": 174,
+      "semanticTokenDefinitions": 177,
       "componentTokenDefinitions": 143,
       "duplicateSemanticDefinitions": 0,
       "invalidTokenReferences": 0,
       "tokenCycles": 0,
       "unresolvedVariableReferences": 84,
-      "unusedTokens": 261,
+      "unusedTokens": 264,
       "legacyDesignTokens": 0,
       "deepSeekDesignTokens": 0,
       "unauthorizedDesignLiterals": 0,
-      "sourceFilesScanned": 3449,
-      "visualSourceFilesAudited": 2108,
+      "sourceFilesScanned": 3451,
+      "visualSourceFilesAudited": 2109,
       "independentDesignExports": 1,
       "independentColorPaletteFiles": 0
     },
