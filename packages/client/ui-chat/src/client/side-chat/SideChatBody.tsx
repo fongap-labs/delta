@@ -7,7 +7,7 @@ import type {
 } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { InboxState } from '@deepseek-ai/dsh-agent/types'
 import { latestSideChatReturn, sideChatReturnProgress } from './return-status.ts'
-import { applyLineDecision, latestAssistantText, lineDiff } from './answer-diff.ts'
+import { applyLineDecision, diffSummary, latestAssistantText, lineDiff } from './answer-diff.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import type {
@@ -143,6 +143,7 @@ export function SideChatBody({
   const resultDiff = answerDiff
     .flatMap((line, index) => line.kind === 'kept' ? [] : [{ ...line, index }])
     .slice(0, 12)
+  const summary = diffSummary(answerDiff)
   const applyDiffLine = (index: number): void => {
     setResultText(applyLineDecision(answerDiff, editedResult, index))
     setDraftAddedKind(undefined)
@@ -506,6 +507,7 @@ export function SideChatBody({
             />
             {resultDiff.length > 0 && (
               <div aria-label={t('result.diffTitle')}>
+                <p>+{summary.added} / -{summary.removed}</p>
                 {resultDiff.map(line => (
                   <div key={line.index} data-kind={line.kind}>
                     {line.kind === 'added' ? '+' : '-'} {line.text}

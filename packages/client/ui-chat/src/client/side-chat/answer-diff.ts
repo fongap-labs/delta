@@ -98,3 +98,15 @@ export function applyLineDecision(diff: readonly DiffLine[], edited: string, ind
   }
   return lines.join('\n')
 }
+
+/**
+ * Count the changes a return would carry.
+ * @param diff - ordered diff between the answer and the edited text.
+ * @returns added and removed line counts.
+ */
+export function diffSummary(diff: readonly DiffLine[]): { readonly added: number; readonly removed: number } {
+  return {
+    added: diff.filter(line => line.kind === 'added').length,
+    removed: diff.filter(line => line.kind === 'removed').length,
+  }
+}
