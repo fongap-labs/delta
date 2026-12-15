@@ -761,3 +761,24 @@ describe('Chat inject API', () => {
 })
 
 const fileDrag = { prepare: vi.fn(async () => ({ start: () => true, release: () => {} })), reportFailure: vi.fn() }
+
+describe('side chat answer diff preview', () => {
+  it('lists added and removed lines only when the return text differs', async () => {
+    const { diffPreview } = await import('../src/client/side-chat/answer-diff.ts')
+    expect(diffPreview('alpha\nbeta', 'alpha\nbeta')).toEqual([])
+    expect(diffPreview('alpha\nbeta', 'alpha\nBETA')).toEqual([
+      { kind: 'kept', text: 'alpha' },
+      { kind: 'added', text: 'BETA' },
+      { kind: 'removed', text: 'beta' },
+    ])
+  })
+
+  it('reads the latest assistant answer from the side chat entries', async () => {
+    const { latestAssistantText } = await import('../src/client/side-chat/answer-diff.ts')
+    const entry = (type: string, text: string) => ({ event: { type, data: { message: { content: [{ type: 'text', text }] } } } })
+    expect(latestAssistantText([
+      entry('assistant/message', 'first'), entry('user/message', 'ignored'), entry('assistant/message', 'second'),
+    ])).toBe('second')
+    expect(latestAssistantText([])).toBe('')
+  })
+})

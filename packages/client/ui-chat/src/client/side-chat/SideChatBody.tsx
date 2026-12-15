@@ -7,6 +7,7 @@ import type {
 } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { InboxState } from '@deepseek-ai/dsh-agent/types'
 import { latestSideChatReturn, sideChatReturnProgress } from './return-status.ts'
+import { diffPreview, latestAssistantText } from './answer-diff.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import type {
@@ -106,6 +107,7 @@ export function SideChatBody({
   const [parentReference, setParentReference] = useState<SessionReference>()
   const [parentInbox, setParentInbox] = useState<InboxState>()
   const [parentEntries, setParentEntries] = useState<readonly SessionEventLikeEntry[]>([])
+  const [sideChatEntries, setSideChatEntries] = useState<readonly SessionEventLikeEntry[]>([])
   const [relation, setRelation] = useState<SideChatRelation | null>(null)
   const [failure, setFailure] = useState<SideChatFailureStage>()
   const [operationError, setOperationError] = useState<string>()
@@ -135,6 +137,11 @@ export function SideChatBody({
     .filter(summary => summary.projectionValues?.sideChatSummary?.parentSessionId === parentSessionId)
     .sort((left, right) => right.updatedAt - left.updatedAt)
   const isRunning = currentSummary?.running ?? false
+  const latestAnswer = latestAssistantText(sideChatEntries)
+  const editedResult = sendOperation.current?.text ?? resultText
+  const resultDiff = latestAnswer === '' || editedResult.trim() === ''
+    ? []
+    : diffPreview(latestAnswer, editedResult).filter(line => line.kind !== 'kept').slice(0, 12)
   const isPromoted = sideChatSummary?.promotedAt !== undefined || relation?.promotedAt !== undefined
 
   useEffect(() => {
@@ -198,6 +205,18 @@ export function SideChatBody({
       setRelation(value === null || value === undefined ? null : value as SideChatRelation)
     }
     const stop = face.subscribe(update)
+    update()
+    return stop
+  }, [reference])
+
+  useEffect(() => {
+    if (reference === undefined) {
+      setSideChatEntries([])
+      return
+    }
+    const binding = reference.binding
+    const update = (): void => { setSideChatEntries(binding.eventSource.getSnapshot().entries) }
+    const stop = binding.eventSource.subscribe(update)
     update()
     return stop
   }, [reference])
@@ -480,6 +499,13 @@ export function SideChatBody({
               placeholder={t('result.placeholder')}
               disabled={isResultBusy || resultState === 'sent' || sendOperation.current !== undefined}
             />
+            {resultDiff.length > 0 && (
+              <div aria-label={t('result.diffTitle')}>
+                {resultDiff.map((line, index) => (
+                  <div key={index} data-kind={line.kind}>{line.kind === 'added' ? '+' : '-'} {line.text}</div>
+                ))}
+              </div>
+            )}
             <button type="button" onClick={() => { addResultToDraft() }}
               disabled={isBusy || resultText.trim() === '' || draftAddedKind === 'result'}>
               {t(draftAddedKind === 'result' ? 'result.draftAdded' : 'result.addDraft')}
