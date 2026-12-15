@@ -215,13 +215,14 @@ describe('office schema', () => {
   it('declares the model-facing description and parameters', async () => {
     const { ctx } = await setup()
     const schemas = ctx.tools.schemas()
-    expect(schemas.map(schema => schema.name)).toEqual(['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook'])
+    expect(schemas.map(schema => schema.name)).toEqual(['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation'])
     expect(schemas.map(schema => Object.keys(schema.parameters.properties ?? {}))).toEqual([
       ['input', 'pages', 'sheet', 'range', 'dpi'], ['input', 'format', 'sheet'], ['input', 'format'],
       ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author'],
       ['input', 'output', 'sheet', 'cell', 'value', 'number', 'formula', 'name'],
+      ['input', 'output', 'find', 'replace', 'slide', 'shape', 'text'],
     ])
-    expect(schemas.map(schema => schema.parameters.required)).toEqual([['input'], ['input', 'format'], ['input', 'format'], ['input', 'output'], ['input', 'output']])
+    expect(schemas.map(schema => schema.parameters.required)).toEqual([['input'], ['input', 'format'], ['input', 'format'], ['input', 'output'], ['input', 'output'], ['input', 'output']])
     expect(schemas[0]?.description).toBe('Render document pages, slides, or worksheet areas as images you can view.')
     expect(schemas[1]?.parameters).toMatchObject({ properties: { format: { enum: ['pdf', 'docx', 'odt', 'txt', 'xlsx', 'ods', 'csv', 'pptx', 'odp'] } } })
     expect(schemas[2]?.parameters).toMatchObject({ properties: { format: { enum: ['xlsx', 'ods'] } } })
@@ -237,7 +238,7 @@ describe('office schema', () => {
 
   it('removes the tool when its plugin fiber is disposed', async () => {
     const { ctx, fiber } = await setup()
-    expect(ctx.tools.definitions()).toHaveLength(5)
+    expect(ctx.tools.definitions()).toHaveLength(6)
     await fiber.dispose()
     expect(ctx.tools.definitions()).toHaveLength(0)
   })
@@ -442,7 +443,7 @@ describe('Office service failures', () => {
 
   it('stays registered without the Office service, fails each call as unavailable, and uses the service once it is provided', async () => {
     const { ctx, kit } = await setup({ kit: false })
-    expect(ctx.tools.schemas().map(tool => tool.name)).toEqual(['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook'])
+    expect(ctx.tools.schemas().map(tool => tool.name)).toEqual(['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation'])
     for (const [args, verb] of [
       [{ operation: 'render', input: 'deck.pptx' }, 'render'],
       [{ operation: 'convert', input: 'deck.pptx', format: 'pdf' }, 'convert'],
@@ -610,7 +611,7 @@ describe('arguments and paths', () => {
     [{ operation: 'convert', input: 'deck.pptx', format: 'pdf', dpi: 96 }, 'dpi applies only to office_render'],
     [{ operation: 'recalculate', input: 'book.xlsx', format: 'xlsx', sheet: 'Data' }, 'sheet applies only to office_render or office_convert'],
     [{ operation: 'recalculate', input: 'book.xlsx', format: 'xlsx', pages: [1] }, 'pages applies only to office_render'],
-    [{ operation: 'render', input: 'deck.pptx', output: 'deck.pdf' }, 'output applies only to office_revise or office_edit_workbook'],
+    [{ operation: 'render', input: 'deck.pptx', output: 'deck.pdf' }, 'output applies only to office_revise or office_edit_workbook or office_edit_presentation'],
     [{ operation: 'render', input: 'book.xlsx', pages: [1] }, 'pages does not apply to spreadsheets'],
     [{ operation: 'render', input: 'deck.pptx', pages: [] }, 'pages must list distinct one-based page numbers'],
     [{ operation: 'render', input: 'deck.pptx', pages: [0] }, 'pages must list distinct one-based page numbers'],
@@ -629,7 +630,7 @@ describe('arguments and paths', () => {
   it('prefixes argument refusals with the argument error label', async () => {
     const { ctx } = await setup()
     expect(text(await office(ctx, { operation: 'render', input: 'deck.pptx', output: 'deck.pdf' })))
-      .toBe('Error: invalid arguments: output applies only to office_revise or office_edit_workbook')
+      .toBe('Error: invalid arguments: output applies only to office_revise or office_edit_workbook or office_edit_presentation')
     expect(text(await office(ctx, { operation: 'render', input: 'deck.pptx', dpi: 23 })))
       .toBe('Error: invalid arguments: dpi must be an integer from 24 to 600')
   })
@@ -839,5 +840,15 @@ describe('revise', () => {
     expect(renamed.isError).toBe(false)
     const readBack = execFileSync(bundledPython!, ['-c', 'from openpyxl import load_workbook\nwb = load_workbook("book-renamed.xlsx")\nprint(wb.sheetnames[0], wb["Data"]["B2"].value)'], { cwd: dir, encoding: 'utf8' })
     expect(readBack.trim()).toBe('Data =SUM(A1:A2)')
+  })
+
+  it.skipIf(bundledPython === undefined)('edits presentation text through the bundled Python', async () => {
+    execFileSync(bundledPython!, ['-c', 'from pptx import Presentation\np = Presentation()\ns = p.slides.add_slide(p.slide_layouts[1])\ns.shapes.title.text = "Quarterly old report"\np.save("deck-source.pptx")'], { cwd: dir })
+    const { ctx } = await setup()
+    const edited = await office(ctx, { operation: 'edit_presentation', input: 'deck-source.pptx', output: 'deck-edited.pptx', find: 'old', replace: 'new' })
+    expect(edited.isError).toBe(false)
+    expect(text(edited)).toContain('"after":"Quarterly new report"')
+    const readBack = execFileSync(bundledPython!, ['-c', 'from pptx import Presentation\nprint(Presentation("deck-edited.pptx").slides[0].shapes.title.text)'], { cwd: dir, encoding: 'utf8' })
+    expect(readBack.trim()).toBe('Quarterly new report')
   })
 })
