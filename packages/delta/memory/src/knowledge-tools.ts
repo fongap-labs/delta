@@ -1,10 +1,7 @@
 /** Product-facing knowledge tools with workspace ownership, approval, and provenance gates. */
-import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { Context } from '@deepseek-ai/cordis'
-import type { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-user-approval'
-import type { Workspace, WorkspaceId } from '@deepseek-ai/dsh-workspace'
 import en from './locale/en-US.json' with { type: 'json' }
 import zh from './locale/zh-CN.json' with { type: 'json' }
 import {
@@ -16,75 +13,12 @@ import {
   type KnowledgeSourceKind,
   type KnowledgeTable,
 } from './knowledge.ts'
+import { approvalExec, approvalText, boundedString, requireWorkspace, requestApproval, serialize } from './guards.ts'
 
 const MAX_SUBJECT_LENGTH = 200
 const MAX_CONTENT_LENGTH = 4000
 const MAX_REF_LENGTH = 200
 const MAX_EVIDENCE_REFS = 20
-
-type DisplayReason = { en: string; zh: string }
-type ApprovalExec = { agent: Agent; callId?: ToolCallId; signal: AbortSignal }
-type ApprovalOutcome = 'allowed-once' | 'denied' | 'cancelled' | 'unavailable'
-
-/** Interpolate a bilingual approval reason with caller-visible values. */
-function approvalText(english: string, chinese: string, values: Readonly<Record<string, string>>): DisplayReason {
-  const interpolate = (template: string) => template.replace(
-    /\{([^{}]+)\}/gu,
-    (match, key: string) => values[key] ?? match,
-  )
-  return { en: interpolate(english), zh: interpolate(chinese) }
-}
-
-/** Require an agent that belongs to the addressed workspace. */
-function requireWorkspace(ctx: Context, workspaceId: string, agent: Agent | undefined): Workspace {
-  if (agent === undefined) throw new Error('Knowledge tools require an active agent')
-  const workspace = ctx.workspaceRegistry.get(workspaceId as WorkspaceId)
-  if (workspace === undefined || !workspace.sessionIds.includes(agent.session.id)) {
-    throw new Error('Workspace access denied')
-  }
-  return workspace
-}
-
-/** Normalize the approval service outcome into the tool's closed status set. */
-function deniedStatus(outcome: string): ApprovalOutcome {
-  if (outcome === 'cancelled') return 'cancelled'
-  if (outcome === 'unavailable') return 'unavailable'
-  return 'denied'
-}
-
-/** Ask for one-time approval with the exact content the user will authorize. */
-async function requestApproval(
-  ctx: Context,
-  exec: ApprovalExec,
-  toolName: string,
-  reason: string,
-  displayReason: DisplayReason,
-): Promise<ApprovalOutcome> {
-  const outcome = await ctx.approval.request({
-    agent: exec.agent,
-    toolName,
-    ...(exec.callId === undefined ? {} : { callId: exec.callId }),
-    reason,
-    displayReason,
-    signal: exec.signal,
-  }) as ApprovalOutcome
-  return outcome === 'allowed-once' ? 'allowed-once' : deniedStatus(outcome)
-}
-
-/** Serialize writes so approval-time and commit-time ownership checks cannot interleave. */
-function serialize<T>(operation: () => Promise<T>, writeTail: { value: Promise<void> }): Promise<T> {
-  const result = writeTail.value.then(operation)
-  writeTail.value = result.then(() => undefined, () => undefined)
-  return result
-}
-
-/** Validate and bound a caller-supplied string. */
-function boundedString(value: unknown, field: string, maximum: number): string {
-  if (typeof value !== 'string' || value.trim().length === 0 || value.length > maximum) {
-    throw new Error(`Invalid ${field}`)
-  }
-  return value
-}
 
 /** Resolve and validate a provenance kind. */
 function sourceKind(value: unknown): KnowledgeSourceKind {
@@ -126,16 +60,6 @@ function renderResult(_args: unknown, value: unknown) {
       ? en.output.untrustedKnowledgePrefix + JSON.stringify(value)
       : JSON.stringify(value),
   }]
-}
-
-/** Require the live caller and optional call identity. */
-function approvalExec(exec: { agent?: Agent; callId?: ToolCallId; signal: AbortSignal }): ApprovalExec {
-  if (exec.agent === undefined) throw new Error('Knowledge tools require an active agent')
-  return {
-    agent: exec.agent,
-    ...(exec.callId === undefined ? {} : { callId: exec.callId }),
-    signal: exec.signal,
-  }
 }
 
 /**
