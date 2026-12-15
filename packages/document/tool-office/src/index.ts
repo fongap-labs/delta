@@ -137,6 +137,7 @@ const WORKBOOK_PARAMETERS = {
   number: { type: 'number', description: 'Numeric value written to cell.' },
   formula: { type: 'string', description: 'Formula written to cell, for example =SUM(A1:A3).' },
   name: { type: 'string', description: 'New worksheet name; renames sheet instead of editing a cell.' },
+  list_sheets: { type: 'boolean', description: 'List worksheets with their dimensions and used range.' },
 } as const
 
 /** Accepted parameter names of the workbook tool. */
@@ -383,6 +384,18 @@ export function apply(ctx: Context, config: Config): void {
           operation: { type: 'string', const: 'edit_workbook', required: true },
           input: { type: 'string', required: true },
           output: { type: 'string', required: true },
+          sheets: {
+            type: 'array', required: true,
+            items: {
+              type: 'object', additionalProperties: false,
+              properties: {
+                sheet: { type: 'string', required: true },
+                rows: { type: 'integer', required: true },
+                columns: { type: 'integer', required: true },
+                usedRange: { type: 'string', required: true },
+              },
+            },
+          },
           changes: {
             type: 'array', required: true,
             items: {
@@ -407,10 +420,11 @@ export function apply(ctx: Context, config: Config): void {
       if (!args.input.endsWith('.xlsx') || !args.output.endsWith('.xlsx')) {
         throw new ToolArgsError(['invalid arguments: input and output must be .xlsx files'])
       }
+      const isSheetList = args.list_sheets === true
       const hasRename = args.name !== undefined
       const editValues = [args.value, args.number, args.formula].filter(candidate => candidate !== undefined)
       const hasCellEdit = args.cell !== undefined && editValues.length === 1
-      if (hasRename === hasCellEdit) {
+      if (!isSheetList && hasRename === hasCellEdit) {
         throw new ToolArgsError(['invalid arguments: provide name to rename a sheet, or cell with exactly one of value, number, formula'])
       }
       if (hasRename && args.sheet === undefined) {
@@ -422,16 +436,18 @@ export function apply(ctx: Context, config: Config): void {
       const cwd = await ctx.workingDirectory.ensure(exec.agent, exec.signal)
       const { target, info } = await readableInput(ctx, args.input, { cwd, signal: exec.signal })
       await authorizeContent(ctx, target, info, exec.signal)
-      const operation = hasRename
-        ? { op: 'rename_sheet' as const, sheet: args.sheet as string, name: args.name as string }
-        : {
-          op: 'set_cell' as const,
-          ...args.sheet === undefined ? {} : { sheet: args.sheet },
-          cell: args.cell as string,
-          ...args.formula !== undefined
-            ? { formula: args.formula }
-            : args.number !== undefined ? { value: args.number } : { value: args.value as string },
-        }
+      const operation = isSheetList
+        ? { op: 'list_sheets' as const }
+        : hasRename
+          ? { op: 'rename_sheet' as const, sheet: args.sheet as string, name: args.name as string }
+          : {
+            op: 'set_cell' as const,
+            ...args.sheet === undefined ? {} : { sheet: args.sheet },
+            cell: args.cell as string,
+            ...args.formula !== undefined
+              ? { formula: args.formula }
+              : args.number !== undefined ? { value: args.number } : { value: args.value as string },
+          }
       const result = await runOfficeWorkbook(resolveOfficePython(), {
         input: resolve(cwd, args.input),
         output: resolve(cwd, args.output),
@@ -441,6 +457,7 @@ export function apply(ctx: Context, config: Config): void {
         operation: 'edit_workbook' as const,
         input: args.input,
         output: args.output,
+        sheets: result.sheets.map(sheet => ({ sheet: sheet.sheet, rows: sheet.rows, columns: sheet.columns, usedRange: sheet.usedRange })),
         changes: result.changes.map(change => ({
           op: change.op,
           ...change.sheet === undefined ? {} : { sheet: change.sheet },
