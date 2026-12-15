@@ -18,6 +18,14 @@ const printer = ts.createPrinter()
 const sourceFile = ts.createSourceFile('provider-data.ts', '', ts.ScriptTarget.Latest)
 const quote = (value: string): string => printer.printNode(ts.EmitHint.Expression, ts.factory.createStringLiteral(value, true), sourceFile)
 
+// `builtinProviders()` omits google-ai-ultra because it needs the app's own
+// Google client (pi-ai providers/all.d.ts), and no environment metadata is
+// discoverable without one. Keep an explicit entry so the provider catalog type
+// stays complete instead of silently narrowing.
+const CATALOG_ONLY_PROVIDERS: Readonly<Record<string, ProviderData>> = {
+  'google-ai-ultra': { env: [] },
+}
+
 // Endpoint variables read by API implementations, outside AuthContext and
 // uppercase catalog URL placeholders. Keep exceptions here, not in the UI.
 const SUPPLEMENTS: Readonly<Record<string, { baseURLEnv: readonly string[] }>> = {
@@ -115,6 +123,9 @@ export async function generateProviderData(providers: readonly Provider[] = buil
       ...fixed && !fixed.includes('{') ? { defaultBaseURL: fixed } : {},
       ...baseURLEnv.length === 0 ? {} : { baseURLEnv },
     }
+  }
+  for (const [id, metadata] of Object.entries(CATALOG_ONLY_PROVIDERS)) {
+    data[id] ??= metadata
   }
   return data
 }
