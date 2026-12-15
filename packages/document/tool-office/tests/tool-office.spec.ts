@@ -215,7 +215,7 @@ describe('office schema', () => {
   it('declares the model-facing description and parameters', async () => {
     const { ctx } = await setup()
     const schemas = ctx.tools.schemas()
-    expect(schemas.map(schema => schema.name)).toEqual(['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation', 'office_pdf', 'office_analyze_data'])
+    expect(schemas.map(schema => schema.name)).toEqual(['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation', 'office_pdf', 'office_analyze_data', 'office_cross_check'])
     expect(schemas.map(schema => Object.keys(schema.parameters.properties ?? {}))).toEqual([
       ['input', 'pages', 'sheet', 'range', 'dpi'], ['input', 'format', 'sheet'], ['input', 'format'],
       ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author'],
@@ -223,8 +223,9 @@ describe('office schema', () => {
       ['input', 'output', 'find', 'replace', 'slide', 'shape', 'text'],
       ['input', 'output', 'pages', 'extra', 'text'],
       ['input', 'sheet', 'groupBy', 'metric', 'top'],
+      ['inputs', 'terms'],
     ])
-    expect(schemas.map(schema => schema.parameters.required)).toEqual([['input'], ['input', 'format'], ['input', 'format'], ['input', 'output'], ['input', 'output'], ['input', 'output'], ['input'], ['input']])
+    expect(schemas.map(schema => schema.parameters.required)).toEqual([['input'], ['input', 'format'], ['input', 'format'], ['input', 'output'], ['input', 'output'], ['input', 'output'], ['input'], ['input'], ['inputs', 'terms']])
     expect(schemas[0]?.description).toBe('Render document pages, slides, or worksheet areas as images you can view.')
     expect(schemas[1]?.parameters).toMatchObject({ properties: { format: { enum: ['pdf', 'docx', 'odt', 'txt', 'xlsx', 'ods', 'csv', 'pptx', 'odp'] } } })
     expect(schemas[2]?.parameters).toMatchObject({ properties: { format: { enum: ['xlsx', 'ods'] } } })
@@ -240,7 +241,7 @@ describe('office schema', () => {
 
   it('removes the tool when its plugin fiber is disposed', async () => {
     const { ctx, fiber } = await setup()
-    expect(ctx.tools.definitions()).toHaveLength(8)
+    expect(ctx.tools.definitions()).toHaveLength(9)
     await fiber.dispose()
     expect(ctx.tools.definitions()).toHaveLength(0)
   })
@@ -445,7 +446,7 @@ describe('Office service failures', () => {
 
   it('stays registered without the Office service, fails each call as unavailable, and uses the service once it is provided', async () => {
     const { ctx, kit } = await setup({ kit: false })
-    expect(ctx.tools.schemas().map(tool => tool.name)).toEqual(['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation', 'office_pdf', 'office_analyze_data'])
+    expect(ctx.tools.schemas().map(tool => tool.name)).toEqual(['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation', 'office_pdf', 'office_analyze_data', 'office_cross_check'])
     for (const [args, verb] of [
       [{ operation: 'render', input: 'deck.pptx' }, 'render'],
       [{ operation: 'convert', input: 'deck.pptx', format: 'pdf' }, 'convert'],
@@ -880,5 +881,16 @@ describe('revise', () => {
     const grouped = await office(ctx, { operation: 'analyze_data', input: 'sales.csv', groupBy: 'region', metric: 'amount' })
     expect(grouped.isError).toBe(false)
     expect(text(grouped)).toContain('"sum":30')
+  })
+
+  it.skipIf(bundledPython === undefined)('cross-checks shared facts across documents through the bundled Python', async () => {
+    execFileSync(bundledPython!, ['-c', 'from docx import Document\nplan = Document()\nplan.add_paragraph("Budget total 120 USD")\nplan.add_paragraph("Owner: Alice")\nplan.save("plan.docx")\nreport = Document()\nreport.add_paragraph("Budget total 130 USD")\nreport.save("report.docx")'], { cwd: dir })
+    const { ctx } = await setup()
+    const checked = await office(ctx, { operation: 'cross_check', inputs: ['plan.docx', 'report.docx'], terms: ['Budget total', 'Owner: Alice'] })
+    expect(checked.isError).toBe(false)
+    const body = text(checked)
+    expect(body).toContain('"term":"Budget total"')
+    expect(body).toContain('"missingIn":["report.docx"]')
+    expect(body).toContain('"locations":["p1"]')
   })
 })

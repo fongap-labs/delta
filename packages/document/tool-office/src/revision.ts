@@ -43,6 +43,20 @@ export const PDF_SCRIPT = fileURLToPath(new URL('../python/office_pdf.py', impor
 /** The tabular analysis engine shipped beside the built package. */
 export const DATA_SCRIPT = fileURLToPath(new URL('../python/office_data.py', import.meta.url))
 
+/** The cross-document fact checker shipped beside the built package. */
+export const CROSS_CHECK_SCRIPT = fileURLToPath(new URL('../python/office_cross_check.py', import.meta.url))
+
+/** Per-file and per-term report of a cross-document check. */
+export interface CrossCheckResult {
+  readonly status: 'ok'
+  readonly files: readonly { readonly path: string; readonly segments: number; readonly chars: number }[]
+  readonly terms: readonly {
+    readonly term: string
+    readonly occurrences: readonly { readonly file: string; readonly count: number; readonly locations: readonly string[] }[]
+    readonly missingIn: readonly string[]
+  }[]
+}
+
 /** Deterministic analysis of one tabular source. */
 export interface DataResult {
   readonly rows: number
@@ -248,5 +262,25 @@ export async function runOfficeData(
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
     throw new OfficeToolError(`Data analysis failed: ${detail}`, 'OFFICE_CONVERSION_FAILED', { cause: error })
+  }
+}
+
+/**
+ * Cross-check shared terms across several documents through the packaged Python.
+ * @param python - bundled interpreter path.
+ * @param request - absolute input paths and the terms to locate.
+ * @returns per-file sizes and per-term occurrences, locations, and missing files.
+ * @throws OfficeToolError when the engine rejects the request or fails.
+ */
+export async function runOfficeCrossCheck(
+  python: string,
+  request: { readonly inputs: readonly string[]; readonly terms: readonly string[] },
+): Promise<CrossCheckResult> {
+  try {
+    const stdout = await runPython(python, [CROSS_CHECK_SCRIPT], JSON.stringify(request))
+    return JSON.parse(stdout.trim()) as CrossCheckResult
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error)
+    throw new OfficeToolError(`Cross-document check failed: ${detail}`, 'OFFICE_CONVERSION_FAILED', { cause: error })
   }
 }
