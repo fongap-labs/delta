@@ -14,7 +14,7 @@
  */
 import type { Volatile } from '@deepseek-ai/cordis'
 
-import type { CacheRetention, ChatTemplateKwargValue, ModelThinkingLevel, Provider, ThinkingBudgets, Transport } from '@earendil-works/pi-ai'
+import type { CacheRetention, ModelThinkingLevel, Provider, ThinkingBudgets, Transport } from '@earendil-works/pi-ai'
 import z from '@deepseek-ai/schemastery'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import type { CredentialRef } from '@deepseek-ai/dsh-credentials'
@@ -283,7 +283,7 @@ const thinkingBudgets = z.object({
  * thinking state, which makes a template-driven gateway configurable without
  * restating its template.
  */
-const chatTemplateKwarg: z<ChatTemplateKwargValue> = z.union([
+const chatTemplateKwarg = z.union([
   z.string(),
   z.number(),
   z.boolean(),
@@ -294,7 +294,11 @@ const chatTemplateKwarg: z<ChatTemplateKwargValue> = z.union([
   }),
 ])
 
-const compatProfile: z<PiAiCompatProfile> = z.object({
+// The template-kwarg value schema is wider than pi-ai's declared type (its
+// object members are optional and nullable), so the runtime schema is asserted
+// to the documented profile; PiAiCompatProfile is itself checked against
+// upstream in catalog.ts.
+const compatProfile = z.object({
   supportsStore: z.boolean(),
   supportsDeveloperRole: z.boolean(),
   supportsReasoningEffort: z.boolean(),
@@ -321,7 +325,7 @@ const compatProfile: z<PiAiCompatProfile> = z.object({
   forceAdaptiveThinking: z.boolean(),
   allowEmptySignature: z.boolean(),
   supportsStrictTools: z.boolean(),
-})
+}) as z<PiAiCompatProfile>
 
 /**
  * Keys are the offered levels, values their wire spellings. A valueless key
