@@ -372,6 +372,11 @@ export function apply(ctx: Context, config: Config): void {
             },
           },
           diff: { type: 'array', items: { type: 'string' }, required: true },
+          tables: {
+            type: 'array', required: true,
+            items: {
+              type: 'object', additionalProperties: false,
+              properties: {
                 table: { type: 'integer', required: true },
                 rows: { type: 'integer', required: true },
                 columns: { type: 'integer', required: true },
