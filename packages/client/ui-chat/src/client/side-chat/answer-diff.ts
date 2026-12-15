@@ -1,9 +1,13 @@
 /** Review helpers for returning an edited Side Chat answer to its main session. */
 
-/** One line of the preview between the answer and the edited return text. */
+/** One line of the ordered preview between the answer and the edited return text. */
 export interface DiffLine {
   readonly kind: 'kept' | 'added' | 'removed'
   readonly text: string
+  /** Zero-based line in the edited text for kept and added lines. */
+  readonly editedLine?: number
+  /** Zero-based line in the original answer for removed lines. */
+  readonly originalLine?: number
 }
 
 /** Minimal event shape the helpers read; the real Session events satisfy it. */
@@ -31,36 +35,66 @@ export function latestAssistantText(entries: readonly MessageEventLike[]): strin
 }
 
 /**
- * Line-level preview of what returning the edited text would change.
- *
- * Lines are compared as a multiset, so a preview lists the lines the main
- * session would gain and lose without pretending to be a minimal edit script.
- *
+ * Ordered line diff using a longest-common-subsequence table.
  * @param original - the Side Chat answer.
  * @param edited - the text the user is about to return.
- * @returns kept, added, and removed lines in stable order; empty when identical.
+ * @returns kept, added, and removed lines in document order.
  */
-export function diffPreview(original: string, edited: string): readonly DiffLine[] {
-  const originalLines = original.split('\n')
-  const editedLines = edited.split('\n')
-  const remaining = new Map<string, number>()
-  for (const line of originalLines) remaining.set(line, (remaining.get(line) ?? 0) + 1)
-  const result: DiffLine[] = []
-  for (const line of editedLines) {
-    const count = remaining.get(line) ?? 0
-    if (count > 0) {
-      remaining.set(line, count - 1)
-      result.push({ kind: 'kept', text: line })
+export function lineDiff(original: string, edited: string): readonly DiffLine[] {
+  const left = original.split('\n')
+  const right = edited.split('\n')
+  const table: number[][] = Array.from({ length: left.length + 1 }, () => Array.from({ length: right.length + 1 }, () => 0))
+  const common = (row: number, column: number): number => table[row]?.[column] ?? 0
+  for (let i = left.length - 1; i >= 0; i -= 1) {
+    for (let j = right.length - 1; j >= 0; j -= 1) {
+      const row = table[i]
+      if (row === undefined) continue
+      row[j] = left[i] === right[j] ? common(i + 1, j + 1) + 1 : Math.max(common(i + 1, j), common(i, j + 1))
+    }
+  }
+  const lines: DiffLine[] = []
+  let i = 0
+  let j = 0
+  while (i < left.length && j < right.length) {
+    if (left[i] === right[j]) {
+      lines.push({ kind: 'kept', text: right[j] ?? '', editedLine: j })
+      i += 1
+      j += 1
+    } else if (common(i + 1, j) >= common(i, j + 1)) {
+      lines.push({ kind: 'removed', text: left[i] ?? '', originalLine: i })
+      i += 1
     } else {
-      result.push({ kind: 'added', text: line })
+      lines.push({ kind: 'added', text: right[j] ?? '', editedLine: j })
+      j += 1
     }
   }
-  for (const line of originalLines) {
-    const count = remaining.get(line) ?? 0
-    if (count > 0) {
-      remaining.set(line, count - 1)
-      result.push({ kind: 'removed', text: line })
-    }
+  while (i < left.length) {
+    lines.push({ kind: 'removed', text: left[i] ?? '', originalLine: i })
+    i += 1
   }
-  return result.some(line => line.kind !== 'kept') ? result : []
+  while (j < right.length) {
+    lines.push({ kind: 'added', text: right[j] ?? '', editedLine: j })
+    j += 1
+  }
+  return lines
+}
+
+/**
+ * Apply one per-line decision: drop an added line, or restore a removed one.
+ * @param diff - ordered diff the decision was made on.
+ * @param edited - current return text.
+ * @param index - diff index of the decided line.
+ * @returns the updated return text; unchanged for a kept line.
+ */
+export function applyLineDecision(diff: readonly DiffLine[], edited: string, index: number): string {
+  const line = diff[index]
+  if (line === undefined || line.kind === 'kept') return edited
+  const lines = edited.split('\n')
+  if (line.kind === 'added' && line.editedLine !== undefined) {
+    lines.splice(line.editedLine, 1)
+  } else if (line.kind === 'removed') {
+    const anchor = diff.slice(index + 1).find(next => next.editedLine !== undefined)?.editedLine ?? lines.length
+    lines.splice(anchor, 0, line.text)
+  }
+  return lines.join('\n')
 }
