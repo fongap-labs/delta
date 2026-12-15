@@ -456,6 +456,8 @@ export function apply(ctx: Context, config: Config): void {
         throw new ToolArgsError(['invalid arguments: find is required unless resolve accepts or rejects revisions'])
       }
       if (!isTableList && !hasTableEdit && resolution === 'none' && mode !== 'delete' && args.replace === undefined) {
+        throw new ToolArgsError(['invalid arguments: replace is required for replace and insert_after modes'])
+      }
       const isCommentList = args.list_comments === true
       const isCommentAdd = args.comment_text !== undefined
       if (isCommentList && isCommentAdd) {
