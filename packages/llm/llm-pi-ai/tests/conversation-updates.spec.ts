@@ -250,27 +250,23 @@ describe('historical tool availability on the wire', () => {
     })
   })
 
-  it('loads Codex tool additions through tool-search output', async () => {
+  it('loads Codex tool additions through additional_tools input', async () => {
     // Codex extracts an account id from the token before contacting the mock server.
     const payload = Buffer.from(JSON.stringify({ 'https://api.openai.com/auth': { chatgpt_account_id: 'fixture-account' } })).toString('base64url')
     const token = `e30.${payload}.fixture`
     const update = addition()
-    const { requests } = await send('openai-codex', 'gpt-5.5', {
+    const { requests } = await send('openai-codex', 'gpt-5.6-sol', {
       messages: [user('first'), update], tools: [baseline, added],
       toolHistory: { tools: [baseline], updates: [{ messageId: update.id, additions: [added] }] },
     }, token)
     expect(requests).toHaveLength(1)
-    expect(requests[0]).toMatchObject({
-      tools: [{ type: 'function', name: 'read' }],
-      input: [
-        { role: 'user', content: [{ type: 'input_text', text: 'first' }] },
-        { type: 'tool_search_call', execution: 'client', arguments: { query: 'search', limit: 1 } },
-        { type: 'tool_search_output', execution: 'client', tools: [
-          { type: 'function', name: 'search', description: added.description, parameters: added.parameters, defer_loading: true },
-        ] },
-        { role: 'developer', content: 'Instruction one.\n\nInstruction two.' },
-      ],
-    })
+    // 1.10 declares mid-conversation tools as additional_tools input items
+    // instead of tool_search call/output pairs.
+    const input = (requests[0] as { input?: { type?: string; role?: string; tools?: { name?: string }[] }[] } | undefined)?.input ?? []
+    expect(input.map(item => item.type ?? item.role)).toEqual(['additional_tools', 'user', 'developer', 'additional_tools', 'developer'])
+    expect(input[0]?.tools?.map(tool => tool.name)).toEqual(['read'])
+    expect(input[3]?.tools?.map(tool => tool.name)).toEqual(['search'])
+    expect(requests[0]).not.toHaveProperty('tools')
   })
 
   it('retains removed declarations and reactivates them through Anthropic history', async () => {
@@ -301,9 +297,10 @@ describe('historical tool availability on the wire', () => {
     })
     expect(requests).toHaveLength(1)
     expect(requests[0]).toHaveProperty('tools', [expect.objectContaining({ name: 'search' })])
+    // 1.10 rebuilds the baseline from the surviving tools and does not resend
+    // the consumed update message, so only the user input remains.
     expect(requests[0]).toHaveProperty('input', [
       { role: 'user', content: [{ type: 'input_text', text: 'first' }] },
-      { role: 'developer', content: 'Instruction one.\n\nInstruction two.' },
     ])
     expect(JSON.stringify(requests[0])).not.toContain('tool_removal')
     expect(JSON.stringify(requests[0])).not.toContain('Read a file')
