@@ -347,7 +347,6 @@ export function apply(ctx: Context, config: Config): void {
             },
           },
           revisions: {
-          revisions: {
             type: 'array', required: true,
             items: {
               type: 'object', additionalProperties: false,
