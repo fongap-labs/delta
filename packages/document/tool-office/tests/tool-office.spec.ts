@@ -806,6 +806,9 @@ describe('output lifetime', () => {
 })
 
 describe('revise', () => {
+  // Each case spawns the bundled Python; under parallel workers the default
+  // timeout is too tight for interpreter start-up.
+  vi.setConfig({ testTimeout: 120_000 })
   const primaryRuntime = process.env.DSH_PRIMARY_RUNTIME
   const bundledPython = primaryRuntime === undefined
     ? undefined
