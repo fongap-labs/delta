@@ -870,6 +870,8 @@ describe('revise', () => {
     const extracted = await office(ctx, { operation: 'pdf', input: 'pdf-part.pdf', text: true })
     expect(extracted.isError).toBe(false)
     expect(text(extracted)).toContain('"mode":"text"')
+    // Blank pages carry no text layer, so the caller learns to render them instead.
+    expect(text(extracted)).toContain('"emptyPages":[1,2]')
   })
 
   it.skipIf(bundledPython === undefined)('analyzes tabular data through the bundled Python', async () => {

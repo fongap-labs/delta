@@ -75,6 +75,8 @@ export interface PdfResult {
   readonly pageCount?: number
   readonly text?: string
   readonly truncated?: boolean
+  /** Pages whose text layer is empty; likely scanned images needing render + vision. */
+  readonly emptyPages?: readonly number[]
 }
 
 /** One presentation edit requested from the editor. */
