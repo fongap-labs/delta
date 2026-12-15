@@ -153,6 +153,64 @@ def _rewrite_paragraph(paragraph, find, replacement, mode, author, timestamp):
     return True
 
 
+def _revisions(document):
+    """Every tracked revision currently stored, in document order."""
+    found = []
+    for element in document.element.body.iter():
+        if element.tag not in (qn("w:ins"), qn("w:del")):
+            continue
+        is_insertion = element.tag == qn("w:ins")
+        text = "".join(
+            node.text or ""
+            for node in element.iter(qn("w:t") if is_insertion else qn("w:delText"))
+        )
+        found.append({
+            "id": int(element.get(qn("w:id")) or 0),
+            "kind": "insertion" if is_insertion else "deletion",
+            "author": element.get(qn("w:author")) or "",
+            "date": element.get(qn("w:date")) or "",
+            "text": text,
+        })
+    return found
+
+
+def _resolve_one(document, revision_id, accept):
+    """Accept or reject one revision by id; keeps the other revisions intact."""
+    for element in list(document.element.body.iter()):
+        if element.tag not in (qn("w:ins"), qn("w:del")):
+            continue
+        if int(element.get(qn("w:id")) or -1) != revision_id:
+            continue
+        is_insertion = element.tag == qn("w:ins")
+        parent = element.getparent()
+        index = list(parent).index(element)
+        if (is_insertion and accept) or (not is_insertion and not accept):
+            for child in list(element):
+                for text in child.iter(qn("w:delText")):
+                    text.tag = qn("w:t")
+                parent.insert(index, child)
+                index += 1
+        parent.remove(element)
+        return True
+    return False
+
+
+def _plain_text(document):
+    return "\n".join(
+        "".join(node.text or "" for node in paragraph.iter(qn("w:t")))
+        for paragraph in document.element.body.iter(qn("w:p"))
+    )
+
+
+def _diff(before, after):
+    import difflib
+
+    return [
+        line for line in difflib.unified_diff(before.splitlines(), after.splitlines(), lineterm="", n=1)
+        if not line.startswith(("---", "+++"))
+    ]
+
+
 def _accept_all(document):
     body = document.element.body
     for deletion in list(body.iter(qn("w:del"))):
@@ -194,6 +252,7 @@ def main() -> int:
     author = request.get("author", "Delta")
     timestamp = _now()
     document = Document(source)
+    before = _plain_text(document)
     _remaining_revision_ids(document)
     applied = []
     for operation in request["operations"]:
@@ -201,6 +260,14 @@ def main() -> int:
         if kind in ("accept_all", "reject_all"):
             _accept_all(document) if kind == "accept_all" else _reject_all(document)
             applied.append({"op": kind})
+            continue
+        if kind == "list_revisions":
+            applied.append({"op": kind})
+            continue
+        if kind in ("accept_revision", "reject_revision"):
+            revision_id = int(operation["id"])
+            resolved = _resolve_one(document, revision_id, kind == "accept_revision")
+            applied.append({"op": kind, "id": revision_id, "matched": resolved})
             continue
         find = operation["find"]
         if kind == "replace":
@@ -218,7 +285,14 @@ def main() -> int:
                 break
         applied.append({"op": kind, "find": find, "matched": matched})
     document.save(destination)
-    json.dump({"status": "ok", "author": author, "applied": applied}, sys.stdout)
+    after = _plain_text(document)
+    json.dump({
+        "status": "ok",
+        "author": author,
+        "applied": applied,
+        "revisions": _revisions(document),
+        "diff": _diff(before, after),
+    }, sys.stdout)
     sys.stdout.write("\n")
     return 0
 
