@@ -537,6 +537,7 @@ export function apply(ctx: Context, config: Config): void {
           pageCount: { type: 'integer' },
           text: { type: 'string' },
           truncated: { type: 'boolean' },
+          emptyPages: { type: 'array', items: { type: 'integer' } },
         },
       },
       render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
@@ -581,6 +582,7 @@ export function apply(ctx: Context, config: Config): void {
         ...result.pageCount === undefined ? {} : { pageCount: result.pageCount },
         ...result.text === undefined ? {} : { text: result.text },
         ...result.truncated === undefined ? {} : { truncated: result.truncated },
+        ...result.emptyPages === undefined ? {} : { emptyPages: [...result.emptyPages] },
       }
     },
     presentCall: args => ({ card: 'generic', title: `Read ${args.input}`, kind: 'read', locations: [{ path: args.input }] }),

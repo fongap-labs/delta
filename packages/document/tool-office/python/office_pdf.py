@@ -44,10 +44,15 @@ def main() -> int:
     if mode == "text":
         reader = PdfReader(request["input"])
         indexes = _pages(request.get("pages"), len(reader.pages))
-        text = "\n".join(reader.pages[index].extract_text() or "" for index in indexes)
+        extracted = [(index, reader.pages[index].extract_text() or "") for index in indexes]
+        text = "\n".join(value for _, value in extracted)
+        # A page without a text layer is likely scanned: report it so the caller
+        # renders it for visual understanding instead of treating it as empty.
+        empty_pages = [index + 1 for index, value in extracted if value.strip() == ""]
         truncated = len(text) > MAX_TEXT_CHARS
         json.dump({"status": "ok", "mode": mode, "pages": [index + 1 for index in indexes],
-                   "text": text[:MAX_TEXT_CHARS], "truncated": truncated}, sys.stdout)
+                   "text": text[:MAX_TEXT_CHARS], "truncated": truncated,
+                   "emptyPages": empty_pages}, sys.stdout)
         sys.stdout.write("\n")
         return 0
     writer = PdfWriter()
