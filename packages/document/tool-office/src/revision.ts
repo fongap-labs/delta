@@ -31,6 +31,32 @@ function runPython(python: string, args: readonly string[], input: string): Prom
 /** The revision engine shipped beside the built package. */
 export const REVISION_SCRIPT = fileURLToPath(new URL('../python/office_revision.py', import.meta.url))
 
+/** The workbook editor shipped beside the built package. */
+export const WORKBOOK_SCRIPT = fileURLToPath(new URL('../python/office_workbook.py', import.meta.url))
+
+/** One workbook edit requested from the editor. */
+export interface WorkbookOperation {
+  readonly op: 'set_cell' | 'rename_sheet'
+  readonly sheet?: string
+  readonly cell?: string
+  readonly value?: string | number
+  readonly formula?: string
+  readonly name?: string
+}
+
+/** Per-cell change report returned by the workbook editor. */
+export interface WorkbookResult {
+  readonly status: 'ok'
+  readonly changes: readonly {
+    readonly op: string
+    readonly sheet?: string
+    readonly cell?: string
+    readonly before?: string | null
+    readonly after?: string | null
+    readonly name?: string
+  }[]
+}
+
 /** One text edit or resolution requested from the revision engine. */
 export interface RevisionOperation {
   readonly op: 'replace' | 'insert_after' | 'delete' | 'accept_all' | 'reject_all'
@@ -91,5 +117,25 @@ export async function runOfficeRevision(
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
     throw new OfficeToolError(`Word revision failed: ${detail}`, 'OFFICE_CONVERSION_FAILED', { cause: error })
+  }
+}
+
+/**
+ * Edit one workbook through the packaged Python and report every changed cell.
+ * @param python - bundled interpreter path.
+ * @param request - input, output, and the edits to apply.
+ * @returns the per-cell change report.
+ * @throws OfficeToolError when the editor rejects the request or fails.
+ */
+export async function runOfficeWorkbook(
+  python: string,
+  request: { readonly input: string; readonly output: string; readonly operations: readonly WorkbookOperation[] },
+): Promise<WorkbookResult> {
+  try {
+    const stdout = await runPython(python, [WORKBOOK_SCRIPT], JSON.stringify(request))
+    return JSON.parse(stdout.trim()) as WorkbookResult
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error)
+    throw new OfficeToolError(`Workbook edit failed: ${detail}`, 'OFFICE_CONVERSION_FAILED', { cause: error })
   }
 }

@@ -30,7 +30,7 @@ import { checkParameterNames, checkRenderArguments, checkConversionArguments, ex
 import { renderFileContent, renderImagesContent, type OfficeFileFormats, type OfficeFileValue,
   type OfficeRenderValue } from './content.ts'
 import { OFFICE_KIT_FAILURE_CODES, OfficeToolError } from './error.ts'
-import { resolveOfficePython, runOfficeRevision, type RevisionOperation } from './revision.ts'
+import { resolveOfficePython, runOfficeRevision, runOfficeWorkbook, type RevisionOperation } from './revision.ts'
 
 export type { OfficeToolErrorCode } from './error.ts'
 
@@ -87,7 +87,22 @@ const IMAGE_SCHEMA = {
 } as const
 
 const MISSING_FONTS_SCHEMA = { type: 'array', required: true, items: { type: 'string' } } as const
-const OFFICE_TOOL_NAMES: readonly string[] = ['office_render', 'office_convert', 'office_recalculate', 'office_revise']
+const OFFICE_TOOL_NAMES: readonly string[] = ['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook']
+
+/** Parameters of the workbook editing tool. */
+const WORKBOOK_PARAMETERS = {
+  input: { type: 'string', required: true, description: 'Workbook (.xlsx) to edit; never modified.' },
+  output: { type: 'string', required: true, description: 'Destination .xlsx for the edited copy.' },
+  sheet: { type: 'string', description: 'Worksheet name; defaults to the first sheet.' },
+  cell: { type: 'string', description: 'Cell address such as B2, for a value or formula edit.' },
+  value: { type: 'string', description: 'Text written to cell.' },
+  number: { type: 'number', description: 'Numeric value written to cell.' },
+  formula: { type: 'string', description: 'Formula written to cell, for example =SUM(A1:A3).' },
+  name: { type: 'string', description: 'New worksheet name; renames sheet instead of editing a cell.' },
+} as const
+
+/** Accepted parameter names of the workbook tool. */
+const WORKBOOK_PARAMETER_NAMES: readonly string[] = Object.keys(WORKBOOK_PARAMETERS)
 
 /** Parameters of the tracked-change Word revision tool. */
 const REVISE_PARAMETERS = {
@@ -136,6 +151,7 @@ const PARAMETER_NAMES: Readonly<Record<OfficeToolName, readonly string[]>> = {
   office_convert: Object.keys(CONVERT_PARAMETERS),
   office_recalculate: Object.keys(RECALCULATE_PARAMETERS),
   office_revise: REVISE_PARAMETER_NAMES,
+  office_edit_workbook: WORKBOOK_PARAMETER_NAMES,
 }
 
 /** Output definition of a file-producing `operation` whose `format` is one of `formats`. */
@@ -314,6 +330,87 @@ export function apply(ctx: Context, config: Config): void {
       }
     },
     presentCall: args => ({ card: 'generic', title: `Revise ${args.input}`, kind: 'edit', locations: [{ path: args.input }] }),
+  }), { when })
+  ctx.tools.register(defineTool({
+    name: 'office_edit_workbook',
+    description: 'Edit cells or rename sheets in an Excel workbook. Writes a new .xlsx copy and reports each changed cell; the input stays unchanged.',
+    parameters: WORKBOOK_PARAMETERS,
+    output: {
+      schema: {
+        type: 'object', additionalProperties: false,
+        properties: {
+          operation: { type: 'string', const: 'edit_workbook', required: true },
+          input: { type: 'string', required: true },
+          output: { type: 'string', required: true },
+          changes: {
+            type: 'array', required: true,
+            items: {
+              type: 'object', additionalProperties: false,
+              properties: {
+                op: { type: 'string', required: true },
+                sheet: { type: 'string' },
+                cell: { type: 'string' },
+                before: { type: 'string' },
+                after: { type: 'string' },
+                name: { type: 'string' },
+              },
+            },
+          },
+        },
+      },
+      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+    },
+    isConcurrencySafe: () => false,
+    async execute(args, exec) {
+      checkParameterNames('office_edit_workbook', args, PARAMETER_NAMES)
+      if (!args.input.endsWith('.xlsx') || !args.output.endsWith('.xlsx')) {
+        throw new ToolArgsError(['invalid arguments: input and output must be .xlsx files'])
+      }
+      const hasRename = args.name !== undefined
+      const editValues = [args.value, args.number, args.formula].filter(candidate => candidate !== undefined)
+      const hasCellEdit = args.cell !== undefined && editValues.length === 1
+      if (hasRename === hasCellEdit) {
+        throw new ToolArgsError(['invalid arguments: provide name to rename a sheet, or cell with exactly one of value, number, formula'])
+      }
+      if (hasRename && args.sheet === undefined) {
+        throw new ToolArgsError(['invalid arguments: renaming a sheet requires sheet'])
+      }
+      if (exec.agent === undefined) {
+        throw new ToolContextUnavailableError('cannot edit a workbook: Office tools run only in an Agent step')
+      }
+      const cwd = await ctx.workingDirectory.ensure(exec.agent, exec.signal)
+      const { target, info } = await readableInput(ctx, args.input, { cwd, signal: exec.signal })
+      await authorizeContent(ctx, target, info, exec.signal)
+      const operation = hasRename
+        ? { op: 'rename_sheet' as const, sheet: args.sheet as string, name: args.name as string }
+        : {
+          op: 'set_cell' as const,
+          ...args.sheet === undefined ? {} : { sheet: args.sheet },
+          cell: args.cell as string,
+          ...args.formula !== undefined
+            ? { formula: args.formula }
+            : args.number !== undefined ? { value: args.number } : { value: args.value as string },
+        }
+      const result = await runOfficeWorkbook(resolveOfficePython(), {
+        input: resolve(cwd, args.input),
+        output: resolve(cwd, args.output),
+        operations: [operation],
+      })
+      return {
+        operation: 'edit_workbook' as const,
+        input: args.input,
+        output: args.output,
+        changes: result.changes.map(change => ({
+          op: change.op,
+          ...change.sheet === undefined ? {} : { sheet: change.sheet },
+          ...change.cell === undefined ? {} : { cell: change.cell },
+          ...change.before == null ? {} : { before: change.before },
+          ...change.after == null ? {} : { after: change.after },
+          ...change.name === undefined ? {} : { name: change.name },
+        })),
+      }
+    },
+    presentCall: args => ({ card: 'generic', title: `Edit ${args.input}`, kind: 'edit', locations: [{ path: args.input }] }),
   }), { when })
 }
 
