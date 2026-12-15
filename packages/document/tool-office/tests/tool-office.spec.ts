@@ -218,8 +218,7 @@ describe('office schema', () => {
     expect(schemas.map(schema => schema.name)).toEqual(['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation', 'office_pdf', 'office_analyze_data', 'office_cross_check'])
     expect(schemas.map(schema => Object.keys(schema.parameters.properties ?? {}))).toEqual([
       ['input', 'pages', 'sheet', 'range', 'dpi'], ['input', 'format', 'sheet'], ['input', 'format'],
-      ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author', 'revision_id', 'revision_action', 'list_revisions'],
-      ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author', 'list_paragraphs', 'paragraph', 'paragraph_text'],
+      ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author', 'revision_id', 'revision_action', 'list_revisions', 'list_paragraphs', 'paragraph', 'paragraph_text'],
       ['input', 'output', 'sheet', 'cell', 'value', 'number', 'formula', 'name'],
       ['input', 'output', 'find', 'replace', 'slide', 'shape', 'text', 'list_shapes'],
       ['input', 'output', 'pages', 'extra', 'text'],
