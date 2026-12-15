@@ -10,7 +10,7 @@
   min-height: 0;
   padding: var(--delta-space-6);
   color: var(--delta-alias-label-secondary);
-  font-family: var(--delta-font, sans-serif);
+  font-family: var(--delta-font-family, sans-serif);
   font-size: var(--delta-content-font-size, var(--delta-font-size-14));
   line-height: var(--delta-line-height-normal);
   text-align: center;

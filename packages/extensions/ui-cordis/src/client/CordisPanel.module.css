@@ -191,7 +191,7 @@
 .rowId {
   flex: none;
   color: var(--delta-alias-label-tertiary);
-  font-family: var(--delta-font-mono, monospace);
+  font-family: var(--delta-font-family-code, monospace);
   font-size: var(--delta-font-size-11);
   line-height: var(--delta-line-height-20);
 }

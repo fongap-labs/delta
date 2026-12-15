@@ -38,6 +38,14 @@
   color: var(--delta-alias-label-primary-foreground);
 }
 
+.primary:active:not(:disabled) {
+  background: var(--delta-alias-brand-primary-pressed);
+}
+
+.primary:disabled {
+  background: var(--delta-alias-brand-primary-disabled);
+}
+
 @media (hover: hover) {
   .primary:hover:not(:disabled) {
     background: var(--delta-alias-button-primary-hover);

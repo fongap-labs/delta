@@ -215,16 +215,17 @@ describe('office schema', () => {
   it('declares the model-facing description and parameters', async () => {
     const { ctx } = await setup()
     const schemas = ctx.tools.schemas()
-    expect(schemas.map(schema => schema.name)).toEqual(['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation', 'office_pdf', 'office_analyze_data'])
+    expect(schemas.map(schema => schema.name)).toEqual(['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation', 'office_pdf', 'office_analyze_data', 'office_cross_check'])
     expect(schemas.map(schema => Object.keys(schema.parameters.properties ?? {}))).toEqual([
       ['input', 'pages', 'sheet', 'range', 'dpi'], ['input', 'format', 'sheet'], ['input', 'format'],
-      ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author'],
+      ['input', 'output', 'find', 'replace', 'mode', 'resolve', 'author', 'revision_id', 'revision_action', 'list_revisions'],
       ['input', 'output', 'sheet', 'cell', 'value', 'number', 'formula', 'name'],
-      ['input', 'output', 'find', 'replace', 'slide', 'shape', 'text'],
+      ['input', 'output', 'find', 'replace', 'slide', 'shape', 'text', 'list_shapes'],
       ['input', 'output', 'pages', 'extra', 'text'],
-      ['input', 'sheet', 'groupBy', 'metric', 'top'],
+      ['input', 'sheet', 'groupBy', 'metric', 'top', 'x', 'y'],
+      ['inputs', 'terms'],
     ])
-    expect(schemas.map(schema => schema.parameters.required)).toEqual([['input'], ['input', 'format'], ['input', 'format'], ['input', 'output'], ['input', 'output'], ['input', 'output'], ['input'], ['input']])
+    expect(schemas.map(schema => schema.parameters.required)).toEqual([['input'], ['input', 'format'], ['input', 'format'], ['input', 'output'], ['input', 'output'], ['input', 'output'], ['input'], ['input'], ['inputs', 'terms']])
     expect(schemas[0]?.description).toBe('Render document pages, slides, or worksheet areas as images you can view.')
     expect(schemas[1]?.parameters).toMatchObject({ properties: { format: { enum: ['pdf', 'docx', 'odt', 'txt', 'xlsx', 'ods', 'csv', 'pptx', 'odp'] } } })
     expect(schemas[2]?.parameters).toMatchObject({ properties: { format: { enum: ['xlsx', 'ods'] } } })
@@ -240,7 +241,7 @@ describe('office schema', () => {
 
   it('removes the tool when its plugin fiber is disposed', async () => {
     const { ctx, fiber } = await setup()
-    expect(ctx.tools.definitions()).toHaveLength(8)
+    expect(ctx.tools.definitions()).toHaveLength(9)
     await fiber.dispose()
     expect(ctx.tools.definitions()).toHaveLength(0)
   })
@@ -445,7 +446,7 @@ describe('Office service failures', () => {
 
   it('stays registered without the Office service, fails each call as unavailable, and uses the service once it is provided', async () => {
     const { ctx, kit } = await setup({ kit: false })
-    expect(ctx.tools.schemas().map(tool => tool.name)).toEqual(['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation', 'office_pdf', 'office_analyze_data'])
+    expect(ctx.tools.schemas().map(tool => tool.name)).toEqual(['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation', 'office_pdf', 'office_analyze_data', 'office_cross_check'])
     for (const [args, verb] of [
       [{ operation: 'render', input: 'deck.pptx' }, 'render'],
       [{ operation: 'convert', input: 'deck.pptx', format: 'pdf' }, 'convert'],
@@ -806,6 +807,9 @@ describe('output lifetime', () => {
 })
 
 describe('revise', () => {
+  // Each case spawns the bundled Python; under parallel workers the default
+  // timeout is too tight for interpreter start-up.
+  vi.setConfig({ testTimeout: 120_000 })
   const primaryRuntime = process.env.DSH_PRIMARY_RUNTIME
   const bundledPython = primaryRuntime === undefined
     ? undefined
@@ -850,6 +854,9 @@ describe('revise', () => {
     const edited = await office(ctx, { operation: 'edit_presentation', input: 'deck-source.pptx', output: 'deck-edited.pptx', find: 'old', replace: 'new' })
     expect(edited.isError).toBe(false)
     expect(text(edited)).toContain('"after":"Quarterly new report"')
+    const listed = await office(ctx, { operation: 'edit_presentation', input: 'deck-edited.pptx', output: 'deck-listed.pptx', list_shapes: true })
+    expect(listed.isError).toBe(false)
+    expect(text(listed)).toContain('"text":"Quarterly new report"')
     const readBack = execFileSync(bundledPython!, ['-c', 'from pptx import Presentation\nprint(Presentation("deck-edited.pptx").slides[0].shapes.title.text)'], { cwd: dir, encoding: 'utf8' })
     expect(readBack.trim()).toBe('Quarterly new report')
   })
@@ -866,6 +873,8 @@ describe('revise', () => {
     const extracted = await office(ctx, { operation: 'pdf', input: 'pdf-part.pdf', text: true })
     expect(extracted.isError).toBe(false)
     expect(text(extracted)).toContain('"mode":"text"')
+    // Blank pages carry no text layer, so the caller learns to render them instead.
+    expect(text(extracted)).toContain('"emptyPages":[1,2]')
   })
 
   it.skipIf(bundledPython === undefined)('analyzes tabular data through the bundled Python', async () => {
@@ -877,5 +886,52 @@ describe('revise', () => {
     const grouped = await office(ctx, { operation: 'analyze_data', input: 'sales.csv', groupBy: 'region', metric: 'amount' })
     expect(grouped.isError).toBe(false)
     expect(text(grouped)).toContain('"sum":30')
+    await writeFile(join(dir, 'trend.csv'), 'x,y\n1,3\n2,5\n3,7\n4,9\n')
+    const trend = await office(ctx, { operation: 'analyze_data', input: 'trend.csv', x: 'x', y: 'y' })
+    expect(trend.isError).toBe(false)
+    const fitted = JSON.parse(text(trend)) as { regression: { slope: number; intercept: number; r2: number } }
+    expect(fitted.regression.slope).toBeCloseTo(2)
+    expect(fitted.regression.intercept).toBeCloseTo(1)
+    expect(fitted.regression.r2).toBeCloseTo(1)
+  })
+
+  it.skipIf(bundledPython === undefined)('cross-checks shared facts across documents through the bundled Python', async () => {
+    execFileSync(bundledPython!, ['-c', 'from docx import Document\nplan = Document()\nplan.add_paragraph("Budget total 120 USD")\nplan.add_paragraph("Owner: Alice")\nplan.save("plan.docx")\nreport = Document()\nreport.add_paragraph("Budget total 130 USD")\nreport.save("report.docx")'], { cwd: dir })
+    const { ctx } = await setup()
+    const checked = await office(ctx, { operation: 'cross_check', inputs: ['plan.docx', 'report.docx'], terms: ['Budget total', 'Owner: Alice'] })
+    expect(checked.isError).toBe(false)
+    const body = text(checked)
+    expect(body).toContain('"term":"Budget total"')
+    expect(body).toContain('"missingIn":["report.docx"]')
+    expect(body).toContain('"locations":["p1"]')
+  })
+
+  it.skipIf(bundledPython === undefined)('accepts and rejects individual tracked revisions', async () => {
+    execFileSync(bundledPython!, ['-c', 'from docx import Document\ndoc = Document()\ndoc.add_paragraph("alpha one")\ndoc.add_paragraph("beta two")\ndoc.save("items.docx")'], { cwd: dir })
+    const { ctx } = await setup()
+    expect((await office(ctx, { operation: 'revise', input: 'items.docx', output: 'items-one.docx', find: 'one', replace: 'ONE' })).isError).toBe(false)
+    expect((await office(ctx, { operation: 'revise', input: 'items-one.docx', output: 'items-two.docx', find: 'two', replace: 'TWO' })).isError).toBe(false)
+
+    const listed = await office(ctx, { operation: 'revise', input: 'items-two.docx', output: 'items-listed.docx', list_revisions: true })
+    expect(listed.isError).toBe(false)
+    const revisions = (JSON.parse(text(listed)) as { revisions: { id: number; kind: string; text: string }[] }).revisions
+    expect(revisions).toHaveLength(4)
+    const insertionOne = revisions.find(revision => revision.kind === 'insertion' && revision.text === 'ONE')!
+    const insertionTwo = revisions.find(revision => revision.kind === 'insertion' && revision.text === 'TWO')!
+    const deletionTwo = revisions.find(revision => revision.kind === 'deletion' && revision.text === 'two')!
+
+    const accepted = await office(ctx, { operation: 'revise', input: 'items-two.docx', output: 'items-accepted.docx', revision_id: insertionOne.id, revision_action: 'accept' })
+    expect(accepted.isError).toBe(false)
+    // Accepting an insertion keeps the same visible text; it only removes the revision wrapper.
+    const acceptedValue = JSON.parse(text(accepted)) as { applied: unknown[]; revisions: unknown[] }
+    expect(acceptedValue.applied).toContainEqual({ op: 'accept_revision', id: insertionOne.id, matched: true })
+    expect(acceptedValue.revisions).toHaveLength(3)
+
+    const restored = await office(ctx, { operation: 'revise', input: 'items-accepted.docx', output: 'items-restored.docx', revision_id: deletionTwo.id, revision_action: 'reject' })
+    expect(restored.isError).toBe(false)
+    const rejected = await office(ctx, { operation: 'revise', input: 'items-restored.docx', output: 'items-rejected.docx', revision_id: insertionTwo.id, revision_action: 'reject' })
+    expect(rejected.isError).toBe(false)
+    const body = execFileSync(bundledPython!, ['-c', 'from docx import Document\nprint("|".join(p.text for p in Document("items-rejected.docx").paragraphs))'], { cwd: dir, encoding: 'utf8' })
+    expect(body.trim()).toBe('alpha ONE|beta two')
   })
 })

@@ -9,7 +9,7 @@
   height: max-content;
   min-height: 100%;
   padding: var(--delta-space-3);
-  font-family: var(--delta-font, sans-serif);
+  font-family: var(--delta-font-family, sans-serif);
   white-space: normal;
 }
 

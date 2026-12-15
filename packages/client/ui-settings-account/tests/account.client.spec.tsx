@@ -41,11 +41,11 @@ function mount(status: 'signed-out' | 'credential-stored' = 'signed-out') {
   return { account, openSettings, operations, start }
 }
 
-it('opens the same account menu on hover and click and shows the Delta mark while signed out', () => {
+it('opens the same account menu on hover and click and shows no brand mark while signed out', () => {
   mount()
   const trigger = screen.getByRole('button', { name: 'menu' })
   expect(trigger.getAttribute('aria-expanded')).toBe('false')
-  expect(trigger.querySelector('[aria-hidden="true"]')).not.toBeNull()
+  expect(trigger.querySelector('[aria-hidden="true"]')).toBeNull()
   fireEvent.pointerEnter(trigger.parentElement!)
   expect(trigger.getAttribute('aria-expanded')).toBe('true')
   fireEvent.pointerLeave(trigger.parentElement!)
