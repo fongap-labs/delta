@@ -30,7 +30,7 @@ import { checkParameterNames, checkRenderArguments, checkConversionArguments, ex
 import { renderFileContent, renderImagesContent, type OfficeFileFormats, type OfficeFileValue,
   type OfficeRenderValue } from './content.ts'
 import { OFFICE_KIT_FAILURE_CODES, OfficeToolError } from './error.ts'
-import { resolveOfficePython, runOfficeRevision, runOfficeWorkbook, type RevisionOperation } from './revision.ts'
+import { resolveOfficePython, runOfficePresentation, runOfficeRevision, runOfficeWorkbook, type RevisionOperation } from './revision.ts'
 
 export type { OfficeToolErrorCode } from './error.ts'
 
@@ -87,7 +87,21 @@ const IMAGE_SCHEMA = {
 } as const
 
 const MISSING_FONTS_SCHEMA = { type: 'array', required: true, items: { type: 'string' } } as const
-const OFFICE_TOOL_NAMES: readonly string[] = ['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook']
+const OFFICE_TOOL_NAMES: readonly string[] = ['office_render', 'office_convert', 'office_recalculate', 'office_revise', 'office_edit_workbook', 'office_edit_presentation']
+
+/** Parameters of the presentation editing tool. */
+const PRESENTATION_PARAMETERS = {
+  input: { type: 'string', required: true, description: 'Presentation (.pptx) to edit; never modified.' },
+  output: { type: 'string', required: true, description: 'Destination .pptx for the edited copy.' },
+  find: { type: 'string', description: 'Exact text replaced across every slide when provided.' },
+  replace: { type: 'string', description: 'Replacement text for find; defaults to removing it.' },
+  slide: { type: 'integer', description: 'One-based slide number for a targeted text replacement.' },
+  shape: { type: 'integer', description: 'One-based shape number on that slide.' },
+  text: { type: 'string', description: 'Complete replacement text for the targeted shape.' },
+} as const
+
+/** Accepted parameter names of the presentation tool. */
+const PRESENTATION_PARAMETER_NAMES: readonly string[] = Object.keys(PRESENTATION_PARAMETERS)
 
 /** Parameters of the workbook editing tool. */
 const WORKBOOK_PARAMETERS = {
@@ -152,6 +166,7 @@ const PARAMETER_NAMES: Readonly<Record<OfficeToolName, readonly string[]>> = {
   office_recalculate: Object.keys(RECALCULATE_PARAMETERS),
   office_revise: REVISE_PARAMETER_NAMES,
   office_edit_workbook: WORKBOOK_PARAMETER_NAMES,
+  office_edit_presentation: PRESENTATION_PARAMETER_NAMES,
 }
 
 /** Output definition of a file-producing `operation` whose `format` is one of `formats`. */
@@ -407,6 +422,74 @@ export function apply(ctx: Context, config: Config): void {
           ...change.before == null ? {} : { before: change.before },
           ...change.after == null ? {} : { after: change.after },
           ...change.name === undefined ? {} : { name: change.name },
+        })),
+      }
+    },
+    presentCall: args => ({ card: 'generic', title: `Edit ${args.input}`, kind: 'edit', locations: [{ path: args.input }] }),
+  }), { when })
+  ctx.tools.register(defineTool({
+    name: 'office_edit_presentation',
+    description: 'Replace text across slides or set one shape text in a PowerPoint presentation. Writes a new .pptx copy and reports each changed shape; the input stays unchanged.',
+    parameters: PRESENTATION_PARAMETERS,
+    output: {
+      schema: {
+        type: 'object', additionalProperties: false,
+        properties: {
+          operation: { type: 'string', const: 'edit_presentation', required: true },
+          input: { type: 'string', required: true },
+          output: { type: 'string', required: true },
+          changes: {
+            type: 'array', required: true,
+            items: {
+              type: 'object', additionalProperties: false,
+              properties: {
+                op: { type: 'string', required: true },
+                slide: { type: 'integer', required: true },
+                shape: { type: 'integer', required: true },
+                before: { type: 'string', required: true },
+                after: { type: 'string', required: true },
+              },
+            },
+          },
+        },
+      },
+      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+    },
+    isConcurrencySafe: () => false,
+    async execute(args, exec) {
+      checkParameterNames('office_edit_presentation', args, PARAMETER_NAMES)
+      if (!args.input.endsWith('.pptx') || !args.output.endsWith('.pptx')) {
+        throw new ToolArgsError(['invalid arguments: input and output must be .pptx files'])
+      }
+      const hasFind = args.find !== undefined
+      const hasTargeted = args.slide !== undefined && args.shape !== undefined && args.text !== undefined
+      if (hasFind === hasTargeted) {
+        throw new ToolArgsError(['invalid arguments: provide find, or slide with shape and text'])
+      }
+      if (exec.agent === undefined) {
+        throw new ToolContextUnavailableError('cannot edit a presentation: Office tools run only in an Agent step')
+      }
+      const cwd = await ctx.workingDirectory.ensure(exec.agent, exec.signal)
+      const { target, info } = await readableInput(ctx, args.input, { cwd, signal: exec.signal })
+      await authorizeContent(ctx, target, info, exec.signal)
+      const operation = hasFind
+        ? { op: 'replace_text' as const, find: args.find as string, ...args.replace === undefined ? {} : { replace: args.replace } }
+        : { op: 'set_text' as const, slide: args.slide as number, shape: args.shape as number, text: args.text as string }
+      const result = await runOfficePresentation(resolveOfficePython(), {
+        input: resolve(cwd, args.input),
+        output: resolve(cwd, args.output),
+        operations: [operation],
+      })
+      return {
+        operation: 'edit_presentation' as const,
+        input: args.input,
+        output: args.output,
+        changes: result.changes.map(change => ({
+          op: change.op,
+          slide: change.slide,
+          shape: change.shape,
+          before: change.before,
+          after: change.after,
         })),
       }
     },

@@ -34,6 +34,31 @@ export const REVISION_SCRIPT = fileURLToPath(new URL('../python/office_revision.
 /** The workbook editor shipped beside the built package. */
 export const WORKBOOK_SCRIPT = fileURLToPath(new URL('../python/office_workbook.py', import.meta.url))
 
+/** The presentation editor shipped beside the built package. */
+export const PRESENTATION_SCRIPT = fileURLToPath(new URL('../python/office_presentation.py', import.meta.url))
+
+/** One presentation edit requested from the editor. */
+export interface PresentationOperation {
+  readonly op: 'replace_text' | 'set_text'
+  readonly find?: string
+  readonly replace?: string
+  readonly slide?: number
+  readonly shape?: number
+  readonly text?: string
+}
+
+/** Per-shape change report returned by the presentation editor. */
+export interface PresentationResult {
+  readonly status: 'ok'
+  readonly changes: readonly {
+    readonly op: string
+    readonly slide: number
+    readonly shape: number
+    readonly before: string
+    readonly after: string
+  }[]
+}
+
 /** One workbook edit requested from the editor. */
 export interface WorkbookOperation {
   readonly op: 'set_cell' | 'rename_sheet'
@@ -137,5 +162,25 @@ export async function runOfficeWorkbook(
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
     throw new OfficeToolError(`Workbook edit failed: ${detail}`, 'OFFICE_CONVERSION_FAILED', { cause: error })
+  }
+}
+
+/**
+ * Edit one presentation through the packaged Python and report every changed shape.
+ * @param python - bundled interpreter path.
+ * @param request - input, output, and the edits to apply.
+ * @returns the per-shape change report.
+ * @throws OfficeToolError when the editor rejects the request or fails.
+ */
+export async function runOfficePresentation(
+  python: string,
+  request: { readonly input: string; readonly output: string; readonly operations: readonly PresentationOperation[] },
+): Promise<PresentationResult> {
+  try {
+    const stdout = await runPython(python, [PRESENTATION_SCRIPT], JSON.stringify(request))
+    return JSON.parse(stdout.trim()) as PresentationResult
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error)
+    throw new OfficeToolError(`Presentation edit failed: ${detail}`, 'OFFICE_CONVERSION_FAILED', { cause: error })
   }
 }
