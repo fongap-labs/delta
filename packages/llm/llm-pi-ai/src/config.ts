@@ -14,7 +14,7 @@
  */
 import type { Volatile } from '@deepseek-ai/cordis'
 
-import type { CacheRetention, ChatTemplateKwargValue, ModelThinkingLevel, Provider, ThinkingBudgets, Transport } from '@earendil-works/pi-ai'
+import type { CacheRetention, ModelThinkingLevel, Provider, ThinkingBudgets, Transport } from '@earendil-works/pi-ai'
 import z from '@deepseek-ai/schemastery'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import type { CredentialRef } from '@deepseek-ai/dsh-credentials'
@@ -68,8 +68,12 @@ export const DEFAULT_MAX_REQUEST_IMAGES = 50
 export const DEFAULT_IMAGE_OFFLOAD_COUNT_QUANTUM = 10
 /** Number of equal image allocations used to derive the default hard per-image byte limit. */
 export const DEFAULT_REQUEST_IMAGE_BUDGET_COUNT = 20
-/** Default total-pixel budget preserves the complete 2048px normalized attachment. */
+/** Matches the attachment normalizer's default total-pixel budget of 2048 × 2048 pixels. */
 export const DEFAULT_REQUEST_IMAGE_PIXEL_BUDGET = 2048 * 2048
+/** Maximum image width in pixels when neither the route nor the catalog specifies it. */
+export const DEFAULT_REQUEST_IMAGE_MAX_WIDTH = 2000
+/** Maximum image height in pixels when neither the route nor the catalog specifies it. */
+export const DEFAULT_REQUEST_IMAGE_MAX_HEIGHT = 2000
 /** Fallback hard per-image byte cap when the catalog declares none, before sharing the aggregate budget. */
 export const DEFAULT_REQUEST_IMAGE_MAX_BYTES = 1024 * 1024
 
@@ -199,7 +203,7 @@ export interface PiAiProviderProfile {
   requestImageBudgetCount?: number
   /** Total-pixel budget for each deterministic inline request version. */
   requestImagePixelBudget?: number
-  /** Maximum width and height for each request image; omission uses the selected pi-ai model's resize limits. */
+  /** Sets both request image limits in pixels. Omission uses the catalog width and height, defaulting each missing limit to 2000. */
   requestImageMaxDimension?: number
   /**
    * Hard per-image encoded-byte cap overriding the selected model's base64 budget.
@@ -279,7 +283,7 @@ const thinkingBudgets = z.object({
  * thinking state, which makes a template-driven gateway configurable without
  * restating its template.
  */
-const chatTemplateKwarg: z<ChatTemplateKwargValue> = z.union([
+const chatTemplateKwarg = z.union([
   z.string(),
   z.number(),
   z.boolean(),
@@ -290,7 +294,11 @@ const chatTemplateKwarg: z<ChatTemplateKwargValue> = z.union([
   }),
 ])
 
-const compatProfile: z<PiAiCompatProfile> = z.object({
+// The template-kwarg value schema is wider than pi-ai's declared type (its
+// object members are optional and nullable), so the runtime schema is asserted
+// to the documented profile; PiAiCompatProfile is itself checked against
+// upstream in catalog.ts.
+const compatProfile = z.object({
   supportsStore: z.boolean(),
   supportsDeveloperRole: z.boolean(),
   supportsReasoningEffort: z.boolean(),
@@ -317,7 +325,7 @@ const compatProfile: z<PiAiCompatProfile> = z.object({
   forceAdaptiveThinking: z.boolean(),
   allowEmptySignature: z.boolean(),
   supportsStrictTools: z.boolean(),
-})
+}) as z<PiAiCompatProfile>
 
 /**
  * Keys are the offered levels, values their wire spellings. A valueless key

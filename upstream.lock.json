@@ -20,5 +20,23 @@
     "portablePackageBuilt": false,
     "realDesktopAcceptance": false,
     "centralGovernancePassed": false
+  },
+  "upstreamSync": {
+    "analyzedMasterCommit": "5cbf6b8d614020bb10f4c1343b0f26c61a40767f",
+    "deltaBase": "dev",
+    "analysisDate": "2026-12-15",
+    "strategy": "selective-absorption",
+    "notes": "First-import facts above stay unchanged. This record lists each prioritized upstream pull request and its Delta decision.",
+    "candidates": [
+      { "upstreamPr": 10504, "decision": "skipped", "reason": "cua-windows was excluded from the Delta import; Delta ships its own computer-use adapter." },
+      { "upstreamPr": 10488, "decision": "skipped", "reason": "Upstream deprecates declarative launcher agents; Delta still uses that startup path, so absorbing it would remove working functionality." },
+      { "upstreamPr": 10493, "decision": "absorbed", "reason": "PI-AI image size defaults and route-aware limits applied to llm-pi-ai sources." },
+      { "upstreamPr": 10307, "decision": "skipped", "reason": "Changes target excluded computer-use packages; only documentation and the lockfile match Delta paths." },
+      { "upstreamPr": 10510, "decision": "skipped", "reason": "Connector import packages are not part of the Delta tree." },
+      { "upstreamPr": 10315, "decision": "skipped", "reason": "Test-registration infrastructure only; no product behavior and the repository forbids unnecessary test business." },
+      { "upstreamPr": 10418, "decision": "deferred", "reason": "Port attempted against the renamed Delta token namespace. The upstream e2e needs an installed WebKit browser (absent here) and the Chromium composer assertion failed for ContextMeter, showing the fix is coupled to further upstream CSS. The unverified UI change was reverted." },
+      { "upstreamPr": 9823, "decision": "skipped", "reason": "Lark connector is not part of the Delta tree." },
+      { "upstreamPr": 10399, "decision": "deferred", "reason": "PI-AI runtime upgrade changes the vendored dependency version and runtime patch policy; it needs a lockfile refresh and a full adapter regression run." }
+    ]
   }
 }
