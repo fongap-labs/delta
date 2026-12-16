@@ -7,6 +7,7 @@ import { createInstalledUpdateRun } from '../scripts/installed-update-qualificat
 import { prepareInstalledUpdateBootstrap } from '../scripts/prepare-installed-update-bootstrap.ts'
 import { prepareInstalledUpdateApplication, verifyInstalledUpdateApplication } from '../scripts/prepare-installed-update-application.ts'
 import { createInstalledUpdateBuilderConfig } from '../scripts/installed-update-builder.ts'
+import { createElectronBuilderConfig } from '../scripts/electron-builder-config.mjs'
 import { runtimeFixture } from './runtime-fixture.ts'
 import { writeDesktopRuntime } from '../src/runtime-tree.ts'
 
@@ -80,6 +81,10 @@ describe('installed-update application inputs and builder configuration', () => 
     })
   })
 
+  it('ships the shell token stylesheet in the ordinary packaged application', () => {
+    expect(createElectronBuilderConfig({ DSH_DESKTOP_APP_ID: 'org.fongap.delta' }, 'win32', 'x64').files).toContain('lib/welcome/**/*')
+  })
+
   it('keeps signed NSIS hooks and one isolated identity/feed while selecting each private runtime and output', async () => {
     await fixture(async (manifest, source) => {
       await prepareInstalledUpdateApplication(manifest, source)
@@ -96,6 +101,7 @@ describe('installed-update application inputs and builder configuration', () => 
         const dsh = join(manifest, '..', versions[index]!, 'dsh')
         expect(config.files.at(-2)).toMatchObject({ from: dsh, to: 'dsh' })
         expect(config.files.at(-1)).toMatchObject({ from: join(dsh, 'node_modules'), to: 'dsh/node_modules' })
+        expect(config.files[0]).toMatchObject({ filter: expect.arrayContaining(['lib/welcome/design-platform.css']) })
         expect(config.files).toContain('!node_modules/**/*.{js,cjs,mjs,ts,cts,mts,css}.map')
         expect(config.files).toContain('!node_modules/**/*.tsbuildinfo')
         expect(config.win.forceCodeSigning).toBe(true)
