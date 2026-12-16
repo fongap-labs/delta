@@ -1,6 +1,6 @@
 # Delta 文档地图
 
-本页是仓库文档的唯一人类入口，说明文档放在哪里、以哪份为准，以及哪些内容只作历史保留。机器可读的分类登记见 [docs.manifest.json](docs.manifest.json)，写作与维护规则见 [AGENTS.md](AGENTS.md)。包与应用的 README 属于各自的源码契约，由包级检查维护，不在本清单范围内。
+本页是仓库文档的唯一人类入口，说明文档放在哪里、以哪份为准，以及哪些内容只作历史保留。机器可读的分类登记见 [docs.manifest.json](docs.manifest.json)，写作与维护规则见 [AGENTS.md](AGENTS.md)。包与应用的 README 属于各自的源码契约，由包级检查维护；`.github/` 下的 PR 模板与 CODEOWNERS 属于协作配置；两者都不在本清单范围内。
 
 ## 按目的查找
 
