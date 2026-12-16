@@ -272,22 +272,19 @@
     "apps/desktop/scripts/**/*.ts",
     "apps/desktop/tests/**/*.ts",
     "apps/desktop-host/tests/**/*.ts",
-    "benchmarks/**/*.ts",
     "packages/*/*/tests/**/*.ts",
     "packages/llm/llm-pi-ai/scripts/**/*.ts",
     "scripts/**/*.ts",
     "website/**/*.ts",
     "website/.vitepress/**/*.ts"
   ],
-  // Under packages/client and benchmarks, a test file names the face it covers:
+  // Under packages/client, a test file names the face it covers:
   // `*.client.*` belongs to the Client aggregate, `*.host.spec.ts` to this one. The two
   // suffixes are mutually exclusive, so each aggregate excludes the other's
   // and the package test glob above needs no per-file entry.
   "exclude": [
     "apps/desktop/tests/keyboard.spec.ts",
     "packages/client/*/src/**",
-    "benchmarks/**/*.client.ts",
-    "benchmarks/**/*.client.tsx",
     "packages/*/*/tests/**/*.client.ts",
     "packages/*/*/tests/**/*.client.tsx",
     "packages/*/*/tests/**/*.client.spec.ts",
@@ -298,13 +295,11 @@
     "packages/typert/generator/tests/fixtures/**",
     "scripts/client-bundle-purity.spec.ts",
     // Harness tooling outside Delta's imported product source; its owning website,
-    // benchmark, session-query snapshot, and SSH source trees are not in this checkout.
+    // session-query snapshot, and SSH source trees are not in this checkout.
     "scripts/project-doc-site.ts",
     "scripts/project-doc-site.spec.ts",
     "scripts/verify-doc-site-fragments.ts",
     "scripts/verify-doc-site-fragments.spec.ts",
-    "scripts/render-benchmark-report.ts",
-    "scripts/render-benchmark-report.spec.ts",
     "scripts/session-query-spill-command.spec.ts",
     "scripts/build-exe-for-ssh-helper.ts",
     "scripts/ssh-helper/probe.ts",
