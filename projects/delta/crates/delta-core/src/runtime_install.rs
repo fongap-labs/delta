@@ -646,20 +646,27 @@ impl HttpsFetch {
 impl Fetch for HttpsFetch {
     fn fetch(&self, url: &str, max_bytes: u64) -> Result<Vec<u8>, String> {
         require_https(url)?;
-        let mut builder = ureq::AgentBuilder::new()
+        let mut builder = ureq::Agent::config_builder()
             .user_agent("Delta-runtime-install")
-            .redirects(0)
-            .timeout_connect(std::time::Duration::from_secs(15))
-            .timeout_read(std::time::Duration::from_secs(120));
+            .max_redirects(0)
+            .timeout_connect(Some(std::time::Duration::from_secs(15)))
+            .timeout_recv_body(Some(std::time::Duration::from_secs(120)));
         if let Some(proxy) = self.proxy_for(url) {
-            builder = builder.proxy(proxy);
+            builder = builder.proxy(Some(proxy));
         }
-        let response = builder
-            .build()
+        let agent: ureq::Agent = builder.build().into();
+        let response = agent
             .get(url)
             .call()
             .map_err(|error| format!("the runtime download failed: {error}"))?;
-        read_capped(response.into_reader(), max_bytes)
+        // Redirects are not followed: a 3xx is an error, so the fetched address is the checked one.
+        if !response.status().is_success() {
+            return Err(format!(
+                "the runtime download answered HTTP {}",
+                response.status().as_u16()
+            ));
+        }
+        read_capped(response.into_body().into_reader(), max_bytes)
     }
 }
 

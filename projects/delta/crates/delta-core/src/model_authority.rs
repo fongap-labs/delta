@@ -1001,20 +1001,23 @@ fn probe_provider(config: &ProbeConfig, should_include_models: bool) -> Value {
     } else {
         format!("{}/models", config.base_url.trim_end_matches('/'))
     };
-    let mut request = ureq::get(&url).timeout(std::time::Duration::from_secs(10));
+    let mut request = ureq::get(&url)
+        .config()
+        .timeout_global(Some(std::time::Duration::from_secs(10)))
+        .build();
     if config.protocol == ANTHROPIC_PROTOCOL {
         request = request
-            .set("x-api-key", &config.api_key)
-            .set("anthropic-version", "2023-06-01");
+            .header("x-api-key", &config.api_key)
+            .header("anthropic-version", "2023-06-01");
     } else if !config.api_key.is_empty() {
-        request = request.set("Authorization", &format!("Bearer {}", config.api_key));
+        request = request.header("Authorization", &format!("Bearer {}", config.api_key));
     }
     match request.call() {
-        Ok(response) => {
+        Ok(mut response) => {
             if !include_models {
                 return json!({"ok": true});
             }
-            match response.into_json::<Value>() {
+            match response.body_mut().read_json::<Value>() {
                 Ok(payload) => {
                     let entries: Vec<&Value> = payload
                         .get("data")
@@ -1040,14 +1043,14 @@ fn probe_provider(config: &ProbeConfig, should_include_models: bool) -> Value {
                 Err(_) => json!({"ok": false, "error": "Provider returned invalid model data."}),
             }
         }
-        Err(ureq::Error::Status(401 | 403, _)) => {
+        Err(ureq::Error::StatusCode(401 | 403)) => {
             json!({"ok": false, "error": "Invalid API key."})
         }
-        Err(ureq::Error::Status(404, _)) => json!({
+        Err(ureq::Error::StatusCode(404)) => json!({
             "ok": false,
             "error": "Model listing is not supported by this endpoint — add a model ID manually."
         }),
-        Err(ureq::Error::Status(code, _)) => json!({
+        Err(ureq::Error::StatusCode(code)) => json!({
             "ok": false,
             "error": format!("{} returned HTTP {code}.", config.title)
         }),

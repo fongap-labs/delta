@@ -6,7 +6,7 @@
 //! URL cannot bounce the request to a private one. The body is read in pieces and stops at a size
 //! and a time limit, so a server that never stops sending cannot exhaust memory.
 
-use std::io::{self, Read};
+use std::io::Read;
 use std::net::SocketAddr;
 use std::time::{Duration, Instant};
 
@@ -112,9 +112,18 @@ pub struct ReadOptions {
 #[derive(Debug)]
 struct Pinned(Vec<SocketAddr>);
 
-impl ureq::Resolver for Pinned {
-    fn resolve(&self, _netloc: &str) -> io::Result<Vec<SocketAddr>> {
-        Ok(self.0.clone())
+impl ureq::unversioned::resolver::Resolver for Pinned {
+    fn resolve(
+        &self,
+        _uri: &ureq::http::Uri,
+        _config: &ureq::config::Config,
+        _timeout: ureq::unversioned::transport::NextTimeout,
+    ) -> Result<ureq::unversioned::resolver::ResolvedSocketAddrs, ureq::Error> {
+        let mut addrs = self.empty();
+        for addr in &self.0 {
+            addrs.push(*addr);
+        }
+        Ok(addrs)
     }
 }
 
@@ -166,49 +175,66 @@ pub fn request_raw(
             return Err("cancelled".to_owned());
         }
         let target = vet(&current, limits.policy)?;
-        let mut builder = ureq::AgentBuilder::new()
+        let mut builder = ureq::Agent::config_builder()
             .user_agent(USER_AGENT)
-            .redirects(0)
-            .timeout_connect(Duration::from_secs(10))
-            .timeout_read(Duration::from_secs(20))
-            .resolver(Pinned(target.addrs.clone()));
+            .max_redirects(0)
+            .timeout_connect(Some(Duration::from_secs(10)))
+            .timeout_recv_body(Some(Duration::from_secs(20)));
         // The web door now follows the same proxy policy as every other exit. Leaving it
         // out is what produced "the browser can reach it but web_fetch cannot" — and that
         // asymmetry is what pushed the model towards the browser for plain searches.
         if let Some(proxy) = &limits.proxy {
-            builder = builder.proxy(proxy.clone());
+            builder = builder.proxy(Some(proxy.clone()));
         }
-        let agent = builder.build();
-        let mut call = match &request.json_body {
-            Some(_) => agent.post(target.url.as_str()),
-            None => agent.get(target.url.as_str()),
-        }
-        .set("Accept", request.accept)
-        .set("Accept-Language", ACCEPT_LANGUAGE);
-        // Credentials go to the URL the caller named and nowhere a redirect might lead.
-        if hop == 0 {
-            for (name, value) in &request.headers {
-                call = call.set(name, value);
-            }
-        }
+        let agent = ureq::Agent::with_parts(
+            builder.build(),
+            ureq::unversioned::transport::DefaultConnector::default(),
+            Pinned(target.addrs.clone()),
+        );
         let result = match &request.json_body {
-            Some(body) => call
-                .set("Content-Type", "application/json")
-                .send_string(body),
-            None => call.call(),
+            Some(body) => {
+                let mut call = agent
+                    .post(target.url.as_str())
+                    .header("Accept", request.accept)
+                    .header("Accept-Language", ACCEPT_LANGUAGE);
+                // Credentials go to the URL the caller named and nowhere a redirect might lead.
+                if hop == 0 {
+                    for (name, value) in &request.headers {
+                        call = call.header(*name, value.as_str());
+                    }
+                }
+                call.header("Content-Type", "application/json")
+                    .send(body.as_str())
+            }
+            None => {
+                let mut call = agent
+                    .get(target.url.as_str())
+                    .header("Accept", request.accept)
+                    .header("Accept-Language", ACCEPT_LANGUAGE);
+                if hop == 0 {
+                    for (name, value) in &request.headers {
+                        call = call.header(*name, value.as_str());
+                    }
+                }
+                call.call()
+            }
         };
         let response = match result {
             Ok(response) => response,
-            Err(ureq::Error::Status(code, _)) => {
+            Err(ureq::Error::StatusCode(code)) => {
                 return Err(format!("the server answered HTTP {code}"))
             }
             Err(error) => return Err(format!("fetch failed: {error}")),
         };
-        if (300..400).contains(&response.status()) {
+        if (300..400).contains(&response.status().as_u16()) {
             if request.json_body.is_some() {
                 return Err("the server redirected an API request".to_owned());
             }
-            if let Some(location) = response.header("location") {
+            if let Some(location) = response
+                .headers()
+                .get("location")
+                .and_then(|value| value.to_str().ok())
+            {
                 // A relative Location stays on the logical host, not on the pinned address.
                 current = target
                     .url
@@ -219,7 +245,9 @@ pub fn request_raw(
             }
         }
         let content_type = response
-            .header("content-type")
+            .headers()
+            .get("content-type")
+            .and_then(|value| value.to_str().ok())
             .unwrap_or_default()
             .to_owned();
         // A document is bigger than a page; the cap follows what the server says it is sending.
@@ -227,7 +255,11 @@ pub fn request_raw(
         if document_kind(&content_type, target.url.path()).is_some() {
             read_limits.max_bytes = limits.max_bytes.max(limits.max_document_bytes);
         }
-        let (bytes, cut_short) = read_capped(response.into_reader(), read_limits, is_cancelled)?;
+        let (bytes, cut_short) = read_capped(
+            response.into_body().into_reader(),
+            read_limits,
+            is_cancelled,
+        )?;
         return Ok(RawPage {
             url: target.url.to_string(),
             content_type,

@@ -97,9 +97,18 @@ fn optional_request_params(protocol: &str) -> &'static [&'static str] {
 #[derive(Debug)]
 struct Pinned(Vec<std::net::SocketAddr>);
 
-impl ureq::Resolver for Pinned {
-    fn resolve(&self, _netloc: &str) -> std::io::Result<Vec<std::net::SocketAddr>> {
-        Ok(self.0.clone())
+impl ureq::unversioned::resolver::Resolver for Pinned {
+    fn resolve(
+        &self,
+        _uri: &ureq::http::Uri,
+        _config: &ureq::config::Config,
+        _timeout: ureq::unversioned::transport::NextTimeout,
+    ) -> Result<ureq::unversioned::resolver::ResolvedSocketAddrs, ureq::Error> {
+        let mut addrs = self.empty();
+        for addr in &self.0 {
+            addrs.push(*addr);
+        }
+        Ok(addrs)
     }
 }
 
@@ -178,39 +187,53 @@ fn agent(
     pinned_addrs: &[std::net::SocketAddr],
     proxy: Option<&ureq::Proxy>,
 ) -> ureq::Agent {
-    let mut builder = ureq::AgentBuilder::new().user_agent(USER_AGENT);
-    if !pinned_addrs.is_empty() {
-        builder = builder.resolver(Pinned(pinned_addrs.to_vec()));
-    }
+    let mut builder = ureq::Agent::config_builder()
+        .user_agent(USER_AGENT)
+        .http_status_as_error(false)
+        .timeout_global(Some(timeout_duration(timeout_secs)));
     if let Some(proxy) = proxy {
         // A model call may carry an API key, so where it exits matters as much as for
         // web traffic: an unproxied call from a network that requires a proxy fails,
         // and the failure looks like "the model is down", not "the route is wrong".
-        builder = builder.proxy(proxy.clone());
+        builder = builder.proxy(Some(proxy.clone()));
     }
-    builder.timeout(timeout_duration(timeout_secs)).build()
+    let config = builder.build();
+    if pinned_addrs.is_empty() {
+        config.into()
+    } else {
+        ureq::Agent::with_parts(
+            config,
+            ureq::unversioned::transport::DefaultConnector::default(),
+            Pinned(pinned_addrs.to_vec()),
+        )
+    }
 }
 
 /// Agent for streamed replies. A long answer legitimately outlives any fixed total deadline,
-/// so only a connect limit and an idle limit (no byte for `timeout_secs`) apply: a stream
-/// that keeps producing is never cut off, a stalled one still fails and can be retried.
+/// so only a connect limit applies: a stream that keeps producing is never cut off, and the
+/// caller's cancel flag plus the SSE size caps bound one that stalls.
 fn stream_agent(
     timeout_secs: Option<f64>,
     pinned_addrs: &[std::net::SocketAddr],
     proxy: Option<&ureq::Proxy>,
 ) -> ureq::Agent {
     let idle = timeout_duration(timeout_secs);
-    let mut builder = ureq::AgentBuilder::new()
+    let mut builder = ureq::Agent::config_builder()
         .user_agent(USER_AGENT)
-        .timeout_connect(idle.min(CONNECT_TIMEOUT))
-        .timeout_read(idle);
+        .http_status_as_error(false)
+        .timeout_connect(Some(idle.min(CONNECT_TIMEOUT)));
     if let Some(proxy) = proxy {
-        builder = builder.proxy(proxy.clone());
+        builder = builder.proxy(Some(proxy.clone()));
     }
+    let config = builder.build();
     if pinned_addrs.is_empty() {
-        builder.build()
+        config.into()
     } else {
-        builder.resolver(Pinned(pinned_addrs.to_vec())).build()
+        ureq::Agent::with_parts(
+            config,
+            ureq::unversioned::transport::DefaultConnector::default(),
+            Pinned(pinned_addrs.to_vec()),
+        )
     }
 }
 
@@ -234,42 +257,46 @@ const FAILURE_KINDS_TAG: &str = "[x-gateway-failure-kinds:";
 ///
 /// Both signals are appended as bracketed tags so the message stays human-readable while
 /// remaining parseable by [`is_retryable_error`].
-fn http_error(e: ureq::Error) -> String {
-    match e {
-        ureq::Error::Status(code, response) => {
-            let no_retry = response
-                .header("x-should-retry")
-                .is_some_and(|value| value.eq_ignore_ascii_case("false"));
-            let kinds = response
-                .header("x-gateway-failure-kinds")
-                .unwrap_or_default()
-                .trim()
-                .to_owned();
-            let body = response.into_string().unwrap_or_default();
-            let truncated: &str = if body.len() > 800 {
-                let mut end = 800;
-                while !body.is_char_boundary(end) {
-                    end -= 1;
-                }
-                &body[..end]
-            } else {
-                &body
-            };
-            let mut message = format!("HTTP {code}: {truncated}");
-            if no_retry {
-                message.push(' ');
-                message.push_str(NO_RETRY_TAG);
-            }
-            if !kinds.is_empty() {
-                message.push(' ');
-                message.push_str(FAILURE_KINDS_TAG);
-                message.push_str(&kinds);
-                message.push(']');
-            }
-            message
+type HttpResponse = ureq::http::Response<ureq::Body>;
+type HttpRequest = ureq::RequestBuilder<ureq::typestate::WithBody>;
+
+fn http_error(response: HttpResponse) -> String {
+    let code = response.status().as_u16();
+    let no_retry = response
+        .headers()
+        .get("x-should-retry")
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value.eq_ignore_ascii_case("false"));
+    let kinds = response
+        .headers()
+        .get("x-gateway-failure-kinds")
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or_default()
+        .trim()
+        .to_owned();
+    let mut response = response;
+    let body = response.body_mut().read_to_string().unwrap_or_default();
+    let truncated: &str = if body.len() > 800 {
+        let mut end = 800;
+        while !body.is_char_boundary(end) {
+            end -= 1;
         }
-        ureq::Error::Transport(t) => format!("transport error: {t}"),
+        &body[..end]
+    } else {
+        &body
+    };
+    let mut message = format!("HTTP {code}: {truncated}");
+    if no_retry {
+        message.push(' ');
+        message.push_str(NO_RETRY_TAG);
     }
+    if !kinds.is_empty() {
+        message.push(' ');
+        message.push_str(FAILURE_KINDS_TAG);
+        message.push_str(&kinds);
+        message.push(']');
+    }
+    message
 }
 
 /// A gateway failure family that retrying cannot fix.
@@ -332,19 +359,26 @@ fn stream_error(error: &Value) -> String {
     }
 }
 
-/// Send the request and map ureq errors (with body) to String.
-fn send_json(req_builder: ureq::Request, body: Value) -> Result<ureq::Response, String> {
-    req_builder.send_json(body).map_err(http_error)
+/// Send the request and map any non-success status (with body and gateway headers) to String.
+fn send_json(req_builder: HttpRequest, body: Value) -> Result<HttpResponse, String> {
+    let response = req_builder
+        .send_json(body)
+        .map_err(|error| format!("transport error: {error}"))?;
+    if response.status().is_success() {
+        Ok(response)
+    } else {
+        Err(http_error(response))
+    }
 }
 
 /// Send the request on a helper thread so the wait for the connection and the response headers
 /// stays responsive to `cancel`. `Ok(None)` means the caller cancelled first; the abandoned
 /// attempt ends on its own when the connection resolves or its timeout expires.
 fn send_cancellable(
-    request: ureq::Request,
+    request: HttpRequest,
     body: Value,
     cancel: &AtomicBool,
-) -> Result<Option<ureq::Response>, String> {
+) -> Result<Option<HttpResponse>, String> {
     let (tx, rx) = mpsc::channel();
     std::thread::spawn(move || {
         let _ = tx.send(send_json(request, body));
@@ -603,14 +637,17 @@ fn usage_from_json(u: &Value) -> Value {
 pub fn complete_openai_chat(req: &ProviderRequest) -> Result<Value, String> {
     let url = versioned_endpoint(&req.base_url, "chat/completions");
     let body = build_openai_chat(req, false);
-    let resp = send_json(
+    let mut resp = send_json(
         agent(req.timeout_secs, &req.pinned_addrs, req.proxy.as_ref())
             .post(&url)
-            .set("Authorization", &format!("Bearer {}", req.api_key))
-            .set("Content-Type", "application/json"),
+            .header("Authorization", &format!("Bearer {}", req.api_key))
+            .header("Content-Type", "application/json"),
         body,
     )?;
-    let resp_json: Value = resp.into_json().map_err(|e| format!("JSON parse: {e}"))?;
+    let resp_json: Value = resp
+        .body_mut()
+        .read_json()
+        .map_err(|e| format!("JSON parse: {e}"))?;
     parse_openai_chat(&resp_json)
 }
 
@@ -681,15 +718,15 @@ pub fn stream_openai_chat(
     let Some(resp) = send_cancellable(
         stream_agent(req.timeout_secs, &req.pinned_addrs, req.proxy.as_ref())
             .post(&url)
-            .set("Authorization", &format!("Bearer {}", req.api_key))
-            .set("Content-Type", "application/json"),
+            .header("Authorization", &format!("Bearer {}", req.api_key))
+            .header("Content-Type", "application/json"),
         body,
         cancel,
     )?
     else {
         return Ok(cancelled());
     };
-    let mut events = SseEvents::new(resp.into_reader());
+    let mut events = SseEvents::new(Box::new(resp.into_body().into_reader()));
     let mut text_parts: Vec<String> = Vec::new();
     let mut reasoning_parts: Vec<String> = Vec::new();
     let mut tool_calls: Vec<ToolCallAccum> = Vec::new();
@@ -993,10 +1030,13 @@ pub fn complete_anthropic(req: &ProviderRequest) -> Result<Value, String> {
     let body = build_anthropic_body(req, false);
     let mut request = agent(req.timeout_secs, &req.pinned_addrs, req.proxy.as_ref()).post(&url);
     for (k, v) in anthropic_headers(req) {
-        request = request.set(k, &v);
+        request = request.header(k, &v);
     }
-    let resp = send_json(request, body)?;
-    let resp_json: Value = resp.into_json().map_err(|e| format!("JSON parse: {e}"))?;
+    let mut resp = send_json(request, body)?;
+    let resp_json: Value = resp
+        .body_mut()
+        .read_json()
+        .map_err(|e| format!("JSON parse: {e}"))?;
     parse_anthropic_response(&resp_json)
 }
 
@@ -1078,12 +1118,12 @@ pub fn stream_anthropic(
     let mut request =
         stream_agent(req.timeout_secs, &req.pinned_addrs, req.proxy.as_ref()).post(&url);
     for (k, v) in anthropic_headers(req) {
-        request = request.set(k, &v);
+        request = request.header(k, &v);
     }
     let Some(resp) = send_cancellable(request, body, cancel)? else {
         return Ok(cancelled());
     };
-    let mut events = SseEvents::new(resp.into_reader());
+    let mut events = SseEvents::new(Box::new(resp.into_body().into_reader()));
     let mut text_parts: Vec<String> = Vec::new();
     let mut reasoning_parts: Vec<String> = Vec::new();
     let mut tool_calls: Vec<ToolCallAccum> = Vec::new();
@@ -1316,14 +1356,17 @@ fn build_openai_responses(req: &ProviderRequest, should_stream: bool) -> Value {
 pub fn complete_openai_responses(req: &ProviderRequest) -> Result<Value, String> {
     let url = versioned_endpoint(&req.base_url, "responses");
     let body = build_openai_responses(req, false);
-    let resp = send_json(
+    let mut resp = send_json(
         agent(req.timeout_secs, &req.pinned_addrs, req.proxy.as_ref())
             .post(&url)
-            .set("Authorization", &format!("Bearer {}", req.api_key))
-            .set("Content-Type", "application/json"),
+            .header("Authorization", &format!("Bearer {}", req.api_key))
+            .header("Content-Type", "application/json"),
         body,
     )?;
-    let resp_json: Value = resp.into_json().map_err(|e| format!("JSON parse: {e}"))?;
+    let resp_json: Value = resp
+        .body_mut()
+        .read_json()
+        .map_err(|e| format!("JSON parse: {e}"))?;
     parse_openai_responses(&resp_json)
 }
 
@@ -1467,15 +1510,15 @@ pub fn stream_openai_responses(
     let Some(resp) = send_cancellable(
         stream_agent(req.timeout_secs, &req.pinned_addrs, req.proxy.as_ref())
             .post(&url)
-            .set("Authorization", &format!("Bearer {}", req.api_key))
-            .set("Content-Type", "application/json"),
+            .header("Authorization", &format!("Bearer {}", req.api_key))
+            .header("Content-Type", "application/json"),
         body,
         cancel,
     )?
     else {
         return Ok(cancelled());
     };
-    let mut events = SseEvents::new(resp.into_reader());
+    let mut events = SseEvents::new(Box::new(resp.into_body().into_reader()));
     let mut text_parts: Vec<String> = Vec::new();
     let mut reasoning_parts: Vec<String> = Vec::new();
     let mut final_response: Option<Value> = None;
