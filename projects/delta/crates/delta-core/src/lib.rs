@@ -16,6 +16,7 @@ pub mod agent;
 pub mod agent_adapter;
 pub mod agent_delegate;
 pub mod agent_orchestrator;
+pub mod agent_team;
 pub mod application;
 pub mod approval;
 pub mod artifact;

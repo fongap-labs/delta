@@ -655,7 +655,7 @@ pub(crate) mod tests {
         }
     }
 
-    fn mock_command(script: &str) -> ProcessCommand {
+    pub(crate) fn mock_command(script: &str) -> ProcessCommand {
         let mut command = ProcessCommand::new(std::env::current_exe().unwrap());
         command.args = vec![
             "--exact".to_string(),
@@ -878,6 +878,15 @@ pub(crate) mod tests {
                         emit(AgentEvent::Resumed {
                             session_id: point.session_id.clone(),
                         });
+                    }
+                    if let Some(text) = script.strip_prefix("complete:") {
+                        emit(AgentEvent::TextDelta {
+                            text: text.to_string(),
+                        });
+                        emit(AgentEvent::Completed {
+                            final_text: text.to_string(),
+                        });
+                        return;
                     }
                     match script.as_str() {
                         "complete" => {

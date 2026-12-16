@@ -1867,10 +1867,10 @@ impl RuntimeHost {
         request: crate::agent_adapter::AgentStartRequest,
         timeout: std::time::Duration,
     ) -> Result<crate::agent_delegate::DelegateOutcome, crate::agent_delegate::DelegateError> {
-        let state_dir = self
+        let inbox = self
             .authorities
             .as_ref()
-            .map(|authorities| authorities.state_dir().to_path_buf())
+            .map(|authorities| authorities.inbox())
             .ok_or(crate::agent_delegate::DelegateError::NoAuthority)?;
         let session_id = self.session_id.clone();
         let workspace = request
@@ -1891,7 +1891,8 @@ impl RuntimeHost {
         let plan = runner.plan().clone();
         let _ = sink.emit(json!({"type": "delegate_started", "payload": {"plan": plan}}));
         let cancel = self.cancel.clone();
-        let mut approval = crate::agent_delegate::InboxApproval::new(state_dir, session_id);
+        let mut approval =
+            crate::agent_delegate::InboxApproval::new(inbox, session_id).with_timeout(timeout);
         let mut on_event = |event: &crate::agent_adapter::AgentEvent| {
             if let Ok(value) = serde_json::to_value(event) {
                 let _ = sink.emit(json!({"type": "delegate_event", "payload": {"event": value}}));

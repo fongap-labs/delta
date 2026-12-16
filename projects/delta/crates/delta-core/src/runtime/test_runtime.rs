@@ -5411,9 +5411,11 @@ fn the_reviewer_evaluation_gate() {
 #[test]
 fn a_delegate_run_uses_the_runtime_sink_cancel_and_inbox() {
     let temp = tempfile::tempdir().unwrap();
+    let authorities = authorities_at(temp.path());
+    let inbox = authorities.inbox();
     let sink = Arc::new(CaptureSink::default());
     let host = RuntimeHost::new("delegate-session", RuntimeConfig::default())
-        .with_authorities(authorities_at(temp.path()))
+        .with_authorities(authorities)
         .with_event_sink(sink.clone());
 
     let mut registry = crate::agent_adapter::AgentAdapterRegistry::default();
@@ -5424,22 +5426,19 @@ fn a_delegate_run_uses_the_runtime_sink_cancel_and_inbox() {
         .unwrap();
     let orchestrator = crate::agent_orchestrator::AgentOrchestrator::new(registry);
 
-    let state_dir = temp.path().to_path_buf();
     let resolver = std::thread::spawn(move || {
-        let path = state_dir.join("inbox.json");
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
         loop {
             assert!(
                 std::time::Instant::now() < deadline,
                 "the Inbox never received the approval"
             );
-            let store = crate::inbox::InboxStore::open(&path).unwrap();
-            if let Some(item) = store
+            if let Some(item) = inbox
                 .list(Some("delegate-session"), Some("pending"))
                 .first()
                 .cloned()
             {
-                let _ = store.resolve(&item.id, "allow").unwrap();
+                let _ = inbox.resolve(&item.id, "allow").unwrap();
                 return;
             }
             std::thread::sleep(std::time::Duration::from_millis(20));

@@ -12,7 +12,7 @@
 //! when its calls are routed back.
 
 use std::fmt;
-use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
@@ -143,6 +143,25 @@ impl DelegateRunner {
         Ok(Self { plan, session })
     }
 
+    /// Start a session for a named adapter without running selection (a team member).
+    pub fn start_for(
+        orchestrator: &AgentOrchestrator,
+        agent_id: &str,
+        request: AgentStartRequest,
+    ) -> Result<Self, DelegateError> {
+        let adapter = orchestrator.registry().get(agent_id).ok_or_else(|| {
+            DelegateError::Adapter(AgentAdapterError::UnknownAdapter(agent_id.to_string()))
+        })?;
+        let plan = OrchestrationPlan {
+            mode: OrchestrationMode::Team,
+            primary: crate::agent_orchestrator::NATIVE_AGENT_ID.to_string(),
+            delegates: vec![agent_id.to_string()],
+            reason: "team member".to_string(),
+        };
+        let session = adapter.start(request)?;
+        Ok(Self { plan, session })
+    }
+
     pub fn plan(&self) -> &OrchestrationPlan {
         &self.plan
     }
@@ -245,20 +264,30 @@ impl DelegateRunner {
 /// decision made anywhere in the product answers it. Nothing is auto-approved:
 /// a missing decision times out and the delegate is refused.
 pub struct InboxApproval {
-    state_dir: PathBuf,
+    store: Arc<InboxStore>,
     session_id: String,
+    namespace: Option<String>,
     timeout: Duration,
     poll: Duration,
 }
 
 impl InboxApproval {
-    pub fn new(state_dir: impl Into<PathBuf>, session_id: impl Into<String>) -> Self {
+    /// Use the Runtime's Inbox authority (one shared store, not one per thread).
+    pub fn new(store: Arc<InboxStore>, session_id: impl Into<String>) -> Self {
         Self {
-            state_dir: state_dir.into(),
+            store,
             session_id: session_id.into(),
+            namespace: None,
             timeout: Duration::from_secs(300),
             poll: INBOX_APPROVAL_POLL,
         }
+    }
+
+    /// Prefix the tool-call id, so two agents that both call their request
+    /// "approval-1" do not share one Inbox item.
+    pub fn with_namespace(mut self, namespace: impl Into<String>) -> Self {
+        self.namespace = Some(namespace.into());
+        self
     }
 
     pub fn with_timeout(mut self, timeout: Duration) -> Self {
@@ -280,12 +309,15 @@ fn decision_from_resolution(resolution: &str) -> Result<AgentApprovalDecision, S
 
 impl DelegateApproval for InboxApproval {
     fn decide(&mut self, request: &AgentApprovalRequest) -> Result<AgentApprovalDecision, String> {
-        let path = self.state_dir.join("inbox.json");
-        let item = InboxStore::open(&path)
-            .map_err(|error| error.to_string())?
+        let tool_call_id = match &self.namespace {
+            Some(namespace) => format!("{namespace}:{}", request.id),
+            None => request.id.clone(),
+        };
+        let item = self
+            .store
             .add_approval(
                 &self.session_id,
-                &request.id,
+                &tool_call_id,
                 &request.tool,
                 &request.arguments,
                 &request.reason,
@@ -293,10 +325,8 @@ impl DelegateApproval for InboxApproval {
             .map_err(|error| error.to_string())?;
         let deadline = Instant::now() + self.timeout;
         loop {
-            // The Inbox is a shared durable file: read it again on every poll so a
-            // decision written by another surface is seen.
-            let current = InboxStore::open(&path)
-                .map_err(|error| error.to_string())?
+            let current = self
+                .store
                 .get(&item.id)
                 .ok_or_else(|| "the approval disappeared from the Inbox".to_string())?;
             if current.state != "pending" {
@@ -478,27 +508,26 @@ mod tests {
     fn an_inbox_approval_wakes_the_delegate_when_the_user_decides() {
         let temp = tempfile::tempdir().unwrap();
         let mut runner = start("approval", AgentBudget::default());
-        let state_dir = temp.path().to_path_buf();
+        let inbox = Arc::new(InboxStore::open(temp.path().join("inbox.json")).unwrap());
+        let inbox_for_run = inbox.clone();
         let handle = std::thread::spawn(move || {
-            let mut approval =
-                InboxApproval::new(state_dir, "delegate-1").with_timeout(Duration::from_secs(10));
+            let mut approval = InboxApproval::new(inbox_for_run, "delegate-1")
+                .with_timeout(Duration::from_secs(10));
             runner.run(&mut approval, Duration::from_secs(5))
         });
 
-        let inbox_path = temp.path().join("inbox.json");
         let deadline = Instant::now() + Duration::from_secs(10);
         loop {
             assert!(
                 Instant::now() < deadline,
                 "the delegate never asked for approval"
             );
-            let store = InboxStore::open(&inbox_path).unwrap();
-            if let Some(item) = store
+            if let Some(item) = inbox
                 .list(Some("delegate-1"), Some("pending"))
                 .first()
                 .cloned()
             {
-                let _ = store.resolve(&item.id, "allow").unwrap();
+                let _ = inbox.resolve(&item.id, "allow").unwrap();
                 break;
             }
             std::thread::sleep(Duration::from_millis(20));
