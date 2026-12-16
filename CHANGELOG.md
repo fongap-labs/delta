@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- 新增: 长会话转写按窗口渲染（默认 150 个 block），更早内容一键展开并保持滚动锚点，DOM 规模有界。
+
+- 维护: 拆分桌面端 `Transcript.tsx` 的提示/思考视图、工具回合组、成果交付与锚点判定为独立模块，公共导出保持不变。
+
 - 维护: delta-core 的出站 HTTP 统一到 ureq 3，删除 MCP 自定 TLS 与 rustls/webpki-roots 直接依赖，消除 RUSTSEC-2026-0381 例外；保留地址固定、关闭重定向与代理策略。
 - 新增: delta-core 增加协议中立的 AgentAdapter 合同（发现、能力声明、启动、事件、取消、恢复、审批、预算）与受控进程 mock adapter 合同测试。
 - 维护: 抽取 Context Engine 边界，统一 Token 估算、上下文预算、压缩触发与受保护边界、摘要输入；Runtime 保留执行、持久化与事件权威。
