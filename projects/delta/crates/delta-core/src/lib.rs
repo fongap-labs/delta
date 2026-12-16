@@ -34,6 +34,7 @@ pub mod ledger;
 pub mod mcp;
 pub mod mcp_runtime;
 pub mod memory;
+pub mod memory_promotion;
 pub mod model_authority;
 mod model_catalog;
 pub mod net;
