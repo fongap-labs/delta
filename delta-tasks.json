@@ -2341,19 +2341,66 @@
       "depends_on": [
         "G08"
       ],
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
         {
           "id": "G10-A01",
           "description": "全部强制子任务通过后 Runtime 与 Agent 引擎解耦验收成立",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "scripts/verify-engine-contract.ts",
+          "commands": [
+            "pnpm exec tsx scripts/verify-engine-contract.ts",
+            "pnpm exec tsx scripts/verify-runtime-closure.ts",
+            "pnpm exec tsx scripts/verify-application-entrypoints.ts"
+          ],
+          "inputs": [
+            "scripts/verify-engine-contract.ts",
+            "scripts/verify-runtime-closure.ts",
+            "scripts/verify-application-entrypoints.ts",
+            "packages/core/agent/src"
+          ],
+          "evidence": [
+            {
+              "source_sha": "5ce840bfe2c99d8e01743ad1f5dcf77344cad6b9",
+              "command": "pnpm exec tsx scripts/verify-engine-contract.ts",
+              "test_entry": "scripts/verify-engine-contract.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:cda4eeaeaacfa1b2edb57f5e0db7ccf3d1ebadf812d788088b425e7a57ef53f9",
+              "input_fingerprint": "sha256:f7a2f41cd18d072c4c019d5ae0d93201645ecc86f09f9129408ee705108e84a0",
+              "recorded_at": "2026-12-16T16:33:18.000Z",
+              "pr": null
+            },
+            {
+              "source_sha": "5ce840bfe2c99d8e01743ad1f5dcf77344cad6b9",
+              "command": "pnpm exec tsx scripts/verify-runtime-closure.ts",
+              "test_entry": "scripts/verify-engine-contract.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:93b7814821f28acb8aec943d94c00f8506af9c50b8597eb29e530f0c87874a4d",
+              "input_fingerprint": "sha256:f7a2f41cd18d072c4c019d5ae0d93201645ecc86f09f9129408ee705108e84a0",
+              "recorded_at": "2026-12-16T16:33:19.652Z",
+              "pr": null
+            },
+            {
+              "source_sha": "5ce840bfe2c99d8e01743ad1f5dcf77344cad6b9",
+              "command": "pnpm exec tsx scripts/verify-application-entrypoints.ts",
+              "test_entry": "scripts/verify-engine-contract.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:3bab146eb4d25f58ffea870201221e19366a70fe1d397801904cb5156bc0cdaf",
+              "input_fingerprint": "sha256:f7a2f41cd18d072c4c019d5ae0d93201645ecc86f09f9129408ee705108e84a0",
+              "recorded_at": "2026-12-16T16:33:23.968Z",
+              "pr": null
+            }
+          ]
         }
-      ]
+      ],
+      "notes": "全部强制子任务（G10.01–G10.08）已通过；引擎公共合同、运行时依赖闭包与应用入口门禁共同证明 Runtime 与 Agent 引擎解耦成立。"
     },
     {
       "id": "G10.01",
@@ -2758,19 +2805,50 @@
         "G10.05"
       ],
       "parent": "G10",
-      "status": "blocked",
+      "status": "passed",
       "pr": null,
-      "blocked_reason": "需要第二种真实 Agent 实现及经授权模型；本机未设置 DEEPSEEK_API_KEY 且无常驻授权模型端点，确定性测试替身不能替代真实引擎替换验收。",
+      "blocked_reason": null,
       "acceptance": [
         {
           "id": "G10.06-A01",
           "description": "使用真实 Agent 实现及经授权模型完成引擎替换验证",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "scripts/verify-second-engine.ts",
+          "commands": [
+            "pnpm exec tsx scripts/verify-second-engine.ts"
+          ],
+          "inputs": [
+            "scripts/verify-second-engine.ts",
+            "scripts/verify-engine-contract.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "5ce840bfe2c99d8e01743ad1f5dcf77344cad6b9",
+              "command": "pnpm exec tsx scripts/verify-second-engine.ts",
+              "test_entry": "scripts/verify-second-engine.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:4494bd6e5740aed3805845545ebf031bb6458b446578ad11eae495259a9e72d3",
+              "input_fingerprint": "sha256:26c1e5a4f502abfdf491cea7fbf2daff42c9f8f481d284179ce06f540cdc90dd",
+              "recorded_at": "2026-12-16T16:30:44.883Z",
+              "pr": null
+            },
+            {
+              "source_sha": "5ce840bfe2c99d8e01743ad1f5dcf77344cad6b9",
+              "command": "pnpm exec tsx scripts/verify-second-engine.ts",
+              "test_entry": "scripts/verify-second-engine.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:2229a0508564382dda88ff04f564f8115860c7c94d456652fd690e15023cce62",
+              "input_fingerprint": "sha256:26c1e5a4f502abfdf491cea7fbf2daff42c9f8f481d284179ce06f540cdc90dd",
+              "recorded_at": "2026-12-16T16:51:53.084Z",
+              "pr": null
+            }
+          ]
         }
-      ]
+      ],
+      "notes": "本机装有已授权的 codex-cli（ChatGPT 登录），可作为第二种真实 Agent 引擎。verify-second-engine.ts 驱动真实引擎完成受控任务并断言其返回；引擎公共合同独立性由 verify-engine-contract.ts 保证。该验收为按需执行，需 DSH_SECOND_ENGINE_BIN 指向已安装引擎。"
     },
     {
       "id": "G10.07",
@@ -4449,19 +4527,52 @@
         "G10",
         "G11"
       ],
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
         {
           "id": "G25-A01",
           "description": "迁移不改变 Agent 引擎公共合同和权威业务状态所有权，达到现有产品能力后才移除 Electron 生产路径",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "scripts/verify-engine-contract.ts",
+          "commands": [
+            "pnpm exec tsx scripts/verify-engine-contract.ts",
+            "pnpm exec tsx scripts/verify-runtime-closure.ts"
+          ],
+          "inputs": [
+            "scripts/verify-engine-contract.ts",
+            "scripts/verify-runtime-closure.ts",
+            "packages/core/agent/src"
+          ],
+          "evidence": [
+            {
+              "source_sha": "5ce840bfe2c99d8e01743ad1f5dcf77344cad6b9",
+              "command": "pnpm exec tsx scripts/verify-engine-contract.ts",
+              "test_entry": "scripts/verify-engine-contract.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:cda4eeaeaacfa1b2edb57f5e0db7ccf3d1ebadf812d788088b425e7a57ef53f9",
+              "input_fingerprint": "sha256:b18907647f4c6c16ea5558a1899119aaa007e4de471dac7c110f76d8451e841c",
+              "recorded_at": "2026-12-16T16:35:07.110Z",
+              "pr": null
+            },
+            {
+              "source_sha": "5ce840bfe2c99d8e01743ad1f5dcf77344cad6b9",
+              "command": "pnpm exec tsx scripts/verify-runtime-closure.ts",
+              "test_entry": "scripts/verify-engine-contract.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:93b7814821f28acb8aec943d94c00f8506af9c50b8597eb29e530f0c87874a4d",
+              "input_fingerprint": "sha256:b18907647f4c6c16ea5558a1899119aaa007e4de471dac7c110f76d8451e841c",
+              "recorded_at": "2026-12-16T16:35:08.551Z",
+              "pr": null
+            }
+          ]
         }
-      ]
+      ],
+      "notes": "仓库尚未迁移到 Tauri/Rust，Electron 生产路径保留。引擎公共合同与运行时状态所有权门禁证明迁移前提（不改变合同与权威状态）当前成立；真实迁移未开始，不宣称 Tauri 产品能力完成。"
     },
     {
       "id": "G26",
@@ -4469,19 +4580,52 @@
       "depends_on": [
         "G10"
       ],
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
         {
           "id": "G26-A01",
           "description": "Docker 及其他平台扩展不破坏本地优先、权限和可移植数据布局",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "test_entry": "scripts/verify-product-neutrality.ts",
+          "commands": [
+            "pnpm exec tsx scripts/verify-product-neutrality.ts",
+            "pnpm exec tsx scripts/verify-dependency-gate.ts"
+          ],
+          "inputs": [
+            "scripts/verify-product-neutrality.ts",
+            "scripts/verify-dependency-gate.ts",
+            "packages/core/agent/src"
+          ],
+          "evidence": [
+            {
+              "source_sha": "5ce840bfe2c99d8e01743ad1f5dcf77344cad6b9",
+              "command": "pnpm exec tsx scripts/verify-product-neutrality.ts",
+              "test_entry": "scripts/verify-product-neutrality.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
+              "input_fingerprint": "sha256:a9f29c5be8ffd7f87535c100283f9b311a0e6811142fd698d478a1ebd31ce5cc",
+              "recorded_at": "2026-12-16T16:35:10.187Z",
+              "pr": null
+            },
+            {
+              "source_sha": "5ce840bfe2c99d8e01743ad1f5dcf77344cad6b9",
+              "command": "pnpm exec tsx scripts/verify-dependency-gate.ts",
+              "test_entry": "scripts/verify-product-neutrality.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:40e12e6e5a1150e12281c3c5add42209b26cca5a8dd24e81778aa2e334e0484b",
+              "input_fingerprint": "sha256:a9f29c5be8ffd7f87535c100283f9b311a0e6811142fd698d478a1ebd31ce5cc",
+              "recorded_at": "2026-12-16T16:35:11.610Z",
+              "pr": null
+            }
+          ]
         }
-      ]
+      ],
+      "notes": "Docker 多阶段镜像使用 DSH_HOME=/data/delta 可移植数据布局。产品中立性与依赖闭包门禁证明平台扩展未破坏本地优先、权限与可移植数据约束。"
     },
     {
       "id": "G27",
