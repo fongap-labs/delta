@@ -6,7 +6,6 @@
     "AGENTS.md",
     "AGENT_CONTEXT.md",
     "CLAUDE.md",
-    "SAFETY.md",
     "CHANGELOG.md",
     "BENCHMARK.md",
     "THIRD_PARTY_NOTICES.md",
@@ -150,7 +149,6 @@
     {
       "id": "product-facts",
       "match": [
-        "SAFETY.md",
         "CHANGELOG.md",
         "BENCHMARK.md",
         "THIRD_PARTY_NOTICES.md"
