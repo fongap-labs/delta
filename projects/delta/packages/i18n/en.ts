@@ -682,6 +682,7 @@ export const en = {
   "transcript.jumpToLatest": "Jump to latest",
   "transcript.errorRetried": "retried {n}×",
   "transcript.interrupted": "Interrupted.",
+  "transcript.showEarlier": "Show earlier content ({n})",
   "transcript.maxIterations": "Stopped: max iterations reached.",
   "transcript.contextCompacted": "Context compacted — earlier turns were summarized",
   "transcript.rejected": "That message was rejected.",
