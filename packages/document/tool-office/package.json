@@ -26,10 +26,10 @@
   "files": [
     "locale/*.json",
     "lib/index.js",
+    "python",
     "lib/types/**/*.d.ts",
     "lib/types/**/*.d.ts.map",
     "lib/**/*.js.map",
-    "python",
     "src"
   ],
   "dependencies": {
