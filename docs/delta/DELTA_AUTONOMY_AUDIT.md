@@ -8,6 +8,7 @@
 - 默认模型路由不再指向官方账号 `deepseek-account`：基础组合挂载用户自有 API Key 路由 `deepseek-official` 并默认选中，账号登录保留为可选外部集成。
 - 官方客户端构建标题、Web 文档标题和便携发行产品身份均由 Delta 提供；默认 Web 组合不挂载上游品牌组件和账号通知轮询。
 - 更新源策略改为 Delta 自有的通用 HTTPS YAML 源校验，继续拒绝全部 `deepseek.com` 来源，并移除了 `/dsh-desk/...` 路径绑定。
+- 桌面更新渠道统一为规范值 `stable` / `beta` 并默认 `beta`；既有设置文件和旧安装清单中的 `nightly` 在读取时归一为 `beta`，新保存、请求头、更新清单和打包输入只使用 `stable` / `beta`。
 - 构建、测试和发行不克隆、拉取或在线依赖 DSH 仓库与 DSH 产品服务；工作区中的 `@deepseek-ai/dsh-*` 依赖全部以 `workspace:` 解析，仅保留合法来源记录、兼容标识、版权与许可文本。
 - 当前源码门禁、定向单元/集成测试和静态审计均通过；真实模型外部 API 任务、完整 Windows 便携实机与交互验收未在本机执行，按第十一节如实记录为外部环境阻塞。
 
@@ -34,6 +35,7 @@
 | 默认模型路由 | `agent-default-model` 指向 `deepseek-account`，基础组合不挂载 API Key 路由 | 基础组合挂载 `@deepseek-ai/dsh-llm-deepseek-api-key` 并默认 `deepseek-official`；账号路由可选 | [`base.spec.ts`](../../packages/bundle/base/tests/base.spec.ts)、`verify-delta-autonomy` |
 | 客户端构建产品身份 | 官方构建环境嵌入 `DeepSeek Harness` | 本地与官方构建默认标题均为 `Delta` | [`client-build-environment.client.spec.ts`](../../scripts/client-build-environment.client.spec.ts) |
 | 桌面更新源 | 校验路径绑定 `/dsh-desk/<id>/feeds/...` | 只接受显式打包的 Delta 通用 HTTPS YAML 源；上游域名仍拒绝 | `apps/desktop/src/update-coordinator.ts`、`scripts/verify-delta-autonomy.ts` |
+| 桌面更新渠道 | 默认渠道、打包元数据、更新清单和界面统一使用 `nightly` | 规范渠道为 `stable`/`beta` 且默认 `beta`；旧设置文件与旧安装清单中的 `nightly` 读取时归一为 `beta` 并在下一次保存时迁移；新保存、请求头、更新清单与打包输入只接受 `stable`/`beta` | [`settings-file.spec.ts`](../../apps/desktop/tests/settings-file.spec.ts)、[`update-settings.spec.ts`](../../apps/desktop/tests/update-settings.spec.ts)、[`update-channel.spec.ts`](../../apps/desktop/tests/update-channel.spec.ts)、[`desktop-auto-update-environment.spec.ts`](../../apps/desktop/tests/desktop-auto-update-environment.spec.ts)、`scripts/verify-delta-autonomy.ts` |
 | 上游来源 | 运行时与来源记录混用 | 运行时本地化；`upstream.lock.json` 只作来源与人工选择性吸收记录 | `verify-delta-autonomy`、`upstream.lock.json` |
 | 便携目录数据 | 便携启动器仅设置 `DSH_HOME` | 同时设置 `DELTA_HOME` 与兼容 `DSH_HOME` 到 `Data/Home` | [`cli-launcher.spec.ts`](../../apps/desktop/tests/cli-launcher.spec.ts) |
 
@@ -98,6 +100,7 @@
 - 中央治理与 CI 触发保持 Action Worker 薄工作流；中央静态门禁运行 `delta-verify.mjs --ci`，仓库内新增 `verify-delta-autonomy` 并接入 `ci-static`/`ci-primary` 共享静态门禁。
 - 发行清单绑定 `fongap-labs/delta` 与 `Delta-win-x64.zip`；便携打包器不嵌入自动更新源，便携启动器和 CLI 启动器把数据根指向同级 `Data/Home`。
 - 验证结果：`delta-verify.mjs --ci`、`verify-delta-autonomy.ts`（含 `--self-test`）、`verify-product-neutrality.ts`、`verify-engine-contract.ts`、`verify-default-product-isolation`、`verify-product-use.spec.ts`、`verify-runtime-closure.spec.ts` 通过；`package.json`、`pnpm-lock.yaml` 与工作区约束、文档链接、文档清单、模块图检查通过。
+- Stable/Beta 渠道迁移验证：`settings-file.spec.ts`、`update-settings.spec.ts`、`update-channel.spec.ts`、`desktop-auto-update-environment.spec.ts`、`macos-app-update-config.spec.ts`、`update-coordinator.spec.ts`、`mandatory-update-policy.spec.ts`、`main-startup.spec.ts`、`preload-app.spec.ts`、设置界面组件与通道状态测试均通过；覆盖旧 `nightly` 设置/清单读取、归一化保存、默认 `beta`、非法渠道拒绝、请求头 `beta`/`stable`、更新清单文件名和发布配置。任务台账受影响验收项用真实命令重新记录并通过 `node scripts/delta-task-verify.mjs --validate`。
 - 中央 Windows CI 在 PR #265 的源码提交上完成受信任 Windows x64 便携包构建、`verify-delta-release.mjs` 验收（归档内容、版本、SHA-256、CLI `--version`/`--help`、桌面渲染器与工作区启动冒烟）、包闭包回归和发行隐私扫描，`CI Evidence` 通过；源码与 PR 分支状态可在 GitHub 复核。
 - 生产签名、独立安装器升级/卸载、跨目录搬迁、macOS/Linux/Docker 与绑定最终发行版本的 G09 验收仍未执行，继续按阻塞记录跟踪；源码门禁和 CI 构建不替代这些真实发行验收。
 
@@ -126,8 +129,8 @@
 - 生产签名、独立安装器升级/卸载、跨目录搬迁、macOS/Linux/Docker 与最终发行版本绑定验收需要受控发行环境和对应实机；中央 Windows CI 已构建并验收未签名便携包，但不替代这些发行验收。
 - D02 真实模型任务需要用户配置的受支持模型 API 凭据与端点；未使用或伪造任何 DeepSeek 官方账号、DSH 凭据或模型密钥。
 - 完整 D08 回归仍缺真实模型、桌面交互、浏览器/CUA、外部 Agent、跨平台和性能基线环境；本轮只报告实际执行的源码门禁、定向测试和中央 Windows CI 结果。
-- Windows 环境下部分既有符号链接测试因进程权限返回 `EPERM`；该失败与自主化改动无关，未经权限提升不得标记通过。
-- 桌面更新渠道的用户可见协议仍兼容旧 `nightly` 存储值；新的 Stable/Beta 命名迁移须与中央发布配置、既有用户设置迁移一并验收，本轮未将其标记完成。
+- Windows 环境下部分既有符号链接测试因进程权限返回 `EPERM`；`installed-update-package-content.spec.ts` 在当前基线因既有 `lib/welcome/design-platform.css` 夹具与归档清单不一致失败，`installed-update-builder.spec.ts` 缺少本地未安装的 `@electron/notarize`；这些失败与自主化改动无关，未经修复或完整环境不得标记通过。
+- 中央发布配置与受控生产发布流水线不在本仓库内；若外部发布环境仍设置 `DSH_DESKTOP_UPDATE_CHANNEL=nightly`，新打包入口会明确拒绝，需在发布侧改为 `beta` 或 `stable` 后才能完成真实发行验收。
 - 上述未完成项保持待验收或阻塞，不用统计口径调整认定完成。
 
 ## 十三、复现命令
@@ -138,7 +141,9 @@ node node_modules/tsx/dist/cli.mjs scripts/verify-delta-autonomy.ts
 node node_modules/tsx/dist/cli.mjs scripts/verify-delta-autonomy.ts --self-test
 node node_modules/tsx/dist/cli.mjs scripts/verify-delta-autonomy.ts --write
 node node_modules/vitest/vitest.mjs run scripts/verify-delta-autonomy.spec.ts scripts/migrate-delta-home.spec.ts packages/util/home-paths/tests/home-paths.spec.ts packages/bundle/base/tests/base.spec.ts packages/delta/product-brand/tests/brand.spec.ts
+node node_modules/vitest/vitest.mjs run apps/desktop/tests/settings-file.spec.ts apps/desktop/tests/update-settings.spec.ts apps/desktop/tests/update-channel.spec.ts apps/desktop/tests/desktop-auto-update-environment.spec.ts apps/desktop/tests/update-coordinator.spec.ts apps/desktop/tests/mandatory-update-policy.spec.ts apps/desktop/tests/macos-app-update-config.spec.ts
 node node_modules/vitest/vitest.mjs run --config vitest.e2e.config.ts apps/cli/tests/profiles/headless/tests/keyless-smoke.e2e.ts
+node scripts/delta-task-verify.mjs --validate
 ```
 
 `--write` 只在依赖边界发生变化并完成审查后更新 [DSH 依赖审计清单](DELTA_DSH_DEPENDENCY_AUDIT.json)。审计清单与门禁结果绑定当前源码；真实发行、真实模型和跨平台证据必须另行绑定源码 SHA、环境与产物。

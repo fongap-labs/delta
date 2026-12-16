@@ -310,7 +310,7 @@ it('shows channel load errors and waits for an explicit selection to settle', as
   state = { failed: true }
   view.rerender(<DesktopChannelRow {...props} useChannel={bindSnapshotSelector(createSnapshotStore(state))} />)
   expect(screen.getByRole('alert').textContent).toBe(en['desktop.channel.readError'])
-  state = { failed: false, state: { channel: null, packagedChannel: 'nightly', changing: false, error: 'format' } }
+  state = { failed: false, state: { channel: null, packagedChannel: 'beta', changing: false, error: 'format' } }
   view.rerender(<DesktopChannelRow {...props} useChannel={bindSnapshotSelector(createSnapshotStore(state))} />)
   expect(control.textContent).toContain('Configuration unavailable')
   fireEvent.click(control)
@@ -321,34 +321,34 @@ it('shows channel load errors and waits for an explicit selection to settle', as
   expect(control.textContent).toBe('Stable')
   expect(control.getAttribute('aria-busy')).toBe('true')
   pending.resolve(undefined)
-  state = { failed: false, state: { channel: 'stable', packagedChannel: 'nightly', changing: false } }
+  state = { failed: false, state: { channel: 'stable', packagedChannel: 'beta', changing: false } }
   view.rerender(<DesktopChannelRow {...props} useChannel={bindSnapshotSelector(createSnapshotStore(state))} />)
   expect(control.textContent).toBe('Stable')
   fireEvent.click(control)
   fireEvent.keyDown(document, { key: 'Escape' })
   await waitFor(() => { expect(screen.queryByRole('menu')).toBeNull() })
   fireEvent.click(control)
-  fireEvent.click(screen.getByRole('menuitem', { name: 'Development' }))
-  await waitFor(() => { expect(select).toHaveBeenLastCalledWith('nightly') })
-  state = { failed: false, state: { channel: 'nightly', packagedChannel: 'nightly', changing: true } }
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Beta' }))
+  await waitFor(() => { expect(select).toHaveBeenLastCalledWith('beta') })
+  state = { failed: false, state: { channel: 'beta', packagedChannel: 'beta', changing: true } }
   view.rerender(<DesktopChannelRow {...props} useChannel={bindSnapshotSelector(createSnapshotStore(state))} />)
   expect(control.hasAttribute('disabled')).toBe(true)
   state = { ...state, state: { ...state.state!, changing: false } }
   view.rerender(<DesktopChannelRow {...props} useChannel={bindSnapshotSelector(createSnapshotStore(state))} />)
-  await waitFor(() => { expect(control.textContent).toBe('Development') })
+  await waitFor(() => { expect(control.textContent).toBe('Beta') })
 })
 
 it('keeps the failure toast after Settings unmounts and rolls back the remounted selector', async () => {
-  const state: DesktopChannelState = { channel: 'nightly', packagedChannel: 'nightly', changing: false }
+  const state: DesktopChannelState = { channel: 'beta', packagedChannel: 'beta', changing: false }
   const reply = Promise.withResolvers<DesktopChannelChangeResult>()
   const source = new DesktopChannelSource({ get: async () => state, set: () => reply.promise, subscribe: () => () => {} })
   const useChannel = bindSnapshotSelector(source.store)
-  const select = (channel: 'nightly' | 'stable') => source.select(channel)
+  const select = (channel: 'beta' | 'stable') => source.select(channel)
   const row = render(<DesktopChannelRow {...kit} t={t} useChannel={useChannel} select={select} />)
   const toast = render(<DesktopChannelToast openConfiguration={() => {}} {...kit} t={t} useChannel={useChannel}
     dismiss={(sequence) => { source.dismissNotice(sequence) }} />)
   try {
-    await waitFor(() => { expect(screen.getByRole('button', { name: 'Update channel' }).textContent).toBe('Development') })
+    await waitFor(() => { expect(screen.getByRole('button', { name: 'Update channel' }).textContent).toBe('Beta') })
     fireEvent.click(screen.getByRole('button', { name: 'Update channel' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Stable' }))
     expect(screen.getByRole('button', { name: 'Update channel' }).textContent).toBe('Stable')
@@ -357,7 +357,7 @@ it('keeps the failure toast after Settings unmounts and rolls back the remounted
     reply.resolve({ kind: 'failed', state, reason: 'permission' })
     await waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('Could not save: permission denied') })
     render(<DesktopChannelRow {...kit} t={t} useChannel={useChannel} select={select} />)
-    expect(screen.getByRole('button', { name: 'Update channel' }).textContent).toBe('Development')
+    expect(screen.getByRole('button', { name: 'Update channel' }).textContent).toBe('Beta')
   } finally { source.dispose(); toast.unmount() }
 })
 

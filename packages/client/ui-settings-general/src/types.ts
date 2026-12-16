@@ -42,7 +42,7 @@ export interface DesktopUpdateView {
 }
 
 /** Shell-owned channel choices exposed through the isolated preload. */
-export type DesktopUpdateChannel = 'nightly' | 'stable'
+export type DesktopUpdateChannel = 'beta' | 'stable'
 
 /** Current runtime selection and application status; failure never implies a successful switch. */
 export interface DesktopChannelState {

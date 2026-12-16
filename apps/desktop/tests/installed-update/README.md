@@ -59,7 +59,7 @@ node --import tsx apps/desktop/scripts/verify-installed-update-package.ts "<run.
 
 遵循独立的[上传与发布步骤](publication/README.md)。先保持固定 feed 不存在以测试 404，再发布版本 1 以测试同版本。两个场景在已安装的版本 1 应用内完成之前，版本 2 元数据保留在本地。保留发布记录及远端对象用于诊断，不删除已发布的 feed 来重建较早场景。
 
-本地 `files` 命令接受 `<run.json>` 与本批次的一个准确版本。它读取该版本的 `installer/nightly.yml`，验证预期安装包文件名、大小、SHA-512 和非空外部 blockmap，输出分开的二进制目标与固定 feed 内容。安装包缺失会导致验证失败。它不写文件，也不读取凭据。其 `file-integrity-only` 结果不能授权上传，也不能替代签名包内容和应用身份验证；这些仍是发布前的必要条件。
+本地 `files` 命令接受 `<run.json>` 与本批次的一个准确版本。它读取该版本的 `installer/beta.yml`，验证预期安装包文件名、大小、SHA-512 和非空外部 blockmap，输出分开的二进制目标与固定 feed 内容。安装包缺失会导致验证失败。它不写文件，也不读取凭据。其 `file-integrity-only` 结果不能授权上传，也不能替代签名包内容和应用身份验证；这些仍是发布前的必要条件。
 
 <a id="sequence"></a>
 

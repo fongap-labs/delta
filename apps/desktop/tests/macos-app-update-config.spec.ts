@@ -26,11 +26,12 @@ afterEach(async () => {
 })
 
 describe('macOS packaged updater configuration', () => {
-  it('uses the final generic Nightly provider configured for the build', () => {
-    expect(resolveMacOSAppUpdateFeed([{ provider: 'generic', url: update.publicUrl, channel: 'nightly' }]))
-      .toEqual({ ...update, channel: 'nightly' })
-    for (const publish of [undefined, [], [{ provider: 'github', channel: 'nightly', url: update.publicUrl }],
-      [{ provider: 'generic', channel: 'invalid', url: update.publicUrl }]]) {
+  it('uses the final generic Beta provider configured for the build', () => {
+    expect(resolveMacOSAppUpdateFeed([{ provider: 'generic', url: update.publicUrl, channel: 'beta' }]))
+      .toEqual({ ...update, channel: 'beta' })
+    for (const publish of [undefined, [], [{ provider: 'github', channel: 'beta', url: update.publicUrl }],
+      [{ provider: 'generic', channel: 'invalid', url: update.publicUrl }],
+      [{ provider: 'generic', channel: 'nightly', url: update.publicUrl }]]) {
       expect(() => resolveMacOSAppUpdateFeed(publish)).toThrow(/macOS update config/u)
     }
   })
@@ -40,7 +41,7 @@ describe('macOS packaged updater configuration', () => {
     expect(createMacOSAppUpdateConfig(update, 'deepseek-harness-updater')).toEqual({
       provider: 'generic',
       url: update.publicUrl,
-      channel: 'nightly',
+      channel: 'beta',
       updaterCacheDirName: 'deepseek-harness-updater',
     })
     await writeMacOSAppUpdateConfig(paths.resourcesDir, update, 'deepseek-harness-updater')
@@ -49,8 +50,8 @@ describe('macOS packaged updater configuration', () => {
 
   it.each([
     ['missing', undefined],
-    ['wrong feed', 'provider: generic\nurl: https://wrong.example.com/\nchannel: nightly\nupdaterCacheDirName: fixture\n'],
-    ['missing cache directory', `provider: generic\nurl: ${update.publicUrl}\nchannel: nightly\n`],
+    ['wrong feed', 'provider: generic\nurl: https://wrong.example.com/\nchannel: beta\nupdaterCacheDirName: fixture\n'],
+    ['missing cache directory', `provider: generic\nurl: ${update.publicUrl}\nchannel: beta\n`],
   ] as const)('rejects %s updater configuration', async (_label, contents) => {
     const paths = await fixture()
     if (contents !== undefined) await writeFile(join(paths.resourcesDir, 'app-update.yml'), contents)

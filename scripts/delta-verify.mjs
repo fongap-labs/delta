@@ -70,6 +70,18 @@ const updateCoordinatorSource = readFileSync(requireFile('apps/desktop/src/updat
 if (updateCoordinatorSource.includes('/dsh-desk/')) {
   throw new Error('delta-verify: upstream-shaped update feed path binding must not be restored')
 }
+const settingsFileSource = readFileSync(requireFile('apps/desktop/src/settings-file.ts', 'desktop settings file'), 'utf8')
+const updateChannelSource = readFileSync(requireFile('apps/desktop/src/update-channel.ts', 'desktop update channel'), 'utf8')
+const autoUpdateEnvironmentSource = readFileSync(requireFile('apps/desktop/scripts/desktop-auto-update-environment.mjs', 'desktop auto-update environment'), 'utf8')
+const settingsChannelTypes = readFileSync(requireFile('packages/client/ui-settings-general/src/types.ts', 'desktop channel types'), 'utf8')
+if (!settingsFileSource.includes("const LEGACY_BETA_CHANNEL = 'nightly'")
+  || !settingsFileSource.includes("value === LEGACY_BETA_CHANNEL ? 'beta' as const : value")
+  || !updateChannelSource.includes("if (!('dshDesktopUpdateChannel' in manifest)) return 'beta'")
+  || !autoUpdateEnvironmentSource.includes("env.DSH_DESKTOP_UPDATE_CHANNEL || 'beta'")
+  || !autoUpdateEnvironmentSource.includes("channel !== 'beta' && channel !== 'stable'")
+  || !settingsChannelTypes.includes("export type DesktopUpdateChannel = 'beta' | 'stable'")) {
+  throw new Error('delta-verify: Stable/Beta update channel migration contract drifted')
+}
 requireFile('scripts/migrate-delta-home.ts', 'explicit Delta home migration tool')
 requireFile('docs/delta/DELTA_DSH_DEPENDENCY_AUDIT.json', 'DSH dependency audit inventory')
 

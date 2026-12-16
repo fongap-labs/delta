@@ -3,9 +3,9 @@
 /** Simplified Chinese dictionary (the key-set source of truth). */
 export const zh = {
   'desktop.channel.title': '更新渠道',
-  'desktop.channel.description': '正式版适合日常使用；开发版可提前体验新功能，但可能不稳定。',
+  'desktop.channel.description': '正式版适合日常使用；测试版可提前体验新功能，但可能不稳定。',
   'desktop.channel.stable': '正式版',
-  'desktop.channel.nightly': '开发版',
+  'desktop.channel.beta': '测试版',
   'desktop.channel.unavailable': '配置不可用',
   'desktop.channel.error': '未能应用更新配置。请点击桌面更新入口查看原因。',
   'desktop.channel.readError': '无法读取更新渠道状态，请重启应用。',
@@ -20,7 +20,7 @@ export const zh = {
   'desktop.channel.result.apply': '设置保存异常',
   'desktop.update.configuration.read': '更新已暂停：无法读取配置文件',
   'desktop.update.configuration.format': '更新已暂停：配置文件格式有误',
-  'desktop.update.configuration.channel': '更新已暂停：channel 只能是 nightly 或 stable',
+  'desktop.update.configuration.channel': '更新已暂停：channel 只能是 beta 或 stable',
   'desktop.update.configuration.cleanup': '更新已暂停：无法清理旧更新，请重启应用',
   'trigger': '设置',
   'shortcut.open': '打开设置',
@@ -85,9 +85,9 @@ export type SettingsKey = keyof typeof zh
 /** English dictionary, checked complete against the zh key set. */
 export const en = {
   'desktop.channel.title': 'Update channel',
-  'desktop.channel.description': 'Stable is suitable for everyday use. Development offers early access to new features but may be unstable.',
+  'desktop.channel.description': 'Stable is suitable for everyday use. Beta offers early access to new features but may be unstable.',
   'desktop.channel.stable': 'Stable',
-  'desktop.channel.nightly': 'Development',
+  'desktop.channel.beta': 'Beta',
   'desktop.channel.unavailable': 'Configuration unavailable',
   'desktop.channel.error': 'Could not apply update settings. Open the desktop update indicator for details.',
   'desktop.channel.readError': 'Could not read the update channel. Restart the app.',
@@ -102,7 +102,7 @@ export const en = {
   'desktop.channel.result.apply': 'Settings save error',
   'desktop.update.configuration.read': 'Updates paused: cannot read settings file',
   'desktop.update.configuration.format': 'Updates paused: invalid settings file',
-  'desktop.update.configuration.channel': 'Updates paused: channel must be nightly or stable',
+  'desktop.update.configuration.channel': 'Updates paused: channel must be beta or stable',
   'desktop.update.configuration.cleanup': 'Updates paused: cannot discard previous update; restart the app',
   'trigger': 'Settings',
   'shortcut.open': 'Open settings',

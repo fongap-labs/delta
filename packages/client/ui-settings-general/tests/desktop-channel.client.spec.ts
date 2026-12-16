@@ -2,8 +2,8 @@ import { expect, it, vi } from 'vitest'
 import { DesktopChannelSource } from '../src/client/desktop-channel-source.ts'
 import type { DesktopChannelState, DesktopChannelChangeResult } from '../src/types.ts'
 
-const nightly: DesktopChannelState = { channel: 'nightly', packagedChannel: 'nightly', changing: false }
-const stable: DesktopChannelState = { ...nightly, channel: 'stable' }
+const beta: DesktopChannelState = { channel: 'beta', packagedChannel: 'beta', changing: false }
+const stable: DesktopChannelState = { ...beta, channel: 'stable' }
 
 function fixture() {
   const get = Promise.withResolvers<DesktopChannelState>()
@@ -18,36 +18,36 @@ function fixture() {
 
 it('keeps pushed multi-window state ahead of stale replies while settling its own operation', async () => {
   const f = fixture()
-  f.emit(nightly)
+  f.emit(beta)
   f.get.resolve(stable)
   await f.get.promise
-  expect(f.source.store.getSnapshot().state).toEqual(nightly)
+  expect(f.source.store.getSnapshot().state).toEqual(beta)
   const pending = f.source.select('stable')
   expect(f.source.store.getSnapshot().pending).toBe('stable')
-  await f.source.select('nightly')
+  await f.source.select('beta')
   expect(f.select).toHaveBeenCalledOnce()
   f.emit(stable)
-  f.emit(nightly)
+  f.emit(beta)
   f.set.resolve({ kind: 'applied', state: stable })
   await pending
-  expect(f.source.store.getSnapshot()).toEqual({ state: nightly, failed: false, notice: { sequence: 1, outcome: 'applied' } })
+  expect(f.source.store.getSnapshot()).toEqual({ state: beta, failed: false, notice: { sequence: 1, outcome: 'applied' } })
   f.source.dispose()
   expect(f.unsubscribe).toHaveBeenCalledOnce()
 })
 
 it('rolls back a rejected save and retains a toast across shell broadcasts', async () => {
   const f = fixture()
-  f.get.resolve(nightly)
+  f.get.resolve(beta)
   await f.get.promise
   const pending = f.source.select('stable')
-  f.emit({ ...nightly, changing: true })
-  f.emit(nightly)
-  f.set.resolve({ kind: 'failed', state: nightly, reason: 'format' })
+  f.emit({ ...beta, changing: true })
+  f.emit(beta)
+  f.set.resolve({ kind: 'failed', state: beta, reason: 'format' })
   await pending
-  expect(f.source.store.getSnapshot()).toEqual({ state: nightly, failed: false, notice: { sequence: 1, outcome: 'format' } })
+  expect(f.source.store.getSnapshot()).toEqual({ state: beta, failed: false, notice: { sequence: 1, outcome: 'format' } })
   f.emit(stable)
   expect(f.source.store.getSnapshot().notice?.outcome).toBe('format')
-  await f.source.select('nightly')
+  await f.source.select('beta')
   f.source.dismissNotice(1)
   expect(f.source.store.getSnapshot().notice?.sequence).toBe(2)
   f.source.dismissNotice(2)
@@ -57,7 +57,7 @@ it('rolls back a rejected save and retains a toast across shell broadcasts', asy
 
 it('reports generic save failure after transport rejection without flagging global state', async () => {
   const f = fixture()
-  f.get.resolve(nightly)
+  f.get.resolve(beta)
   await f.get.promise
   const pending = f.source.select('stable')
   f.emit(stable)
@@ -73,10 +73,10 @@ it('ignores events, successful replies and new requests after disposal', async (
   f.source.dispose()
   const before = f.source.store.getSnapshot()
   f.emit(stable)
-  f.get.resolve(nightly)
+  f.get.resolve(beta)
   f.set.resolve({ kind: 'applied', state: stable })
   await pending
-  await f.source.select('nightly')
+  await f.source.select('beta')
   expect(f.select).toHaveBeenCalledOnce()
   expect(f.source.store.getSnapshot()).toBe(before)
 })
@@ -95,10 +95,10 @@ it('reports initial IPC failure and accepts a later explicit choice response', a
 
 it('ignores rejected reads after an event and all rejected responses after disposal', async () => {
   const f = fixture()
-  f.emit(nightly)
+  f.emit(beta)
   f.get.reject(new Error('stale read'))
   await Promise.resolve()
-  expect(f.source.store.getSnapshot()).toEqual({ state: nightly, failed: false })
+  expect(f.source.store.getSnapshot()).toEqual({ state: beta, failed: false })
   f.source.dispose()
   const closed = fixture()
   const writing = closed.source.select('stable')
@@ -115,7 +115,7 @@ it('does not let a late initial read overwrite an accepted selection', async () 
   const pending = f.source.select('stable')
   f.set.resolve({ kind: 'applied', state: stable })
   await pending
-  f.get.resolve(nightly)
+  f.get.resolve(beta)
   await f.get.promise
   expect(f.source.store.getSnapshot().state).toEqual(stable)
   f.source.dispose()
@@ -124,29 +124,29 @@ it('does not let a late initial read overwrite an accepted selection', async () 
 
 it('does not submit or toast for the current healthy selection', async () => {
   const f = fixture()
-  f.get.resolve(nightly)
+  f.get.resolve(beta)
   await f.get.promise
-  await f.source.select('nightly')
+  await f.source.select('beta')
   expect(f.select).not.toHaveBeenCalled()
-  expect(f.source.store.getSnapshot()).toEqual({ state: nightly, failed: false })
+  expect(f.source.store.getSnapshot()).toEqual({ state: beta, failed: false })
   f.source.dispose()
 })
 
 it('allows same-channel recovery and suppresses feedback for a shell no-op', async () => {
   const f = fixture()
-  f.emit({ ...nightly, error: 'cleanup' })
-  const pending = f.source.select('nightly')
-  expect(f.select).toHaveBeenCalledWith('nightly')
-  f.set.resolve({ kind: 'unchanged', state: nightly })
+  f.emit({ ...beta, error: 'cleanup' })
+  const pending = f.source.select('beta')
+  expect(f.select).toHaveBeenCalledWith('beta')
+  f.set.resolve({ kind: 'unchanged', state: beta })
   await pending
-  expect(f.source.store.getSnapshot()).toEqual({ state: nightly, failed: false })
+  expect(f.source.store.getSnapshot()).toEqual({ state: beta, failed: false })
   f.source.dispose()
 })
 
 
 it('announces startup file errors once and keeps their state after the toast closes', async () => {
   const f = fixture()
-  const state: DesktopChannelState = { ...nightly, channel: null, error: 'format' }
+  const state: DesktopChannelState = { ...beta, channel: null, error: 'format' }
   f.get.resolve(state)
   await f.get.promise
   expect(f.source.store.getSnapshot().notice).toEqual({ sequence: 1, outcome: 'configuration' })
@@ -158,9 +158,9 @@ it('announces startup file errors once and keeps their state after the toast clo
 
 it.each(['before', 'after'] as const)('retains uncertain-save feedback when suspension arrives %s the reply', async (order) => {
   const f = fixture()
-  f.emit(nightly)
+  f.emit(beta)
   const pending = f.source.select('stable')
-  const suspended = { ...nightly, error: 'read' as const }
+  const suspended = { ...beta, error: 'read' as const }
   if (order === 'before') f.emit(suspended)
   f.set.resolve({ kind: 'failed', state: suspended, reason: 'uncertain' })
   await pending

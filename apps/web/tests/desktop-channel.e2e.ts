@@ -14,15 +14,15 @@ it('persists a Desktop channel from Settings and keeps external edits startup-on
   try {
     const browser = await chromium.launch()
     try {
-      const settings = new DesktopUpdateSettings(join(scaffold.harnessHome, 'shell'), 'nightly')
-      await settings.save('nightly')
-      let state: DesktopChannelState = { channel: 'nightly', packagedChannel: 'nightly', changing: false }
+      const settings = new DesktopUpdateSettings(join(scaffold.harnessHome, 'shell'), 'beta')
+      await settings.save('beta')
+      let state: DesktopChannelState = { channel: 'beta', packagedChannel: 'beta', changing: false }
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: 'en-US' })
       const tripwire = watchConsole(page)
       let detailOpens = 0
       await page.exposeFunction('openUpdateDetails', () => { detailOpens++ })
       await page.exposeFunction('readChannel', () => state)
-      await page.exposeFunction('setChannel', async (channel: 'nightly' | 'stable'): Promise<DesktopChannelChangeResult> => {
+      await page.exposeFunction('setChannel', async (channel: 'beta' | 'stable'): Promise<DesktopChannelChangeResult> => {
         try {
           await settings.save(channel)
           state = { ...state, channel, error: undefined }
@@ -33,18 +33,18 @@ it('persists a Desktop channel from Settings and keeps external edits startup-on
         const bridge = globalThis as typeof globalThis & {
           readChannel(): Promise<DesktopChannelState>
           openUpdateDetails(): Promise<void>
-          setChannel(channel: 'nightly' | 'stable'): Promise<DesktopChannelChangeResult>
+          setChannel(channel: 'beta' | 'stable'): Promise<DesktopChannelChangeResult>
         }
         Object.assign(globalThis, { dshDesktop: { protocolVersion: 1, updates: {
           status: async () => ({ phase: 'idle' }), open: () => bridge.openUpdateDetails(), subscribe: () => () => {},
-          channels: { get: () => bridge.readChannel(), set: (channel: 'nightly' | 'stable') => bridge.setChannel(channel),
+          channels: { get: () => bridge.readChannel(), set: (channel: 'beta' | 'stable') => bridge.setChannel(channel),
             subscribe: () => () => {} },
         } } })
       })
       await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
       await openSettings(page, 'en')
       const row = page.getByRole('group', { name: 'Update channel', exact: true })
-      await row.getByText('Development', { exact: true }).waitFor()
+      await row.getByText('Beta', { exact: true }).waitFor()
       await row.getByRole('button', { name: 'Update channel', exact: true }).click()
       await page.getByRole('menuitem', { name: 'Stable', exact: true }).click()
       await row.getByText('Stable', { exact: true }).waitFor()
@@ -52,12 +52,12 @@ it('persists a Desktop channel from Settings and keeps external edits startup-on
       expect(JSON.parse(await readFile(settings.path, 'utf8'))).toMatchObject({ updates: { channel: 'stable' } })
       await compareOrRefreshGolden(fileURLToPath(new URL('./expected/desktop-channel/stable.expected.md', import.meta.url)),
         await captureStableAria(page, '[role="group"][aria-label="Update channel"]', scaffold.workspaceCwd), webSnapshotMode())
-      await writeFile(settings.path, JSON.stringify({ updates: { channel: 'nightly' } }))
+      await writeFile(settings.path, JSON.stringify({ updates: { channel: 'beta' } }))
       expect(await row.getByText('Stable', { exact: true }).count()).toBe(1)
-      expect(await settings.load()).toEqual({ kind: 'ready', channel: 'nightly' })
+      expect(await settings.load()).toEqual({ kind: 'ready', channel: 'beta' })
       await writeFile(settings.path, '{broken')
       await row.getByRole('button', { name: 'Update channel', exact: true }).click()
-      await page.getByRole('menuitem', { name: 'Development', exact: true }).click()
+      await page.getByRole('menuitem', { name: 'Beta', exact: true }).click()
       await page.getByText('Could not save: invalid settings file', { exact: true }).waitFor()
       await row.getByText('Stable', { exact: true }).waitFor()
       expect(await row.getByText('Stable', { exact: true }).count()).toBe(1)

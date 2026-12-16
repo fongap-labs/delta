@@ -6,9 +6,13 @@ import { z } from 'zod'
 import { isValidUserProxyUrl } from '@deepseek-ai/dsh-http-proxy'
 import type { DesktopNetworkPreference } from '@deepseek-ai/dsh-client-ui-settings-general/types'
 
+/** Legacy channel value kept readable so existing settings migrate to beta on the next save. */
+const LEGACY_BETA_CHANNEL = 'nightly'
+const updateChannelSchema = z.enum(['beta', 'stable', LEGACY_BETA_CHANNEL])
+  .transform(value => value === LEGACY_BETA_CHANNEL ? 'beta' as const : value)
 const preferencesSchema = z.object({
   allowTestAuthPopupWindow: z.boolean(),
-  channel: z.enum(['nightly', 'stable']),
+  channel: updateChannelSchema,
 })
 const networkPreferenceSchema: z.ZodType<DesktopNetworkPreference> = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('system') }),
@@ -63,10 +67,20 @@ function field<T>(schema: z.ZodType<T>, value: unknown, name: keyof DesktopUpdat
 }
 
 /**
- * Validate a channel at the IPC boundary using the same schema as file loading.
+ * Normalize a channel at the IPC or file boundary, mapping the legacy nightly storage value to beta.
+ * @param value - untrusted channel candidate.
+ * @returns the canonical beta/stable channel, or undefined when invalid.
  */
-export function isDesktopUpdateChannel(value: unknown): value is DesktopUpdatePreferences['channel'] {
-  return preferencesSchema.shape.channel.safeParse(value).success
+export function normalizeDesktopUpdateChannel(value: unknown): DesktopUpdatePreferences['channel'] | undefined {
+  const result = preferencesSchema.shape.channel.safeParse(value)
+  return result.success ? result.data : undefined
+}
+
+/**
+ * Validate a channel at the IPC boundary, accepting legacy nightly as a compatibility alias.
+ */
+export function isDesktopUpdateChannel(value: unknown): value is DesktopUpdatePreferences['channel'] | typeof LEGACY_BETA_CHANNEL {
+  return normalizeDesktopUpdateChannel(value) !== undefined
 }
 
 /**
@@ -154,10 +168,18 @@ export class DesktopSettingsFile {
         if (current.kind === 'error') throw current.error
         if (request.kind === 'initialize' && current.kind !== 'missing') return current
         const document = current.kind === 'ready' ? current.document : {}
-        const updates = request.kind === 'initialize' ? { allowTestAuthPopupWindow: false } : request.updates
+        const existingUpdates = document.updates === undefined ? undefined : {
+          ...document.updates,
+          ...(document.updates.channel === LEGACY_BETA_CHANNEL ? { channel: 'beta' } : {}),
+        }
+        const requestedUpdates = request.kind === 'initialize' ? { allowTestAuthPopupWindow: false } : request.updates
+        const updates = requestedUpdates === undefined ? undefined : {
+          ...requestedUpdates,
+          ...((requestedUpdates.channel as unknown) === LEGACY_BETA_CHANNEL ? { channel: 'beta' as const } : {}),
+        }
         const next = {
           ...document,
-          ...(updates === undefined ? {} : { updates: { ...document.updates, ...updates } }),
+          ...(existingUpdates === undefined && updates === undefined ? {} : { updates: { ...existingUpdates, ...updates } }),
           ...(request.kind === 'save' && request.network !== undefined ? { network: request.network } : {}),
         }
         const raw = `${JSON.stringify(next, null, 2)}\n`

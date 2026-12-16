@@ -1770,6 +1770,18 @@
       "verification": "packages/delta/product-brand/tests/brand.spec.ts + scripts/verify-public-repository-links.ts"
     },
     {
+      "id": "legacy-update-channel-storage",
+      "contract": "Desktop update channels use canonical stable/beta with beta default; legacy nightly values in existing settings files and packaged manifests normalize to beta on read, while new saves, headers, feeds and release inputs use only stable/beta.",
+      "consumers": [
+        "apps/desktop/src/settings-file.ts",
+        "apps/desktop/src/update-channel.ts",
+        "apps/desktop/src/mandatory-update-policy.ts",
+        "packages/client/ui-settings-general/src/types.ts",
+        "apps/desktop/scripts/desktop-auto-update-environment.mjs"
+      ],
+      "verification": "apps/desktop/tests/settings-file.spec.ts + apps/desktop/tests/update-settings.spec.ts + apps/desktop/tests/update-channel.spec.ts + apps/desktop/tests/desktop-auto-update-environment.spec.ts + scripts/verify-delta-autonomy.ts"
+    },
+    {
       "id": "optional-deepseek-account",
       "contract": "DeepSeek account login and its notification RPCs are optional external-service integrations; no default task path requires an account, and notification polling is not mounted by shipped profiles.",
       "consumers": [
@@ -1803,6 +1815,12 @@
       "before": "Desktop update feed validation required an upstream-shaped /dsh-desk/<id>/feeds/... path.",
       "after": "Desktop accepts only explicitly packaged generic HTTPS Delta feeds ending in YAML; all deepseek.com origins remain rejected.",
       "verification": "apps/desktop/src/update-coordinator.ts + scripts/verify-delta-autonomy.ts"
+    },
+    {
+      "id": "legacy-nightly-update-channel",
+      "before": "Desktop update channel defaults, packaging metadata, feeds and UI used nightly as the primary channel.",
+      "after": "Canonical channels are stable and beta with beta default; legacy nightly values in stored settings and old application manifests normalize to beta on read and migrate on next write; release inputs reject other channel values.",
+      "verification": "apps/desktop/tests/settings-file.spec.ts + apps/desktop/tests/update-settings.spec.ts + apps/desktop/tests/update-channel.spec.ts + apps/desktop/tests/desktop-auto-update-environment.spec.ts + scripts/verify-delta-autonomy.ts"
     }
   ],
   "forbiddenProductDependencies": [

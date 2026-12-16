@@ -141,6 +141,12 @@ const COMPATIBILITY_CONTRACTS: readonly CompatibilityContract[] = [
     verification: 'packages/delta/product-brand/tests/brand.spec.ts + scripts/verify-public-repository-links.ts',
   },
   {
+    id: 'legacy-update-channel-storage',
+    contract: 'Desktop update channels use canonical stable/beta with beta default; legacy nightly values in existing settings files and packaged manifests normalize to beta on read, while new saves, headers, feeds and release inputs use only stable/beta.',
+    consumers: ['apps/desktop/src/settings-file.ts', 'apps/desktop/src/update-channel.ts', 'apps/desktop/src/mandatory-update-policy.ts', 'packages/client/ui-settings-general/src/types.ts', 'apps/desktop/scripts/desktop-auto-update-environment.mjs'],
+    verification: 'apps/desktop/tests/settings-file.spec.ts + apps/desktop/tests/update-settings.spec.ts + apps/desktop/tests/update-channel.spec.ts + apps/desktop/tests/desktop-auto-update-environment.spec.ts + scripts/verify-delta-autonomy.ts',
+  },
+  {
     id: 'optional-deepseek-account',
     contract: 'DeepSeek account login and its notification RPCs are optional external-service integrations; no default task path requires an account, and notification polling is not mounted by shipped profiles.',
     consumers: ['packages/account/deepseek-account/src/index.ts', 'packages/llm/llm-deepseek-account/src/index.ts'],
@@ -329,6 +335,18 @@ function checkBuildAndReleaseIndependence(rootPath: string, failures: string[]):
   const updatePolicy = readFileSync(resolve(rootPath, 'apps/desktop/src/mandatory-update-policy.ts'), 'utf8')
   if (!updatePolicy.includes("hostname === 'deepseek.com' || hostname.endsWith('.deepseek.com')")) {
     failures.push('apps/desktop/src/mandatory-update-policy.ts: upstream update policy origins must remain rejected')
+  }
+  const settingsFile = readFileSync(resolve(rootPath, 'apps/desktop/src/settings-file.ts'), 'utf8')
+  const updateChannel = readFileSync(resolve(rootPath, 'apps/desktop/src/update-channel.ts'), 'utf8')
+  const autoUpdateEnvironment = readFileSync(resolve(rootPath, 'apps/desktop/scripts/desktop-auto-update-environment.mjs'), 'utf8')
+  const channelTypes = readFileSync(resolve(rootPath, 'packages/client/ui-settings-general/src/types.ts'), 'utf8')
+  if (!settingsFile.includes("const LEGACY_BETA_CHANNEL = 'nightly'")
+    || !settingsFile.includes("value === LEGACY_BETA_CHANNEL ? 'beta' as const : value")
+    || !updateChannel.includes("if (!('dshDesktopUpdateChannel' in manifest)) return 'beta'")
+    || !autoUpdateEnvironment.includes("env.DSH_DESKTOP_UPDATE_CHANNEL || 'beta'")
+    || !autoUpdateEnvironment.includes("channel !== 'beta' && channel !== 'stable'")
+    || !channelTypes.includes("export type DesktopUpdateChannel = 'beta' | 'stable'")) {
+    failures.push('desktop update channel migration contract drifted: beta default, legacy nightly read compatibility, or canonical beta/stable validation missing')
   }
   const releaseManifest = JSON.parse(readFileSync(resolve(rootPath, '.github/release.manifest.json'), 'utf8')) as {
     target_repository?: string
@@ -539,6 +557,12 @@ export function buildInventory(rootPath: string = root): AutonomyInventory {
         before: 'Desktop update feed validation required an upstream-shaped /dsh-desk/<id>/feeds/... path.',
         after: 'Desktop accepts only explicitly packaged generic HTTPS Delta feeds ending in YAML; all deepseek.com origins remain rejected.',
         verification: 'apps/desktop/src/update-coordinator.ts + scripts/verify-delta-autonomy.ts',
+      },
+      {
+        id: 'legacy-nightly-update-channel',
+        before: 'Desktop update channel defaults, packaging metadata, feeds and UI used nightly as the primary channel.',
+        after: 'Canonical channels are stable and beta with beta default; legacy nightly values in stored settings and old application manifests normalize to beta on read and migrate on next write; release inputs reject other channel values.',
+        verification: 'apps/desktop/tests/settings-file.spec.ts + apps/desktop/tests/update-settings.spec.ts + apps/desktop/tests/update-channel.spec.ts + apps/desktop/tests/desktop-auto-update-environment.spec.ts + scripts/verify-delta-autonomy.ts',
       },
     ],
     forbiddenProductDependencies: [
