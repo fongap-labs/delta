@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- 新增: 已安装扩展清单支持 `abi` 声明（版本 2 必填）并校验运行时 Capability ABI；补充 `capability-workers.json` 与 `connector-catalog.json` 的 JSON Schema，版本 1 旧清单继续兼容。
 - 维护: 拆分桌面端 `App.tsx` 的列布局、滚动跟随、待决请求与运行状态组件为独立模块，行为与外观不变，并补充分支逻辑单元测试。
 
 - 修复 [security]: 代码搜索按固定授权目录句柄逐级打开，并相对目录句柄打开文件、拒绝符号链接与重解析点，降低路径替换导致越权读取的风险；同步 Rust/Python 的配置赋值脱敏规则，避免 Python 前缀正则对普通长文本高回溯。

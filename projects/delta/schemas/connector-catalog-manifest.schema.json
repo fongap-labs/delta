@@ -1,0 +1,89 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://delta.foundation/schemas/connector-catalog-manifest.schema.json",
+  "title": "Installed Connector Catalog Manifest",
+  "description": "Installed extension manifest at <state>/extensions/<source>/connector-catalog.json. Version 1 is the legacy shape; version 2 requires the Capability ABI the extension was built against. The runtime validates `abi` whenever it is present and rejects extensions that target a different ABI.",
+  "type": "object",
+  "required": ["version", "source", "connectors"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "enum": [1, 2],
+      "description": "Installed-manifest format version."
+    },
+    "abi": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Capability ABI the extension was built against. Required for version 2; validated when present."
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Extension source name; must equal the directory name under <state>/extensions/."
+    },
+    "connectors": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/connector" }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "version": { "const": 2 } },
+        "required": ["version"]
+      },
+      "then": { "required": ["abi"] }
+    }
+  ],
+  "$defs": {
+    "connector": {
+      "type": "object",
+      "required": ["name", "title"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "icon": { "type": "string" },
+        "logo": { "type": "string" },
+        "blurb": { "type": "string" },
+        "about": { "type": "string" },
+        "access": { "type": "array", "items": { "type": "string" } },
+        "auth": { "type": "string" },
+        "two_way": { "type": "boolean" },
+        "channels": { "type": "boolean" },
+        "available": { "type": "boolean", "default": true },
+        "fields": {
+          "type": "array",
+          "items": { "type": "object" },
+          "description": "Credential form fields; the shape is owned by the connector UI contract."
+        },
+        "instructions": { "type": "array", "items": { "type": "string" } },
+        "tools": { "type": "array", "items": { "type": "string" } },
+        "brand_color": { "type": "string", "default": "#6b7280" },
+        "managed": { "type": "boolean" },
+        "managed_profile": { "type": "boolean" },
+        "risk_notice": { "type": "string" },
+        "ui": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "detail": {
+              "type": "string",
+              "enum": [
+                "",
+                "generic",
+                "accounts",
+                "mail_accounts_privacy",
+                "calendar_accounts",
+                "crm_portals_privacy",
+                "workspace_chat",
+                "code_host_installations"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

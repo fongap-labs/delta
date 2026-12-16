@@ -19,11 +19,47 @@ use crate::persistent_worker::PersistentWorkerProcessRunner;
 
 pub const EXTENSIONS_DIRNAME: &str = "extensions";
 pub const CAPABILITY_WORKER_MANIFEST_FILENAME: &str = "capability-workers.json";
-pub const CAPABILITY_WORKER_MANIFEST_VERSION: u32 = 1;
+/// Current installed-manifest format version, shared by capability workers and connector catalogs.
+pub const CURRENT_INSTALLED_MANIFEST_VERSION: u32 = 2;
+/// Legacy format version, still accepted for extensions installed before ABI declarations.
+pub const LEGACY_INSTALLED_MANIFEST_VERSION: u32 = 1;
+/// Current capability-worker manifest version.
+pub const CAPABILITY_WORKER_MANIFEST_VERSION: u32 = CURRENT_INSTALLED_MANIFEST_VERSION;
+
+/// Check the installed-manifest contract shared by capability workers and connector catalogs.
+///
+/// Version 1 is the legacy format: it may omit `abi` because the extension pinned an exact
+/// Foundation commit at install time. Version 2 must declare the Capability ABI it targets.
+/// Whenever `abi` is present it must equal the ABI this runtime speaks, so an extension built
+/// for another ABI is rejected instead of failing later at tool-call time.
+pub(crate) fn validate_installed_manifest(
+    kind: &str,
+    version: u32,
+    abi: Option<u32>,
+) -> Result<(), String> {
+    if version == LEGACY_INSTALLED_MANIFEST_VERSION && abi.is_none() {
+        return Ok(());
+    }
+    if version != LEGACY_INSTALLED_MANIFEST_VERSION && version != CURRENT_INSTALLED_MANIFEST_VERSION
+    {
+        return Err(format!("unsupported {kind} manifest version: {version}"));
+    }
+    let abi =
+        abi.ok_or_else(|| format!("{kind} manifest version {version} requires an abi field"))?;
+    if abi != crate::CAPABILITY_ABI_VERSION {
+        return Err(format!(
+            "{kind} manifest targets Capability ABI {abi}, but this runtime supports ABI {}",
+            crate::CAPABILITY_ABI_VERSION
+        ));
+    }
+    Ok(())
+}
 
 #[derive(Debug, Deserialize)]
-struct WorkerManifest {
+struct InstalledWorkerManifest {
     version: u32,
+    #[serde(default)]
+    abi: Option<u32>,
     source: String,
     #[serde(default)]
     workers: Vec<WorkerEntry>,
@@ -96,15 +132,10 @@ fn manifest_paths(state_dir: &Path) -> Result<Vec<PathBuf>, String> {
 fn load_manifest_file(host: &CapabilityHost, path: &Path) -> Result<usize, String> {
     let text = std::fs::read_to_string(path)
         .map_err(|error| format!("read capability worker manifest: {error}"))?;
-    let manifest: WorkerManifest = serde_json::from_str(&text)
+    let manifest: InstalledWorkerManifest = serde_json::from_str(&text)
         .map_err(|error| format!("parse capability worker manifest: {error}"))?;
 
-    if manifest.version != CAPABILITY_WORKER_MANIFEST_VERSION {
-        return Err(format!(
-            "unsupported capability worker manifest version: {}",
-            manifest.version
-        ));
-    }
+    validate_installed_manifest("capability worker", manifest.version, manifest.abi)?;
 
     let source = manifest.source.trim();
     if source.is_empty() {
@@ -248,6 +279,57 @@ mod tests {
         let dir = root.join(EXTENSIONS_DIRNAME).join(source);
         std::fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    fn write_extension_manifest(root: &Path, source: &str, manifest: Value) {
+        let ext = extension_dir(root, source);
+        std::fs::write(
+            ext.join(CAPABILITY_WORKER_MANIFEST_FILENAME),
+            serde_json::to_vec_pretty(&manifest).unwrap(),
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn abi_declaration_is_validated_per_extension() {
+        let dir = tempfile::tempdir().unwrap();
+        write_extension_manifest(
+            dir.path(),
+            "missing",
+            json!({"version": 2, "source": "missing", "workers": []}),
+        );
+        write_extension_manifest(
+            dir.path(),
+            "wrong",
+            json!({"version": 1, "abi": crate::CAPABILITY_ABI_VERSION + 1, "source": "wrong", "workers": []}),
+        );
+        write_extension_manifest(
+            dir.path(),
+            "future",
+            json!({"version": 3, "abi": crate::CAPABILITY_ABI_VERSION, "source": "future", "workers": []}),
+        );
+        write_extension_manifest(
+            dir.path(),
+            "good",
+            json!({"version": 2, "abi": crate::CAPABILITY_ABI_VERSION, "source": "good", "workers": []}),
+        );
+
+        let host = CapabilityHost::new();
+        let report = load_worker_manifests(&host, dir.path());
+        assert_eq!(report.registered, 0);
+        assert_eq!(report.errors.len(), 3, "{:?}", report.errors);
+        assert!(report
+            .errors
+            .iter()
+            .any(|e| e.contains("requires an abi field")));
+        assert!(report
+            .errors
+            .iter()
+            .any(|e| e.contains("targets Capability ABI")));
+        assert!(report
+            .errors
+            .iter()
+            .any(|e| e.contains("unsupported capability worker manifest version: 3")));
     }
 
     #[test]

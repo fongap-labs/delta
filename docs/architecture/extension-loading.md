@@ -16,8 +16,8 @@ Foundation 仓库中并不存在 entry-point 加载代码（见 `docs/architectu
 ## 2. 现状（以代码为准）
 
 - Rust Runtime 扫描 `<state>/extensions/<source>/`：
-  - `capability-workers.json`（`projects/delta/crates/delta-core/src/extension_manifest.rs`）：校验 `version`（当前为 1）、`source` 必须与目录名相同、`program` 必须是绝对路径；每个扩展独立加载，坏清单只记录错误并跳过，不阻止 Foundation 或其他扩展启动；
-  - `connector-catalog.json`（`projects/delta/crates/delta-core/src/application.rs`）：同样校验 `version`（当前为 1）与 `source`，并不得与 Foundation 内置连接器重名。
+  - `capability-workers.json`（`projects/delta/crates/delta-core/src/extension_manifest.rs`）：校验清单版本（1 或 2）、`abi`（存在时必须等于运行时 Capability ABI）、`source` 必须与目录名相同、`program` 必须是绝对路径；版本 2 要求声明 `abi`，版本 1 为兼容旧扩展可省略；每个扩展独立加载，坏清单只记录错误并跳过，不阻止 Foundation 或其他扩展启动；
+  - `connector-catalog.json`（`projects/delta/crates/delta-core/src/application.rs`）：同样校验版本（1 或 2）、`abi` 与 `source`，并不得与 Foundation 内置连接器重名。
 - Delta Suite 的安装器 `advanced/install.py` 只写入两个不含密钥的清单到 `<state>/extensions/delta-suite/`，`pyproject.toml` 固定 Foundation 的不可变提交（`git-ref`）以及 `capability-abi = 2`、`worker-manifest = 1`、`connector-catalog = 1`。
 - Suite 的 Python 包对完整 `delta` 发行版有依赖，因为 `delta_extension_api` 仍委托给 Foundation 的 `integrations.*` 与 `packages.*` 模块。这是 Suite 文档已经记录的迁移债务，不是加载机制的问题。
 
@@ -68,12 +68,13 @@ Rust 加载器与 Suite 的清单写入代码没有需要改正的错误，因�
 
 ## 5. 决定之后仍未解决的问题
 
-以下问题需要单独的合同变更或所有者决定，本次没有实施：
+1. **`delta_extension_api` 仍依赖 Foundation 内部。** 该公开门面直接导入 `integrations.*` 与 `packages.*`，与第 4 节第 2 条矛盾。消除依赖需要把实现抽离为公开接口面，属于较大的迁移，不是最小修改。
 
-1. **清单缺少 schema。** `CONTRACT_GOVERNANCE` 规则 4 要求跨进程数据结构先在 `projects/delta/schemas/` 中有 JSON Schema。已安装的 `capability-workers.json` 与 `connector-catalog.json` 目前没有。
-2. **两种 "worker manifest" 形状并存。** `projects/delta/schemas/capability-manifest.schema.json` 与 `delta-sdk` 的 `WorkerManifest` 使用 `worker_id` + `capabilities`；Rust 加载器读取的已安装清单使用 `version` + `source` + `workers`。哪一种是权威格式，需要所有者决定，然后再补 schema。
-3. **`delta_extension_api` 仍依赖 Foundation 内部。** 该公开门面直接导入 `integrations.*` 与 `packages.*`，与第 4 节第 2 条矛盾。消除依赖需要把实现抽离为公开接口面，属于较大的迁移，不是最小修改。
-4. **清单不声明目标 ABI 或合同版本。** Foundation 运行时无法拒绝针对错误 ABI 编写的清单。增加必填字段是合同变更，需要评审并提升版本。
+以下三项已经解决：
+
+- **清单 schema。** 两种已安装清单现在都有 JSON Schema：`projects/delta/schemas/capability-workers-manifest.schema.json` 与 `projects/delta/schemas/connector-catalog-manifest.schema.json`。
+- **两种 "worker manifest" 形状。** 它们是不同用途的合同，不再视为歧义：`projects/delta/schemas/capability-manifest.schema.json` 描述 Worker 自身声明的能力（`worker_id` + `capabilities`）；已安装的 `capability-workers.json` 是 Foundation 的激活清单（`version` + `source` + `workers`），其形状以本节和对应 schema 为准。
+- **清单 ABI 声明。** 已安装清单新增可选 `abi` 字段；版本 2 要求声明，版本 1 保持兼容。运行时在声明时校验其等于当前 Capability ABI，不等则拒绝该扩展，其他扩展不受影响。
 
 ## 6. 影响
 
