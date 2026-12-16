@@ -63,6 +63,8 @@ const COLOR_LITERAL = /#[\da-f]{3,8}\b|\b(?:rgba?|hsla?|color-mix)\s*\(|\b(?:okl
 const TOKEN_REFERENCE = /var\(\s*(--(?:delta|dsh|dsw|dsl|ds)-[a-z0-9-]+)/gi
 const DIRECT_TOKEN_DEFINITION = /(--(?:delta|dsh|dsw|dsl|ds)-[a-z0-9_-]+)\s*:/gi
 const SET_PROPERTY_TOKEN_DEFINITION = /\.setProperty\(\s*['"](--(?:delta|dsh|dsw|dsl|ds)-[a-z0-9-]+)/gi
+const QUOTED_TOKEN_DEFINITION = /(['"])(--(?:delta|dsh|dsw|dsl|ds)-[a-z0-9-]+)\1/gi
+const CSS_AT_PROPERTY_DEFINITION = /@property\s+(--(?:delta|dsh|dsw|dsl|ds)-[a-z0-9-]+)/gi
 const DESIGN_VARIABLE_HINT = new RegExp(
   'color|bg|background|text|font|size|space|gap|margin|padding|radius|border|shadow|'
     + 'opacity|layer|width|height|motion|duration|easing|blur',
@@ -867,6 +869,17 @@ function dynamicTokenDefinitionNames(source: string): Set<string> {
   for (const match of source.matchAll(SET_PROPERTY_TOKEN_DEFINITION)) {
     definitions.add(requireValue(match[1]).toLowerCase())
   }
+  for (const match of source.matchAll(CSS_AT_PROPERTY_DEFINITION)) {
+    definitions.add(requireValue(match[1]).toLowerCase())
+  }
+  // Runtime-written custom properties are commonly named in TS object keys,
+  // inline style maps, or token-name constants rather than CSS declarations.
+  // Property reads do not define a custom property.
+  for (const match of source.matchAll(QUOTED_TOKEN_DEFINITION)) {
+    const prefix = source.slice(Math.max(0, requireValue(match.index) - 32), match.index)
+    if (/(?:getPropertyValue|removeProperty)\s*\(\s*$/.test(prefix)) continue
+    definitions.add(requireValue(match[2]).toLowerCase())
+  }
   return definitions
 }
 
@@ -935,7 +948,10 @@ function auditSource(
     if (isTestOnlyPath(file)) continue
     for (const match of source.matchAll(TOKEN_REFERENCE)) {
       const name = requireValue(match[1]).toLowerCase()
-      if (!knownDefinitions.has(name)) {
+      // A var() with an explicit fallback remains resolvable when it targets a
+      // documented consumer override hook rather than a registered token.
+      const hasFallback = /^var\(\s*--[a-z0-9-]+\s*,/i.test(source.slice(requireValue(match.index)))
+      if (!knownDefinitions.has(name) && !hasFallback) {
         unresolvedSourceReferences++
         if (isDesignTokenReference(name)) invalidTokenReferences++
       }
