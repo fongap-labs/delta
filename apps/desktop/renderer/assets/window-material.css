@@ -1,2 +1,0 @@
-/* Native macOS vibrancy owns the blur; the tint value comes from the shared theme tokens. */
-:root { --delta-desktop-window-tint: var(--delta-specific-desktop-window-tint); }
