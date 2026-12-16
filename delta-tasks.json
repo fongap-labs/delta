@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-16T21:35:07.446Z",
+  "last_updated": "2026-12-16T22:02:54.970Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -4761,6 +4761,46 @@
         }
       ],
       "notes": "????????/?????????????G30 ????????????"
+    },
+    {
+      "id": "G31",
+      "name": "??????????????????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@ce8e32b7?access-revocation ??????? settings.section ????????????????????????",
+      "target": "access-revocation ?????????????????????ui-settings-account ?? 9 ???????",
+      "acceptance": [
+        {
+          "id": "G31-A01",
+          "description": "????????????????????????????????????",
+          "test_entry": "packages/client/ui-settings-account/tests/access-revocation.client.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/client/ui-settings-account/tests --testTimeout=60000"
+          ],
+          "inputs": [
+            "packages/client/ui-settings-account/tests/access-revocation.client.spec.ts",
+            "packages/client/ui-settings-account/tests/expected",
+            "packages/client/ui-settings-account/src/client"
+          ],
+          "evidence": [
+            {
+              "source_sha": "d9f07574881a8a0c9bb95f9704c61f17a33a736e",
+              "command": "node node_modules/vitest/vitest.mjs run packages/client/ui-settings-account/tests --testTimeout=60000",
+              "test_entry": "packages/client/ui-settings-account/tests/access-revocation.client.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:995110c4582961923a5cac913dffc23797f6a04b4ff216912961015cb490f0c1",
+              "input_fingerprint": "sha256:d4e29b3a26a68de27d51d6cc4715f637b410b7936895b6ce98bf80908cf2c824",
+              "recorded_at": "2026-12-16T22:02:05.262Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "???????????????????????????"
     }
   ]
 }
