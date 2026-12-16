@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Repository documentation map. Rules match in order and the first match wins; the generated map refines the matched rule by exact path. docs/README.md explains the layers and lifecycle.",
+  "description": "Repository documentation map. Rules match in order and the first match wins; exact-path overrides and the generated map refine the matched rule. docs/README.md explains the layers and lifecycle.",
   "include": [
     "README.md",
     "AGENTS.md",
@@ -75,7 +75,7 @@
       "layer": "records",
       "audience": "user",
       "kind": "release-notes",
-      "status": "historical",
+      "status": "record",
       "source": "manual",
       "shipped": true
     },
@@ -88,7 +88,7 @@
       "layer": "records",
       "audience": "maintainer",
       "kind": "record",
-      "status": "historical",
+      "status": "record",
       "source": "manual"
     },
     {
@@ -196,6 +196,34 @@
       "source": "manual"
     }
   ],
+  "overrides": {
+    "docs/delta/DELTA_FIRST_IMPORT_BASELINE.md": {
+      "status": "record"
+    },
+    "docs/delta/DELTA_PACKAGE_INVENTORY.json": {
+      "status": "record"
+    },
+    "docs/delta/portable/README.md": {
+      "shipped": true
+    },
+    "docs/delta/portable/UPGRADE.md": {
+      "shipped": true
+    },
+    "docs/persistence-changes/README.md": {
+      "status": "current",
+      "kind": "reference"
+    },
+    "docs/persistence-changes/historical-formats/README.md": {
+      "status": "archive"
+    },
+    "docs/persistence-changes/releases/README.md": {
+      "status": "archive"
+    },
+    "docs/postmortem/README.md": {
+      "status": "current",
+      "kind": "policy"
+    }
+  },
   "generated": {
     "docs/agent-lifecycle.md": "gen-doc-graphs",
     "docs/capability-seams.md": "gen-doc-graphs",
