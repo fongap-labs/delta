@@ -1,0 +1,780 @@
+//! HTTP/SSE transport for the headless control plane.
+//!
+//! This is a transport, not a second authority: every operation delegates to
+//! [`CoreControlPlane`], and the SSE feed only relays runtime event frames. The
+//! server binds where the caller says (the CLI defaults to loopback) and every
+//! request must carry the configured bearer token.
+
+use std::collections::VecDeque;
+use std::io::{self, Read, Write};
+use std::net::SocketAddr;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::thread::{self, JoinHandle};
+use std::time::{Duration, Instant};
+
+use serde_json::{json, Value};
+use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
+
+use crate::CoreControlPlane;
+
+const MAX_REQUEST_BODY: usize = 64 * 1024;
+const MAX_RETAINED_EVENTS: usize = 512;
+const MAX_CONNECTIONS: usize = 32;
+const SSE_KEEPALIVE: Duration = Duration::from_secs(15);
+const ACCEPT_TIMEOUT: Duration = Duration::from_millis(200);
+
+/// Compare two secrets without an early exit on the first differing byte.
+///
+/// The length is not secret (tokens are generated, not guessed byte by byte),
+/// but equal-length values are compared in full.
+pub fn secrets_match(expected: &str, provided: &str) -> bool {
+    let expected = expected.as_bytes();
+    let provided = provided.as_bytes();
+    if expected.len() != provided.len() {
+        return false;
+    }
+    let mut difference = 0_u8;
+    for (left, right) in expected.iter().zip(provided) {
+        difference |= left ^ right;
+    }
+    difference == 0
+}
+
+#[derive(Default)]
+struct HubState {
+    next_seq: u64,
+    events: VecDeque<(u64, Value)>,
+    closed: bool,
+}
+
+/// Bounded fan-out of runtime event frames to SSE subscribers.
+///
+/// Each frame gets a monotonically increasing id. Old frames are dropped once
+/// the retained window is full, so a subscriber that never reads cannot grow
+/// memory without limit; it can still resume from a `Last-Event-ID` that is
+/// inside the window.
+#[derive(Default)]
+pub struct EventHub {
+    state: Mutex<HubState>,
+    ready: Condvar,
+}
+
+impl EventHub {
+    pub fn publish(&self, event: Value) {
+        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        if state.closed {
+            return;
+        }
+        let seq = state.next_seq;
+        state.next_seq += 1;
+        state.events.push_back((seq, event));
+        while state.events.len() > MAX_RETAINED_EVENTS {
+            state.events.pop_front();
+        }
+        self.ready.notify_all();
+    }
+
+    /// End the feed: waiting subscribers return immediately.
+    pub fn close(&self) {
+        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        state.closed = true;
+        self.ready.notify_all();
+    }
+
+    /// Wake waiting subscribers without ending the feed (used on server shutdown).
+    fn wake(&self) {
+        self.ready.notify_all();
+    }
+
+    /// The id the next published event will get.
+    fn head(&self) -> u64 {
+        self.state
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .next_seq
+    }
+
+    /// Events with an id at or after `next`, waiting up to `timeout` for any.
+    fn events_from(&self, next: u64, timeout: Duration) -> (Vec<(u64, Value)>, bool) {
+        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        let deadline = Instant::now() + timeout;
+        loop {
+            let available: Vec<(u64, Value)> = state
+                .events
+                .iter()
+                .filter(|(seq, _)| *seq >= next)
+                .cloned()
+                .collect();
+            if !available.is_empty() || state.closed {
+                return (available, state.closed);
+            }
+            let now = Instant::now();
+            if now >= deadline {
+                return (Vec::new(), false);
+            }
+            let (guard, _) = self
+                .ready
+                .wait_timeout(state, deadline - now)
+                .unwrap_or_else(PoisonError::into_inner);
+            state = guard;
+        }
+    }
+}
+
+/// Blocking SSE body: turns the shared event hub into a byte stream.
+struct SseStream {
+    hub: Arc<EventHub>,
+    shutdown: Arc<AtomicBool>,
+    next: u64,
+    pending: Vec<u8>,
+}
+
+impl SseStream {
+    fn new(hub: Arc<EventHub>, shutdown: Arc<AtomicBool>, last_event_id: Option<u64>) -> Self {
+        let next = match last_event_id {
+            Some(id) => id.saturating_add(1),
+            None => hub.head(),
+        };
+        Self {
+            hub,
+            shutdown,
+            next,
+            // An immediate comment gives the client its response headers even
+            // before the first runtime event, and reconnects quickly on failure.
+            pending: b"retry: 1000\n: connected\n\n".to_vec(),
+        }
+    }
+}
+
+impl Read for SseStream {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        loop {
+            if !self.pending.is_empty() {
+                let count = buffer.len().min(self.pending.len());
+                buffer[..count].copy_from_slice(&self.pending[..count]);
+                self.pending.drain(..count);
+                return Ok(count);
+            }
+            if self.shutdown.load(Ordering::Relaxed) {
+                return Ok(0);
+            }
+            let (events, closed) = self.hub.events_from(self.next, SSE_KEEPALIVE);
+            if events.is_empty() {
+                if closed || self.shutdown.load(Ordering::Relaxed) {
+                    return Ok(0);
+                }
+                self.pending.extend_from_slice(b": keep-alive\n\n");
+                continue;
+            }
+            let mut text = String::new();
+            for (seq, event) in events {
+                self.next = seq + 1;
+                text.push_str(&format!("id: {seq}\ndata: {event}\n\n"));
+            }
+            self.pending.extend_from_slice(text.as_bytes());
+        }
+    }
+}
+
+/// The one operation dispatcher shared by the TCP and HTTP transports.
+pub fn control_operation(plane: &CoreControlPlane, request: &Value) -> Value {
+    match request.get("op").and_then(Value::as_str) {
+        Some("inbox.list") => {
+            let session = request.get("session").and_then(Value::as_str);
+            let state = request.get("state").and_then(Value::as_str);
+            let listed = plane.list_inbox(session, state);
+            json!({
+                "ok": true,
+                "items": listed.get("items").cloned().unwrap_or_else(|| json!([])),
+            })
+        }
+        Some("inbox.resolve") => {
+            let Some(id) = request.get("id").and_then(Value::as_str) else {
+                return json!({"ok": false, "error": "id is required"});
+            };
+            let Some(resolution) = request.get("resolution").and_then(Value::as_str) else {
+                return json!({"ok": false, "error": "resolution is required"});
+            };
+            plane.resolve_inbox(id, resolution)
+        }
+        Some(other) => json!({"ok": false, "error": format!("unknown operation: {other}")}),
+        None => json!({"ok": false, "error": "op is required"}),
+    }
+}
+
+/// A loopback-first HTTP/SSE front over [`CoreControlPlane`].
+pub struct HeadlessHttpServer {
+    address: SocketAddr,
+    shutdown: Arc<AtomicBool>,
+    hub: Arc<EventHub>,
+    server: Arc<Server>,
+    join: Option<JoinHandle<()>>,
+}
+
+impl HeadlessHttpServer {
+    pub fn start(
+        plane: Arc<CoreControlPlane>,
+        hub: Arc<EventHub>,
+        address: &str,
+        token: String,
+    ) -> Result<Self, String> {
+        if token.is_empty() {
+            return Err("HTTP control requires a non-empty bearer token".to_string());
+        }
+        let server = Arc::new(
+            Server::http(address)
+                .map_err(|error| format!("could not bind HTTP control {address}: {error}"))?,
+        );
+        let address = server
+            .server_addr()
+            .to_ip()
+            .ok_or_else(|| "HTTP control must listen on a TCP address".to_string())?;
+        let shutdown = Arc::new(AtomicBool::new(false));
+        let token = Arc::new(token);
+        let active = Arc::new(AtomicUsize::new(0));
+        let join = {
+            let server = server.clone();
+            let hub = hub.clone();
+            let shutdown = shutdown.clone();
+            let active = active.clone();
+            thread::Builder::new()
+                .name("delta-headless-http".to_string())
+                .spawn(move || {
+                    while !shutdown.load(Ordering::Relaxed) {
+                        match server.recv_timeout(ACCEPT_TIMEOUT) {
+                            Ok(Some(request)) => {
+                                if active.fetch_add(1, Ordering::Relaxed) >= MAX_CONNECTIONS {
+                                    active.fetch_sub(1, Ordering::Relaxed);
+                                    respond_json(
+                                        request,
+                                        503,
+                                        json!({"ok": false, "error": "too many connections"}),
+                                    );
+                                    continue;
+                                }
+                                let plane = plane.clone();
+                                let hub = hub.clone();
+                                let token = token.clone();
+                                let shutdown = shutdown.clone();
+                                let active = active.clone();
+                                let _ = thread::Builder::new()
+                                    .name("delta-headless-http-request".to_string())
+                                    .spawn(move || {
+                                        handle_request(request, &plane, &hub, &token, &shutdown);
+                                        active.fetch_sub(1, Ordering::Relaxed);
+                                    });
+                            }
+                            Ok(None) => {}
+                            Err(_) => break,
+                        }
+                    }
+                })
+                .map_err(|error| format!("could not start HTTP control thread: {error}"))?
+        };
+        Ok(Self {
+            address,
+            shutdown,
+            hub,
+            server,
+            join: Some(join),
+        })
+    }
+
+    pub fn address(&self) -> SocketAddr {
+        self.address
+    }
+}
+
+impl Drop for HeadlessHttpServer {
+    fn drop(&mut self) {
+        self.shutdown.store(true, Ordering::Relaxed);
+        self.hub.wake();
+        self.server.unblock();
+        if let Some(join) = self.join.take() {
+            let _ = join.join();
+        }
+    }
+}
+
+fn handle_request(
+    mut request: Request,
+    plane: &CoreControlPlane,
+    hub: &Arc<EventHub>,
+    token: &str,
+    shutdown: &Arc<AtomicBool>,
+) {
+    let method = request.method().clone();
+    let url = format!("http://localhost{}", request.url());
+    let parsed = match url::Url::parse(&url) {
+        Ok(parsed) => parsed,
+        Err(_) => {
+            respond_json(
+                request,
+                400,
+                json!({"ok": false, "error": "invalid request URL"}),
+            );
+            return;
+        }
+    };
+    let path = parsed.path().to_string();
+    if !is_authorized(&request, token) {
+        let body = br#"{"ok":false,"error":"unauthorized"}"#.to_vec();
+        let length = body.len();
+        let response = Response::new(
+            StatusCode(401),
+            vec![
+                header("Content-Type", "application/json"),
+                header("WWW-Authenticate", "Bearer"),
+            ],
+            io::Cursor::new(body),
+            Some(length),
+            None,
+        );
+        let _ = request.respond(response);
+        return;
+    }
+    match (&method, path.as_str()) {
+        (Method::Get, "/healthz") => respond_json(
+            request,
+            200,
+            json!({
+                "ok": true,
+                "service": "delta-headless",
+                "version": env!("CARGO_PKG_VERSION"),
+            }),
+        ),
+        (Method::Get, "/events") => {
+            let last_event_id = request
+                .headers()
+                .iter()
+                .find(|item| {
+                    item.field
+                        .as_str()
+                        .as_str()
+                        .eq_ignore_ascii_case("last-event-id")
+                })
+                .and_then(|item| item.value.as_str().trim().parse::<u64>().ok());
+            respond_sse(request, hub, shutdown, last_event_id);
+        }
+        (Method::Get, "/inbox") => {
+            let session = query_value(&parsed, "session");
+            let state = query_value(&parsed, "state");
+            let response = control_operation(
+                plane,
+                &json!({"op": "inbox.list", "session": session, "state": state}),
+            );
+            respond_json(request, 200, response);
+        }
+        (Method::Post, path) if path.starts_with("/inbox/") && path.ends_with("/resolve") => {
+            let id = &path["/inbox/".len()..path.len() - "/resolve".len()];
+            match read_json_body(&mut request) {
+                Ok(body) => {
+                    let resolution = body.get("resolution").and_then(Value::as_str);
+                    let response = match resolution {
+                        Some(resolution) => control_operation(
+                            plane,
+                            &json!({"op": "inbox.resolve", "id": id, "resolution": resolution}),
+                        ),
+                        None => json!({"ok": false, "error": "resolution is required"}),
+                    };
+                    respond_json(request, 200, response);
+                }
+                Err(error) => respond_json(request, 400, json!({"ok": false, "error": error})),
+            }
+        }
+        _ => respond_json(request, 404, json!({"ok": false, "error": "not found"})),
+    }
+}
+
+fn respond_sse(
+    request: Request,
+    hub: &Arc<EventHub>,
+    shutdown: &Arc<AtomicBool>,
+    last_event_id: Option<u64>,
+) {
+    let mut stream = SseStream::new(hub.clone(), shutdown.clone(), last_event_id);
+    // tiny_http's response writer is buffered, which would hold small SSE frames
+    // back until the buffer fills. Take the raw writer instead and flush per frame.
+    let mut writer = request.into_writer();
+    if writer
+        .write_all(
+            b"HTTP/1.1 200 OK\r\n\
+              Content-Type: text/event-stream\r\n\
+              Cache-Control: no-cache\r\n\
+              Connection: close\r\n\
+              X-Accel-Buffering: no\r\n\r\n",
+        )
+        .and_then(|()| writer.flush())
+        .is_err()
+    {
+        return;
+    }
+    let mut buffer = [0_u8; 8192];
+    loop {
+        match stream.read(&mut buffer) {
+            Ok(0) => break,
+            Ok(count) => {
+                if writer
+                    .write_all(&buffer[..count])
+                    .and_then(|()| writer.flush())
+                    .is_err()
+                {
+                    break;
+                }
+            }
+            Err(_) => break,
+        }
+    }
+    let _ = writer.flush();
+}
+
+fn query_value(url: &url::Url, key: &str) -> Option<String> {
+    url.query_pairs()
+        .find(|(name, _)| name == key)
+        .map(|(_, value)| value.into_owned())
+}
+
+fn is_authorized(request: &Request, token: &str) -> bool {
+    let provided = request
+        .headers()
+        .iter()
+        .find(|item| {
+            item.field
+                .as_str()
+                .as_str()
+                .eq_ignore_ascii_case("authorization")
+        })
+        .and_then(|item| {
+            let value = item.value.as_str();
+            let (scheme, token) = value.split_once(' ')?;
+            scheme.eq_ignore_ascii_case("bearer").then_some(token)
+        });
+    provided.is_some_and(|provided| secrets_match(token, provided))
+}
+
+fn read_json_body(request: &mut Request) -> Result<Value, String> {
+    let mut text = String::new();
+    request
+        .as_reader()
+        .take(MAX_REQUEST_BODY as u64 + 1)
+        .read_to_string(&mut text)
+        .map_err(|error| format!("could not read the request body: {error}"))?;
+    if text.len() > MAX_REQUEST_BODY {
+        return Err("request body is too large".to_string());
+    }
+    if text.trim().is_empty() {
+        return Ok(json!({}));
+    }
+    serde_json::from_str(&text).map_err(|_| "invalid JSON body".to_string())
+}
+
+fn header(name: &str, value: &str) -> Header {
+    Header::from_bytes(name.as_bytes(), value.as_bytes()).expect("static header")
+}
+
+fn respond_json(request: Request, status: u16, value: Value) {
+    let body = serde_json::to_vec(&value).unwrap_or_else(|_| b"{}".to_vec());
+    let length = body.len();
+    let response = Response::new(
+        StatusCode(status),
+        vec![header("Content-Type", "application/json")],
+        io::Cursor::new(body),
+        Some(length),
+        None,
+    );
+    let _ = request.respond(response);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{BufRead, Write};
+    use std::net::TcpStream;
+
+    fn start() -> (HeadlessHttpServer, Arc<EventHub>, tempfile::TempDir) {
+        let temp = tempfile::tempdir().unwrap();
+        let plane = Arc::new(CoreControlPlane::open(temp.path()).unwrap());
+        let hub = Arc::new(EventHub::default());
+        let server =
+            HeadlessHttpServer::start(plane, hub.clone(), "127.0.0.1:0", "secret".to_string())
+                .unwrap();
+        (server, hub, temp)
+    }
+
+    fn http_request(
+        server: &HeadlessHttpServer,
+        method: &str,
+        path: &str,
+        token: Option<&str>,
+        body: Option<&str>,
+    ) -> (u16, Value) {
+        let mut stream = TcpStream::connect(server.address()).unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(10)))
+            .unwrap();
+        let mut request =
+            format!("{method} {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n");
+        if let Some(token) = token {
+            request.push_str(&format!("Authorization: Bearer {token}\r\n"));
+        }
+        if let Some(body) = body {
+            request.push_str("Content-Type: application/json\r\n");
+            request.push_str(&format!("Content-Length: {}\r\n", body.len()));
+        }
+        request.push_str("\r\n");
+        request.push_str(body.unwrap_or_default());
+        stream.write_all(request.as_bytes()).unwrap();
+        stream.flush().unwrap();
+
+        let mut reader = std::io::BufReader::new(stream);
+        let mut status = String::new();
+        reader.read_line(&mut status).unwrap();
+        let code = status
+            .split_whitespace()
+            .nth(1)
+            .unwrap()
+            .parse::<u16>()
+            .unwrap();
+        let mut content_length = None;
+        loop {
+            let mut line = String::new();
+            reader.read_line(&mut line).unwrap();
+            if line == "\r\n" || line.is_empty() {
+                break;
+            }
+            if let Some(value) = line.to_ascii_lowercase().strip_prefix("content-length:") {
+                content_length = value.trim().parse::<usize>().ok();
+            }
+        }
+        let mut text = String::new();
+        match content_length {
+            Some(length) => {
+                let mut bytes = vec![0_u8; length];
+                reader.read_exact(&mut bytes).unwrap();
+                text = String::from_utf8_lossy(&bytes).into_owned();
+            }
+            None => {
+                reader.read_to_string(&mut text).unwrap();
+            }
+        }
+        let value = if text.trim().is_empty() {
+            Value::Null
+        } else {
+            serde_json::from_str(&text).unwrap()
+        };
+        (code, value)
+    }
+
+    fn http_get(server: &HeadlessHttpServer, path: &str, token: Option<&str>) -> (u16, Value) {
+        http_request(server, "GET", path, token, None)
+    }
+
+    #[test]
+    fn bearer_token_guards_every_endpoint() {
+        let (server, _, _temp) = start();
+        assert_eq!(http_get(&server, "/healthz", None).0, 401);
+        assert_eq!(http_get(&server, "/healthz", Some("wrong")).0, 401);
+        let (status, body) = http_get(&server, "/healthz", Some("secret"));
+        assert_eq!(status, 200);
+        assert_eq!(body["ok"], true);
+        assert_eq!(body["service"], "delta-headless");
+    }
+
+    #[test]
+    fn inbox_operations_go_through_the_core_control_plane() {
+        let (server, _, _temp) = start();
+        let (status, body) = http_get(&server, "/inbox?state=pending", Some("secret"));
+        assert_eq!(status, 200);
+        assert_eq!(body["ok"], true);
+        assert!(body["items"].as_array().unwrap().is_empty());
+
+        let (status, body) = http_request(
+            &server,
+            "POST",
+            "/inbox/missing/resolve",
+            Some("secret"),
+            Some(r#"{"resolution":"allow"}"#),
+        );
+        assert_eq!(status, 200);
+        assert_eq!(body["ok"], false);
+        assert!(body["error"].as_str().unwrap().contains("not found"));
+    }
+
+    #[test]
+    fn sse_streams_published_events_and_stops_on_shutdown() {
+        let (server, hub, _temp) = start();
+        let mut stream = TcpStream::connect(server.address()).unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(10)))
+            .unwrap();
+        write!(
+            stream,
+            "GET /events HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer secret\r\nAccept: text/event-stream\r\n\r\n"
+        )
+        .unwrap();
+        hub.publish(json!({"type": "before-subscribe"}));
+        let mut reader = std::io::BufReader::new(stream);
+        let mut status = String::new();
+        reader.read_line(&mut status).unwrap();
+        let mut header = String::new();
+        loop {
+            header.clear();
+            reader.read_line(&mut header).unwrap();
+            if header == "\r\n" || header.is_empty() {
+                break;
+            }
+        }
+        // The subscriber starts at the hub head once its response is under way.
+        hub.publish(json!({"type": "ready", "payload": {}}));
+        let mut seen = String::new();
+        let mut line = String::new();
+        while reader.read_line(&mut line).unwrap_or(0) > 0 {
+            seen.push_str(&line);
+            if seen.contains("\"type\":\"ready\"") {
+                break;
+            }
+            line.clear();
+        }
+        assert!(seen.contains("\"type\":\"ready\""), "{seen}");
+        assert!(!seen.contains("before-subscribe"), "{seen}");
+        drop(reader);
+    }
+
+    #[test]
+    fn secrets_are_compared_in_full() {
+        assert!(secrets_match("abc", "abc"));
+        assert!(!secrets_match("abc", "abd"));
+        assert!(!secrets_match("abc", "ab"));
+        assert!(!secrets_match("", "x"));
+    }
+
+    struct HubSink(Arc<EventHub>);
+
+    impl crate::EventSink for HubSink {
+        fn emit(&self, frame: Value) -> Result<(), String> {
+            self.0.publish(frame);
+            Ok(())
+        }
+    }
+
+    fn wait_until(mut condition: impl FnMut() -> bool, what: &str) {
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while !condition() {
+            assert!(Instant::now() < deadline, "timed out waiting for {what}");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
+
+    #[test]
+    fn an_approval_is_resolved_over_http_during_a_real_run() {
+        use crate::runtime::tests::{RetryMockProvider, RetryReply};
+
+        let temp = tempfile::tempdir().unwrap();
+        let workspace = temp.path().join("workspace");
+        std::fs::create_dir_all(&workspace).unwrap();
+        let provider = RetryMockProvider::start(vec![
+            RetryReply::ToolCall(
+                "write_file",
+                "{\"path\":\"approved.txt\",\"content\":\"ok\"}",
+            ),
+            RetryReply::Complete("done"),
+        ]);
+
+        let authority = crate::ModelAuthority::open(temp.path()).unwrap();
+        authority
+            .set_provider(
+                "mock",
+                Some("openai"),
+                &json!({
+                    "base_url": provider.base_url,
+                    "api_key": "test-key",
+                    "api_mode": "chat",
+                }),
+            )
+            .unwrap();
+        authority.add_model("mock:mock-model").unwrap();
+        authority.set_default_model("mock:mock-model").unwrap();
+        crate::egress::set_default_level(temp.path(), crate::egress::EgressLevel::Open, false)
+            .unwrap();
+
+        let plane = Arc::new(CoreControlPlane::open(temp.path()).unwrap());
+        let session = "headless-e2e";
+        plane
+            .ensure_session(
+                session,
+                Some(workspace.to_string_lossy().as_ref()),
+                "mock:mock-model",
+            )
+            .unwrap();
+        assert_eq!(plane.set_unattended(session, true).unwrap()["ok"], true);
+        let hub = Arc::new(EventHub::default());
+        let server =
+            HeadlessHttpServer::start(plane.clone(), hub.clone(), "127.0.0.1:0", "secret".into())
+                .unwrap();
+        let started = plane.start_runtime(
+            crate::RuntimeStartRequest {
+                session_id: session.to_string(),
+                model_id: "mock:mock-model".to_string(),
+                user_input: "write the report".to_string(),
+                workspace: Some(workspace.to_string_lossy().to_string()),
+                attachments: None,
+                skill: None,
+                mode: None,
+                max_iterations: Some(4),
+                max_retries: Some(0),
+                source: None,
+            },
+            Arc::new(HubSink(hub.clone())),
+        );
+        assert_eq!(started["ok"], true, "{started}");
+
+        // The unattended run parks its approval in the Inbox; HTTP is how this test answers it.
+        let mut id = String::new();
+        wait_until(
+            || {
+                let (_, body) = http_get(
+                    &server,
+                    &format!("/inbox?session={session}&state=pending"),
+                    Some("secret"),
+                );
+                if let Some(item) = body["items"].as_array().and_then(|items| items.first()) {
+                    if item["kind"] == "approval" {
+                        id = item["id"].as_str().unwrap_or_default().to_string();
+                        return true;
+                    }
+                }
+                false
+            },
+            "a pending approval",
+        );
+
+        let (status, resolved) = http_request(
+            &server,
+            "POST",
+            &format!("/inbox/{id}/resolve"),
+            Some("secret"),
+            Some(r#"{"resolution":"allow"}"#),
+        );
+        assert_eq!(status, 200);
+        assert_eq!(resolved["ok"], true, "{resolved}");
+
+        wait_until(|| provider.requests() >= 2, "the follow-up model request");
+        assert_eq!(provider.finish(), 2);
+        wait_until(
+            || plane.runtime_state(session)["active"] == false,
+            "the run to finish",
+        );
+        let (events, _) = hub.events_from(0, Duration::from_millis(10));
+        let finished = events
+            .iter()
+            .find(|(_, event)| event["type"] == "tool_finished")
+            .map(|(_, event)| event)
+            .expect("the approved tool finished");
+        assert!(finished["payload"]["error"].is_null(), "{finished}");
+        assert!(
+            workspace.join("approved.txt").exists(),
+            "the approved tool wrote its file"
+        );
+    }
+}

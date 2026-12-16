@@ -28,6 +28,7 @@ pub mod durability;
 pub mod egress;
 pub mod extension_manifest;
 pub mod folder_trigger;
+pub mod headless_control;
 pub mod idemlog;
 pub mod inbox;
 pub mod ledger;

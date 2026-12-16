@@ -1918,7 +1918,7 @@ impl RuntimeHost {
 
 #[cfg(test)]
 #[path = "runtime/test_runtime.rs"]
-mod tests;
+pub(crate) mod tests;
 
 #[cfg(test)]
 mod office_attachment_tests {
