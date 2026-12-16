@@ -117,6 +117,7 @@
     "verify-upgrade-guides": "tsx scripts/verify-upgrade-guides.ts",
     "test:docs": "tsx scripts/run-gates.ts doc-quick",
     "verify-doc-budgets": "tsx scripts/verify-doc-budgets.ts",
+    "verify-doc-manifest": "tsx scripts/verify-doc-manifest.ts",
     "verify-package-readme-limitations": "tsx scripts/verify-package-readme-limitations.ts",
     "verify-node-next-types": "tsx scripts/verify-node-next-types.ts",
     "verify-optional-dependency-imports": "tsx scripts/verify-optional-dependency-imports.ts",
