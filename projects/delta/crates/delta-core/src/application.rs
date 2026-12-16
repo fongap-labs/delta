@@ -18,7 +18,9 @@ use crate::{durability::atomic_write_private, ShadowReadError};
 /// authority. Concrete first-party product catalogs are supplied by installed
 /// extensions through `<state>/extensions/<source>/connector-catalog.json`; they are not compiled into Core.
 pub const CONNECTOR_CATALOG_FILENAME: &str = "connector-catalog.json";
-const CONNECTOR_CATALOG_VERSION: u32 = 1;
+/// Current installed connector-catalog format version. Version 2 requires an `abi` declaration.
+pub const CONNECTOR_CATALOG_VERSION: u32 =
+    crate::extension_manifest::CURRENT_INSTALLED_MANIFEST_VERSION;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 struct ConnectorSpec {
@@ -69,6 +71,8 @@ struct ConnectorUiSpec {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct ConnectorCatalogManifest {
     version: u32,
+    #[serde(default)]
+    abi: Option<u32>,
     #[serde(default)]
     source: String,
     #[serde(default)]
@@ -226,11 +230,14 @@ impl ApplicationStore {
                     continue;
                 }
             };
-            if manifest.version != CONNECTOR_CATALOG_VERSION {
+            if let Err(error) = crate::extension_manifest::validate_installed_manifest(
+                "connector catalog",
+                manifest.version,
+                manifest.abi,
+            ) {
                 eprintln!(
-                    "Delta extension connector catalog ignored ({}): unsupported version {}",
-                    path.display(),
-                    manifest.version
+                    "Delta extension connector catalog ignored ({}): {error}",
+                    path.display()
                 );
                 continue;
             }
@@ -967,10 +974,21 @@ mod tests {
             dir.join(CONNECTOR_CATALOG_FILENAME),
             serde_json::to_vec_pretty(&json!({
                 "version": CONNECTOR_CATALOG_VERSION,
+                "abi": crate::CAPABILITY_ABI_VERSION,
                 "source": source,
                 "connectors": connectors,
             }))
             .unwrap(),
+        )
+        .unwrap();
+    }
+
+    fn write_raw_catalog(root: &Path, source: &str, manifest: Value) {
+        let dir = root.join(EXTENSIONS_DIRNAME).join(source);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join(CONNECTOR_CATALOG_FILENAME),
+            serde_json::to_vec_pretty(&manifest).unwrap(),
         )
         .unwrap();
     }
@@ -1076,5 +1094,35 @@ mod tests {
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0]["name"], "email");
         assert_eq!(rows[0]["title"], "Email (IMAP)");
+    }
+
+    #[test]
+    fn connector_catalog_abi_is_validated_per_extension() {
+        let temp = tempfile::tempdir().unwrap();
+        write_raw_catalog(
+            temp.path(),
+            "missing-abi",
+            json!({"version": 2, "source": "missing-abi", "connectors": []}),
+        );
+        write_raw_catalog(
+            temp.path(),
+            "wrong-abi",
+            json!({"version": 1, "abi": crate::CAPABILITY_ABI_VERSION + 1, "source": "wrong-abi", "connectors": []}),
+        );
+        write_raw_catalog(
+            temp.path(),
+            "good",
+            json!({
+                "version": 2,
+                "abi": crate::CAPABILITY_ABI_VERSION,
+                "source": "good",
+                "connectors": [{"name": "good_connector", "title": "Good"}]
+            }),
+        );
+
+        let store = ApplicationStore::open(temp.path()).unwrap();
+        let rows = store.connectors().unwrap();
+        let names: BTreeSet<&str> = rows.iter().filter_map(|row| row["name"].as_str()).collect();
+        assert_eq!(names, BTreeSet::from(["email", "good_connector"]));
     }
 }

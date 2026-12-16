@@ -1,0 +1,84 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://delta.foundation/schemas/capability-workers-manifest.schema.json",
+  "title": "Installed Capability Workers Manifest",
+  "description": "Installed extension manifest at <state>/extensions/<source>/capability-workers.json. Version 1 is the legacy shape that relies on the pinned Foundation commit for compatibility; version 2 requires the Capability ABI the extension was built against. The runtime validates `abi` whenever it is present and rejects extensions that target a different ABI.",
+  "type": "object",
+  "required": ["version", "source", "workers"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "enum": [1, 2],
+      "description": "Installed-manifest format version."
+    },
+    "abi": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Capability ABI the extension was built against (see capability-abi.md). Required for version 2; validated when present."
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Extension source name; must equal the directory name under <state>/extensions/."
+    },
+    "workers": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/worker" },
+      "description": "Worker processes and the tools they publish."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "version": { "const": 2 } },
+        "required": ["version"]
+      },
+      "then": { "required": ["abi"] }
+    }
+  ],
+  "$defs": {
+    "worker": {
+      "type": "object",
+      "required": ["capability_id", "tool_name", "description", "program"],
+      "additionalProperties": false,
+      "properties": {
+        "capability_id": { "type": "string", "minLength": 1 },
+        "tool_name": { "type": "string", "minLength": 1 },
+        "description": { "type": "string", "minLength": 1 },
+        "parameters": { "type": "object" },
+        "metadata": { "type": ["object", "null"] },
+        "grants": { "$ref": "#/$defs/grants" },
+        "workspace_write": { "type": "boolean", "default": false },
+        "program": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Absolute path to the worker executable."
+        },
+        "arguments": { "type": "array", "items": { "type": "string" } },
+        "environment": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "enabled": { "type": "boolean", "default": true },
+        "persistent": { "type": "boolean", "default": false },
+        "process_key": { "type": ["string", "null"] }
+      }
+    },
+    "grants": {
+      "type": "object",
+      "description": "Capability grants for the worker; the shape matches CapabilityGrants in the Capability ABI.",
+      "required": ["read_roots", "write_roots", "network", "secrets", "exec"],
+      "additionalProperties": false,
+      "properties": {
+        "read_roots": { "type": "array", "items": { "type": "string" } },
+        "write_roots": { "type": "array", "items": { "type": "string" } },
+        "network": { "type": "array", "items": { "type": "string" } },
+        "secrets": { "type": "array", "items": { "type": "string" } },
+        "exec": { "type": "boolean" },
+        "execution_epoch": { "type": ["number", "null"] },
+        "expires_at": { "type": ["number", "null"] }
+      }
+    }
+  }
+}
