@@ -34,7 +34,20 @@ Windows x64 发行由清单声明的中央组装入口生成；归档中的 `Dat
 
 Delta 使用 `delta` 作为标准命令。必要的 `dsh`、`@deepseek-ai/dsh-*`、Cordis、Manifest 及协议标识只为受控兼容保留，不代表独立产品发行，也不允许共享 Harness 用户数据或凭据。
 
-## 来源与文档
+## 文档
+
+| 目的 | 入口 |
+|---|---|
+| 文档总览、分层与维护规则 | [docs/README.md](docs/README.md) |
+| 使用、配置与插件开发 | [用户文档](docs/user/index.md) |
+| 贡献、构建与测试 | [开发指南](docs/development.md)、[测试策略](docs/testing.md) |
+| 架构、子系统与包契约 | [架构](docs/architecture.md)、[子系统](docs/subsystems/README.md) |
+| Delta 产品范围、隐私与验收 | [docs/delta/](docs/delta/README.md) |
+| 便携发行与升级 | [便携发行](docs/delta/portable/README.md) |
+
+生成参考（配置、工具、持久化、模块图）和历史记录（事故复盘、持久化变更、升级记录）的分类见[文档地图](docs/README.md)。
+
+## 来源与许可
 
 首轮源码基于 [上游固定提交](https://github.com/deepseek-ai/deepseek-harness/commit/4b399c39a6d1479cd84ca591b4d7c88e24d38a96)，裁剪和 Delta 适配在仓库外完成。当前开发基线、历史首次导入事实和发行验收状态分开记录，见 [`docs/delta/`](docs/delta/README.md) 与 [`upstream.lock.json`](upstream.lock.json)。
 
