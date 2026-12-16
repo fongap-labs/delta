@@ -138,13 +138,13 @@ it('navigates the preopened browser tab to the authorization URL with the active
   vi.spyOn(window, 'open').mockReturnValue(popup as Window)
   const client = await start()
   const actions = operations(client)
-  mock.remote.account.startSignIn.mockResolvedValue(ok(signedOut))
-  await actions.start()
   const attempt = {
     id: 'attempt' as SignInAttemptId,
     phase: 'waiting-browser' as const,
     authorizeUrl: 'https://platform.deepseek.com/dsh/authorize',
   }
+  mock.remote.account.startSignIn.mockResolvedValue(ok({ ...signedOut, attempt: { id: attempt.id, phase: 'initializing' } }))
+  await actions.start()
   client.mock.streams.push('account/watch', { type: 'snapshot', state: { ...signedOut, attempt } })
   await vi.waitFor(() => { expect(replace).toHaveBeenCalledOnce() })
   expect(replace.mock.calls[0]![0]).toMatch(/^https:\/\/platform\.deepseek\.com\/dsh\/authorize\?theme=/u)
