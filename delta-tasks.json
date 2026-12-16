@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-16T19:22:41.915Z",
+  "last_updated": "2026-12-16T21:06:08.272Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -4616,6 +4616,83 @@
         }
       ],
       "notes": "PR #283 ???? main@9606e410???????????????????Windows ???/?????macOS Dock/Finder/???? Linux ?????????????????WAITING_EXTERNAL????????????Alpha/??/??????????"
+    },
+    {
+      "id": "G29",
+      "name": "??????????????/??????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": {
+        "number": 288,
+        "state": "merged"
+      },
+      "blocked_reason": null,
+      "baseline": "main@9e80cc61???????????? lib/welcome/**/*????????/????????????? design-platform.css?? @electron/notarize ????????",
+      "target": "????????????????? lib/welcome/design-platform.css??????? pnpm ?????????????????? Delta ????",
+      "acceptance": [
+        {
+          "id": "G29-A01",
+          "description": "??????????????/????????????????????????????????",
+          "test_entry": "apps/desktop/tests/installed-update-package-content.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run apps/desktop/tests/installed-update-package-content.spec.ts --testTimeout=30000",
+            "node node_modules/vitest/vitest.mjs run apps/desktop/tests/installed-update-builder.spec.ts --testTimeout=30000",
+            "node node_modules/vitest/vitest.mjs run apps/desktop/tests/shell-theme.spec.ts apps/desktop/tests/command-management.spec.ts"
+          ],
+          "inputs": [
+            "apps/desktop/scripts/electron-builder-config.mjs",
+            "apps/desktop/delta-electron-builder.config.mjs",
+            "apps/desktop/scripts/prepare-installed-update-application.ts",
+            "apps/desktop/scripts/installed-update-builder.ts",
+            "apps/desktop/tests/installed-update-package-content.spec.ts",
+            "apps/desktop/tests/installed-update-builder.spec.ts",
+            "apps/desktop/tests/shell-theme.spec.ts",
+            "apps/desktop/tests/command-management.spec.ts",
+            "apps/desktop/tests/expected",
+            "apps/desktop/package.json",
+            "pnpm-lock.yaml"
+          ],
+          "evidence": [
+            {
+              "source_sha": "071478e87331a35f84598fe5724caad44c8778eb",
+              "command": "node node_modules/vitest/vitest.mjs run apps/desktop/tests/installed-update-package-content.spec.ts --testTimeout=30000",
+              "test_entry": "apps/desktop/tests/installed-update-package-content.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:e7b9c1eb2fa37fbc05d3dc969226ceb2ca2f60b4c0c34fc22c7c7396b8ed275f",
+              "input_fingerprint": "sha256:3733ded791c2422b417a9249e520ba6e9fe95e0d4a8dd00ffb6b33222aa9f764",
+              "recorded_at": "2026-12-16T21:05:12.216Z",
+              "pr": null
+            },
+            {
+              "source_sha": "071478e87331a35f84598fe5724caad44c8778eb",
+              "command": "node node_modules/vitest/vitest.mjs run apps/desktop/tests/installed-update-builder.spec.ts --testTimeout=30000",
+              "test_entry": "apps/desktop/tests/installed-update-package-content.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:50acb101e325526a70174f8ba06a20f9b6088786b17ef867be41601641448b95",
+              "input_fingerprint": "sha256:3733ded791c2422b417a9249e520ba6e9fe95e0d4a8dd00ffb6b33222aa9f764",
+              "recorded_at": "2026-12-16T21:05:16.043Z",
+              "pr": null
+            },
+            {
+              "source_sha": "071478e87331a35f84598fe5724caad44c8778eb",
+              "command": "node node_modules/vitest/vitest.mjs run apps/desktop/tests/shell-theme.spec.ts apps/desktop/tests/command-management.spec.ts",
+              "test_entry": "apps/desktop/tests/installed-update-package-content.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:5e49fdb55c72a7cbee67b7a12f7c8346db6c69a91970ea3132f44abaaaf4fee2",
+              "input_fingerprint": "sha256:3733ded791c2422b417a9249e520ba6e9fe95e0d4a8dd00ffb6b33222aa9f764",
+              "recorded_at": "2026-12-16T21:05:18.744Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "PR #288 ???? main@2705d8de????????????????????? @electron/notarize@2.5.0??????????????????????? Delta ???"
     }
   ]
 }
