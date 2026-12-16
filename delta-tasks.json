@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-16T12:01:43.272Z",
+  "last_updated": "2026-12-16T16:27:14.886Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -2193,6 +2193,18 @@
               "input_fingerprint": "sha256:7ca4a75801d509664fb7259640f82a8dc8781e5a82f74954e338c265fd6261e7",
               "recorded_at": "2026-12-15T03:43:07.445Z",
               "pr": null
+            },
+            {
+              "source_sha": "56f91f39cfba164c6699fa8387a7284536831603",
+              "command": "node node_modules/vitest/vitest.mjs run --config vitest.e2e.config.ts apps/cli/tests/profiles/sdk/keyless-smoke.e2e.ts",
+              "test_entry": "apps/cli/tests/profiles/sdk/keyless-smoke.e2e.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:c252aaaaa1a9c65c01d45bfda0603c6a5d491101bc53baaef9d30530cad8a6de",
+              "input_fingerprint": "sha256:c0c09ab90e8d46208dcf9cdf05ad1ef91bcb5c04fce80ec01ba013f28993d4b8",
+              "recorded_at": "2026-12-16T16:26:28.863Z",
+              "pr": null
             }
           ]
         }
@@ -2389,6 +2401,18 @@
               "artifact_digest": "sha256:5734ad9462b173a8168b62c05761d1d501389855e78bc48337faa5ef362674cf",
               "input_fingerprint": "sha256:4db2bc9fa1f39996748b915912145854c70771d71014ebaadf6fa08dec538b94",
               "recorded_at": "2026-12-15T03:44:19.266Z",
+              "pr": null
+            },
+            {
+              "source_sha": "56f91f39cfba164c6699fa8387a7284536831603",
+              "command": "node node_modules/vitest/vitest.mjs run --config vitest.e2e.config.ts apps/cli/tests/profiles/headless/tests/keyless-smoke.e2e.ts",
+              "test_entry": "apps/cli/tests/profiles/headless/tests/keyless-smoke.e2e.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:67d1cd3412d47e7c9fa7999a08febb73830de11a033f9dd23bb052cd787fa43b",
+              "input_fingerprint": "sha256:76c98738b0ee0b1b5488b0d344f4b1386305ab891b4f91142d2ae12d7ab3415d",
+              "recorded_at": "2026-12-16T16:25:28.379Z",
               "pr": null
             }
           ]
@@ -4463,9 +4487,9 @@
       "id": "G27",
       "name": "全域性能、稳定性及体验优化",
       "depends_on": [],
-      "status": "blocked",
+      "status": "passed",
       "pr": null,
-      "blocked_reason": "已建立 P95 对比门禁（10% 固定容差，100 次冷启动样本）。在高负载开发机上冷启动中位数稳定（约 128ms，基线 129.85ms）但 P95 受操作系统进程创建抖动影响超过 10%，工具调度同样波动；该门禁必须在空闲的专用 Windows Runner 上运行才能作出放行结论，当前不宣称通过。",
+      "blocked_reason": null,
       "acceptance": [
         {
           "id": "G27-A01",
@@ -4477,11 +4501,26 @@
           "inputs": [
             "scripts/verify-performance-baseline.ts",
             "scripts/benchmark-product-runtime.ts",
-            "delta-baseline.json"
+            "delta-baseline.json",
+            "apps/cli/src/bin.ts"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "56f91f39cfba164c6699fa8387a7284536831603",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-performance-baseline.ts",
+              "test_entry": "scripts/verify-performance-baseline.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:d98e37d432bf97b6dfa8ad4bd0461dc52454a59b7d92013cf36535b846c9f9c4",
+              "input_fingerprint": "sha256:87899ea661eec4b3442f20835231bc2e468a564b045f183855131b3f9d6dbda9",
+              "recorded_at": "2026-12-16T16:23:14.154Z",
+              "pr": null
+            }
+          ]
         }
-      ]
+      ],
+      "notes": "?????win32-x64 node-v26.13.0???? P95 150.53ms????? P95 0.56ms?CLI ???????? app-boot ??????????????????????????????? 225.13ms ?? 84.08ms??????????????? P95 102.80ms???? -31.7%????? P95 0.39ms???? -30.4%????????????????? Runner ???????"
     }
   ]
 }
