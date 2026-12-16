@@ -24,7 +24,8 @@ use std::time::{Duration, Instant};
 use delta_core::{
     ApplicationStore, AutomationStore, CapabilityControl, CapabilityGrants, CapabilityHost,
     CapabilityJob, CoreControlPlane, EventSink, McpStore, MemoryStore, ModelAuthority,
-    RuntimeAuthorities, RuntimeStartRequest, SkillStore,
+    RuntimeAuthorities, RuntimeStartRequest, SkillStore, ToolCall, ToolExecutionContext,
+    ToolExecutor, ToolExitState,
 };
 use serde_json::{json, Value};
 use uuid::Uuid;
@@ -59,10 +60,13 @@ fn main() {
     let self_test = {
         let dir = fresh_dir("self-test");
         let plane = CoreControlPlane::open(&dir).expect("open for the self-test");
-        let samples = measure(iterations, || plane.portable_self_test().expect("self-test"));
+        let samples = measure(iterations, || {
+            plane.portable_self_test().expect("self-test")
+        });
         discard(&dir);
         samples
     };
+    let self_test_parts = measure_self_test_parts(iterations);
     let idle_memory = if idle_memory.0.is_empty() {
         Value::Null
     } else {
@@ -84,6 +88,7 @@ fn main() {
             "idle_working_set_kb": idle_memory,
             "startup_breakdown_ms": startup,
             "self_test_ms": self_test.json("ms"),
+            "self_test_breakdown_ms": self_test_parts,
             "ci_seconds": ci_seconds.map(|value| json!({"value": value, "source": "supplied with --ci-seconds"})),
         },
         "notes": [
@@ -170,6 +175,15 @@ fn measure_store(iterations: usize, open: impl Fn(&Path)) -> Samples {
     })
 }
 
+/// Reopen an authority that already exists: the cost every later start pays.
+fn measure_store_warm(iterations: usize, open: impl Fn(&Path)) -> Samples {
+    let dir = fresh_dir("warm");
+    open(&dir);
+    let samples = measure(iterations, || open(&dir));
+    discard(&dir);
+    samples
+}
+
 /// Which authority dominates `core_open_ms`. Each store is opened alone on a fresh
 /// directory, so the numbers are comparable to each other, not a sum of the whole.
 fn measure_startup(iterations: usize) -> Value {
@@ -201,10 +215,73 @@ fn measure_startup(iterations: usize) -> Value {
         "capability_host": measure(iterations, || {
             let _ = CapabilityHost::product_defaults().expect("capability host");
         }).json("ms"),
+        "runtime_authorities_warm": measure_store_warm(iterations, |dir| {
+            RuntimeAuthorities::open(dir).expect("runtime authorities");
+        }).json("ms"),
+        "memory_warm": measure_store_warm(iterations, |dir| {
+            MemoryStore::open(dir).expect("memory store");
+        }).json("ms"),
+        "library_warm": measure_store_warm(iterations, |dir| {
+            delta_core::retrieval::Library::open(dir).expect("library");
+        }).json("ms"),
+        "automation_warm": measure_store_warm(iterations, |dir| {
+            AutomationStore::open(dir).expect("automation store");
+        }).json("ms"),
     })
 }
 
-fn measure_tool_dispatch(iterations: usize) -> Samples {    let dir = fresh_dir("tool");
+fn measure_self_test_parts(iterations: usize) -> Value {
+    use std::sync::atomic::AtomicBool;
+    let dir = fresh_dir("self-test-parts");
+    let plane = CoreControlPlane::open(&dir).expect("open for the self-test parts");
+    let workspace = dir.join("workspace");
+    std::fs::create_dir_all(&workspace).expect("self-test workspace");
+    std::fs::write(workspace.join("probe.txt"), "delta-runtime-ready").expect("probe file");
+    let workspace_text = workspace.to_string_lossy().to_string();
+
+    let settings = measure(iterations, || {
+        let _ = plane
+            .models()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .settings()
+            .expect("model settings");
+    });
+    let file_io = measure(iterations, || {
+        let path = workspace.join("probe.txt");
+        std::fs::write(&path, "delta-runtime-ready").expect("write the probe");
+        let _ = std::fs::read_to_string(&path).expect("read the probe");
+    });
+    let execute = measure(iterations, || {
+        let result = plane.capabilities().execute(
+            &ToolCall {
+                id: "bench-self-test".to_string(),
+                name: "read_file".to_string(),
+                arguments: json!({"path": "probe.txt"}),
+            },
+            &ToolExecutionContext {
+                session_id: "bench-self-test".to_string(),
+                run_id: "bench-self-test".to_string(),
+                workspace: Some(workspace_text.clone()),
+                timeout: Duration::from_secs(5),
+                cancel: Arc::new(AtomicBool::new(false)),
+                progress: Arc::new(|_| {}),
+                secrets: Default::default(),
+                proxy: None,
+            },
+        );
+        assert!(matches!(result.state, ToolExitState::Completed));
+    });
+    discard(&dir);
+    json!({
+        "settings": settings.json("ms"),
+        "file_io": file_io.json("ms"),
+        "execute": execute.json("ms"),
+    })
+}
+
+fn measure_tool_dispatch(iterations: usize) -> Samples {
+    let dir = fresh_dir("tool");
     let workspace = dir.join("workspace");
     std::fs::create_dir_all(&workspace).expect("create the bench workspace");
     let mut content = String::new();
