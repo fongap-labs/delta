@@ -218,6 +218,7 @@ it('stages the centrally assembled portable layout with configured names', () =>
   const portable = readFileSync(new URL('../scripts/package-delta-portable.mjs', import.meta.url), 'utf8')
   expect(portable).toContain('join(electronBuilderOutput, executableName)')
   expect(portable).toContain('cpSync(electronBuilderOutput, appOutput, { recursive: true })')
+  expect(portable).toContain("rmSync(join(appOutput, 'debug.log'), { force: true })")
   expect(portable).toContain('AW_PACKAGE_LAUNCHER')
   expect(portable).toContain('AW_PACKAGE_EXECUTABLE')
   expect(portable).toContain('AW_PACKAGE_CLI')
@@ -228,6 +229,9 @@ it('stages the centrally assembled portable layout with configured names', () =>
   expect(verifier).toContain('join(extractionRoot, roots[0].name)')
   expect(verifier).toContain('`App/${executableName}`')
   expect(verifier).toContain('path === launcherName')
+  expect(verifier).toContain("existsSync(join(directory, 'App/debug.log'))")
+  expect(verifier.indexOf('Checksum mismatch')).toBeGreaterThan(-1)
+  expect(verifier.indexOf('Checksum mismatch')).toBeLessThan(verifier.indexOf("'--version'"))
 })
 
 it('uses bounded family pack concurrency and retains both validation entrypoints', () => {

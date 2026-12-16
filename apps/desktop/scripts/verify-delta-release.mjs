@@ -49,10 +49,11 @@ try {
   for (const name of ['UserData', 'Session', 'Logs', 'Temp', 'Home']) mkdirSync(join(directory, 'Data', name))
   const metadata = JSON.parse(readFileSync(join(directory, 'Other/VERSION.json'), 'utf8'))
   if (existsSync(join(directory, 'App/resources/default_app.asar'))
+    || existsSync(join(directory, 'App/debug.log'))
     || existsSync(join(directory, 'Other/DEEPSEEK-HARNESS-MIT.txt'))
     || Object.hasOwn(metadata, 'harnessSource')
     || readdirSync(join(directory, 'App/locales')).sort().join(',') !== 'en-US.pak,zh-CN.pak') {
-    throw new Error('Unexpected legacy portable resources or metadata')
+    throw new Error('Unexpected legacy portable resources, build logs, or metadata')
   }
   if (!readFileSync(join(directory, 'Other/THIRD_PARTY_NOTICES.md'), 'utf8').includes('Copyright (c) 2026 DeepSeek')) {
     throw new Error('Missing upstream copyright notice')
@@ -61,13 +62,8 @@ try {
     || !/^[a-f0-9]{40}$/.test(metadata.sourceCommit) || typeof metadata.sourceDirty !== 'boolean') {
     throw new Error('Portable metadata does not match the release request')
   }
-  const cliVersion = spawnSync('cmd.exe', ['/d', '/c', cliName, '--version'], {
-    cwd: join(directory, 'App'), encoding: 'utf8', timeout: 120000, windowsHide: true,
-  })
-  if (cliVersion.error) throw cliVersion.error
-  if (cliVersion.status !== 0 || cliVersion.stdout.trim() !== metadata.version) {
-    throw new Error('Portable CLI version does not match Other/VERSION.json')
-  }
+  // Verify checksums before launching any archived executable; Electron may
+  // write debug.log beside its binary when crashpad diagnostics are unavailable.
   const expected = new Set(files(directory).filter(path => path === launcherName || path.startsWith('App/')
     || (path.startsWith('Other/') && path !== 'Other/SHA256SUMS.txt')))
   for (const line of readFileSync(join(directory, 'Other/SHA256SUMS.txt'), 'utf8').trimEnd().split(/\r?\n/)) {
@@ -79,6 +75,13 @@ try {
     if (actual !== match[1]) throw new Error('Checksum mismatch: ' + path)
   }
   if (expected.size) throw new Error('Missing checksum entries')
+  const cliVersion = spawnSync('cmd.exe', ['/d', '/c', cliName, '--version'], {
+    cwd: join(directory, 'App'), encoding: 'utf8', timeout: 120000, windowsHide: true,
+  })
+  if (cliVersion.error) throw cliVersion.error
+  if (cliVersion.status !== 0 || cliVersion.stdout.trim() !== metadata.version) {
+    throw new Error('Portable CLI version does not match Other/VERSION.json')
+  }
   run('cmd.exe', ['/d', '/c', cliName, '--help'], { cwd: join(directory, 'App'), timeout: 120000 })
   const userData = join(directory, 'Data', 'UserData')
   const home = join(directory, 'Data', 'Home')

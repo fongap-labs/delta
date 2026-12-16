@@ -144,6 +144,9 @@ if (existsSync(join(electronBuilderOutput, 'resources', 'app-update.yml'))) {
   throw new Error('delta portable: automatic update feed must not be embedded')
 }
 cpSync(electronBuilderOutput, appOutput, { recursive: true })
+// Electron may leave a crashpad diagnostic log beside the staged executable;
+// it is build-host output and must not enter the release archive or checksums.
+rmSync(join(appOutput, 'debug.log'), { force: true })
 const metadataAudit = sanitizeRuntimeMetadata(appOutput)
 process.stdout.write(`delta portable: sanitized ${metadataAudit.files} application text files\n`)
 process.stdout.write(`delta portable retained binary metadata: ${JSON.stringify(metadataAudit.retained)}\n`)
