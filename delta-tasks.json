@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-16T21:06:08.272Z",
+  "last_updated": "2026-12-16T21:24:56.891Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -4693,6 +4693,60 @@
         }
       ],
       "notes": "PR #288 ???? main@2705d8de????????????????????? @electron/notarize@2.5.0??????????????????????? Delta ???"
+    },
+    {
+      "id": "G30",
+      "name": "??????????????????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@f274334b?pack-local-packages ?????????????? apps/cli ??????? 5 ?????????????????",
+      "target": "?????????????????????????????????????",
+      "acceptance": [
+        {
+          "id": "G30-A01",
+          "description": "???????????????? 7 ??????????????????",
+          "test_entry": "apps/desktop/tests/pack-local-packages.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run apps/desktop/tests/pack-local-packages.spec.ts --testTimeout=120000",
+            "node node_modules/vitest/vitest.mjs run packages/client/ui-settings-account/tests/sign-out-dialog.client.spec.tsx"
+          ],
+          "inputs": [
+            "apps/desktop/tests/pack-local-packages.spec.ts",
+            "apps/desktop/scripts/pack-local-packages.ts",
+            "packages/client/ui-settings-account/tests/expected",
+            "packages/client/ui-settings-account/tests/sign-out-dialog.client.spec.tsx"
+          ],
+          "evidence": [
+            {
+              "source_sha": "3f89f999858da9864120e8086b1ef7622e84deef",
+              "command": "node node_modules/vitest/vitest.mjs run apps/desktop/tests/pack-local-packages.spec.ts --testTimeout=120000",
+              "test_entry": "apps/desktop/tests/pack-local-packages.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:9a6624634648666f0b8fc780ff9a2bacb8eb7d41ea461285384a8a07e0c097d5",
+              "input_fingerprint": "sha256:203223347d46c63fa41ede33a38b4197ed190ec2e7c41a5b9541e4f6b28112af",
+              "recorded_at": "2026-12-16T21:24:01.905Z",
+              "pr": null
+            },
+            {
+              "source_sha": "3f89f999858da9864120e8086b1ef7622e84deef",
+              "command": "node node_modules/vitest/vitest.mjs run packages/client/ui-settings-account/tests/sign-out-dialog.client.spec.tsx",
+              "test_entry": "apps/desktop/tests/pack-local-packages.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:d3db4d4dd512e5b57a3844c84c27e8569ef3ef9e3f03125d6ea6c1cb31c14600",
+              "input_fingerprint": "sha256:203223347d46c63fa41ede33a38b4197ed190ec2e7c41a5b9541e4f6b28112af",
+              "recorded_at": "2026-12-16T21:24:09.872Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "????????/?????????????G30 ????????????"
     }
   ]
 }
