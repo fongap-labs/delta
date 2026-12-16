@@ -4,8 +4,9 @@
  * The tray shows the icon at 16 logical pixels, so Windows picks one of the
  * bundled bitmaps by display scale. Each size is rasterized from the vector
  * source separately instead of downscaling one large bitmap, which keeps edges
- * crisp at every scale. The committed `resources/tray-windows.ico` is the output;
- * rerun `pnpm run render:tray-icon` in `apps/desktop` after changing the vector source.
+ * crisp at every scale. `pnpm run design:generate` writes the committed
+ * `resources/tray-windows.ico` through this renderer; `pnpm run render:tray-icon`
+ * re-renders the same bytes from the generated vector source for local checks.
  */
 
 import { readFile, writeFile } from 'node:fs/promises'

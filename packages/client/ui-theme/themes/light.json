@@ -35,7 +35,7 @@
     "--delta-alias-brand-primary-pressed": "color-mix(in srgb, var(--delta-color-brand-primary) 82%, var(--delta-static-neutral-bluish-1000))",
     "--delta-alias-brand-surface-selected": "color-mix(in srgb, var(--delta-color-brand-primary) 14%, transparent)",
     "--delta-alias-brand-primary-invert": "var(--delta-static-neutral-bluish-1000)",
-    "--delta-alias-brand-surface-subtle": "color-mix(in srgb, var(--delta-color-brand-primary) 8%, transparent)",
+    "--delta-alias-brand-surface-subtle": "var(--delta-color-brand-light)",
     "--delta-alias-brand-text": "var(--delta-static-neutral-bluish-1000)",
     "--delta-alias-button-contrast-fill": "var(--delta-static-neutral-bluish-700)",
     "--delta-alias-button-elevated-fill": "var(--delta-static-neutral-bluish-00)",

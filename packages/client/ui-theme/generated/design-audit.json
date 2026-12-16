@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "current": {
     "counts": {
-      "tokenDefinitions": 850,
-      "primitiveTokenDefinitions": 521,
+      "tokenDefinitions": 852,
+      "primitiveTokenDefinitions": 523,
       "semanticTokenDefinitions": 177,
       "componentTokenDefinitions": 143,
       "duplicateSemanticDefinitions": 0,

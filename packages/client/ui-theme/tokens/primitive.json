@@ -2,9 +2,10 @@
   "schemaVersion": 1,
   "brand": {
     "primary": {
-      "light": "#286F78",
-      "dark": "#60B4BF"
-    }
+      "light": "#2458CC",
+      "dark": "#7DA6F5"
+    },
+    "iconForeground": "#FFFFFF"
   },
   "tokens": {
     "--delta-angle-125deg": "125deg",
@@ -367,8 +368,8 @@
     "--delta-static-installer-color-control-hover-light": "#EEF0F2",
     "--delta-static-installer-color-control-pressed-dark": "#45454B",
     "--delta-static-installer-color-control-pressed-light": "#D4DBE9",
-    "--delta-static-installer-color-primary-pressed-dark": "#4B9DA7",
-    "--delta-static-installer-color-primary-pressed-light": "#194A50",
+    "--delta-static-installer-color-primary-pressed-dark": "#6B93E8",
+    "--delta-static-installer-color-primary-pressed-light": "#173A8C",
     "--delta-static-installer-color-track-dark": "#61666B",
     "--delta-static-installer-completion-status-height": "42px",
     "--delta-static-installer-completion-status-width": "504px",
@@ -487,8 +488,10 @@
     "--delta-transition-duration-slow": "0.3s"
   },
   "colors": {
-    "--delta-color-brand-primary-hover-dark": "#79c2ca",
-    "--delta-color-brand-primary-hover-light": "#205c63",
+    "--delta-color-brand-dark": "#1D47A6",
+    "--delta-color-brand-light": "#E8EFFC",
+    "--delta-color-brand-primary-hover-dark": "#96B7F7",
+    "--delta-color-brand-primary-hover-light": "var(--delta-color-brand-dark)",
     "--delta-color-file-diff-added-background-dark": "rgb(31,49,36)",
     "--delta-color-file-diff-added-background-light": "rgb(230,244,231)",
     "--delta-color-file-diff-added-gutter-dark": "rgb(19,32,22)",

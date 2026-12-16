@@ -255,6 +255,7 @@ export function createElectronBuilderConfig(
     },
     linux: {
       category: 'Development',
+      icon: fileURLToPath(new URL('../resources/icon.png', import.meta.url)),
       target: ['AppImage'],
     },
     nsis: {
