@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-16T16:27:14.886Z",
+  "last_updated": "2026-12-16T19:22:41.915Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -4521,6 +4521,101 @@
         }
       ],
       "notes": "?????win32-x64 node-v26.13.0???? P95 150.53ms????? P95 0.56ms?CLI ???????? app-boot ??????????????????????????????? 225.13ms ?? 84.08ms??????????????? P95 102.80ms???? -31.7%????? P95 0.39ms???? -30.4%????????????????? Runner ???????"
+    },
+    {
+      "id": "G28",
+      "name": "Delta ??????????????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": {
+        "number": 283,
+        "state": "merged"
+      },
+      "blocked_reason": null,
+      "baseline": "main@ea64b00a9b0f7937b934347c6c861b3bb78d018a???? #286F78 / #60B4BF?Web/PWA ??? #286F78???????????????????",
+      "target": "???? #2458CC????? #7DA6F5??? #1D47A6??? #E8EFFC???? #2458CC/?? #FFFFFF??? Logo Alpha ???????????/??/?/?/??? 16?512 ???????????",
+      "acceptance": [
+        {
+          "id": "G28-A01",
+          "description": "?? Token?WCAG ????????????Logo ??? Alpha???? PNG/ICO?Web/PWA ?????????????????",
+          "test_entry": "packages/client/ui-theme/tests/color-tokens.client.spec.ts",
+          "commands": [
+            "node node_modules/tsx/dist/cli.mjs scripts/design-system-cli.ts verify",
+            "node node_modules/vitest/vitest.mjs run packages/client/ui-theme/tests/color-tokens.client.spec.ts apps/web/tests/app-icons.spec.ts apps/desktop/tests/tray-icon.spec.ts",
+            "node node_modules/tsx/dist/cli.mjs scripts/design-system-cli.ts audit",
+            "node node_modules/vitest/vitest.mjs run --config vitest.web.config.ts apps/web/tests/pwa-manifest.e2e.ts"
+          ],
+          "inputs": [
+            "packages/client/ui-theme/brand",
+            "packages/client/ui-theme/tokens/primitive.json",
+            "packages/client/ui-theme/themes/light.json",
+            "packages/client/ui-theme/themes/dark.json",
+            "packages/client/ui-theme/src/styles/design-platform.css",
+            "packages/client/ui-theme/generated/brand",
+            "packages/client/ui-theme/tests/color-tokens.client.spec.ts",
+            "packages/client/ui-attachment/src/DropOverlay.tsx",
+            "scripts/rasterize-brand-assets.mjs",
+            "scripts/design-system-cli.ts",
+            "apps/web/public",
+            "apps/web/tests/app-icons.spec.ts",
+            "apps/web/tests/pwa-manifest.e2e.ts",
+            "apps/desktop/resources",
+            "apps/desktop/scripts/render-tray-icon.ts",
+            "apps/desktop/tests/tray-icon.spec.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "9606e410d3307f572fdc66574d2b41fcc9918808",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/design-system-cli.ts verify",
+              "test_entry": "packages/client/ui-theme/tests/color-tokens.client.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:73da2fe944b6cd7af099e42fd1ee235297102ddad8107d4b37980bcf913dabaa",
+              "input_fingerprint": "sha256:a8a2e8fa64aad6d4a946977f7585798da1a0d01ee9bc596b67f2b57d572617d8",
+              "recorded_at": "2026-12-16T19:21:31.912Z",
+              "pr": null
+            },
+            {
+              "source_sha": "9606e410d3307f572fdc66574d2b41fcc9918808",
+              "command": "node node_modules/vitest/vitest.mjs run packages/client/ui-theme/tests/color-tokens.client.spec.ts apps/web/tests/app-icons.spec.ts apps/desktop/tests/tray-icon.spec.ts",
+              "test_entry": "packages/client/ui-theme/tests/color-tokens.client.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:27568cba6fc5e166294c2c65cbbee2af064fcb66fabc3df9b61c7921427812a8",
+              "input_fingerprint": "sha256:a8a2e8fa64aad6d4a946977f7585798da1a0d01ee9bc596b67f2b57d572617d8",
+              "recorded_at": "2026-12-16T19:21:34.106Z",
+              "pr": null
+            },
+            {
+              "source_sha": "9606e410d3307f572fdc66574d2b41fcc9918808",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/design-system-cli.ts audit",
+              "test_entry": "packages/client/ui-theme/tests/color-tokens.client.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:8a9f1a4e923a92063315db5d3785d08b88b4efbc0c531a16b63e72501c1d2766",
+              "input_fingerprint": "sha256:a8a2e8fa64aad6d4a946977f7585798da1a0d01ee9bc596b67f2b57d572617d8",
+              "recorded_at": "2026-12-16T19:21:51.798Z",
+              "pr": null
+            },
+            {
+              "source_sha": "9606e410d3307f572fdc66574d2b41fcc9918808",
+              "command": "node node_modules/vitest/vitest.mjs run --config vitest.web.config.ts apps/web/tests/pwa-manifest.e2e.ts",
+              "test_entry": "packages/client/ui-theme/tests/color-tokens.client.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:caae6836520cc268b46d5b0d23f1d293cbddaf86d4fefa6cdc443cba299b2107",
+              "input_fingerprint": "sha256:a8a2e8fa64aad6d4a946977f7585798da1a0d01ee9bc596b67f2b57d572617d8",
+              "recorded_at": "2026-12-16T19:21:53.259Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "PR #283 ???? main@9606e410???????????????????Windows ???/?????macOS Dock/Finder/???? Linux ?????????????????WAITING_EXTERNAL????????????Alpha/??/??????????"
     }
   ]
 }
