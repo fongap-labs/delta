@@ -5407,3 +5407,113 @@ fn the_reviewer_evaluation_gate() {
     }
     assert!(report.passes(), "reviewer gate failed: {report:?}");
 }
+
+#[test]
+fn a_delegate_run_uses_the_runtime_sink_cancel_and_inbox() {
+    let temp = tempfile::tempdir().unwrap();
+    let sink = Arc::new(CaptureSink::default());
+    let host = RuntimeHost::new("delegate-session", RuntimeConfig::default())
+        .with_authorities(authorities_at(temp.path()))
+        .with_event_sink(sink.clone());
+
+    let mut registry = crate::agent_adapter::AgentAdapterRegistry::default();
+    registry
+        .register(Arc::new(crate::agent_adapter::tests::mock_adapter(
+            "approval",
+        )))
+        .unwrap();
+    let orchestrator = crate::agent_orchestrator::AgentOrchestrator::new(registry);
+
+    let state_dir = temp.path().to_path_buf();
+    let resolver = std::thread::spawn(move || {
+        let path = state_dir.join("inbox.json");
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        loop {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "the Inbox never received the approval"
+            );
+            let store = crate::inbox::InboxStore::open(&path).unwrap();
+            if let Some(item) = store
+                .list(Some("delegate-session"), Some("pending"))
+                .first()
+                .cloned()
+            {
+                let _ = store.resolve(&item.id, "allow").unwrap();
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+    });
+
+    let outcome = host
+        .run_delegate(
+            &orchestrator,
+            crate::agent_adapter::AgentStartRequest {
+                session_id: String::new(),
+                workspace: None,
+                prompt: "do the subtask".to_string(),
+                model: None,
+                budget: crate::agent_adapter::AgentBudget::default(),
+                resume: None,
+                context: Value::Null,
+            },
+            std::time::Duration::from_secs(5),
+        )
+        .unwrap();
+    resolver.join().unwrap();
+    assert_eq!(outcome.approvals, 1);
+    assert_eq!(
+        outcome.state,
+        crate::agent_delegate::DelegateState::Completed
+    );
+    let frames = sink.frames.lock().unwrap();
+    let types: Vec<&str> = frames
+        .iter()
+        .filter_map(|frame| frame["type"].as_str())
+        .collect();
+    assert!(types.contains(&"delegate_started"), "{types:?}");
+    assert!(types.contains(&"delegate_event"), "{types:?}");
+    assert!(types.contains(&"delegate_finished"), "{types:?}");
+}
+
+#[test]
+fn a_cancelled_delegate_run_stops_before_reading_more_events() {
+    let temp = tempfile::tempdir().unwrap();
+    let sink = Arc::new(CaptureSink::default());
+    let host = RuntimeHost::new("delegate-cancel", RuntimeConfig::default())
+        .with_authorities(authorities_at(temp.path()))
+        .with_event_sink(sink.clone());
+    let mut registry = crate::agent_adapter::AgentAdapterRegistry::default();
+    registry
+        .register(Arc::new(crate::agent_adapter::tests::mock_adapter("hang")))
+        .unwrap();
+    let orchestrator = crate::agent_orchestrator::AgentOrchestrator::new(registry);
+
+    host.cancel();
+    let outcome = host
+        .run_delegate(
+            &orchestrator,
+            crate::agent_adapter::AgentStartRequest {
+                session_id: String::new(),
+                workspace: None,
+                prompt: "do the subtask".to_string(),
+                model: None,
+                budget: crate::agent_adapter::AgentBudget::default(),
+                resume: None,
+                context: Value::Null,
+            },
+            std::time::Duration::from_secs(5),
+        )
+        .unwrap();
+    assert_eq!(
+        outcome.state,
+        crate::agent_delegate::DelegateState::Cancelled
+    );
+    let frames = sink.frames.lock().unwrap();
+    let finished = frames
+        .iter()
+        .find(|frame| frame["type"] == "delegate_finished")
+        .expect("a finished frame");
+    assert_eq!(finished["payload"]["state"], "cancelled");
+}

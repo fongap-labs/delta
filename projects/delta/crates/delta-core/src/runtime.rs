@@ -1855,6 +1855,75 @@ impl RuntimeHost {
         result.map(|s| json!({"status": s}))
     }
 
+    /// Drive one external agent through the orchestrator on behalf of this session.
+    ///
+    /// Approvals are parked in this session's Inbox (the same authority the UI and
+    /// the headless control plane read), this session's cancel flag stops the run,
+    /// and the agent's events are relayed to the event sink as `delegate_*` frames.
+    /// The Runtime keeps authority: the adapter gets no tools or permissions of its own.
+    pub fn run_delegate(
+        &self,
+        orchestrator: &crate::agent_orchestrator::AgentOrchestrator,
+        request: crate::agent_adapter::AgentStartRequest,
+        timeout: std::time::Duration,
+    ) -> Result<crate::agent_delegate::DelegateOutcome, crate::agent_delegate::DelegateError> {
+        let state_dir = self
+            .authorities
+            .as_ref()
+            .map(|authorities| authorities.state_dir().to_path_buf())
+            .ok_or(crate::agent_delegate::DelegateError::NoAuthority)?;
+        let session_id = self.session_id.clone();
+        let workspace = request
+            .workspace
+            .clone()
+            .or_else(|| self.config.workspace.as_ref().map(std::path::PathBuf::from));
+        let request = crate::agent_adapter::AgentStartRequest {
+            session_id: session_id.clone(),
+            workspace,
+            ..request
+        };
+        let mut runner = crate::agent_delegate::DelegateRunner::start(
+            orchestrator,
+            crate::agent_adapter::AgentCapabilities::default(),
+            request,
+        )?;
+        let sink = self.sink.clone();
+        let plan = runner.plan().clone();
+        let _ = sink.emit(json!({"type": "delegate_started", "payload": {"plan": plan}}));
+        let cancel = self.cancel.clone();
+        let mut approval = crate::agent_delegate::InboxApproval::new(state_dir, session_id);
+        let mut on_event = |event: &crate::agent_adapter::AgentEvent| {
+            if let Ok(value) = serde_json::to_value(event) {
+                let _ = sink.emit(json!({"type": "delegate_event", "payload": {"event": value}}));
+            }
+        };
+        let outcome = runner.run_with(
+            &mut approval,
+            timeout,
+            &|| cancel.load(std::sync::atomic::Ordering::Relaxed),
+            &mut on_event,
+        );
+        match &outcome {
+            Ok(outcome) => {
+                let _ = sink.emit(json!({
+                    "type": "delegate_finished",
+                    "payload": {
+                        "state": outcome.state,
+                        "approvals": outcome.approvals,
+                        "usage": outcome.usage,
+                        "final_text": outcome.final_text,
+                    }
+                }));
+            }
+            Err(error) => {
+                let _ = sink.emit(
+                    json!({"type": "delegate_failed", "payload": {"error": error.to_string()}}),
+                );
+            }
+        }
+        outcome
+    }
+
     pub fn resume(&mut self) -> Result<Value, String> {
         self.clear_event_error();
         self.emit_event(RuntimeEvent::TurnStart {

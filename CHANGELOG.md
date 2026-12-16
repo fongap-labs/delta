@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - 维护: delta-core 的出站 HTTP 统一到 ureq 3，删除 MCP 自定 TLS 与 rustls/webpki-roots 直接依赖，消除 RUSTSEC-2026-0381 例外；保留地址固定、关闭重定向与代理策略。
+- 新增: Runtime 接线受控 Delegate（事件进 Runtime sink、审批进 Inbox、取消走 Runtime 标志、预算中止），并以端到端测试验证。
 - 新增: 受控 Delegate 执行循环（Native 主导、子进程执行、审批经 Inbox、预算超限即停止），并以 mock agent 完成端到端验证。
 - 新增: delta-core 增加 AgentOrchestrator 选择骨架，支持 Native/Direct/Auto/Delegate/Team 五种模式，按授权与能力声明确定性选择，简单任务保持 Native 默认路径。
 - 新增: delta-core 增加协议中立的 AgentAdapter 合同（发现、能力声明、启动、事件、取消、恢复、审批、预算）与受控进程 mock adapter 合同测试。

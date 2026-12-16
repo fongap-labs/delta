@@ -15,6 +15,7 @@ use std::fmt;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::agent_adapter::{
@@ -38,7 +39,8 @@ pub trait DelegateApproval {
     fn decide(&mut self, request: &AgentApprovalRequest) -> Result<AgentApprovalDecision, String>;
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum DelegateState {
     Completed,
     Cancelled,
@@ -61,6 +63,7 @@ pub enum DelegateError {
     Approval(String),
     BudgetExceeded(&'static str),
     NoDelegate,
+    NoAuthority,
     EventLimit,
     TimedOut,
 }
@@ -75,6 +78,9 @@ impl fmt::Display for DelegateError {
                 write!(f, "the delegated run exceeded its budget: {reason}")
             }
             DelegateError::NoDelegate => write!(f, "the selection named no delegate"),
+            DelegateError::NoAuthority => {
+                write!(f, "the session has no state directory for approvals")
+            }
             DelegateError::EventLimit => write!(
                 f,
                 "the delegated run produced more than {DELEGATE_MAX_EVENTS} events"
@@ -148,9 +154,32 @@ impl DelegateRunner {
         approval: &mut dyn DelegateApproval,
         timeout: Duration,
     ) -> Result<DelegateOutcome, DelegateError> {
+        self.run_with(approval, timeout, &|| false, &mut |_| {})
+    }
+
+    /// [`Self::run`] with the Runtime's hooks: `should_cancel` is checked between
+    /// events, and every observed event is handed to `on_event` before it is acted on.
+    pub fn run_with(
+        &mut self,
+        approval: &mut dyn DelegateApproval,
+        timeout: Duration,
+        should_cancel: &dyn Fn() -> bool,
+        on_event: &mut dyn FnMut(&AgentEvent),
+    ) -> Result<DelegateOutcome, DelegateError> {
         let mut events = Vec::new();
         let mut approvals = 0_usize;
         loop {
+            if should_cancel() {
+                let _ = self.session.cancel();
+                return Ok(DelegateOutcome {
+                    plan: self.plan.clone(),
+                    state: DelegateState::Cancelled,
+                    events,
+                    usage: self.session.usage(),
+                    approvals,
+                    final_text: String::new(),
+                });
+            }
             let Some(event) = self.session.next_event(timeout)? else {
                 return Err(DelegateError::TimedOut);
             };
@@ -166,6 +195,7 @@ impl DelegateRunner {
                 self.session.approve(&request.id, decision)?;
             }
             events.push(event.clone());
+            on_event(&event);
             if events.len() > DELEGATE_MAX_EVENTS {
                 let _ = self.session.cancel();
                 return Err(DelegateError::EventLimit);
