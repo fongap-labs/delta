@@ -1,6 +1,7 @@
 /** Feature client styles color through ui-theme aliases, never static palette steps or literal colors. */
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
+import { getDesignTokenValue } from '../src/generated/design-token-values.ts'
 import { packageFiles, parseRules } from './stylesheet-scan.ts'
 
 /**
@@ -104,13 +105,61 @@ it('keeps feature stylesheets on alias tokens', () => {
 
 it('keeps the product accent on the Delta palette in both themes', () => {
   const theme = readFileSync(new URL('../src/styles/design-platform.css', import.meta.url), 'utf8')
-  expect(theme).toContain('--delta-color-brand-primary-light: #286F78;')
-  expect(theme).toContain('--delta-color-brand-primary-dark: #60B4BF;')
+  expect(theme).toContain('--delta-color-brand-primary-light: #2458CC;')
+  expect(theme).toContain('--delta-color-brand-primary-dark: #7DA6F5;')
+  expect(theme).toContain('--delta-color-brand-dark: #1D47A6;')
+  expect(theme).toContain('--delta-color-brand-light: #E8EFFC;')
+  expect(theme).toContain('--delta-color-brand-primary-hover-light: var(--delta-color-brand-dark);')
+  expect(theme).toContain('--delta-color-brand-primary-hover-dark: #96B7F7;')
   expect(theme).toContain('--delta-alias-brand-primary: var(--delta-color-brand-primary-light);')
   expect(theme).toContain('--delta-alias-brand-primary: var(--delta-color-brand-primary-dark);')
   expect(theme).toContain('--delta-alias-bg-base: var(--delta-static-neutral-bluish-55);')
   expect(theme).toContain('--delta-alias-bg-base: var(--delta-static-neutral-bluish-900);')
   expect(theme.match(/--delta-alias-state-business-primary: var\(--delta-alias-brand-primary\);/g)).toHaveLength(2)
+  expect(theme).not.toMatch(/#(?:286f78|60b4bf|205c63|79c2ca)/i)
+})
+
+function rgbChannels(value: string): readonly [number, number, number] {
+  const hex = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(value)
+  if (hex !== null) return [parseInt(hex[1]!, 16), parseInt(hex[2]!, 16), parseInt(hex[3]!, 16)]
+  const rgb = /^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i.exec(value)
+  if (rgb !== null) return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])]
+  throw new Error(`Cannot parse design token color: ${value}`)
+}
+
+function relativeLuminance(value: string): number {
+  const channels = rgbChannels(value).map(channel => channel / 255)
+    .map(channel => channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)
+  return 0.2126 * channels[0]! + 0.7152 * channels[1]! + 0.0722 * channels[2]!
+}
+
+function contrastRatio(first: string, second: string): number {
+  const one = relativeLuminance(first)
+  const other = relativeLuminance(second)
+  return (Math.max(one, other) + 0.05) / (Math.min(one, other) + 0.05)
+}
+
+it('meets WCAG 2.2 AA contrast for brand actions, links, and focus rings in both themes', () => {
+  for (const theme of ['light', 'dark'] as const) {
+    const token = (name: Parameters<typeof getDesignTokenValue>[0]) => getDesignTokenValue(name, theme)
+    const surface = token('--delta-alias-bg-base')
+    const layer = token('--delta-alias-bg-layer-1')
+    const primary = token('--delta-color-brand-primary')
+    const link = token('--delta-alias-link')
+    const fill = token('--delta-alias-button-primary-fill')
+    const hover = token('--delta-alias-button-primary-hover')
+    const foreground = token('--delta-alias-label-primary-foreground')
+    const ring = token('--delta-alias-state-focus-ring')
+    expect(primary.toLowerCase()).toBe(theme === 'light' ? '#2458cc' : '#7da6f5')
+    expect(link.toLowerCase()).toBe(theme === 'light' ? '#2458cc' : '#7da6f5')
+    expect(contrastRatio(link, surface)).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(link, layer)).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(primary, layer)).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(fill, foreground)).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(hover, foreground)).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(ring, surface)).toBeGreaterThanOrEqual(3)
+    expect(contrastRatio(ring, layer)).toBeGreaterThanOrEqual(3)
+  }
 })
 
 it('keeps static palette steps out of feature scripts', () => {

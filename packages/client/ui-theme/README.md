@@ -14,6 +14,8 @@ kind: "package-reference"
 
 `tokens/primitive.json`、`tokens/semantic.json`、`tokens/component.json`、`tokens/platform/platform.json`、`themes/light.json`、`themes/dark.json` 与 `brand/delta-logo-source.png` 共同构成唯一设计注册表。桌面、安装器和客户端品牌资源都由此注册表生成。客户端只从 `@deepseek-ai/dsh-client-ui-theme/client` 使用主题运行时与类型安全的 Token 查询接口；CSS 通过本包提供的全局样式消费生成变量。业务包不得深层导入设计源或维护局部色板。
 
+Delta 品牌基色为浅色强调 `#2458CC`、深色强调 `#7DA6F5`，配套深色 `#1D47A6` 与浅色 `#E8EFFC`；应用图标使用 `#2458CC` 底板与 `#FFFFFF` 标志。`brand/delta-logo-source.png`（512×512 RGBA）是唯一品牌图形源，`design:generate` 会生成标准、单色、浅色、深色与反色变体，以及 16 至 512 像素多尺寸 PNG、各平台图标和 Web/PWA 图标。
+
 运行 `pnpm run design:generate` 生成公共 CSS、TypeScript 查询接口、桌面与 NSIS 适配值、品牌和安装器图稿；运行 `pnpm run design:verify` 检查来源、依赖关系、审计门禁与生成文件；运行 `pnpm run design:audit` 刷新 `generated/design-audit.json`，记录文件、行号、属性、值及分类。新增可复用设计值先定义 Primitive，再由 Semantic 或 Component 引用，并在浅色、深色主题中提供完整契约。
 
 ## 目录

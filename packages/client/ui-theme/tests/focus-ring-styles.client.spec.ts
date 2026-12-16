@@ -40,8 +40,8 @@ describe('focus styles', () => {
     expect(componentTokens.tokens).toContain(WIDTH)
     expect(semanticTokens.tokens).toContain(COLOR)
     expect(themeTokens.map(({ tokens }) => [tokens[WIDTH], tokens[COLOR]])).toEqual([
-      ['var(--delta-size-2)', 'var(--delta-alias-state-business-primary)'],
-      ['var(--delta-size-2)', 'var(--delta-alias-state-business-primary)'],
+      ['var(--delta-size-2)', 'var(--delta-alias-brand-primary)'],
+      ['var(--delta-size-2)', 'var(--delta-alias-brand-primary)'],
     ])
     // Naming the width is what keeps an undeclared ring at the standard geometry instead of
     // Chromium's `auto 1px`; omitting the style is what keeps `outline: none` paintless.

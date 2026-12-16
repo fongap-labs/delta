@@ -22,10 +22,12 @@
   --delta-breakpoint-phone: 480px;
   --delta-breakpoint-phone-narrow: 400px;
   --delta-breakpoint-wide: 1100px;
-  --delta-color-brand-primary-dark: #60B4BF;
-  --delta-color-brand-primary-hover-dark: #79c2ca;
-  --delta-color-brand-primary-hover-light: #205c63;
-  --delta-color-brand-primary-light: #286F78;
+  --delta-color-brand-dark: #1D47A6;
+  --delta-color-brand-light: #E8EFFC;
+  --delta-color-brand-primary-dark: #7DA6F5;
+  --delta-color-brand-primary-hover-dark: #96B7F7;
+  --delta-color-brand-primary-hover-light: var(--delta-color-brand-dark);
+  --delta-color-brand-primary-light: #2458CC;
   --delta-color-file-diff-added-background-dark: rgb(31,49,36);
   --delta-color-file-diff-added-background-light: rgb(230,244,231);
   --delta-color-file-diff-added-gutter-dark: rgb(19,32,22);
@@ -406,8 +408,8 @@
   --delta-static-installer-color-control-hover-light: #EEF0F2;
   --delta-static-installer-color-control-pressed-dark: #45454B;
   --delta-static-installer-color-control-pressed-light: #D4DBE9;
-  --delta-static-installer-color-primary-pressed-dark: #4B9DA7;
-  --delta-static-installer-color-primary-pressed-light: #194A50;
+  --delta-static-installer-color-primary-pressed-dark: #6B93E8;
+  --delta-static-installer-color-primary-pressed-light: #173A8C;
   --delta-static-installer-color-track-dark: #61666B;
   --delta-static-installer-completion-status-height: 42px;
   --delta-static-installer-completion-status-width: 504px;
@@ -562,7 +564,7 @@ body {
   --delta-alias-brand-primary-invert: var(--delta-static-neutral-bluish-1000);
   --delta-alias-brand-primary-pressed: color-mix(in srgb, var(--delta-color-brand-primary) 82%, var(--delta-static-neutral-bluish-1000));
   --delta-alias-brand-surface-selected: color-mix(in srgb, var(--delta-color-brand-primary) 14%, transparent);
-  --delta-alias-brand-surface-subtle: color-mix(in srgb, var(--delta-color-brand-primary) 8%, transparent);
+  --delta-alias-brand-surface-subtle: var(--delta-color-brand-light);
   --delta-alias-brand-text: var(--delta-static-neutral-bluish-1000);
   --delta-alias-button-contrast-fill: var(--delta-static-neutral-bluish-700);
   --delta-alias-button-elevated-fill: var(--delta-static-neutral-bluish-00);

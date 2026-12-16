@@ -30,7 +30,7 @@ const paths = {
 
 interface PrimitiveSource {
   schemaVersion: 1
-  brand: { primary: { light: string; dark: string } }
+  brand: { primary: { light: string; dark: string }; iconForeground?: string }
   tokens: Record<string, string>
   colors: Record<string, string>
 }
@@ -113,6 +113,9 @@ function validateSources(sources: Sources): void {
   ensure(sources.platform.schemaVersion === 1, 'Unsupported platform schema version.')
   ensure(/^#[\da-f]{6}$/i.test(sources.primitive.brand.primary.light), 'Light brand primary must be a six-digit hex color.')
   ensure(/^#[\da-f]{6}$/i.test(sources.primitive.brand.primary.dark), 'Dark brand primary must be a six-digit hex color.')
+  ensure(sources.primitive.brand.iconForeground === undefined
+    || /^#[\da-f]{6}$/i.test(sources.primitive.brand.iconForeground),
+  'Brand icon foreground must be a six-digit hex color.')
   const layers = namesByLayer(sources)
   const publicLayers = namesWithPlatform(sources, layers)
   const primitiveNames = new Set([
