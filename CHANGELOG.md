@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 维护: 拆分桌面端 `Transcript.tsx` 的提示/思考视图、工具回合组、成果交付与锚点判定为独立模块，公共导出保持不变。
+
 - 维护: delta-core 的出站 HTTP 统一到 ureq 3，删除 MCP 自定 TLS 与 rustls/webpki-roots 直接依赖，消除 RUSTSEC-2026-0381 例外；保留地址固定、关闭重定向与代理策略。
 - 维护: 抽取 Context Engine 边界，统一 Token 估算、上下文预算、压缩触发与受保护边界、摘要输入；Runtime 保留执行、持久化与事件权威。
 - 新增: 已安装扩展清单支持 `abi` 声明（版本 2 必填）并校验运行时 Capability ABI；补充 `capability-workers.json` 与 `connector-catalog.json` 的 JSON Schema，版本 1 旧清单继续兼容。
