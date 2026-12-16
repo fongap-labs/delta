@@ -541,15 +541,14 @@ function run(): void {
   ensure(stale.length === 0, `Generated design files are stale: ${stale.map(path => path.replace(`${root}/`, '')).join(', ')}. Run pnpm run design:generate.`)
   rasterizeInstallerBrand(true)
   if (command === 'verify') {
-    const baselineRevision = 'origin/dev'
-    const audit = auditDesignSystem(root, sources, paths.audit, baselineRevision, true)
+    const audit = auditDesignSystem(root, sources, paths.audit, true)
     ensure(audit.current.counts.unauthorizedDesignLiterals === 0,
       `Design audit found ${String(audit.current.counts.unauthorizedDesignLiterals)} unauthorized design literals. See packages/client/ui-theme/generated/design-audit.json.`)
     console.log(`design:verify: ${String(layers.size)} semantic and component tokens pass validation.`)
     return
   }
   if (command === 'audit') {
-    const audit = auditDesignSystem(root, sources, paths.audit, 'origin/dev')
+    const audit = auditDesignSystem(root, sources, paths.audit)
     console.log(`design:audit: scanned ${String(audit.current.counts.sourceFilesScanned)} files; found ${String(audit.current.counts.unauthorizedDesignLiterals)} unauthorized design literals.`)
     ensure(audit.current.counts.unauthorizedDesignLiterals === 0,
       'Design audit failed. See packages/client/ui-theme/generated/design-audit.json.')
