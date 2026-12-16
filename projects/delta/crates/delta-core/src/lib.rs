@@ -19,6 +19,7 @@ pub mod artifact;
 pub mod automation;
 pub mod capability;
 pub mod checkpoint;
+pub mod context_engine;
 pub mod control_plane;
 pub mod conversation_search;
 pub mod core_control_plane;

@@ -4222,7 +4222,8 @@ fn compaction_does_not_separate_outstanding_tool_calls() {
         tool_call_message("pending"),
         json!({"role": "user", "content": "new instruction"}),
     ]);
-    let boundary = host.protected_compaction_boundary(host.messages.len() - 1);
+    let boundary =
+        crate::context_engine::protected_boundary(&host.messages, host.messages.len() - 1);
     assert!(boundary <= 1, "pending tool call cannot be summarized away");
 }
 
@@ -4233,7 +4234,7 @@ fn summarizer_request_respects_the_configured_budget() {
         json!({"role": "assistant", "content": "M".repeat(40_000)}),
         json!({"role": "user", "content": "FINAL DECISION: preserve approval"}),
     ];
-    let compact = model_turn::budgeted_compaction_prompt(&history, Some(8_192), None);
+    let compact = crate::context_engine::budgeted_compaction_prompt(&history, Some(8_192), None);
     assert!(compact.contains("INITIAL GOAL"));
     assert!(compact.contains("FINAL DECISION"));
     assert!(compact.chars().count() < 8_192 / 3);
@@ -4246,7 +4247,7 @@ fn summarizer_keeps_early_goals_and_late_decisions() {
         json!({"role": "assistant", "content": "middle".repeat(12_000)}),
         json!({"role": "user", "content": "LATEST DECISION: keep run identity"}),
     ];
-    let text = model_turn::compaction_prompt(&messages, None);
+    let text = crate::context_engine::compaction_prompt(&messages, None);
     assert!(text.contains("ORIGINAL OBJECTIVE"));
     assert!(text.contains("LATEST DECISION"));
     assert!(text.contains("tool-call IDs"));
@@ -4260,7 +4261,8 @@ fn repeated_compaction_retains_prior_decisions_lost_from_raw_middle() {
         json!({"role": "user", "content": "NEW ACTION: continue safely"}),
     ];
     let prior = "KEY DECISION: keep Rust authoritative; OPEN TASK: audit recovery anchor";
-    let prompt = model_turn::budgeted_compaction_prompt(&history, Some(8_192), Some(prior));
+    let prompt =
+        crate::context_engine::budgeted_compaction_prompt(&history, Some(8_192), Some(prior));
     assert!(prompt.contains("INITIAL OBJECTIVE"));
     assert!(prompt.contains("NEW ACTION"));
     assert!(
