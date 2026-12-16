@@ -36,6 +36,10 @@ function fixture(profile: 'local' | 'official' = 'local'): string {
   write(root, 'packages/client/probe/lib/index.js', 'export const probe = true\n')
   write(root, 'packages/client/probe/lib/client.js', 'export const client = true\n')
   write(root, 'apps/web/dist/index.html', '<title>DSH Local Build</title>\n')
+  write(root, 'docs/delta/portable/README.md', '# Delta portable\n')
+  write(root, 'docs/delta/portable/UPGRADE.md', '# Delta upgrade\n')
+  write(root, 'docs/upgrade-guide/CHANGELOG.md', '# Changelog\n')
+  mkdirSync(join(root, 'apps/cli'), { recursive: true })
   writeClientBuildRecord(root, resolveClientBuildEnvironment(metadata, profile))
   return root
 }
