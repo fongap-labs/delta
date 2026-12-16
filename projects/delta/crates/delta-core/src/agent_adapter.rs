@@ -634,7 +634,7 @@ impl Drop for ProcessAgentSession {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use serde_json::json;
 
@@ -675,7 +675,7 @@ mod tests {
         command
     }
 
-    fn mock_adapter(script: &str) -> ProcessAgentAdapter {
+    pub(crate) fn mock_adapter(script: &str) -> ProcessAgentAdapter {
         ProcessAgentAdapter::new(descriptor(), mock_command(script))
     }
 
