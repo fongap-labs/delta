@@ -247,6 +247,21 @@ fn measure_self_test_parts(iterations: usize) -> Value {
             .settings()
             .expect("model settings");
     });
+    let providers = measure(iterations, || {
+        let _ = plane
+            .models()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .providers()
+            .expect("provider rows");
+    });
+    let protocols = measure(iterations, || {
+        let _ = plane
+            .models()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .protocols();
+    });
     let file_io = measure(iterations, || {
         let path = workspace.join("probe.txt");
         std::fs::write(&path, "delta-runtime-ready").expect("write the probe");
@@ -275,6 +290,8 @@ fn measure_self_test_parts(iterations: usize) -> Value {
     discard(&dir);
     json!({
         "settings": settings.json("ms"),
+        "providers": providers.json("ms"),
+        "protocols": protocols.json("ms"),
         "file_io": file_io.json("ms"),
         "execute": execute.json("ms"),
     })

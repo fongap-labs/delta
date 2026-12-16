@@ -87,6 +87,21 @@ release 构建、`--iterations 20`、标签 `next@97d00f5-2026-12-17`：
 
 自检几乎全部花在 `ModelAuthority::settings()` 上，且方差较大。下一步应先在该函数内部做分段测量，再决定缓存或短路策略；在弄清根因前不改动它。
 
+### 优化：系统代理检测不再拉子进程（2026-12-17）
+
+分段测量显示 `settings()` 的 30 ms 全部在 `ProductSettings::snapshot` → `ProxySettings::snapshot` → `detect_system_proxy()`：Windows 路径每次调用都启动 `reg.exe` 读取 `ProxyServer`。改为用 `RegGetValueW` 在进程内读取同一键，语义与返回值不变（仍不持久化、仍是只读回显）。
+
+| 指标 | before | after | 变化 |
+| --- | ---: | ---: | ---: |
+| `settings()` | 29.32 ms | 0.05 ms | −99.8% |
+| `portable_self_test` | 31.6 ms | 2.56 ms | −92% |
+| `cold_start_ms` median | 120.42 | 77.46 | **−35.7%** |
+| `cold_start_ms` p95 | 366.31 | 236.73 | −35.4% |
+| `core_open_ms` median | 47.26 | 46.58 | 不变（不在该路径上） |
+| `idle_working_set_kb` | 11424 | 11366 | 不变 |
+
+采样口径：`cold_start`/`core_open` 前后均为 20 次；`settings` 的 before 为 200 次、after 为 20 次（差异为三个数量级，远超噪声）。冷启动降幅已进入 30%～60% 探索区间；其余指标仍需各自优化。
+
 ## 限制
 
 - 本机无 Docker、无 Python/uv；容器与跨平台数据需在外部环境补充。
