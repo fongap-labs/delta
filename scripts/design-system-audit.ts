@@ -130,7 +130,6 @@ interface AuditCounts {
 
 interface DesignAuditReport {
   schemaVersion: 1
-  baseline: { revision: string; counts: AuditCounts }
   current: { counts: AuditCounts; findings: DesignAuditFinding[]; byCategory: Record<string, number> }
   methodology: { scopeRoots: string[]; parsers: string[]; localColorPaletteRule: string }
   exclusions: { generatedArtifacts: string[]; tokenSources: string[]; structuralValues: string[] }
@@ -157,14 +156,11 @@ function normalizeRepoPath(path: string): string {
   return path.replaceAll('\\', '/')
 }
 
-function sourceFiles(root: string, revision?: string): string[] {
-  const args = revision === undefined
-    ? ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...SOURCE_ROOTS]
-    : ['ls-tree', '-rz', '--name-only', revision, '--', ...SOURCE_ROOTS]
-  const raw = runGit(root, args) as string
+function sourceFiles(root: string): string[] {
+  const raw = runGit(root, ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...SOURCE_ROOTS]) as string
   const paths = raw.split('\0').filter(Boolean).map(normalizeRepoPath)
   const filtered = paths.filter((path) => {
-    if (revision === undefined && !existsSync(join(root, path))) return false
+    if (!existsSync(join(root, path))) return false
     if (GENERATED_FILES.has(path)) return false
     const segments = path.split('/')
     if (segments.some(segment => SKIP_SEGMENTS.has(segment))) return false
@@ -176,40 +172,6 @@ function sourceFiles(root: string, revision?: string): string[] {
     throw new Error(`Design audit corpus is too small or narrowed: ${filtered.length} files across ${requiredRoots.length} source roots.`)
   }
   return filtered.sort()
-}
-
-function contentFor(root: string, file: string, revision?: string, blobs?: Map<string, string>): string {
-  if (revision === undefined) return readFileSync(join(root, file), 'utf8')
-  const content = blobs?.get(file)
-  if (content === undefined) throw new Error(`Missing baseline blob for ${file} at ${revision}.`)
-  return content
-}
-
-function baselineBlobs(root: string, revision: string, files: string[]): Map<string, string> {
-  const listing = runGit(root, ['ls-tree', '-rz', '--full-tree', revision, '--', ...SOURCE_ROOTS]) as string
-  const entries = listing.split('\0').filter(Boolean).flatMap((entry) => {
-    const [metadata, path] = entry.split('\t', 2)
-    if (path === undefined) return []
-    const [, type, oid] = requireValue(metadata).split(/\s+/)
-    return type === 'blob' && files.includes(normalizeRepoPath(path)) ? [[normalizeRepoPath(path), requireValue(oid)] as const] : []
-  })
-  const input = Buffer.from(`${entries.map(([, oid]) => oid).join('\n')}\n`)
-  const output = runGit(root, ['cat-file', '--batch'], 'buffer', input) as Buffer
-  const blobs = new Map<string, string>()
-  let offset = 0
-  for (const [path, oid] of entries) {
-    const headerEnd = output.indexOf(0x0a, offset)
-    if (headerEnd < 0) throw new Error(`Missing git blob header for ${path}.`)
-    const header = output.toString('utf8', offset, headerEnd)
-    const [actualOid, kind, sizeText] = header.split(' ')
-    if (actualOid !== oid || kind !== 'blob') throw new Error(`Invalid git blob header for ${path}.`)
-    const size = Number(sizeText)
-    const bodyStart = headerEnd + 1
-    const bodyEnd = bodyStart + size
-    blobs.set(path, output.toString('utf8', bodyStart, bodyEnd))
-    offset = bodyEnd + 1
-  }
-  return blobs
 }
 
 function lineAt(source: string, offset: number): number {
@@ -365,13 +327,13 @@ function hasMeasurement(value: string): boolean {
   return MEASUREMENT.test(value)
 }
 
-function measurementUsage(root: string, files: string[], revision?: string, blobs?: Map<string, string>): Map<string, number> {
+function measurementUsage(root: string, files: string[]): Map<string, number> {
   const counts = new Map<string, number>()
   for (const file of files) {
     if (isTestOnlyPath(file) || TOKEN_SOURCE_FILES.has(file) || GENERATED_FILES.has(file)) continue
     const extension = extname(file).toLowerCase()
     if (!CSS_EXTENSIONS.has(extension) && !SCRIPT_EXTENSIONS.has(extension) && !['.html', '.htm', '.svg'].includes(extension)) continue
-    const source = contentFor(root, file, revision, blobs).replace(/\/\*[\s\S]*?\*\//g, '')
+    const source = readFileSync(join(root, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
     MEASUREMENT.lastIndex = 0
     for (const match of source.matchAll(MEASUREMENT)) {
       const value = requireValue(match[0]).toLowerCase()
@@ -897,28 +859,6 @@ function registryMetrics(sources: AuditSources): Pick<AuditCounts, 'tokenDefinit
   }
 }
 
-function legacyTokenDefinitionNames(root: string, files: string[], revision: string, blobs: Map<string, string>): Set<string> {
-  const definitions = new Set<string>()
-  const sources = [
-    ...files.map(file => contentFor(root, file, revision, blobs)),
-    ...baselineGeneratedSources(root, revision),
-  ]
-  for (const source of sources) {
-    for (const match of source.matchAll(DIRECT_TOKEN_DEFINITION)) {
-      definitions.add(requireValue(match[1]).toLowerCase())
-    }
-  }
-  return definitions
-}
-
-function baselineGeneratedSources(root: string, revision: string): string[] {
-  const files = (runGit(root, ['ls-tree', '-rz', '--name-only', revision, '--', ...GENERATED_FILES]) as string)
-    .split('\0').filter(Boolean).map(normalizeRepoPath)
-  if (files.length === 0) return []
-  const blobs = baselineBlobs(root, revision, files)
-  return files.map(file => requireValue(blobs.get(file)))
-}
-
 function dynamicTokenDefinitionNames(source: string): Set<string> {
   const definitions = new Set<string>()
   for (const match of source.matchAll(DIRECT_TOKEN_DEFINITION)) {
@@ -941,14 +881,12 @@ function auditSource(
   root: string,
   files: string[],
   sources: AuditSources,
-  revision?: string,
-  blobs?: Map<string, string>,
 ): {
   counts: AuditCounts
   findings: DesignAuditFinding[]
   byCategory: Record<string, number>
 } {
-  measurementUsageCounts = measurementUsage(root, files, revision, blobs)
+  measurementUsageCounts = measurementUsage(root, files)
   const tokenNames = new Set([
     ...Object.keys(sources.primitive.tokens), ...Object.keys(sources.primitive.colors),
     '--delta-color-value-brand-primary-light', '--delta-color-value-brand-primary-dark',
@@ -962,7 +900,7 @@ function auditSource(
   let visualSourceFilesAudited = 0
   const sourceContents: Array<{ file: string; source: string }> = []
   for (const file of files) {
-    const source = contentFor(root, file, revision, blobs)
+    const source = readFileSync(join(root, file), 'utf8')
     sourceContents.push({ file, source })
     const extension = extname(file).toLowerCase()
     if (!isTestOnlyPath(file) && !TOKEN_SOURCE_FILES.has(file)) {
@@ -985,23 +923,10 @@ function auditSource(
       }
     }
   }
-  if (revision !== undefined) {
-    for (const source of baselineGeneratedSources(root, revision)) {
-      sourceContents.push({ file: 'generated:baseline', source })
-      for (const _match of source.matchAll(LEGACY_TOKEN)) legacyDesignTokens++
-      for (const _match of source.matchAll(LEGACY_BRAND_TOKEN)) deepSeekDesignTokens++
-      for (const match of source.matchAll(TOKEN_REFERENCE)) {
-        const name = requireValue(match[1]).toLowerCase()
-        tokenReferences.set(name, (tokenReferences.get(name) ?? 0) + 1)
-      }
-    }
-  }
-  const registry = revision === undefined ? registryMetrics(sources) : undefined
-  const historicalNames = revision === undefined ? undefined : legacyTokenDefinitionNames(root, files, revision, requireValue(blobs))
-  const measuredNames = historicalNames ?? tokenNames
-  const unusedTokens = [...measuredNames].filter(name => (tokenReferences.get(name.toLowerCase()) ?? 0) === 0).length
+  const registry = registryMetrics(sources)
+  const unusedTokens = [...tokenNames].filter(name => (tokenReferences.get(name.toLowerCase()) ?? 0) === 0).length
   const knownDefinitions = new Set([
-    ...(historicalNames ?? tokenNames),
+    ...tokenNames,
     ...sourceContents.filter(({ file }) => !isTestOnlyPath(file)).flatMap(({ source }) => [...dynamicTokenDefinitionNames(source)]),
   ].map(name => name.toLowerCase()))
   let unresolvedSourceReferences = 0
@@ -1016,19 +941,7 @@ function auditSource(
       }
     }
   }
-  const definitions = registry === undefined
-    ? {
-      tokenDefinitions: requireValue(historicalNames).size,
-      // The pre-refactor sources did not declare typed primitive, semantic, or component layers.
-      primitiveTokenDefinitions: 0,
-      semanticTokenDefinitions: 0,
-      componentTokenDefinitions: 0,
-      duplicateSemanticDefinitions: 0,
-      invalidTokenReferences,
-      unresolvedVariableReferences: unresolvedSourceReferences,
-      tokenCycles: 0,
-    }
-    : { ...registry, invalidTokenReferences, unresolvedVariableReferences: unresolvedSourceReferences }
+  const definitions = { ...registry, invalidTokenReferences, unresolvedVariableReferences: unresolvedSourceReferences }
   const counts: AuditCounts = {
     ...definitions,
     unusedTokens,
@@ -1037,7 +950,7 @@ function auditSource(
     unauthorizedDesignLiterals: findings.length,
     sourceFilesScanned: files.length,
     visualSourceFilesAudited,
-    independentDesignExports: publicDesignPackageCount(root, files, revision, blobs),
+    independentDesignExports: publicDesignPackageCount(root, files),
     independentColorPaletteFiles: colorPaletteFileCount(findings),
   }
   const categories = [...new Set(findings.map(finding => finding.category))].sort()
@@ -1069,11 +982,11 @@ function colorPaletteFileCount(findings: DesignAuditFinding[]): number {
   return [...colorsByFile.values()].filter(colors => colors.size >= 2).length
 }
 
-function publicDesignPackageCount(root: string, files: string[], revision?: string, blobs?: Map<string, string>): number {
+function publicDesignPackageCount(root: string, files: string[]): number {
   let count = 0
   for (const file of files.filter(path => path.endsWith('/package.json') && path.includes('/ui-theme/'))) {
     let manifest: unknown
-    try { manifest = JSON.parse(contentFor(root, file, revision, blobs)) } catch { continue }
+    try { manifest = JSON.parse(readFileSync(join(root, file), 'utf8')) } catch { continue }
     if (manifest !== null && typeof manifest === 'object' && 'name' in manifest && 'exports' in manifest
       && typeof manifest.name === 'string' && manifest.name.includes('ui-theme')) count++
   }
@@ -1084,18 +997,11 @@ export function writeDesignAudit(
   root: string,
   sources: AuditSources,
   paths: { report: string },
-  baselineRevision: string,
   isCheckMode = false,
 ): DesignAuditReport {
-  const baselineFiles = sourceFiles(root, baselineRevision)
-  const currentFiles = sourceFiles(root)
-  const blobs = baselineBlobs(root, baselineRevision, baselineFiles)
-  const baseline = auditSource(root, baselineFiles, sources, baselineRevision, blobs)
-  const current = auditSource(root, currentFiles, sources)
-  const revision = (runGit(root, ['rev-parse', baselineRevision]) as string).trim()
+  const current = auditSource(root, sourceFiles(root), sources)
   const report: DesignAuditReport = {
     schemaVersion: 1,
-    baseline: { revision, counts: baseline.counts },
     current: { counts: current.counts, findings: current.findings, byCategory: current.byCategory },
     methodology: {
       scopeRoots: SOURCE_ROOTS,
@@ -1123,8 +1029,7 @@ export function auditDesignSystem(
   root: string,
   sources: AuditSources,
   reportPath: string,
-  baselineRevision: string,
   isCheckMode = false,
 ): DesignAuditReport {
-  return writeDesignAudit(root, sources, { report: reportPath }, baselineRevision, isCheckMode)
+  return writeDesignAudit(root, sources, { report: reportPath }, isCheckMode)
 }
