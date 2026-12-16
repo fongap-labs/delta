@@ -47,7 +47,7 @@ describe('desktop release metadata', () => {
 const coordinators: InstanceType<typeof DesktopUpdateCoordinator>[] = []
 afterEach(() => { for (const item of coordinators.splice(0)) item.dispose() })
 
-function fixture(channel: 'nightly' | 'stable' = 'nightly', version = '1.1.0-alpha.1', discard?: (updater: AppUpdater) => Promise<void>) {
+function fixture(channel: 'beta' | 'stable' = 'beta', version = '1.1.0-alpha.1', discard?: (updater: AppUpdater) => Promise<void>) {
   const events = new EventEmitter()
   const checkForUpdates = vi.fn(async () => ({
     isUpdateAvailable: true,
@@ -145,7 +145,7 @@ describe('desktop update coordinator', () => {
       'available', 'downloading', 'downloading', 'verifying', 'ready', 'installing',
     ])
     expect(f.updater).toMatchObject({
-      autoDownload: false, autoInstallOnAppQuit: false, channel: 'nightly',
+      autoDownload: false, autoInstallOnAppQuit: false, channel: 'beta',
       allowPrerelease: true, allowDowngrade: false,
     })
   })
@@ -244,7 +244,7 @@ it.each([new DesktopUpdatePreparationError('stop-failed', 'private diagnostic'),
 })
 
 
-it.each(['nightly', 'stable'] as const)('accepts newer prereleases on the selected %s channel', async (channel) => {
+it.each(['beta', 'stable'] as const)('accepts newer prereleases on the selected %s channel', async (channel) => {
   const f = fixture(channel, '1.0.0')
   expect(f.updater.channel).toBe(channel)
   expect(f.updater.allowPrerelease).toBe(true)
@@ -256,7 +256,7 @@ it.each(['nightly', 'stable'] as const)('accepts newer prereleases on the select
   }
 })
 
-it.each(['nightly', 'stable'] as const)('rejects older, equal and malformed versions on %s', async (channel) => {
+it.each(['beta', 'stable'] as const)('rejects older, equal and malformed versions on %s', async (channel) => {
   for (const version of ['0.9.0', '1.0.0-rc.1', '1.0.0', 'invalid']) {
     const f = fixture(channel, '1.0.0')
     f.checkForUpdates.mockResolvedValueOnce({ isUpdateAvailable: true, updateInfo: { version } })
@@ -290,7 +290,7 @@ it('leaves the current target intact if saving the choice fails', async () => {
   await f.coordinator.check()
   await f.coordinator.download('1.1.0-rc.2')
   await expect(f.coordinator.switchChannel('stable', () => Promise.reject(new Error('read only')))).rejects.toThrow('read only')
-  expect(f.coordinator.selectedChannel).toBe('nightly')
+  expect(f.coordinator.selectedChannel).toBe('beta')
   expect(f.coordinator.state.phase).toBe('ready')
   await f.coordinator.install('1.1.0-rc.2')
   expect(f.quitAndInstall).toHaveBeenCalledOnce()
@@ -322,7 +322,7 @@ it('does not check or install while startup channel configuration is invalid', a
   expect(f.checkForUpdates).not.toHaveBeenCalled()
   expect(f.downloadUpdate).not.toHaveBeenCalled()
   expect(f.coordinator.state).toMatchObject({ phase: 'error', failedOperation: 'configuration' })
-  await f.coordinator.switchChannel('nightly', async () => {})
+  await f.coordinator.switchChannel('beta', async () => {})
   expect(f.coordinator.state.phase).toBe('available')
   expect(f.coordinator.configurationFailure).toBeUndefined()
 })
@@ -383,7 +383,7 @@ it('does not accept a channel switch after installer handoff even if a later err
 
 it('suspends updates if retiring a downloaded target fails and recovers on a later switch', async () => {
   const discard = vi.fn().mockRejectedValueOnce(new Error('native target busy')).mockResolvedValueOnce(undefined)
-  const f = fixture('nightly', '1.1.0-alpha.1', discard)
+  const f = fixture('beta', '1.1.0-alpha.1', discard)
   await f.coordinator.check()
   await f.coordinator.download('1.1.0-rc.2')
   await expect(f.coordinator.switchChannel('stable', async () => {})).rejects.toThrow('native target busy')
@@ -416,7 +416,7 @@ it.each(['idle', 'downloading', 'ready'] as const)('preserves %s when the curren
   const revision = f.coordinator.revision
   const checks = f.checkForUpdates.mock.calls.length
   try {
-    expect(await f.coordinator.switchChannel('nightly', save)).toBe('unchanged')
+    expect(await f.coordinator.switchChannel('beta', save)).toBe('unchanged')
     expect(save).not.toHaveBeenCalled()
     expect(f.coordinator.state).toBe(before)
     expect(f.coordinator.revision).toBe(revision)

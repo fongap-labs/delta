@@ -13,7 +13,7 @@ it('separates workflow identity, requested source, and resolved build version', 
     GITHUB_WORKFLOW_REF: 'repo/.github/workflows/windows-package.yml@refs/heads/master',
     GITHUB_WORKFLOW_SHA: 'workflow-sha', PACKAGE_INPUT_VERSION_MODE: 'default',
     PACKAGE_VERSION: '0.2.2-rc.1.20261110.1.1', PACKAGE_SIGNING: 'signed',
-    DSH_PACKAGING_PRESET: 'test', DSH_DESKTOP_UPDATE_CHANNEL: 'nightly',
+    DSH_PACKAGING_PRESET: 'test', DSH_DESKTOP_UPDATE_CHANNEL: 'beta',
   })
   expect(summary).toContain('| 源码 ref | <code>feature/windows</code> |')
   expect(summary).toContain('| 检出源码 SHA | <code>source-sha</code> |')

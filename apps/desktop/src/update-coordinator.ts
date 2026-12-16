@@ -73,7 +73,7 @@ export class DesktopUpdateCoordinator {
    * @param updater - Process-owned Electron updater, replaceable at the network/platform test boundary.
    * @param enabled - Whether this process has a packaged update source.
    * @param currentVersion - Actual installed application version.
-   * @param channel - Installed package channel; omitted test/local callers retain nightly.
+   * @param channel - Installed package channel; omitted test/local callers retain beta.
    * @param discard - Clears settled library targets and platform resources before another channel is used.
    * @param downloadResult - Once per completed download attempt, including platform preparation failures.
    */
@@ -84,7 +84,7 @@ export class DesktopUpdateCoordinator {
     private readonly enabled: () => boolean = () => app.isPackaged && process.env.DELTA_PORTABLE !== '1' && existsSync(join(process.resourcesPath, 'app-update.yml')) && hasDeltaUpdateFeed(),
     private readonly currentVersion: () => string = () => app.getVersion(),
     private readonly downloadResult?: (success: boolean, reason?: string) => void,
-    private channel: DesktopUpdateChannel = 'nightly',
+    private channel: DesktopUpdateChannel = 'beta',
     private readonly discard: (updater: AppUpdater) => Promise<void> = discardDesktopUpdate,
   ) {
     if (updater === autoUpdater) {

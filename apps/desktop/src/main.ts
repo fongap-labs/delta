@@ -7,7 +7,7 @@ import type {
 } from '@deepseek-ai/dsh-client-ui-settings-general/types'
 import { parseSystemProxyResult } from '@deepseek-ai/dsh-http-proxy'
 import { DesktopUpdateSettings } from './update-settings.ts'
-import { DesktopSettingsFile, isDesktopUpdateChannel } from './settings-file.ts'
+import { DesktopSettingsFile, normalizeDesktopUpdateChannel } from './settings-file.ts'
 import { applyDesktopNetworkPreference, isDesktopNetworkPreference, normalizeDesktopNetworkPreference } from './network-settings.ts'
 import { WINDOWS_TITLEBAR_HEIGHT } from './windows-layout.ts'
 import { DESKTOP_DESIGN } from './generated/design-tokens.ts'
@@ -825,13 +825,14 @@ async function main(): Promise<void> {
   let channelRequests = 0
   ipcMain.handle(DESKTOP_IPC.updatesChannelSet, async (event, channel: unknown): Promise<DesktopChannelChangeResult> => {
     assertProductSender(event)
-    if (!isDesktopUpdateChannel(channel)) throw new Error('desktop update: unsupported channel')
+    const normalizedChannel = normalizeDesktopUpdateChannel(channel)
+    if (normalizedChannel === undefined) throw new Error('desktop update: unsupported channel')
     if (channelState === undefined) throw new Error('desktop update: settings are not initialized')
     channelRequests++
     publishChannel({ ...channelState, changing: true })
     try {
-      const kind = await updates.switchChannel(channel, async () => {
-        try { await channelSettings.save(channel) } catch (error) {
+      const kind = await updates.switchChannel(normalizedChannel, async () => {
+        try { await channelSettings.save(normalizedChannel) } catch (error) {
           if (channelSaveFailure(error) === 'uncertain') {
             updates.suspendConfiguration('desktop update: settings save outcome is unknown')
             publishChannel({ channel: updates.selectedChannel, packagedChannel, changing: true, error: 'read' })

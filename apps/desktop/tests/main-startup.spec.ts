@@ -364,16 +364,16 @@ vi.mock('../src/update-dialog.ts', () => ({ DesktopUpdateDialog: class {
   dispose() {}
 } }))
 vi.mock('../src/update-coordinator.ts', () => ({ DesktopUpdateCoordinator: class {
-  selectedChannel: 'nightly' | 'stable' = 'nightly'
+  selectedChannel: 'beta' | 'stable' = 'beta'
   revision = 0
   configurationFailure: 'startup' | 'cleanup' | undefined
   constructor(publish: (state: DesktopUpdateState) => DesktopUpdateState, beforeRestart: () => Promise<boolean>,
-    _updater: unknown, _enabled: unknown, _version: unknown, _downloadResult: unknown, channel: 'nightly' | 'stable') {
+    _updater: unknown, _enabled: unknown, _version: unknown, _downloadResult: unknown, channel: 'beta' | 'stable') {
     this.selectedChannel = channel
     harness.prepareUpdate = beforeRestart
     harness.publishUpdate = publish
   }
-  async switchChannel(channel: 'nightly' | 'stable', persist: () => Promise<void>) {
+  async switchChannel(channel: 'beta' | 'stable', persist: () => Promise<void>) {
     await persist()
     this.selectedChannel = channel
     this.configurationFailure = undefined
@@ -490,23 +490,35 @@ describe('desktop main startup', () => {
   it('persists a channel through product IPC and ignores external edits during the process', async () => {
     configureTestAuthPopup(true)
     await readyForUpdate()
-    expect(await invoke(DESKTOP_IPC.updatesChannelGet, 'app')).toMatchObject({ channel: 'nightly', changing: false })
-    expect(await invoke(DESKTOP_IPC.updatesChannelSet, 'app', 'stable')).toEqual({ kind: 'applied', state: { channel: 'stable', packagedChannel: 'nightly', changing: false } })
+    expect(await invoke(DESKTOP_IPC.updatesChannelGet, 'app')).toMatchObject({ channel: 'beta', changing: false })
+    expect(await invoke(DESKTOP_IPC.updatesChannelSet, 'app', 'stable')).toEqual({ kind: 'applied', state: { channel: 'stable', packagedChannel: 'beta', changing: false } })
     const path = join(harness.app.getPath('userData'), 'desktop', 'settings.json')
     expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ updates: { allowTestAuthPopupWindow: true, channel: 'stable' } })
-    writeFileSync(path, JSON.stringify({ updates: { channel: 'nightly' } }))
+    writeFileSync(path, JSON.stringify({ updates: { channel: 'beta' } }))
     expect(await invoke(DESKTOP_IPC.updatesChannelGet, 'app')).toMatchObject({ channel: 'stable' })
     expect(harness.windows[0]!.webContents.send).toHaveBeenCalledWith(DESKTOP_IPC.updatesChannelChanged,
-      { channel: 'stable', packagedChannel: 'nightly', changing: false })
+      { channel: 'stable', packagedChannel: 'beta', changing: false })
     await expect(invoke(DESKTOP_IPC.updatesChannelSet, 'app', 'alpha')).rejects.toThrow('unsupported channel')
     expect(await invoke(DESKTOP_IPC.updatesChannelGet, 'app')).toMatchObject({ channel: 'stable' })
+  })
+
+  it('reads legacy nightly settings as beta and persists legacy IPC choices as canonical beta', async () => {
+    const directory = join(harness.app.getPath('userData'), 'desktop')
+    const path = join(directory, 'settings.json')
+    mkdirSync(directory, { recursive: true })
+    writeFileSync(path, JSON.stringify({ updates: { channel: 'nightly' }, keep: true }))
+    await readyForUpdate()
+    expect(await invoke(DESKTOP_IPC.updatesChannelGet, 'app')).toMatchObject({ channel: 'beta', packagedChannel: 'beta', changing: false })
+    expect(await invoke(DESKTOP_IPC.updatesChannelSet, 'app', 'stable')).toMatchObject({ kind: 'applied', state: { channel: 'stable' } })
+    expect(await invoke(DESKTOP_IPC.updatesChannelSet, 'app', 'nightly')).toMatchObject({ kind: 'applied', state: { channel: 'beta' } })
+    expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ updates: { channel: 'beta' }, keep: true })
   })
 
   it('reports a corrupt document without replacing it or pretending a UI save succeeded', async () => {
     await readyForUpdate()
     const path = join(harness.app.getPath('userData'), 'desktop', 'settings.json')
     writeFileSync(path, '{broken')
-    expect(await invoke(DESKTOP_IPC.updatesChannelSet, 'app', 'stable')).toMatchObject({ kind: 'failed', reason: 'format', state: { channel: 'nightly', changing: false } })
+    expect(await invoke(DESKTOP_IPC.updatesChannelSet, 'app', 'stable')).toMatchObject({ kind: 'failed', reason: 'format', state: { channel: 'beta', changing: false } })
     expect(readFileSync(path, 'utf8')).toBe('{broken')
     expect(await invoke(DESKTOP_IPC.updatesStatus, 'app')).not.toHaveProperty('configurationError')
   })
@@ -533,7 +545,7 @@ describe('desktop main startup', () => {
       new DesktopSettingsFileError({ kind: 'write', operation: 'save', effect: 'unknown' }, '/settings.json'))
     try {
       expect(await invoke(DESKTOP_IPC.updatesChannelSet, 'app', 'stable')).toMatchObject({
-        kind: 'failed', reason: 'uncertain', state: { channel: 'nightly', changing: false, error: 'read' },
+        kind: 'failed', reason: 'uncertain', state: { channel: 'beta', changing: false, error: 'read' },
       })
       expect(harness.updateState).toMatchObject({ phase: 'error', failedOperation: 'configuration' })
       expect(harness.updateInstall).not.toHaveBeenCalled()
@@ -570,7 +582,7 @@ describe('desktop main startup', () => {
     await readyForUpdate()
     expect(await invoke(DESKTOP_IPC.updatesChannelGet, 'app')).toMatchObject({ channel: null, error: 'channel' })
     expect(harness.hosts).toHaveLength(1)
-    expect(await invoke(DESKTOP_IPC.updatesChannelSet, 'app', 'stable')).toEqual({ kind: 'applied', state: { channel: 'stable', packagedChannel: 'nightly', changing: false } })
+    expect(await invoke(DESKTOP_IPC.updatesChannelSet, 'app', 'stable')).toEqual({ kind: 'applied', state: { channel: 'stable', packagedChannel: 'beta', changing: false } })
   })
 
   it('keeps committed settings after apply failure and recovers through explicit reload', async () => {
@@ -582,7 +594,7 @@ describe('desktop main startup', () => {
       throw new Error('cache retirement failed')
     })
     expect(await invoke(DESKTOP_IPC.updatesChannelSet, 'app', 'stable')).toMatchObject({
-      kind: 'failed', reason: 'apply', state: { channel: 'nightly', error: 'cleanup' },
+      kind: 'failed', reason: 'apply', state: { channel: 'beta', error: 'cleanup' },
     })
     expect(await invoke(DESKTOP_IPC.updatesStatus, 'app')).toMatchObject({ configurationError: 'cleanup' })
     await invoke(DESKTOP_IPC.updatesOpen, 'app')
@@ -2058,7 +2070,7 @@ describe('desktop main startup', () => {
     expect(host.stop).not.toHaveBeenCalled()
     expect(request.mock.calls[0]![1]!.headers).toMatchObject({
       'x-client-bundle-id': '', 'x-client-platform': 'desktop-win', 'x-client-version': '1.2.3',
-      'x-client-arch': 'x64', 'x-client-update-channel': 'nightly', 'x-client-bundled-dsh-version': '1.0.0',
+      'x-client-arch': 'x64', 'x-client-update-channel': 'beta', 'x-client-bundled-dsh-version': '1.0.0',
       'x-client-locale': 'en_US', 'x-client-timezone-offset': '0',
     })
   })

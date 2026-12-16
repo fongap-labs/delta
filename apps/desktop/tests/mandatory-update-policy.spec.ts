@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AccountClientMetadata } from '@deepseek-ai/dsh-deepseek-account/types'
 import { DesktopMandatoryUpdatePolicy, desktopPolicyPage, resolveDesktopPolicyConfig, type DesktopPolicyState } from '../src/mandatory-update-policy.ts'
 
-const identity = { platform: 'win32', arch: 'x64', channel: 'nightly', bundledDshVersion: '0.1.5-rc.1' } as const
+const identity = { platform: 'win32', arch: 'x64', channel: 'beta', bundledDshVersion: '0.1.5-rc.1' } as const
 const client: AccountClientMetadata = { version: '1.2.3', locale: 'zh-CN', timezoneOffsetSeconds: 28_800 }
 const force = { code: 40005, data: { show_content: { title: '<b>Update</b>', detail: 'Required upgrade' },
   desktop_app_link: 'https://downloads.example.com/desktop?os=win' } }
@@ -53,7 +53,7 @@ describe('mandatory update policy', () => {
     request.mockResolvedValueOnce(Response.json({ error: { code: 'UNAUTHENTICATED' } }, { status: 401 }))
     expect(await policy.check('launch')).toMatchObject({ error: 'unavailable' })
   })
-  it('sends an anonymous independent request with installed release headers and fixed Nightly', async () => {
+  it('sends an anonymous independent request with installed release headers and fixed Beta', async () => {
     const { policy, request } = fixture()
     await expect(policy.check('launch')).resolves.toEqual({ blocking: false, checking: false })
     const [url, options] = request.mock.calls[0]!
@@ -61,7 +61,7 @@ describe('mandatory update policy', () => {
     expect((url as URL).href).toBe('https://policy.example.com/api/v0/check_client_update?scenario=launch')
     expect(options).toMatchObject({ credentials: 'omit', cache: 'no-store', redirect: 'error', headers: {
       'x-client-platform': 'desktop-win', 'x-client-version': '1.2.3', 'x-client-bundle-id': '',
-      'x-client-locale': 'zh_CN', 'x-client-timezone-offset': '0', 'x-client-arch': 'x64', 'x-client-update-channel': 'nightly',
+      'x-client-locale': 'zh_CN', 'x-client-timezone-offset': '0', 'x-client-arch': 'x64', 'x-client-update-channel': 'beta',
       'x-client-bundled-dsh-version': '0.1.5-rc.1',
     } })
   })
@@ -78,7 +78,7 @@ describe('mandatory update policy', () => {
   })
 
   it('checks the selected channel after an old-channel request finishes', async () => {
-    let channel: 'nightly' | 'stable' = 'nightly'
+    let channel: 'beta' | 'stable' = 'beta'
     const old = Promise.withResolvers<Response>()
     const request = vi.fn<typeof fetch>().mockReturnValueOnce(old.promise).mockResolvedValue(Response.json(clear))
     const policy = new DesktopMandatoryUpdatePolicy(resolveDesktopPolicyConfig(deployment)!,
@@ -92,7 +92,7 @@ describe('mandatory update policy', () => {
     expect(await second).toMatchObject({ blocking: false })
     expect(request).toHaveBeenCalledTimes(2)
     expect(request.mock.calls.map(([, options]) => new Headers(options?.headers).get('x-client-update-channel')))
-      .toEqual(['nightly', 'stable'])
+      .toEqual(['beta', 'stable'])
   })
 
   it('coalesces manual checks and honors the interval on foreground/resume', async () => {

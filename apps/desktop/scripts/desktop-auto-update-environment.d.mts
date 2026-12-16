@@ -10,7 +10,7 @@ export type DesktopAutoUpdateTarget = 'mac-arm64' | 'mac-x64' | 'win-x64'
 /** Public updater URL and object prefixes for one release target. */
 export interface DesktopAutoUpdateConfig {
   readonly environment: DesktopAutoUpdateEnvironment
-  readonly channel: 'nightly' | 'stable'
+  readonly channel: 'beta' | 'stable'
   readonly target: DesktopAutoUpdateTarget
   readonly origin: string
   readonly publicUrl: string
@@ -49,12 +49,13 @@ export function desktopBuildRecordFilename(target: DesktopAutoUpdateTarget): str
  * Return the electron-builder channel metadata filename for an application version.
  * @param version - Desktop semantic version.
  * @param platform - Target platform.
+ * @param channel - Selected channel; omitted means beta.
  * @returns Channel metadata filename emitted for the target.
  */
 export function desktopUpdateMetadataFilename(
   version: string,
   platform: NodeJS.Platform,
-  channel?: 'nightly' | 'stable',
+  channel?: 'beta' | 'stable',
 ): string
 
 /**
@@ -72,11 +73,11 @@ export function resolveDesktopAutoUpdateConfig(
 ): DesktopAutoUpdateConfig
 
 /**
- * Resolve the packaged update channel, defaulting omitted local settings to nightly.
+ * Resolve the packaged update channel, defaulting omitted local settings to beta.
  * @param env Packaging settings.
- * @returns Validated channel.
+ * @returns Validated canonical channel.
  */
-export function resolveDesktopUpdateChannel(env: NodeJS.ProcessEnv): 'nightly' | 'stable'
+export function resolveDesktopUpdateChannel(env: NodeJS.ProcessEnv): 'beta' | 'stable'
 
 /**
  * Read a required nonempty deployment setting.

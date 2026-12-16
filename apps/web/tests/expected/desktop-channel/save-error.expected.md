@@ -1,4 +1,4 @@
 - group "Update channel":
-  - text: Update channel Stable is suitable for everyday use. Development offers early access to new features but may be unstable.
+  - text: Update channel Stable is suitable for everyday use. Beta offers early access to new features but may be unstable.
   - button "Update channel": Stable
 - alert: "Could not save: invalid settings file"

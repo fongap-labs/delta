@@ -53,17 +53,17 @@ it('keeps an invalid channel independent from the popup preference and repairs o
   } })
   expect((await readDesktopSettings(root)).updates.allowTestAuthPopupWindow).toBe(true)
   expect(await new DesktopUpdateSettings(root, 'stable').load()).toMatchObject({ kind: 'error' })
-  await file.saveUpdates({ channel: 'nightly' })
+  await file.saveUpdates({ channel: 'beta' })
   expect(JSON.parse(await readFile(file.path, 'utf8'))).toEqual({ other: [1], updates: {
-    channel: 'nightly', allowTestAuthPopupWindow: true, future: { x: 2 },
+    channel: 'beta', allowTestAuthPopupWindow: true, future: { x: 2 },
   } })
 })
 
 it('keeps a valid channel usable when the popup preference is invalid', async () => {
-  const { root, file } = await fixture('{"updates":{"channel":"nightly","allowTestAuthPopupWindow":"bad"}}')
+  const { root, file } = await fixture('{"updates":{"channel":"beta","allowTestAuthPopupWindow":"bad"}}')
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   expect((await readDesktopSettings(root)).updates.allowTestAuthPopupWindow).toBe(false)
-  expect(await new DesktopUpdateSettings(root, 'stable').load()).toEqual({ kind: 'ready', channel: 'nightly' })
+  expect(await new DesktopUpdateSettings(root, 'stable').load()).toEqual({ kind: 'ready', channel: 'beta' })
   await file.saveUpdates({ channel: 'stable' })
   expect(JSON.parse(await readFile(file.path, 'utf8'))).toEqual({ updates: { channel: 'stable', allowTestAuthPopupWindow: 'bad' } })
   await file.saveUpdates({ allowTestAuthPopupWindow: true })
@@ -115,12 +115,12 @@ it('serializes initializers and patches from separate storage instances without 
 it('preserves a file created by an external writer during exclusive initialization', async () => {
   const { file } = await fixture()
   const original = fs.writeFile
-  const external = '{"updates":{"channel":"nightly"},"external":true}'
+  const external = '{"updates":{"channel":"beta"},"external":true}'
   vi.spyOn(fs, 'writeFile').mockImplementation(async (path, contents, options) => {
     if (path === file.path) await original(path, external)
     return original(path, contents, options)
   })
-  expect(await file.initialize()).toMatchObject({ kind: 'ready', fields: { channel: { kind: 'valid', value: 'nightly' } } })
+  expect(await file.initialize()).toMatchObject({ kind: 'ready', fields: { channel: { kind: 'valid', value: 'beta' } } })
   expect(await readFile(file.path, 'utf8')).toBe(external)
 })
 
@@ -156,7 +156,7 @@ it('reports a committed write when lock cleanup fails, without claiming rollback
   expect(JSON.parse(await readFile(file.path, 'utf8'))).toEqual({ updates: { channel: 'stable' } })
 })
 
-it.each(['nightly', 'stable'])('accepts the same channel at the IPC and file boundaries: %s', async (channel) => {
+it.each(['beta', 'stable'])('accepts the same channel at the IPC and file boundaries: %s', async (channel) => {
   const { file } = await fixture(JSON.stringify({ updates: { channel } }))
   expect(isDesktopUpdateChannel(channel)).toBe(true)
   expect(await file.read()).toMatchObject({ kind: 'ready', fields: { channel: { kind: 'valid', value: channel } } })
@@ -166,6 +166,22 @@ it.each([null, false, 1, 'alpha', ''])('rejects an explicit invalid channel with
   const { file } = await fixture(JSON.stringify({ updates: { channel } }))
   expect(isDesktopUpdateChannel(channel)).toBe(false)
   expect(await file.read()).toMatchObject({ kind: 'ready', fields: { channel: { kind: 'invalid' } } })
+})
+
+it('reads legacy nightly storage as beta and migrates it on the next save without losing other fields', async () => {
+  const { file } = await fixture('{"updates":{"channel":"nightly","future":{"keep":true}},"other":1}')
+  expect(isDesktopUpdateChannel('nightly')).toBe(true)
+  expect(await file.read()).toMatchObject({ kind: 'ready', fields: { channel: { kind: 'valid', value: 'beta' } } })
+  await file.saveUpdates({ allowTestAuthPopupWindow: true })
+  expect(JSON.parse(await readFile(file.path, 'utf8'))).toEqual({
+    updates: { channel: 'beta', future: { keep: true }, allowTestAuthPopupWindow: true }, other: 1,
+  })
+})
+
+it('normalizes a legacy nightly write to canonical beta', async () => {
+  const { file } = await fixture('{}')
+  await file.saveUpdates({ channel: 'nightly' as unknown as 'beta' })
+  expect(JSON.parse(await readFile(file.path, 'utf8'))).toEqual({ updates: { channel: 'beta' } })
 })
 
 it('reports a partial initialization write as uncertain and preserves it for diagnosis', async () => {
@@ -199,18 +215,18 @@ it('rereads fields after acquiring the writer lock instead of saving a stale sna
     attempting.resolve(undefined)
     return originalLock(path, operation, options)
   })
-  const save = file.saveUpdates({ channel: 'nightly' })
+  const save = file.saveUpdates({ channel: 'beta' })
   onTestFinished(async () => { release.resolve(undefined); await Promise.allSettled([holder, save]) })
   await attempting.promise
   release.resolve(undefined)
   const outcomes = await Promise.allSettled([holder, save])
   expect(outcomes.map(result => result.status)).toEqual(['fulfilled', 'fulfilled'])
-  expect(JSON.parse(await readFile(file.path, 'utf8'))).toEqual({ updates: { channel: 'nightly', future: 3 }, other: 4 })
+  expect(JSON.parse(await readFile(file.path, 'utf8'))).toEqual({ updates: { channel: 'beta', future: 3 }, other: 4 })
 })
 
 it('accepts the new channel and persists a warning after a real write with failed lock removal', async () => {
-  const { root, file } = await fixture('{"updates":{"channel":"nightly"},"keep":true}')
-  const settings = new DesktopUpdateSettings(root, 'nightly')
+  const { root, file } = await fixture('{"updates":{"channel":"beta"},"keep":true}')
+  const settings = new DesktopUpdateSettings(root, 'beta')
   const original = fs.rm
   vi.spyOn(fs, 'rm').mockImplementation(async (path, options) => {
     if (path === `${file.path}.lock`) throw new Error('injected lock removal failure')
@@ -226,8 +242,8 @@ it('accepts the new channel and persists a warning after a real write with faile
 })
 
 it.each([false, true])('leaves an uncertain write for explicit recovery, committed=%s', async (committed) => {
-  const { root, file } = await fixture('{"updates":{"channel":"nightly"},"keep":true}')
-  const settings = new DesktopUpdateSettings(root, 'nightly')
+  const { root, file } = await fixture('{"updates":{"channel":"beta"},"keep":true}')
+  const settings = new DesktopUpdateSettings(root, 'beta')
   const original = atomic.writeFileAtomic
   const write = vi.spyOn(atomic, 'writeFileAtomic').mockImplementationOnce(async (...args) => {
     if (committed) await original(...args)
@@ -238,9 +254,9 @@ it.each([false, true])('leaves an uncertain write for explicit recovery, committ
   expect(write).toHaveBeenCalledTimes(1)
   expect(read).toHaveBeenCalledTimes(1)
   expect(JSON.parse(await readFile(file.path, 'utf8'))).toEqual({
-    updates: { channel: committed ? 'stable' : 'nightly' }, keep: true,
+    updates: { channel: committed ? 'stable' : 'beta' }, keep: true,
   })
   expect(JSON.parse(await readFile(`${file.path}.save.jsonl`, 'utf8'))).toMatchObject({ effect: 'unknown' })
   await expect(fs.access(`${file.path}.lock`)).rejects.toMatchObject({ code: 'ENOENT' })
-  expect(await settings.load()).toEqual({ kind: 'ready', channel: committed ? 'stable' : 'nightly' })
+  expect(await settings.load()).toEqual({ kind: 'ready', channel: committed ? 'stable' : 'beta' })
 })

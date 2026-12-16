@@ -49,7 +49,7 @@ export async function createInstalledUpdateRun(
     schemaVersion: 1, id, root, createdAt: new Date().toISOString(), source, versions,
     appId: `com.deepseek.dsh.qualification.q${id}`, productName: `DSH Update Test ${id}`,
     environment: 'test', origin: 'https://updates.invalid', bucket: 'delta-local-qualification-0000000000',
-    feedKey: `dsh-desk/feeds/qualification/${id}/win-x64/nightly.yml`,
+    feedKey: `dsh-desk/feeds/qualification/${id}/win-x64/beta.yml`,
     binPrefix: `dsh-desk/bin/qualification/${id}/win-x64`,
   }
   await writeFile(join(root, 'run.json'), `${JSON.stringify(run, null, 2)}\n`, { flag: 'wx', mode: 0o600, flush: true })
@@ -77,7 +77,7 @@ export async function readInstalledUpdateRun(path: string): Promise<InstalledUpd
     || row.root !== resolve(dirname(path)) || row.environment !== 'test'
     || row.origin !== 'https://updates.invalid' || row.bucket !== 'delta-local-qualification-0000000000'
     || row.appId !== `com.deepseek.dsh.qualification.q${row.id}` || row.productName !== `DSH Update Test ${row.id}`
-    || row.feedKey !== `dsh-desk/feeds/qualification/${row.id}/win-x64/nightly.yml`
+    || row.feedKey !== `dsh-desk/feeds/qualification/${row.id}/win-x64/beta.yml`
     || row.binPrefix !== `dsh-desk/bin/qualification/${row.id}/win-x64`
     || !Array.isArray(row.versions) || row.versions.length !== 2 || row.versions.some(version => typeof version !== 'string')) {
     throw new Error('installed update: manifest identity, location, versions, or test destination changed')

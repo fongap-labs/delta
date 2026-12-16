@@ -23,12 +23,20 @@ it('preserves other fields during explicit saves and only rereads external edits
   const settings = await fixture()
   await writeFile(settings.path, JSON.stringify({ updates: { allowTestAuthPopupWindow: true }, other: 4 }))
   const startup = await settings.load()
-  await settings.save('nightly')
+  await settings.save('beta')
   expect(startup).toEqual({ kind: 'ready', channel: 'stable' })
-  expect(JSON.parse(await readFile(settings.path, 'utf8'))).toEqual({ updates: { allowTestAuthPopupWindow: true, channel: 'nightly' }, other: 4 })
-  expect(await settings.load()).toEqual({ kind: 'ready', channel: 'nightly' })
+  expect(JSON.parse(await readFile(settings.path, 'utf8'))).toEqual({ updates: { allowTestAuthPopupWindow: true, channel: 'beta' }, other: 4 })
+  expect(await settings.load()).toEqual({ kind: 'ready', channel: 'beta' })
   await writeFile(settings.path, '{}')
   expect(await settings.load()).toEqual({ kind: 'ready', channel: 'stable' })
+})
+
+it('loads legacy nightly settings as beta and persists canonical beta on save', async () => {
+  const settings = await fixture()
+  await writeFile(settings.path, JSON.stringify({ updates: { channel: 'nightly' }, keep: true }))
+  expect(await settings.load()).toEqual({ kind: 'ready', channel: 'beta' })
+  await settings.save('beta')
+  expect(JSON.parse(await readFile(settings.path, 'utf8'))).toEqual({ updates: { channel: 'beta' }, keep: true })
 })
 
 it.each(['{', 'null', '{"updates":[]}', '{"updates":{"channel":"alpha"}}', '{"updates":{"channel":null}}'])('suspends updates for invalid channel settings: %s', async (raw) => {
@@ -41,7 +49,7 @@ it.each(['{', 'null', '{"updates":[]}', '{"updates":{"channel":"alpha"}}', '{"up
 it('refuses to replace malformed user JSON during a UI save', async () => {
   const settings = await fixture()
   await writeFile(settings.path, '{')
-  await expect(settings.save('nightly')).rejects.toBeInstanceOf(DesktopSettingsFileError)
+  await expect(settings.save('beta')).rejects.toBeInstanceOf(DesktopSettingsFileError)
   expect(await readFile(settings.path, 'utf8')).toBe('{')
 })
 
@@ -56,12 +64,12 @@ it('updates the document initialized by shell settings without losing the popup 
   onTestFinished(() => rm(root, { recursive: true, force: true }))
   expect((await readDesktopSettings(root)).updates.allowTestAuthPopupWindow).toBe(false)
   const settings = new DesktopUpdateSettings(root, 'stable')
-  await settings.save('nightly')
+  await settings.save('beta')
   expect(JSON.parse(await readFile(settings.path, 'utf8'))).toEqual({
-    updates: { allowTestAuthPopupWindow: false, channel: 'nightly' },
+    updates: { allowTestAuthPopupWindow: false, channel: 'beta' },
   })
   expect((await readDesktopSettings(root)).updates.allowTestAuthPopupWindow).toBe(false)
-  expect(await settings.load()).toEqual({ kind: 'ready', channel: 'nightly' })
+  expect(await settings.load()).toEqual({ kind: 'ready', channel: 'beta' })
 })
 
 // Storage has already classified the write; the channel consumer must not retry it.
@@ -72,8 +80,8 @@ it.each(['written', 'unknown', 'unchanged'] as const)('handles the %s write outc
   const save = vi.spyOn(DesktopSettingsFile.prototype, 'saveUpdates').mockRejectedValueOnce(failure)
   const read = vi.spyOn(DesktopSettingsFile.prototype, 'read')
   try {
-    if (effect === 'written') await expect(settings.save('nightly')).resolves.toBeUndefined()
-    else await expect(settings.save('nightly')).rejects.toBe(failure)
+    if (effect === 'written') await expect(settings.save('beta')).resolves.toBeUndefined()
+    else await expect(settings.save('beta')).rejects.toBe(failure)
     expect(save).toHaveBeenCalledTimes(1)
     expect(read).not.toHaveBeenCalled()
     expect(JSON.parse(await readFile(`${settings.path}.save.jsonl`, 'utf8'))).toMatchObject({ effect })
