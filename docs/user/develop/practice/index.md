@@ -151,4 +151,5 @@ export function apply(ctx: Context) {
 
 ## 下一步
 
+- [通过提示词配置持久化插件](./dynamic-cordis.md)：用 Plugin Manager 连接 MCP 服务器并验证工具。
 - [LLM（大语言模型）适配器](./llm-adapter.md)：实现一个 LLM 提供方

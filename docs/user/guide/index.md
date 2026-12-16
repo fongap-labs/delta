@@ -27,6 +27,8 @@ Agent（智能体）可以读取和编辑工作区文件、运行命令、委派
 - [在 Session 之间发送消息](../session-control.md)
 - [在反向代理之后发布 Web UI](./public-deployments.md)
 - [使用 Docker Compose 部署 Web UI](./docker-web-deployment.md)
+- [配置网络代理](./network-proxy.md)
+- [发布插件索引](./plugin-market.md)
 - [卸载 Delta 桌面端](./desktop-uninstall-cleanup.md)
 - [使用其他 CLI 模式](../../../apps/cli/README.md)
 - [开发插件](../develop/basic/index.md)

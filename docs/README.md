@@ -11,7 +11,7 @@
 | 开发插件、工具或扩展 | [插件开发](user/develop/basic/index.md)、[框架](user/develop/framework/index.md)、[实战](user/develop/practice/index.md) |
 | 贡献代码、构建与测试 | [开发指南](development.md)、[测试策略](testing.md) |
 | 理解架构与子系统 | [架构](architecture.md)、[子系统](subsystems/README.md)、[API Gateway](api-gateway.md) |
-| 按步骤完成具体改动 | [Cookbook](cookbook/extension-cookbook.md) |
+| 按步骤完成具体改动 | [Cookbook](cookbook/README.md) |
 | 遵守设计与防御规则 | [核心准则](core-guidelines/README.md)、[防御性模式](defensive-patterns/README.md) |
 | Delta 产品范围、能力状态与发行 | [Delta 文档](delta/README.md)、[能力矩阵](delta/DELTA_CAPABILITY_MATRIX.md)、[便携发行](delta/portable/README.md) |
 | 查询生成的配置、工具、持久化与模块参考 | [配置目录](config-catalog.md)、[工具目录](tool-catalog.md)、[持久化目录](persistence-catalog.md)、[模块图](module-graph.md)、[文档关系图](graph-atlas.md)、[CLI 帮助](cli-help.md) |
@@ -33,10 +33,27 @@
 
 - **现行**：随当前代码维护；同一主题冲突时以 [唯一权威](#唯一权威) 中的文档为准。
 - **生成**：由脚本写入，禁止手改；用对应的 `pnpm gen-*` 重新生成，并用 `pnpm verify-*` 检查。
-- **历史**：只读证据，绑定当时的源码、策略或发行版本；后续结论写入新文件，不改写旧记录。
+- **记录**：只追加，既有条目绑定当时的源码、策略或发行版本，不改写；其索引页仍可按现行流程维护（如事故复盘的写作说明）。
+- **归档**：不再维护，只作历史阅读（旧格式与旧发行 schema）。
 - **随包**：会随安装包或 CLI 分发的文档（如 `docs/user/` 和升级记录）；修改时同时考虑运行时可见性。
 
-[docs.manifest.json](docs.manifest.json) 用路径规则登记每份文档的层、受众、类型、状态和来源。新增、移动或删除文档时同步更新本页与清单；未登记的文件不应留在 `docs/`。
+[docs.manifest.json](docs.manifest.json) 用路径规则登记每份文档的层、受众、类型、状态和来源，并用精确路径覆盖规则处理索引页、历史基线和随包例外。状态值为 `current`、`generated`、`record`、`archive`。新增、移动或删除文档时同步更新本页与清单；未登记的文件不应留在 `docs/`。
+
+### 生成参考
+
+以下文件由脚本写入；修改请改源码或生成器，然后运行对应命令，不要手改生成区。
+
+| 生成器 | 产物 |
+|---|---|
+| `pnpm gen-config-catalog` | `config-catalog.md` |
+| `pnpm gen-persistence-catalog` | `persistence-catalog.md`、`experimental-persistence-catalog.md`、`persistence-schema.json` |
+| `pnpm gen-doc-graphs` | `graph-atlas.md`、`capability-seams.md`、`event-producer-consumer.md`、`agent-lifecycle.md`、`tool-execution-pipeline.md` |
+| `pnpm gen-module-graph` | `module-graph.md` |
+| `pnpm gen-dependency-catalog` | `dependency-catalog.json` |
+| `pnpm gen-cli-help` | `cli-help.md` |
+| `pnpm gen-cordis-catalog` | `cordis-api/*.md` |
+
+子系统页中的 Cordis API 区域由 `pnpm gen-cordis-api` 维护。
 
 ## 唯一权威
 
@@ -60,6 +77,7 @@ pnpm run verify-md-links
 pnpm run verify-doc-refs
 pnpm run verify-md-wrap
 pnpm run verify-doc-budgets
+pnpm run verify-doc-manifest
 pnpm run test:docs
 ```
 
