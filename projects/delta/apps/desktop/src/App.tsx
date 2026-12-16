@@ -44,7 +44,7 @@ import type {
   UndoFilesResult,
   WsEvent,
 } from "./types";
-import { I18nProvider, useI18n } from "@delta/i18n/I18nContext";
+import { I18nProvider } from "@delta/i18n/I18nContext";
 import { WorkspaceContext } from "./workspaceContext";
 import { dictionaries, normalizeLocale } from "@delta/i18n/dictionaries";
 import type { Locale } from "@delta/i18n/types";
@@ -84,6 +84,11 @@ import { PlanCard } from "./components/PlanCard";
 import { WorkspaceTrustPrompt } from "./components/WorkspaceTrustPrompt";
 import { EgressChoice } from "./components/EgressChoice";
 import { CENTER_MIN_WIDTH } from "./components/ColumnResizer";
+import { LiveRunStatus, WaitingForAgent } from "./components/LiveRunStatus";
+import { useColumnLayout } from "./features/layout/useColumnLayout";
+import { useStreamFollow } from "./features/transcript/useStreamFollow";
+import { resolveDirRequest, resolveLastApproval, resolveLastPlan, resolveLastQuestion } from "./pendingRequests";
+import { normalizeTodos } from "./todoItems";
 
 const newId = () => {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID().slice(0, 12);
@@ -97,44 +102,6 @@ const newId = () => {
 
 // Tools whose success means a new/changed file should show up under Artifacts right away.
 const FILE_WRITE_TOOLS = new Set(["write_file", "apply_patch", "apply_unified_diff", "replace_in_file"]);
-
-// Models sometimes pass todo items as bare strings instead of {content, status} objects (the
-// backend tool normalizes them the same way; the GUI reads the raw proposal args, so mirror it).
-function normalizeTodos(raw: unknown): TodoItem[] {
-  if (!Array.isArray(raw)) return [];
-  const statuses = new Set(["pending", "in_progress", "done"]);
-  return raw.map((entry: any) => {
-    if (entry && typeof entry === "object") {
-      const status = entry.status === "completed" ? "done" : entry.status; // common model alias
-      return {
-        content: String(entry.content ?? ""),
-        status: statuses.has(status) ? status : "pending",
-      };
-    }
-    return { content: String(entry ?? ""), status: "pending" as const };
-  });
-}
-
-const NAV_COLLAPSED_KEY = "delta:nav-collapsed:v1";
-const NAV_WIDTH_KEY = "delta:nav-width:v1";
-const RAIL_WIDTH_KEY = "delta:rail-width:v1";
-const ARTIFACT_RAIL_WIDTH_KEY = "delta:artifact-rail-width:v1";
-const DEFAULT_NAV_WIDTH = 264;
-const DEFAULT_RAIL_WIDTH = 332;
-
-// A stored column width in px, or null when the user has never dragged that column.
-function readStoredWidth(key: string): number | null {
-  try {
-    const width = Number(localStorage.getItem(key));
-    return Number.isFinite(width) && width > 0 ? width : null;
-  } catch {
-    return null;
-  }
-}
-
-function storeWidth(key: string, width: number) {
-  try { localStorage.setItem(key, String(Math.round(width))); } catch { /* best effort */ }
-}
 
 export function App() {
   const [locale, setLocaleState] = useState<Locale>(() => normalizeLocale(navigator.language));
@@ -271,50 +238,22 @@ export function App() {
     if (surface !== "scheduled") setScheduledOpenId(null);
   }, [surface]);
   const [browserRefreshKey, setBrowserRefreshKey] = useState(0);
-  const [isRailHidden, setRailHidden] = useState(false);
-  // Left-nav collapse (⌘B): when collapsed the sidebar leaves the grid so content reclaims the
-  // width; hovering the left edge peeks it back as a floating overlay. Persisted per-device.
-  const [navCollapsed, setNavCollapsed] = useState<boolean>(() => {
-    try { return localStorage.getItem(NAV_COLLAPSED_KEY) === "1"; } catch { return false; }
-  });
-  const [isNavPeek, setNavPeek] = useState(false);
-  // Column widths are set by dragging a column edge (or the arrow keys) and kept per device. Neither
-  // side column has a fixed ceiling: CENTER_MIN_WIDTH is what limits how far they can grow.
-  const [navWidth, setNavWidth] = useState(() => readStoredWidth(NAV_WIDTH_KEY) ?? DEFAULT_NAV_WIDTH);
-  const [railWidth, setRailWidth] = useState(() => readStoredWidth(RAIL_WIDTH_KEY) ?? DEFAULT_RAIL_WIDTH);
-  // The artifact reading panel keeps its own width; null means it has not been dragged yet.
-  const [artifactRailWidth, setArtifactRailWidth] = useState<number | null>(() => readStoredWidth(ARTIFACT_RAIL_WIDTH_KEY));
-  const [isArtifactOpen, setArtifactOpen] = useState(false);
-  useEffect(() => storeWidth(NAV_WIDTH_KEY, navWidth), [navWidth]);
-  useEffect(() => storeWidth(RAIL_WIDTH_KEY, railWidth), [railWidth]);
-  useEffect(() => {
-    if (artifactRailWidth !== null) storeWidth(ARTIFACT_RAIL_WIDTH_KEY, artifactRailWidth);
-  }, [artifactRailWidth]);
-  // While an artifact preview is open we auto-collapse the nav (#3). Remember the pre-preview
-  // collapse state so we can restore it on close — unless the user re-opened the nav meanwhile.
-  const navBeforePreview = useRef<boolean | null>(null);
-  const setNavCollapsedPersist = useCallback((v: boolean) => {
-    setNavCollapsed(v);
-    try { localStorage.setItem(NAV_COLLAPSED_KEY, v ? "1" : "0"); } catch { /* best effort */ }
-  }, []);
-  const toggleNav = useCallback(() => {
-    setNavPeek(false);
-    navBeforePreview.current = null; // a manual toggle takes control from the artifact auto-collapse
-    setNavCollapsedPersist(!navCollapsed);
-  }, [navCollapsed, setNavCollapsedPersist]);
-  // #3: collapse the nav while a full artifact preview is open, restore it on close (unless the
-  // user manually toggled meanwhile). The collapse is transient — it never overwrites the pref.
-  const onArtifactPreview = useCallback((open: boolean) => {
-    setArtifactOpen(open);
-    if (open) {
-      if (navBeforePreview.current === null) navBeforePreview.current = navCollapsed;
-      setNavPeek(false);
-      setNavCollapsed(true);
-    } else if (navBeforePreview.current !== null) {
-      setNavCollapsed(navBeforePreview.current);
-      navBeforePreview.current = null;
-    }
-  }, [navCollapsed]);
+  const {
+    navCollapsed,
+    isNavPeek,
+    setNavPeek,
+    navWidth,
+    setNavWidth,
+    railWidth,
+    setRailWidth,
+    artifactRailWidth,
+    setArtifactRailWidth,
+    isArtifactOpen,
+    isRailHidden,
+    setRailHidden,
+    toggleNav,
+    onArtifactPreview,
+  } = useColumnLayout();
   // startNewSession is declared further down; the handler reads it through a ref.
   const newTaskRef = useRef<() => void>(() => {});
   useEffect(() => {
@@ -400,7 +339,6 @@ export function App() {
   }, []);
 
   const sessionRef = useRef<Session | null>(null);
-  const scrollRef = useRef<HTMLDivElement | null>(null);
   // A prompt to auto-send once the next session connects (used by "Run now").
   const pendingPromptRef = useRef<string | null>(null);
   // The in-flight manual run to finalize after its first turn ({taskId, runId, sessionId}).
@@ -966,54 +904,9 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isBooting, sessionId, refreshSessions]);
 
-  // Stream-following (FB-004): auto-scroll only while the user is AT the bottom, so scrolling
-  // up to read during a streaming turn sticks. `atBottomRef` is the live truth (per scroll
-  // event, no re-render); `following` mirrors it into state for the jump-to-latest pill.
-  // Programmatic smooth-scrolls fire scroll events of their own — while one is in flight
-  // (`autoScrollingRef`) they must not read as "the user scrolled up", or every stream tick
-  // would disengage its OWN follow. The animation only moves down, so a decreasing scrollTop
-  // mid-flight can only be the user taking over.
-  const atBottomRef = useRef(true);
-  const autoScrollingRef = useRef(false);
-  const lastScrollTopRef = useRef(0);
-  const [isFollowing, setFollowing] = useState(true);
-  const scrollToBottom = () => {
-    const el = scrollRef.current;
-    if (!el) return;
-    autoScrollingRef.current = true;
-    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-  };
-  const followLatest = () => {
-    atBottomRef.current = true;
-    setFollowing(true);
-    scrollToBottom();
-  };
-  const handleScroll = () => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const top = el.scrollTop;
-    const atBottom = el.scrollHeight - top - el.clientHeight < 48;
-    if (autoScrollingRef.current) {
-      if (atBottom) autoScrollingRef.current = false; // landed
-      else if (top >= lastScrollTopRef.current) {
-        lastScrollTopRef.current = top; // still animating down — not the user
-        return;
-      } else autoScrollingRef.current = false; // moved UP mid-flight — user takeover
-    }
-    lastScrollTopRef.current = top;
-    atBottomRef.current = atBottom;
-    setFollowing(atBottom);
-  };
-  // A different session is a fresh viewport — never inherit a scrolled-up state. Declared
-  // BEFORE the auto-scroll effect: when a session switch and its hydrated items land in one
-  // commit, the reset must run first or the stale ref would skip the initial bottom-scroll.
-  useEffect(() => {
-    atBottomRef.current = true;
-    setFollowing(true);
-  }, [sessionId]);
-  useEffect(() => {
-    if (atBottomRef.current) scrollToBottom();
-  }, [items, streaming]);
+  // Stream-following (FB-004): auto-scroll only while the user is at the bottom; the hook owns
+  // the scroll refs and the jump-to-latest state.
+  const { scrollRef, isFollowing, followLatest, handleScroll } = useStreamFollow(sessionId, items, streaming);
 
   // Keep the active session's pending Inbox items fresh (answer-in-context card). Loads on session
   // change + after each turn, plus a slow poll so an unattended agent's new question surfaces.
@@ -1958,119 +1851,4 @@ function isLastAssistant(items: Item[]): boolean {
   return false;
 }
 
-// The foot of a running transcript: how long the turn has run, over a hairline, then what it is
-// waiting on: the user's decision, a provider retry (with its attempt count), the step the agent is
-// on, or the agent itself. It is the one place the run's state is written out; the composer's
-// button says Stop or Stopping.
-function LiveRunStatus({
-  startedAt,
-  retry,
-  isAwaitingUser,
-  isStopping,
-  step,
-}: {
-  startedAt: number | null;
-  retry: { attempt: number; max: number } | null;
-  isAwaitingUser: boolean;
-  isStopping: boolean;
-  step: { label: string } | null;
-}) {
-  const { t } = useI18n();
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-  const seconds = startedAt ? Math.max(0, Math.floor((now - startedAt) / 1000)) : 0;
-  const minutes = Math.floor(seconds / 60);
-  const elapsed =
-    minutes > 0
-      ? t("run.elapsed.minutes", { m: minutes, s: seconds % 60 }, `${minutes}m ${seconds % 60}s`)
-      : t("run.elapsed.seconds", { s: seconds }, `${seconds}s`);
-  return (
-    <div
-      className="live-run-status"
-      aria-live="polite"
-      data-testid="live-run-status"
-      data-run-state={isAwaitingUser ? "awaiting" : "running"}
-    >
-      <div className={"waiting-row live-run-line" + (retry && !isAwaitingUser ? " live-run-retry" : "")}>
-        {isAwaitingUser ? <Icon name="hand" size={14} /> : <span className="spinner" aria-hidden="true" />}
-        <span>
-          {isAwaitingUser
-            ? t("run.detail.awaiting", undefined, "Waiting for your decision")
-            : retry
-              ? t("run.detail.retrying", { n: retry.attempt, max: retry.max }, `Request failed · retrying (${retry.attempt}/${retry.max})`)
-              : isStopping
-                ? t("run.detail.stopping", undefined, "Stopping…")
-                : step
-                  ? step.label
-                  : t("transcript.waitingForAgent", undefined, "Waiting for agent…")}
-        </span>
-        {startedAt && (
-          <span className="live-run-elapsed">· {t("run.takenTime", { time: elapsed }, `${elapsed} elapsed`)}</span>
-        )}
-      </div>
-    </div>
-  );
-}
 
-function WaitingForAgent({ label }: { label?: string }) {
-  const { t } = useI18n();
-  return (
-    <div className="waiting-transcript">
-      <div className="waiting-row" aria-live="polite">
-        <span>{label || t("transcript.waitingAgent", undefined, "Thinking…")}</span>
-        <span className="thinking-dots" aria-hidden="true"><span /><span /><span /></span>
-      </div>
-    </div>
-  );
-}
-
-function resolveLastApproval(items: Item[], decision: ApprovalDecision): Item[] {
-  const copy = [...items];
-  for (let i = copy.length - 1; i >= 0; i--) {
-    const it = copy[i];
-    if (it.kind === "approval" && !it.resolved) {
-      copy[i] = { ...it, resolved: decision };
-      break;
-    }
-  }
-  return copy;
-}
-
-function resolveDirRequest(items: Item[], resolved: "granted" | "denied"): Item[] {
-  const copy = [...items];
-  for (let i = copy.length - 1; i >= 0; i--) {
-    const it = copy[i];
-    if (it.kind === "dirreq" && !it.resolved) {
-      copy[i] = { ...it, resolved };
-      break;
-    }
-  }
-  return copy;
-}
-
-function resolveLastPlan(items: Item[], resolved: "approved" | "rejected"): Item[] {
-  const copy = [...items];
-  for (let i = copy.length - 1; i >= 0; i--) {
-    const it = copy[i];
-    if (it.kind === "planreq" && !it.resolved) {
-      copy[i] = { ...it, resolved };
-      break;
-    }
-  }
-  return copy;
-}
-
-function resolveLastQuestion(items: Item[], answer: string): Item[] {
-  const copy = [...items];
-  for (let i = copy.length - 1; i >= 0; i--) {
-    const it = copy[i];
-    if (it.kind === "question" && !it.resolved) {
-      copy[i] = { ...it, resolved: answer };
-      break;
-    }
-  }
-  return copy;
-}
