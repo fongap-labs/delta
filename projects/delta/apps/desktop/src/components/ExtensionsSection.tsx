@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useI18n } from "@delta/i18n/I18nContext";
 import {
+  configureExtension,
   getExtensions,
   installExtension,
   rollbackExtension,
@@ -18,6 +19,9 @@ export function ExtensionsSection() {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setLoading] = useState(false);
   const [isConfirming, setConfirming] = useState<string | null>(null);
+  const [isConfiguring, setConfiguring] = useState<string | null>(null);
+  const [configDraft, setConfigDraft] = useState("");
+  const [configError, setConfigError] = useState<string | null>(null);
   const [source, setSource] = useState("");
   const [payload, setPayload] = useState("");
 
@@ -114,6 +118,22 @@ export function ExtensionsSection() {
                     {t("extensions.rollback", undefined, "Roll back")}
                   </Button>
                 )}
+                {row.state !== "uninstalled" && (
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      if (isConfiguring === row.source) {
+                        setConfiguring(null);
+                        return;
+                      }
+                      setConfiguring(row.source);
+                      setConfigDraft(JSON.stringify(row.config ?? {}, null, 2));
+                      setConfigError(null);
+                    }}
+                  >
+                    {t("extensions.configure", undefined, "Configure")}
+                  </Button>
+                )}
                 {isConfirming === row.source ? (
                   <>
                     <Button
@@ -137,6 +157,77 @@ export function ExtensionsSection() {
                   </Button>
                 )}
               </div>
+              {isConfiguring === row.source && (
+                <div className="mt-2">
+                  <textarea
+                    className="w-full min-h-[120px] rounded-lg border border-line bg-bg px-2.5 py-1.5 font-mono text-[11.5px] text-ink outline-none focus:border-primary"
+                    value={configDraft}
+                    onChange={(event) => setConfigDraft(event.target.value)}
+                    aria-label={t(
+                      "extensions.configPlaceholder",
+                      undefined,
+                      "configuration JSON",
+                    )}
+                  />
+                  {configError && (
+                    <div
+                      className="mt-1 text-[11.5px] text-danger"
+                      data-testid="extension-config-error"
+                    >
+                      {configError}
+                    </div>
+                  )}
+                  <div className="mt-2 flex gap-2">
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        let parsed: unknown;
+                        try {
+                          parsed = JSON.parse(configDraft);
+                        } catch {
+                          setConfigError(
+                            t(
+                              "extensions.configObject",
+                              undefined,
+                              "Configuration must be a JSON object.",
+                            ),
+                          );
+                          return;
+                        }
+                        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+                          setConfigError(
+                            t(
+                              "extensions.configObject",
+                              undefined,
+                              "Configuration must be a JSON object.",
+                            ),
+                          );
+                          return;
+                        }
+                        setConfigError(null);
+                        void act(async () => {
+                          await configureExtension(
+                            row.source,
+                            parsed as Record<string, unknown>,
+                          );
+                          setConfiguring(null);
+                        });
+                      }}
+                    >
+                      {t("common.save", undefined, "Save")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        setConfiguring(null);
+                        setConfigError(null);
+                      }}
+                    >
+                      {t("common.cancel", undefined, "Cancel")}
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
           ))
         )}

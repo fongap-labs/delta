@@ -9,6 +9,7 @@ const api = vi.hoisted(() => ({
   uninstallExtension: vi.fn(),
   rollbackExtension: vi.fn(),
   installExtension: vi.fn(),
+  configureExtension: vi.fn(),
 }));
 vi.mock("../api", () => api);
 
@@ -90,6 +91,29 @@ describe("ExtensionsSection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Install" }));
     await waitFor(() =>
       expect(api.installExtension).toHaveBeenCalledWith("suite", "C:\\payload"),
+    );
+  });
+
+  it("edits configuration as JSON and refuses a non-object", async () => {
+    api.getExtensions.mockResolvedValue([row({ config: { theme: "compact" } })]);
+    api.configureExtension.mockResolvedValue(undefined);
+    renderView();
+    await screen.findByTestId("extension-row");
+    fireEvent.click(screen.getByRole("button", { name: "Configure" }));
+    const editor = screen.getByRole("textbox", { name: "configuration JSON" });
+    expect((editor as HTMLTextAreaElement).value).toContain("compact");
+
+    fireEvent.change(editor, { target: { value: "[1,2]" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByTestId("extension-config-error").textContent).toContain(
+      "JSON object",
+    );
+    expect(api.configureExtension).not.toHaveBeenCalled();
+
+    fireEvent.change(editor, { target: { value: '{"theme":"wide"}' } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(api.configureExtension).toHaveBeenCalledWith("suite", { theme: "wide" }),
     );
   });
 

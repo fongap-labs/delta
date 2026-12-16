@@ -66,3 +66,12 @@ pub fn extensions_install(
         )
     })
 }
+
+#[tauri::command]
+pub fn extensions_configure(
+    state: State<'_, RuntimeRegistry>,
+    source: String,
+    config: Value,
+) -> Value {
+    lifecycle(&state, |store| store.configure(&source, config))
+}

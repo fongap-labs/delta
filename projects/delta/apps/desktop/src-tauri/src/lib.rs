@@ -649,6 +649,7 @@ pub fn run() {
             extension_ipc::extensions_uninstall,
             extension_ipc::extensions_rollback,
             extension_ipc::extensions_install,
+            extension_ipc::extensions_configure,
             runtime_ipc::automations_list,
             runtime_ipc::automation_create,
             runtime_ipc::automation_get,

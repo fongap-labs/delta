@@ -161,6 +161,7 @@ import {
   directUninstallExtension,
   directRollbackExtension,
   directInstallExtension,
+  directConfigureExtension,
 } from "./runtimeTransport";
 
 export interface Health {
@@ -2221,4 +2222,10 @@ export async function rollbackExtension(source: string): Promise<void> {
 
 export async function installExtension(source: string, payload: string): Promise<void> {
   extensionError(await directInstallExtension(source, payload));
+}
+export async function configureExtension(
+  source: string,
+  config: Record<string, unknown>,
+): Promise<void> {
+  extensionError(await directConfigureExtension(source, config));
 }
