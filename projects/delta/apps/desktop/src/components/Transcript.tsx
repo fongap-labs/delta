@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { ApprovalDecision, Attachment, Item, UndoFilesResult } from "../types";
 import { Markdown } from "./Markdown";
 import { ConnectorMessageCard } from "./ConnectorMessageCard";
@@ -34,6 +34,9 @@ export { deliveredSinceUser, filesSinceUser } from "../features/transcript/deliv
 // threshold with a more…/less… toggle. Normal typed messages never see the control; the
 // full text still drives copy (BubbleMeta) and is what the model received.
 const USER_CLAMP_CHARS = 1200;
+
+// Blocks rendered per window in a long session; older blocks wait behind one click.
+export const TRANSCRIPT_RENDER_WINDOW = 150;
 
 function ClampedUserText({ text }: { text: string }) {
   const { t } = useI18n();
@@ -167,6 +170,17 @@ interface Props {
 export function Transcript({ items, running, streamingText, liveReasoning, onRetry,onSwitchModel, onSaveAsSkill, onRestoreVersion, canResume, onResume, onUndoMemory, onEditMessage, onRegenerate, onSendToMain, onBranch, onUndoFiles }: Props) {
   const { t } = useI18n();
   const [activityMode, setActivityMode] = useState<ActivityMode>("concise");
+  // A very long session keeps the DOM bounded: only the newest window of blocks renders and
+  // earlier blocks are one click away. Indexes stay absolute so day dividers and step offsets
+  // keep working exactly as before.
+  const [earlierWindows, setEarlierWindows] = useState(0);
+  const anchorRef = useRef<HTMLDivElement | null>(null);
+  const [shouldRestoreAnchor, setRestoreAnchor] = useState(false);
+  useLayoutEffect(() => {
+    if (!shouldRestoreAnchor) return;
+    anchorRef.current?.scrollIntoView?.({ block: "start" });
+    setRestoreAnchor(false);
+  }, [shouldRestoreAnchor, earlierWindows]);
   // §33 grouping: a turn = the maximal run of assistant/tool/resolved-approval items between
   // breakers (user, connector, notices, plan/dir requests…). Trailing assistant texts are the
   // ANSWER and render as bubbles after the group; interior assistant texts are narration and
@@ -313,6 +327,8 @@ export function Transcript({ items, running, streamingText, liveReasoning, onRet
   // Today is the default context of the screen, so it is never announced; only earlier days get a divider.
   const todayKey = dayKey(Date.now() / 1000);
   let lastDay: string | null = null;
+  const windowSize = TRANSCRIPT_RENDER_WINDOW * (earlierWindows + 1);
+  const firstRendered = Math.max(0, blocks.length - windowSize);
   return (
     <div className="transcript">
       {items.some((item) => item.kind === "tool") && (
@@ -341,7 +357,26 @@ export function Transcript({ items, running, streamingText, liveReasoning, onRet
         </div>
       )}
       {thinkingFor(-1) && <ThinkingBlock key={thinkingFor(-1)!.isLive ? "live" : "done"} text={thinkingFor(-1)!.text} isLive={thinkingFor(-1)!.isLive} />}
+      {firstRendered > 0 && (
+        <button
+          type="button"
+          className="self-center mb-2 rounded-full border border-line bg-panel px-3 py-1 text-[12px] text-muted hover:text-ink cursor-pointer"
+          data-testid="transcript-show-earlier"
+          onClick={() => {
+            setRestoreAnchor(true);
+            setEarlierWindows((count) => count + 1);
+          }}
+        >
+          {t(
+            "transcript.showEarlier",
+            { n: firstRendered },
+            `Show earlier content (${firstRendered})`,
+          )}
+        </button>
+      )}
+      <div ref={anchorRef} />
       {blocks.map((block, bi) => {
+        if (bi < firstRendered) return null;
         const day = blockDays[bi];
         const showDivider = day !== null && day !== lastDay && day !== todayKey;
         if (day !== null) lastDay = day;
