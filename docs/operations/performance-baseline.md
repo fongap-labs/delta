@@ -1,0 +1,49 @@
+# 性能基线
+
+本文说明如何用 `delta-bench` 采集可复现的性能基线，以及每个指标的口径。目标数值是探索性的，先有可比数据，再谈优化。
+
+## 运行
+
+```bash
+cd projects/delta/crates/delta-core
+cargo run --release --bin delta-bench -- --iterations 20 --label next@<commit>
+```
+
+- `--iterations <n>`：每个指标的采样次数（工具调度为其 10 倍，取消与冷启动最多 10 次）。默认 20。
+- `--label <text>`：写入报告的基线标签，例如 `next@97d00f5-before`。
+- `--ci-seconds <s>`：从 CI 运行记录得到的耗时；进程内无法观测，缺省为 `null`。
+
+输出是一个 JSON 文档，包含 `metrics.*.{median,p95,min,max,count}` 与环境信息（profile、os、arch）。优化前后用同一台机器、同一 profile、同一迭代次数各跑一次，再比较。
+
+## 指标口径
+
+| 指标 | 含义 |
+| --- | --- |
+| `core_open_ms` | 打开 `CoreControlPlane`（权威数据库初始化）到可用的耗时 |
+| `tool_dispatch_ms` | 通过 `CapabilityHost` 调度一次原生 `read_file`（64 KiB 文件）的耗时 |
+| `cancel_ms` | 启动一次真实 Run（模型端点接受请求但不应答），调用 `runtime_cancel` 到运行状态不再活跃的耗时 |
+| `cold_start_ms` | 新进程完成 Core 打开与自检并报告就绪的耗时 |
+| `idle_working_set_kb` | 上述子进程就绪后的工作集（仅 Windows） |
+| `ci_seconds` | 中央 CI 耗时，由 `--ci-seconds` 录入 |
+
+## 当前基线（2026-12-17，Windows 11 x64，开发机）
+
+release 构建、`--iterations 20`、标签 `next@97d00f5-2026-12-17`：
+
+| 指标 | median | p95 | 说明 |
+| --- | ---: | ---: | --- |
+| core_open_ms | 47.26 | 51.62 | 20 次采样 |
+| tool_dispatch_ms | 0.16 | 0.29 | 200 次采样 |
+| cancel_ms | 53.58 | 66.70 | 10 次采样 |
+| cold_start_ms | 120.42 | 366.31 | 10 次采样；首轮受文件缓存影响，方差大 |
+| idle_working_set_kb | 11424 | 11450.6 | 仅 Windows |
+| ci_seconds | null | null | 需用 `--ci-seconds` 从 CI 记录录入 |
+
+这些数字是**基线**，不是目标达成证据。优化后必须在同一台机器、同一 release profile、同一采样次数下重跑并逐项对比。
+
+## 限制
+
+- 本机无 Docker、无 Python/uv；容器与跨平台数据需在外部环境补充。
+- Windows AppContainer 沙箱用例受本机权限限制，不在本工具范围内。
+- 冷启动与内存只覆盖 Core 路径，不含 Tauri/WebView；桌面端数字需在打包环境单独测量。
+- 目标降幅（30%～70%）必须由优化前后的同环境对比证明，不得用不同任务集或不同 profile 的数据拼接。
