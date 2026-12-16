@@ -156,6 +156,12 @@ import {
   directBrowserScreenshot,
   directBrowserClose,
   directVerifyProvider,
+  directListExtensions,
+  directSetExtensionEnabled,
+  directUninstallExtension,
+  directRollbackExtension,
+  directInstallExtension,
+  directConfigureExtension,
 } from "./runtimeTransport";
 
 export interface Health {
@@ -2175,4 +2181,51 @@ export class Session {
     }
     this.handlers.onClose?.();
   }
+}
+
+// -----------------------------------------------------------------------------
+// Native extension lifecycle (Rust owns the files and their state)
+// -----------------------------------------------------------------------------
+
+export interface InstalledExtension {
+  source: string;
+  state: string;
+  generation?: number;
+  abi?: number | null;
+  config?: unknown;
+  has_backup?: boolean;
+  on_disk?: boolean;
+  updated_at?: number;
+}
+
+function extensionError(out: { ok?: boolean; error?: string } | null | undefined): void {
+  if (out && out.ok === false) throw new Error(out.error || "the extension action failed");
+}
+
+export async function getExtensions(): Promise<InstalledExtension[]> {
+  const out = await directListExtensions();
+  extensionError(out);
+  return (out?.extensions ?? []) as InstalledExtension[];
+}
+
+export async function setExtensionEnabled(source: string, enabled: boolean): Promise<void> {
+  extensionError(await directSetExtensionEnabled(source, enabled));
+}
+
+export async function uninstallExtension(source: string): Promise<void> {
+  extensionError(await directUninstallExtension(source));
+}
+
+export async function rollbackExtension(source: string): Promise<void> {
+  extensionError(await directRollbackExtension(source));
+}
+
+export async function installExtension(source: string, payload: string): Promise<void> {
+  extensionError(await directInstallExtension(source, payload));
+}
+export async function configureExtension(
+  source: string,
+  config: Record<string, unknown>,
+): Promise<void> {
+  extensionError(await directConfigureExtension(source, config));
 }

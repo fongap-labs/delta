@@ -63,6 +63,7 @@ import { ModelsTab } from "./ManageTabs";
 import { MemorySection } from "./MemorySection";
 import { PicturesCard } from "./PicturesCard";
 import { SkillsTab } from "./SkillsTab";
+import { ExtensionsSection } from "./ExtensionsSection";
 
 // Settings, restructured (Option 2) into a full-page surface that mirrors IntegrationsView's shell:
 // a left sub-nav (Appearance · Files · Models · Skills) + centered panel, replacing the old
@@ -77,6 +78,7 @@ type SetTab =
   | "privacy"
   | "skills"
   | "library"
+  | "extensions"
   | "voice"
   | "memory"
   | "about";
@@ -98,6 +100,7 @@ const SET_TABS: {
   { key: "privacy", labelKey: "settings.privacy.title", icon: "shield" },
   { key: "skills", labelKey: "settings.skills.title", icon: "book" },
   { key: "library", labelKey: "settings.library.title", icon: "folder" },
+  { key: "extensions", labelKey: "settings.extensions.title", icon: "plug" },
   { key: "voice", labelKey: "settings.voice.title", icon: "mic" },
   { key: "memory", labelKey: "settings.memory.title", icon: "archive" },
   { key: "about", labelKey: "settings.about.title", icon: "logo" },
@@ -177,6 +180,8 @@ export function SettingsView({
               <PanelHead title={t("settings.library.title")} sub={t("settings.library.sub")} />
               <LibrarySection />
             </section>
+          ) : tab === "extensions" ? (
+            <ExtensionsSection />
           ) : tab === "voice" ? (
             <VoiceInputSection />
           ) : tab === "memory" ? (

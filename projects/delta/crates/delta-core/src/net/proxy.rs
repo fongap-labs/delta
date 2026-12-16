@@ -304,26 +304,36 @@ pub fn detect_system_proxy() -> Option<String> {
 
 #[cfg(target_os = "windows")]
 fn windows_internet_proxy() -> Option<String> {
-    use std::os::windows::process::CommandExt;
-    use std::process::Command;
-    const KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings";
-    // GUI processes spawning console tools (reg.exe) pop a visible console window
-    // unless the child is created without one.
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    let output = Command::new("reg")
-        .args(["query", KEY, "/v", "ProxyServer"])
-        .creation_flags(CREATE_NO_WINDOW)
-        .output()
-        .ok()?;
-    if !output.status.success() {
+    use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_SZ};
+    fn wide(value: &str) -> Vec<u16> {
+        value.encode_utf16().chain(std::iter::once(0)).collect()
+    }
+    let key = wide(r"Software\Microsoft\Windows\CurrentVersion\Internet Settings");
+    let name = wide("ProxyServer");
+    let mut buffer = [0_u16; 2048];
+    let mut size = std::mem::size_of_val(&buffer) as u32;
+    // Reading the registry in-process is what keeps a settings snapshot cheap: the
+    // previous implementation spawned `reg.exe` on every call (~30 ms) just to read
+    // one string.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            key.as_ptr(),
+            name.as_ptr(),
+            RRF_RT_REG_SZ,
+            std::ptr::null_mut(),
+            buffer.as_mut_ptr().cast(),
+            &mut size,
+        )
+    };
+    if status != 0 {
         return None;
     }
-    let text = String::from_utf8_lossy(&output.stdout);
-    let line = text.lines().find(|line| line.contains("ProxyServer"))?;
-    let value = line.split_whitespace().nth(2)?;
+    let length = (size as usize / 2).saturating_sub(1).min(buffer.len());
+    let value = String::from_utf16_lossy(&buffer[..length]);
     // A per-protocol value (`http=…;https=…;ftp=…`) is not a URL; taking the first
     // server is the best reading available without a full IE parser.
-    let first = value.split(';').next().unwrap_or(value);
+    let first = value.split(';').next().unwrap_or(&value);
     let first = first.split('=').next_back().unwrap_or(first);
     if first.is_empty() {
         None

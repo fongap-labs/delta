@@ -19,6 +19,8 @@ use crate::persistent_worker::PersistentWorkerProcessRunner;
 
 pub const EXTENSIONS_DIRNAME: &str = "extensions";
 pub const CAPABILITY_WORKER_MANIFEST_FILENAME: &str = "capability-workers.json";
+/// A marker file in an extension directory that keeps every loader away from it.
+pub const EXTENSION_DISABLED_MARKER: &str = ".disabled";
 /// Current installed-manifest format version, shared by capability workers and connector catalogs.
 pub const CURRENT_INSTALLED_MANIFEST_VERSION: u32 = 2;
 /// Legacy format version, still accepted for extensions installed before ABI declarations.
@@ -97,6 +99,47 @@ pub struct WorkerManifestLoadReport {
     pub errors: Vec<String>,
 }
 
+/// What an installed capability-workers manifest declares, without registering anything.
+#[derive(Debug, Clone)]
+pub(crate) struct CapabilityWorkerInspection {
+    pub source: String,
+    pub abi: Option<u32>,
+    pub workers: Vec<CapabilityWorkerSummary>,
+}
+
+/// The policy-relevant part of one worker entry.
+#[derive(Debug, Clone)]
+pub(crate) struct CapabilityWorkerSummary {
+    pub tool_name: String,
+    pub workspace_write: bool,
+    pub grants: CapabilityGrants,
+}
+
+/// Parse and validate an installed capability-workers manifest without a host.
+pub(crate) fn inspect_capability_workers(text: &str) -> Result<CapabilityWorkerInspection, String> {
+    let manifest: InstalledWorkerManifest = serde_json::from_str(text)
+        .map_err(|error| format!("parse capability worker manifest: {error}"))?;
+    validate_installed_manifest("capability worker", manifest.version, manifest.abi)?;
+    let source = manifest.source.trim().to_string();
+    if source.is_empty() {
+        return Err("capability worker manifest source is required".to_string());
+    }
+    let workers = manifest
+        .workers
+        .into_iter()
+        .map(|worker| CapabilityWorkerSummary {
+            tool_name: worker.tool_name,
+            workspace_write: worker.workspace_write,
+            grants: worker.grants,
+        })
+        .collect();
+    Ok(CapabilityWorkerInspection {
+        source,
+        abi: manifest.abi,
+        workers,
+    })
+}
+
 fn default_parameters() -> Value {
     json!({"type": "object", "properties": {}})
 }
@@ -118,6 +161,9 @@ fn manifest_paths(state_dir: &Path) -> Result<Vec<PathBuf>, String> {
         let entry = entry.map_err(|error| format!("read extension directory entry: {error}"))?;
         let path = entry.path();
         if !path.is_dir() {
+            continue;
+        }
+        if path.join(EXTENSION_DISABLED_MARKER).is_file() {
             continue;
         }
         let manifest = path.join(CAPABILITY_WORKER_MANIFEST_FILENAME);
@@ -330,6 +376,39 @@ mod tests {
             .errors
             .iter()
             .any(|e| e.contains("unsupported capability worker manifest version: 3")));
+    }
+
+    #[test]
+    fn a_disabled_extension_is_not_loaded() {
+        let dir = tempfile::tempdir().unwrap();
+        let program = std::env::current_exe().unwrap();
+        write_extension_manifest(
+            dir.path(),
+            "paused",
+            json!({
+                "version": 1,
+                "source": "paused",
+                "workers": [{
+                    "capability_id": "test.paused",
+                    "tool_name": "test_paused",
+                    "description": "paused",
+                    "program": program.to_string_lossy(),
+                }]
+            }),
+        );
+        std::fs::write(
+            dir.path()
+                .join(EXTENSIONS_DIRNAME)
+                .join("paused")
+                .join(EXTENSION_DISABLED_MARKER),
+            b"",
+        )
+        .unwrap();
+
+        let host = CapabilityHost::new();
+        let report = load_worker_manifests(&host, dir.path());
+        assert_eq!(report.registered, 0);
+        assert!(report.errors.is_empty(), "{:?}", report.errors);
     }
 
     #[test]

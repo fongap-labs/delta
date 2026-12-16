@@ -13,6 +13,11 @@
 //!   - docs/architecture/runtime-public-contract.md
 
 pub mod agent;
+pub mod agent_adapter;
+pub mod agent_delegate;
+pub mod agent_orchestrator;
+pub mod agent_team;
+pub mod agent_config;
 pub mod application;
 pub mod approval;
 pub mod artifact;
@@ -26,14 +31,17 @@ pub mod core_control_plane;
 pub mod document;
 pub mod durability;
 pub mod egress;
+pub mod extension_lifecycle;
 pub mod extension_manifest;
 pub mod folder_trigger;
+pub mod headless_control;
 pub mod idemlog;
 pub mod inbox;
 pub mod ledger;
 pub mod mcp;
 pub mod mcp_runtime;
 pub mod memory;
+pub mod memory_promotion;
 pub mod model_authority;
 mod model_catalog;
 pub mod net;

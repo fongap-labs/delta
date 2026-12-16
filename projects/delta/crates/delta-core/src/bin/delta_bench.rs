@@ -1,0 +1,626 @@
+//! Reproducible local performance baseline.
+//!
+//! One machine, one build, one JSON document: core open, native tool dispatch,
+//! run cancellation, and process cold start with idle working set. Run it before
+//! and after an optimization and compare the two documents; the targets are
+//! exploratory, so the harness records facts instead of claiming them.
+//!
+//! CI duration cannot be observed from inside the process: pass it with
+//! `--ci-seconds` when recording a run.
+//!
+//! ```text
+//! cargo run --release --bin delta-bench -- --iterations 20 --label next@abc123
+//! ```
+
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::TcpListener;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::mpsc;
+use std::sync::Arc;
+use std::thread;
+use std::time::{Duration, Instant};
+
+use delta_core::{
+    ApplicationStore, AutomationStore, CapabilityControl, CapabilityGrants, CapabilityHost,
+    CapabilityJob, CapabilityRegistration, CoreControlPlane, EventSink, McpStore, MemoryStore,
+    ModelAuthority, RuntimeAuthorities, RuntimeStartRequest, SkillStore, ToolCall,
+    ToolExecutionContext, ToolExecutor, ToolExitState,
+};
+use serde_json::{json, Value};
+use uuid::Uuid;
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if let Some(index) = args.iter().position(|arg| arg == "--child") {
+        let dir = args
+            .get(index + 1)
+            .map(PathBuf::from)
+            .unwrap_or_else(|| std::env::temp_dir().join("delta-bench-child"));
+        run_child(&dir);
+        return;
+    }
+    let iterations = arg_value(&args, "--iterations")
+        .and_then(|value| value.parse::<usize>().ok())
+        .unwrap_or(20)
+        .max(1);
+    let ci_seconds = arg_value(&args, "--ci-seconds").and_then(|value| value.parse::<f64>().ok());
+    let label = arg_value(&args, "--label").unwrap_or_else(|| "unlabelled".to_string());
+
+    let open = measure(iterations, || {
+        let dir = fresh_dir("open");
+        let plane = CoreControlPlane::open(&dir).expect("open the core");
+        drop(plane);
+        discard(&dir);
+    });
+    let tool_dispatch = measure_tool_dispatch(iterations.saturating_mul(10));
+    let parallel_dispatch = measure_parallel_dispatch(iterations.saturating_mul(10));
+    let cancel = measure_cancel(iterations.min(10));
+    let (cold_start, idle_memory) = measure_cold_start(iterations.min(10));
+    let startup = measure_startup(iterations);
+    let (self_test, core_idle_memory) = {
+        let dir = fresh_dir("self-test");
+        let plane = CoreControlPlane::open(&dir).expect("open for the self-test");
+        let samples = measure(iterations, || {
+            plane.portable_self_test().expect("self-test")
+        });
+        let memory = current_working_set_kb();
+        discard(&dir);
+        (samples, memory)
+    };
+    let self_test_parts = measure_self_test_parts(iterations);
+    let idle_memory = if idle_memory.0.is_empty() {
+        Value::Null
+    } else {
+        idle_memory.json("kB")
+    };
+
+    let report = json!({
+        "label": label,
+        "generated_at": now_ts(),
+        "profile": if cfg!(debug_assertions) { "debug" } else { "release" },
+        "os": std::env::consts::OS,
+        "arch": std::env::consts::ARCH,
+        "iterations": iterations,
+        "metrics": {
+            "core_open_ms": open.json("ms"),
+            "tool_dispatch_ms": tool_dispatch.json("ms"),
+            "parallel_tool_dispatch": parallel_dispatch,
+            "cancel_ms": cancel.json("ms"),
+            "cold_start_ms": cold_start.json("ms"),
+            "idle_working_set_kb": idle_memory,
+            "core_idle_working_set_kb": core_idle_memory.map_or(Value::Null, |kb| json!(kb)),
+            "startup_breakdown_ms": startup,
+            "self_test_ms": self_test.json("ms"),
+            "self_test_breakdown_ms": self_test_parts,
+            "ci_seconds": ci_seconds.map(|value| json!({"value": value, "source": "supplied with --ci-seconds"})),
+        },
+        "notes": [
+            "Compare runs with the same iterations, hardware, profile and task set.",
+            "cancel_ms waits for the runtime to settle after runtime_cancel; the provider socket is abandoned by design.",
+            "idle_working_set_kb is the child's working set right after core open and self-test; null off Windows.",
+            "core_idle_working_set_kb is this process's working set with a core open; null off Windows.",
+            "parallel_tool_dispatch compares one thread with four threads over the same total number of native reads.",
+            "AppContainer sandbox tests are environment-limited and are not part of this harness.",
+        ],
+    });
+    println!("{}", serde_json::to_string_pretty(&report).unwrap());
+}
+
+fn arg_value(args: &[String], name: &str) -> Option<String> {
+    let index = args.iter().position(|arg| arg == name)?;
+    args.get(index + 1).cloned()
+}
+
+fn now_ts() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_secs_f64())
+        .unwrap_or(0.0)
+}
+
+fn fresh_dir(label: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("delta-bench-{label}-{}", Uuid::new_v4()));
+    std::fs::create_dir_all(&dir).expect("create a bench directory");
+    dir
+}
+
+fn discard(dir: &Path) {
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+struct Samples(Vec<f64>);
+
+impl Samples {
+    fn new(mut values: Vec<f64>) -> Self {
+        values.sort_by(|left, right| left.partial_cmp(right).unwrap_or(std::cmp::Ordering::Equal));
+        Self(values)
+    }
+
+    fn percentile(&self, percentile: f64) -> f64 {
+        if self.0.is_empty() {
+            return 0.0;
+        }
+        let rank = (percentile / 100.0) * (self.0.len() - 1) as f64;
+        let low = rank.floor() as usize;
+        let high = rank.ceil() as usize;
+        let weight = rank - low as f64;
+        self.0[low] * (1.0 - weight) + self.0[high] * weight
+    }
+
+    fn json(&self, unit: &str) -> Value {
+        let round = |value: f64| (value * 100.0).round() / 100.0;
+        json!({
+            "unit": unit,
+            "count": self.0.len(),
+            "median": round(self.percentile(50.0)),
+            "p95": round(self.percentile(95.0)),
+            "min": round(self.0.first().copied().unwrap_or(0.0)),
+            "max": round(self.0.last().copied().unwrap_or(0.0)),
+        })
+    }
+}
+
+/// Time `iterations` runs of `f` in milliseconds, after one warm-up call.
+fn measure(iterations: usize, mut f: impl FnMut()) -> Samples {
+    f();
+    let mut samples = Vec::with_capacity(iterations);
+    for _ in 0..iterations {
+        let started = Instant::now();
+        f();
+        samples.push(started.elapsed().as_secs_f64() * 1000.0);
+    }
+    Samples::new(samples)
+}
+
+fn measure_store(iterations: usize, open: impl Fn(&Path)) -> Samples {
+    measure(iterations, || {
+        let dir = fresh_dir("store");
+        open(&dir);
+        discard(&dir);
+    })
+}
+
+/// Reopen an authority that already exists: the cost every later start pays.
+fn measure_store_warm(iterations: usize, open: impl Fn(&Path)) -> Samples {
+    let dir = fresh_dir("warm");
+    open(&dir);
+    let samples = measure(iterations, || open(&dir));
+    discard(&dir);
+    samples
+}
+
+/// Which authority dominates `core_open_ms`. Each store is opened alone on a fresh
+/// directory, so the numbers are comparable to each other, not a sum of the whole.
+fn measure_startup(iterations: usize) -> Value {
+    json!({
+        "runtime_authorities": measure_store(iterations, |dir| {
+            RuntimeAuthorities::open(dir).expect("runtime authorities");
+        }).json("ms"),
+        "model_authority": measure_store(iterations, |dir| {
+            ModelAuthority::open(dir).expect("model authority");
+        }).json("ms"),
+        "application": measure_store(iterations, |dir| {
+            ApplicationStore::open(dir).expect("application store");
+        }).json("ms"),
+        "memory": measure_store(iterations, |dir| {
+            MemoryStore::open(dir).expect("memory store");
+        }).json("ms"),
+        "mcp": measure_store(iterations, |dir| {
+            McpStore::open(dir).expect("mcp store");
+        }).json("ms"),
+        "skills": measure_store(iterations, |dir| {
+            SkillStore::open(dir).expect("skill store");
+        }).json("ms"),
+        "automation": measure_store(iterations, |dir| {
+            AutomationStore::open(dir).expect("automation store");
+        }).json("ms"),
+        "library": measure_store(iterations, |dir| {
+            delta_core::retrieval::Library::open(dir).expect("library");
+        }).json("ms"),
+        "capability_host": measure(iterations, || {
+            let _ = CapabilityHost::product_defaults().expect("capability host");
+        }).json("ms"),
+        "runtime_authorities_warm": measure_store_warm(iterations, |dir| {
+            RuntimeAuthorities::open(dir).expect("runtime authorities");
+        }).json("ms"),
+        "memory_warm": measure_store_warm(iterations, |dir| {
+            MemoryStore::open(dir).expect("memory store");
+        }).json("ms"),
+        "library_warm": measure_store_warm(iterations, |dir| {
+            delta_core::retrieval::Library::open(dir).expect("library");
+        }).json("ms"),
+        "automation_warm": measure_store_warm(iterations, |dir| {
+            AutomationStore::open(dir).expect("automation store");
+        }).json("ms"),
+    })
+}
+
+fn measure_self_test_parts(iterations: usize) -> Value {
+    use std::sync::atomic::AtomicBool;
+    let dir = fresh_dir("self-test-parts");
+    let plane = CoreControlPlane::open(&dir).expect("open for the self-test parts");
+    let workspace = dir.join("workspace");
+    std::fs::create_dir_all(&workspace).expect("self-test workspace");
+    std::fs::write(workspace.join("probe.txt"), "delta-runtime-ready").expect("probe file");
+    let workspace_text = workspace.to_string_lossy().to_string();
+
+    let settings = measure(iterations, || {
+        let _ = plane
+            .models()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .settings()
+            .expect("model settings");
+    });
+    let providers = measure(iterations, || {
+        let _ = plane
+            .models()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .providers()
+            .expect("provider rows");
+    });
+    let protocols = measure(iterations, || {
+        let _ = plane
+            .models()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .protocols();
+    });
+    let file_io = measure(iterations, || {
+        let path = workspace.join("probe.txt");
+        std::fs::write(&path, "delta-runtime-ready").expect("write the probe");
+        let _ = std::fs::read_to_string(&path).expect("read the probe");
+    });
+    let execute = measure(iterations, || {
+        let result = plane.capabilities().execute(
+            &ToolCall {
+                id: "bench-self-test".to_string(),
+                name: "read_file".to_string(),
+                arguments: json!({"path": "probe.txt"}),
+            },
+            &ToolExecutionContext {
+                session_id: "bench-self-test".to_string(),
+                run_id: "bench-self-test".to_string(),
+                workspace: Some(workspace_text.clone()),
+                timeout: Duration::from_secs(5),
+                cancel: Arc::new(AtomicBool::new(false)),
+                progress: Arc::new(|_| {}),
+                secrets: Default::default(),
+                proxy: None,
+            },
+        );
+        assert!(matches!(result.state, ToolExitState::Completed));
+    });
+    discard(&dir);
+    json!({
+        "settings": settings.json("ms"),
+        "providers": providers.json("ms"),
+        "protocols": protocols.json("ms"),
+        "file_io": file_io.json("ms"),
+        "execute": execute.json("ms"),
+    })
+}
+
+fn dispatch_setup(label: &str) -> (PathBuf, CapabilityRegistration, String, CapabilityGrants) {
+    let dir = fresh_dir(label);
+    let workspace_dir = dir.join("workspace");
+    std::fs::create_dir_all(&workspace_dir).expect("create the bench workspace");
+    let mut content = String::new();
+    while content.len() < 64 * 1024 {
+        content.push_str("delta bench line 0123456789\n");
+    }
+    std::fs::write(workspace_dir.join("bench.txt"), content).expect("write the bench file");
+    let workspace = workspace_dir.to_string_lossy().to_string();
+    let host = CapabilityHost::product_defaults().expect("product tools");
+    let registration = host
+        .registration("read_file")
+        .expect("read_file is a product tool");
+    let grants = CapabilityGrants {
+        read_roots: vec![workspace.clone()],
+        ..CapabilityGrants::default()
+    };
+    (dir, registration, workspace, grants)
+}
+
+fn dispatch_once(
+    registration: &CapabilityRegistration,
+    workspace: &str,
+    grants: &CapabilityGrants,
+) {
+    let job = CapabilityJob::new(
+        &registration.capability_id,
+        "bench-job",
+        json!({"path": "bench.txt"}),
+    )
+    .workspace(workspace)
+    .grants(grants.clone());
+    let control = CapabilityControl::new(
+        Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        Arc::new(|_: delta_core::CapabilityProgress| {}),
+    );
+    let result = registration.runner.run(&job, &control);
+    assert!(
+        matches!(result.state, delta_core::CapabilityExitState::Completed),
+        "read_file did not complete: {:?}",
+        result.state
+    );
+}
+
+fn measure_tool_dispatch(iterations: usize) -> Samples {
+    let (dir, registration, workspace, grants) = dispatch_setup("tool");
+    let samples = measure(iterations, || {
+        dispatch_once(&registration, &workspace, &grants)
+    });
+    discard(&dir);
+    samples
+}
+
+fn time_dispatches(
+    registration: &CapabilityRegistration,
+    workspace: &str,
+    grants: &CapabilityGrants,
+    total: usize,
+    threads: usize,
+) -> f64 {
+    let started = Instant::now();
+    let barrier = std::sync::Barrier::new(threads);
+    std::thread::scope(|scope| {
+        for _ in 0..threads {
+            let barrier = &barrier;
+            scope.spawn(move || {
+                barrier.wait();
+                for _ in 0..(total / threads) {
+                    dispatch_once(registration, workspace, grants);
+                }
+            });
+        }
+    });
+    started.elapsed().as_secs_f64().max(f64::EPSILON)
+}
+
+/// Same work on one thread and on four, repeated so one noisy timing cannot decide
+/// the reported speedup. Reported from the median of each side.
+fn measure_parallel_dispatch(iterations: usize) -> Value {
+    let total = iterations.max(200);
+    let repeats = 5;
+    let (dir, registration, workspace, grants) = dispatch_setup("parallel");
+    let mut sequential = Vec::with_capacity(repeats);
+    let mut parallel = Vec::with_capacity(repeats);
+    for _ in 0..repeats {
+        sequential.push(time_dispatches(
+            &registration,
+            &workspace,
+            &grants,
+            total,
+            1,
+        ));
+        parallel.push(time_dispatches(
+            &registration,
+            &workspace,
+            &grants,
+            total,
+            4,
+        ));
+    }
+    discard(&dir);
+    let median = |mut values: Vec<f64>| {
+        values.sort_by(|left, right| left.partial_cmp(right).unwrap_or(std::cmp::Ordering::Equal));
+        values[values.len() / 2]
+    };
+    let sequential = median(sequential);
+    let parallel = median(parallel);
+    json!({
+        "operations": total,
+        "repeats": repeats,
+        "threads": 4,
+        "sequential_ops_per_sec": (total as f64 / sequential).round(),
+        "parallel_ops_per_sec": (total as f64 / parallel).round(),
+        "speedup": ((sequential / parallel) * 100.0).round() / 100.0,
+    })
+}
+
+struct NullSink;
+
+impl EventSink for NullSink {
+    fn emit(&self, _frame: Value) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+fn measure_cancel(iterations: usize) -> Samples {
+    let mut samples = Vec::with_capacity(iterations);
+    for _ in 0..iterations {
+        samples.push(cancel_once());
+    }
+    Samples::new(samples)
+}
+
+/// Start a run against a provider that accepts the request and never answers,
+/// then cancel it and wait for the runtime to settle.
+fn cancel_once() -> f64 {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind the stalling provider");
+    let address = listener.local_addr().expect("stalling provider address");
+    let (accepted_tx, accepted_rx) = mpsc::channel();
+    thread::spawn(move || {
+        if let Ok((mut stream, _)) = listener.accept() {
+            let _ = accepted_tx.send(());
+            let mut buffer = [0_u8; 4096];
+            while matches!(stream.read(&mut buffer), Ok(count) if count > 0) {}
+        }
+    });
+
+    let dir = fresh_dir("cancel");
+    let workspace = dir.join("workspace");
+    std::fs::create_dir_all(&workspace).expect("create the cancel workspace");
+    let authority = ModelAuthority::open(&dir).expect("open the model authority");
+    authority
+        .set_provider(
+            "bench",
+            Some("openai"),
+            &json!({
+                "base_url": format!("http://{address}/v1"),
+                "api_key": "bench-key",
+                "api_mode": "chat",
+            }),
+        )
+        .expect("configure the bench provider");
+    authority
+        .add_model("bench:bench-model")
+        .expect("add the model");
+    authority
+        .set_default_model("bench:bench-model")
+        .expect("set the default");
+
+    let plane = Arc::new(CoreControlPlane::open(&dir).expect("open the core"));
+    plane
+        .set_egress_default("open", true)
+        .expect("choose an egress level");
+    let session = "bench-cancel";
+    plane
+        .ensure_session(
+            session,
+            Some(workspace.to_string_lossy().as_ref()),
+            "bench:bench-model",
+        )
+        .expect("ensure the session");
+    assert_eq!(
+        plane.set_unattended(session, true).expect("unattended")["ok"],
+        true
+    );
+    let started = plane.start_runtime(
+        RuntimeStartRequest {
+            session_id: session.to_string(),
+            model_id: "bench:bench-model".to_string(),
+            user_input: "bench cancel".to_string(),
+            workspace: Some(workspace.to_string_lossy().to_string()),
+            attachments: None,
+            skill: None,
+            mode: None,
+            max_iterations: Some(1),
+            max_retries: Some(0),
+            source: None,
+        },
+        Arc::new(NullSink),
+    );
+    assert_eq!(started["ok"], true, "{started}");
+    accepted_rx
+        .recv_timeout(Duration::from_secs(10))
+        .expect("the provider request started");
+
+    let started = Instant::now();
+    plane.runtime_cancel(session);
+    while plane.runtime_state(session)["active"] != false {
+        assert!(
+            started.elapsed() < Duration::from_secs(10),
+            "the run did not cancel"
+        );
+        thread::sleep(Duration::from_millis(1));
+    }
+    let elapsed = started.elapsed().as_secs_f64() * 1000.0;
+    drop(plane);
+    discard(&dir);
+    elapsed
+}
+
+fn measure_cold_start(iterations: usize) -> (Samples, Samples) {
+    let mut times = Vec::with_capacity(iterations);
+    let mut memories = Vec::with_capacity(iterations);
+    let exe = std::env::current_exe().expect("current executable");
+    for _ in 0..iterations {
+        let dir = fresh_dir("child");
+        let started = Instant::now();
+        let mut child = Command::new(&exe)
+            .arg("--child")
+            .arg(&dir)
+            .stdout(Stdio::piped())
+            .spawn()
+            .expect("spawn the child");
+        #[cfg(windows)]
+        let process = open_process(child.id());
+        let mut line = String::new();
+        BufReader::new(child.stdout.take().expect("child stdout"))
+            .read_line(&mut line)
+            .expect("child readiness");
+        times.push(started.elapsed().as_secs_f64() * 1000.0);
+        #[cfg(windows)]
+        if let Some(process) = process {
+            if let Some(kb) = working_set_kb(process) {
+                memories.push(kb as f64);
+            }
+            close_process(process);
+        }
+        let _ = child.kill();
+        let _ = child.wait();
+        discard(&dir);
+    }
+    (Samples::new(times), Samples::new(memories))
+}
+
+fn run_child(dir: &Path) {
+    std::fs::create_dir_all(dir).expect("create the child state directory");
+    let plane = CoreControlPlane::open(dir).expect("child core open");
+    plane.portable_self_test().expect("child self test");
+    println!("ready");
+    let _ = std::io::stdout().flush();
+    thread::sleep(Duration::from_secs(10));
+}
+
+#[cfg(windows)]
+fn current_working_set_kb() -> Option<u64> {
+    let handle = open_process(std::process::id())?;
+    let kb = working_set_kb(handle);
+    close_process(handle);
+    kb
+}
+
+#[cfg(not(windows))]
+fn current_working_set_kb() -> Option<u64> {
+    None
+}
+
+#[cfg(windows)]
+fn open_process(id: u32) -> Option<windows_sys::Win32::Foundation::HANDLE> {
+    use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
+    let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, id) };
+    (!handle.is_null()).then_some(handle)
+}
+
+#[cfg(windows)]
+fn working_set_kb(handle: windows_sys::Win32::Foundation::HANDLE) -> Option<u64> {
+    use windows_sys::Win32::System::ProcessStatus::{
+        GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS,
+    };
+    let mut counters: PROCESS_MEMORY_COUNTERS = unsafe { std::mem::zeroed() };
+    let size = std::mem::size_of::<PROCESS_MEMORY_COUNTERS>() as u32;
+    let ok = unsafe { GetProcessMemoryInfo(handle, &mut counters, size) };
+    (ok != 0).then_some(counters.WorkingSetSize as u64 / 1024)
+}
+
+#[cfg(windows)]
+fn close_process(handle: windows_sys::Win32::Foundation::HANDLE) {
+    unsafe { windows_sys::Win32::Foundation::CloseHandle(handle) };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn percentiles_interpolate_between_sorted_samples() {
+        let samples = Samples::new(vec![40.0, 10.0, 30.0, 20.0]);
+        assert_eq!(samples.percentile(50.0), 25.0);
+        assert_eq!(samples.percentile(0.0), 10.0);
+        assert_eq!(samples.percentile(100.0), 40.0);
+        assert_eq!(Samples::new(Vec::new()).percentile(95.0), 0.0);
+    }
+
+    #[test]
+    fn the_json_report_names_the_unit_and_the_count() {
+        let report = Samples::new(vec![1.0, 2.0, 3.0]).json("ms");
+        assert_eq!(report["unit"], "ms");
+        assert_eq!(report["count"], 3);
+        assert_eq!(report["median"], 2.0);
+    }
+}

@@ -79,6 +79,32 @@ struct ConnectorCatalogManifest {
     connectors: Vec<ConnectorSpec>,
 }
 
+/// What an installed connector catalog declares, without publishing anything.
+#[derive(Debug, Clone)]
+pub(crate) struct ConnectorCatalogInspection {
+    pub source: String,
+    pub abi: Option<u32>,
+}
+
+/// Parse and validate an installed connector catalog without a store.
+pub(crate) fn inspect_connector_catalog(text: &str) -> Result<ConnectorCatalogInspection, String> {
+    let manifest: ConnectorCatalogManifest = serde_json::from_str(text)
+        .map_err(|error| format!("parse connector catalog manifest: {error}"))?;
+    crate::extension_manifest::validate_installed_manifest(
+        "connector catalog",
+        manifest.version,
+        manifest.abi,
+    )?;
+    let source = manifest.source.trim().to_string();
+    if source.is_empty() {
+        return Err("connector catalog manifest source is required".to_string());
+    }
+    Ok(ConnectorCatalogInspection {
+        source,
+        abi: manifest.abi,
+    })
+}
+
 fn default_true() -> bool {
     true
 }
@@ -200,6 +226,12 @@ impl ApplicationStore {
             let entry = entry?;
             let extension_dir = entry.path();
             if !extension_dir.is_dir() {
+                continue;
+            }
+            if extension_dir
+                .join(crate::extension_manifest::EXTENSION_DISABLED_MARKER)
+                .is_file()
+            {
                 continue;
             }
             let catalog = extension_dir.join(CONNECTOR_CATALOG_FILENAME);
@@ -1053,6 +1085,29 @@ mod tests {
         assert!(names.contains("email"));
         assert!(names.contains("alpha_connector"));
         assert!(names.contains("beta_connector"));
+    }
+
+    #[test]
+    fn a_disabled_connector_catalog_is_not_loaded() {
+        let temp = tempfile::tempdir().unwrap();
+        write_catalog(
+            temp.path(),
+            "paused",
+            json!([{"name": "paused_connector", "title": "Paused"}]),
+        );
+        std::fs::write(
+            temp.path()
+                .join(EXTENSIONS_DIRNAME)
+                .join("paused")
+                .join(crate::extension_manifest::EXTENSION_DISABLED_MARKER),
+            b"",
+        )
+        .unwrap();
+
+        let store = ApplicationStore::open(temp.path()).unwrap();
+        let rows = store.connectors().unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0]["name"], "email");
     }
 
     #[test]

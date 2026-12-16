@@ -16,6 +16,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use delta_core::headless_control::{
+    control_operation, secrets_match, EventHub, HeadlessHttpServer,
+};
 use delta_core::{default_state_dir, CoreControlPlane, EventSink, RuntimeStartRequest};
 use serde_json::{json, Value};
 use uuid::Uuid;
@@ -78,6 +81,9 @@ struct RunArgs {
     control_port: Option<u16>,
     control_bind: String,
     control_token: Option<String>,
+    http_port: Option<u16>,
+    http_bind: String,
+    http_token: Option<String>,
 }
 
 fn run() -> CliResult<i32> {
@@ -142,6 +148,9 @@ fn parse_run(args: &[String]) -> CliResult<Cli> {
     let mut control_port = None;
     let mut control_bind = DEFAULT_CONTROL_BIND.to_string();
     let mut control_token = None;
+    let mut http_port = None;
+    let mut http_bind = DEFAULT_CONTROL_BIND.to_string();
+    let mut http_token = None;
     while index < args.len() {
         let arg = args[index].as_str();
         if is_positional_only {
@@ -179,6 +188,15 @@ fn parse_run(args: &[String]) -> CliResult<Cli> {
             }
             "--control-bind" => control_bind = take_value(args, &mut index)?,
             "--control-token" => control_token = Some(take_value(args, &mut index)?),
+            "--http-port" => {
+                let raw = take_value(args, &mut index)?;
+                http_port = Some(
+                    raw.parse::<u16>()
+                        .map_err(|_| (2, "--http-port must be a TCP port".to_string()))?,
+                );
+            }
+            "--http-bind" => http_bind = take_value(args, &mut index)?,
+            "--http-token" => http_token = Some(take_value(args, &mut index)?),
             "--help" | "-h" => return Ok(Cli::Help),
             other if other.starts_with('-') => {
                 return usage(format!("unknown run option `{other}`"))
@@ -199,6 +217,9 @@ fn parse_run(args: &[String]) -> CliResult<Cli> {
         control_port,
         control_bind,
         control_token,
+        http_port,
+        http_bind,
+        http_token,
     }))
 }
 
@@ -373,10 +394,38 @@ fn run_task(mut args: RunArgs) -> CliResult<i32> {
         None => None,
     };
 
+    let hub = Arc::new(EventHub::default());
+    let _http = match args.http_port {
+        Some(port) => {
+            let token = args
+                .http_token
+                .clone()
+                .or_else(|| std::env::var("DELTA_HEADLESS_HTTP_TOKEN").ok())
+                .filter(|value| !value.is_empty())
+                .ok_or_else(|| {
+                    (
+                        2,
+                        "HTTP control requires --http-token or DELTA_HEADLESS_HTTP_TOKEN"
+                            .to_string(),
+                    )
+                })?;
+            let address = format!("{}:{port}", args.http_bind);
+            let server = HeadlessHttpServer::start(plane.clone(), hub.clone(), &address, token)
+                .map_err(|error| (1, error))?;
+            eprintln!(
+                "delta-headless: HTTP control listening on {} (bearer token required)",
+                server.address()
+            );
+            Some(server)
+        }
+        None => None,
+    };
+
     let (tx, rx) = mpsc::channel();
     let sink = Arc::new(JsonLineSink {
         is_quiet: args.is_quiet,
         tx: Mutex::new(tx),
+        hub: hub.clone(),
     });
     let started = plane.start_runtime(
         RuntimeStartRequest {
@@ -635,38 +684,14 @@ fn handle_control_connection(
             )
         }
     };
-    let is_authorized = request.get("token").and_then(Value::as_str) == Some(token);
+    let is_authorized = request
+        .get("token")
+        .and_then(Value::as_str)
+        .is_some_and(|provided| secrets_match(token, provided));
     if !is_authorized {
         return respond_control(&mut stream, &json!({"ok": false, "error": "unauthorized"}));
     }
-    let response = match request.get("op").and_then(Value::as_str) {
-        Some("inbox.list") => {
-            let session = request.get("session").and_then(Value::as_str);
-            let state = request.get("state").and_then(Value::as_str);
-            let listed = plane.list_inbox(session, state);
-            json!({
-                "ok": true,
-                "items": listed.get("items").cloned().unwrap_or_else(|| json!([])),
-            })
-        }
-        Some("inbox.resolve") => {
-            let Some(id) = request.get("id").and_then(Value::as_str) else {
-                return respond_control(
-                    &mut stream,
-                    &json!({"ok": false, "error": "id is required"}),
-                );
-            };
-            let Some(resolution) = request.get("resolution").and_then(Value::as_str) else {
-                return respond_control(
-                    &mut stream,
-                    &json!({"ok": false, "error": "resolution is required"}),
-                );
-            };
-            plane.resolve_inbox(id, resolution)
-        }
-        Some(other) => json!({"ok": false, "error": format!("unknown operation: {other}")}),
-        None => json!({"ok": false, "error": "op is required"}),
-    };
+    let response = control_operation(plane, &request);
     respond_control(&mut stream, &response)
 }
 
@@ -721,6 +746,7 @@ fn wait_for_end(rx: &Receiver<Value>, timeout: Duration) -> WaitOutcome {
 struct JsonLineSink {
     is_quiet: bool,
     tx: Mutex<Sender<Value>>,
+    hub: Arc<EventHub>,
 }
 
 impl EventSink for JsonLineSink {
@@ -730,6 +756,7 @@ impl EventSink for JsonLineSink {
             writeln!(stdout, "{frame}").map_err(|error| error.to_string())?;
             stdout.flush().map_err(|error| error.to_string())?;
         }
+        self.hub.publish(frame.clone());
         let tx = self.tx.lock().unwrap_or_else(PoisonError::into_inner);
         tx.send(frame).map_err(|error| error.to_string())?;
         Ok(())
@@ -772,6 +799,9 @@ Run options:
   --control-port <n>  Listen on a local control port so another process can resolve Inbox items
   --control-bind <ip> Control bind address (default: 127.0.0.1; non-loopback needs a token)
   --control-token <t> Control shared secret (or DELTA_HEADLESS_CONTROL_TOKEN)
+  --http-port <n>     Listen on a local HTTP/SSE control port
+  --http-bind <ip>    HTTP control bind address (default: 127.0.0.1)
+  --http-token <t>    HTTP bearer token (or DELTA_HEADLESS_HTTP_TOKEN)
   -h, --help          Show this help
 
 Inbox options:
@@ -783,7 +813,10 @@ Inbox options:
 
 The run command is unattended: approval, question, directory and plan requests
 are parked in the Inbox. With --control-port, another process can list and
-resolve them without a desktop UI; otherwise the timeout cancels the run.
+resolve them without a desktop UI; --http-port serves the same operations over
+HTTP and streams runtime events as SSE (GET /events, GET /inbox,
+POST /inbox/<id>/resolve; every request needs the bearer token). Otherwise the
+timeout cancels the run.
 Runtime events are JSON Lines on stdout. The last line is a JSON summary.
 
 Exit codes: 0 completed, 1 failed or refused, 2 usage, 3 timed out or cancelled."
