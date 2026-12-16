@@ -62,6 +62,43 @@ pub struct AgentCapabilities {
     pub budget: bool,
 }
 
+impl AgentCapabilities {
+    /// Every capability `required` asks for that `self` does not declare, in a stable order.
+    pub fn missing(&self, required: &Self) -> Vec<&'static str> {
+        required
+            .required_names()
+            .into_iter()
+            .filter(|name| !match *name {
+                "streaming" => self.streaming,
+                "cancel" => self.cancel,
+                "resume" => self.resume,
+                "approvals" => self.approvals,
+                "tools" => self.tools,
+                _ => self.budget,
+            })
+            .collect()
+    }
+
+    pub fn supports(&self, required: &Self) -> bool {
+        self.missing(required).is_empty()
+    }
+
+    /// The names of the capabilities this value declares, in a stable order.
+    pub fn required_names(&self) -> Vec<&'static str> {
+        [
+            (self.streaming, "streaming"),
+            (self.cancel, "cancel"),
+            (self.resume, "resume"),
+            (self.approvals, "approvals"),
+            (self.tools, "tools"),
+            (self.budget, "budget"),
+        ]
+        .into_iter()
+        .filter_map(|(is_set, name)| is_set.then_some(name))
+        .collect()
+    }
+}
+
 /// The discovery record of one adapter.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AgentDescriptor {
