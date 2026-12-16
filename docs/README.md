@@ -77,6 +77,7 @@ pnpm run verify-md-links
 pnpm run verify-doc-refs
 pnpm run verify-md-wrap
 pnpm run verify-doc-budgets
+pnpm run verify-doc-manifest
 pnpm run test:docs
 ```
 
