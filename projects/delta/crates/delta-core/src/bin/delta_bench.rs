@@ -23,9 +23,9 @@ use std::time::{Duration, Instant};
 
 use delta_core::{
     ApplicationStore, AutomationStore, CapabilityControl, CapabilityGrants, CapabilityHost,
-    CapabilityJob, CoreControlPlane, EventSink, McpStore, MemoryStore, ModelAuthority,
-    RuntimeAuthorities, RuntimeStartRequest, SkillStore, ToolCall, ToolExecutionContext,
-    ToolExecutor, ToolExitState,
+    CapabilityJob, CapabilityRegistration, CoreControlPlane, EventSink, McpStore, MemoryStore,
+    ModelAuthority, RuntimeAuthorities, RuntimeStartRequest, SkillStore, ToolCall,
+    ToolExecutionContext, ToolExecutor, ToolExitState,
 };
 use serde_json::{json, Value};
 use uuid::Uuid;
@@ -54,17 +54,19 @@ fn main() {
         discard(&dir);
     });
     let tool_dispatch = measure_tool_dispatch(iterations.saturating_mul(10));
+    let parallel_dispatch = measure_parallel_dispatch(iterations.saturating_mul(10));
     let cancel = measure_cancel(iterations.min(10));
     let (cold_start, idle_memory) = measure_cold_start(iterations.min(10));
     let startup = measure_startup(iterations);
-    let self_test = {
+    let (self_test, core_idle_memory) = {
         let dir = fresh_dir("self-test");
         let plane = CoreControlPlane::open(&dir).expect("open for the self-test");
         let samples = measure(iterations, || {
             plane.portable_self_test().expect("self-test")
         });
+        let memory = current_working_set_kb();
         discard(&dir);
-        samples
+        (samples, memory)
     };
     let self_test_parts = measure_self_test_parts(iterations);
     let idle_memory = if idle_memory.0.is_empty() {
@@ -83,9 +85,11 @@ fn main() {
         "metrics": {
             "core_open_ms": open.json("ms"),
             "tool_dispatch_ms": tool_dispatch.json("ms"),
+            "parallel_tool_dispatch": parallel_dispatch,
             "cancel_ms": cancel.json("ms"),
             "cold_start_ms": cold_start.json("ms"),
             "idle_working_set_kb": idle_memory,
+            "core_idle_working_set_kb": core_idle_memory.map_or(Value::Null, |kb| json!(kb)),
             "startup_breakdown_ms": startup,
             "self_test_ms": self_test.json("ms"),
             "self_test_breakdown_ms": self_test_parts,
@@ -95,6 +99,8 @@ fn main() {
             "Compare runs with the same iterations, hardware, profile and task set.",
             "cancel_ms waits for the runtime to settle after runtime_cancel; the provider socket is abandoned by design.",
             "idle_working_set_kb is the child's working set right after core open and self-test; null off Windows.",
+            "core_idle_working_set_kb is this process's working set with a core open; null off Windows.",
+            "parallel_tool_dispatch compares one thread with four threads over the same total number of native reads.",
             "AppContainer sandbox tests are environment-limited and are not part of this harness.",
         ],
     });
@@ -297,16 +303,16 @@ fn measure_self_test_parts(iterations: usize) -> Value {
     })
 }
 
-fn measure_tool_dispatch(iterations: usize) -> Samples {
-    let dir = fresh_dir("tool");
-    let workspace = dir.join("workspace");
-    std::fs::create_dir_all(&workspace).expect("create the bench workspace");
+fn dispatch_setup(label: &str) -> (PathBuf, CapabilityRegistration, String, CapabilityGrants) {
+    let dir = fresh_dir(label);
+    let workspace_dir = dir.join("workspace");
+    std::fs::create_dir_all(&workspace_dir).expect("create the bench workspace");
     let mut content = String::new();
     while content.len() < 64 * 1024 {
         content.push_str("delta bench line 0123456789\n");
     }
-    std::fs::write(workspace.join("bench.txt"), content).expect("write the bench file");
-    let workspace = workspace.to_string_lossy().to_string();
+    std::fs::write(workspace_dir.join("bench.txt"), content).expect("write the bench file");
+    let workspace = workspace_dir.to_string_lossy().to_string();
     let host = CapabilityHost::product_defaults().expect("product tools");
     let registration = host
         .registration("read_file")
@@ -315,27 +321,104 @@ fn measure_tool_dispatch(iterations: usize) -> Samples {
         read_roots: vec![workspace.clone()],
         ..CapabilityGrants::default()
     };
+    (dir, registration, workspace, grants)
+}
+
+fn dispatch_once(
+    registration: &CapabilityRegistration,
+    workspace: &str,
+    grants: &CapabilityGrants,
+) {
+    let job = CapabilityJob::new(
+        &registration.capability_id,
+        "bench-job",
+        json!({"path": "bench.txt"}),
+    )
+    .workspace(workspace)
+    .grants(grants.clone());
+    let control = CapabilityControl::new(
+        Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        Arc::new(|_: delta_core::CapabilityProgress| {}),
+    );
+    let result = registration.runner.run(&job, &control);
+    assert!(
+        matches!(result.state, delta_core::CapabilityExitState::Completed),
+        "read_file did not complete: {:?}",
+        result.state
+    );
+}
+
+fn measure_tool_dispatch(iterations: usize) -> Samples {
+    let (dir, registration, workspace, grants) = dispatch_setup("tool");
     let samples = measure(iterations, || {
-        let job = CapabilityJob::new(
-            &registration.capability_id,
-            "bench-job",
-            json!({"path": "bench.txt"}),
-        )
-        .workspace(&workspace)
-        .grants(grants.clone());
-        let control = CapabilityControl::new(
-            Arc::new(std::sync::atomic::AtomicBool::new(false)),
-            Arc::new(|_: delta_core::CapabilityProgress| {}),
-        );
-        let result = registration.runner.run(&job, &control);
-        assert!(
-            matches!(result.state, delta_core::CapabilityExitState::Completed),
-            "read_file did not complete: {:?}",
-            result.state
-        );
+        dispatch_once(&registration, &workspace, &grants)
     });
     discard(&dir);
     samples
+}
+
+fn time_dispatches(
+    registration: &CapabilityRegistration,
+    workspace: &str,
+    grants: &CapabilityGrants,
+    total: usize,
+    threads: usize,
+) -> f64 {
+    let started = Instant::now();
+    let barrier = std::sync::Barrier::new(threads);
+    std::thread::scope(|scope| {
+        for _ in 0..threads {
+            let barrier = &barrier;
+            scope.spawn(move || {
+                barrier.wait();
+                for _ in 0..(total / threads) {
+                    dispatch_once(registration, workspace, grants);
+                }
+            });
+        }
+    });
+    started.elapsed().as_secs_f64().max(f64::EPSILON)
+}
+
+/// Same work on one thread and on four, repeated so one noisy timing cannot decide
+/// the reported speedup. Reported from the median of each side.
+fn measure_parallel_dispatch(iterations: usize) -> Value {
+    let total = iterations.max(200);
+    let repeats = 5;
+    let (dir, registration, workspace, grants) = dispatch_setup("parallel");
+    let mut sequential = Vec::with_capacity(repeats);
+    let mut parallel = Vec::with_capacity(repeats);
+    for _ in 0..repeats {
+        sequential.push(time_dispatches(
+            &registration,
+            &workspace,
+            &grants,
+            total,
+            1,
+        ));
+        parallel.push(time_dispatches(
+            &registration,
+            &workspace,
+            &grants,
+            total,
+            4,
+        ));
+    }
+    discard(&dir);
+    let median = |mut values: Vec<f64>| {
+        values.sort_by(|left, right| left.partial_cmp(right).unwrap_or(std::cmp::Ordering::Equal));
+        values[values.len() / 2]
+    };
+    let sequential = median(sequential);
+    let parallel = median(parallel);
+    json!({
+        "operations": total,
+        "repeats": repeats,
+        "threads": 4,
+        "sequential_ops_per_sec": (total as f64 / sequential).round(),
+        "parallel_ops_per_sec": (total as f64 / parallel).round(),
+        "speedup": ((sequential / parallel) * 100.0).round() / 100.0,
+    })
 }
 
 struct NullSink;
@@ -482,6 +565,19 @@ fn run_child(dir: &Path) {
     println!("ready");
     let _ = std::io::stdout().flush();
     thread::sleep(Duration::from_secs(10));
+}
+
+#[cfg(windows)]
+fn current_working_set_kb() -> Option<u64> {
+    let handle = open_process(std::process::id())?;
+    let kb = working_set_kb(handle);
+    close_process(handle);
+    kb
+}
+
+#[cfg(not(windows))]
+fn current_working_set_kb() -> Option<u64> {
+    None
 }
 
 #[cfg(windows)]
