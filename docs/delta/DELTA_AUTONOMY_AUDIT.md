@@ -86,8 +86,8 @@
 
 ## 八、Runtime 与业务契约独立验证
 
-- 无 UI 独立运行沿用 `apps/cli/tests/profiles/headless/tests/keyless-smoke.e2e.ts` 的 keyless 启动证据，不需要账号、远程服务或 UI。
-- 公共引擎合同、确定性引擎替换和权限隔离继续由 `verify-engine-contract.ts`（含 `--self-test` 反向验证）、`verify-product-neutrality.ts`、`verify-runtime-closure` 与现有测试覆盖。
+- 无 UI 独立运行沿用 `apps/cli/tests/profiles/headless/tests/keyless-smoke.e2e.ts` 的 keyless 启动证据，不需要账号、远程服务或 UI；本次在 `HTTP_PROXY`/`HTTPS_PROXY` 指向不可达地址且保留回环地址的条件下重新执行该测试通过，证明不依赖外部 DSH 服务即可启动和完成无模型任务。
+- 公共引擎合同、确定性引擎替换和权限隔离继续由 `verify-engine-contract.ts`（含 `--self-test` 反向验证）、`verify-product-neutrality.ts`、`verify-runtime-closure` 与现有测试覆盖；本次执行角色合同、取消、工具与插件兼容定向测试通过。
 - `agent-default-model` 默认使用 `deepseek-official` API Key 路由，用户未登录账号也可启动并选择受支持的模型 API；`llm-pi-ai` 继续支持用户配置其他兼容提供方。
 - 插件兼容、MCP、Skills、外部 Agent 使用既有测试与权限边界；兼容 Manifest 不形成对 DSH 产品或 DSH 服务的强制依赖。
 - 真实外部模型任务（D02）未在本机执行：缺少用户提供的真实模型 API 凭据与目标端点，保持待真实验收，不伪造通过结果。
@@ -97,8 +97,9 @@
 - 根脚本、工作流与锁文件不克隆或在线拉取 DSH 仓库；所有 DSH 命名工作区包以 `workspace:` 解析，第三方依赖版本由本地 `pnpm-lock.yaml` 固定。
 - 中央治理与 CI 触发保持 Action Worker 薄工作流；中央静态门禁运行 `delta-verify.mjs --ci`，仓库内新增 `verify-delta-autonomy` 并接入 `ci-static`/`ci-primary` 共享静态门禁。
 - 发行清单绑定 `fongap-labs/delta` 与 `Delta-win-x64.zip`；便携打包器不嵌入自动更新源，便携启动器和 CLI 启动器把数据根指向同级 `Data/Home`。
-- 验证结果：`delta-verify.mjs --ci`、`verify-delta-autonomy.ts`（含 `--self-test`）、`verify-product-neutrality.ts`、`verify-engine-contract.ts`、`verify-default-product-isolation`、`verify-product-use.spec.ts`、`verify-runtime-closure.spec.ts` 通过。
-- 真实 Windows x64 便携包构建、签名、安装/移动/卸载与完整实机验收未在本轮执行，继续由既有 G09 阻塞记录跟踪；源码门禁不替代发行产物验收。
+- 验证结果：`delta-verify.mjs --ci`、`verify-delta-autonomy.ts`（含 `--self-test`）、`verify-product-neutrality.ts`、`verify-engine-contract.ts`、`verify-default-product-isolation`、`verify-product-use.spec.ts`、`verify-runtime-closure.spec.ts` 通过；`package.json`、`pnpm-lock.yaml` 与工作区约束、文档链接、文档清单、模块图检查通过。
+- 中央 Windows CI 在 PR #265 的源码提交上完成受信任 Windows x64 便携包构建、`verify-delta-release.mjs` 验收（归档内容、版本、SHA-256、CLI `--version`/`--help`、桌面渲染器与工作区启动冒烟）、包闭包回归和发行隐私扫描，`CI Evidence` 通过；源码与 PR 分支状态可在 GitHub 复核。
+- 生产签名、独立安装器升级/卸载、跨目录搬迁、macOS/Linux/Docker 与绑定最终发行版本的 G09 验收仍未执行，继续按阻塞记录跟踪；源码门禁和 CI 构建不替代这些真实发行验收。
 
 ## 十、UI 与上游选择性吸收验证
 
@@ -111,20 +112,20 @@
 
 | 验收 | 含义 | 状态 | 证据或缺口 |
 |---|---|---|---|
-| D01 上游不可用 | 不访问 DSH 仓库/服务，独立构建、启动、测试与执行任务 | 源码级通过，实机待补 | 静态门禁拒绝实时上游引用；keyless smoke 与构建脚本检查通过；未在断网干净环境完成全量构建和真实任务执行 |
+| D01 上游不可用 | 不访问 DSH 仓库/服务，独立构建、启动、测试与执行任务 | 源码、无网 keyless 启动与中央 Windows 构建/验收通过 | 静态门禁拒绝实时上游引用；无网代理条件下 keyless headless 冒烟通过；中央 Windows CI 完成便携包构建与发行验收；真实断网干净环境全量重复与真实模型任务待补 |
 | D02 独立模型 | 不用官方账号与 DSH 认证，通过用户配置模型 API 完成任务 | 部分验证，真实外部任务阻塞 | 默认路由已改为用户 API Key 路径；缺少真实模型凭据，未发起真实外部模型请求 |
-| D03 数据独立 | 数据目录、配置、凭据、会话、工作区、插件状态不越界 | 源码与测试通过 | 默认 `~/.delta`、显式兼容和迁移测试通过；真实安装跨产品共存测试待实机执行 |
-| D04 产品层独立 | UI 不依赖上游专属视觉组件且不会被上游覆盖 | 源码与测试通过，视觉实机待补 | 默认组合与构建标题检查、品牌资产与设计 Token 检查通过；无完整桌面截图回归 |
+| D03 数据独立 | 数据目录、配置、凭据、会话、工作区、插件状态不越界 | 源码与测试通过 | 默认 `~/.delta`、显式兼容、迁移与便携启动器测试通过；真实安装跨产品共存测试待实机执行 |
+| D04 产品层独立 | UI 不依赖上游专属视觉组件且不会被上游覆盖 | 源码与测试通过，视觉实机待补 | 默认组合与构建标题检查、品牌资产与主题 Token 测试通过；无完整桌面截图回归 |
 | D05 业务契约独立 | 模拟上游内部接口/契约变化时 Delta 契约保持稳定 | 源码级通过 | `verify-engine-contract.ts --self-test`、`verify-delta-autonomy.ts --self-test` 反向验证可捕获违约；未对真实上游新版本做差异注入演练 |
-| D06 插件兼容 | Delta 自有、DSH 兼容插件、MCP、Skills、外部 Agent 均可用且受权限控制 | 既有测试覆盖，完整现场待补 | 现有插件兼容、MCP/Skills/Agent 测试与默认产品隔离门禁通过；未完成全部已声明插件组合的实机矩阵 |
+| D06 插件兼容 | Delta 自有、DSH 兼容插件、MCP、Skills、外部 Agent 均可用且受权限控制 | 既有测试覆盖，完整现场待补 | 插件兼容/生命周期、MCP/Skills/Agent 定向测试与默认产品隔离门禁通过；未完成全部已声明插件组合的实机矩阵 |
 | D07 选择性吸收 | 吸收上游能力而不覆盖全量 Delta | 历史差异演练完成 | `upstream.lock.json` 记录 #10493 吸收及跳过/延期决策；本轮无新上游变更，按演练记录 |
-| D08 完整产品回归 | 任务、办公、成果、记忆、多 Agent、多模型、自动化、浏览器/CUA、工具插件、权限、UI、性能与跨平台无回退 | 部分执行，完整回归待补 | 已执行源码门禁与受影响定向测试；真实模型、Windows 便携发行、桌面交互、跨平台与性能实机验收仍待外部环境与凭据 |
+| D08 完整产品回归 | 任务、办公、成果、记忆、多 Agent、多模型、自动化、浏览器/CUA、工具插件、权限、UI、性能与跨平台无回退 | 自动化与 Windows 便携构建/验收通过，完整实机回归待补 | 源码门禁、受影响定向测试（含 Side Chat/自动化 89 文件 1885 测试、Office/Skills 14 文件 183 测试、桌面更新 115 测试等）及中央 Windows 便携包构建/验收通过；真实模型、桌面交互、跨平台与性能实机验收仍待外部环境与凭据 |
 
 ## 十二、未完成事项与真实外部阻塞
 
-- 真实 Windows x64 便携包构建与实机验收需要受控 Windows 构建环境、打包运行时与安装/卸载实机步骤；当前环境未产出绑定当前源码的最终发行产物，不能标记发行验收完成。
+- 生产签名、独立安装器升级/卸载、跨目录搬迁、macOS/Linux/Docker 与最终发行版本绑定验收需要受控发行环境和对应实机；中央 Windows CI 已构建并验收未签名便携包，但不替代这些发行验收。
 - D02 真实模型任务需要用户配置的受支持模型 API 凭据与端点；未使用或伪造任何 DeepSeek 官方账号、DSH 凭据或模型密钥。
-- 完整 D08 回归需要真实桌面应用、浏览器/CUA 环境、用户模型账号与性能基线环境；本轮只报告实际执行的源码门禁和定向测试结果。
+- 完整 D08 回归仍缺真实模型、桌面交互、浏览器/CUA、外部 Agent、跨平台和性能基线环境；本轮只报告实际执行的源码门禁、定向测试和中央 Windows CI 结果。
 - Windows 环境下部分既有符号链接测试因进程权限返回 `EPERM`；该失败与自主化改动无关，未经权限提升不得标记通过。
 - 桌面更新渠道的用户可见协议仍兼容旧 `nightly` 存储值；新的 Stable/Beta 命名迁移须与中央发布配置、既有用户设置迁移一并验收，本轮未将其标记完成。
 - 上述未完成项保持待验收或阻塞，不用统计口径调整认定完成。
@@ -137,6 +138,7 @@ node node_modules/tsx/dist/cli.mjs scripts/verify-delta-autonomy.ts
 node node_modules/tsx/dist/cli.mjs scripts/verify-delta-autonomy.ts --self-test
 node node_modules/tsx/dist/cli.mjs scripts/verify-delta-autonomy.ts --write
 node node_modules/vitest/vitest.mjs run scripts/verify-delta-autonomy.spec.ts scripts/migrate-delta-home.spec.ts packages/util/home-paths/tests/home-paths.spec.ts packages/bundle/base/tests/base.spec.ts packages/delta/product-brand/tests/brand.spec.ts
+node node_modules/vitest/vitest.mjs run --config vitest.e2e.config.ts apps/cli/tests/profiles/headless/tests/keyless-smoke.e2e.ts
 ```
 
 `--write` 只在依赖边界发生变化并完成审查后更新 [DSH 依赖审计清单](DELTA_DSH_DEPENDENCY_AUDIT.json)。审计清单与门禁结果绑定当前源码；真实发行、真实模型和跨平台证据必须另行绑定源码 SHA、环境与产物。
