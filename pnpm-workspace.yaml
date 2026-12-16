@@ -7,8 +7,6 @@ packages:
   - native/system/packages/*
   # Product assemblies over the package tier; apps/cli owns the `dsh` bin.
   - apps/*
-  # Private package owning repository-level benchmark dependencies.
-  - benchmarks
   - website
 
 overrides:
