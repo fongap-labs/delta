@@ -10,11 +10,9 @@
 //! browser. That asymmetry, not a badly written prompt, is what produced
 //! "asking what day it is opens a browser".
 //!
-//! The policy lives here; the mechanics stay at each door. That split is forced by
-//! a version split we cannot paper over: `delta-core` pins ureq 2 (`AgentBuilder`)
-//! while `delta-stt` pins ureq 3 (`config::Config`). A shared builder type would be
-//! a lie, so what is shared is the *decision* — which mode, which URL, which host
-//! bypasses it — and each call site applies that decision with its own API.
+//! The policy lives here; the mechanics stay at each door. What is shared is the
+//! *decision* — which mode, which URL, which host bypasses it, and the proxy value
+//! each HTTP client understands.
 
 pub mod proxy;
 

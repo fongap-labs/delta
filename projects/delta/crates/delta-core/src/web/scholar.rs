@@ -383,7 +383,7 @@ fn host_of(url: &str) -> String {
 fn build_url(base: &str, path: &str, query: &[(&str, String)]) -> Result<String, String> {
     let mut url = url::Url::parse(&format!("{}/{path}", base.trim_end_matches('/')))
         .map_err(|_| "that is not a valid identifier".to_owned())?;
-    {
+    if !query.is_empty() {
         let mut pairs = url.query_pairs_mut();
         for (name, value) in query {
             pairs.append_pair(name, value);

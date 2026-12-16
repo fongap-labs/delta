@@ -14,7 +14,6 @@
 //!
 //! The setting is one owner-only file, `webhook.json`, in the state directory.
 
-use std::io;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -233,9 +232,18 @@ impl Outcome {
 #[derive(Debug)]
 struct Pinned(Vec<SocketAddr>);
 
-impl ureq::Resolver for Pinned {
-    fn resolve(&self, _netloc: &str) -> io::Result<Vec<SocketAddr>> {
-        Ok(self.0.clone())
+impl ureq::unversioned::resolver::Resolver for Pinned {
+    fn resolve(
+        &self,
+        _uri: &ureq::http::Uri,
+        _config: &ureq::config::Config,
+        _timeout: ureq::unversioned::transport::NextTimeout,
+    ) -> Result<ureq::unversioned::resolver::ResolvedSocketAddrs, ureq::Error> {
+        let mut addrs = self.empty();
+        for addr in &self.0 {
+            addrs.push(*addr);
+        }
+        Ok(addrs)
     }
 }
 
@@ -375,35 +383,44 @@ fn send(state_dir: &Path, workspace: &str, url: &str, body: &Value) -> Outcome {
             level,
             EgressLevel::PrivateOnly | EgressLevel::ApprovedEndpoints
         );
-    let mut builder = ureq::AgentBuilder::new()
+    let builder = ureq::Agent::config_builder()
         .user_agent(concat!("Delta/", env!("CARGO_PKG_VERSION"), " (+webhook)"))
-        .redirects(0)
-        .timeout_connect(CONNECT_TIMEOUT)
-        .timeout_read(READ_TIMEOUT);
-    if relies_on_addresses && !endpoint.addrs.is_empty() {
-        builder = builder.resolver(Pinned(endpoint.addrs.clone()));
-    }
-    let result = builder
-        .build()
+        .max_redirects(0)
+        .timeout_connect(Some(CONNECT_TIMEOUT))
+        .timeout_recv_body(Some(READ_TIMEOUT));
+    let config = builder.build();
+    let agent = if relies_on_addresses && !endpoint.addrs.is_empty() {
+        ureq::Agent::with_parts(
+            config,
+            ureq::unversioned::transport::DefaultConnector::default(),
+            Pinned(endpoint.addrs.clone()),
+        )
+    } else {
+        config.into()
+    };
+    let result = agent
         .post(url)
-        .set("Content-Type", "application/json")
-        .send_string(&body.to_string());
+        .header("Content-Type", "application/json")
+        .send(body.to_string());
     // With redirects switched off, ureq hands back a 3xx as a response, not as an error.
     let failure = match &result {
-        Ok(response) if (200..300).contains(&response.status()) => None,
-        Ok(response) if (300..400).contains(&response.status()) => Some(format!(
+        Ok(response) if (200..300).contains(&response.status().as_u16()) => None,
+        Ok(response) if (300..400).contains(&response.status().as_u16()) => Some(format!(
             "the server answered HTTP {}; a webhook redirect is not followed",
-            response.status()
+            response.status().as_u16()
         )),
-        Ok(response) => Some(format!("the server answered HTTP {}", response.status())),
-        Err(ureq::Error::Status(code, _)) => Some(format!("the server answered HTTP {code}")),
+        Ok(response) => Some(format!(
+            "the server answered HTTP {}",
+            response.status().as_u16()
+        )),
+        Err(ureq::Error::StatusCode(code)) => Some(format!("the server answered HTTP {code}")),
         Err(error) => Some(format!("the post failed: {error}")),
     };
     let (outcome, stage, status, detail) = match (failure, &result) {
         (None, Ok(response)) => (
             Outcome::Sent {
                 host: host.clone(),
-                status: response.status(),
+                status: response.status().as_u16(),
             },
             "sent",
             "ok",

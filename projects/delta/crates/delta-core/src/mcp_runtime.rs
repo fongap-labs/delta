@@ -5,8 +5,8 @@
 //! lifecycle. MCP tools never bypass normal Delta policy/approval execution.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::io::{Read, Write};
-use std::net::{IpAddr, TcpStream, ToSocketAddrs};
+use std::io::Write;
+use std::net::{IpAddr, ToSocketAddrs};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
@@ -111,78 +111,6 @@ fn resolve_mcp_target(raw: &str) -> Result<PinnedTarget, String> {
             .map_err(|error| format!("resolve MCP host: {error}"))
             .map(|items| items.map(|address| address.ip()).collect())
     })
-}
-
-#[derive(Debug)]
-struct PinnedTls {
-    server_name: String,
-    config: Arc<rustls::ClientConfig>,
-}
-
-impl PinnedTls {
-    fn new(server_name: String) -> Self {
-        let _ = rustls::crypto::ring::default_provider().install_default();
-        let mut roots = rustls::RootCertStore::empty();
-        roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
-        let config = rustls::ClientConfig::builder()
-            .with_root_certificates(roots)
-            .with_no_client_auth();
-        Self {
-            server_name,
-            config: Arc::new(config),
-        }
-    }
-}
-
-impl ureq::TlsConnector for PinnedTls {
-    fn connect(
-        &self,
-        _dns_name: &str,
-        io: Box<dyn ureq::ReadWrite>,
-    ) -> Result<Box<dyn ureq::ReadWrite>, ureq::Error> {
-        let server_name = rustls::pki_types::ServerName::try_from(self.server_name.clone())
-            .map_err(|error| {
-                std::io::Error::new(
-                    std::io::ErrorKind::InvalidInput,
-                    format!("invalid MCP TLS server name: {error}"),
-                )
-            })?;
-        let connection =
-            rustls::ClientConnection::new(self.config.clone(), server_name).map_err(|error| {
-                std::io::Error::new(
-                    std::io::ErrorKind::InvalidData,
-                    format!("create MCP TLS connection: {error}"),
-                )
-            })?;
-        Ok(Box::new(PinnedStream(rustls::StreamOwned::new(
-            connection, io,
-        ))))
-    }
-}
-
-#[derive(Debug)]
-struct PinnedStream(rustls::StreamOwned<rustls::ClientConnection, Box<dyn ureq::ReadWrite>>);
-
-impl ureq::ReadWrite for PinnedStream {
-    fn socket(&self) -> Option<&TcpStream> {
-        self.0.sock.socket()
-    }
-}
-
-impl Read for PinnedStream {
-    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
-        self.0.read(buffer)
-    }
-}
-
-impl Write for PinnedStream {
-    fn write(&mut self, buffer: &[u8]) -> std::io::Result<usize> {
-        self.0.write(buffer)
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        self.0.flush()
-    }
 }
 
 fn sanitize_segment(value: &str) -> String {
@@ -770,15 +698,15 @@ impl HttpClient {
                     .collect::<BTreeMap<_, _>>()
             })
             .unwrap_or_default();
-        let mut builder = ureq::AgentBuilder::new().redirects(0);
-        if url.starts_with("https://") {
-            builder = builder.tls_connector(Arc::new(PinnedTls::new(target.server_name.clone())));
-        }
+        let config = ureq::Agent::config_builder()
+            .max_redirects(0)
+            .http_status_as_error(false)
+            .build();
         let client = Self {
             url: target.request_url,
             host_header: target.host_header,
             headers,
-            agent: builder.build(),
+            agent: config.into(),
             session_id: Mutex::new(None),
             protocol_version: Mutex::new(None),
             next_id: AtomicU64::new(1),
@@ -847,23 +775,22 @@ impl HttpClient {
         method: &str,
         name: Option<&str>,
         is_modern: bool,
-    ) -> ureq::Request {
+    ) -> ureq::RequestBuilder<ureq::typestate::WithBody> {
         let mut request = self
             .agent
             .post(&self.url)
-            .timeout(timeout)
-            .set("Accept", "application/json, text/event-stream")
-            .set("Content-Type", "application/json");
+            .header("Accept", "application/json, text/event-stream")
+            .header("Content-Type", "application/json");
         for (key, value) in &self.headers {
-            request = request.set(key, value);
+            request = request.header(key, value);
         }
-        request = request.set("Host", &self.host_header);
+        request = request.header("Host", &self.host_header);
         if is_modern {
             request = request
-                .set("MCP-Protocol-Version", MCP_PROTOCOL_VERSION)
-                .set("Mcp-Method", method);
+                .header("MCP-Protocol-Version", MCP_PROTOCOL_VERSION)
+                .header("Mcp-Method", method);
             if let Some(name) = name {
-                request = request.set("Mcp-Name", name);
+                request = request.header("Mcp-Name", name);
             }
         } else {
             if let Some(value) = self
@@ -872,7 +799,7 @@ impl HttpClient {
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .as_deref()
             {
-                request = request.set("Mcp-Session-Id", value);
+                request = request.header("Mcp-Session-Id", value);
             }
             if let Some(value) = self
                 .protocol_version
@@ -880,10 +807,10 @@ impl HttpClient {
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .as_deref()
             {
-                request = request.set("MCP-Protocol-Version", value);
+                request = request.header("MCP-Protocol-Version", value);
             }
         }
-        request
+        request.config().timeout_global(Some(timeout)).build()
     }
 
     /// Post one message and return the status and body, whatever the status is. A 4xx body can
@@ -896,27 +823,26 @@ impl HttpClient {
         name: Option<&str>,
     ) -> Result<(u16, String), String> {
         let is_modern = self.is_modern.load(Ordering::SeqCst);
-        let response = match self
+        let mut response = match self
             .request_builder(timeout, method, name, is_modern)
             .send_json(payload.clone())
         {
             Ok(response) => response,
-            Err(ureq::Error::Status(_, response)) => response,
-            Err(ureq::Error::Transport(error)) => {
-                return Err(format!("MCP HTTP transport: {error}"));
-            }
+            Err(error) => return Err(format!("MCP HTTP transport: {error}")),
         };
-        let status = response.status();
+        let status = response.status().as_u16();
         if !is_modern {
-            if let Some(value) = response.header("Mcp-Session-Id") {
+            if let Some(value) = response.headers().get("Mcp-Session-Id") {
                 *self
                     .session_id
                     .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(value.to_string());
+                    .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                    Some(value.to_str().unwrap_or_default().to_string());
             }
         }
         let body = response
-            .into_string()
+            .body_mut()
+            .read_to_string()
             .map_err(|error| format!("read MCP HTTP response: {error}"))?;
         Ok((status, body))
     }
@@ -1240,7 +1166,7 @@ impl McpRuntime {
 
 #[cfg(test)]
 mod tests {
-    use std::io::{BufRead, BufReader};
+    use std::io::{BufRead, BufReader, Read};
 
     use super::*;
 
@@ -1399,7 +1325,11 @@ mod tests {
             url: format!("http://127.0.0.1:{port}/mcp"),
             host_header: format!("127.0.0.1:{port}"),
             headers: BTreeMap::new(),
-            agent: ureq::AgentBuilder::new().redirects(0).build(),
+            agent: ureq::Agent::config_builder()
+                .max_redirects(0)
+                .http_status_as_error(false)
+                .build()
+                .into(),
             session_id: Mutex::new(None),
             protocol_version: Mutex::new(None),
             next_id: AtomicU64::new(1),
@@ -1552,9 +1482,10 @@ mod tests {
         assert_eq!(methods, ["server/discover", "tools/list"]);
 
         let (headers, body) = &sent[1];
-        assert!(headers.contains(&format!("MCP-Protocol-Version: {MCP_PROTOCOL_VERSION}")));
-        assert!(headers.contains("Mcp-Method: tools/list"));
-        assert!(!headers.to_ascii_lowercase().contains("mcp-session-id"));
+        let headers = headers.to_ascii_lowercase();
+        assert!(headers.contains(&format!("mcp-protocol-version: {MCP_PROTOCOL_VERSION}")));
+        assert!(headers.contains("mcp-method: tools/list"));
+        assert!(!headers.contains("mcp-session-id"));
         assert_eq!(
             body["params"]["_meta"]["io.modelcontextprotocol/protocolVersion"],
             MCP_PROTOCOL_VERSION
@@ -1595,10 +1526,11 @@ mod tests {
         );
 
         let (headers, body) = &sent[3];
+        let headers = headers.to_ascii_lowercase();
         assert!(headers.contains(&format!(
-            "MCP-Protocol-Version: {MCP_LEGACY_PROTOCOL_VERSION}"
+            "mcp-protocol-version: {MCP_LEGACY_PROTOCOL_VERSION}"
         )));
-        assert!(!headers.contains("Mcp-Method"));
+        assert!(!headers.contains("mcp-method"));
         assert!(body["params"].get("_meta").is_none());
     }
 
