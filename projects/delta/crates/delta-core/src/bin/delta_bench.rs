@@ -22,8 +22,9 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use delta_core::{
-    CapabilityControl, CapabilityGrants, CapabilityHost, CapabilityJob, CoreControlPlane,
-    EventSink, ModelAuthority, RuntimeStartRequest,
+    ApplicationStore, AutomationStore, CapabilityControl, CapabilityGrants, CapabilityHost,
+    CapabilityJob, CoreControlPlane, EventSink, McpStore, MemoryStore, ModelAuthority,
+    RuntimeAuthorities, RuntimeStartRequest, SkillStore,
 };
 use serde_json::{json, Value};
 use uuid::Uuid;
@@ -54,6 +55,14 @@ fn main() {
     let tool_dispatch = measure_tool_dispatch(iterations.saturating_mul(10));
     let cancel = measure_cancel(iterations.min(10));
     let (cold_start, idle_memory) = measure_cold_start(iterations.min(10));
+    let startup = measure_startup(iterations);
+    let self_test = {
+        let dir = fresh_dir("self-test");
+        let plane = CoreControlPlane::open(&dir).expect("open for the self-test");
+        let samples = measure(iterations, || plane.portable_self_test().expect("self-test"));
+        discard(&dir);
+        samples
+    };
     let idle_memory = if idle_memory.0.is_empty() {
         Value::Null
     } else {
@@ -73,6 +82,8 @@ fn main() {
             "cancel_ms": cancel.json("ms"),
             "cold_start_ms": cold_start.json("ms"),
             "idle_working_set_kb": idle_memory,
+            "startup_breakdown_ms": startup,
+            "self_test_ms": self_test.json("ms"),
             "ci_seconds": ci_seconds.map(|value| json!({"value": value, "source": "supplied with --ci-seconds"})),
         },
         "notes": [
@@ -151,8 +162,49 @@ fn measure(iterations: usize, mut f: impl FnMut()) -> Samples {
     Samples::new(samples)
 }
 
-fn measure_tool_dispatch(iterations: usize) -> Samples {
-    let dir = fresh_dir("tool");
+fn measure_store(iterations: usize, open: impl Fn(&Path)) -> Samples {
+    measure(iterations, || {
+        let dir = fresh_dir("store");
+        open(&dir);
+        discard(&dir);
+    })
+}
+
+/// Which authority dominates `core_open_ms`. Each store is opened alone on a fresh
+/// directory, so the numbers are comparable to each other, not a sum of the whole.
+fn measure_startup(iterations: usize) -> Value {
+    json!({
+        "runtime_authorities": measure_store(iterations, |dir| {
+            RuntimeAuthorities::open(dir).expect("runtime authorities");
+        }).json("ms"),
+        "model_authority": measure_store(iterations, |dir| {
+            ModelAuthority::open(dir).expect("model authority");
+        }).json("ms"),
+        "application": measure_store(iterations, |dir| {
+            ApplicationStore::open(dir).expect("application store");
+        }).json("ms"),
+        "memory": measure_store(iterations, |dir| {
+            MemoryStore::open(dir).expect("memory store");
+        }).json("ms"),
+        "mcp": measure_store(iterations, |dir| {
+            McpStore::open(dir).expect("mcp store");
+        }).json("ms"),
+        "skills": measure_store(iterations, |dir| {
+            SkillStore::open(dir).expect("skill store");
+        }).json("ms"),
+        "automation": measure_store(iterations, |dir| {
+            AutomationStore::open(dir).expect("automation store");
+        }).json("ms"),
+        "library": measure_store(iterations, |dir| {
+            delta_core::retrieval::Library::open(dir).expect("library");
+        }).json("ms"),
+        "capability_host": measure(iterations, || {
+            let _ = CapabilityHost::product_defaults().expect("capability host");
+        }).json("ms"),
+    })
+}
+
+fn measure_tool_dispatch(iterations: usize) -> Samples {    let dir = fresh_dir("tool");
     let workspace = dir.join("workspace");
     std::fs::create_dir_all(&workspace).expect("create the bench workspace");
     let mut content = String::new();

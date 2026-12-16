@@ -41,6 +41,27 @@ release 构建、`--iterations 20`、标签 `next@97d00f5-2026-12-17`：
 
 这些数字是**基线**，不是目标达成证据。优化后必须在同一台机器、同一 release profile、同一采样次数下重跑并逐项对比。
 
+### 启动分解（2026-12-17，release，`--iterations 10`）
+
+每个组件单独在一个全新目录上打开，因此各项可相互比较，但不应直接相加。
+
+| 组件 | median (ms) |
+| --- | ---: |
+| runtime_authorities（Ledger/Idempotency/Approval/Inbox） | 20.65 |
+| memory | 10.51 |
+| library（检索索引） | 6.92 |
+| automation | 6.18 |
+| skills | 0.35 |
+| application | 0.30 |
+| mcp | 0.27 |
+| model_authority | 0.27 |
+| capability_host | 0.06 |
+| **core_open 合计** | **42.24** |
+| **portable_self_test** | **46.65** |
+| **cold_start 合计** | **118.96** |
+
+结论：`core_open` 由 SQLite 权威的打开与迁移主导；headless 冷启动还包含一次自检。下一次优化应针对“很少使用却总是打开”的权威（memory、library、automation）做惰性初始化，并保持权威语义与失败关闭行为不变；自检成本另行分析。优化前先保留本节数据作为对照。
+
 ## 限制
 
 - 本机无 Docker、无 Python/uv；容器与跨平台数据需在外部环境补充。
