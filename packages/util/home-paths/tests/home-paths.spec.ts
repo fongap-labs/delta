@@ -5,11 +5,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   AGENTS_HOME_DIR_NAME,
   DEFAULT_AGENTS_HOME_DISPLAY,
+  DEFAULT_DELTA_HOME_DISPLAY,
   DEFAULT_DSH_HOME_DISPLAY,
+  DELTA_HOME_DIR_NAME,
+  DELTA_HOME_ENV,
   DSH_HOME_DIR_NAME,
+  DSH_HOME_ENV,
   agentsHomeDisplay,
   canonicalizeWatchPath,
   defaultAgentsHome,
+  defaultDeltaHome,
   defaultDshHome,
   dshCachePath,
   dshHomeDisplay,
@@ -17,6 +22,7 @@ import {
   dshPath,
   expandHomePath,
   resolveAgentsHome,
+  resolveDeltaHome,
   resolveDshHome,
 } from '@deepseek-ai/dsh-home-paths'
 
@@ -24,43 +30,52 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
-describe('dsh path helpers', () => {
-  it('owns the shared default DSH home directory name', () => {
+describe('delta path helpers', () => {
+  it('owns the independent Delta home and retains the legacy DSH migration name', () => {
+    expect(DELTA_HOME_DIR_NAME).toBe('.delta')
+    expect(DEFAULT_DELTA_HOME_DISPLAY).toBe('~/.delta')
+    expect(defaultDeltaHome()).toBe(join(homedir(), '.delta'))
+    expect(defaultDshHome()).toBe(defaultDeltaHome())
     expect(DSH_HOME_DIR_NAME).toBe('.dsh')
     expect(DEFAULT_DSH_HOME_DISPLAY).toBe('~/.dsh')
-    expect(defaultDshHome()).toBe(join(homedir(), '.dsh'))
   })
 
   it('expands tilde paths without changing non-tilde paths', () => {
     expect(expandHomePath('~')).toBe(homedir())
-    expect(expandHomePath('~/.dsh')).toBe(join(homedir(), '.dsh'))
-    expect(expandHomePath('~\\.dsh')).toBe(join(homedir(), '.dsh'))
-    expect(expandHomePath('/tmp/.dsh')).toBe('/tmp/.dsh')
-    expect(expandHomePath('~other/.dsh')).toBe('~other/.dsh')
+    expect(expandHomePath('~/.delta')).toBe(join(homedir(), '.delta'))
+    expect(expandHomePath('~\\.delta')).toBe(join(homedir(), '.delta'))
+    expect(expandHomePath('/tmp/.delta')).toBe('/tmp/.delta')
+    expect(expandHomePath('~other/.delta')).toBe('~other/.delta')
   })
 
-  it('resolves explicit path before DSH_HOME and the default', () => {
-    const envHome = join(homedir(), 'env-dsh')
+  it('resolves explicit path before DELTA_HOME, legacy DSH_HOME and the default', () => {
+    const deltaHome = join(homedir(), 'env-delta')
+    const legacyHome = join(homedir(), 'env-dsh')
 
-    expect(resolveDshHome('/tmp/explicit-dsh', { DSH_HOME: '~/env-dsh' })).toBe(resolve('/tmp/explicit-dsh'))
-    expect(resolveDshHome(undefined, { DSH_HOME: '~/env-dsh' })).toBe(envHome)
-    expect(resolveDshHome(undefined, {})).toBe(defaultDshHome())
+    expect(resolveDeltaHome('/tmp/explicit-delta', { DELTA_HOME: '~/env-delta', DSH_HOME: '~/env-dsh' }))
+      .toBe(resolve('/tmp/explicit-delta'))
+    expect(resolveDeltaHome(undefined, { DELTA_HOME: '~/env-delta', DSH_HOME: '~/env-dsh' })).toBe(deltaHome)
+    expect(resolveDeltaHome(undefined, { DSH_HOME: '~/env-dsh' })).toBe(legacyHome)
+    expect(resolveDeltaHome(undefined, {})).toBe(defaultDeltaHome())
+    expect(resolveDshHome(undefined, { DSH_HOME: '~/env-dsh' })).toBe(legacyHome)
   })
 
-  it('treats an empty or whitespace-only DSH_HOME as unset', () => {
-    expect(resolveDshHome(undefined, { DSH_HOME: '' })).toBe(defaultDshHome())
-    expect(resolveDshHome(undefined, { DSH_HOME: '   ' })).toBe(defaultDshHome())
+  it('treats empty or whitespace-only overrides as unset', () => {
+    expect(resolveDeltaHome(undefined, { DELTA_HOME: '', DSH_HOME: '' })).toBe(defaultDeltaHome())
+    expect(resolveDeltaHome(undefined, { DELTA_HOME: '   ', DSH_HOME: '' })).toBe(defaultDeltaHome())
+    expect(resolveDeltaHome(undefined, { DELTA_HOME: '', DSH_HOME: '   ' })).toBe(defaultDeltaHome())
   })
 
-  it('joins child segments onto the resolved DSH_HOME', () => {
-    vi.stubEnv('DSH_HOME', '~/env-dsh')
-    expect(dshHomePath()).toBe(join(homedir(), 'env-dsh'))
-    expect(dshHomePath('storages', 'cache')).toBe(join(homedir(), 'env-dsh', 'storages', 'cache'))
+  it('joins child segments onto the resolved Delta home', () => {
+    vi.stubEnv('DELTA_HOME', '~/env-delta')
+    expect(dshHomePath()).toBe(join(homedir(), 'env-delta'))
+    expect(dshHomePath('storages', 'cache')).toBe(join(homedir(), 'env-delta', 'storages', 'cache'))
   })
 
-  it('labels a resolved home by whether it is the default root', () => {
-    expect(dshHomeDisplay(resolve(defaultDshHome()))).toBe('~/.dsh')
-    expect(dshHomeDisplay('/some/other/root')).toBe('$DSH_HOME')
+  it('labels a resolved home by whether it is the default root and which override supplied it', () => {
+    expect(dshHomeDisplay(resolve(defaultDeltaHome()), {})).toBe('~/.delta')
+    expect(dshHomeDisplay(join(homedir(), 'env-delta'), { [DELTA_HOME_ENV]: '~/env-delta' })).toBe('$DELTA_HOME')
+    expect(dshHomeDisplay(join(homedir(), 'env-dsh'), { [DSH_HOME_ENV]: '~/env-dsh' })).toBe('$DSH_HOME')
   })
 
   it('owns the shared default agents home directory name', () => {
@@ -83,18 +98,18 @@ describe('dsh path helpers', () => {
   })
 
   it('labels a resolved agents home by whether it is the default root', () => {
-    expect(agentsHomeDisplay(resolve(defaultAgentsHome()))).toBe('~/.agents')
+    expect(agentsHomeDisplay(resolve(defaultAgentsHome()), {})).toBe('~/.agents')
     expect(agentsHomeDisplay('/some/other/root')).toBe('$DSH_AGENTS_HOME')
   })
 
   it.each([
-    [undefined, join(homedir(), '.dsh')],
-    ['', join(homedir(), '.dsh')],
-    ['   ', join(homedir(), '.dsh')],
-    ['~/env-dsh', join(homedir(), 'env-dsh')],
-    ['./relative-dsh', resolve('./relative-dsh')],
-  ] as const)('resolves cache paths with DSH_HOME=%j', (home, expectedHome) => {
-    vi.stubEnv('DSH_HOME', home)
+    [undefined, join(homedir(), '.delta')],
+    ['', join(homedir(), '.delta')],
+    ['   ', join(homedir(), '.delta')],
+    ['~/env-delta', join(homedir(), 'env-delta')],
+    ['./relative-delta', resolve('./relative-delta')],
+  ] as const)('resolves cache paths with DELTA_HOME=%j', (home, expectedHome) => {
+    vi.stubEnv('DELTA_HOME', home)
     try {
       expect(dshCachePath()).toBe(join(expectedHome, 'cache'))
       expect(dshCachePath('models', 'index.json')).toBe(join(expectedHome, 'cache', 'models', 'index.json'))
@@ -103,25 +118,35 @@ describe('dsh path helpers', () => {
     }
   })
 
-  it('resolves configured cache homes before the environment', () => {
+  it('still resolves an explicit legacy DSH_HOME override', () => {
     vi.stubEnv('DSH_HOME', '~/env-dsh')
     try {
-      expect(dshCachePath({ dshHome: '~/explicit-dsh' })).toBe(join(homedir(), 'explicit-dsh', 'cache'))
-      expect(dshCachePath({ dshHome: './explicit-dsh' }, 'attachments', 'request-images'))
-        .toBe(resolve('./explicit-dsh/cache/attachments/request-images'))
-      expect(dshCachePath({}, 'attachments')).toBe(join(homedir(), 'env-dsh', 'cache', 'attachments'))
+      expect(dshCachePath()).toBe(join(homedir(), 'env-dsh', 'cache'))
+      expect(dshHomePath('sessions')).toBe(join(homedir(), 'env-dsh', 'sessions'))
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it('resolves configured cache homes before the environment', () => {
+    vi.stubEnv('DELTA_HOME', '~/env-delta')
+    try {
+      expect(dshCachePath({ dshHome: '~/explicit-delta' })).toBe(join(homedir(), 'explicit-delta', 'cache'))
+      expect(dshCachePath({ dshHome: './explicit-delta' }, 'attachments', 'request-images'))
+        .toBe(resolve('./explicit-delta/cache/attachments/request-images'))
+      expect(dshCachePath({}, 'attachments')).toBe(join(homedir(), 'env-delta', 'cache', 'attachments'))
     } finally {
       vi.unstubAllEnvs()
     }
   })
 
   it.each([
-    [undefined, join(homedir(), '.dsh')],
-    ['', join(homedir(), '.dsh')],
-    ['~/env-dsh', join(homedir(), 'env-dsh')],
-    ['./relative-dsh', resolve('./relative-dsh')],
-  ] as const)('resolves category paths with DSH_HOME=%j', (home, expectedHome) => {
-    vi.stubEnv('DSH_HOME', home)
+    [undefined, join(homedir(), '.delta')],
+    ['', join(homedir(), '.delta')],
+    ['~/env-delta', join(homedir(), 'env-delta')],
+    ['./relative-delta', resolve('./relative-delta')],
+  ] as const)('resolves category paths with DELTA_HOME=%j', (home, expectedHome) => {
+    vi.stubEnv('DELTA_HOME', home)
     for (const category of ['config', 'data', 'state', 'cache', 'backup'] as const) {
       expect(dshPath(category)).toBe(join(expectedHome, category))
       expect(dshPath(category, 'owner', 'file.json')).toBe(join(expectedHome, category, 'owner', 'file.json'))
@@ -129,9 +154,9 @@ describe('dsh path helpers', () => {
   })
 
   it('resolves a configured category home before the environment', () => {
-    vi.stubEnv('DSH_HOME', '~/env-dsh')
-    expect(dshPath({ category: 'state', dshHome: '~/explicit-dsh' }, 'logs')).toBe(join(homedir(), 'explicit-dsh', 'state', 'logs'))
-    expect(dshPath({ category: 'data', dshHome: undefined })).toBe(join(homedir(), 'env-dsh', 'data'))
+    vi.stubEnv('DELTA_HOME', '~/env-delta')
+    expect(dshPath({ category: 'state', dshHome: '~/explicit-delta' }, 'logs')).toBe(join(homedir(), 'explicit-delta', 'state', 'logs'))
+    expect(dshPath({ category: 'data', dshHome: undefined })).toBe(join(homedir(), 'env-delta', 'data'))
   })
 
   it('canonicalizes a watcher ancestor while preserving a missing suffix', async () => {

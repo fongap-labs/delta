@@ -87,14 +87,19 @@ describe('ShellEnvRegistry', () => {
     }
   })
 
-  it('resolves DSH_HOME from the ambient override or the user-home default', () => {
+  it('resolves the Delta data root from DELTA_HOME, explicit legacy DSH_HOME, or the Delta default', () => {
+    vi.stubEnv('DELTA_HOME', './ambient-delta-home')
     vi.stubEnv('DSH_HOME', './ambient-dsh-home')
-    const fromEnvironment = new ShellEnvRegistry(new Context())
-    expect(fromEnvironment.collect(execution()).DSH_HOME).toBe(resolve('./ambient-dsh-home'))
+    const fromDeltaEnvironment = new ShellEnvRegistry(new Context())
+    expect(fromDeltaEnvironment.collect(execution()).DSH_HOME).toBe(resolve('./ambient-delta-home'))
+
+    vi.stubEnv('DELTA_HOME', undefined)
+    const fromLegacyEnvironment = new ShellEnvRegistry(new Context())
+    expect(fromLegacyEnvironment.collect(execution()).DSH_HOME).toBe(resolve('./ambient-dsh-home'))
 
     vi.stubEnv('DSH_HOME', undefined)
     const fromDefault = new ShellEnvRegistry(new Context())
-    expect(fromDefault.collect(execution()).DSH_HOME).toBe(join(homedir(), '.dsh'))
+    expect(fromDefault.collect(execution()).DSH_HOME).toBe(join(homedir(), '.delta'))
   })
 
   it('collects declared contributor variables and omits unavailable values', () => {

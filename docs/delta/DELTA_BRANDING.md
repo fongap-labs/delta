@@ -5,7 +5,7 @@
 ## 一、原则
 
 1. **对外品牌独立**：用户可见的产品名称、代理自我介绍、系统提示词、交互文案、通知、帮助文档和界面标题使用 Delta。
-2. **对内技术兼容**：包名、协议字段、环境变量、存储路径、插件契约和命令别名保留上游形状，不为字面去品牌化而破坏消费者。
+2. **对内技术兼容**：包名、协议字段、插件契约、兼容环境变量和命令别名在确有消费者时保留上游形状，不为字面去品牌化而破坏消费者；默认用户数据根与产品构建身份由 Delta 自主管理，不沿用上游默认存储位置或品牌标题。
 3. **单一来源**：产品名称、描述、主代理角色和自我介绍由 `@delta/product-brand` 维护；界面语言文件与文档引用同一术语，不另造同义名称。
 4. **最小侵入**：通过 Host 组合覆盖提示词段落、产品配置和呈现层实现，不直接改写能力包的默认行为。
 5. **合法保留**：上游许可证、版权声明、第三方归属、Cordis 名称和合法模型名称保持原文。
@@ -34,10 +34,10 @@ Brand 插件在 `system-prompt` 之后挂载，并以相同段落名和顺序注
 
 - `dsh` 兼容命令，以及 `delta` 标准命令。
 - `@deepseek-ai/dsh-*`、`@deepseek-ai/cordis`、`@deepseek-ai/schemastery` 等包名。
-- `DSH_HOME`、`DSH_PROFILE`、`DSH_WEB_URL`、`DSH_*` 运行时环境变量。
+- `DELTA_HOME` 为 Delta 数据根覆盖变量，默认根为 `~/.delta`；显式 `DSH_HOME`、`DSH_PROFILE`、`DSH_WEB_URL`、`DSH_*` 运行时环境变量在兼容边界内保留，不作为默认共享目录。
 - `engines.dsh`、`dsh.client`、`dsh.bundle`、Manifest 字段与 `dsh` 深链协议。
 - `window.__DSH_BOOT__`、`__DSH_TRANSPORT__` 等浏览器注入契约。
-- 会话、配置、凭据和存储格式；品牌改造不得迁移或静默复用上游 Harness 的用户数据。
+- 会话、配置、凭据和存储格式兼容既有 Delta 数据；品牌改造不得静默复用上游 Harness 用户数据，旧 `~/.dsh` 只通过显式迁移工具或明确的兼容覆盖访问。
 - DeepSeek 等合法模型、提供方和服务名称，以及 Cordis 和第三方版权。
 
 `dsh-doc` Skill 的目录名和调用名属于已安装插件可引用的技术标识，继续保留；其文档标题与说明以 Delta 为主语，并明确 DSH 是兼容运行时。
@@ -47,6 +47,7 @@ Brand 插件在 `system-prompt` 之后挂载，并以相同段落名和顺序注
 - `apps/desktop/scripts/electron-builder-config.mjs` 是非便携、上游兼容的桌面构建配置，保留原生产品名与安装路径以维持既有数据目录；Delta 的 Windows x64 便携发行使用 `apps/desktop/delta-electron-builder.config.mjs`，其 `productName` 为 `Delta`。上游兼容安装器、CLI 启动器、卸载登记和更新测试沿用其原生名称；Delta 便携发行使用 `Delta.exe`、`Delta.cmd` 与 `delta` 命令。
 - `@deepseek-ai/dsh-system-prompt` 的默认身份段落保持上游原文，供未挂载 Delta Brand 的兼容组合使用；Delta profile 由 Brand 覆盖。
 - `packages/context/harness-dev-context` 的 `LEGACY_*` 前缀用于匹配已记录会话的旧提示词，原文冻结，不参与当前品牌文本。
+- 旧数据兼容路径：显式 `DSH_HOME` 和旧 `~/.dsh` 仅通过 `@deepseek-ai/dsh-home-paths` 的兼容回退或 `pnpm run migrate:home` 显式迁移访问；默认 `~/.delta` 与其他 DSH 产品数据目录相互独立。
 
 ## 四、覆盖范围
 

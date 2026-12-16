@@ -57,7 +57,7 @@ describe('@delta/product-brand', () => {
   })
 
   it('keeps compatibility identifiers out of the brand text', () => {
-    expect(Object.values(ProductBrand.COMPATIBILITY_IDENTIFIERS)).toEqual(expect.arrayContaining(['dsh', 'DSH_HOME', 'engines.dsh']))
+    expect(Object.values(ProductBrand.COMPATIBILITY_IDENTIFIERS)).toEqual(expect.arrayContaining(['dsh', 'DELTA_HOME', 'DSH_HOME', 'engines.dsh']))
     expect(ProductBrand.PRODUCT_NAME).toBe('Delta')
     expect(ProductBrand.AGENT_ROLE).toBe('lead')
     expect(ProductBrand.AGENT_INTRODUCTION.zh).toContain('Delta 的主代理')

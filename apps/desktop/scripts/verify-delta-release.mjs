@@ -87,6 +87,7 @@ try {
     ...process.env,
     DELTA_PORTABLE: '1',
     DELTA_PORTABLE_ROOT: directory,
+    DELTA_HOME: home,
     DSH_HOME: home,
     DSH_DESKTOP_USER_DATA_DIR: userData,
     APPDATA: userData,

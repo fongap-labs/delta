@@ -79,12 +79,14 @@
     - id: agent
       name: '@deepseek-ai/dsh-agent'
 
-    # The transport-independent default for Agents created by entry points.
+    # Delta owns the default route selection. Prefer the user-provisioned
+    # API-key route over the optional DeepSeek account route so ordinary tasks
+    # do not require an official account or DSH-specific authentication.
     # Settings may supply a saved selection; consumers read it at creation time.
     - id: agent-default-model
       name: '@deepseek-ai/dsh-agent-default-model'
       config:
-        provider: deepseek-account
+        provider: deepseek-official
         model: deepseek-flash
 
     - id: jobs
@@ -122,6 +124,11 @@
 
     - id: credentials
       name: '@deepseek-ai/dsh-credentials-local'
+
+    # User-provisioned DeepSeek API-key route. Optional account login remains
+    # available, but it is not required to execute ordinary tasks.
+    - id: llm-deepseek
+      name: '@deepseek-ai/dsh-llm-deepseek-api-key'
 
     # The pi-ai multi-provider twin, mounted dormant: zero routes (and no extra
     # models in the picker) until a `llm-pi-ai:` settings section supplies provider
