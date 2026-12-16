@@ -1,0 +1,4 @@
+# Default review routing for the repository.
+# Branch protection does not currently require code-owner review, so this file
+# routes requests but does not gate merges by itself.
+* @fongap
