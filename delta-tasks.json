@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-16T21:24:56.891Z",
+  "last_updated": "2026-12-16T21:35:07.446Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -4710,37 +4710,51 @@
           "test_entry": "apps/desktop/tests/pack-local-packages.spec.ts",
           "commands": [
             "node node_modules/vitest/vitest.mjs run apps/desktop/tests/pack-local-packages.spec.ts --testTimeout=120000",
-            "node node_modules/vitest/vitest.mjs run packages/client/ui-settings-account/tests/sign-out-dialog.client.spec.tsx"
+            "node node_modules/vitest/vitest.mjs run packages/client/ui-settings-account/tests/sign-out-dialog.client.spec.tsx",
+            "node node_modules/vitest/vitest.mjs run packages/client/ui-settings-account/tests/apply.client.spec.ts --testTimeout=60000"
           ],
           "inputs": [
             "apps/desktop/tests/pack-local-packages.spec.ts",
             "apps/desktop/scripts/pack-local-packages.ts",
             "packages/client/ui-settings-account/tests/expected",
-            "packages/client/ui-settings-account/tests/sign-out-dialog.client.spec.tsx"
+            "packages/client/ui-settings-account/tests/sign-out-dialog.client.spec.tsx",
+            "packages/client/ui-settings-account/tests/apply.client.spec.ts"
           ],
           "evidence": [
             {
-              "source_sha": "3f89f999858da9864120e8086b1ef7622e84deef",
+              "source_sha": "3872836cc65f2664c23fb2070c1aaa65add33eba",
               "command": "node node_modules/vitest/vitest.mjs run apps/desktop/tests/pack-local-packages.spec.ts --testTimeout=120000",
               "test_entry": "apps/desktop/tests/pack-local-packages.spec.ts",
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
-              "artifact_digest": "sha256:9a6624634648666f0b8fc780ff9a2bacb8eb7d41ea461285384a8a07e0c097d5",
-              "input_fingerprint": "sha256:203223347d46c63fa41ede33a38b4197ed190ec2e7c41a5b9541e4f6b28112af",
-              "recorded_at": "2026-12-16T21:24:01.905Z",
+              "artifact_digest": "sha256:6ff5cd1da9cb2919463012a635287d38c0927afdb671d4f34156de4fc9fda73d",
+              "input_fingerprint": "sha256:ff1b64478f74f5e0d1e4ba7c701c6830d5d2982f6e44b3abc199936241599be6",
+              "recorded_at": "2026-12-16T21:33:05.261Z",
               "pr": null
             },
             {
-              "source_sha": "3f89f999858da9864120e8086b1ef7622e84deef",
+              "source_sha": "3872836cc65f2664c23fb2070c1aaa65add33eba",
               "command": "node node_modules/vitest/vitest.mjs run packages/client/ui-settings-account/tests/sign-out-dialog.client.spec.tsx",
               "test_entry": "apps/desktop/tests/pack-local-packages.spec.ts",
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
-              "artifact_digest": "sha256:d3db4d4dd512e5b57a3844c84c27e8569ef3ef9e3f03125d6ea6c1cb31c14600",
-              "input_fingerprint": "sha256:203223347d46c63fa41ede33a38b4197ed190ec2e7c41a5b9541e4f6b28112af",
-              "recorded_at": "2026-12-16T21:24:09.872Z",
+              "artifact_digest": "sha256:8a366e998684e26f518276708d1fbc33d6bd7bdd5f387f1d0942314b9b9304cf",
+              "input_fingerprint": "sha256:ff1b64478f74f5e0d1e4ba7c701c6830d5d2982f6e44b3abc199936241599be6",
+              "recorded_at": "2026-12-16T21:33:21.103Z",
+              "pr": null
+            },
+            {
+              "source_sha": "3872836cc65f2664c23fb2070c1aaa65add33eba",
+              "command": "node node_modules/vitest/vitest.mjs run packages/client/ui-settings-account/tests/apply.client.spec.ts --testTimeout=60000",
+              "test_entry": "apps/desktop/tests/pack-local-packages.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:ef7c43e5b1bc8e14fdc6350541da6a6f3d25cfb64b351d011446301eee1b6026",
+              "input_fingerprint": "sha256:ff1b64478f74f5e0d1e4ba7c701c6830d5d2982f6e44b3abc199936241599be6",
+              "recorded_at": "2026-12-16T21:34:21.082Z",
               "pr": null
             }
           ]
