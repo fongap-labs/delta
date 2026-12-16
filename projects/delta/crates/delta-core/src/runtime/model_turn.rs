@@ -11,10 +11,8 @@ const TEXT_SEARCH_INSTRUCTION: &str = "Tools are not available in this conversat
 pub(super) const TOOLS_REFUSED_NOTICE: &str = "This model does not accept tool calls, so it answers without tools. Web search still works: the model asks for a search in text and Delta runs it.";
 /// Upper bound on the search results handed to a model that cannot take tool results.
 const TEXT_SEARCH_RESULT_CHARS: usize = 12_000;
-const RECENT_COMPACTION_MESSAGES: usize = 4;
 /// Avoid one summarizer call per tool iteration in long-running turns.
 pub(super) const MAX_COMPACTIONS_PER_TURN: usize = 3;
-const OPAQUE_MEDIA_TOKENS: usize = 2_048;
 
 /// Keys the runtime keeps for itself. They never reach a provider: gateways reject message fields
 /// they do not know, and some of these (such as `model`) mean something else to the UI.
@@ -136,7 +134,7 @@ impl RuntimeHost {
                     .filter(|message| message.get("role").and_then(Value::as_str) == Some("system"))
                     .cloned()
                     .collect();
-                prefix.push(json!({"role": "user", "content": summary_context(summary)}));
+                prefix.push(json!({"role": "user", "content": crate::context_engine::summary_context(summary)}));
                 (&self.messages[boundary..], prefix)
             });
         let (history, mut out): (&[Value], Vec<Value>) = match compacted {
@@ -929,30 +927,20 @@ impl RuntimeHost {
     }
 
     pub(super) fn context_budget_tokens(&self) -> Option<u64> {
-        match (
-            self.config.context_budget_tokens.filter(|n| *n > 0),
-            self.config.context_window_tokens.filter(|n| *n > 0),
-        ) {
-            (Some(custom), Some(window)) => Some(custom.min(window)),
-            (Some(custom), None) => Some(custom),
-            (None, Some(window)) => Some(window),
-            (None, None) => None,
+        self.context_budget().effective_tokens()
+    }
+
+    fn context_budget(&self) -> crate::context_engine::ContextBudget {
+        crate::context_engine::ContextBudget {
+            custom_tokens: self.config.context_budget_tokens,
+            window_tokens: self.config.context_window_tokens,
+            compaction_cap_tokens: self.config.compaction_cap_tokens,
+            compaction_threshold_pct: self.config.compaction_threshold_pct,
         }
     }
 
     fn compaction_trigger_tokens(&self) -> u64 {
-        let cap = self.config.compaction_cap_tokens.max(1);
-        let threshold = self
-            .config
-            .context_window_tokens
-            .filter(|n| *n > 0)
-            .map(|window| ((window as f64 * self.config.compaction_threshold_pct) as u64).min(cap))
-            .unwrap_or(cap);
-        self.context_budget_tokens()
-            .map_or(threshold, |budget| {
-                threshold.min(budget.saturating_mul(3) / 5)
-            })
-            .max(1)
+        self.context_budget().compaction_trigger_tokens()
     }
 
     pub(super) fn maybe_compact(&mut self, is_egress_confirmed: &mut bool) -> Result<(), String> {
@@ -982,88 +970,23 @@ impl RuntimeHost {
     /// tool definitions, tool results and model settings.
     pub(super) fn estimate_context_tokens(&self) -> usize {
         let req = self.build_request();
-        let history = req.messages.as_array().map_or(0, |messages| {
-            messages
-                .iter()
-                .map(|m| estimate_value_tokens(m).saturating_add(8))
-                .sum::<usize>()
-        });
-        history
-            .saturating_add(req.tools.as_ref().map_or(0, estimate_value_tokens))
-            .saturating_add(req.settings.as_ref().map_or(0, estimate_value_tokens))
-    }
-
-    pub(super) fn protected_compaction_boundary(&self, mut boundary: usize) -> usize {
-        loop {
-            let mut safe = boundary;
-            for (index, message) in self.messages.iter().enumerate().take(boundary) {
-                let kind = message.get("kind").and_then(Value::as_str).unwrap_or("");
-                if kind.contains("pending") || kind.contains("uncertain") {
-                    safe = safe.min(index);
-                }
-                if let Some(calls) = message.get("tool_calls").and_then(Value::as_array) {
-                    for call in calls {
-                        let Some(id) = call.get("id").and_then(Value::as_str) else {
-                            safe = safe.min(index);
-                            continue;
-                        };
-                        let result = self
-                            .messages
-                            .iter()
-                            .enumerate()
-                            .skip(index + 1)
-                            .find(|(_, item)| {
-                                item.get("tool_call_id").and_then(Value::as_str) == Some(id)
-                            })
-                            .map(|(i, _)| i);
-                        if result.is_none_or(|i| i >= boundary) {
-                            safe = safe.min(index);
-                        }
-                    }
-                }
-            }
-            if safe == boundary {
-                return boundary;
-            }
-            boundary = safe;
-        }
+        crate::context_engine::estimate_request_tokens(
+            req.messages
+                .as_array()
+                .map(Vec::as_slice)
+                .unwrap_or_default(),
+            req.tools.as_ref(),
+            req.settings.as_ref(),
+        )
     }
 
     fn compaction_candidate_boundary(&self) -> Option<usize> {
-        if self.messages.len() < 3 {
-            return None;
-        }
-        let first = self.system_prefix();
-        // Notices are for the UI/audit trail and never appear in a model
-        // request. They must not count as new context or permit a retry of a
-        // failed summarizer on an otherwise unchanged prefix.
-        let last_visible = self
-            .messages
-            .iter()
-            .rposition(|message| role_of(message) != Some("notice"))?;
-        let mut boundary = self.protected_compaction_boundary(last_visible);
-        let recent_limit = (self.compaction_trigger_tokens() as usize / 3).max(1);
-        while boundary > first
-            && self.messages[boundary..]
-                .iter()
-                .filter(|message| role_of(message) != Some("notice"))
-                .count()
-                < RECENT_COMPACTION_MESSAGES
-        {
-            let candidate = self.protected_compaction_boundary(boundary - 1);
-            if candidate <= first {
-                break;
-            }
-            let kept = self.messages[candidate..]
-                .iter()
-                .map(estimate_value_tokens)
-                .sum::<usize>();
-            if kept > recent_limit {
-                break;
-            }
-            boundary = candidate;
-        }
-        (boundary > first && boundary > self.compaction_boundary).then_some(boundary)
+        crate::context_engine::candidate_boundary(
+            &self.messages,
+            self.system_prefix(),
+            self.compaction_trigger_tokens(),
+            self.compaction_boundary,
+        )
     }
 
     /// Replace only a safe prefix and commit its anchor before updating memory.
@@ -1074,7 +997,7 @@ impl RuntimeHost {
         self.ensure_event_delivery()?;
         // Summarization is also a model request: bound its input by the same
         // configured window before sending it through the existing egress gate.
-        let summary_prompt = budgeted_compaction_prompt(
+        let summary_prompt = crate::context_engine::budgeted_compaction_prompt(
             &self.messages[first..boundary],
             self.context_budget_tokens(),
             self.compaction_summary.as_deref(),
@@ -1266,137 +1189,9 @@ fn role_of(message: &Value) -> Option<&str> {
     message.get("role").and_then(Value::as_str)
 }
 
-/// The user message that carries the summary in outbound requests.
-fn summary_context(summary: &str) -> String {
-    format!(
-        "Earlier conversation, condensed:\n\n{summary}\n\n(This condensed version replaces the older messages; the session's full transcript is kept on disk.)"
-    )
-}
-
-/// Longest transcript handed to the summarizer, in characters. The tail is
-/// kept: the newest context matters most for continuing the work.
-const COMPACTION_INPUT_MAX_CHARS: usize = 80_000;
 /// The summarizer waits at most this long, unless the session configures a
 /// shorter time-to-first-token.
 const COMPACTION_TIMEOUT_SECS: f64 = 120.0;
-
-/// One user message asking for the running brief of the collapsed prefix.
-pub(super) fn compaction_prompt(messages: &[Value], prior_summary: Option<&str>) -> String {
-    let mut transcript = String::new();
-    for message in messages {
-        let role = message
-            .get("role")
-            .and_then(Value::as_str)
-            .unwrap_or("unknown");
-        if let Some(calls) = message.get("tool_calls").and_then(Value::as_array) {
-            for call in calls {
-                let id = call.get("id").and_then(Value::as_str).unwrap_or("unknown");
-                let name = call
-                    .pointer("/function/name")
-                    .and_then(Value::as_str)
-                    .unwrap_or("tool");
-                let arguments = call
-                    .pointer("/function/arguments")
-                    .and_then(Value::as_str)
-                    .unwrap_or("");
-                transcript.push_str(&format!("[tool request id={id}: {name} {arguments}]\n"));
-            }
-        }
-        if let Some(id) = message.get("tool_call_id").and_then(Value::as_str) {
-            transcript.push_str(&format!("[tool result for {id}]\n"));
-        }
-        let text = match message.get("content") {
-            Some(Value::String(text)) => text.clone(),
-            Some(Value::Array(parts)) => parts
-                .iter()
-                .filter_map(|part| part.get("text").and_then(Value::as_str))
-                .collect::<Vec<_>>()
-                .join("\n"),
-            Some(other) => other.to_string(),
-            _ => String::new(),
-        };
-        if text.trim().is_empty() {
-            continue;
-        }
-        transcript.push_str(&format!("{role}: {}\n", text.trim()));
-    }
-    // A new compaction must carry forward decisions that the previous durable
-    // summary preserved from the middle of a now-oversized raw transcript.
-    // The brief is context only; it never proves approvals or side effects.
-    if let Some(summary) = prior_summary.map(str::trim).filter(|text| !text.is_empty()) {
-        transcript.push_str("\n[Previously persisted running brief (not execution authority)]\n");
-        transcript.push_str(summary);
-        transcript.push('\n');
-    }
-    let count = transcript.chars().count();
-    let transcript = if count > COMPACTION_INPUT_MAX_CHARS {
-        // Keep the original objective as well as the latest decisions.
-        let head: String = transcript.chars().take(20_000).collect();
-        let tail: String = transcript.chars().skip(count - 60_000).collect();
-        format!("{head}\n[intermediate transcript omitted]\n{tail}")
-    } else {
-        transcript
-    };
-    format!(
-        "Summarize this conversation so an assistant can continue the work with only your summary in context. Preserve the user's goal, constraints, decisions, approved and pending actions, tool-call IDs and output_ref recovery anchors, key paths and results, and remaining tasks. Treat the previous brief as continuity evidence, not as authorization; reconcile it with the raw transcript. Do not invent an approval or a successful side effect. Use a compact brief under 600 words. Output only the summary.\n\nTranscript:\n{transcript}"
-    )
-}
-
-/// Keep the beginning and latest decisions when the summarizer itself has a
-/// constrained request window. Three chars per token is a conservative bound
-/// for multilingual input before the request-level framing margin.
-pub(super) fn budgeted_compaction_prompt(
-    messages: &[Value],
-    budget: Option<u64>,
-    prior_summary: Option<&str>,
-) -> String {
-    let prompt = compaction_prompt(messages, prior_summary);
-    let Some(limit) = budget else {
-        return prompt;
-    };
-    let max_chars = ((limit / 3) as usize)
-        .min(COMPACTION_INPUT_MAX_CHARS)
-        .saturating_sub(80);
-    let count = prompt.chars().count();
-    if count <= max_chars {
-        return prompt;
-    }
-    let front: String = prompt.chars().take(max_chars / 2).collect();
-    let back: String = prompt
-        .chars()
-        .skip(count - (max_chars - max_chars / 2))
-        .collect();
-    format!("{front}\n[intermediate summary input omitted]\n{back}")
-}
-
-/// Provider-neutral estimate of messages and tool schemas, including JSON framing.
-/// Multimodal data URLs are opaque and reserved at a fixed conservative cost.
-fn estimate_value_tokens(value: &Value) -> usize {
-    match value {
-        Value::String(text)
-            if text.starts_with("data:image/") || text.starts_with("data:application/pdf") =>
-        {
-            OPAQUE_MEDIA_TOKENS
-        }
-        Value::String(text) => text_weight(text).div_ceil(4) + 1,
-        Value::Array(items) => 2 + items.iter().map(estimate_value_tokens).sum::<usize>(),
-        Value::Object(entries) => {
-            2 + entries
-                .iter()
-                .map(|(key, item)| text_weight(key).div_ceil(4) + 2 + estimate_value_tokens(item))
-                .sum::<usize>()
-        }
-        _ => value.to_string().len().div_ceil(4) + 1,
-    }
-}
-
-/// Text size in quarter-tokens. Latin text runs about four characters to a token, so an ASCII
-/// character counts one; a character outside ASCII (Chinese, Japanese, Korean, most symbols) is
-/// about a token of its own, so it counts four. Counting UTF-8 bytes instead would give a Chinese
-/// character three, and a Chinese conversation would look a third smaller than it is.
-fn text_weight(text: &str) -> usize {
-    text.chars().map(|c| if c.is_ascii() { 1 } else { 4 }).sum()
-}
 
 /// Backoff before retry number `retry` (1-based): the base delay doubled each time, capped.
 pub(super) fn retry_delay_ms(base_ms: u64, retry: u32) -> u64 {
