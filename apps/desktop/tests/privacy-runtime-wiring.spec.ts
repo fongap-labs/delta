@@ -82,4 +82,5 @@ it('does not persist update cleanup diagnostics or activate qualification journa
   expect(desktop).toContain("const journalDirectory = process.env.DELTA_PORTABLE === '1' ? undefined")
   const coordinator = readFileSync(new URL('../src/update-coordinator.ts', import.meta.url), 'utf8')
   expect(coordinator).toContain('&& hasDeltaUpdateFeed()')
+  expect(coordinator).not.toContain('dsh-desk')
 })

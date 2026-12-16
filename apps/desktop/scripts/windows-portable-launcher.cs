@@ -31,6 +31,7 @@ internal static class DeltaPortableLauncher
             string temporary = Path.Combine(data, "Temp");
             start.EnvironmentVariables["DELTA_PORTABLE"] = "1";
             start.EnvironmentVariables["DELTA_PORTABLE_ROOT"] = root;
+            start.EnvironmentVariables["DELTA_HOME"] = home;
             start.EnvironmentVariables["DSH_HOME"] = home;
             start.EnvironmentVariables["DSH_DESKTOP_USER_DATA_DIR"] = userData;
             start.EnvironmentVariables["APPDATA"] = userData;

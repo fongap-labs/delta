@@ -5,6 +5,7 @@ export function createPortableCliLauncher(executable = 'Delta.exe', command = 'd
     `set "DELTA_CLI_NAME=${command}"`,
     'set "DELTA_PORTABLE=1"',
     'set "DELTA_PORTABLE_ROOT=%~dp0.."',
+    'set "DELTA_HOME=%~dp0..\\Data\\Home"',
     'set "DSH_HOME=%~dp0..\\Data\\Home"',
     'set "DSH_DESKTOP_USER_DATA_DIR=%~dp0..\\Data\\UserData"',
     'set "APPDATA=%~dp0..\\Data\\UserData"',

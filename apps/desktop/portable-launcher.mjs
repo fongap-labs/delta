@@ -24,6 +24,8 @@ app.setPath('logs', paths.logs)
 app.setPath('temp', paths.temp)
 process.env.DELTA_PORTABLE = app.isPackaged ? '1' : '0'
 process.env.DELTA_PORTABLE_ROOT = portableRoot
+process.env.DELTA_HOME = paths.home
+// Compatibility for existing plugins and shell consumers; both names resolve the portable Data/Home root.
 process.env.DSH_HOME = paths.home
 process.env.DSH_CLIENT_TITLE = 'Delta'
 if (process.platform === 'win32') app.setAppUserModelId('org.fongap.delta')

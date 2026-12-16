@@ -32,7 +32,10 @@ export const inject: string[] = []
 
 /** Plugin config (all optional — the built-in facts resolve without defaults). */
 export interface Config {
-  /** Delta home directory exposed as `DSH_HOME`; defaults to `$DSH_HOME` or `~/.dsh`. */
+  /**
+   * Delta home directory exposed as `DSH_HOME` for shell compatibility;
+   * defaults to `$DELTA_HOME`, explicit legacy `$DSH_HOME`, or `~/.delta`.
+   */
   dshHome?: string
 }
 

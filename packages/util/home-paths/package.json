@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-home-paths",
-  "description": "Shared filesystem path helpers for the DeepSeek Harness",
+  "description": "Shared filesystem path helpers for Delta user data and explicit legacy DSH_HOME compatibility",
   "version": "0.2.3-alpha.2",
   "publishConfig": {
     "access": "public"

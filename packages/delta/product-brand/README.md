@@ -9,7 +9,7 @@ kind: "package-reference"
 
 `@delta/product-brand` 集中管理 Delta 对外品牌文本，并在 Host 组合中覆盖上游默认的 `harness:identity` 系统提示词段落。界面、提示词和维护文档引用同一组常量，避免把产品名称分散硬编码。
 
-它只改变呈现身份，不替换包名、协议字段、环境变量、存储路径或插件契约。`dsh` 命令、`@deepseek-ai/dsh-*` 包名、`DSH_HOME`、`engines.dsh` 与 `dsh.client` 等标识属于兼容面，继续按上游契约运行。
+它只改变呈现身份，不替换包名、协议字段、插件契约或必要兼容标识。Delta 自主管理默认数据根 `~/.delta` 与 `DELTA_HOME`；`dsh` 命令、`@deepseek-ai/dsh-*` 包名、显式旧变量 `DSH_HOME`、`engines.dsh` 与 `dsh.client` 等标识属于兼容面，继续在明确边界内运行。`COMPATIBILITY_IDENTIFIERS` 导出这些标识，供审计和测试核对。
 
 ## 行为
 
@@ -17,7 +17,7 @@ kind: "package-reference"
 - `AGENT_INTRODUCTION` 和 `PRODUCT_DESCRIPTION` 分别提供英文与简体中文文本；Agent 指令使用英文，界面按自身语言选择。
 - 注册 `delta_product` 与 `delta_agent_introduction` 提示词变量，供完整 persona 或部署补丁引用。
 - 以相同段落名覆盖 `harness:identity`，因此不修改 `@deepseek-ai/dsh-system-prompt` 的默认实现；未挂载本插件的兼容组合保持上游默认行为。
-- `COMPATIBILITY_IDENTIFIERS` 列出不得为品牌统一而改名的技术标识。
+- `COMPATIBILITY_IDENTIFIERS` 列出 `DELTA_HOME` 数据根、显式旧 `DSH_HOME` 兼容变量及不得为品牌统一而改名的技术标识。
 
 ## 配置与边界
 

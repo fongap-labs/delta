@@ -201,6 +201,9 @@
     "docs/delta/DELTA_PACKAGE_INVENTORY.json": {
       "status": "record"
     },
+    "docs/delta/DELTA_DSH_DEPENDENCY_AUDIT.json": {
+      "status": "record"
+    },
     "docs/delta/portable/README.md": {
       "shipped": true
     },

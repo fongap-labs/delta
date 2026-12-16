@@ -1,0 +1,1844 @@
+{
+  "schemaVersion": 1,
+  "product": "Delta",
+  "scope": "All workspace packages and declared runtime/compatibility boundaries on main; source provenance remains in upstream.lock.json.",
+  "classificationCounts": {
+    "retained-mature-technology": 8,
+    "delta-owned-product": 4,
+    "delta-owned-capability": 6,
+    "delta-managed-runtime-and-capability-source": 297,
+    "optional-integration-or-compatibility": 20,
+    "test-support": 8
+  },
+  "workspacePackages": [
+    {
+      "name": "@deepseek-ai/dsh",
+      "directory": "apps/cli",
+      "category": "delta-owned-product"
+    },
+    {
+      "name": "@deepseek-ai/dsh-desktop-host",
+      "directory": "apps/desktop-host",
+      "category": "delta-owned-product"
+    },
+    {
+      "name": "@deepseek-ai/dsh-desktop",
+      "directory": "apps/desktop",
+      "category": "delta-owned-product"
+    },
+    {
+      "name": "@deepseek-ai/dsh-web-frontend",
+      "directory": "apps/web",
+      "category": "delta-owned-product"
+    },
+    {
+      "name": "@deepseek-ai/node-addon-system-workspace",
+      "directory": "native/system",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/node-addon-system-darwin-arm64",
+      "directory": "native/system/packages/darwin-arm64",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/node-addon-system-darwin-x64",
+      "directory": "native/system/packages/darwin-x64",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/node-addon-system",
+      "directory": "native/system/packages/entry",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/node-addon-system-linux-arm64",
+      "directory": "native/system/packages/linux-arm64",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/node-addon-system-linux-x64",
+      "directory": "native/system/packages/linux-x64",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-deepseek-account",
+      "directory": "packages/account/deepseek-account",
+      "category": "optional-integration-or-compatibility"
+    },
+    {
+      "name": "@deepseek-ai/dsh-deepseek-auth",
+      "directory": "packages/account/deepseek-auth",
+      "category": "optional-integration-or-compatibility"
+    },
+    {
+      "name": "@deepseek-ai/dsh-acp",
+      "directory": "packages/acp/acp",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-api-gateway",
+      "directory": "packages/api/gateway",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-api-job-controller",
+      "directory": "packages/api/job-controller",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-api-remote-access",
+      "directory": "packages/api/remote-access",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-api-remotes",
+      "directory": "packages/api/remotes",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-api-session-controller",
+      "directory": "packages/api/session-controller",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-api-settings-controller",
+      "directory": "packages/api/settings-controller",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-api-terminal-controller",
+      "directory": "packages/api/terminal-controller",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-api-workspace-controller",
+      "directory": "packages/api/workspace-controller",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-api-workspace-files",
+      "directory": "packages/api/workspace-files",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-attachment-local",
+      "directory": "packages/attachment/attachment-local",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-attachment",
+      "directory": "packages/attachment/attachment",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-app-boot",
+      "directory": "packages/boot/app-boot",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-cmdline",
+      "directory": "packages/boot/cmdline",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-config-editor",
+      "directory": "packages/boot/config-editor",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-hmr",
+      "directory": "packages/boot/hmr",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-plugin-manager",
+      "directory": "packages/boot/plugin-manager",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-plugin-market",
+      "directory": "packages/boot/plugin-market",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-browser-use",
+      "directory": "packages/browser-use/browser-use",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-acp-app",
+      "directory": "packages/bundle/acp-app",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-base",
+      "directory": "packages/bundle/base",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-headless",
+      "directory": "packages/bundle/headless",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-sdk-app",
+      "directory": "packages/bundle/sdk-app",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-sdk-minimal",
+      "directory": "packages/bundle/sdk-minimal",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-web-app",
+      "directory": "packages/bundle/web-app",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-config",
+      "directory": "packages/client/config",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-connection",
+      "directory": "packages/client/connection",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-file-upload",
+      "directory": "packages/client/file-upload",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-hmr",
+      "directory": "packages/client/hmr",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-locale",
+      "directory": "packages/client/locale",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-modules",
+      "directory": "packages/client/modules",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-remote-connection",
+      "directory": "packages/client/remote-connection",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-resources",
+      "directory": "packages/client/resources",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-script-realm",
+      "directory": "packages/client/script-realm",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-shortcuts",
+      "directory": "packages/client/shortcuts",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-store",
+      "directory": "packages/client/store",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-account-notifications",
+      "directory": "packages/client/ui-account-notifications",
+      "category": "optional-integration-or-compatibility"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-action-cards",
+      "directory": "packages/client/ui-action-cards",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-agent-preset",
+      "directory": "packages/client/ui-agent-preset",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-agent-team",
+      "directory": "packages/client/ui-agent-team",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-approval",
+      "directory": "packages/client/ui-approval",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-attachment",
+      "directory": "packages/client/ui-attachment",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-brand-official",
+      "directory": "packages/client/ui-brand-official",
+      "category": "optional-integration-or-compatibility"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-chat",
+      "directory": "packages/client/ui-chat",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-commands",
+      "directory": "packages/client/ui-commands",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-connector-account",
+      "directory": "packages/client/ui-connector-account",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-context-menu",
+      "directory": "packages/client/ui-context-menu",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-conversation",
+      "directory": "packages/client/ui-conversation",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-creation-recommendations",
+      "directory": "packages/client/ui-creation-recommendations",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-deliverables",
+      "directory": "packages/client/ui-deliverables",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-directory-picker-browse",
+      "directory": "packages/client/ui-directory-picker-browse",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-directory-picker-native",
+      "directory": "packages/client/ui-directory-picker-native",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-dockkit",
+      "directory": "packages/client/ui-dockkit",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-entry-customization",
+      "directory": "packages/client/ui-entry-customization",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-file-actions",
+      "directory": "packages/client/ui-file-actions",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-file-drag",
+      "directory": "packages/client/ui-file-drag",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-goal",
+      "directory": "packages/client/ui-goal",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-input-trigger",
+      "directory": "packages/client/ui-input-trigger",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-jobs",
+      "directory": "packages/client/ui-jobs",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-layout",
+      "directory": "packages/client/ui-layout",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-model-selection",
+      "directory": "packages/client/ui-model-selection",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-open-in-app",
+      "directory": "packages/client/ui-open-in-app",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-permission-presets",
+      "directory": "packages/client/ui-permission-presets",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-plan",
+      "directory": "packages/client/ui-plan",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-plugin-manager",
+      "directory": "packages/client/ui-plugin-manager",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-plugin-market",
+      "directory": "packages/client/ui-plugin-market",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-plugin-recommendations",
+      "directory": "packages/client/ui-plugin-recommendations",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-primitives",
+      "directory": "packages/client/ui-primitives",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-reference",
+      "directory": "packages/client/ui-reference",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-renderer",
+      "directory": "packages/client/ui-renderer",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-schedule",
+      "directory": "packages/client/ui-schedule",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-secret-mask",
+      "directory": "packages/client/ui-secret-mask",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-session-panel",
+      "directory": "packages/client/ui-session-panel",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-session-status",
+      "directory": "packages/client/ui-session-status",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-session",
+      "directory": "packages/client/ui-session",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-settings-account",
+      "directory": "packages/client/ui-settings-account",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-settings-agent-loop",
+      "directory": "packages/client/ui-settings-agent-loop",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-settings-general",
+      "directory": "packages/client/ui-settings-general",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-settings-models",
+      "directory": "packages/client/ui-settings-models",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-settings-shell",
+      "directory": "packages/client/ui-settings-shell",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-settings-subagent",
+      "directory": "packages/client/ui-settings-subagent",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-settings-web-search",
+      "directory": "packages/client/ui-settings-web-search",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-settings",
+      "directory": "packages/client/ui-settings",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-shortcuts",
+      "directory": "packages/client/ui-shortcuts",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-sidebar-browser",
+      "directory": "packages/client/ui-sidebar-browser",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-sidebar-documentpreview",
+      "directory": "packages/client/ui-sidebar-documentpreview",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-sidebar-files",
+      "directory": "packages/client/ui-sidebar-files",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-sidebar-right",
+      "directory": "packages/client/ui-sidebar-right",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-sidebar-terminal",
+      "directory": "packages/client/ui-sidebar-terminal",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-sidebar",
+      "directory": "packages/client/ui-sidebar",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-skill",
+      "directory": "packages/client/ui-skill",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-slots",
+      "directory": "packages/client/ui-slots",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-subagent",
+      "directory": "packages/client/ui-subagent",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-theme",
+      "directory": "packages/client/ui-theme",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-tool",
+      "directory": "packages/client/ui-tool",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-trajectory",
+      "directory": "packages/client/ui-trajectory",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-user-questions",
+      "directory": "packages/client/ui-user-questions",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-workflow-run",
+      "directory": "packages/client/ui-workflow-run",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-workspace",
+      "directory": "packages/client/ui-workspace",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-web",
+      "directory": "packages/client/web",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-command-compact",
+      "directory": "packages/compaction/command-compact",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-compaction-basic",
+      "directory": "packages/compaction/compaction-basic",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-compaction-image-offload",
+      "directory": "packages/compaction/compaction-image-offload",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-compaction-tool-result-pruner",
+      "directory": "packages/compaction/compaction-tool-result-pruner",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-compaction",
+      "directory": "packages/compaction/compaction",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-computer-use",
+      "directory": "packages/computer-use/computer-use",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-cli-account",
+      "directory": "packages/connector/cli-account",
+      "category": "optional-integration-or-compatibility"
+    },
+    {
+      "name": "@deepseek-ai/dsh-dingtalk",
+      "directory": "packages/connector/dingtalk",
+      "category": "optional-integration-or-compatibility"
+    },
+    {
+      "name": "@deepseek-ai/dsh-feishu",
+      "directory": "packages/connector/feishu",
+      "category": "optional-integration-or-compatibility"
+    },
+    {
+      "name": "@deepseek-ai/dsh-linear",
+      "directory": "packages/connector/linear",
+      "category": "optional-integration-or-compatibility"
+    },
+    {
+      "name": "@deepseek-ai/dsh-notion",
+      "directory": "packages/connector/notion",
+      "category": "optional-integration-or-compatibility"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tencent-docs",
+      "directory": "packages/connector/tencent-docs",
+      "category": "optional-integration-or-compatibility"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tencent-meeting",
+      "directory": "packages/connector/tencent-meeting",
+      "category": "optional-integration-or-compatibility"
+    },
+    {
+      "name": "@deepseek-ai/dsh-upstream-skills",
+      "directory": "packages/connector/upstream-skills",
+      "category": "optional-integration-or-compatibility"
+    },
+    {
+      "name": "@deepseek-ai/dsh-wecom",
+      "directory": "packages/connector/wecom",
+      "category": "optional-integration-or-compatibility"
+    },
+    {
+      "name": "@deepseek-ai/dsh-agent-instructions",
+      "directory": "packages/context/agent-instructions",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-file-reference-local",
+      "directory": "packages/context/file-reference-local",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-file-reference",
+      "directory": "packages/context/file-reference",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-harness-dev-context",
+      "directory": "packages/context/harness-dev-context",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-reference",
+      "directory": "packages/context/session-reference",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-time-context",
+      "directory": "packages/context/time-context",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tmux-context",
+      "directory": "packages/context/tmux-context",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-agent-default-model",
+      "directory": "packages/core/agent-default-model",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-agent-loop",
+      "directory": "packages/core/agent-loop",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-agent-tool-presentation",
+      "directory": "packages/core/agent-tool-presentation",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-agent",
+      "directory": "packages/core/agent",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-scope",
+      "directory": "packages/core/scope",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session",
+      "directory": "packages/core/session",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-system-prompt",
+      "directory": "packages/core/system-prompt",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-executor-native",
+      "directory": "packages/core/tool-executor-native",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-executor-ptc",
+      "directory": "packages/core/tool-executor-ptc",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tools",
+      "directory": "packages/core/tools",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-authorization",
+      "directory": "packages/credentials/authorization",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-credentials-local",
+      "directory": "packages/credentials/credentials-local",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-credentials",
+      "directory": "packages/credentials/credentials",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-deliverable-file-references",
+      "directory": "packages/deliverables/deliverable-file-references",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-present",
+      "directory": "packages/deliverables/tool-present",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-workspace-changes",
+      "directory": "packages/deliverables/workspace-changes",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@delta/browser-use",
+      "directory": "packages/delta/browser-use",
+      "category": "delta-owned-capability"
+    },
+    {
+      "name": "@delta/computer-use",
+      "directory": "packages/delta/computer-use",
+      "category": "delta-owned-capability"
+    },
+    {
+      "name": "@delta/forge",
+      "directory": "packages/delta/forge",
+      "category": "delta-owned-capability"
+    },
+    {
+      "name": "@delta/memory",
+      "directory": "packages/delta/memory",
+      "category": "delta-owned-capability"
+    },
+    {
+      "name": "@delta/product-brand",
+      "directory": "packages/delta/product-brand",
+      "category": "delta-owned-capability"
+    },
+    {
+      "name": "@delta/worktree",
+      "directory": "packages/delta/worktree",
+      "category": "delta-owned-capability"
+    },
+    {
+      "name": "@deepseek-ai/dsh-office-kit",
+      "directory": "packages/document/office-kit",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-office",
+      "directory": "packages/document/tool-office",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-cordis-client-runner",
+      "directory": "packages/extensions/cordis-client-runner",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-cordis-host-runner",
+      "directory": "packages/extensions/cordis-host-runner",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-creation-recommendations",
+      "directory": "packages/extensions/creation-recommendations",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-plugin-recommendations",
+      "directory": "packages/extensions/plugin-recommendations",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-cordis",
+      "directory": "packages/extensions/tool-cordis",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-cordis",
+      "directory": "packages/extensions/ui-cordis",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-fs-local",
+      "directory": "packages/fs/fs-local",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-fs-observation-policy",
+      "directory": "packages/fs/fs-observation-policy",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-fs-patch",
+      "directory": "packages/fs/fs-patch",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-fs-sandbox",
+      "directory": "packages/fs/fs-sandbox",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-fs",
+      "directory": "packages/fs/fs",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-fs-search",
+      "directory": "packages/fs/tool-fs-search",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-fs",
+      "directory": "packages/fs/tool-fs",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-str-replace-editor",
+      "directory": "packages/fs/tool-str-replace-editor",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-command-goal",
+      "directory": "packages/goal/command-goal",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-goal-round-driver",
+      "directory": "packages/goal/goal-round-driver",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-goal",
+      "directory": "packages/goal/goal",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-goal",
+      "directory": "packages/goal/tool-goal",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-repeat-tool-reminder",
+      "directory": "packages/guard/repeat-tool-reminder",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-call-timeout-policy",
+      "directory": "packages/guard/timeout-policy",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-host-authentication-desktop",
+      "directory": "packages/host/authentication-desktop",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-host-authentication-token",
+      "directory": "packages/host/authentication-token",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-host-directory-picker-auto",
+      "directory": "packages/host/directory-picker-auto",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-host-directory-picker-browse",
+      "directory": "packages/host/directory-picker-browse",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-host-directory-picker-native",
+      "directory": "packages/host/directory-picker-native",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-host-directory-picker",
+      "directory": "packages/host/directory-picker",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-host-frontend-static",
+      "directory": "packages/host/frontend-static",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-host-open-in-app",
+      "directory": "packages/host/open-in-app",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-host-plugin-inventory",
+      "directory": "packages/host/plugin-inventory",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-host-webserver",
+      "directory": "packages/host/webserver",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-action-cards",
+      "directory": "packages/interaction/action-cards",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-commands",
+      "directory": "packages/interaction/commands",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-permission-presets",
+      "directory": "packages/interaction/permission-presets",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-ask-user",
+      "directory": "packages/interaction/tool-ask-user",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-user-approval",
+      "directory": "packages/interaction/user-approval",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-user-questions",
+      "directory": "packages/interaction/user-questions",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-jobs-local",
+      "directory": "packages/jobs/jobs-local",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-jobs",
+      "directory": "packages/jobs/jobs",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-jobs",
+      "directory": "packages/jobs/tool-jobs",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-deepseek-llm-api-extensions",
+      "directory": "packages/llm/deepseek-llm-api-extensions",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-llm-deepseek-account",
+      "directory": "packages/llm/llm-deepseek-account",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-llm-deepseek-api-key",
+      "directory": "packages/llm/llm-deepseek-api-key",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-llm-deepseek",
+      "directory": "packages/llm/llm-deepseek",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-llm-pi-ai",
+      "directory": "packages/llm/llm-pi-ai",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-llm-retry",
+      "directory": "packages/llm/llm-retry",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-llm",
+      "directory": "packages/llm/llm",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-token-meter",
+      "directory": "packages/llm/token-meter",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-lsp-stdio",
+      "directory": "packages/lsp/lsp-stdio",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-lsp",
+      "directory": "packages/lsp/lsp",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-lsp",
+      "directory": "packages/lsp/tool-lsp",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-mcp-account",
+      "directory": "packages/mcp/mcp-account",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-mcp-client",
+      "directory": "packages/mcp/mcp-client",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-mcp-manager",
+      "directory": "packages/mcp/mcp-manager",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-mcp-resources",
+      "directory": "packages/mcp/mcp-resources",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-plan-mode",
+      "directory": "packages/plan/plan-mode",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-agent-preset-registry",
+      "directory": "packages/preset/agent-preset-registry",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-agent-preset",
+      "directory": "packages/preset/agent-preset",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-persona",
+      "directory": "packages/preset/persona",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-ptc-runtime-node",
+      "directory": "packages/ptc-runtime/ptc-runtime-node",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-ptc-runtime",
+      "directory": "packages/ptc-runtime/ptc-runtime",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-sandbox-local",
+      "directory": "packages/sandbox/sandbox-local",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-sandbox-policy",
+      "directory": "packages/sandbox/sandbox-policy",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-sandbox-windows-acl",
+      "directory": "packages/sandbox/sandbox-windows-acl",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-sandbox",
+      "directory": "packages/sandbox/sandbox",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-schedule",
+      "directory": "packages/schedule/schedule",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-schedule",
+      "directory": "packages/schedule/tool-schedule",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-sdk-client",
+      "directory": "packages/sdk/client",
+      "category": "optional-integration-or-compatibility"
+    },
+    {
+      "name": "@deepseek-ai/dsh-sdk-protocol",
+      "directory": "packages/sdk/protocol",
+      "category": "optional-integration-or-compatibility"
+    },
+    {
+      "name": "@deepseek-ai/dsh-sdk-jsonrpc-server",
+      "directory": "packages/sdk/server",
+      "category": "optional-integration-or-compatibility"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-log-export",
+      "directory": "packages/session-query/session-log-export",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-query-sqlite",
+      "directory": "packages/session-query/session-query-sqlite",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-query",
+      "directory": "packages/session-query/session-query",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-session-list",
+      "directory": "packages/session-query/tool-session-list",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-message-quotes",
+      "directory": "packages/session/message-quotes",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-checkpoint-policy",
+      "directory": "packages/session/session-checkpoint-policy",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-format-catalog",
+      "directory": "packages/session/session-format-catalog",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-format-v0-to-v1",
+      "directory": "packages/session/session-format-v0-to-v1",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-format-v1-to-v2",
+      "directory": "packages/session/session-format-v1-to-v2",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-format-v2-to-v3",
+      "directory": "packages/session/session-format-v2-to-v3",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-format-v3-to-v4",
+      "directory": "packages/session/session-format-v3-to-v4",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-format",
+      "directory": "packages/session/session-format",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-persistence-jsonl",
+      "directory": "packages/session/session-persistence-jsonl",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-persistence-sqlite",
+      "directory": "packages/session/session-persistence-sqlite",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-persistence",
+      "directory": "packages/session/session-persistence",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-projection-cache",
+      "directory": "packages/session/session-projection-cache",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-projection",
+      "directory": "packages/session/session-projection",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-stats",
+      "directory": "packages/session/session-stats",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-title-first-prompt-llm",
+      "directory": "packages/session/session-title-first-prompt-llm",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-title-llm",
+      "directory": "packages/session/session-title-llm",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-title",
+      "directory": "packages/session/session-title",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-turn-outline",
+      "directory": "packages/session/session-turn-outline",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-session-control",
+      "directory": "packages/session/tool-session-control",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-working-directory",
+      "directory": "packages/session/working-directory",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-settings",
+      "directory": "packages/settings/settings",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-bash-local",
+      "directory": "packages/shell/bash-local",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-bash-sandbox",
+      "directory": "packages/shell/bash-sandbox",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-pwsh-local",
+      "directory": "packages/shell/pwsh-local",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-pwsh-sandbox",
+      "directory": "packages/shell/pwsh-sandbox",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-shell-env",
+      "directory": "packages/shell/shell-env",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-shell",
+      "directory": "packages/shell/shell",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-bash-persistent",
+      "directory": "packages/shell/tool-bash-persistent",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-bash",
+      "directory": "packages/shell/tool-bash",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-pwsh-persistent",
+      "directory": "packages/shell/tool-pwsh-persistent",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-pwsh",
+      "directory": "packages/shell/tool-pwsh",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-skill-filesystem",
+      "directory": "packages/skill/skill-filesystem",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-skill-office",
+      "directory": "packages/skill/skill-office",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-skill",
+      "directory": "packages/skill/skill",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-skill",
+      "directory": "packages/skill/tool-skill",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-workspace-dependencies",
+      "directory": "packages/skill/tool-workspace-dependencies",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-spill-local",
+      "directory": "packages/spill/spill-local",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-spill-policy",
+      "directory": "packages/spill/spill-policy",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-spill",
+      "directory": "packages/spill/spill",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-storage-domain",
+      "directory": "packages/storage/storage-domain",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-storage-json",
+      "directory": "packages/storage/storage-json",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-storage",
+      "directory": "packages/storage/storage",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-subagent-acp",
+      "directory": "packages/subagent/subagent-acp",
+      "category": "optional-integration-or-compatibility"
+    },
+    {
+      "name": "@deepseek-ai/dsh-subagent-claude-code",
+      "directory": "packages/subagent/subagent-claude-code",
+      "category": "optional-integration-or-compatibility"
+    },
+    {
+      "name": "@deepseek-ai/dsh-subagent-codex",
+      "directory": "packages/subagent/subagent-codex",
+      "category": "optional-integration-or-compatibility"
+    },
+    {
+      "name": "@deepseek-ai/dsh-subagent-dsh-sdk",
+      "directory": "packages/subagent/subagent-dsh-sdk",
+      "category": "optional-integration-or-compatibility"
+    },
+    {
+      "name": "@deepseek-ai/dsh-subagent-fork-in-process",
+      "directory": "packages/subagent/subagent-fork-in-process",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-subagent-spawn-in-process",
+      "directory": "packages/subagent/subagent-spawn-in-process",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-subagent",
+      "directory": "packages/subagent/subagent",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-subagent-control",
+      "directory": "packages/subagent/tool-subagent-control",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-subagent",
+      "directory": "packages/subagent/tool-subagent",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-subprocess-local",
+      "directory": "packages/subprocess/subprocess-local",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-subprocess",
+      "directory": "packages/subprocess/subprocess",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-win32-process",
+      "directory": "packages/subprocess/win32-process",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-agent-team",
+      "directory": "packages/team/agent-team",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-agent-team",
+      "directory": "packages/team/tool-agent-team",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-terminal-bash",
+      "directory": "packages/terminal/terminal-bash",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-terminal",
+      "directory": "packages/terminal/terminal",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-agent-loop-testkit",
+      "directory": "packages/test-support/agent-loop-testkit",
+      "category": "test-support"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-test-runtime",
+      "directory": "packages/test-support/client-runtime",
+      "category": "test-support"
+    },
+    {
+      "name": "@deepseek-ai/dsh-llm-mock-server",
+      "directory": "packages/test-support/llm-mock-server",
+      "category": "test-support"
+    },
+    {
+      "name": "@deepseek-ai/dsh-llm-replay",
+      "directory": "packages/test-support/llm-replay",
+      "category": "test-support"
+    },
+    {
+      "name": "@deepseek-ai/dsh-loader-smoke",
+      "directory": "packages/test-support/loader-smoke",
+      "category": "test-support"
+    },
+    {
+      "name": "@deepseek-ai/dsh-remote-mock",
+      "directory": "packages/test-support/remote-mock",
+      "category": "test-support"
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-snapshot",
+      "directory": "packages/test-support/session-snapshot",
+      "category": "test-support"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-testkit",
+      "directory": "packages/test-support/tool-testkit",
+      "category": "test-support"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-todo",
+      "directory": "packages/todo/tool-todo",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-typert-generator",
+      "directory": "packages/typert/generator",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-typert-loader",
+      "directory": "packages/typert/loader",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-typert-protocol",
+      "directory": "packages/typert/protocol",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-typert-registry",
+      "directory": "packages/typert/registry",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-atomic-write",
+      "directory": "packages/util/atomic-write",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-brand",
+      "directory": "packages/util/brand",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-chunked-list",
+      "directory": "packages/util/chunked-list",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-util-code-language",
+      "directory": "packages/util/code-language",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-util-crypto",
+      "directory": "packages/util/crypto",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-deque",
+      "directory": "packages/util/deque",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-error",
+      "directory": "packages/util/error",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-util-file-drag",
+      "directory": "packages/util/file-drag",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-home-paths",
+      "directory": "packages/util/home-paths",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-http-proxy",
+      "directory": "packages/util/http-proxy",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-launch-environment",
+      "directory": "packages/util/launch-environment",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-lazy-require",
+      "directory": "packages/util/lazy-require",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-native-command",
+      "directory": "packages/util/native-command",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-official-bundles",
+      "directory": "packages/util/official-bundles",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-output-retention",
+      "directory": "packages/util/output-retention",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-package-manifest",
+      "directory": "packages/util/package-manifest",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-plugin-detail",
+      "directory": "packages/util/plugin-detail",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-plugin-market-index",
+      "directory": "packages/util/plugin-market-index",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-util-ripgrep",
+      "directory": "packages/util/ripgrep",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-util-text-search",
+      "directory": "packages/util/text-search",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-util-time",
+      "directory": "packages/util/time",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-timeout",
+      "directory": "packages/util/timeout",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-util-values",
+      "directory": "packages/util/values",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-util-workspace-path",
+      "directory": "packages/util/workspace-path",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-web",
+      "directory": "packages/web/tool-web",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-web-deepseek-api",
+      "directory": "packages/web/web-deepseek-api",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-web-fetch-http",
+      "directory": "packages/web/web-fetch-http",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-web-search-deepseek",
+      "directory": "packages/web/web-search-deepseek",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-web",
+      "directory": "packages/web/web",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-workflow",
+      "directory": "packages/workflow/tool-workflow",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-workflow-ptc",
+      "directory": "packages/workflow/workflow-ptc",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-workflow",
+      "directory": "packages/workflow/workflow",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-workspace",
+      "directory": "packages/workspace/workspace",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/cordis",
+      "directory": "vendor/cordis",
+      "category": "retained-mature-technology"
+    },
+    {
+      "name": "@deepseek-ai/cosmokit",
+      "directory": "vendor/cosmokit",
+      "category": "retained-mature-technology"
+    },
+    {
+      "name": "@deepseek-ai/cordis-plugin-group",
+      "directory": "vendor/group",
+      "category": "retained-mature-technology"
+    },
+    {
+      "name": "@deepseek-ai/cordis-plugin-include",
+      "directory": "vendor/include",
+      "category": "retained-mature-technology"
+    },
+    {
+      "name": "@deepseek-ai/cordis-plugin-loader",
+      "directory": "vendor/loader",
+      "category": "retained-mature-technology"
+    },
+    {
+      "name": "@deepseek-ai/cordis-plugin-logger-console",
+      "directory": "vendor/logger-console",
+      "category": "retained-mature-technology"
+    },
+    {
+      "name": "@deepseek-ai/schemastery",
+      "directory": "vendor/schemastery",
+      "category": "retained-mature-technology"
+    },
+    {
+      "name": "@deepseek-ai/cordis-plugin-timer",
+      "directory": "vendor/timer",
+      "category": "retained-mature-technology"
+    }
+  ],
+  "compatibilityContracts": [
+    {
+      "id": "package-scope",
+      "contract": "Existing @deepseek-ai/dsh-* workspace package names remain stable so installed plugins and profiles keep resolving.",
+      "consumers": [
+        "apps/cli/package.json",
+        "packages/bundle/base/package.json",
+        "packages/bundle/web-app/package.json"
+      ],
+      "verification": "scripts/verify-default-product-isolation.ts + scripts/verify-runtime-closure.ts"
+    },
+    {
+      "id": "manifest-fields",
+      "contract": "dsh.bundle, dsh.client, dsh.profile and engines.dsh remain accepted manifest compatibility fields.",
+      "consumers": [
+        "packages/boot/app-boot/src/plugin-compatibility.ts",
+        "packages/boot/plugin-manager/src/operations.ts",
+        "packages/client/modules/src/index.ts"
+      ],
+      "verification": "packages/boot/app-boot/tests/plugin-compatibility.spec.ts + scripts/verify-client-packages.ts"
+    },
+    {
+      "id": "data-home-override",
+      "contract": "DELTA_HOME is the canonical data-root override and ~/.delta is the default; explicit legacy DSH_HOME remains a bounded compatibility override with a non-destructive migration tool.",
+      "consumers": [
+        "packages/util/home-paths/src/index.ts",
+        "scripts/migrate-delta-home.ts",
+        "apps/desktop/portable-launcher.mjs",
+        "apps/desktop/scripts/portable-cli-launcher.ts"
+      ],
+      "verification": "packages/util/home-paths/tests/home-paths.spec.ts + scripts/migrate-delta-home.spec.ts"
+    },
+    {
+      "id": "cli-and-protocol-aliases",
+      "contract": "The dsh command, dsh:// deep-link protocol and protocol header identifiers stay available as compatibility surfaces while delta and Delta remain the standard product identity.",
+      "consumers": [
+        "packages/delta/product-brand/src/index.ts",
+        "apps/desktop/scripts/portable-cli-launcher.ts",
+        "packages/account/deepseek-account/src/protocol.ts"
+      ],
+      "verification": "packages/delta/product-brand/tests/brand.spec.ts + scripts/verify-public-repository-links.ts"
+    },
+    {
+      "id": "optional-deepseek-account",
+      "contract": "DeepSeek account login and its notification RPCs are optional external-service integrations; no default task path requires an account, and notification polling is not mounted by shipped profiles.",
+      "consumers": [
+        "packages/account/deepseek-account/src/index.ts",
+        "packages/llm/llm-deepseek-account/src/index.ts"
+      ],
+      "verification": "scripts/delta-verify.mjs + packages/bundle/web-app/tests/product-analytics.spec.ts"
+    }
+  ],
+  "removedOrIsolatedProductDependencies": [
+    {
+      "id": "shared-dsh-default-home",
+      "before": "Default user-data root ~/.dsh with DSH_HOME as the only override; indistinguishable from upstream Harness data.",
+      "after": "Default Delta root ~/.delta with DELTA_HOME precedence; explicit legacy DSH_HOME remains a bounded override; non-destructive migration copies old data only on explicit user invocation.",
+      "verification": "packages/util/home-paths/tests/home-paths.spec.ts + scripts/migrate-delta-home.spec.ts"
+    },
+    {
+      "id": "default-official-account-route",
+      "before": "Base profile defaulted to deepseek-account / deepseek-flash and did not ship an API-key route.",
+      "after": "Base profile mounts the user-provisioned deepseek-official API-key route and defaults to it; account login remains optional.",
+      "verification": "packages/bundle/base/tests/base.spec.ts + scripts/verify-delta-autonomy.ts"
+    },
+    {
+      "id": "upstream-build-title",
+      "before": "Official client build environment embedded the DeepSeek Harness title.",
+      "after": "Official and local Delta build environments embed the Delta title.",
+      "verification": "scripts/client-build-environment.client.spec.ts + scripts/verify-delta-autonomy.ts"
+    },
+    {
+      "id": "upstream-update-feed-path",
+      "before": "Desktop update feed validation required an upstream-shaped /dsh-desk/<id>/feeds/... path.",
+      "after": "Desktop accepts only explicitly packaged generic HTTPS Delta feeds ending in YAML; all deepseek.com origins remain rejected.",
+      "verification": "apps/desktop/src/update-coordinator.ts + scripts/verify-delta-autonomy.ts"
+    }
+  ],
+  "forbiddenProductDependencies": [
+    "packages/experimental",
+    "packages/session/session-log-deepseek",
+    "packages/llm/plugin-package-inventory-deepseek",
+    "packages/client/ui-settings-session-log",
+    "packages/client/product-analytics",
+    "product telemetry, analytics, session-log upload and plugin package inventory packages",
+    "automatic upstream update feeds, upstream download origins and mandatory-update origins",
+    "live DeepSeek Harness repository clones or source fetches during build, test or release",
+    "experimental @deepseek-ai/dsh-experimental-* packages in shipped compositions"
+  ],
+  "optionalExternalServices": [
+    {
+      "id": "deepseek-api-key",
+      "service": "DeepSeek API endpoint configured through DEEPSEEK_API_KEY or a user-configured base URL",
+      "requirement": "Optional user-provisioned model route; default route now uses this API-key route instead of the official account route.",
+      "boundary": "Requests go only to the configured endpoint with the user-owned credential; unrelated models can be configured through pi-ai."
+    },
+    {
+      "id": "deepseek-account",
+      "service": "DeepSeek account sign-in and optional notifications",
+      "requirement": "Optional user action; never required to start Runtime or execute ordinary tasks.",
+      "boundary": "Credentials stay in the local credential store; notification RPCs are not mounted by default profiles."
+    },
+    {
+      "id": "configured-connectors",
+      "service": "User-installed MCP, Skills, app connectors and external Agents",
+      "requirement": "Explicit installation or user action only.",
+      "boundary": "Each integration carries its own permission and credential boundary; no plugin package inventory or analytics upload exists."
+    }
+  ],
+  "sourceRecord": {
+    "upstreamLock": "upstream.lock.json",
+    "strategy": "selective-absorption",
+    "buildRequiresLiveUpstream": false
+  }
+}

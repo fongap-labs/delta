@@ -29,7 +29,10 @@ describe('dsh-base bundle', () => {
     expect(rows.length).toBeGreaterThan(50)
     expect(rows.some(row => row.id === 'agent-loop')).toBe(true)
     expect(rows.find(row => row.id === 'agent-default-model')?.config).toEqual({
-      provider: 'deepseek-account', model: 'deepseek-flash',
+      provider: 'deepseek-official', model: 'deepseek-flash',
+    })
+    expect(rows.find(row => row.id === 'llm-deepseek')).toEqual({
+      id: 'llm-deepseek', name: '@deepseek-ai/dsh-llm-deepseek-api-key',
     })
     expect(rows.some(row => row.id === 'session-telemetry-otel')).toBe(false)
     expect(rows.some(row => row.id === 'session-log-deepseek')).toBe(false)
@@ -52,7 +55,7 @@ describe('dsh-base bundle', () => {
     expect(manifest.dependencies).toHaveProperty('@deepseek-ai/dsh-web-deepseek-api')
     expect(manifest.dependencies).toHaveProperty('@deepseek-ai/dsh-web-search-deepseek')
     expect(manifest.dependencies).toHaveProperty('@delta/product-brand')
-    expect(manifest.dependencies).not.toHaveProperty('@deepseek-ai/dsh-llm-deepseek-api-key')
+    expect(manifest.dependencies).toHaveProperty('@deepseek-ai/dsh-llm-deepseek-api-key')
   })
 
   it('gates each shell stack by platform with a symmetric disabled expression', () => {

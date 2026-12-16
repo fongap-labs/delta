@@ -38,6 +38,41 @@ if (existsSync(join(root, 'packages', 'experimental'))) {
   throw new Error('delta-verify: Harness experimental package tree must not be shipped')
 }
 
+// Delta product autonomy: own data root, default model route, product title and update feed policy.
+const homePathsSource = readFileSync(requireFile('packages/util/home-paths/src/index.ts', 'Delta home paths'), 'utf8')
+if (!homePathsSource.includes("DELTA_HOME_DIR_NAME = '.delta'")
+  || !homePathsSource.includes('[DELTA_HOME_ENV, DSH_HOME_ENV]')
+  || !homePathsSource.includes('export const DELTA_HOME_ENV = \'DELTA_HOME\'')
+  || !homePathsSource.includes('export const DSH_HOME_ENV = \'DSH_HOME\'')) {
+  throw new Error('delta-verify: Delta must own the default data root while retaining explicit legacy DSH_HOME compatibility')
+}
+const baseBundlePatch = readFileSync(requireFile('packages/bundle/base/cordis.patch.yml', 'base profile patch'), 'utf8')
+if (!rowBlock(baseBundlePatch, 'agent-default-model').includes('provider: deepseek-official')
+  || rowBlock(baseBundlePatch, 'agent-default-model').includes('provider: deepseek-account')
+  || !rowBlock(baseBundlePatch, 'llm-deepseek').includes("@deepseek-ai/dsh-llm-deepseek-api-key")
+  || rowBlock(baseBundlePatch, 'llm-deepseek') === '') {
+  throw new Error('delta-verify: default model route must not require the optional DeepSeek account')
+}
+const baseBundleManifest = JSON.parse(readFileSync(requireFile('packages/bundle/base/package.json', 'base bundle manifest'), 'utf8'))
+if (baseBundleManifest.dependencies?.['@deepseek-ai/dsh-llm-deepseek-api-key'] === undefined) {
+  throw new Error('delta-verify: base bundle must declare the default API-key model route')
+}
+const clientBuildEnvironmentSource = readFileSync(requireFile('scripts/client-build-environment.ts', 'client build environment'), 'utf8')
+if (!clientBuildEnvironmentSource.includes("DSH_CLIENT_TITLE: 'Delta'")
+  || clientBuildEnvironmentSource.includes("DSH_CLIENT_TITLE: 'DeepSeek Harness'")) {
+  throw new Error('delta-verify: shipped client build title must be Delta')
+}
+const webIndex = readFileSync(requireFile('apps/web/index.html', 'web document shell'), 'utf8')
+if (!webIndex.includes('<title>Delta</title>')) {
+  throw new Error('delta-verify: default web document title must be Delta')
+}
+const updateCoordinatorSource = readFileSync(requireFile('apps/desktop/src/update-coordinator.ts', 'desktop update coordinator'), 'utf8')
+if (updateCoordinatorSource.includes('/dsh-desk/')) {
+  throw new Error('delta-verify: upstream-shaped update feed path binding must not be restored')
+}
+requireFile('scripts/migrate-delta-home.ts', 'explicit Delta home migration tool')
+requireFile('docs/delta/DELTA_DSH_DEPENDENCY_AUDIT.json', 'DSH dependency audit inventory')
+
 const workspaceManifests = [
   'package.json',
   ...readdirSync(join(root, 'apps'), { withFileTypes: true })

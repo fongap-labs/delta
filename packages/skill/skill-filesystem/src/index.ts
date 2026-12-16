@@ -51,7 +51,7 @@ export interface Config {
   providerName?: string
   /** Whether project and user roots are included around custom roots. */
   includeDefaultRoots?: boolean
-  /** Delta config root. Defaults to `$DSH_HOME` or `~/.dsh`. */
+  /** Delta config root. Defaults to `$DELTA_HOME`, explicit legacy `$DSH_HOME`, or `~/.delta`. */
   dshHome?: string
   /** Shared agent config root. Defaults to `$DSH_AGENTS_HOME` or `~/.agents`. */
   agentsHome?: string

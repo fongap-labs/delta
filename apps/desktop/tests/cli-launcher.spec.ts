@@ -107,11 +107,11 @@ it.skipIf(process.platform !== 'win32')('resolves portable paths and preserves a
   mkdirSync(dirname(entry), { recursive: true })
   mkdirSync(workingDirectory, { recursive: true })
   copyFileSync(process.execPath, electron)
-  writeFileSync(cli, createPortableCliLauncher())
+  writeFileSync(cli, createPortableCliLauncher('DeltaApp.exe'))
   writeFileSync(entry, [
     'process.stdout.write(JSON.stringify({',
     'args: process.argv.slice(2), cwd: process.cwd(),',
-    'portable: process.env.DELTA_PORTABLE, root: process.env.DELTA_PORTABLE_ROOT, home: process.env.DSH_HOME,',
+    'portable: process.env.DELTA_PORTABLE, root: process.env.DELTA_PORTABLE_ROOT, home: process.env.DSH_HOME, deltaHome: process.env.DELTA_HOME,',
     'userData: process.env.DSH_DESKTOP_USER_DATA_DIR, appData: process.env.APPDATA, localAppData: process.env.LOCALAPPDATA,',
     'temp: process.env.TEMP, tmp: process.env.TMP, nodeMode: process.env.ELECTRON_RUN_AS_NODE,',
     '}))',
@@ -143,6 +143,7 @@ it.skipIf(process.platform !== 'win32')('resolves portable paths and preserves a
   expect(result.portable).toBe('1')
   expect(resolve(result.root)).toBe(portableRoot)
   expect(resolve(result.home)).toBe(join(portableRoot, 'Data', 'Home'))
+  expect(resolve(result.deltaHome)).toBe(join(portableRoot, 'Data', 'Home'))
   expect(resolve(result.userData)).toBe(expectedUserData)
   expect(resolve(result.appData)).toBe(expectedUserData)
   expect(resolve(result.localAppData)).toBe(expectedUserData)

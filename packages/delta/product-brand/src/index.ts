@@ -48,8 +48,10 @@ export const COMPATIBILITY_IDENTIFIERS = {
   cliCommand: 'dsh',
   /** Workspace package scope and plugin contract names. */
   packageScope: '@deepseek-ai/dsh',
-  /** Shared user-data root honored by existing installations. */
-  homeEnvironment: 'DSH_HOME',
+  /** Delta-owned user-data root environment variable. */
+  dataHomeEnvironment: 'DELTA_HOME',
+  /** Legacy explicit user-data override kept for existing installations and plugins. */
+  legacyHomeEnvironment: 'DSH_HOME',
   /** Bundle/profile manifest field range. */
   engineField: 'engines.dsh',
   /** Client plugin manifest declaration. */

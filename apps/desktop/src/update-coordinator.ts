@@ -15,7 +15,7 @@ import { discardDesktopUpdate } from './updates/electron-updater/discard.ts'
 
 const { autoUpdater } = electronUpdater
 
-/** Permit only an explicitly packaged generic HTTPS qualification feed, never inherited upstream feeds. */
+/** Permit only an explicitly packaged generic HTTPS feed owned by Delta, never inherited upstream feeds. */
 export function isDeltaUpdateFeed(input: unknown): boolean {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) return false
   const feed = input as Record<string, unknown>
@@ -25,7 +25,7 @@ export function isDeltaUpdateFeed(input: unknown): boolean {
     const hostname = url.hostname.replace(/\.$/u, '')
     return url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash
       && hostname !== 'deepseek.com' && !hostname.endsWith('.deepseek.com')
-      && /^\/dsh-desk\/[a-f0-9]{32}\/feeds\/(?:mac-arm64|mac-x64|win-x64)\/$/u.test(url.pathname)
+      && url.pathname.length > 1 && /\.ya?ml$/iu.test(url.pathname)
   } catch { return false }
 }
 
