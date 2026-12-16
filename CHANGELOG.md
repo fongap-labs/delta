@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 新增: 外部 Agent 配置权威（绝对程序路径、参数/环境上限、凭据式环境键拒绝、默认停用、启停与单点回滚）。
+
 - 维护: delta-core 的出站 HTTP 统一到 ureq 3，删除 MCP 自定 TLS 与 rustls/webpki-roots 直接依赖，消除 RUSTSEC-2026-0381 例外；保留地址固定、关闭重定向与代理策略。
 - 新增: delta-core 增加协议中立的 AgentAdapter 合同（发现、能力声明、启动、事件、取消、恢复、审批、预算）与受控进程 mock adapter 合同测试。
 - 维护: 抽取 Context Engine 边界，统一 Token 估算、上下文预算、压缩触发与受保护边界、摘要输入；Runtime 保留执行、持久化与事件权威。

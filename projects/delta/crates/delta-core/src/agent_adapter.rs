@@ -333,7 +333,8 @@ impl AgentAdapterRegistry {
 ///
 /// Structured agent CLIs usually write events to stdout; a wrapped tool that
 /// reserves stdout for its own output can speak the protocol on stderr instead.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum EventStream {
     #[default]
     Stdout,
@@ -341,7 +342,7 @@ pub enum EventStream {
 }
 
 /// A command line the process adapter supervises.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProcessCommand {
     pub program: PathBuf,
     pub args: Vec<String>,
