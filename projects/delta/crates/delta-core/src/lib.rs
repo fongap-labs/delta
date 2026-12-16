@@ -13,6 +13,7 @@
 //!   - docs/architecture/runtime-public-contract.md
 
 pub mod agent;
+pub mod agent_adapter;
 pub mod application;
 pub mod approval;
 pub mod artifact;
