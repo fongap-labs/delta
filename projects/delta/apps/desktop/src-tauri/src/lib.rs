@@ -27,6 +27,7 @@ use tauri_plugin_autostart::ManagerExt;
 
 mod product_info;
 mod runtime_ipc;
+mod extension_ipc;
 
 /// The active keep-awake guard while keep-awake is on (None when off). Dropping the guard
 /// releases the hold (kills `caffeinate` on macOS, clears the execution state on Windows).
@@ -643,6 +644,11 @@ pub fn run() {
             runtime_ipc::clear_memory,
             runtime_ipc::memory_settings,
             runtime_ipc::update_memory_settings,
+            extension_ipc::extensions_list,
+            extension_ipc::extensions_set_enabled,
+            extension_ipc::extensions_uninstall,
+            extension_ipc::extensions_rollback,
+            extension_ipc::extensions_install,
             runtime_ipc::automations_list,
             runtime_ipc::automation_create,
             runtime_ipc::automation_get,
