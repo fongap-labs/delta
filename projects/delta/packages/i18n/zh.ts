@@ -683,6 +683,7 @@ export const zh: Record<TranslationKey, string> = {
   "transcript.jumpToLatest": "跳到最新",
   "transcript.errorRetried": "已重试 {n} 次",
   "transcript.interrupted": "已中断。",
+  "transcript.showEarlier": "显示更早的内容（{n}）",
   "transcript.maxIterations": "已停止：达到最大迭代次数。",
   "transcript.contextCompacted": "上下文已压缩 — 更早的对话已被摘要",
   "transcript.rejected": "该消息被拒绝。",
