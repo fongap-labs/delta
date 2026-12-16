@@ -2,6 +2,8 @@
 
 本目录维护 Delta 专属产品架构、能力范围、首轮源码导入事实和验收证据。组织级命名、提交、测试归属、CI、分支、合并及发行规则由 [Action Worker 共用治理](https://github.com/fongap-labs/action-worker/blob/main/docs/01_SHARED_GOVERNANCE.md)管理，本目录不授予例外。
 
+仓库级文档分类与生命周期见[文档地图](../README.md)；通用架构、子系统、开发流程和生成参考不在本目录重复维护。本目录中的结论若与通用文档冲突，以更接近产品决策的本目录文档为准，并同步修正另一处。
+
 ## 当前开发基线
 
 - 规模审计起始时（2026-12-04）远程 Delta `dev` 为[基线提交](https://github.com/fongap-labs/delta/commit/fc49c2c08ab116ad1cc26e692fa2dd455ca8f960)；后续合并不改变该快照。
