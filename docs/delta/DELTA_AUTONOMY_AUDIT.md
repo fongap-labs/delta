@@ -129,7 +129,7 @@
 - 生产签名、独立安装器升级/卸载、跨目录搬迁、macOS/Linux/Docker 与最终发行版本绑定验收需要受控发行环境和对应实机；中央 Windows CI 已构建并验收未签名便携包，但不替代这些发行验收。
 - D02 真实模型任务需要用户配置的受支持模型 API 凭据与端点；未使用或伪造任何 DeepSeek 官方账号、DSH 凭据或模型密钥。
 - 完整 D08 回归仍缺真实模型、桌面交互、浏览器/CUA、外部 Agent、跨平台和性能基线环境；本轮只报告实际执行的源码门禁、定向测试和中央 Windows CI 结果。
-- Windows 环境下部分既有符号链接测试因进程权限返回 `EPERM`；`installed-update-package-content.spec.ts` 在当前基线因既有 `lib/welcome/design-platform.css` 夹具与归档清单不一致失败，`installed-update-builder.spec.ts` 缺少本地未安装的 `@electron/notarize`；这些失败与自主化改动无关，未经修复或完整环境不得标记通过。
+- Windows 环境下部分既有符号链接测试因进程权限返回 `EPERM`；`installed-update-builder.spec.ts` 缺少本地未安装的 `@electron/notarize`（需完整依赖环境运行）。`installed-update-package-content.spec.ts` 暴露的 `lib/welcome/design-platform.css` 打包与资格包清单缺失问题已修复，在 `--testTimeout=30000` 下 48 项通过；默认定时在共享高负载主机上仍可能超时。
 - 中央发布配置与受控生产发布流水线不在本仓库内；若外部发布环境仍设置 `DSH_DESKTOP_UPDATE_CHANNEL=nightly`，新打包入口会明确拒绝，需在发布侧改为 `beta` 或 `stable` 后才能完成真实发行验收。
 - 上述未完成项保持待验收或阻塞，不用统计口径调整认定完成。
 
