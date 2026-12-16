@@ -542,8 +542,12 @@ function run(): void {
   rasterizeInstallerBrand(true)
   if (command === 'verify') {
     const audit = auditDesignSystem(root, sources, paths.audit, true)
-    ensure(audit.current.counts.unauthorizedDesignLiterals === 0,
-      `Design audit found ${String(audit.current.counts.unauthorizedDesignLiterals)} unauthorized design literals. See packages/client/ui-theme/generated/design-audit.json.`)
+    const counts = audit.current.counts
+    ensure(counts.unauthorizedDesignLiterals === 0,
+      `Design audit found ${String(counts.unauthorizedDesignLiterals)} unauthorized design literals. See packages/client/ui-theme/generated/design-audit.json.`)
+    ensure(counts.invalidTokenReferences === 0 && counts.unresolvedVariableReferences === 0
+      && counts.tokenCycles === 0 && counts.duplicateSemanticDefinitions === 0,
+    `Design audit found ${String(counts.invalidTokenReferences)} invalid token references, ${String(counts.unresolvedVariableReferences)} unresolved variable references, ${String(counts.tokenCycles)} token cycles, and ${String(counts.duplicateSemanticDefinitions)} duplicate semantic definitions. See packages/client/ui-theme/generated/design-audit.json.`)
     console.log(`design:verify: ${String(layers.size)} semantic and component tokens pass validation.`)
     return
   }
