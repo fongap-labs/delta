@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T10:57:29.663Z",
+  "last_updated": "2026-12-17T11:22:57.714Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -5604,6 +5604,46 @@
         }
       ],
       "notes": "??????????? Agent Loop ??????????????????"
+    },
+    {
+      "id": "G44",
+      "name": "?????????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@3bf94e81???????????????????????????????????????????",
+      "target": "??????????????????????????",
+      "acceptance": [
+        {
+          "id": "G44-A01",
+          "description": "???????????????",
+          "test_entry": "packages/core/session/tests/gen-persistence-catalog.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/core/session/tests/gen-persistence-catalog.spec.ts --testTimeout=120000"
+          ],
+          "inputs": [
+            "packages/core/session/tests/gen-persistence-catalog.spec.ts",
+            "scripts/persistence-catalog-text.ts",
+            "scripts/gen-persistence-catalog.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "9d0b382d1c1f033918956b3959d7413973f406c0",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/session/tests/gen-persistence-catalog.spec.ts --testTimeout=120000",
+              "test_entry": "packages/core/session/tests/gen-persistence-catalog.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:814a48ad57cf893706b7d41733854fcc7be56fbe46add884f61585fe43fbcb73",
+              "input_fingerprint": "sha256:a4fd6b792e6f35115069268d2fc14642f32e068cb52010dc5ca628a0217d2b9a",
+              "recorded_at": "2026-12-17T11:04:26.838Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "??????????????????????????????"
     }
   ]
 }
