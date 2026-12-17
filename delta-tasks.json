@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T16:07:15.303Z",
+  "last_updated": "2026-12-17T17:02:21.265Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -6274,6 +6274,46 @@
         }
       ],
       "notes": "???????????????????module graph ? doc graphs ???????"
+    },
+    {
+      "id": "G57",
+      "name": "ASAR ??????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@5d5e6486?prune-python-tests ??? / ????????? @electron/asar?Node 26 ? win32 path.dirname ??????? asar ? path.sep ????? Windows ??? unpacked ?????",
+      "target": "??????? API ?????????????????????????????",
+      "acceptance": [
+        {
+          "id": "G57-A01",
+          "description": "???? ASAR ???????",
+          "test_entry": "scripts/primary-runtime/prune-python-tests.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run scripts/primary-runtime/prune-python-tests.spec.ts --testTimeout=300000"
+          ],
+          "inputs": [
+            "scripts/primary-runtime/prune-python-tests.spec.ts",
+            "scripts/primary-runtime/prune-npm-tests.ts",
+            "scripts/primary-runtime/sanitize-electron-asar.mjs"
+          ],
+          "evidence": [
+            {
+              "source_sha": "8ebaff68fcbb32df6b49a884e20c70411cf54a69",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/primary-runtime/prune-python-tests.spec.ts --testTimeout=300000",
+              "test_entry": "scripts/primary-runtime/prune-python-tests.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:6a56c8c63a0f8bca19df5ed5588377f0ad77f01599c7dda65dec34ae3c49b51c",
+              "input_fingerprint": "sha256:ff57410d87b66c76b9dfaf1065f83273edf33d6c2ff738247c699e58fb9d285b",
+              "recorded_at": "2026-12-17T16:16:23.011Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "??????????ASAR ??? unpacked ??????????? placement ????????"
     }
   ]
 }
