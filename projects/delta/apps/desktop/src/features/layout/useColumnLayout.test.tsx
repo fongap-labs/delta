@@ -39,4 +39,12 @@ describe("column layout", () => {
     act(() => setWidth(1280));
     expect(result.current.navCollapsed).toBe(true);
   });
+
+  it("closes the nav transiently without persisting it", () => {
+    setWidth(1280);
+    const { result } = renderHook(() => useColumnLayout());
+    act(() => result.current.closeNav());
+    expect(result.current.navCollapsed).toBe(true);
+    expect(localStorage.getItem("delta:nav-collapsed:v1")).toBeNull();
+  });
 });
