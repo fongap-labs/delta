@@ -343,12 +343,16 @@ describe('package project compilation', () => {
   it('rejects invalid compiler options', () => {
     const { root } = fixture()
     writeFileSync(join(root, 'tsconfig.host.json'), JSON.stringify({
-      compilerOptions: { target: 'invalid' },
+      compilerOptions: { noEmit: true, target: 'invalid' },
       files: [],
       references: [{ path: './leaf package' }],
     }))
 
-    expect(() => { compileReferencedProjects(root, 'host') }).toThrow("Argument for '--target' option must be")
+    // The aggregate check compiles the aggregate program, so it is the path
+    // that validates its compiler options; `--showConfig` only resolves them.
+    const result = spawnSync(process.execPath, aggregateCheckArgs('host'), { cwd: root, encoding: 'utf8' })
+    expect(result.status).not.toBe(0)
+    expect(`${result.stdout}${result.stderr}`).toContain("Argument for '--target' option must be")
   })
 
   it('rejects an unsupported build mode before building', () => {
