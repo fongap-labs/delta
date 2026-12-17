@@ -613,6 +613,10 @@ mod tests {
         ))
         .unwrap();
         assert_eq!(inspection.source, "painted");
+        assert!(inspect_capability_workers(&manifest(
+            json!([{"slot": "composer_action", "title": "Composer"}])
+        ))
+        .is_ok());
 
         let error =
             inspect_capability_workers(&manifest(json!([{"slot": "elsewhere", "title": "Panel"}])))
