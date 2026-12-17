@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T10:12:48.744Z",
+  "last_updated": "2026-12-17T10:33:55.760Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -5495,6 +5495,71 @@
         }
       ],
       "notes": "????? APP_IDENTITY.product?delta????x-deepseek-harness-* ??????????????????????????? 2 ????? 30 ??"
+    },
+    {
+      "id": "G38",
+      "name": "???? User-Agent ????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@83304ada???????????????????????????????? User-Agent?G34 ????????????????",
+      "target": "????????????????????? User-Agent?????? Delta ?????????",
+      "acceptance": [
+        {
+          "id": "G38-A01",
+          "description": "??????????? User-Agent ???Delta ???????????????",
+          "test_entry": "scripts/verify-delta-autonomy.spec.ts",
+          "commands": [
+            "node node_modules/tsx/dist/cli.mjs scripts/verify-delta-autonomy.ts --self-test",
+            "node node_modules/vitest/vitest.mjs run scripts/verify-delta-autonomy.spec.ts --testTimeout=120000",
+            "node node_modules/tsx/dist/cli.mjs scripts/verify-delta-autonomy.ts"
+          ],
+          "inputs": [
+            "scripts/verify-delta-autonomy.ts",
+            "scripts/verify-delta-autonomy.spec.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "e9dc9ffeece5a0deefa1c64537d2e067a515ec5f",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-delta-autonomy.ts --self-test",
+              "test_entry": "scripts/verify-delta-autonomy.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:841398d2f1984934553c9897469f34c9b1bf2028dd73a738283f53bc5d0b1551",
+              "input_fingerprint": "sha256:ad82f67304feb7361b477cdd403eb037c2383bd7321ecdee27ab6329ab47e095",
+              "recorded_at": "2026-12-17T07:18:25.194Z",
+              "pr": null
+            },
+            {
+              "source_sha": "e9dc9ffeece5a0deefa1c64537d2e067a515ec5f",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-delta-autonomy.spec.ts --testTimeout=120000",
+              "test_entry": "scripts/verify-delta-autonomy.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:818007a6ac87373a8fd9b2b93c1808b7996a29330395c008f060b917f2882987",
+              "input_fingerprint": "sha256:ad82f67304feb7361b477cdd403eb037c2383bd7321ecdee27ab6329ab47e095",
+              "recorded_at": "2026-12-17T07:19:33.407Z",
+              "pr": null
+            },
+            {
+              "source_sha": "e9dc9ffeece5a0deefa1c64537d2e067a515ec5f",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-delta-autonomy.ts",
+              "test_entry": "scripts/verify-delta-autonomy.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:faf17a6c4bc42a016371827d0b3539341aa3feb04dea2641267722859f651392",
+              "input_fingerprint": "sha256:ad82f67304feb7361b477cdd403eb037c2383bd7321ecdee27ab6329ab47e095",
+              "recorded_at": "2026-12-17T07:20:54.767Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "????? User-Agent ?? UA ?????????????????????????"
     }
   ]
 }
