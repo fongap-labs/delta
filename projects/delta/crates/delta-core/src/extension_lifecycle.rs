@@ -1272,4 +1272,21 @@ $result | ConvertTo-Json -Compress -Depth 8
         .unwrap();
         assert!(manifest.contains("a test worker"));
     }
+
+    #[test]
+    fn installing_the_same_source_twice_points_at_update() {
+        let temp = tempfile::tempdir().unwrap();
+        let store = ExtensionLifecycleStore::open(temp.path()).unwrap();
+        let first = payload(temp.path(), "suite");
+        store
+            .install("suite", &first, ExtensionInstallPolicy::default())
+            .unwrap();
+        let second = payload(temp.path(), "suite");
+        let error = store
+            .install("suite", &second, ExtensionInstallPolicy::default())
+            .unwrap_err();
+        assert!(error.contains("already installed"), "{error}");
+        assert!(error.contains("update"), "{error}");
+        assert_eq!(store.discover().unwrap().len(), 1);
+    }
 }
