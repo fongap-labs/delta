@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { useI18n } from "@delta/i18n/I18nContext";
 import {
   evaluatePromotion,
@@ -7,8 +7,8 @@ import {
   promotePromotion,
   rejectPromotion,
   rollbackPromotion,
-  type Promotion,
 } from "../api";
+import { useAuthority } from "../features/authority/useAuthority";
 import { Button } from "./ui/Button";
 
 const FIELD =
@@ -19,8 +19,7 @@ const FIELD =
 // this view only shows the state and sends the decision.
 export function ExperienceSection() {
   const { t } = useI18n();
-  const [rows, setRows] = useState<Promotion[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const { rows, error, refresh, act } = useAuthority(getPromotions);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [kind, setKind] = useState("method");
@@ -28,29 +27,6 @@ export function ExperienceSection() {
   const [successful, setSuccessful] = useState("2");
   const [failed, setFailed] = useState("0");
   const [artifacts, setArtifacts] = useState("1");
-
-  const refresh = useCallback(async () => {
-    try {
-      setRows(await getPromotions());
-      setError(null);
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
-    }
-  }, []);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  const act = async (action: () => Promise<void>) => {
-    try {
-      await action();
-      setError(null);
-      await refresh();
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
-    }
-  };
 
   const propose = () =>
     void act(async () => {
