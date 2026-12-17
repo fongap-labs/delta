@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import { modelAfterSettings } from "./modelSync";
 import {
   announceInboxUnlock,
   finalizeAutomationRun,
@@ -28,7 +27,6 @@ import {
   runAutomation,
   setSessionFlags,
   setUnattended,
-  setLanguage,
   Session,
   type InboxItem,
   type MessageSource,
@@ -45,8 +43,7 @@ import type {
 } from "./types";
 import { I18nProvider } from "@delta/i18n/I18nContext";
 import { WorkspaceContext } from "./workspaceContext";
-import { dictionaries, normalizeLocale } from "@delta/i18n/dictionaries";
-import type { Locale } from "@delta/i18n/types";
+import { dictionaries } from "@delta/i18n/dictionaries";
 import { en, type TranslationKey } from "@delta/i18n/en";
 import { turnToolNames, itemsFromMessages, interruptActiveTools, memorySuggestionFrom, withUserIndexes } from "./itemsFromMessages";
 import { nextBranchTitle } from "./branchTitle";
@@ -89,6 +86,7 @@ import { useViewport } from "./features/layout/viewport";
 import { useEscapeDismiss } from "./features/layout/useEscapeDismiss";
 import { useStreamFollow } from "./features/transcript/useStreamFollow";
 import { useApprovalResponses } from "./features/session/useApprovalResponses";
+import { useModelSettings } from "./features/settings/useModelSettings";
 import { normalizeTodos } from "./todoItems";
 
 const newId = () => {
@@ -105,7 +103,18 @@ const newId = () => {
 const FILE_WRITE_TOOLS = new Set(["write_file", "apply_patch", "apply_unified_diff", "replace_in_file"]);
 
 export function App() {
-  const [locale, setLocaleState] = useState<Locale>(() => normalizeLocale(navigator.language));
+  const {
+    locale,
+    setLocale,
+    model,
+    setModel,
+    models,
+    modelLabels,
+    modelContextWindows,
+    hasContextBar,
+    isModelReady,
+    loadSettings,
+  } = useModelSettings();
   // App hosts the I18nProvider, so its own shell strings resolve straight from the locale's
   // dictionary (mirrors useI18n().t with no fallback: keys are required in both locales).
   const tr = (key: TranslationKey, vars?: Record<string, string | number>): string => {
@@ -139,14 +148,6 @@ export function App() {
   // No hardcoded vendor/model default — the active model rides on the server-provided health
   // (`getHealth().then(h => setModel(h.model))`) and on Settings ▸ Models. An empty default
   // keeps the composer's "No model connected" chip honest until one resolves.
-  const [model, setModel] = useState("");
-  const [models, setModels] = useState<string[]>([]);
-  const [modelLabels, setModelLabels] = useState<Record<string, string>>({});
-  // {full model id → context window in tokens} from the curated matrix (verified only);
-  // drives the composer usage chip's context-fill meter.
-  const [modelContextWindows, setModelContextWindows] = useState<Record<string, number>>({});
-  // The context-fill bar defaults off if an older backend lacks the setting.
-  const [hasContextBar, setContextBar] = useState(false);
   // Per-session token usage: rebuilt from the transcript on session load,
   // accumulated live from assistant_message events, reset with the transcript.
   const [usage, setUsage] = useState<SessionUsage>(emptyUsage());
@@ -225,7 +226,6 @@ export function App() {
   // Whether the default model's provider is actually configured (any provider). Drives the
   // composer's "No model connected" chip. Default true so we don't flash the chip before settings
   // load; corrected by loadSettings.
-  const [isModelReady, setModelReady] = useState(true);
   const [surface, setSurface] = useState<
     "session" | "scheduled" | "integrations" | "audit" | "inbox" | "statistics" | "settings"
   >("session");
@@ -462,33 +462,6 @@ export function App() {
     return () => clearTimeout(t);
   }, [isUiReady, isBooting]);
 
-  // The default model last read from settings: a change to it reaches the composer (see modelAfterSettings).
-  const defaultModelRef = useRef("");
-  const loadSettings = () =>
-    getSettings()
-      .then((s) => {
-        setModels(s.models || []);
-        const nextDefault = s.model || "";
-        const previousDefault = defaultModelRef.current;
-        defaultModelRef.current = nextDefault;
-        setModel((current) => modelAfterSettings(current, previousDefault, nextDefault));
-        setModelLabels(s.model_labels || {});
-        setModelContextWindows(s.model_context_windows || {});
-        setContextBar(s.context_bar === true);
-        setModelReady(s.model_ready);
-        // Single Locale source of truth: the backend language setting wins once loaded.
-        if (s.language) setLocaleState(normalizeLocale(s.language));
-      })
-      .catch(() => {});
-
-  // Persist a user-chosen language so it survives restarts and drives runtime prompts.
-  const setLocale = useCallback(
-    (l: Locale) => {
-      setLocaleState(l);
-      setLanguage(l).catch(() => {});
-    },
-    [],
-  );
 
   // Open Settings → Configure Models (from the composer's "No model connected" chip).
   const openModelSetup = () => openSettings("models");
