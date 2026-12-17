@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - 新增: `delta-headless serve` 常驻控制面模式（HTTP/SSE、默认 loopback、显式 `--allow-remote`、可选 `--seconds`），并增加真实进程端到端测试。
+- 维护: 剩余通用颜色收敛为语义 Token（成果物画布、开关滑块、完成标记、品牌标记等），并启用此前未被 vitest 收集的主题合同测试。
 - 维护: 前端测试改用 `vmThreads` 池，jsdom 每 worker 创建一次；同树交替实测 185.25 s → 50.56 s（−72.7%），88 文件/559 测试全部通过。
 
 - 修复: 同步中央已批准的 Action Worker 桥接工作流，合并队列事件与分支 push 使用独立并发组，避免 `merge_group` 通知运行被取消而留下失败检查。

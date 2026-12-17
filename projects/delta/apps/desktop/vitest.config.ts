@@ -25,7 +25,7 @@ export default defineConfig({
     // fresh context) but the environment is created once per worker, which was the
     // dominant cost of the suite.
     pool: "vmThreads",
-    include: ["src/**/*.test.{ts,tsx}", "../../packages/i18n/**/*.test.{ts,tsx}"],
+    include: ["src/**/*.test.{ts,tsx,mjs}", "../../packages/i18n/**/*.test.{ts,tsx}"],
     // React 19's DEV build reads `window.event` at the entry of deferred Scheduler
     // tasks, so a task queued near the end of a file can fire after jsdom is torn
     // down and fail the whole run with an unhandled "window is not defined" even
