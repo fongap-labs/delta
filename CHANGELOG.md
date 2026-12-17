@@ -3,12 +3,13 @@
 ## [Unreleased]
 
 - 新增: `delta-headless serve` 常驻控制面模式（HTTP/SSE、默认 loopback、显式 `--allow-remote`、可选 `--seconds`），并增加真实进程端到端测试。
+- 维护: 前台运行状态的 5 秒自愈轮询抽为 `useForegroundLiveness`，并补 4 个测试。
+- 维护: 收件箱到会话的导航与运行文件深链抽为 `useInboxNavigation`，并补 3 个测试。
 - 新增: 扩展设置页支持从新版本目录更新已安装扩展（保留回滚点），后端新增薄命令 `extensions_update`。
 - 维护: `delta-bench` 拆分空闲内存三段归因；底噪约 10.2 MB、打开仅增约 1.2 MB，内存目标需二进制级裁剪。
 - 维护: 发送与输入框预填（含运行中插话标记）抽为 `useComposerActions`，并补 3 个测试。
 - 维护: 审批/计划/目录/提问的应答逻辑抽为 `useApprovalResponses`，并补 3 个测试。
 - 维护: 拆出输入框的推理菜单、用量浮层、模式菜单与附件组件，`Composer` 减少约 350 行，行为不变。
-- 维护: 消息队列状态抽为 `useMessageQueue`（含运行结束后的按序转交）并补 3 个 Hook 测试。
 - 维护: 剩余通用颜色收敛为语义 Token（成果物画布、开关滑块、完成标记、品牌标记等），并启用此前未被 vitest 收集的主题合同测试。
 - 修复: 补齐 19 个界面文案的中英文翻译，新增 i18n 合同测试（词典对齐、字面量键必须存在），并删除失效的 `check_i18n` 脚本。
 - 维护: 拆出设置页的“通用”分组（外观、侧栏、上下文条、文件、受信工作区）为独立模块，`SettingsView` 减少约 380 行。
@@ -46,6 +47,7 @@
 - 新增: Runtime 接线受控 Delegate（事件进 Runtime sink、审批进 Inbox、取消走 Runtime 标志、预算中止），并以端到端测试验证。
 - 新增: 受控 Delegate 执行循环（Native 主导、子进程执行、审批经 Inbox、预算超限即停止），并以 mock agent 完成端到端验证。
 - 新增: delta-core 增加 AgentOrchestrator 选择骨架，支持 Native/Direct/Auto/Delegate/Team 五种模式，按授权与能力声明确定性选择，简单任务保持 Native 默认路径。
+- 维护: 消息队列状态抽为 `useMessageQueue`（含运行结束后的按序转交）并补 3 个 Hook 测试。
 - 新增: delta-core 增加协议中立的 AgentAdapter 合同（发现、能力声明、启动、事件、取消、恢复、审批、预算）与受控进程 mock adapter 合同测试。
 - 新增: 长会话转写按窗口渲染（默认 150 个 block），更早内容一键展开并保持滚动锚点，DOM 规模有界。
 
