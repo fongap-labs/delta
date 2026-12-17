@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T11:19:45.547Z",
+  "last_updated": "2026-12-17T11:46:56.538Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -5647,6 +5647,46 @@
         }
       ],
       "notes": "????????? id ???ToolNotStartedError/TOOL_NOT_STARTED?isError ??? text ???????????"
+    },
+    {
+      "id": "G43",
+      "name": "ACP ???????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@3bf94e81?ACP ???????? callId ???????????????????????????????? allowed-once?",
+      "target": "??????????????? callId ??????????????????",
+      "acceptance": [
+        {
+          "id": "G43-A01",
+          "description": "ACP ????????????????????????",
+          "test_entry": "packages/acp/acp/tests/approval.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/acp/acp/tests/approval.spec.ts --testTimeout=120000"
+          ],
+          "inputs": [
+            "packages/acp/acp/tests/approval.spec.ts",
+            "packages/acp/acp/src",
+            "packages/interaction/user-approval/src"
+          ],
+          "evidence": [
+            {
+              "source_sha": "6920fb7044e7a794199adce357523a07c0bd8f7a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/acp/acp/tests/approval.spec.ts --testTimeout=120000",
+              "test_entry": "packages/acp/acp/tests/approval.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:dd28eea5fac1376816117b99285c7835c30f0c9d6fd29e5993768b8cf77beb70",
+              "input_fingerprint": "sha256:b20baf2d27136cc4bf6c344a428dbd7bb63b507795a90a831763d5c918be8d8d",
+              "recorded_at": "2026-12-17T10:54:32.856Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "???????????? allow-once ? reject-once??????????"
     }
   ]
 }
