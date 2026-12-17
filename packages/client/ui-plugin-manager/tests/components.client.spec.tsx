@@ -16,7 +16,7 @@ import type { LocaleSnapshot } from '@deepseek-ai/dsh-client-locale/client'
 import { bundleDetailKey, type BundleDetailsState } from '../src/client/detail-store.ts'
 import { createNavigationStore } from '../src/client/navigation-store.ts'
 import { PluginManagerPage } from '../src/client/PluginManagerPage.tsx'
-import { BuiltInPluginSettingsPage } from '../src/client/BuiltInPluginSettingsPage.tsx'
+import { BuiltInPluginSettingsPage, type BuiltInPluginSettingsPageProps } from '../src/client/BuiltInPluginSettingsPage.tsx'
 import { PluginRefreshToast } from '../src/client/PluginRefreshToast.tsx'
 import type { PluginManagerPageProps } from '../src/client/index.ts'
 import type { PluginTab } from '../src/client/tab-ledger.ts'
@@ -2807,7 +2807,7 @@ it('supplies the accepted entry values and atomic mutation action to a custom pl
   const configurations = createSnapshotStore({ view: { namespaces: [{ ns: 'custom' }] } } as never)
   const selectFrom = <T,>(store: { getSnapshot: () => T }) =>
     <R,>(selector: (value: T) => R): R => selector(store.getSnapshot())
-  render(<BuiltInPluginSettingsPage {...({
+  const pageProps = {
     close: () => {},
     t,
     useAccess: () => true,
@@ -2823,7 +2823,8 @@ it('supplies the accepted entry values and atomic mutation action to a custom pl
       const page = props['form'] as ConfigPageForm
       return <button onClick={() => { void page.mutate([{ op: 'set', path: ['count'], value: 3 }], page.state.revision) }}>Save custom</button>
     },
-  } as never)} />)
+  } as unknown as BuiltInPluginSettingsPageProps
+  render(<BuiltInPluginSettingsPage {...pageProps} />)
   expect(screen.getByText('Custom')).toBeTruthy()
   expect(screen.getByText('Custom summary')).toBeTruthy()
   fireEvent.click(screen.getByText('Save custom'))
