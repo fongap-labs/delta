@@ -5547,3 +5547,31 @@ fn recovery_refuses_a_ledger_that_fails_verification() {
     let reader = ledger.reader().unwrap();
     assert_eq!(reader.run_status("run_tamper").unwrap(), "running");
 }
+
+#[test]
+fn a_run_transition_payload_is_redacted_like_every_other_ledger_event() {
+    let (dir, auth) = open_authorities();
+    let host = RuntimeHost::new("redact", RuntimeConfig::default())
+        .with_authorities(auth)
+        .with_run_id("run-redact".to_string());
+    host.ledger_transition(
+        "run.started",
+        "user",
+        json!({"kind": "run", "api_key": "sk-live-secret", "note": "visible"}),
+    )
+    .unwrap();
+    let authorities = host.authorities.as_ref().unwrap();
+    let ledger = authorities.ledger.lock().unwrap();
+    let reader = ledger.reader().unwrap();
+    let events = reader.events("run-redact").unwrap();
+    let event = events.first().expect("one ledger event");
+    assert!(
+        !event.payload.to_string().contains("sk-live-secret"),
+        "{:?}",
+        event.payload
+    );
+    assert_eq!(event.payload["note"], "visible");
+    drop(ledger);
+    drop(host);
+    drop(dir);
+}
