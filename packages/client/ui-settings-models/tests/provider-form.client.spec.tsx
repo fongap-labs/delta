@@ -682,7 +682,7 @@ describe('endpoint interrogation', () => {
     ])
   })
 
-  it('checks a row drafted while the fetch is in flight', async () => {
+  it('checks a row drafted while the fetch picker is open, and locks the rows during the fetch', async () => {
     const reply = Promise.withResolvers<ReturnType<typeof ok>>()
     const discover = vi.fn(() => reply.promise)
     const { mutate } = await mountSection({
@@ -692,9 +692,13 @@ describe('endpoint interrogation', () => {
     openEditor('openai')
 
     fireEvent.click(screen.getByText(en.fetchModels))
+    // The owning card disables its fields, including the row actions, while the endpoint query runs.
+    expect(screen.getByRole('button', { name: en.addModel })).toHaveProperty('disabled', true)
+    await act(async () => { reply.resolve(ok([{ id: 'a' }, { id: 'b' }, { id: 'c' }])) })
+    // The picker opens on the reply; a row drafted now must open checked rather
+    // than be removed by a selection computed before it existed.
     fireEvent.click(screen.getByRole('button', { name: en.addModel }))
     fireEvent.change(screen.getByLabelText(`${en.modelId} 2`), { target: { value: 'b' } })
-    await act(async () => { reply.resolve(ok([{ id: 'a' }, { id: 'b' }, { id: 'c' }])) })
     const boxes = [...document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
     expect(boxes.map(box => box.checked)).toEqual([true, true, false])
     fireEvent.click(screen.getByText(en.fetchAdopt))

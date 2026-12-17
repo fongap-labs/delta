@@ -20,9 +20,19 @@ import { en as conversationEn, NS as CONVERSATION_NS, zh as conversationZh } fro
 import { apply as applyChat, inject as injectChat } from '@deepseek-ai/dsh-client-ui-chat/client'
 import { PartialArguments } from '@deepseek-ai/dsh-util-values'
 import { apply as applyTool, inject as injectTool } from '../src/client/apply.ts'
+import type { HostObservable, SnapshotSelectorHook, UiRendererService } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { toolChatSnapshot } from './tool-fixtures.client.ts'
 
 const SID = 's1' as SessionId
+/** Minimal renderer face: the Chat target only binds a snapshot selector and mounts once. */
+function createTestRenderer(): UiRendererService {
+  return {
+    mount: () => () => {},
+    bindSnapshotSelector<T>(source: HostObservable<T>): SnapshotSelectorHook<T> {
+      return selector => selector(source.getSnapshot())
+    },
+  }
+}
 
 /** jsdom has no ResizeObserver; the composer seat publishes its height through one. */
 class ResizeObserverStub {
@@ -105,6 +115,16 @@ const ROOT_CHILDREN = {
  */
 async function bench(snapshot: ChatSnapshot) {
   const runtime = await SlotTestRuntime.create()
+  runtime.ctx.provide('uiRenderer', createTestRenderer())
+  // The Chat target asks the conversation facade for draft initialization and
+  // composer focus; this bench mounts the registries directly and answers with
+  // the facade's no-op outcomes.
+  runtime.ctx.provide('conversation', {
+    input: {
+      requestDraftInitialization: () => 'preserved',
+      for: () => ({ focus: () => {} }),
+    },
+  } as never)
   runtime.ctx.provide('fileDrag', { actions: { prepare: async () => ({ start: () => true, release: () => {} }), reportFailure: () => {} }, read: () => undefined } satisfies import('@deepseek-ai/cordis').Context['fileDrag'])
   runtimes.push(runtime)
   const ctx = runtime.ctx
@@ -137,7 +157,7 @@ async function bench(snapshot: ChatSnapshot) {
   ctx.provide('layout', layout as never)
   const sidebarRight = { openResource: vi.fn<(address: string) => void>() }
   ctx.provide('sidebarRight', sidebarRight as never)
-  ctx.provide('uiWorkspace', {} as never)
+  ctx.provide('uiWorkspace', { searchNavigation: { getSnapshot: () => null, subscribe: () => () => {} } } as never)
   runtime.remote.provideNamespaces({ session: { openWorkspacePath } })
   const locale = new LocaleRuntime(ctx)
   ctx.provide('locale', locale)
@@ -217,9 +237,9 @@ describe('program sub-calls through the real chat machinery', () => {
 
     // Each run-control verb names its act and shows the package id; without the
     // owned titles all three would read "Tool call · cordis_run · dyn-2".
-    expect(nest.querySelector('[data-tool="cordis_runtime_inspect"]')?.textContent).toContain('Query Cordis environment')
-    expect(nest.querySelector('[data-tool="cordis_run"]')?.textContent).toContain('Run Cordis Plugindyn-2')
-    expect(nest.querySelector('[data-tool="cordis_undefine"]')?.textContent).toContain('Remove Cordis Plugindyn-2')
+    expect(nest.querySelector('[data-tool="cordis_runtime_inspect"]')?.textContent).toContain('Inspect runtime')
+    expect(nest.querySelector('[data-tool="cordis_run"]')?.textContent).toContain('Run plugindyn-2')
+    expect(nest.querySelector('[data-tool="cordis_undefine"]')?.textContent).toContain('Remove plugindyn-2')
     // None of them is a code row: the program belongs to cordis_define, whose
     // own keyed card renders it (the next case covers the code row itself).
     expect(nest.querySelector('[data-variant="code"]')).toBeNull()

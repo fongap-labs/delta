@@ -124,14 +124,17 @@ describe('session rename through the assembled browser', () => {
     fireEvent.click(trigger)
     await view.findByRole('menuitem', { name: '置顶会话' })
     expect(view.getAllByRole('menuitem').map(item => item.textContent)).toEqual([
-      '重命名', '置顶会话', '标为未读', '分叉会话', '复制 Session ID', 'Export action', 'Last action', '归档会话',
+      '重命名', '置顶会话', '标为未读', '分叉会话', '复制 Session ID', '锁定会话', 'Export action', 'Last action', '归档会话', '永久删除会话',
     ])
-    expect(view.getAllByRole('separator')).toHaveLength(3)
+    expect(view.getAllByRole('separator')).toHaveLength(4)
     const last = view.getByRole('menuitem', { name: 'Last action' })
     const exportRow = view.getByRole('menuitem', { name: 'Export action' })
     trigger.focus()
     fireEvent.keyDown(trigger, { key: 'End' })
     const archive = view.getByRole('menuitem', { name: '归档会话' })
+    const remove = view.getByRole('menuitem', { name: '永久删除会话' })
+    expect(document.activeElement).toBe(remove)
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' })
     expect(document.activeElement).toBe(archive)
     fireEvent.keyDown(archive, { key: 'ArrowUp' })
     expect(document.activeElement).toBe(last)
