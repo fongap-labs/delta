@@ -1049,16 +1049,16 @@ $result | ConvertTo-Json -Compress -Depth 8
             .replace("VERSION", version)
         };
 
-        let write_payload = |description: &str, version: &str| {
-            let dir = temp.path().join(format!("payload-{version}"));
+        let write_payload = |source: &str, description: &str, version: &str| {
+            let dir = temp.path().join(format!("payload-{source}-{version}"));
             std::fs::create_dir_all(&dir).unwrap();
             let manifest = json!({
                 "version": 2,
                 "abi": crate::CAPABILITY_ABI_VERSION,
-                "source": "acceptance",
+                "source": source,
                 "workers": [{
-                    "capability_id": "acceptance.echo",
-                    "tool_name": "acceptance_echo",
+                    "capability_id": format!("{source}.echo"),
+                    "tool_name": format!("{source}_echo"),
                     "description": description,
                     "parameters": {"type": "object", "properties": {"message": {"type": "string"}}},
                     "grants": {"read_roots": [], "write_roots": [], "network": [], "secrets": [], "exec": true},
@@ -1106,7 +1106,7 @@ $result | ConvertTo-Json -Compress -Depth 8
         store
             .install(
                 "acceptance",
-                &write_payload("acceptance worker v1", "v1"),
+                &write_payload("acceptance", "acceptance worker v1", "v1"),
                 policy,
             )
             .unwrap();
@@ -1130,7 +1130,7 @@ $result | ConvertTo-Json -Compress -Depth 8
         store
             .update(
                 "acceptance",
-                &write_payload("acceptance worker v2", "v2"),
+                &write_payload("acceptance", "acceptance worker v2", "v2"),
                 policy,
             )
             .unwrap();
@@ -1164,7 +1164,7 @@ $result | ConvertTo-Json -Compress -Depth 8
         store
             .install(
                 "acceptance",
-                &write_payload("acceptance worker v1", "v1"),
+                &write_payload("acceptance", "acceptance worker v1", "v1"),
                 policy,
             )
             .unwrap();
@@ -1173,5 +1173,19 @@ $result | ConvertTo-Json -Compress -Depth 8
         assert_eq!(report.registered, 1, "{:?}", report.errors);
         assert_eq!(report.errors.len(), 1, "{:?}", report.errors);
         assert!(host.registration("acceptance_echo").is_some());
+
+        // Two good extensions both register: discovery is per extension, not first-wins.
+        store
+            .install(
+                "second",
+                &write_payload("second", "second worker", "v1"),
+                policy,
+            )
+            .unwrap();
+        let host = CapabilityHost::new();
+        let report = load_worker_manifests(&host, temp.path());
+        assert_eq!(report.registered, 2, "{:?}", report.errors);
+        assert!(host.registration("acceptance_echo").is_some());
+        assert!(host.registration("second_echo").is_some());
     }
 }
