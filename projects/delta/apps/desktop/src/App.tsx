@@ -91,6 +91,7 @@ import { useMessageQueue } from "./features/composer/useMessageQueue";
 import { useSessionInbox } from "./features/session/useSessionInbox";
 import { useAppBoot } from "./features/boot/useAppBoot";
 import { useLiveStream } from "./features/session/useLiveStream";
+import { useSessionIdentity } from "./features/session/useSessionIdentity";
 import { normalizeTodos } from "./todoItems";
 
 const newId = () => {
@@ -193,15 +194,19 @@ export function App() {
   const [todo, setTodo] = useState<TodoItem[]>([]);
   const [sessions, setSessions] = useState<SessionInfo[]>([]);
   const [reasoningOverrides, setReasoningOverrides] = useState<Record<string, string>>({});
-  const [sessionId, setSessionId] = useState<string>(newId());
-  // WebSocket handlers and transcript reads can outlive the visible conversation while React
-  // swaps sessions. Keep the foreground id in a ref so late events/responses from the old
-  // socket cannot overwrite the newly selected transcript or its running state.
-  const foregroundSessionIdRef = useRef(sessionId);
-  const activateSession = useCallback((id: string) => {
-    foregroundSessionIdRef.current = id;
-    setSessionId(id);
-  }, []);
+  const { sessionId, activateSession, foregroundSessionIdRef, selectSession } =
+    useSessionIdentity({
+      newId,
+      workspace,
+      showSession: () => setSurface("session"),
+      setTodo,
+      setStreaming,
+      setRunning,
+      setWorkspace,
+      setBranch,
+      setItems,
+      setUsage,
+    });
   // Tie an automation-run session to its task; missing metadata still permits a generic banner.
   const [runContext, setRunContext] = useState<{ id: string; title: string } | null>(null);
   // Clear the selected automation on navigation so deleted tasks cannot reopen.
@@ -1058,38 +1063,6 @@ export function App() {
     return null;
   };
 
-  const selectSession = async (id: string, ws: string) => {
-    setSurface("session"); // selecting a conversation always returns to the conversation view
-    setTodo([]);
-    setStreaming("");
-    setRunning(false);
-    // A turn keeps running while the user is elsewhere. Ask the runtime up front so the
-    // composer shows Stop and the stream keeps following the instant the view lands —
-    // `onOpen` confirms it a moment later, and the 5s poll corrects either answer.
-    getRuntimeState(id)
-      .then(({ active }) => {
-        if (foregroundSessionIdRef.current === id && active) setRunning(true);
-      })
-      .catch(() => {});
-    if (ws && ws !== workspace) {
-      setWorkspace(ws); // switch project to the session's folder
-      setBranch(null);
-    } else if (!ws) {
-      setWorkspace(null);
-      setBranch(null);
-    }
-    activateSession(id);
-    try {
-      const messages = await getSessionMessages(id);
-      if (foregroundSessionIdRef.current !== id) return;
-      setItems(itemsFromMessages(messages));
-      setUsage(usageFromMessages(messages));
-    } catch {
-      if (foregroundSessionIdRef.current !== id) return;
-      setItems([]);
-      setUsage(emptyUsage());
-    }
-  };
   const { openInboxSession, openInboxArtifact } = useInboxNavigation({
     surface,
     sessionId,
