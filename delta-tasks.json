@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T12:16:22.912Z",
+  "last_updated": "2026-12-17T12:16:38.790Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -5900,6 +5900,50 @@
         }
       ],
       "notes": "???????????????????"
+    },
+    {
+      "id": "G48",
+      "name": "Office ?????????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@9cfe097d?Office ????????????????????????????????????????????? Windows ??????",
+      "target": "??????????????????????????????????????",
+      "acceptance": [
+        {
+          "id": "G48-A01",
+          "description": "??????????????? Office ???????????????????",
+          "test_entry": "packages/bundle/web-app/tests/desktop-office.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/bundle/web-app/tests/desktop-office.spec.ts packages/extensions/plugin-recommendations/tests/loader-composition.spec.ts packages/extensions/creation-recommendations/tests/loader-composition.spec.ts --testTimeout=180000"
+          ],
+          "inputs": [
+            "packages/bundle/web-app/tests/desktop-office.spec.ts",
+            "packages/extensions/plugin-recommendations/tests/loader-composition.spec.ts",
+            "packages/extensions/plugin-recommendations/src",
+            "packages/extensions/creation-recommendations/tests/loader-composition.spec.ts",
+            "packages/extensions/creation-recommendations/src",
+            "packages/util/official-bundles/src",
+            "packages/document/tool-office/src"
+          ],
+          "evidence": [
+            {
+              "source_sha": "c7cfb7ecad7700071379c737bce6650aaf619009",
+              "command": "node node_modules/vitest/vitest.mjs run packages/bundle/web-app/tests/desktop-office.spec.ts packages/extensions/plugin-recommendations/tests/loader-composition.spec.ts packages/extensions/creation-recommendations/tests/loader-composition.spec.ts --testTimeout=180000",
+              "test_entry": "packages/bundle/web-app/tests/desktop-office.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:1d30d240d1fcacad89f5d677381821e029d8de770d00eb1345d4f99a5dfca723",
+              "input_fingerprint": "sha256:53f711346ad8214aa40735fb44ca5f1e2c0af70c8ca7d26db4ef275ff820f0a7",
+              "recorded_at": "2026-12-17T12:11:18.199Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "?????????????????????????????????"
     }
   ]
 }
