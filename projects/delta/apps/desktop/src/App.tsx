@@ -90,6 +90,7 @@ import { useApprovalResponses } from "./features/session/useApprovalResponses";
 import { useMessageQueue } from "./features/composer/useMessageQueue";
 import { useSessionInbox } from "./features/session/useSessionInbox";
 import { useAppBoot } from "./features/boot/useAppBoot";
+import { useLiveStream } from "./features/session/useLiveStream";
 import { normalizeTodos } from "./todoItems";
 
 const newId = () => {
@@ -181,22 +182,14 @@ export function App() {
   // history, and history does not carry approvals, so the Permissions rail reads them from here.
   const [approvalLog, setApprovalLog] = useState<Record<string, Item[]>>({});
   const [composerNotice, setComposerNotice] = useState<string | null>(null);
-  const [streaming, setStreamingState] = useState("");
-  // Ref mirror of `streaming`: the WS handler closure is built once per socket and can't read
-  // fresh state — the interrupted/error flush below needs the live buffer at event time.
-  const streamingRef = useRef("");
-  const setStreaming = (value: string | ((s: string) => string)) => {
-    streamingRef.current = typeof value === "function" ? value(streamingRef.current) : value;
-    setStreamingState(streamingRef.current);
-  };
-  // The turn's live thinking text (reasoning_delta events) — same ref-mirror pattern.
-  // Folded onto the assistant item when the message finalizes; cleared on turn_start.
-  const [reasoningStream, setReasoningStreamState] = useState("");
-  const reasoningRef = useRef("");
-  const setReasoningStream = (value: string) => {
-    reasoningRef.current = value;
-    setReasoningStreamState(value);
-  };
+  const {
+    streaming,
+    setStreaming,
+    streamingRef,
+    reasoningStream,
+    setReasoningStream,
+    reasoningRef,
+  } = useLiveStream();
   const [todo, setTodo] = useState<TodoItem[]>([]);
   const [sessions, setSessions] = useState<SessionInfo[]>([]);
   const [reasoningOverrides, setReasoningOverrides] = useState<Record<string, string>>({});

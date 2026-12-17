@@ -96,6 +96,7 @@
 - 修复: 对齐 Windows 和 Linux 沙箱模块声明与源码文件名，恢复两平台编译。
 
 - 修复: 按 Rust 格式规范调整 Windows PowerShell 路径判定。
+- 维护: 流式回答与推理缓冲区（含事件处理器读取的 ref 镜像）抽为 `useLiveStream`，并补 2 个测试。
 
 - 修复: Explore 与 Shell Worker 集成测试仅在操作系统沙箱后端可用时验证成功路径；缺少后端时校验失败关闭且命令不执行。
 
