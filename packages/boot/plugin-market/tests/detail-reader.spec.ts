@@ -43,7 +43,7 @@ function reader(repositoryContents: Record<string, string> = {}, limits: { ttlMs
   const raw = vi.fn((url: string) => Promise.resolve(new Response(repositoryContents[url] ?? 'missing', { status: url in repositoryContents ? 200 : 404 })))
   vi.stubGlobal('fetch', raw)
   const repositories: RepositoryFileOptions = {
-    timeoutMs: 1000, lifetime, gitlabHosts: [],
+    timeoutMs: 1000, lifetime, gitlabHosts: [], allowPrivateHosts: false,
     cache: { isPublic: () => Promise.resolve(true), read: () => Promise.resolve(undefined), readme: () => Promise.resolve(undefined) },
   }
   return new DetailReader({ maxDocumentBytes: 100, maxImageBytes: 10, ttlMs: limits.ttlMs ?? 60_000 }, repositories)
