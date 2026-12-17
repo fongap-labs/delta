@@ -24,7 +24,7 @@ use std::time::{Duration, Instant};
 use delta_core::{
     ApplicationStore, AutomationStore, CapabilityControl, CapabilityGrants, CapabilityHost,
     CapabilityJob, CapabilityRegistration, CoreControlPlane, EventSink, McpStore, MemoryStore,
-    ModelAuthority, RuntimeAuthorities, RuntimeStartRequest, SkillStore, ToolCall,
+    ModelAuthority, RuntimeAuthorities, RuntimeStartRequest, SideEffectState, SkillStore, ToolCall,
     ToolExecutionContext, ToolExecutor, ToolExitState,
 };
 use serde_json::{json, Value};
@@ -56,6 +56,7 @@ fn main() {
     let tool_dispatch = measure_tool_dispatch(iterations.saturating_mul(10));
     let parallel_dispatch = measure_parallel_dispatch(iterations.saturating_mul(10));
     let cancel = measure_cancel(iterations.min(10));
+    let recovery = measure_recovery(iterations.min(50));
     let (cold_start, idle_memory) = measure_cold_start(iterations.min(10));
     let startup = measure_startup(iterations);
     let (self_test, core_idle_memory) = {
@@ -87,6 +88,7 @@ fn main() {
             "tool_dispatch_ms": tool_dispatch.json("ms"),
             "parallel_tool_dispatch": parallel_dispatch,
             "cancel_ms": cancel.json("ms"),
+            "recovery": recovery,
             "cold_start_ms": cold_start.json("ms"),
             "idle_working_set_kb": idle_memory,
             "core_idle_working_set_kb": core_idle_memory.map_or(Value::Null, |kb| json!(kb)),
@@ -427,6 +429,97 @@ impl EventSink for NullSink {
     fn emit(&self, _frame: Value) -> Result<(), String> {
         Ok(())
     }
+}
+
+/// Recovery must close an interrupted run, turn an in-flight side effect into
+/// `Uncertain` and never replay it. A tampered ledger must be refused whole.
+fn measure_recovery(iterations: usize) -> Value {
+    let mut safe = 0_usize;
+    let mut swept = 0_usize;
+    let mut refused = 0_usize;
+    for _ in 0..iterations {
+        let dir = fresh_dir("recovery");
+        let authorities = RuntimeAuthorities::open(&dir).expect("recovery authorities");
+        {
+            let ledger_handle = authorities.ledger();
+            let ledger = ledger_handle.lock().unwrap();
+            ledger
+                .transition(
+                    "run-bench",
+                    "run.started",
+                    "user",
+                    now_ts(),
+                    &json!({"kind": "run"}),
+                    "",
+                )
+                .unwrap();
+        }
+        {
+            let idempotency_handle = authorities.idempotency();
+            let idempotency = idempotency_handle.lock().unwrap();
+            let args = json!({"path": "a.txt"});
+            idempotency
+                .record_planned("run-bench", "call-1", "write_file", &args)
+                .unwrap();
+            idempotency.mark_executing("run-bench", "call-1").unwrap();
+        }
+        let report = authorities
+            .recover_interrupted_runs()
+            .expect("recover an interrupted run");
+        let idempotency_handle = authorities.idempotency();
+        let entry = idempotency_handle
+            .lock()
+            .unwrap()
+            .get("run-bench", "call-1")
+            .unwrap()
+            .unwrap();
+        if report.interrupted_runs == vec!["run-bench".to_string()]
+            && entry.state == SideEffectState::Uncertain
+        {
+            safe += 1;
+        }
+        swept += report.swept_side_effects.len();
+        discard(&dir);
+
+        // The same shape, but the ledger is rewritten behind the authority's back.
+        let dir = fresh_dir("recovery-tamper");
+        let authorities = RuntimeAuthorities::open(&dir).expect("tamper authorities");
+        {
+            let ledger_handle = authorities.ledger();
+            let ledger = ledger_handle.lock().unwrap();
+            ledger
+                .transition(
+                    "run-bench",
+                    "run.started",
+                    "user",
+                    now_ts(),
+                    &json!({"kind": "run"}),
+                    "",
+                )
+                .unwrap();
+        }
+        {
+            let connection = rusqlite::Connection::open(dir.join("run_events.db")).unwrap();
+            connection
+                .execute(
+                    "UPDATE run_events SET payload = '{\"kind\":\"tampered\"}' WHERE run_id = 'run-bench' AND seq = (SELECT MIN(seq) FROM run_events WHERE run_id = 'run-bench')",
+                    [],
+                )
+                .unwrap();
+        }
+        if authorities.recover_interrupted_runs().is_err() {
+            refused += 1;
+        }
+        discard(&dir);
+    }
+    json!({
+        "runs": iterations,
+        "safe_recoveries": safe,
+        "recovery_rate": if iterations == 0 { 0.0 } else { safe as f64 / iterations as f64 },
+        "swept_side_effects": swept,
+        "tamper_cases": iterations,
+        "tamper_refused": refused,
+    })
 }
 
 fn measure_cancel(iterations: usize) -> Samples {
