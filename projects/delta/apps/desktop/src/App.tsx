@@ -89,6 +89,7 @@ import { useViewport } from "./features/layout/viewport";
 import { useEscapeDismiss } from "./features/layout/useEscapeDismiss";
 import { useStreamFollow } from "./features/transcript/useStreamFollow";
 import { useComposerActions } from "./features/composer/useComposerActions";
+import { useInboxNavigation } from "./features/session/useInboxNavigation";
 import { useApprovalResponses } from "./features/session/useApprovalResponses";
 import { normalizeTodos } from "./todoItems";
 
@@ -1218,22 +1219,6 @@ export function App() {
     return null;
   };
 
-  const openInboxSession = (sid: string, ws: string) => selectSession(sid, ws);
-  // A finished automation's notice links to a file: open the run's session, then the file in it.
-  const [pendingArtifact, setPendingArtifact] = useState<{ sessionId: string; path: string } | null>(null);
-  const openInboxArtifact = (sid: string, ws: string, path: string) => {
-    setPendingArtifact({ sessionId: sid, path });
-    setRailHidden(false);
-    void selectSession(sid, ws);
-  };
-  useEffect(() => {
-    if (!pendingArtifact || surface !== "session" || sessionId !== pendingArtifact.sessionId || isRailHidden) return;
-    const timer = setTimeout(() => {
-      window.dispatchEvent(new CustomEvent(OPEN_ARTIFACT_EVENT, { detail: { path: pendingArtifact.path } }));
-      setPendingArtifact(null);
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [pendingArtifact, surface, sessionId, isRailHidden]);
   const selectSession = async (id: string, ws: string) => {
     setSurface("session"); // selecting a conversation always returns to the conversation view
     setTodo([]);
@@ -1266,6 +1251,13 @@ export function App() {
       setUsage(emptyUsage());
     }
   };
+  const { openInboxSession, openInboxArtifact } = useInboxNavigation({
+    surface,
+    sessionId,
+    isRailHidden,
+    selectSession,
+    setRailHidden,
+  });
   const renameConversation = async (id: string, title: string) => {
     const res = await renameSession(id, title);
     if (res.ok) refreshSessions();
