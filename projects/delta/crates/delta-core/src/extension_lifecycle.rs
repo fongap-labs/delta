@@ -1003,4 +1003,148 @@ mod tests {
         assert!(error.contains("link"), "{error}");
         assert!(!temp.path().join(EXTENSIONS_DIRNAME).join("suite").exists());
     }
+
+    // End-to-end acceptance of a native extension: install, load into a real
+    // CapabilityHost, execute the registered runner, then update, roll back,
+    // disable and uninstall. Only host sandbox dispatch is skipped: the
+    // AppContainer backend is environment-limited here, while the runner that
+    // executes is the one the installed manifest registered.
+    #[cfg(windows)]
+    #[test]
+    fn an_extension_runs_end_to_end_and_follows_update_rollback_and_disable() {
+        use crate::capability::{
+            CapabilityControl, CapabilityExitState, CapabilityHost, CapabilityJob,
+        };
+        use crate::extension_manifest::load_worker_manifests;
+        use std::sync::atomic::AtomicBool;
+        use std::sync::Arc;
+
+        let temp = tempfile::tempdir().unwrap();
+        let store = ExtensionLifecycleStore::open(temp.path()).unwrap();
+        let installed = temp.path().join(EXTENSIONS_DIRNAME).join("acceptance");
+        let script_path = installed.join("worker.ps1");
+        let workspace = temp.path().join("workspace");
+        std::fs::create_dir_all(&workspace).unwrap();
+        let powershell = PathBuf::from(std::env::var_os("SystemRoot").unwrap())
+            .join("System32")
+            .join("WindowsPowerShell")
+            .join("v1.0")
+            .join("powershell.exe");
+
+        // A real ABI worker: read the job line, answer with a typed result.
+        let script = |version: &str| {
+            r#"$job = [Console]::In.ReadLine() | ConvertFrom-Json
+$result = [ordered]@{
+  abi_version = $job.abi_version
+  job_id = $job.job_id
+  state = "completed"
+  result = [ordered]@{ echo = $job.arguments.message; version = "VERSION" }
+  output = $null
+  artifacts = @()
+  diagnostics = $null
+  finished_at = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+}
+$result | ConvertTo-Json -Compress -Depth 8
+"#
+            .replace("VERSION", version)
+        };
+
+        let write_payload = |description: &str, version: &str| {
+            let dir = temp.path().join(format!("payload-{version}"));
+            std::fs::create_dir_all(&dir).unwrap();
+            let manifest = json!({
+                "version": 2,
+                "abi": crate::CAPABILITY_ABI_VERSION,
+                "source": "acceptance",
+                "workers": [{
+                    "capability_id": "acceptance.echo",
+                    "tool_name": "acceptance_echo",
+                    "description": description,
+                    "parameters": {"type": "object", "properties": {"message": {"type": "string"}}},
+                    "grants": {"read_roots": [], "write_roots": [], "network": [], "secrets": [], "exec": true},
+                    "program": powershell.to_string_lossy(),
+                    "arguments": [
+                        "-NoLogo", "-NoProfile", "-NonInteractive",
+                        "-ExecutionPolicy", "Bypass", "-File",
+                        script_path.to_string_lossy(),
+                    ],
+                }],
+            });
+            std::fs::write(
+                dir.join(CAPABILITY_WORKER_MANIFEST_FILENAME),
+                serde_json::to_vec_pretty(&manifest).unwrap(),
+            )
+            .unwrap();
+            std::fs::write(dir.join("worker.ps1"), script(version)).unwrap();
+            dir
+        };
+
+        let run = |message: &str| {
+            let host = CapabilityHost::new();
+            let report = load_worker_manifests(&host, temp.path());
+            assert!(report.errors.is_empty(), "{:?}", report.errors);
+            let registration = host.registration("acceptance_echo")?;
+            let mut job = CapabilityJob::new(
+                "acceptance.echo",
+                "job-acceptance",
+                json!({"message": message}),
+            );
+            job.workspace = Some(workspace.to_string_lossy().to_string());
+            job.timeout_secs = 15;
+            let control =
+                CapabilityControl::new(Arc::new(AtomicBool::new(false)), Arc::new(|_| {}));
+            Some((
+                registration.description.clone(),
+                registration.runner.run(&job, &control),
+            ))
+        };
+
+        let policy = ExtensionInstallPolicy {
+            allow_exec: true,
+            ..Default::default()
+        };
+        store
+            .install(
+                "acceptance",
+                &write_payload("acceptance worker v1", "v1"),
+                policy,
+            )
+            .unwrap();
+        let (description, result) = run("one").expect("installed and enabled");
+        assert_eq!(description, "acceptance worker v1");
+        assert_eq!(
+            result.state,
+            CapabilityExitState::Completed,
+            "diagnostics: {:?}, output: {:?}",
+            result.diagnostics,
+            result.output
+        );
+        let output = result.result.unwrap();
+        assert_eq!(output["echo"], "one");
+        assert_eq!(output["version"], "v1");
+
+        store.set_enabled("acceptance", false).unwrap();
+        assert!(run("hidden").is_none());
+
+        store.set_enabled("acceptance", true).unwrap();
+        store
+            .update(
+                "acceptance",
+                &write_payload("acceptance worker v2", "v2"),
+                policy,
+            )
+            .unwrap();
+        let (description, result) = run("two").unwrap();
+        assert_eq!(description, "acceptance worker v2");
+        assert_eq!(result.result.unwrap()["version"], "v2");
+
+        store.rollback("acceptance").unwrap();
+        let (description, result) = run("three").unwrap();
+        assert_eq!(description, "acceptance worker v1");
+        assert_eq!(result.result.unwrap()["version"], "v1");
+
+        store.uninstall("acceptance").unwrap();
+        assert!(!installed.exists());
+        assert!(run("gone").is_none());
+    }
 }
