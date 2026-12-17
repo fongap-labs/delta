@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { modelAfterSettings } from "./modelSync";
 import {
-  announceInboxUnlock,
   finalizeAutomationRun,
   getHealth,
   getSessionMessages,
@@ -13,9 +12,6 @@ import {
   updateMemory,
   getSettings,
   getEgressSettings,
-  getInbox,
-  getUnattended,
-  resolveInboxItem,
   deleteSession,
   renameSession,
   revertSession,
@@ -27,10 +23,8 @@ import {
   setReasoningEffort,
   runAutomation,
   setSessionFlags,
-  setUnattended,
   setLanguage,
   Session,
-  type InboxItem,
   type MessageSource,
   type WorkspaceCommandTrust,
 } from "./api";
@@ -94,6 +88,7 @@ import { useComposerActions } from "./features/composer/useComposerActions";
 import { useInboxNavigation } from "./features/session/useInboxNavigation";
 import { useApprovalResponses } from "./features/session/useApprovalResponses";
 import { useMessageQueue } from "./features/composer/useMessageQueue";
+import { useSessionInbox } from "./features/session/useSessionInbox";
 import { normalizeTodos } from "./todoItems";
 
 const newId = () => {
@@ -312,31 +307,20 @@ export function App() {
   }, []);
   // A pending composer prefill (text + attachments) pushed from the session start panel.
 
-  // Pending Inbox items for the ACTIVE session — surfaced inline above the composer so an
-  // unattended session's blocking question/approval can be answered in context (resolving the
-  // same item the Inbox shows; first responder wins).
-  const [sessionInbox, setSessionInbox] = useState<InboxItem[]>([]);
-  // Whether the active session is Unattended — when true, the agent's prompts route to the Inbox,
-  // so we suppress the inline live cards (the Inbox / answer-in-context path shows them instead).
-  // A ref too, because the WS event handler closes over stale state.
-  const [isUnattended, setUnattendedState] = useState(false);
-  const unattendedRef = useRef(false);
-  const markUnattended = useCallback((isOn: boolean) => {
-    unattendedRef.current = isOn;
-    setUnattendedState(isOn);
-  }, []);
-  // Route unattended approvals to Inbox.
-  const toggleUnattended = async (isOn: boolean) => {
-    await setUnattended(sessionId, isOn);
-    markUnattended(isOn);
-    // Unlock the Inbox indicator when unattended mode is enabled.
-    if (isOn) announceInboxUnlock();
-  };
-  const resolveSessionInbox = async (id: string, resolution: string) => {
-    await resolveInboxItem(id, resolution);
-    getInbox(sessionId, "pending").then(setSessionInbox).catch(() => setSessionInbox([]));
-    refreshSessions(); // attention badge should drop right away
-  };
+  // Pending Inbox items for the ACTIVE session and its Unattended flag.
+  const {
+    sessionInbox,
+    isUnattended,
+    unattendedRef,
+    toggleUnattended,
+    resolveSessionInbox,
+    dropSessionInbox,
+  } = useSessionInbox({
+    surface,
+    sessionId,
+    browserRefreshKey,
+    onResolved: () => refreshSessions(),
+  });
   // The desktop tray's "Settings" item dispatches this on the window.
   useEffect(() => {
     const open = () => openSettings("appearance");
@@ -908,19 +892,6 @@ export function App() {
   // the scroll refs and the jump-to-latest state.
   const { scrollRef, isFollowing, followLatest, handleScroll } = useStreamFollow(sessionId, items, streaming);
 
-  // Keep the active session's pending Inbox items fresh (answer-in-context card). Loads on session
-  // change + after each turn, plus a slow poll so an unattended agent's new question surfaces.
-  useEffect(() => {
-    if (surface !== "session") return;
-    const load = () => {
-      getInbox(sessionId, "pending").then(setSessionInbox).catch(() => setSessionInbox([]));
-      getUnattended(sessionId).then(markUnattended).catch(() => markUnattended(false));
-    };
-    load();
-    const t = setInterval(load, 4000);
-    return () => clearInterval(t);
-  }, [surface, sessionId, browserRefreshKey, markUnattended]);
-
   const stoppedByUserRef = useRef<string | null>(null);
 
   const { composerPrefill, send, prefillComposer } = useComposerActions({
@@ -938,13 +909,6 @@ export function App() {
     send,
     newId,
   });
-  // Resolving a LIVE prompt also resolves its parked Inbox mirror server-side, but the polled
-  // `sessionInbox` copy stays "pending" for up to a poll cycle — long enough for the docked
-  // answer-in-context card to flash the SAME request again right after the user answered it
-  // (tester catch 2026-07-12: a Slack send "asked twice"). Drop the mirror optimistically;
-  // the 4s poll restores anything genuinely still pending.
-  const dropSessionInbox = (kind: string) =>
-    setSessionInbox((cur) => cur.filter((it) => it.kind !== kind));
   // ChatGPT's "continue in the main thread": a side conversation is where a plan gets
   // refined, but the work still belongs to the task conversation. Carry the conclusion
   // over as an EDITABLE PREFILL — never an automatic send. What was discussed is context
