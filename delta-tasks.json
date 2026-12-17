@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T12:16:06.972Z",
+  "last_updated": "2026-12-17T12:16:22.912Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -5844,6 +5844,62 @@
         }
       ],
       "notes": "?? pnpm ????? Ignored build scripts ??????? 0 ??????????"
+    },
+    {
+      "id": "G47",
+      "name": "?????? Cordis ???????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@9cfe097d?@electron/notarize ???????????????Cordis ??????????? ApprovalOutcome?",
+      "target": "?????????????????????",
+      "acceptance": [
+        {
+          "id": "G47-A01",
+          "description": "?????? Cordis ???????????",
+          "test_entry": "scripts/gen-third-party-notices.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run scripts/gen-third-party-notices.spec.ts --testTimeout=120000",
+            "node node_modules/vitest/vitest.mjs run packages/typert/generator/tests/cordis-catalog.spec.ts --testTimeout=120000"
+          ],
+          "inputs": [
+            "THIRD_PARTY_NOTICES.md",
+            "scripts/gen-third-party-notices.ts",
+            "scripts/gen-cordis-catalog.ts",
+            "packages/extensions/tool-cordis/src/api-catalog.ts",
+            "packages/typert/generator/src/cordis-catalog.ts",
+            "packages/typert/generator/tests/cordis-catalog.spec.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "dda1314e744a8b1b85f3cc57363161b33a443d4d",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/gen-third-party-notices.spec.ts --testTimeout=120000",
+              "test_entry": "scripts/gen-third-party-notices.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:fe1e345460c1de43cb350cc42ee4391459bedc8ec6bf4455ce88f94043f5efa9",
+              "input_fingerprint": "sha256:8b7387ea73549c8145b6c3735d5475794b933f354be03891fc1c7f81ee6c384d",
+              "recorded_at": "2026-12-17T11:55:25.212Z",
+              "pr": null
+            },
+            {
+              "source_sha": "dda1314e744a8b1b85f3cc57363161b33a443d4d",
+              "command": "node node_modules/vitest/vitest.mjs run packages/typert/generator/tests/cordis-catalog.spec.ts --testTimeout=120000",
+              "test_entry": "scripts/gen-third-party-notices.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:0bffc08919f79ff651bf23a6d6710d08503b7395e361a3b5154095ede7f6b9d0",
+              "input_fingerprint": "sha256:8b7387ea73549c8145b6c3735d5475794b933f354be03891fc1c7f81ee6c384d",
+              "recorded_at": "2026-12-17T11:57:55.769Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "???????????????????"
     }
   ]
 }
