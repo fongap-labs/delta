@@ -25,7 +25,7 @@ describe('Conversation body end reserve', () => {
   const body = declarationsOf('.body')
 
   it('derives the largest reserve and the inset from the scrollport width, the content width, and the side inset', () => {
-    expect(body['--delta-composer-side-clearance']).toBe('16px')
+    expect(body['--delta-composer-side-clearance']).toBe('var(--delta-size-16)')
     expect(body['--delta-chat-end-reserve-max']).toBe(
       'calc(var(--delta-conversation-viewport-width) - var(--delta-chat-content-width-resolved) - var(--delta-composer-side-clearance) - 16px)',
     )
@@ -97,12 +97,12 @@ describe('Conversation body end reserve', () => {
   it('moves each width handle with the column and sizes it from the gutter on its own side', () => {
     // Half the inset toward the start edge, as the column's center moves; the start gutter loses that half and the end gutter gains it.
     expect(declarationsOf(".widthHandle[data-side='left']")).toEqual({
-      right: 'calc(50% + var(--delta-chat-end-inset) / 2 + var(--delta-chat-content-width) / 2 + 24px)',
-      width: 'min(10px, calc((100% - var(--delta-chat-end-inset) - var(--delta-chat-content-width)) / 2 - 24px - 24px))',
+      right: 'calc(50% + var(--delta-chat-end-inset) / 2 + var(--delta-chat-content-width) / 2 + var(--delta-size-24))',
+      width: 'min(var(--delta-size-10), calc((100% - var(--delta-chat-end-inset) - var(--delta-chat-content-width)) / 2 - var(--delta-size-24) - var(--delta-size-24)))',
     })
     expect(declarationsOf(".widthHandle[data-side='right']")).toEqual({
-      left: 'calc(50% - var(--delta-chat-end-inset) / 2 + var(--delta-chat-content-width) / 2 + 24px)',
-      width: 'min(10px, calc((100% + var(--delta-chat-end-inset) - var(--delta-chat-content-width)) / 2 - 24px - 24px))',
+      left: 'calc(50% - var(--delta-chat-end-inset) / 2 + var(--delta-chat-content-width) / 2 + var(--delta-size-24))',
+      width: 'min(var(--delta-size-10), calc((100% + var(--delta-chat-end-inset) - var(--delta-chat-content-width)) / 2 - var(--delta-size-24) - var(--delta-size-24)))',
     })
     expect(declarationsOf('.widthHandle')['width']).toBeUndefined()
   })

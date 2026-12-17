@@ -7,8 +7,8 @@ describe('tooltip overflow styles', () => {
   it('wraps unbroken labels and bounds the complete bubble in both viewport dimensions', () => {
     expect(stylesheet).toContain('width: max-content;')
     expect(stylesheet).toContain('box-sizing: border-box;')
-    expect(stylesheet).toContain('max-width: min(50vw, calc(100vw - 24px));')
-    expect(stylesheet).toContain('max-height: calc(100vh - 24px);')
+    expect(stylesheet).toContain('max-width: min(50vw, calc(100vw - var(--delta-size-24)));')
+    expect(stylesheet).toContain('max-height: calc(100vh - var(--delta-size-24));')
     expect(stylesheet).toContain('overflow-wrap: break-word;')
     expect(stylesheet).toContain('.label { min-width: 0; }')
   })

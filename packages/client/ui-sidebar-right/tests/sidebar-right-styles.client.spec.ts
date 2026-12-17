@@ -33,7 +33,7 @@ describe('SidebarRight.module.css', () => {
     const pane = String.raw`\.panel :global\(\[data-dockkit-pane\]\[data-sidebar-right-flash\]\)`
     const float = String.raw`\.panel :global\(\[data-dockkit-float\]\[data-sidebar-right-flash\]\)`
     const layer = new RegExp(String.raw`${pane}::after\s*\{([^{}]*)}`).exec(css)?.[1] ?? ''
-    expect(layer).toMatch(/content: '';\s*position: absolute;\s*inset: 0;\s*z-index: 7;\s*pointer-events: none;/)
+    expect(layer).toMatch(/content: '';\s*position: absolute;\s*inset: 0;\s*z-index: var\(--delta-layer-local-7\);\s*pointer-events: none;/)
     expect(layer).toMatch(/--sidebar-right-flash-from:\s*inset /)
     expect(css).toMatch(new RegExp(String.raw`${pane}\s*\{\s*position: relative;\s*}`))
     const panel = new RegExp(String.raw`${float}\s*\{(\s*--sidebar-right-flash-from[^{}]*)}`).exec(css)?.[1] ?? ''

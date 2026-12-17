@@ -25,7 +25,7 @@ describe('GoalCommandInputView.module.css typography', () => {
     expect(bubble.some(declaration => /^font(-family)?:/.test(declaration))).toBe(false)
     expect(bubble).toEqual(expect.arrayContaining([
       'font-size: var(--delta-content-font-size, 14px)',
-      'line-height: calc(22px + var(--delta-content-font-delta, 0px))',
+      'line-height: calc(var(--delta-line-height-22) + var(--delta-content-font-delta, 0px))',
     ]))
   })
 })

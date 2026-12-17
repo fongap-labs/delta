@@ -26,18 +26,18 @@ describe('WorkflowRunPanel.module.css font-size axis', () => {
   it('member labels ride the axis at the body size with matching row geometry', () => {
     expect(declarations('.memberLabel')).toEqual(expect.arrayContaining([
       'font-size: var(--delta-content-font-size, 14px)',
-      'line-height: calc(24px + var(--delta-content-font-delta, 0px))',
+      'line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px))',
     ]))
     expect(declarations('.memberLabelWrap')).toEqual(expect.arrayContaining([
-      'height: calc(24px + var(--delta-content-font-delta, 0px))',
+      'height: calc(var(--delta-size-24) + var(--delta-content-font-delta, 0px))',
     ]))
   })
 
   it('member status and the empty placeholder read the secondary tier', () => {
     for (const selector of ['.memberStatus', '.empty']) {
       expect(declarations(selector)).toEqual(expect.arrayContaining([
-        'font-size: var(--delta-content-font-size-secondary, 13px)',
-        'line-height: calc(20px + var(--delta-content-font-delta-secondary, 0px))',
+        'font-size: var(--delta-content-font-size-secondary, var(--delta-font-size-13))',
+        'line-height: calc(var(--delta-line-height-20) + var(--delta-content-font-delta-secondary, 0px))',
       ]))
     }
   })

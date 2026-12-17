@@ -54,7 +54,7 @@ describe('ModelsSection theme styles', () => {
 
   it('uses the shared settings card material around the nested editor', () => {
     expect(block('.editor')).toContain('background: var(--delta-alias-bg-module-platform)')
-    expect(block('.rowCard')).toContain('border: 0.5px solid var(--delta-alias-settings-card-stroke)')
+    expect(block('.rowCard')).toContain('border: var(--delta-border-width-hairline) solid var(--delta-alias-settings-card-stroke)')
     expect(block('.rowCard')).toContain('background: var(--delta-alias-settings-card-fill)')
   })
 

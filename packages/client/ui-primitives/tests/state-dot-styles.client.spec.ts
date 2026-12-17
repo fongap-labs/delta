@@ -35,7 +35,7 @@ describe('StateDot.module.css', () => {
     expect(css).toContain('.spinnerArc')
     expect(css).toContain('@keyframes dsh-state-dot-spin')
     expect(css).toContain('@keyframes dsh-state-dot-dash')
-    expect(css).toMatch(/\.spinnerMotion[^{]*\{[^}]*animation: dsh-state-dot-spin 1\.5s linear infinite/su)
+    expect(css).toMatch(/\.spinnerMotion[^{]*\{[^}]*animation: dsh-state-dot-spin var\(--delta-transition-duration-1500ms\) var\(--delta-ease-linear\) infinite/su)
     expect(css).not.toMatch(/\.spinner\s*\{[^}]*animation:/su)
     expect(css).toContain('stroke-dasharray: 12 150')
     expect(css).toContain('stroke-dasharray: 24 150')

@@ -25,7 +25,7 @@ describe('HoverCard.module.css', () => {
   it('places a compact card beside its anchor\'s end edge, top on the anchor\'s top, 8px from the anchor and the viewport', () => {
     expect(declarations('.card').get('position')).toBe('fixed')
     const compact = declarations('.compact')
-    expect([compact.get('position-area'), compact.get('inset')]).toEqual(['inline-end span-block-end', '0 8px 8px'])
+    expect([compact.get('position-area'), compact.get('inset')]).toEqual(['inline-end span-block-end', '0 var(--delta-size-8) var(--delta-size-8)'])
   })
 
   it('tries the start side, then a bottom-held card on either side, then below the anchor and above it, then the viewport\'s corner', () => {

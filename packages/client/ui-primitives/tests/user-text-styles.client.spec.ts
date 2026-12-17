@@ -20,8 +20,8 @@ function declarations(selector: string): string[] {
 describe('user-text.module.css font-size axis', () => {
   it('scales reference glyphs with the consumer font', () => {
     expect(declarations('.refIcon')).toEqual(expect.arrayContaining([
-      'width: 1em',
-      'height: 1em',
+      'width: var(--delta-size-1-em)',
+      'height: var(--delta-size-1-em)',
     ]))
   })
 

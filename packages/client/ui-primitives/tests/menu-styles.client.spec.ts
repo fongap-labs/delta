@@ -23,8 +23,8 @@ describe('Menu.module.css', () => {
     // The fallback first: a browser that drops `dvh` keeps the layout-viewport
     // cap, and mobile browser chrome can then only hide the card's far edge.
     expect(maxHeights()).toEqual([
-      'calc(100vh - 12px - max(12px, var(--delta-frame-overlay-top, 12px)))',
-      'calc(100dvh - 12px - max(12px, var(--delta-frame-overlay-top, 12px)))',
+      'calc(100vh - var(--delta-size-12) - max(var(--delta-size-12), var(--delta-frame-overlay-top, var(--delta-size-12))))',
+      'calc(100dvh - var(--delta-size-12) - max(var(--delta-size-12), var(--delta-frame-overlay-top, var(--delta-size-12))))',
     ])
   })
 
