@@ -5,6 +5,14 @@ import { SessionFormatError, isSessionFormatJsonObject, sessionFormatCount } fro
 import type { SessionFormatArtifact, SessionFormatEvent, SessionFormatJsonObject, SessionFormatJsonValue } from '@deepseek-ai/dsh-session-format'
 
 const SURFACE_TYPES = new Set(['system/message', 'user/message', 'developer/message', 'assistant/message', 'tool/result'])
+/**
+ * Canonical not-started repair text across product generations: logs written
+ * before the Delta identity rename carry the historical upstream spelling.
+ */
+const NOT_STARTED_REPAIR_TEXTS: ReadonlySet<string> = new Set([
+  'The tool call was interrupted before the Harness recorded it as started. Retry it if it is still needed.',
+  'The tool call was interrupted before Delta recorded it as started. Retry it if it is still needed.',
+])
 const STEP_EVENT_TYPES = new Set(['system/message', 'developer/message', 'assistant/attempt'])
 const RELATIONSHIP_TYPES = new Set([
   ...SURFACE_TYPES, ...STEP_EVENT_TYPES, 'turn/start', 'turn/end', 'step/start', 'step/end',
@@ -343,7 +351,7 @@ function notStartedRepair(
   const block = content[0]
   return id.startsWith(prefix) && /^(0|[1-9]\d*)$/.test(suffix) && Number.isSafeInteger(Number(suffix))
     && content.length === 1 && isSessionFormatJsonObject(block) && block['type'] === 'text'
-    && block['text'] === 'The tool call was interrupted before the Harness recorded it as started. Retry it if it is still needed.'
+    && typeof block['text'] === 'string' && NOT_STARTED_REPAIR_TEXTS.has(block['text'])
 }
 
 function titleSources(

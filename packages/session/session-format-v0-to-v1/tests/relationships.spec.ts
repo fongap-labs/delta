@@ -274,6 +274,20 @@ describe('released v1 whole-artifact relationships', () => {
       },
     }
     expect(decode([...turnAndStep, advertised, synthetic]).events).toHaveLength(4)
+    // Logs written after the Delta identity rename carry Delta's own spelling.
+    expect(decode([...turnAndStep, advertised, {
+      ...synthetic,
+      data: {
+        ...synthetic.data,
+        message: {
+          ...(synthetic.data.message as Record<string, unknown>),
+          content: [{
+            type: 'tool-result', toolCallId: 'a', isError: true,
+            content: [{ type: 'text', text: 'The tool call was interrupted before Delta recorded it as started. Retry it if it is still needed.' }],
+          }],
+        },
+      },
+    }]).events).toHaveLength(4)
     expect(() => decode([...turnAndStep, advertised, {
       ...synthetic,
       data: { ...synthetic.data, error: { name: 'Other', code: 'TOOL_NOT_STARTED' } },

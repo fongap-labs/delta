@@ -89,6 +89,18 @@ describe('mandatory V4 lifecycle restoration', () => {
     const repaired = result('call', { id: 'interrupted-tool-result-call-200', isError: true, content: [{ type: 'text', text: 'The tool call was interrupted before the Harness recorded it as started. Retry it if it is still needed.' }] })
     repaired.data['error'] = { name: 'ToolNotStartedError', code: 'TOOL_NOT_STARTED' }
     expect(() => reopen([...begin(), assistant(), repaired, ...end()])).not.toThrow()
+    // Logs written after the Delta identity rename carry Delta's own spelling.
+    const renamed = {
+      ...repaired,
+      data: {
+        ...repaired.data,
+        message: {
+          ...(repaired.data['message'] as Record<string, unknown>),
+          content: [{ type: 'text', text: 'The tool call was interrupted before Delta recorded it as started. Retry it if it is still needed.' }],
+        },
+      },
+    }
+    expect(() => reopen([...begin(), assistant(), renamed, ...end()])).not.toThrow()
     for (const extra of [{ id: 'made-up' }, { id: 'interrupted-tool-result-call-01' }, { id: 'interrupted-tool-result-call-9007199254740992' }, { content: [] }, { content: [{ type: 'text', text: 'invented repair' }] }]) {
       const invalid = { ...repaired, data: { ...repaired.data, message: { ...(repaired.data['message'] as Record<string, unknown>), ...extra } } }
       expect(() => reopen([...begin(), assistant(), invalid])).toThrow()

@@ -379,6 +379,15 @@ function assertNoUnresolvedTools(lifecycles: ReadonlyMap<string, ToolLifecycle>,
   }
 }
 
+/**
+ * Canonical not-started repair text across product generations: logs written
+ * before the Delta identity rename carry the historical upstream spelling.
+ */
+const NOT_STARTED_REPAIR_TEXTS: ReadonlySet<string> = new Set([
+  'The tool call was interrupted before the Harness recorded it as started. Retry it if it is still needed.',
+  'The tool call was interrupted before Delta recorded it as started. Retry it if it is still needed.',
+])
+
 function isExactToolNotStartedRepair(
   event: SessionFormatEvent,
   content: readonly Record<string, SessionFormatJsonValue>[],
@@ -397,8 +406,8 @@ function isExactToolNotStartedRepair(
     && block?.['isError'] === true
     && repairContent?.length === 1
     && repairContent[0]?.['type'] === 'text'
-    && repairContent[0]['text']
-      === 'The tool call was interrupted before the Harness recorded it as started. Retry it if it is still needed.'
+    && typeof repairContent[0]['text'] === 'string'
+    && NOT_STARTED_REPAIR_TEXTS.has(repairContent[0]['text'])
 }
 
 function applySurface(surface: readonly number[], event: SessionFormatEvent): number[] {
