@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T10:07:10.718Z",
+  "last_updated": "2026-12-17T10:12:48.744Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -5465,6 +5465,30 @@
               "artifact_digest": "sha256:2cb0d861cf45124205412f5413e3d770f9cfb8ce1e97472ee96c92bcbe3b78c2",
               "input_fingerprint": "sha256:e8382c924c8f4174e88296cdbd30895e2797bfb147df828ca1fbdb583cf2528a",
               "recorded_at": "2026-12-17T10:03:56.842Z",
+              "pr": null
+            },
+            {
+              "source_sha": "8632a51d58fbca6188d56b6a9186d13bec219670",
+              "command": "node node_modules/vitest/vitest.mjs run packages/llm --testTimeout=120000",
+              "test_entry": "packages/llm/llm-deepseek/tests/listed-catalog.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:385149006c82fcd6c1bb6fea26326627f8167041bfecb81debe89428ec794621",
+              "input_fingerprint": "sha256:084bb370eed5fdc8a7de0a899bda0b5f21dad0c54764a9ace3f509deaf1b076f",
+              "recorded_at": "2026-12-17T10:12:39.743Z",
+              "pr": null
+            },
+            {
+              "source_sha": "8632a51d58fbca6188d56b6a9186d13bec219670",
+              "command": "node node_modules/vitest/vitest.mjs run apps/cli/tests/resolved-profile-boot.spec.ts --testTimeout=120000",
+              "test_entry": "packages/llm/llm-deepseek/tests/listed-catalog.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:b7d98a04c4a4a60f1a327b949a983d20a66172ed8ba088ef146ab7216fb669f5",
+              "input_fingerprint": "sha256:084bb370eed5fdc8a7de0a899bda0b5f21dad0c54764a9ace3f509deaf1b076f",
+              "recorded_at": "2026-12-17T10:12:48.744Z",
               "pr": null
             }
           ]
