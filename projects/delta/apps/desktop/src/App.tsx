@@ -22,7 +22,6 @@ import {
   branchSession,
   undoRunFiles,
   restoreFileVersion,
-  getResumable,
   getRuntimeState,
   setReasoningEffort,
   runAutomation,
@@ -62,7 +61,7 @@ import { Icon } from "./components/Icon";
 import { EdgeTab } from "./components/EdgeTab";
 import { Sidebar } from "./components/Sidebar";
 import { Composer, type QueuedMessage } from "./components/Composer";
-import { interruptedAnchor, Transcript } from "./components/Transcript";
+import { Transcript } from "./components/Transcript";
 import { Markdown, OPEN_ARTIFACT_EVENT } from "./components/Markdown";
 import { buildCompletionNotice, showCompletionNotice, type CompletionFile } from "./completionNotice";
 import { SessionIntro } from "./components/SessionIntro";
@@ -88,6 +87,7 @@ import { useColumnLayout } from "./features/layout/useColumnLayout";
 import { useViewport } from "./features/layout/viewport";
 import { useEscapeDismiss } from "./features/layout/useEscapeDismiss";
 import { useStreamFollow } from "./features/transcript/useStreamFollow";
+import { useResumableRun } from "./features/session/useResumableRun";
 import { useComposerActions } from "./features/composer/useComposerActions";
 import { useInboxNavigation } from "./features/session/useInboxNavigation";
 import { useApprovalResponses } from "./features/session/useApprovalResponses";
@@ -174,7 +174,6 @@ export function App() {
   // The tool call in progress, as one line: "Read report.xlsx".
   const [stepInfo, setStepInfo] = useState<{ label: string } | null>(null);
   // The runtime's answer to "can this session resume an interrupted run?" (it decides; the UI asks).
-  const [canResume, setCanResume] = useState(false);
   // Show compaction until the runtime emits its next event.
   const [isCompacting, setCompacting] = useState(false);
   const [items, setItems] = useState<Item[]>([]);
@@ -1044,31 +1043,13 @@ export function App() {
         .catch(() => {});
     }
   };
-  // Ask the runtime whether the interrupted run can resume, only while the transcript ends in an
-  // "Interrupted." notice and nothing is running. A failed ask shows no button.
-  const hasInterruptedTail = interruptedAnchor(items) !== -1;
-  useEffect(() => {
-    if (!sessionId || isRunning || !hasInterruptedTail) {
-      setCanResume(false);
-      return;
-    }
-    let isCurrent = true;
-    getResumable(sessionId)
-      .then((isResumable) => {
-        if (isCurrent) setCanResume(isResumable);
-      })
-      .catch(() => {
-        if (isCurrent) setCanResume(false);
-      });
-    return () => {
-      isCurrent = false;
-    };
-  }, [sessionId, isRunning, hasInterruptedTail]);
-  const resume = () => {
-    setCanResume(false);
-    setRunning(true); // turn_start confirms; a refused resume still ends in turn_done
-    sessionRef.current?.resume();
-  };
+  const { canResume, resume } = useResumableRun({
+    sessionId,
+    isRunning,
+    items,
+    sessionRef,
+    setRunning,
+  });
   const retry = () => {
     // Optimistic running: turn_start confirms; a rejected retry still ends in turn_done.
     setRunning(true);
