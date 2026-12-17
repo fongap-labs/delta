@@ -88,6 +88,9 @@ import { useColumnLayout } from "./features/layout/useColumnLayout";
 import { useViewport } from "./features/layout/viewport";
 import { useEscapeDismiss } from "./features/layout/useEscapeDismiss";
 import { useStreamFollow } from "./features/transcript/useStreamFollow";
+import { useForegroundLiveness } from "./features/session/useForegroundLiveness";
+import { useComposerActions } from "./features/composer/useComposerActions";
+import { useInboxNavigation } from "./features/session/useInboxNavigation";
 import { useApprovalResponses } from "./features/session/useApprovalResponses";
 import { normalizeTodos } from "./todoItems";
 
@@ -306,7 +309,6 @@ export function App() {
     return () => window.removeEventListener("delta-open-artifact", show);
   }, []);
   // A pending composer prefill (text + attachments) pushed from the session start panel.
-  const [composerPrefill, setComposerPrefill] = useState<{ text: string; attachments?: Attachment[]; nonce: number }>();
 
   // Pending Inbox items for the ACTIVE session — surfaced inline above the composer so an
   // unattended session's blocking question/approval can be answered in context (resolving the
@@ -510,22 +512,7 @@ export function App() {
     return () => clearInterval(t);
   }, [refreshSessions]);
 
-  // Self-heal the foreground liveness: a turn that finished while its events were
-  // in flight (or one resumed from a cold start) leaves `isRunning` lying. Ask the
-  // runtime — it is the authority — instead of trusting the last frame we saw.
-  useEffect(() => {
-    if (!isRunning) return;
-    const t = setInterval(() => {
-      const id = foregroundSessionIdRef.current;
-      if (!id) return;
-      getRuntimeState(id)
-        .then(({ active }) => {
-          if (foregroundSessionIdRef.current === id && !active) setRunning(false);
-        })
-        .catch(() => {});
-    }, 5000);
-    return () => clearInterval(t);
-  }, [isRunning]);
+  useForegroundLiveness({ isRunning, foregroundSessionIdRef, setRunning });
 
   // Reconnect when the workspace or task changes.
   useEffect(() => {
@@ -967,19 +954,15 @@ export function App() {
     send(next.text);
   });
 
-  const send = (text: string, attachments?: Attachment[], skill?: string) => {
-    stoppedByUserRef.current = null;
-    setComposerNotice(null);
-    // Show the force-run text in the server's display format to deduplicate turn_start.
-    const shown = skill ? `/${skill}${text ? ` ${text}` : ""}` : text;
-    setItems((p) => [
-      ...p,
-      { kind: "user", text: shown, attachments, ts: Date.now() / 1000, ...(isRunningRef.current ? { steer: true } : {}) },
-    ]);
-    // The visible model rides along with the message (single source of truth per turn).
-    sessionRef.current?.userMessage(text, attachments, model, skill);
-    followLatest(); // sending always re-engages stream-following, wherever the user had scrolled
-  };
+  const { composerPrefill, send, prefillComposer } = useComposerActions({
+    model,
+    sessionRef,
+    isRunningRef,
+    stoppedByUserRef,
+    followLatest,
+    setItems,
+    setComposerNotice,
+  });
   // Resolving a LIVE prompt also resolves its parked Inbox mirror server-side, but the polled
   // `sessionInbox` copy stays "pending" for up to a poll cycle — long enough for the docked
   // answer-in-context card to flash the SAME request again right after the user answered it
@@ -1023,8 +1006,6 @@ export function App() {
     dropSessionInbox,
     setMode,
   });
-  const prefillComposer = (text: string, attachments?: Attachment[]) =>
-    setComposerPrefill((p) => ({ text, attachments, nonce: (p?.nonce ?? 0) + 1 }));
   // Stop answers at once ("Stopping…") and never fails silently: if the runtime says nothing was
   // running, the view was stale, so settle it from the stored thread; if the request itself
   // failed, say so instead of leaving a button that appears to do nothing.
@@ -1224,22 +1205,6 @@ export function App() {
     return null;
   };
 
-  const openInboxSession = (sid: string, ws: string) => selectSession(sid, ws);
-  // A finished automation's notice links to a file: open the run's session, then the file in it.
-  const [pendingArtifact, setPendingArtifact] = useState<{ sessionId: string; path: string } | null>(null);
-  const openInboxArtifact = (sid: string, ws: string, path: string) => {
-    setPendingArtifact({ sessionId: sid, path });
-    setRailHidden(false);
-    void selectSession(sid, ws);
-  };
-  useEffect(() => {
-    if (!pendingArtifact || surface !== "session" || sessionId !== pendingArtifact.sessionId || isRailHidden) return;
-    const timer = setTimeout(() => {
-      window.dispatchEvent(new CustomEvent(OPEN_ARTIFACT_EVENT, { detail: { path: pendingArtifact.path } }));
-      setPendingArtifact(null);
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [pendingArtifact, surface, sessionId, isRailHidden]);
   const selectSession = async (id: string, ws: string) => {
     setSurface("session"); // selecting a conversation always returns to the conversation view
     setTodo([]);
@@ -1272,6 +1237,13 @@ export function App() {
       setUsage(emptyUsage());
     }
   };
+  const { openInboxSession, openInboxArtifact } = useInboxNavigation({
+    surface,
+    sessionId,
+    isRailHidden,
+    selectSession,
+    setRailHidden,
+  });
   const renameConversation = async (id: string, title: string) => {
     const res = await renameSession(id, title);
     if (res.ok) refreshSessions();
