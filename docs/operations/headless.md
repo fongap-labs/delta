@@ -130,7 +130,8 @@ curl -N -H "Authorization: Bearer $DELTA_HEADLESS_HTTP_TOKEN" \
 ```
 
 - 事件流只保留最近 512 条；慢订阅者不会无限占用内存。
-- 令牌比较为常量时间；`--http-bind` 默认 loopback，绑定其他地址前必须自行提供网络隔离和 TLS 终止。
+- 令牌比较为常量时间；`--http-bind` 默认 loopback，绑定其他地址需要显式 `--allow-remote`，并自行提供网络隔离和 TLS 终止。
+- 绑定 loopback 时只接受 loopback 的 Host 头（防 DNS rebinding）；无请求体的方法带体会被拒绝；JSON 响应附带 `nosniff`、`no-store` 与 `no-referrer`。
 - HTTP 通道与 TCP 控制通道共用同一个 `CoreControlPlane` 操作分发，不存在第二套审批逻辑。
 - 令牌可以放在 `DELTA_HEADLESS_CONTROL_TOKEN`，避免出现在命令行历史中。
 

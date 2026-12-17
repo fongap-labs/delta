@@ -261,7 +261,9 @@ impl HeadlessHttpServer {
                                 let _ = thread::Builder::new()
                                     .name("delta-headless-http-request".to_string())
                                     .spawn(move || {
-                                        handle_request(request, &plane, &hub, &token, &shutdown);
+                                        handle_request(
+                                            request, &plane, &hub, &token, &shutdown, address,
+                                        );
                                         active.fetch_sub(1, Ordering::Relaxed);
                                     });
                             }
@@ -303,8 +305,31 @@ fn handle_request(
     hub: &Arc<EventHub>,
     token: &str,
     shutdown: &Arc<AtomicBool>,
+    address: SocketAddr,
 ) {
     let method = request.method().clone();
+    // A loopback service must not answer a name it was not reached by; that is the
+    // DNS-rebinding case. Remote binds still require a Host, but any name is theirs.
+    if !host_is_allowed(&request, address) {
+        respond_json(
+            request,
+            400,
+            json!({"ok": false, "error": "unexpected Host header"}),
+        );
+        return;
+    }
+    if matches!(
+        method,
+        Method::Get | Method::Head | Method::Delete | Method::Options
+    ) && request.body_length().unwrap_or(0) > 0
+    {
+        respond_json(
+            request,
+            400,
+            json!({"ok": false, "error": "this method takes no body"}),
+        );
+        return;
+    }
     let url = format!("http://localhost{}", request.url());
     let parsed = match url::Url::parse(&url) {
         Ok(parsed) => parsed,
@@ -321,12 +346,11 @@ fn handle_request(
     if !is_authorized(&request, token) {
         let body = br#"{"ok":false,"error":"unauthorized"}"#.to_vec();
         let length = body.len();
+        let mut headers = json_headers();
+        headers.push(header("WWW-Authenticate", "Bearer"));
         let response = Response::new(
             StatusCode(401),
-            vec![
-                header("Content-Type", "application/json"),
-                header("WWW-Authenticate", "Bearer"),
-            ],
+            headers,
             io::Cursor::new(body),
             Some(length),
             None,
@@ -403,6 +427,7 @@ fn respond_sse(
               Content-Type: text/event-stream\r\n\
               Cache-Control: no-cache\r\n\
               Connection: close\r\n\
+              X-Content-Type-Options: nosniff\r\n\
               X-Accel-Buffering: no\r\n\r\n",
         )
         .and_then(|()| writer.flush())
@@ -473,12 +498,55 @@ fn header(name: &str, value: &str) -> Header {
     Header::from_bytes(name.as_bytes(), value.as_bytes()).expect("static header")
 }
 
+/// Headers every JSON answer carries: no sniffing, no caching, no referrer.
+fn json_headers() -> Vec<Header> {
+    vec![
+        header("Content-Type", "application/json"),
+        header("X-Content-Type-Options", "nosniff"),
+        header("Cache-Control", "no-store"),
+        header("Referrer-Policy", "no-referrer"),
+    ]
+}
+
+fn host_header(request: &Request) -> Option<String> {
+    request
+        .headers()
+        .iter()
+        .find(|item| item.field.as_str().as_str().eq_ignore_ascii_case("host"))
+        .map(|item| item.value.as_str().to_string())
+}
+
+/// The host part of a `Host` value, without an optional port or IPv6 brackets.
+fn host_name(host: &str) -> &str {
+    let host = host.trim();
+    if let Some(rest) = host.strip_prefix('[') {
+        return rest.split(']').next().unwrap_or(rest);
+    }
+    host.split(':').next().unwrap_or(host)
+}
+
+/// A loopback bind only answers loopback names. A remote bind requires a Host
+/// but cannot know every name it will be reached by.
+fn host_is_allowed(request: &Request, address: SocketAddr) -> bool {
+    let Some(host) = host_header(request) else {
+        return false;
+    };
+    let name = host_name(&host).to_ascii_lowercase();
+    if name.is_empty() {
+        return false;
+    }
+    if !address.ip().is_loopback() {
+        return true;
+    }
+    matches!(name.as_str(), "localhost" | "127.0.0.1" | "::1") || name == address.ip().to_string()
+}
+
 fn respond_json(request: Request, status: u16, value: Value) {
     let body = serde_json::to_vec(&value).unwrap_or_else(|_| b"{}".to_vec());
     let length = body.len();
     let response = Response::new(
         StatusCode(status),
-        vec![header("Content-Type", "application/json")],
+        json_headers(),
         io::Cursor::new(body),
         Some(length),
         None,
@@ -502,28 +570,11 @@ mod tests {
         (server, hub, temp)
     }
 
-    fn http_request(
-        server: &HeadlessHttpServer,
-        method: &str,
-        path: &str,
-        token: Option<&str>,
-        body: Option<&str>,
-    ) -> (u16, Value) {
+    fn raw_exchange(server: &HeadlessHttpServer, request: &str) -> (u16, String, String) {
         let mut stream = TcpStream::connect(server.address()).unwrap();
         stream
             .set_read_timeout(Some(Duration::from_secs(10)))
             .unwrap();
-        let mut request =
-            format!("{method} {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n");
-        if let Some(token) = token {
-            request.push_str(&format!("Authorization: Bearer {token}\r\n"));
-        }
-        if let Some(body) = body {
-            request.push_str("Content-Type: application/json\r\n");
-            request.push_str(&format!("Content-Length: {}\r\n", body.len()));
-        }
-        request.push_str("\r\n");
-        request.push_str(body.unwrap_or_default());
         stream.write_all(request.as_bytes()).unwrap();
         stream.flush().unwrap();
 
@@ -536,6 +587,7 @@ mod tests {
             .unwrap()
             .parse::<u16>()
             .unwrap();
+        let mut headers = String::new();
         let mut content_length = None;
         loop {
             let mut line = String::new();
@@ -546,6 +598,7 @@ mod tests {
             if let Some(value) = line.to_ascii_lowercase().strip_prefix("content-length:") {
                 content_length = value.trim().parse::<usize>().ok();
             }
+            headers.push_str(&line.to_ascii_lowercase());
         }
         let mut text = String::new();
         match content_length {
@@ -558,12 +611,73 @@ mod tests {
                 reader.read_to_string(&mut text).unwrap();
             }
         }
+        (code, headers, text)
+    }
+
+    fn http_request(
+        server: &HeadlessHttpServer,
+        method: &str,
+        path: &str,
+        token: Option<&str>,
+        body: Option<&str>,
+    ) -> (u16, Value) {
+        let mut request =
+            format!("{method} {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n");
+        if let Some(token) = token {
+            request.push_str(&format!("Authorization: Bearer {token}\r\n"));
+        }
+        if let Some(body) = body {
+            request.push_str("Content-Type: application/json\r\n");
+            request.push_str(&format!("Content-Length: {}\r\n", body.len()));
+        }
+        request.push_str("\r\n");
+        request.push_str(body.unwrap_or_default());
+        let (code, _headers, text) = raw_exchange(server, &request);
         let value = if text.trim().is_empty() {
             Value::Null
         } else {
             serde_json::from_str(&text).unwrap()
         };
         (code, value)
+    }
+
+    #[test]
+    fn a_foreign_host_header_is_refused() {
+        let (server, _, _temp) = start();
+        let (code, _, _) = raw_exchange(
+            &server,
+            "GET /healthz HTTP/1.1\r\nHost: evil.example\r\nAuthorization: Bearer secret\r\nConnection: close\r\n\r\n",
+        );
+        assert_eq!(code, 400);
+    }
+
+    #[test]
+    fn a_get_with_a_body_is_refused() {
+        let (server, _, _temp) = start();
+        let (code, _, _) = raw_exchange(
+            &server,
+            "GET /healthz HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer secret\r\nContent-Length: 3\r\nConnection: close\r\n\r\nabc",
+        );
+        assert_eq!(code, 400);
+    }
+
+    #[test]
+    fn json_answers_carry_security_headers() {
+        let (server, _, _temp) = start();
+        let (code, headers, _) = raw_exchange(
+            &server,
+            "GET /healthz HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer secret\r\nConnection: close\r\n\r\n",
+        );
+        assert_eq!(code, 200);
+        assert!(
+            headers.contains("x-content-type-options: nosniff"),
+            "{headers}"
+        );
+        assert!(headers.contains("cache-control: no-store"), "{headers}");
+        assert!(
+            headers.contains("referrer-policy: no-referrer"),
+            "{headers}"
+        );
     }
 
     fn http_get(server: &HeadlessHttpServer, path: &str, token: Option<&str>) -> (u16, Value) {
