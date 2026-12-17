@@ -745,3 +745,47 @@ export const directToggleAgent = (id: string, isEnabled: boolean) =>
   invokeAuthority("agents_set_enabled", { id, isEnabled });
 export const directRollbackAgent = (id: string) =>
   invokeAuthority("agents_rollback", { id });
+
+// Experience promotion lifecycle
+// -----------------------------------------------------------------------------
+
+export interface PromotionRow {
+  id: string;
+  kind: string;
+  title: string;
+  content: string;
+  source_runs: string[];
+  requested_permissions: string[];
+  state: string;
+  version: number;
+  evaluation?: { eligible: boolean; score: number; reasons: string[] } | null;
+  history?: unknown[];
+}
+
+export const directListPromotions = () => invokeAuthority("promotion_list");
+export const directProposePromotion = (input: {
+  kind: string;
+  title: string;
+  content: string;
+  sourceRuns: string[];
+  successfulRuns: number;
+  failedRuns: number;
+  validatedArtifacts: number;
+}) =>
+  invokeAuthority("promotion_propose", {
+    kind: input.kind,
+    title: input.title,
+    content: input.content,
+    sourceRuns: input.sourceRuns,
+    successfulRuns: input.successfulRuns,
+    failedRuns: input.failedRuns,
+    validatedArtifacts: input.validatedArtifacts,
+  });
+export const directEvaluatePromotion = (id: string) =>
+  invokeAuthority("promotion_evaluate", { id });
+export const directPromotePromotion = (id: string) =>
+  invokeAuthority("promotion_promote", { id });
+export const directRejectPromotion = (id: string) =>
+  invokeAuthority("promotion_reject", { id });
+export const directRollbackPromotion = (id: string) =>
+  invokeAuthority("promotion_rollback", { id });
