@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T16:07:15.303Z",
+  "last_updated": "2026-12-17T16:56:52.654Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -6274,6 +6274,64 @@
         }
       ],
       "notes": "???????????????????module graph ? doc graphs ???????"
+    },
+    {
+      "id": "G53",
+      "name": "????????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@ddb2ab46?10 ??????????????????gate?vendor ?????????? 22 ????",
+      "target": "??????????????????????????????? vendor HMR ????",
+      "acceptance": [
+        {
+          "id": "G53-A01",
+          "description": "10 ????????????",
+          "test_entry": "scripts/doc-standard.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run scripts/check-workspace-constraints.spec.ts scripts/compile-referenced-projects.spec.ts scripts/doc-standard.spec.ts scripts/lint-rule-fingerprint.spec.ts scripts/npm-baseline-packages.spec.ts scripts/rescope-vendor.spec.ts scripts/release/pack.spec.ts scripts/run-gates.spec.ts scripts/verify-no-top-level-await.spec.ts scripts/verify-upgrade-guides.spec.ts --testTimeout=120000"
+          ],
+          "inputs": [
+            ".oxlintrc.json",
+            "packages/client/ui-brand-official/package.json",
+            "packages/client/ui-settings-account/package.json",
+            "packages/delta/product-brand/README.md",
+            "scripts/check-workspace-constraints.spec.ts",
+            "scripts/compile-referenced-projects.spec.ts",
+            "scripts/compile-referenced-projects.ts",
+            "scripts/doc-standard.spec.ts",
+            "scripts/lint-rule-fingerprint.spec.ts",
+            "scripts/npm-baseline-packages.spec.ts",
+            "scripts/npm-baseline-packages.ts",
+            "scripts/release/pack.spec.ts",
+            "scripts/release/pack.ts",
+            "scripts/rescope-vendor.spec.ts",
+            "scripts/rescope-vendor.ts",
+            "scripts/run-gates.spec.ts",
+            "scripts/run-gates.ts",
+            "scripts/verify-no-top-level-await.spec.ts",
+            "scripts/verify-no-top-level-await.ts",
+            "scripts/verify-upgrade-guides.spec.ts",
+            "scripts/verify-upgrade-guides.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "94527a4da9e7746e3cfce4570088b3c1a9fddd9f",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/check-workspace-constraints.spec.ts scripts/compile-referenced-projects.spec.ts scripts/doc-standard.spec.ts scripts/lint-rule-fingerprint.spec.ts scripts/npm-baseline-packages.spec.ts scripts/rescope-vendor.spec.ts scripts/release/pack.spec.ts scripts/run-gates.spec.ts scripts/verify-no-top-level-await.spec.ts scripts/verify-upgrade-guides.spec.ts --testTimeout=120000",
+              "test_entry": "scripts/doc-standard.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:8b79219524cc30c5bbeb894da07abf3539010416179a0daedf2952cb26f33241",
+              "input_fingerprint": "sha256:da302f91ef5b9c5b56b2065dd694e3c6b0f46ed3f4e68a14806fa885bee635be",
+              "recorded_at": "2026-12-17T15:23:15.163Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "?? scripts/cordis-vendor-hmr-include.spec.ts?vendor/hmr ??????packages/boot/hmr/tests/coordination.spec.ts ??? Include ?????"
     }
   ]
 }
