@@ -5590,3 +5590,25 @@ fn compiled_memory_rides_the_last_user_message_of_the_request() {
         .unwrap_or_default();
     assert!(!system.contains("What Delta remembers"));
 }
+
+#[test]
+fn recovery_refuses_a_ledger_that_fails_verification() {
+    let (dir, auth) = open_authorities();
+    start_run(&auth, "run_tamper");
+    register_checkpoint(&auth, "run_tamper", "executing");
+    {
+        // Rewrite the first event behind the authority's back: the hash chain no longer matches.
+        let conn = rusqlite::Connection::open(dir.path().join("run_events.db")).unwrap();
+        conn.execute(
+            "UPDATE run_events SET payload = '{\"kind\":\"tampered\"}' WHERE run_id = 'run_tamper' AND seq = (SELECT MIN(seq) FROM run_events WHERE run_id = 'run_tamper')",
+            [],
+        )
+        .unwrap();
+    }
+    let error = auth.recover_interrupted_runs().unwrap_err();
+    assert!(error.contains("failed verification"), "{error}");
+    // A refused recovery leaves the run exactly as it was: nothing is closed or swept.
+    let ledger = auth.ledger.lock().unwrap();
+    let reader = ledger.reader().unwrap();
+    assert_eq!(reader.run_status("run_tamper").unwrap(), "running");
+}
