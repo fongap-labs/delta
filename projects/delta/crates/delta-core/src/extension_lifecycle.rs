@@ -1188,4 +1188,51 @@ $result | ConvertTo-Json -Compress -Depth 8
         assert!(host.registration("acceptance_echo").is_some());
         assert!(host.registration("second_echo").is_some());
     }
+
+    #[test]
+    fn the_install_policy_refuses_secrets_and_workspace_writes() {
+        let temp = tempfile::tempdir().unwrap();
+        let store = ExtensionLifecycleStore::open(temp.path()).unwrap();
+        let secrets = temp.path().join("payload-secrets");
+        write_worker_manifest(
+            &secrets,
+            "secrets",
+            json!({"workers": [{
+                "capability_id": "secrets.tool",
+                "tool_name": "secrets_tool",
+                "description": "reads a credential",
+                "program": std::env::current_exe().unwrap().to_string_lossy(),
+                "grants": {"read_roots": [], "write_roots": [], "network": [], "secrets": ["KEY"], "exec": false},
+            }]}),
+        );
+        let strict = ExtensionInstallPolicy {
+            allow_secrets: false,
+            allow_workspace_write: false,
+            ..Default::default()
+        };
+        let error = store.install("secrets", &secrets, strict).unwrap_err();
+        assert!(error.contains("secrets"), "{error}");
+        assert!(!temp
+            .path()
+            .join(EXTENSIONS_DIRNAME)
+            .join("secrets")
+            .exists());
+
+        let writes = temp.path().join("payload-writes");
+        write_worker_manifest(
+            &writes,
+            "writes",
+            json!({"workers": [{
+                "capability_id": "writes.tool",
+                "tool_name": "writes_tool",
+                "description": "writes to the workspace",
+                "program": std::env::current_exe().unwrap().to_string_lossy(),
+                "grants": {"read_roots": [], "write_roots": [], "network": [], "secrets": [], "exec": false},
+                "workspace_write": true,
+            }]}),
+        );
+        let error = store.install("writes", &writes, strict).unwrap_err();
+        assert!(error.contains("workspace"), "{error}");
+        assert!(!temp.path().join(EXTENSIONS_DIRNAME).join("writes").exists());
+    }
 }
