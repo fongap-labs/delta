@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T12:18:44.711Z",
+  "last_updated": "2026-12-17T13:00:57.888Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -6016,6 +6016,45 @@
         }
       ],
       "notes": "?????????????????????????????????"
+    },
+    {
+      "id": "G51",
+      "name": "???????????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@b68974e7?????????? files ??????????????????????????????????",
+      "target": "??? locale ????????????????????????????????",
+      "acceptance": [
+        {
+          "id": "G51-A01",
+          "description": "??????????????????",
+          "test_entry": "packages/boot/plugin-market/tests/configuration.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/boot/plugin-market/tests/configuration.spec.ts --testTimeout=120000"
+          ],
+          "inputs": [
+            "packages/boot/plugin-market/tests/configuration.spec.ts",
+            "packages/boot/plugin-market/src"
+          ],
+          "evidence": [
+            {
+              "source_sha": "bce7a1dcd8e809c91bd0703ea416191bf5775ce5",
+              "command": "node node_modules/vitest/vitest.mjs run packages/boot/plugin-market/tests/configuration.spec.ts --testTimeout=120000",
+              "test_entry": "packages/boot/plugin-market/tests/configuration.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:67a34ab3833246bd1f65a9536a21d1dac4167d35300a4acd0ffe29e8c67df6ea",
+              "input_fingerprint": "sha256:9d35ed99da19063bfb1d86c7cbbde8469d0c25f3174869415628815d1c9ad447",
+              "recorded_at": "2026-12-17T12:58:30.774Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "???????????????????????"
     }
   ]
 }
