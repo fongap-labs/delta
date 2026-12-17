@@ -171,8 +171,9 @@ struct ToolCallAccum {
 
 const USER_AGENT: &str = concat!("Delta/", env!("CARGO_PKG_VERSION"));
 
-/// How often a waiting provider call looks at its cancel flag.
-const CANCEL_POLL: Duration = Duration::from_millis(50);
+/// How often a waiting provider call looks at its cancel flag. 10 ms keeps Stop
+/// effectively immediate while a waiting call still sleeps between checks.
+const CANCEL_POLL: Duration = Duration::from_millis(10);
 
 /// Longest wait for a TCP/TLS connection to open before the attempt counts as failed.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
