@@ -90,6 +90,7 @@ import { useEscapeDismiss } from "./features/layout/useEscapeDismiss";
 import { useStreamFollow } from "./features/transcript/useStreamFollow";
 import { useComposerActions } from "./features/composer/useComposerActions";
 import { useApprovalResponses } from "./features/session/useApprovalResponses";
+import { useInterrupt } from "./features/session/useInterrupt";
 import { normalizeTodos } from "./todoItems";
 
 const newId = () => {
@@ -1019,30 +1020,17 @@ export function App() {
     dropSessionInbox,
     setMode,
   });
-  // Stop answers at once ("Stopping…") and never fails silently: if the runtime says nothing was
-  // running, the view was stale, so settle it from the stored thread; if the request itself
-  // failed, say so instead of leaving a button that appears to do nothing.
-  const interrupt = async () => {
-    const session = sessionRef.current;
-    const targetSessionId = sessionId;
-    if (!session || isStopping) return;
-    setStopping(true);
-    stoppedByUserRef.current = targetSessionId;
-    const result = await session.interrupt();
-    if (foregroundSessionIdRef.current !== targetSessionId) return;
-    if (!result.ok) {
-      setStopping(false);
-      setComposerNotice(tr("composer.stopFailed"));
-    } else if (result.cancelled === false) {
-      setStopping(false);
-      setRunning(false);
-      getSessionMessages(targetSessionId)
-        .then((ms) => {
-          if (foregroundSessionIdRef.current === targetSessionId) setItems(itemsFromMessages(ms));
-        })
-        .catch(() => {});
-    }
-  };
+  const interrupt = useInterrupt({
+    sessionId,
+    sessionRef,
+    foregroundSessionIdRef,
+    stoppedByUserRef,
+    isStopping,
+    setStopping,
+    setRunning,
+    setItems,
+    onFailed: () => setComposerNotice(tr("composer.stopFailed")),
+  });
   // Ask the runtime whether the interrupted run can resume, only while the transcript ends in an
   // "Interrupted." notice and nothing is running. A failed ask shows no button.
   const hasInterruptedTail = interruptedAnchor(items) !== -1;
