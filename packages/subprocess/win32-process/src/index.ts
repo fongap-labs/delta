@@ -13,6 +13,8 @@ export {
   throwLastError,
   throwWin32,
 } from './ffi.ts'
+export { appContainerSid, launchInAppContainer } from './app-container.ts'
+export type { AppContainerLaunchOptions } from './app-container.ts'
 export type {
   CurrentTokenProcessBindings,
   NativePtr,
