@@ -526,7 +526,10 @@ fn cancel_once() -> f64 {
 
 fn measure_cold_start(iterations: usize) -> (Samples, Samples) {
     let mut times = Vec::with_capacity(iterations);
+    #[cfg(windows)]
     let mut memories = Vec::with_capacity(iterations);
+    #[cfg(not(windows))]
+    let memories = Vec::new();
     let exe = std::env::current_exe().expect("current executable");
     for _ in 0..iterations {
         let dir = fresh_dir("child");
@@ -546,7 +549,7 @@ fn measure_cold_start(iterations: usize) -> (Samples, Samples) {
         times.push(started.elapsed().as_secs_f64() * 1000.0);
         #[cfg(windows)]
         if let Some(process) = process {
-            if let Some(kb) = working_set_kb(process) {
+            if let Some(kb) = process_kb(process) {
                 memories.push(kb as f64);
             }
             close_process(process);
@@ -570,7 +573,7 @@ fn run_child(dir: &Path) {
 #[cfg(windows)]
 fn working_set_kb() -> Option<u64> {
     let handle = open_process(std::process::id())?;
-    let kb = working_set_kb(handle);
+    let kb = process_kb(handle);
     close_process(handle);
     kb
 }
@@ -588,7 +591,7 @@ fn open_process(id: u32) -> Option<windows_sys::Win32::Foundation::HANDLE> {
 }
 
 #[cfg(windows)]
-fn working_set_kb(handle: windows_sys::Win32::Foundation::HANDLE) -> Option<u64> {
+fn process_kb(handle: windows_sys::Win32::Foundation::HANDLE) -> Option<u64> {
     use windows_sys::Win32::System::ProcessStatus::{
         GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS,
     };
