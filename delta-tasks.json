@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T10:33:55.760Z",
+  "last_updated": "2026-12-17T11:09:46.115Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -2041,6 +2041,30 @@
               "input_fingerprint": "sha256:f5a68035c1e5e96697e43f9c5ceff5c7dd0f505ecd3ceeb560ca47ec0797862f",
               "recorded_at": "2026-12-15T12:59:31.992Z",
               "pr": null
+            },
+            {
+              "source_sha": "9d0b382d1c1f033918956b3959d7413973f406c0",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:9c93d4c508b5622fedba288206ff83aeea930827d4fbfa7a0d3901a4add1e2e2",
+              "input_fingerprint": "sha256:66aebb126b43ae45941242679d42f7bb43cd6294da138332ffda36c0d89c4810",
+              "recorded_at": "2026-12-17T11:07:35.558Z",
+              "pr": null
+            },
+            {
+              "source_sha": "9d0b382d1c1f033918956b3959d7413973f406c0",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/session/tests/fork.spec.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:b6b23417ede2cd5f5a63f29d29b4d75ece0d018b7352a1eb6ba9fb4d29af63c5",
+              "input_fingerprint": "sha256:66aebb126b43ae45941242679d42f7bb43cd6294da138332ffda36c0d89c4810",
+              "recorded_at": "2026-12-17T11:07:38.868Z",
+              "pr": null
             }
           ]
         }
@@ -2331,6 +2355,42 @@
               "artifact_digest": "sha256:a43cc05ac674ae2a6bb7a291a776a539fc0603a6454ae34e247d72ca6d0e7776",
               "input_fingerprint": "sha256:9c9bedc5d87565826f2494dd2b031bb9df5c25cc93e52459780275f96cf5959a",
               "recorded_at": "2026-12-15T03:43:47.411Z",
+              "pr": null
+            },
+            {
+              "source_sha": "9d0b382d1c1f033918956b3959d7413973f406c0",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/session/tests/repair.spec.ts",
+              "test_entry": "packages/core/session/tests/repair.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:a5bd70df23cad2bff986977db308f9f61611124423a6e1525841855bad2c0518",
+              "input_fingerprint": "sha256:e2c5ea1399919d45a6b0ccf8cb552d4293fa5af3e9824e73d0a8311e9ae6c752",
+              "recorded_at": "2026-12-17T11:07:43.656Z",
+              "pr": null
+            },
+            {
+              "source_sha": "9d0b382d1c1f033918956b3959d7413973f406c0",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/session/tests/fork.spec.ts",
+              "test_entry": "packages/core/session/tests/repair.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:c23cf46194ab41860e3e088672ed4b758f56664ce6b58b3261200964eeefbe30",
+              "input_fingerprint": "sha256:e2c5ea1399919d45a6b0ccf8cb552d4293fa5af3e9824e73d0a8311e9ae6c752",
+              "recorded_at": "2026-12-17T11:07:47.619Z",
+              "pr": null
+            },
+            {
+              "source_sha": "9d0b382d1c1f033918956b3959d7413973f406c0",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tool-executor-ptc/tests/ptc.spec.ts",
+              "test_entry": "packages/core/session/tests/repair.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:ccef4fca0859357500e5c7c303fb68a39ea4fd8e91172b6a196a2727d95509fe",
+              "input_fingerprint": "sha256:e2c5ea1399919d45a6b0ccf8cb552d4293fa5af3e9824e73d0a8311e9ae6c752",
+              "recorded_at": "2026-12-17T11:07:57.546Z",
               "pr": null
             }
           ]
@@ -5560,6 +5620,46 @@
         }
       ],
       "notes": "????? User-Agent ?? UA ?????????????????????????"
+    },
+    {
+      "id": "G44",
+      "name": "?????????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@3bf94e81???????????????????????????????????????????",
+      "target": "??????????????????????????",
+      "acceptance": [
+        {
+          "id": "G44-A01",
+          "description": "???????????????",
+          "test_entry": "packages/core/session/tests/gen-persistence-catalog.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/core/session/tests/gen-persistence-catalog.spec.ts --testTimeout=120000"
+          ],
+          "inputs": [
+            "packages/core/session/tests/gen-persistence-catalog.spec.ts",
+            "scripts/persistence-catalog-text.ts",
+            "scripts/gen-persistence-catalog.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "9d0b382d1c1f033918956b3959d7413973f406c0",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/session/tests/gen-persistence-catalog.spec.ts --testTimeout=120000",
+              "test_entry": "packages/core/session/tests/gen-persistence-catalog.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:814a48ad57cf893706b7d41733854fcc7be56fbe46add884f61585fe43fbcb73",
+              "input_fingerprint": "sha256:a4fd6b792e6f35115069268d2fc14642f32e068cb52010dc5ca628a0217d2b9a",
+              "recorded_at": "2026-12-17T11:04:26.838Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "??????????????????????????????"
     }
   ]
 }
