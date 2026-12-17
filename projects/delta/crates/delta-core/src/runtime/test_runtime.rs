@@ -5525,3 +5525,25 @@ fn a_cancelled_delegate_run_stops_before_reading_more_events() {
         .expect("a finished frame");
     assert_eq!(finished["payload"]["state"], "cancelled");
 }
+
+#[test]
+fn recovery_refuses_a_ledger_that_fails_verification() {
+    let (dir, auth) = open_authorities();
+    start_run(&auth, "run_tamper");
+    register_checkpoint(&auth, "run_tamper", "executing");
+    {
+        // Rewrite the first event behind the authority's back: the hash chain no longer matches.
+        let conn = rusqlite::Connection::open(dir.path().join("run_events.db")).unwrap();
+        conn.execute(
+            "UPDATE run_events SET payload = '{\"kind\":\"tampered\"}' WHERE run_id = 'run_tamper' AND seq = (SELECT MIN(seq) FROM run_events WHERE run_id = 'run_tamper')",
+            [],
+        )
+        .unwrap();
+    }
+    let error = auth.recover_interrupted_runs().unwrap_err();
+    assert!(error.contains("failed verification"), "{error}");
+    // A refused recovery leaves the run exactly as it was: nothing is closed or swept.
+    let ledger = auth.ledger.lock().unwrap();
+    let reader = ledger.reader().unwrap();
+    assert_eq!(reader.run_status("run_tamper").unwrap(), "running");
+}

@@ -541,6 +541,16 @@ impl RuntimeAuthorities {
         if open_runs.is_empty() {
             return Ok(RecoveryReport::default());
         }
+        // Recovery acts on the ledger, so the ledger's hash chain must be intact first.
+        // A tampered run is refused whole: closing it or sweeping its side effects would
+        // turn an integrity failure into a plausible-looking clean state.
+        for run_id in &open_runs {
+            if !reader.verify(run_id).map_err(|error| error.to_string())? {
+                return Err(format!(
+                    "the ledger of run {run_id} failed verification; recovery refused"
+                ));
+            }
+        }
 
         // Partition open runs by their latest checkpoint phase. A run paused on
         // a human action is recoverable and must survive the restart; a run that
