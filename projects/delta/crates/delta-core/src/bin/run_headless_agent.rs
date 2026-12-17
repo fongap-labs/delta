@@ -84,6 +84,7 @@ struct RunArgs {
     http_port: Option<u16>,
     http_bind: String,
     http_token: Option<String>,
+    is_remote_allowed: bool,
 }
 
 fn run() -> CliResult<i32> {
@@ -151,6 +152,7 @@ fn parse_run(args: &[String]) -> CliResult<Cli> {
     let mut http_port = None;
     let mut http_bind = DEFAULT_CONTROL_BIND.to_string();
     let mut http_token = None;
+    let mut is_remote_allowed = false;
     while index < args.len() {
         let arg = args[index].as_str();
         if is_positional_only {
@@ -197,6 +199,7 @@ fn parse_run(args: &[String]) -> CliResult<Cli> {
             }
             "--http-bind" => http_bind = take_value(args, &mut index)?,
             "--http-token" => http_token = Some(take_value(args, &mut index)?),
+            "--allow-remote" => is_remote_allowed = true,
             "--help" | "-h" => return Ok(Cli::Help),
             other if other.starts_with('-') => {
                 return usage(format!("unknown run option `{other}`"))
@@ -220,6 +223,7 @@ fn parse_run(args: &[String]) -> CliResult<Cli> {
         http_port,
         http_bind,
         http_token,
+        is_remote_allowed,
     }))
 }
 
@@ -294,6 +298,14 @@ fn take_value(args: &[String], index: &mut usize) -> CliResult<String> {
         .ok_or_else(|| (2, format!("{name} needs a value")))
 }
 
+/// A bind address that stays on this machine.
+fn is_loopback_bind(bind: &str) -> bool {
+    match bind.parse::<std::net::IpAddr>() {
+        Ok(ip) => ip.is_loopback(),
+        Err(_) => bind.eq_ignore_ascii_case("localhost"),
+    }
+}
+
 fn self_test(args: &CommonArgs) -> CliResult<i32> {
     let (state_dir, is_temporary) = match &args.state_dir {
         Some(path) => (path.clone(), false),
@@ -366,6 +378,17 @@ fn run_task(mut args: RunArgs) -> CliResult<i32> {
         return failure(format!(
             "could not mark session {session_id} unattended; its run would wait forever"
         ));
+    }
+
+    // The control plane speaks plain HTTP with a bearer token. Loopback is the
+    // only default; anything reachable from the network must be an explicit choice.
+    if !args.is_remote_allowed
+        && ((args.control_port.is_some() && !is_loopback_bind(&args.control_bind))
+            || (args.http_port.is_some() && !is_loopback_bind(&args.http_bind)))
+    {
+        return usage(
+            "only loopback control binds are allowed unless --allow-remote is given".to_string(),
+        );
     }
 
     let _control = match args.control_port {
@@ -797,11 +820,12 @@ Run options:
   --quiet             Do not print runtime event frames
   --json              Print only the final summary (implies --quiet)
   --control-port <n>  Listen on a local control port so another process can resolve Inbox items
-  --control-bind <ip> Control bind address (default: 127.0.0.1; non-loopback needs a token)
+  --control-bind <ip> Control bind address (default: 127.0.0.1; non-loopback needs --allow-remote and a token)
   --control-token <t> Control shared secret (or DELTA_HEADLESS_CONTROL_TOKEN)
   --http-port <n>     Listen on a local HTTP/SSE control port
-  --http-bind <ip>    HTTP control bind address (default: 127.0.0.1)
+  --http-bind <ip>    HTTP control bind address (default: 127.0.0.1; non-loopback needs --allow-remote)
   --http-token <t>    HTTP bearer token (or DELTA_HEADLESS_HTTP_TOKEN)
+  --allow-remote      Allow a non-loopback control bind (still token-protected)
   -h, --help          Show this help
 
 Inbox options:
@@ -851,5 +875,16 @@ mod control_tests {
         .unwrap();
         assert_eq!(missing["ok"], false);
         assert!(missing["error"].as_str().unwrap().contains("not found"));
+    }
+
+    #[test]
+    fn only_loopback_binds_are_allowed_without_an_explicit_remote_choice() {
+        assert!(is_loopback_bind("127.0.0.1"));
+        assert!(is_loopback_bind("127.8.9.10"));
+        assert!(is_loopback_bind("::1"));
+        assert!(is_loopback_bind("localhost"));
+        assert!(!is_loopback_bind("0.0.0.0"));
+        assert!(!is_loopback_bind("192.168.1.10"));
+        assert!(!is_loopback_bind("example.com"));
     }
 }

@@ -701,3 +701,47 @@ export const directInstallExtension = (source: string, payload: string) =>
   invokeAuthority("extensions_install", { source, payload });
 export const directConfigureExtension = (source: string, config: unknown) =>
   invokeAuthority("extensions_configure", { source, config });
+
+// -----------------------------------------------------------------------------
+// External agent configuration
+// -----------------------------------------------------------------------------
+
+export interface AgentConfigRow {
+  id: string;
+  descriptor: {
+    id: string;
+    title: string;
+    version: string;
+    protocols: string[];
+    capabilities: Record<string, boolean>;
+  };
+  command: { program: string; args: string[]; env_keys: string[]; event_stream: string };
+  state: string;
+  generation?: number;
+  has_backup?: boolean;
+  updated_at?: number;
+}
+
+export const directListAgents = () => invokeAuthority("agents_list");
+export const directRegisterAgent = (input: {
+  id: string;
+  title: string;
+  program: string;
+  args: string[];
+  env: Record<string, string>;
+  capabilities: Record<string, boolean>;
+  eventStream?: string;
+}) =>
+  invokeAuthority("agents_register", {
+    id: input.id,
+    title: input.title,
+    program: input.program,
+    args: input.args,
+    env: input.env,
+    capabilities: input.capabilities,
+    eventStream: input.eventStream,
+  });
+export const directToggleAgent = (id: string, isEnabled: boolean) =>
+  invokeAuthority("agents_set_enabled", { id, isEnabled });
+export const directRollbackAgent = (id: string) =>
+  invokeAuthority("agents_rollback", { id });

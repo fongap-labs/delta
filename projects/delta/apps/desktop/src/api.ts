@@ -162,6 +162,11 @@ import {
   directRollbackExtension,
   directInstallExtension,
   directConfigureExtension,
+  directListAgents,
+  directRegisterAgent,
+  directToggleAgent,
+  directRollbackAgent,
+  type AgentConfigRow,
 } from "./runtimeTransport";
 
 export interface Health {
@@ -2228,4 +2233,40 @@ export async function configureExtension(
   config: Record<string, unknown>,
 ): Promise<void> {
   extensionError(await directConfigureExtension(source, config));
+}
+
+// -----------------------------------------------------------------------------
+// External agent configuration (Rust owns the registry and its policy)
+// -----------------------------------------------------------------------------
+
+export type ExternalAgent = AgentConfigRow;
+
+function agentError(out: { ok?: boolean; error?: string } | null | undefined): void {
+  if (out && out.ok === false) throw new Error(out.error || "the agent action failed");
+}
+
+export async function getAgents(): Promise<ExternalAgent[]> {
+  const out = await directListAgents();
+  agentError(out);
+  return (out?.agents ?? []) as ExternalAgent[];
+}
+
+export async function registerAgent(input: {
+  id: string;
+  title: string;
+  program: string;
+  args: string[];
+  env: Record<string, string>;
+  capabilities: Record<string, boolean>;
+  eventStream?: string;
+}): Promise<void> {
+  agentError(await directRegisterAgent(input));
+}
+
+export async function setAgentEnabled(id: string, isEnabled: boolean): Promise<void> {
+  agentError(await directToggleAgent(id, isEnabled));
+}
+
+export async function rollbackAgent(id: string): Promise<void> {
+  agentError(await directRollbackAgent(id));
 }

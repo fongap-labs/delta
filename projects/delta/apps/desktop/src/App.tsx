@@ -86,6 +86,8 @@ import { EgressChoice } from "./components/EgressChoice";
 import { CENTER_MIN_WIDTH } from "./components/ColumnResizer";
 import { LiveRunStatus, WaitingForAgent } from "./components/LiveRunStatus";
 import { useColumnLayout } from "./features/layout/useColumnLayout";
+import { useViewport } from "./features/layout/viewport";
+import { useEscapeDismiss } from "./features/layout/useEscapeDismiss";
 import { useStreamFollow } from "./features/transcript/useStreamFollow";
 import { resolveDirRequest, resolveLastApproval, resolveLastPlan, resolveLastQuestion } from "./pendingRequests";
 import { normalizeTodos } from "./todoItems";
@@ -213,10 +215,10 @@ export function App() {
   const [scheduledOpenId, setScheduledOpenId] = useState<string | null>(null);
   // Which Settings section the full-page Settings surface opens on (§ Settings-as-page).
   const [settingsTab, setSettingsTab] = useState<
-    "appearance" | "models" | "privacy" | "skills" | "extensions" | "voice" | "memory"
+    "appearance" | "models" | "privacy" | "skills" | "extensions" | "agents" | "voice" | "memory"
   >("appearance");
   const openSettings = (
-    tab: "appearance" | "models" | "privacy" | "skills" | "extensions" | "voice" | "memory" = "appearance",
+    tab: "appearance" | "models" | "privacy" | "skills" | "extensions" | "agents" | "voice" | "memory" = "appearance",
   ) => {
     setSettingsTab(tab);
     setSurface("settings");
@@ -252,8 +254,18 @@ export function App() {
     isRailHidden,
     setRailHidden,
     toggleNav,
+    closeNav,
     onArtifactPreview,
   } = useColumnLayout();
+  // Narrow shells show the sidebar and the rail as overlays: Escape or the backdrop closes them.
+  const viewport = useViewport();
+  const isSidebarOverlay = viewport.isNarrow && !navCollapsed;
+  const isRailOverlay = viewport.isCompact && !isRailHidden && surface === "session";
+  const dismissOverlays = useCallback(() => {
+    if (isSidebarOverlay) closeNav();
+    if (isRailOverlay) setRailHidden(true);
+  }, [isSidebarOverlay, isRailOverlay, closeNav, setRailHidden]);
+  useEscapeDismiss(isSidebarOverlay || isRailOverlay, dismissOverlays);
   // startNewSession is declared further down; the handler reads it through a ref.
   const newTaskRef = useRef<() => void>(() => {});
   useEffect(() => {
@@ -1425,6 +1437,14 @@ export function App() {
       }
       style={{ "--nav-w": `${navWidth}px`, "--rail-w": railCssWidth } as CSSProperties}
     >
+      {(isSidebarOverlay || isRailOverlay) && (
+        <div
+          className={"shell-scrim" + (isSidebarOverlay ? "" : " rail")}
+          data-testid="shell-scrim"
+          aria-hidden="true"
+          onClick={dismissOverlays}
+        />
+      )}
       {/* Dev-only fake traffic lights so ?overlay=1 previews the real desktop top-left. */}
       {simOverlay && (
         <div className="sim-traffic-lights" aria-hidden="true">

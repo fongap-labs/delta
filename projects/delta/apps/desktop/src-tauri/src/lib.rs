@@ -25,6 +25,7 @@ use tauri::{
 };
 use tauri_plugin_autostart::ManagerExt;
 
+mod agent_ipc;
 mod extension_ipc;
 mod product_info;
 mod runtime_ipc;
@@ -650,6 +651,10 @@ pub fn run() {
             extension_ipc::extensions_rollback,
             extension_ipc::extensions_install,
             extension_ipc::extensions_configure,
+            agent_ipc::agents_list,
+            agent_ipc::agents_register,
+            agent_ipc::agents_set_enabled,
+            agent_ipc::agents_rollback,
             runtime_ipc::automations_list,
             runtime_ipc::automation_create,
             runtime_ipc::automation_get,
