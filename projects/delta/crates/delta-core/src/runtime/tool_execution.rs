@@ -575,6 +575,15 @@ impl RuntimeHost {
     }
 
     pub(super) fn execute_tool_call(&self, call: &ToolCall) -> ToolResult {
+        let result = self.execute_tool_call_inner(call);
+        // A hook is itself a tool call; running hooks for it would recurse.
+        if !call.name.starts_with("hook__") {
+            self.run_event_hooks("tool_finished");
+        }
+        result
+    }
+
+    fn execute_tool_call_inner(&self, call: &ToolCall) -> ToolResult {
         let (_schema, metadata) = match self.tool_contract(call) {
             Ok(contract) => contract,
             Err(error) => {
