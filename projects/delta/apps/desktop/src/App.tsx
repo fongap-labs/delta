@@ -14,6 +14,7 @@ import {
   setSessionFlags,
   Session,
   type WorkspaceCommandTrust,
+  getExtensions,
 } from "./api";
 import type {
   Item,
@@ -36,6 +37,7 @@ import { EdgeTab } from "./components/EdgeTab";
 import { Sidebar } from "./components/Sidebar";
 import { MainTopbar } from "./components/app/MainTopbar";
 import { Composer } from "./components/Composer";
+import type { UiExtensionPanel } from "./components/ComposerUiExtensions";
 import { Transcript } from "./components/Transcript";
 import { Markdown, OPEN_ARTIFACT_EVENT } from "./components/Markdown";
 import { buildCompletionNotice, showCompletionNotice, type CompletionFile } from "./completionNotice";
@@ -619,6 +621,20 @@ export function App() {
     selectSession,
     setRailHidden,
   });
+  const [uiExtensionPanels, setUiExtensionPanels] = useState<UiExtensionPanel[]>([]);
+  useEffect(() => {
+    getExtensions()
+      .then((rows) =>
+        setUiExtensionPanels(
+          rows.flatMap((row) =>
+            (row.ui ?? [])
+              .filter((panel) => panel.slot === "composer_action")
+              .map((panel) => ({ ...panel, source: row.source })),
+          ),
+        ),
+      )
+      .catch(() => {});
+  }, [browserRefreshKey]);
   const { editMessage, regenerateReply, branchFromAnswer, undoFiles, restoreVersion } =
     useTranscriptEditing({
       sessionId,
@@ -1067,7 +1083,7 @@ export function App() {
               usage={usage}
               contextWindow={modelContextWindows[model]}
               contextBar={hasContextBar}
-              placeholder={tr("composer.placeholderDelta")}
+              uiExtensions={uiExtensionPanels}
               queue={queue}
               onQueue={queueMessage}
               onQueueRemove={removeQueued}

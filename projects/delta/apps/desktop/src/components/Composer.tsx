@@ -25,6 +25,7 @@ import {
   type DictationStatus,
 } from "../tauri";
 import { ReasoningMenu } from "./composer/ReasoningMenu";
+import { ComposerUiExtensions, type UiExtensionPanel } from "./ComposerUiExtensions";
 import { UsageChip } from "./composer/UsageChip";
 import { ModeMenu } from "./composer/ModeMenu";
 import { AttachChip, attachItem } from "./composer/AttachChip";
@@ -76,6 +77,7 @@ interface Props {
   /** Messages typed during a run, waiting to be sent when it ends. Absent = no queue: a message
    *  typed during a run interjects at once. */
   queue?: QueuedMessage[];
+  uiExtensions?: UiExtensionPanel[];
   onQueue?: (text: string) => void;
   onQueueRemove?: (id: string) => void;
   /** Send queued messages into the run now, in order, with the draft (if any) after them. */
@@ -595,7 +597,8 @@ export function Composer(props: Props) {
     const canSteer = text.trim().length > 0;
     return (
       <div className="composer-wrap px-6 pb-5 pt-4">
-        {props.approvalSlot}
+      {props.approvalSlot}
+      <ComposerUiExtensions panels={props.uiExtensions ?? []} />
         {queueList}
         <div className="composer ds-composer ds-focus-surface max-w-3xl mx-auto rounded-2xl border border-line bg-panel shadow-sm">
           <textarea
