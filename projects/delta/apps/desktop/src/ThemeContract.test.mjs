@@ -1,9 +1,13 @@
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 // The Vitest CSS stub is not the authored stylesheet; inspect source files directly.
-const theme = readFileSync(new URL("./styles.css", import.meta.url), "utf8");
-const controls = readFileSync(new URL("./ui.css", import.meta.url), "utf8");
+// Resolved from the app root: under vmThreads import.meta.url is not a file URL.
+const source = resolve(process.cwd(), "src");
+// Normalized to LF so selector matching does not depend on the checkout's line endings.
+const theme = readFileSync(resolve(source, "styles.css"), "utf8").replace(/\r\n/g, "\n");
+const controls = readFileSync(resolve(source, "ui.css"), "utf8").replace(/\r\n/g, "\n");
 
 // Source-level theme contracts, not a substitute for screenshot or contrast audits.
 function rule(source, selector) {
@@ -33,6 +37,26 @@ describe("desktop visual theme contract", () => {
     expect(token(dark, "on-primary")).toBe("#0e1a1c");
   });
 
+  it("keeps shared marks and canvases on named tokens", () => {
+    const light = rule(theme, ":root");
+    const dark = rule(theme, 'html[data-theme="dark"]');
+    for (const name of [
+      "on-ok",
+      "on-brand",
+      "artifact-canvas",
+      "switch-knob",
+      "delta-green",
+      "pdf-page-shadow",
+      "connector-neutral",
+      "connector-neutral-soft",
+    ]) {
+      expect(token(light, name)).toBeTruthy();
+    }
+    expect(token(dark, "badge-plate")).toBe("#eef0f3");
+    // A literal fallback hides a colour outside the theme; tokens are the only source.
+    expect(theme).not.toMatch(/var\(--[\w-]+,\s*(?:#[0-9a-f]{3,8}|rgba?\()/i);
+  });
+
   it("keeps interactive colors semantic and owned by the main theme", () => {
     expect(controls.match(/#[0-9a-f]{3,8}\b/gi)).toBeNull();
     expect(rule(controls, ".ds-button-primary")).toContain("var(--primary)");
@@ -46,9 +70,11 @@ describe("desktop visual theme contract", () => {
     const buttonFocus = rule(controls, ".ds-button:focus-visible");
     expect(buttonFocus).toContain("2px solid var(--focus-ring)");
     expect(buttonFocus).toContain("outline-offset: 2px");
-    const inputFocus = rule(controls, ".ds-field:focus-visible");
-    expect(inputFocus).toContain("var(--focus-ring)");
-    expect(inputFocus).toContain("var(--ui-ring)");
+    // Text fields share one inner-stroke contract; the teal is --focus-ring.
+    const fieldFocus = rule(controls, ".ds-focus-surface:focus-within");
+    expect(fieldFocus).toContain("var(--ui-field-focus-color)");
+    expect(fieldFocus).toContain("var(--ui-field-focus-inset)");
+    expect(controls).toContain("--ui-field-focus-color: var(--focus-ring)");
     expect(rule(controls, ".ds-icon-button:focus-visible,\n.ds-disclosure-trigger:focus-visible"))
       .toContain("var(--focus-ring)");
   });
