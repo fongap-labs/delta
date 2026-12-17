@@ -1095,6 +1095,7 @@ impl RuntimeHost {
 /// A request that ends with a tool result is sent exactly as stored. The tool result is the one
 /// message whose wording a gateway and the models behind it treat as data of a fixed shape, and the
 /// time was given with the user's message that started the turn.
+#[cfg(test)]
 fn with_turn_clock(messages: Vec<Value>, protocol: &str, note: &str) -> Vec<Value> {
     with_turn_context(messages, protocol, note, None)
 }
