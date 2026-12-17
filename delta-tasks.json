@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T07:01:43.222Z",
+  "last_updated": "2026-12-17T10:07:10.718Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -2217,6 +2217,18 @@
               "input_fingerprint": "sha256:be0308ab5af6a15ba00d13fe9f688752a7f81e8aeb8a924114eb1bff7f22436c",
               "recorded_at": "2026-12-16T22:18:49.254Z",
               "pr": null
+            },
+            {
+              "source_sha": "ca2e768ce7da064d869eeea889dc47ba2258e818",
+              "command": "node node_modules/vitest/vitest.mjs run --config vitest.e2e.config.ts apps/cli/tests/profiles/sdk/keyless-smoke.e2e.ts",
+              "test_entry": "apps/cli/tests/profiles/sdk/keyless-smoke.e2e.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:1df6eaf889dacd43171a46a4d83be1f619a2266416332be060fea9650ad85378",
+              "input_fingerprint": "sha256:90ebc95abf4dc46e22513fad78aae04c7b170a810592c099e8d34b6cdf4c96cf",
+              "recorded_at": "2026-12-17T10:05:53.185Z",
+              "pr": null
             }
           ]
         }
@@ -2472,6 +2484,18 @@
               "artifact_digest": "sha256:67d1cd3412d47e7c9fa7999a08febb73830de11a033f9dd23bb052cd787fa43b",
               "input_fingerprint": "sha256:76c98738b0ee0b1b5488b0d344f4b1386305ab891b4f91142d2ae12d7ab3415d",
               "recorded_at": "2026-12-16T16:25:28.379Z",
+              "pr": null
+            },
+            {
+              "source_sha": "ca2e768ce7da064d869eeea889dc47ba2258e818",
+              "command": "node node_modules/vitest/vitest.mjs run --config vitest.e2e.config.ts apps/cli/tests/profiles/headless/tests/keyless-smoke.e2e.ts",
+              "test_entry": "apps/cli/tests/profiles/headless/tests/keyless-smoke.e2e.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:d43ecf24a38a5a4d9d424e5811d0880af8d190d28f82130b523496c1b196bede",
+              "input_fingerprint": "sha256:ce7abc7e8061b505614f84798689095f27b80f4ca9625e05ad372dd415624861",
+              "recorded_at": "2026-12-17T10:04:39.937Z",
               "pr": null
             }
           ]
@@ -3210,6 +3234,18 @@
               "artifact_digest": "sha256:dc13f3a6e56a15407dc0ec89d72aa6eaa2736383cf07b26ca62b28a41e7990cc",
               "input_fingerprint": "sha256:dab5fb91b3731b9b1e9c150b341c3d90633f23a66e1f90f75a9a64ba220ca690",
               "recorded_at": "2026-12-15T03:44:34.547Z",
+              "pr": null
+            },
+            {
+              "source_sha": "ca2e768ce7da064d869eeea889dc47ba2258e818",
+              "command": "node node_modules/vitest/vitest.mjs run packages/llm/llm/tests/service.spec.ts packages/llm/llm/tests/topology.spec.ts packages/llm/llm/tests/adapter-failure.spec.ts",
+              "test_entry": "packages/llm/llm/tests/service.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:c5ccd7812b765a295310e78c90f137f9d56fa14be4ad4a0af86f40d36480c352",
+              "input_fingerprint": "sha256:1eab929f1ffc39c4cf830076d8f3a8e284016a008d4830596a7011e0483d0304",
+              "recorded_at": "2026-12-17T10:04:14.811Z",
               "pr": null
             }
           ]
@@ -5382,6 +5418,59 @@
         }
       ],
       "notes": "????????????????????????????? Delta ???"
+    },
+    {
+      "id": "G39",
+      "name": "LLM ???????????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@9413f1ac?LLM ???? deepseek-harness ?? client_requirements/client_metadata ????????? User-Agent ??????????",
+      "target": "? Delta ?????????????????????????????? CLI profile ???????????????",
+      "acceptance": [
+        {
+          "id": "G39-A01",
+          "description": "LLM ?? CLI profile ??????????????",
+          "test_entry": "packages/llm/llm-deepseek/tests/listed-catalog.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/llm --testTimeout=120000",
+            "node node_modules/vitest/vitest.mjs run apps/cli/tests/resolved-profile-boot.spec.ts --testTimeout=120000"
+          ],
+          "inputs": [
+            "packages/llm",
+            "apps/cli/src/profile-boot.ts",
+            "apps/cli/tests/resolved-profile-boot.spec.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "ca2e768ce7da064d869eeea889dc47ba2258e818",
+              "command": "node node_modules/vitest/vitest.mjs run packages/llm --testTimeout=120000",
+              "test_entry": "packages/llm/llm-deepseek/tests/listed-catalog.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f97be222c5b6f0dd00b7a42a8a57f251414090aed4e0df1237ea7af411a9fcec",
+              "input_fingerprint": "sha256:e8382c924c8f4174e88296cdbd30895e2797bfb147df828ca1fbdb583cf2528a",
+              "recorded_at": "2026-12-17T10:03:43.433Z",
+              "pr": null
+            },
+            {
+              "source_sha": "ca2e768ce7da064d869eeea889dc47ba2258e818",
+              "command": "node node_modules/vitest/vitest.mjs run apps/cli/tests/resolved-profile-boot.spec.ts --testTimeout=120000",
+              "test_entry": "packages/llm/llm-deepseek/tests/listed-catalog.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:2cb0d861cf45124205412f5413e3d770f9cfb8ce1e97472ee96c92bcbe3b78c2",
+              "input_fingerprint": "sha256:e8382c924c8f4174e88296cdbd30895e2797bfb147df828ca1fbdb583cf2528a",
+              "recorded_at": "2026-12-17T10:03:56.842Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "????? APP_IDENTITY.product?delta????x-deepseek-harness-* ??????????????????????????? 2 ????? 30 ??"
     }
   ]
 }
