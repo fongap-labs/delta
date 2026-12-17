@@ -69,7 +69,7 @@ struct InstalledWorkerManifest {
     ui: Vec<UiExtensionEntry>,
 }
 /// Where a UI extension may mount. Closed set: adding a slot is a host change.
-pub const UI_EXTENSION_SLOTS: &[&str] = &["settings_section"];
+pub const UI_EXTENSION_SLOTS: &[&str] = &["settings_section", "composer_action"];
 
 /// A UI extension is declarative on purpose: it contributes bounded content to
 /// a host-owned slot instead of running script inside the webview.
