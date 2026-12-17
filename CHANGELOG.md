@@ -3,12 +3,13 @@
 ## [Unreleased]
 
 - 新增: `delta-headless serve` 常驻控制面模式（HTTP/SSE、默认 loopback、显式 `--allow-remote`、可选 `--seconds`），并增加真实进程端到端测试。
+- 维护: 会话编辑与文件撤销/恢复（含过期会话防护）抽为 `useTranscriptEditing`，并补 5 个测试。
+- 维护: 前台运行状态的 5 秒自愈轮询抽为 `useForegroundLiveness`，并补 4 个测试。
 - 维护: 收件箱到会话的导航与运行文件深链抽为 `useInboxNavigation`，并补 3 个测试。
 - 新增: 扩展设置页支持从新版本目录更新已安装扩展（保留回滚点），后端新增薄命令 `extensions_update`。
 - 维护: `delta-bench` 拆分空闲内存三段归因；底噪约 10.2 MB、打开仅增约 1.2 MB，内存目标需二进制级裁剪。
 - 维护: 发送与输入框预填（含运行中插话标记）抽为 `useComposerActions`，并补 3 个测试。
 - 维护: 审批/计划/目录/提问的应答逻辑抽为 `useApprovalResponses`，并补 3 个测试。
-- 维护: 会话编辑与文件撤销/恢复（含过期会话防护）抽为 `useTranscriptEditing`，并补 5 个测试。
 - 维护: 拆出输入框的推理菜单、用量浮层、模式菜单与附件组件，`Composer` 减少约 350 行，行为不变。
 - 维护: 剩余通用颜色收敛为语义 Token（成果物画布、开关滑块、完成标记、品牌标记等），并启用此前未被 vitest 收集的主题合同测试。
 - 修复: 补齐 19 个界面文案的中英文翻译，新增 i18n 合同测试（词典对齐、字面量键必须存在），并删除失效的 `check_i18n` 脚本。
