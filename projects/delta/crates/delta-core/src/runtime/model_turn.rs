@@ -336,10 +336,11 @@ impl RuntimeHost {
         ProviderRequest {
             protocol: self.config.protocol.clone(),
             model: self.config.model.clone(),
-            messages: Value::Array(with_turn_clock(
+            messages: Value::Array(with_turn_context(
                 self.outbound_messages(),
                 &self.config.protocol,
                 &crate::agent::turn_clock_note(),
+                self.turn_memory.as_deref(),
             )),
             tools: if self.tools_refused() {
                 None
@@ -1094,13 +1095,32 @@ impl RuntimeHost {
 /// A request that ends with a tool result is sent exactly as stored. The tool result is the one
 /// message whose wording a gateway and the models behind it treat as data of a fixed shape, and the
 /// time was given with the user's message that started the turn.
-fn with_turn_clock(mut messages: Vec<Value>, protocol: &str, note: &str) -> Vec<Value> {
+fn with_turn_clock(messages: Vec<Value>, protocol: &str, note: &str) -> Vec<Value> {
+    with_turn_context(messages, protocol, note, None)
+}
+
+/// The clock and, when present, the memory block ride the newest user message only:
+/// everything before it stays byte-identical so a provider can reuse its cache.
+fn with_turn_context(
+    mut messages: Vec<Value>,
+    protocol: &str,
+    note: &str,
+    memory: Option<&str>,
+) -> Vec<Value> {
     let Some(last) = messages.last_mut() else {
         return messages;
     };
     if role_of(last) != Some("user") {
         return messages;
     }
+    if let Some(memory) = memory {
+        append_note(last, protocol, memory);
+    }
+    append_note(last, protocol, note);
+    messages
+}
+
+fn append_note(last: &mut Value, protocol: &str, note: &str) {
     match last.get_mut("content") {
         Some(Value::String(text)) => {
             text.push_str("\n\n[");
@@ -1117,7 +1137,6 @@ fn with_turn_clock(mut messages: Vec<Value>, protocol: &str, note: &str) -> Vec<
         }
         _ => {}
     }
-    messages
 }
 
 const PICTURES_WITHHELD_NOTICE: &str = "This model did not accept the picture, so the rest of this conversation sends pictures to it as text. If the model does read pictures, mark it in Settings > Models > Pictures.";
@@ -1244,6 +1263,28 @@ mod tests {
             assistant_tail
         );
         assert!(with_turn_clock(Vec::new(), "openai", "n").is_empty());
+    }
+
+    #[test]
+    fn memory_rides_the_newest_user_message_before_the_clock() {
+        let history = vec![json!({"role": "user", "content": "where is the report?"})];
+        let sent = with_turn_context(
+            history,
+            "openai",
+            "Local time: x",
+            Some("[What Delta remembers]\n- (memory 3) it is in finance"),
+        );
+        let content = sent[0]["content"].as_str().unwrap();
+        assert!(content.starts_with("where is the report?"));
+        assert!(content.contains("(memory 3)"));
+        assert!(content.ends_with("[Local time: x]"));
+
+        // Nothing is added to a tool tail, memory included.
+        let tool_tail = vec![json!({"role": "tool", "content": "done"})];
+        assert_eq!(
+            with_turn_context(tool_tail.clone(), "openai", "n", Some("memory")),
+            tool_tail
+        );
     }
 
     #[test]

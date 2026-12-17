@@ -5525,3 +5525,68 @@ fn a_cancelled_delegate_run_stops_before_reading_more_events() {
         .expect("a finished frame");
     assert_eq!(finished["payload"]["state"], "cancelled");
 }
+
+#[test]
+fn memory_is_compiled_only_when_enabled_and_relevant() {
+    let temp = tempfile::tempdir().unwrap();
+    let memory = Arc::new(crate::memory::MemoryStore::open(temp.path()).unwrap());
+    memory
+        .set_settings(&json!({"enabled": true, "user_rules": "Be brief"}))
+        .unwrap();
+    memory
+        .add(
+            "the finance report lives in D:/finance",
+            "global",
+            None,
+            None,
+        )
+        .unwrap();
+    let host = RuntimeHost::new("memory", RuntimeConfig::default()).with_memory(memory.clone());
+    let block = host.compile_memory("where is the finance report?").unwrap();
+    assert!(block.contains("Be brief"));
+    assert!(block.contains("finance report"));
+    // Standing rules always ride; an unrelated query adds no memory.
+    let unrelated = host.compile_memory("nothing in common here").unwrap();
+    assert!(unrelated.contains("Be brief"));
+    assert!(!unrelated.contains("finance report"));
+    memory.set_settings(&json!({"enabled": false})).unwrap();
+    assert!(host
+        .compile_memory("where is the finance report?")
+        .is_none());
+}
+
+#[test]
+fn compiled_memory_rides_the_last_user_message_of_the_request() {
+    let temp = tempfile::tempdir().unwrap();
+    let memory = Arc::new(crate::memory::MemoryStore::open(temp.path()).unwrap());
+    memory.set_settings(&json!({"enabled": true})).unwrap();
+    memory
+        .add(
+            "the finance report lives in D:/finance",
+            "global",
+            None,
+            None,
+        )
+        .unwrap();
+    let mut host = RuntimeHost::new("memory-request", RuntimeConfig::default()).with_memory(memory);
+    host.messages
+        .push(json!({"role": "user", "content": "where is the finance report?"}));
+    host.turn_memory = host.compile_memory("where is the finance report?");
+    let request = host.build_request();
+    let messages = request.messages.as_array().unwrap();
+    let last_user = messages
+        .iter()
+        .rev()
+        .find(|message| message["role"] == "user")
+        .unwrap();
+    assert!(last_user["content"]
+        .as_str()
+        .unwrap()
+        .contains("[What Delta remembers]"));
+    let system = messages
+        .iter()
+        .find(|message| message["role"] == "system")
+        .map(|message| message["content"].to_string())
+        .unwrap_or_default();
+    assert!(!system.contains("What Delta remembers"));
+}

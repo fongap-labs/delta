@@ -891,6 +891,7 @@ impl CoreControlPlane {
         } else {
             let mut host = RuntimeHost::new(&session_id, config)
                 .with_authorities(self.authorities.clone())
+                .with_memory(self.memory.clone())
                 .with_tools(visible_tools)
                 .with_tool_executor(self.capabilities.clone())
                 .with_event_sink(sink);
