@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { useI18n } from "@delta/i18n/I18nContext";
 import {
   configureExtension,
@@ -7,49 +7,21 @@ import {
   rollbackExtension,
   setExtensionEnabled,
   uninstallExtension,
-  type InstalledExtension,
 } from "../api";
+import { useAuthority } from "../features/authority/useAuthority";
 import { Button } from "./ui/Button";
 
 // The native extension lifecycle as a product surface. The Rust core owns the
 // files and their state; this view only asks for actions and shows the answer.
 export function ExtensionsSection() {
   const { t } = useI18n();
-  const [rows, setRows] = useState<InstalledExtension[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [isLoading, setLoading] = useState(false);
+  const { rows, error, isLoading, refresh, act } = useAuthority(getExtensions);
   const [isConfirming, setConfirming] = useState<string | null>(null);
   const [isConfiguring, setConfiguring] = useState<string | null>(null);
   const [configDraft, setConfigDraft] = useState("");
   const [configError, setConfigError] = useState<string | null>(null);
   const [source, setSource] = useState("");
   const [payload, setPayload] = useState("");
-
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    try {
-      setRows(await getExtensions());
-      setError(null);
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  const act = async (action: () => Promise<void>) => {
-    try {
-      await action();
-      setError(null);
-      await refresh();
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
-    }
-  };
 
   return (
     <section>

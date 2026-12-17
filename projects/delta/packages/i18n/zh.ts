@@ -353,6 +353,7 @@ export const zh: Record<TranslationKey, string> = {
   "settings.search.add": "添加",
   "settings.search.saveFailed": "无法保存搜索设置。",
   "settings.memory.title": "记忆",
+  "settings.manage.title": "管理",
   "settings.experience.title": "经验",
   "settings.experience.sub": "从运行中提炼的方法在被评估并由你晋级前保持惰性。",
   "experience.empty": "尚无提议。",

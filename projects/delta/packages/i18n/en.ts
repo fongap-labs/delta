@@ -352,6 +352,7 @@ export const en = {
   "settings.search.add": "Add",
   "settings.search.saveFailed": "Couldn't save the search settings.",
   "settings.memory.title": "Memory",
+  "settings.manage.title": "Manage",
   "settings.experience.title": "Experience",
   "settings.experience.sub": "Methods distilled from runs stay inert until they are evaluated and you promote them.",
   "experience.empty": "Nothing proposed yet.",
