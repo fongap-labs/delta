@@ -28,8 +28,8 @@ use tauri_plugin_autostart::ManagerExt;
 mod agent_ipc;
 mod extension_ipc;
 mod product_info;
-mod runtime_ipc;
 mod promotion_ipc;
+mod runtime_ipc;
 
 /// The active keep-awake guard while keep-awake is on (None when off). Dropping the guard
 /// releases the hold (kills `caffeinate` on macOS, clears the execution state on Windows).

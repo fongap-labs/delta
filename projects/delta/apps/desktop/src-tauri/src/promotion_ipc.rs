@@ -93,23 +93,18 @@ pub fn promotion_evaluate(state: State<'_, RuntimeRegistry>, id: String) -> Valu
 #[tauri::command]
 pub fn promotion_promote(state: State<'_, RuntimeRegistry>, id: String) -> Value {
     outcome(
-        store(&state)
-            .and_then(|store| store.promote(&id, &authorized(PromotionAction::Promote))),
+        store(&state).and_then(|store| store.promote(&id, &authorized(PromotionAction::Promote))),
     )
 }
 
 #[tauri::command]
 pub fn promotion_reject(state: State<'_, RuntimeRegistry>, id: String) -> Value {
-    outcome(
-        store(&state)
-            .and_then(|store| store.reject(&id, &authorized(PromotionAction::Reject))),
-    )
+    outcome(store(&state).and_then(|store| store.reject(&id, &authorized(PromotionAction::Reject))))
 }
 
 #[tauri::command]
 pub fn promotion_rollback(state: State<'_, RuntimeRegistry>, id: String) -> Value {
     outcome(
-        store(&state)
-            .and_then(|store| store.rollback(&id, &authorized(PromotionAction::Rollback))),
+        store(&state).and_then(|store| store.rollback(&id, &authorized(PromotionAction::Rollback))),
     )
 }
