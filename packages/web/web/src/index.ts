@@ -26,6 +26,7 @@ import { WebError } from './types.ts'
 export {
   WebError,
 } from './types.ts'
+export { isPrivateAddress } from './address-policy.ts'
 export type {
   WebFetchBody,
   WebFetchProvider,
