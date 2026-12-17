@@ -47,6 +47,7 @@
 - 新增: Runtime 接线受控 Delegate（事件进 Runtime sink、审批进 Inbox、取消走 Runtime 标志、预算中止），并以端到端测试验证。
 - 新增: 受控 Delegate 执行循环（Native 主导、子进程执行、审批经 Inbox、预算超限即停止），并以 mock agent 完成端到端验证。
 - 新增: delta-core 增加 AgentOrchestrator 选择骨架，支持 Native/Direct/Auto/Delegate/Team 五种模式，按授权与能力声明确定性选择，简单任务保持 Native 默认路径。
+- 维护: 消息队列状态抽为 `useMessageQueue`（含运行结束后的按序转交）并补 3 个 Hook 测试。
 - 新增: delta-core 增加协议中立的 AgentAdapter 合同（发现、能力声明、启动、事件、取消、恢复、审批、预算）与受控进程 mock adapter 合同测试。
 - 新增: 长会话转写按窗口渲染（默认 150 个 block），更早内容一键展开并保持滚动锚点，DOM 规模有界。
 
