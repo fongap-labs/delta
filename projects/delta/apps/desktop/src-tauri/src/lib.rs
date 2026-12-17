@@ -25,6 +25,7 @@ use tauri::{
 };
 use tauri_plugin_autostart::ManagerExt;
 
+mod extension_ipc;
 mod product_info;
 mod runtime_ipc;
 
@@ -643,6 +644,12 @@ pub fn run() {
             runtime_ipc::clear_memory,
             runtime_ipc::memory_settings,
             runtime_ipc::update_memory_settings,
+            extension_ipc::extensions_list,
+            extension_ipc::extensions_set_enabled,
+            extension_ipc::extensions_uninstall,
+            extension_ipc::extensions_rollback,
+            extension_ipc::extensions_install,
+            extension_ipc::extensions_configure,
             runtime_ipc::automations_list,
             runtime_ipc::automation_create,
             runtime_ipc::automation_get,

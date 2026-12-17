@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useViewport } from "./viewport";
 
 const NAV_COLLAPSED_KEY = "delta:nav-collapsed:v1";
 const NAV_WIDTH_KEY = "delta:nav-width:v1";
@@ -68,6 +69,23 @@ export function useColumnLayout() {
       navBeforePreview.current = null;
     }
   }, [navCollapsed]);
+
+  // A narrow shell uses the sidebar as an overlay: collapse it once when the
+  // breakpoint is crossed, and restore it only if this effect did the collapse.
+  // The change is transient and never overwrites the stored preference.
+  const { isNarrow } = useViewport();
+  const autoCollapsed = useRef(false);
+  useEffect(() => {
+    if (isNarrow) {
+      setNavCollapsed((current) => {
+        if (!current) autoCollapsed.current = true;
+        return true;
+      });
+    } else if (autoCollapsed.current) {
+      autoCollapsed.current = false;
+      setNavCollapsed(false);
+    }
+  }, [isNarrow]);
 
   return {
     navCollapsed,

@@ -99,7 +99,39 @@ delta-headless inbox resolve \
 
 - `inbox list` 省略 `--control` 时直接读取状态目录中的 Inbox，只读，不会唤醒运行中的任务。
 - `inbox resolve` 必须连接到**拥有该 Runtime 的 `run` 进程**；直接打开状态目录无法完成审批。
-- 非 loopback 绑定需要显式 `--control-bind` 和 token，仅建议在受控容器网络内使用；当前没有 HTTP/SSE 或 TLS。
+- 非 loopback 绑定需要显式 `--control-bind` 和 token，仅建议在受控容器网络内使用。
+
+## HTTP/SSE 控制通道
+
+`run --http-port <port>` 在同一个 Runtime 上提供 HTTP/SSE 控制面，供远程 UI 或容器编排接入。默认绑定 `127.0.0.1`，所有请求必须携带 Bearer token：
+
+```bash
+delta-headless run \
+  --state-dir /data/delta \
+  --workspace /data/workspace \
+  --http-port 8766 \
+  --http-token "$DELTA_HEADLESS_HTTP_TOKEN" \
+  "清理工作区中的临时文件"
+```
+
+| 方法与路径 | 用途 |
+| --- | --- |
+| `GET /healthz` | 服务自检 |
+| `GET /events` | SSE 事件流，`id` 为单调序号，支持 `Last-Event-ID` 续传 |
+| `GET /inbox?session=<id>&state=pending` | 列出 Inbox 项 |
+| `POST /inbox/<id>/resolve` | 处理 Inbox 项，body 为 `{"resolution":"allow"}` |
+
+```bash
+curl -H "Authorization: Bearer $DELTA_HEADLESS_HTTP_TOKEN" \
+  "http://127.0.0.1:8766/inbox?state=pending"
+
+curl -N -H "Authorization: Bearer $DELTA_HEADLESS_HTTP_TOKEN" \
+  http://127.0.0.1:8766/events
+```
+
+- 事件流只保留最近 512 条；慢订阅者不会无限占用内存。
+- 令牌比较为常量时间；`--http-bind` 默认 loopback，绑定其他地址前必须自行提供网络隔离和 TLS 终止。
+- HTTP 通道与 TCP 控制通道共用同一个 `CoreControlPlane` 操作分发，不存在第二套审批逻辑。
 - 令牌可以放在 `DELTA_HEADLESS_CONTROL_TOKEN`，避免出现在命令行历史中。
 
 ## 安全
@@ -107,7 +139,7 @@ delta-headless inbox resolve \
 - 首次运行前必须在 Delta 中选择出站档位；没有档位时模型请求会被拒绝。
 - unattended 不等于自动批准；需要确认的调用进入 Inbox，由用户处理。
 - 超时取消不会把已执行的副作用伪装成未发生；未确认状态保持 `Uncertain`。
-- 无界面入口不提供网络监听端口，避免默认暴露控制面。
+- 无界面入口默认不监听网络端口，只有显式传入 `--control-port` 或 `--http-port` 才开启控制面。
 
 ## Docker 预留
 
@@ -131,6 +163,6 @@ CMD ["self-test"]
 
 ## 当前限制
 
-- 尚未提供 HTTP/SSE 服务端；当前 control channel 是本地 JSON Lines TCP，远程接入需要后续 Transport 层实现，不能绕过现有审批与出站规则。
-- control channel 没有 TLS 和远程认证，只应绑定 loopback 或受控容器网络。
+- HTTP/SSE 通道没有内置 TLS；绑定非 loopback 地址时必须由外部提供 TLS 终止、认证和网络隔离。
+- TCP control channel 没有 TLS 和远程认证，只应绑定 loopback 或受控容器网络。
 - Docker 镜像与跨平台运行尚未完成实机验证。

@@ -213,10 +213,10 @@ export function App() {
   const [scheduledOpenId, setScheduledOpenId] = useState<string | null>(null);
   // Which Settings section the full-page Settings surface opens on (§ Settings-as-page).
   const [settingsTab, setSettingsTab] = useState<
-    "appearance" | "models" | "privacy" | "skills" | "voice" | "memory"
+    "appearance" | "models" | "privacy" | "skills" | "extensions" | "voice" | "memory"
   >("appearance");
   const openSettings = (
-    tab: "appearance" | "models" | "privacy" | "skills" | "voice" | "memory" = "appearance",
+    tab: "appearance" | "models" | "privacy" | "skills" | "extensions" | "voice" | "memory" = "appearance",
   ) => {
     setSettingsTab(tab);
     setSurface("settings");

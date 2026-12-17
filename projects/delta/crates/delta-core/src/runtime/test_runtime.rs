@@ -2073,17 +2073,17 @@ impl MockProvider {
     }
 }
 
-enum RetryReply {
+pub(crate) enum RetryReply {
     Status(u16),
     Disconnect,
     Stall(Duration),
     Complete(&'static str),
     PartialThenClose(&'static str),
-    ToolCall,
+    ToolCall(&'static str, &'static str),
 }
 
-struct RetryMockProvider {
-    base_url: String,
+pub(crate) struct RetryMockProvider {
+    pub(crate) base_url: String,
     requests: Arc<AtomicUsize>,
     /// The body of every request, in the order they arrived.
     bodies: Arc<Mutex<Vec<String>>>,
@@ -2091,7 +2091,7 @@ struct RetryMockProvider {
 }
 
 impl RetryMockProvider {
-    fn start(replies: Vec<RetryReply>) -> Self {
+    pub(crate) fn start(replies: Vec<RetryReply>) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").expect("bind retry provider");
         let address = listener.local_addr().expect("retry provider address");
         let requests = Arc::new(AtomicUsize::new(0));
@@ -2143,7 +2143,7 @@ impl RetryMockProvider {
                             .unwrap();
                             write_openai_delta(&mut stream, text);
                         }
-                        RetryReply::ToolCall => {
+                        RetryReply::ToolCall(name, arguments) => {
                             write!(
                                 stream,
                                 "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n"
@@ -2158,8 +2158,8 @@ impl RetryMockProvider {
                                             "index": 0,
                                             "id": "call-native-chain",
                                             "function": {
-                                                "name": "write_report",
-                                                "arguments": "{\"path\":\"report.md\"}"
+                                                "name": name,
+                                                "arguments": arguments
                                             }
                                         }]},
                                         "finish_reason": null
@@ -2189,7 +2189,11 @@ impl RetryMockProvider {
         }
     }
 
-    fn finish(self) -> usize {
+    pub(crate) fn requests(&self) -> usize {
+        self.requests.load(Ordering::SeqCst)
+    }
+
+    pub(crate) fn finish(self) -> usize {
         self.worker.join().expect("retry provider worker");
         self.requests.load(Ordering::SeqCst)
     }
@@ -2317,7 +2321,7 @@ fn native_e2e_basic_answer_stream_reaches_product_event_protocol() {
 #[test]
 fn native_e2e_model_tool_policy_capability_and_model_continue() {
     let provider = RetryMockProvider::start(vec![
-        RetryReply::ToolCall,
+        RetryReply::ToolCall("write_report", "{\"path\":\"report.md\"}"),
         RetryReply::Complete("report complete"),
     ]);
     let temp = tempfile::tempdir().unwrap();
@@ -2390,7 +2394,10 @@ fn native_e2e_model_tool_policy_capability_and_model_continue() {
 fn native_e2e_tool_call_past_the_run_budget_is_refused_and_the_run_stops() {
     // Two scripted replies only: a third model request would have no reply to read, so the
     // request count below also proves the run stopped instead of asking again.
-    let provider = RetryMockProvider::start(vec![RetryReply::ToolCall, RetryReply::ToolCall]);
+    let provider = RetryMockProvider::start(vec![
+        RetryReply::ToolCall("write_report", "{\"path\":\"report.md\"}"),
+        RetryReply::ToolCall("write_report", "{\"path\":\"report.md\"}"),
+    ]);
     let temp = tempfile::tempdir().unwrap();
     let authorities = authorities_at(temp.path());
     let calls = Arc::new(AtomicUsize::new(0));
@@ -3663,8 +3670,10 @@ fn a_private_only_workspace_refuses_an_endpoint_that_is_not_private() {
 #[test]
 fn ask_each_time_asks_once_per_run_and_a_denial_sends_nothing() {
     // Approved: two model requests in one run, one question.
-    let provider =
-        RetryMockProvider::start(vec![RetryReply::ToolCall, RetryReply::Complete("done")]);
+    let provider = RetryMockProvider::start(vec![
+        RetryReply::ToolCall("write_report", "{\"path\":\"report.md\"}"),
+        RetryReply::Complete("done"),
+    ]);
     let temp = tempfile::tempdir().unwrap();
     let authorities = authorities_at(temp.path());
     crate::egress::set_default_level(temp.path(), crate::egress::EgressLevel::AskEachTime, false)
@@ -5406,4 +5415,113 @@ fn the_reviewer_evaluation_gate() {
             .expect("write the reviewer report");
     }
     assert!(report.passes(), "reviewer gate failed: {report:?}");
+}
+
+#[test]
+fn a_delegate_run_uses_the_runtime_sink_cancel_and_inbox() {
+    let temp = tempfile::tempdir().unwrap();
+    let authorities = authorities_at(temp.path());
+    let inbox = authorities.inbox();
+    let sink = Arc::new(CaptureSink::default());
+    let host = RuntimeHost::new("delegate-session", RuntimeConfig::default())
+        .with_authorities(authorities)
+        .with_event_sink(sink.clone());
+
+    let mut registry = crate::agent_adapter::AgentAdapterRegistry::default();
+    registry
+        .register(Arc::new(crate::agent_adapter::tests::mock_adapter(
+            "approval",
+        )))
+        .unwrap();
+    let orchestrator = crate::agent_orchestrator::AgentOrchestrator::new(registry);
+
+    let resolver = std::thread::spawn(move || {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        loop {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "the Inbox never received the approval"
+            );
+            if let Some(item) = inbox
+                .list(Some("delegate-session"), Some("pending"))
+                .first()
+                .cloned()
+            {
+                let _ = inbox.resolve(&item.id, "allow").unwrap();
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+    });
+
+    let outcome = host
+        .run_delegate(
+            &orchestrator,
+            crate::agent_adapter::AgentStartRequest {
+                session_id: String::new(),
+                workspace: None,
+                prompt: "do the subtask".to_string(),
+                model: None,
+                budget: crate::agent_adapter::AgentBudget::default(),
+                resume: None,
+                context: Value::Null,
+            },
+            std::time::Duration::from_secs(5),
+        )
+        .unwrap();
+    resolver.join().unwrap();
+    assert_eq!(outcome.approvals, 1);
+    assert_eq!(
+        outcome.state,
+        crate::agent_delegate::DelegateState::Completed
+    );
+    let frames = sink.frames.lock().unwrap();
+    let types: Vec<&str> = frames
+        .iter()
+        .filter_map(|frame| frame["type"].as_str())
+        .collect();
+    assert!(types.contains(&"delegate_started"), "{types:?}");
+    assert!(types.contains(&"delegate_event"), "{types:?}");
+    assert!(types.contains(&"delegate_finished"), "{types:?}");
+}
+
+#[test]
+fn a_cancelled_delegate_run_stops_before_reading_more_events() {
+    let temp = tempfile::tempdir().unwrap();
+    let sink = Arc::new(CaptureSink::default());
+    let host = RuntimeHost::new("delegate-cancel", RuntimeConfig::default())
+        .with_authorities(authorities_at(temp.path()))
+        .with_event_sink(sink.clone());
+    let mut registry = crate::agent_adapter::AgentAdapterRegistry::default();
+    registry
+        .register(Arc::new(crate::agent_adapter::tests::mock_adapter("hang")))
+        .unwrap();
+    let orchestrator = crate::agent_orchestrator::AgentOrchestrator::new(registry);
+
+    host.cancel();
+    let outcome = host
+        .run_delegate(
+            &orchestrator,
+            crate::agent_adapter::AgentStartRequest {
+                session_id: String::new(),
+                workspace: None,
+                prompt: "do the subtask".to_string(),
+                model: None,
+                budget: crate::agent_adapter::AgentBudget::default(),
+                resume: None,
+                context: Value::Null,
+            },
+            std::time::Duration::from_secs(5),
+        )
+        .unwrap();
+    assert_eq!(
+        outcome.state,
+        crate::agent_delegate::DelegateState::Cancelled
+    );
+    let frames = sink.frames.lock().unwrap();
+    let finished = frames
+        .iter()
+        .find(|frame| frame["type"] == "delegate_finished")
+        .expect("a finished frame");
+    assert_eq!(finished["payload"]["state"], "cancelled");
 }

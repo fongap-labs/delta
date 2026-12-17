@@ -685,3 +685,19 @@ export const updateDmRoute = (sessionId: string) =>
 export const directBrowserState = () => invokeAuthority("browser_state");
 export const directBrowserScreenshot = () => invokeAuthority("browser_screenshot");
 export const directBrowserClose = () => invokeAuthority("browser_close");
+
+// -----------------------------------------------------------------------------
+// Native extension lifecycle
+// -----------------------------------------------------------------------------
+
+export const directListExtensions = () => invokeAuthority("extensions_list");
+export const directToggleExtension = (source: string, isEnabled: boolean) =>
+  invokeAuthority("extensions_set_enabled", { source, isEnabled });
+export const directUninstallExtension = (source: string) =>
+  invokeAuthority("extensions_uninstall", { source });
+export const directRollbackExtension = (source: string) =>
+  invokeAuthority("extensions_rollback", { source });
+export const directInstallExtension = (source: string, payload: string) =>
+  invokeAuthority("extensions_install", { source, payload });
+export const directConfigureExtension = (source: string, config: unknown) =>
+  invokeAuthority("extensions_configure", { source, config });
