@@ -18,10 +18,6 @@ import {
   resolveInboxItem,
   deleteSession,
   renameSession,
-  revertSession,
-  branchSession,
-  undoRunFiles,
-  restoreFileVersion,
   getResumable,
   getRuntimeState,
   setReasoningEffort,
@@ -35,12 +31,10 @@ import {
   type WorkspaceCommandTrust,
 } from "./api";
 import type {
-  Attachment,
   Item,
   SessionInfo,
   SessionUsage,
   TodoItem,
-  UndoFilesResult,
   WsEvent,
 } from "./types";
 import { I18nProvider } from "@delta/i18n/I18nContext";
@@ -49,7 +43,6 @@ import { dictionaries, normalizeLocale } from "@delta/i18n/dictionaries";
 import type { Locale } from "@delta/i18n/types";
 import { en, type TranslationKey } from "@delta/i18n/en";
 import { turnToolNames, itemsFromMessages, interruptActiveTools, memorySuggestionFrom, withUserIndexes } from "./itemsFromMessages";
-import { nextBranchTitle } from "./branchTitle";
 import { humanizeTool, resolveHumanLine } from "./humanize";
 import { addTurnUsage, emptyUsage, usageFromMessages } from "./usage";
 import { finishToolCall, markToolStart } from "./toolTiming";
@@ -91,6 +84,7 @@ import { useStreamFollow } from "./features/transcript/useStreamFollow";
 import { useComposerActions } from "./features/composer/useComposerActions";
 import { useInboxNavigation } from "./features/session/useInboxNavigation";
 import { useApprovalResponses } from "./features/session/useApprovalResponses";
+import { useTranscriptEditing } from "./features/session/useTranscriptEditing";
 import { normalizeTodos } from "./todoItems";
 
 const newId = () => {
@@ -1134,90 +1128,6 @@ export function App() {
     );
   };
 
-  // opencode-style revert: truncate the conversation from this user message onward,
-  // then prefill the composer with the original text for editing & re-send.
-  const editMessage = async (index: number) => {
-    if (!sessionId) return;
-    const targetSessionId = sessionId;
-    // A run in progress owns the thread: editing means stopping it first, and only a stopped
-    // run can be cut back.
-    if (isRunningRef.current) {
-      await interrupt();
-      for (let waited = 0; isRunningRef.current && waited < 5000; waited += 100) {
-        await new Promise((resolve) => setTimeout(resolve, 100));
-      }
-      if (isRunningRef.current || foregroundSessionIdRef.current !== targetSessionId) return;
-    }
-    const r = await revertSession(sessionId, index).catch(
-      (): { ok: false; error: string; text?: string } => ({ ok: false, error: "unreachable" }),
-    );
-    if (!r.ok || foregroundSessionIdRef.current !== targetSessionId) return;
-    if (r.text) prefillComposer(r.text);
-    const messages = await getSessionMessages(targetSessionId);
-    if (foregroundSessionIdRef.current === targetSessionId) setItems(itemsFromMessages(messages));
-  };
-
-  // Regenerate the last reply: the same revert as Edit (the thread is cut back to before the
-  // user message), then the original text is sent again with its attachments, so the runtime
-  // produces a fresh answer through the normal run path. No new runtime semantics.
-  const regenerateReply = async (index: number, attachments?: Attachment[]) => {
-    if (!sessionId || isRunning) return;
-    const targetSessionId = sessionId;
-    const r = await revertSession(sessionId, index).catch(
-      (): { ok: false; error: string; text?: string } => ({ ok: false, error: "unreachable" }),
-    );
-    if (!r.ok || !r.text || foregroundSessionIdRef.current !== targetSessionId) return;
-    const messages = await getSessionMessages(targetSessionId);
-    if (foregroundSessionIdRef.current !== targetSessionId) return;
-    setItems(itemsFromMessages(messages));
-    send(r.text, attachments);
-  };
-
-  // Branch in a new conversation: copy this thread up to the chosen answer into a new session and
-  // open it. The original is left as it was; the branch shares its workspace and model.
-  const branchFromAnswer = async (index: number) => {
-    if (!sessionId || isRunning) return;
-    const sourceId = sessionId;
-    const sourceTitle = sessions.find((s) => s.session_id === sourceId)?.title || tr("nav.newSession");
-    const branchTitle = nextBranchTitle(
-      sourceTitle,
-      sessions.map((s) => s.title || ""),
-      (title, n) => tr("transcript.branchTitle", { title, n }),
-    );
-    const result = await branchSession(sourceId, index, branchTitle).catch(
-      (): { ok: false; error: string; session_id?: string; workspace?: string } => ({ ok: false, error: "unreachable" }),
-    );
-    if (foregroundSessionIdRef.current !== sourceId) return;
-    if (!result.ok || !result.session_id) {
-      setItems((p) => [
-        ...p,
-        { kind: "notice", tone: "warn", text: tr("transcript.branchFailed", { error: result.error || "unknown" }) },
-      ]);
-      return;
-    }
-    refreshSessions();
-    await selectSession(result.session_id, result.workspace ?? "");
-  };
-
-  // Undo the files the last request wrote as one. The files change on disk, so the artifact list
-  // is read again.
-  const undoFiles = async (runId: string): Promise<UndoFilesResult> => {
-    const result = await undoRunFiles(sessionId, runId).catch(
-      (): UndoFilesResult => ({ ok: false, error: "unreachable" }),
-    );
-    setBrowserRefreshKey((k) => k + 1);
-    return result;
-  };
-
-  // Put back the version of a file the agent replaced; null when it worked, else the reason.
-  const restoreVersion = async (backup: string, target: string): Promise<string | null> => {
-    const result = await restoreFileVersion(sessionId, backup, target).catch(
-      (): { ok: false; error: string } => ({ ok: false, error: "unreachable" }),
-    );
-    if (!result.ok) return result.error || tr("transcript.restoreFailed");
-    setBrowserRefreshKey((k) => k + 1);
-    return null;
-  };
 
   const selectSession = async (id: string, ws: string) => {
     setSurface("session"); // selecting a conversation always returns to the conversation view
@@ -1258,6 +1168,22 @@ export function App() {
     selectSession,
     setRailHidden,
   });
+  const { editMessage, regenerateReply, branchFromAnswer, undoFiles, restoreVersion } =
+    useTranscriptEditing({
+      sessionId,
+      isRunning,
+      isRunningRef,
+      foregroundSessionIdRef,
+      interrupt,
+      prefillComposer,
+      setItems,
+      send,
+      sessions,
+      tr,
+      refreshSessions,
+      selectSession,
+      refreshArtifacts: () => setBrowserRefreshKey((k) => k + 1),
+    });
   const renameConversation = async (id: string, title: string) => {
     const res = await renameSession(id, title);
     if (res.ok) refreshSessions();
