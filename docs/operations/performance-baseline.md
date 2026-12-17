@@ -132,3 +132,15 @@ release 构建、`--iterations 20`、标签 `next@97d00f5-2026-12-17`：
 | tamper_refused | 20/20 |
 
 说明：这是对确定性安全不变量的验证（中断 Run 必须关闭、执行中副作用必须转为 Uncertain 且绝不重放、被篡改账本必须整体拒绝），不是随机故障注入。100% 是下限，任何下降都意味着回归。
+### 交互延迟（2026-12-17，release，100 次 HTTP 往返）
+
+`delta-bench` 对 Headless HTTP 控制面的 `GET /healthz` 做 keep-alive 往返采样（含 bearer 认证与 JSON 响应）：
+
+| 指标 | 值 |
+| --- | ---: |
+| median | 18.16 ms |
+| p95 | 33.81 ms |
+| max | 39.11 ms |
+| min | 1.96 ms |
+
+P95 在 50 ms 目标之内。分布跨度大（2–39 ms）说明本机调度噪声仍是主导；在安静环境复测前不改 HTTP 服务实现，也不声称存在热点。

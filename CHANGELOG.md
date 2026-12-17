@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - 新增: `delta-bench` 增加恢复安全率指标（中断 Run、副作用转 Uncertain 且不重放、篡改账本拒绝），release 实测 20/20 与 20/20。
+- 新增: `delta-bench` 增加 Headless HTTP 控制面交互延迟指标（median 18.16 ms / p95 33.81 ms）。
 
 - 修复 [security]: 恢复流程先校验开放 Run 的账本哈希链；校验失败则整体拒绝恢复，不关闭 Run、不清扫副作用。
 - 修复 [security]: Run 状态转换的账本载荷与其他账本事件一样经过脱敏，凭据不会因事件路径不同而落盘。

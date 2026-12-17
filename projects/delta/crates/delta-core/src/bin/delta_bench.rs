@@ -21,6 +21,7 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
+use delta_core::headless_control::{EventHub, HeadlessHttpServer};
 use delta_core::{
     ApplicationStore, AutomationStore, CapabilityControl, CapabilityGrants, CapabilityHost,
     CapabilityJob, CapabilityRegistration, CoreControlPlane, EventSink, McpStore, MemoryStore,
@@ -57,6 +58,7 @@ fn main() {
     let parallel_dispatch = measure_parallel_dispatch(iterations.saturating_mul(10));
     let cancel = measure_cancel(iterations.min(10));
     let recovery = measure_recovery(iterations.min(50));
+    let interaction = measure_interaction(iterations.saturating_mul(5));
     let (cold_start, idle_memory) = measure_cold_start(iterations.min(10));
     let startup = measure_startup(iterations);
     let (self_test, core_idle_memory) = {
@@ -89,6 +91,7 @@ fn main() {
             "parallel_tool_dispatch": parallel_dispatch,
             "cancel_ms": cancel.json("ms"),
             "recovery": recovery,
+            "interaction_ms": interaction,
             "cold_start_ms": cold_start.json("ms"),
             "idle_working_set_kb": idle_memory,
             "core_idle_working_set_kb": core_idle_memory.map_or(Value::Null, |kb| json!(kb)),
@@ -520,6 +523,35 @@ fn measure_recovery(iterations: usize) -> Value {
         "tamper_cases": iterations,
         "tamper_refused": refused,
     })
+}
+
+/// Round trip of a control-plane request over HTTP: the remote UI's basic interaction.
+fn measure_interaction(iterations: usize) -> Value {
+    let dir = fresh_dir("interaction");
+    let plane = Arc::new(CoreControlPlane::open(&dir).expect("interaction core"));
+    let hub = Arc::new(EventHub::default());
+    let server = HeadlessHttpServer::start(plane, hub, "127.0.0.1:0", "bench".to_string())
+        .expect("interaction server");
+    let url = format!("http://{}/healthz", server.address());
+    // One agent keeps the connection alive, so the sample is the request path,
+    // not a fresh TCP handshake every time.
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .http_status_as_error(false)
+        .build()
+        .into();
+    let samples = measure(iterations, || {
+        let mut response = agent
+            .get(&url)
+            .header("Authorization", "Bearer bench")
+            .call()
+            .expect("healthz");
+        assert_eq!(response.status().as_u16(), 200);
+        let body = response.body_mut().read_to_string().expect("healthz body");
+        assert!(body.contains("\"ok\":true"), "{body}");
+    });
+    drop(server);
+    discard(&dir);
+    samples.json("ms")
 }
 
 fn measure_cancel(iterations: usize) -> Samples {
