@@ -48,7 +48,6 @@ import { ModelsTab } from "./ManageTabs";
 import { MemorySection } from "./MemorySection";
 import { PicturesCard } from "./PicturesCard";
 import { SkillsTab } from "./SkillsTab";
-import { AgentsSection } from "./AgentsSection";
 import { ManageSection, type ManageSurface } from "./ManageSection";
 import { AboutSection } from "./settings/AboutSection";
 import { VoiceInputSection } from "./settings/VoiceInputSection";
@@ -90,11 +89,16 @@ const SET_TABS: {
   { key: "skills", labelKey: "settings.skills.title", icon: "book" },
   { key: "library", labelKey: "settings.library.title", icon: "folder" },
   { key: "manage", labelKey: "settings.manage.title", icon: "plug" },
-  { key: "agents", labelKey: "settings.agents.title", icon: "sparkle" },
   { key: "voice", labelKey: "settings.voice.title", icon: "mic" },
   { key: "memory", labelKey: "settings.memory.title", icon: "archive" },
   { key: "about", labelKey: "settings.about.title", icon: "logo" },
 ];
+
+// Deep-link aliases: these surfaces live inside the Manage tabs, but callers may
+// still ask for them directly (the union keeps the old keys stable).
+function manageSurfaceFor(tab: SetTab): ManageSurface | null {
+  return tab === "extensions" || tab === "agents" || tab === "experience" ? tab : null;
+}
 
 export function SettingsView({
   initialTab,
@@ -107,11 +111,9 @@ export function SettingsView({
 }) {
   const { t } = useI18n();
   const wanted = initialTab || "appearance";
-  const [tab, setTab] = useState<SetTab>(
-    wanted === "extensions" || wanted === "experience" ? "manage" : wanted,
-  );
+  const [tab, setTab] = useState<SetTab>(manageSurfaceFor(wanted) ? "manage" : wanted);
   const [manageSurface, setManageSurface] = useState<ManageSurface>(
-    wanted === "experience" ? "experience" : "extensions",
+    manageSurfaceFor(wanted) ?? "extensions",
   );
 
   // Deep-link sync: `initialTab` (settingsTab in App) can change while SettingsView is already
@@ -120,8 +122,9 @@ export function SettingsView({
   // appear to open and immediately vanish. Kept as an effect (not keying the component) so the
   // page never full-remounts — the window-flash fix.
   useEffect(() => {
-    if (wanted === "extensions" || wanted === "experience") {
-      setManageSurface(wanted);
+    const surface = manageSurfaceFor(wanted);
+    if (surface) {
+      setManageSurface(surface);
       setTab("manage");
     } else {
       setTab(wanted);
@@ -180,10 +183,8 @@ export function SettingsView({
               <PanelHead title={t("settings.library.title")} sub={t("settings.library.sub")} />
               <LibrarySection />
             </section>
-          ) : tab === "manage" || tab === "extensions" || tab === "experience" ? (
+          ) : tab === "manage" ? (
             <ManageSection surface={manageSurface} onSurfaceChange={setManageSurface} />
-          ) : tab === "agents" ? (
-            <AgentsSection />
           ) : tab === "voice" ? (
             <VoiceInputSection />
           ) : tab === "memory" ? (
