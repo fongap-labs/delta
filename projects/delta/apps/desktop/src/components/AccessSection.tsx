@@ -27,7 +27,7 @@ import { AddFolderForm } from "./AddFolderForm";
 import { Button } from "./ui/Button";
 import { FieldInput } from "./ui/FieldInput";
 import { Icon } from "./Icon";
-import { ConnectSetup } from "./ManageTabs";
+import { ConnectSetup } from "../features/connectors/components/ConnectorBlocks";
 import { RootRow } from "./RootRow";
 import { ChannelPicker } from "./SubscriptionsChip";
 import { Toggle } from "./Toggle";

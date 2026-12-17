@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Connector } from "../../../api";
 import { directConnectorAction } from "../../../runtimeTransport";
-import { ConnectSetup } from "../../../components/ManageTabs";
+import { ConnectSetup } from "./ConnectorBlocks";
 import { ConnectorBadge } from "../ConnectorIcon";
 import type { DetailProps } from "./ConnectorsSection";
 import { ToolsDisclosure } from "./ToolsDisclosure";

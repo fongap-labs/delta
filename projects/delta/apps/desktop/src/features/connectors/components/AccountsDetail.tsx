@@ -5,7 +5,7 @@ import {
   type AccountRow,
 } from "../../../api";
 import { ConnectorBadge } from "../ConnectorIcon";
-import { ConnectSetup } from "../../../components/ManageTabs";
+import { ConnectSetup } from "./ConnectorBlocks";
 import type { DetailProps } from "./ConnectorsSection";
 import { ToolsDisclosure } from "./ToolsDisclosure";
 import { FOOT, GRP, GRP_H, PILL_ACCENT, ROW, TAG_ACCENT, XBTN } from "./ui";

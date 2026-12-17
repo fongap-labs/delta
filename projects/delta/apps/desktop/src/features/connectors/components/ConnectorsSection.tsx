@@ -1,7 +1,7 @@
 import { useEffect, useState, type JSX } from "react";
 import { disconnectConnector, getConnectors, type Connector } from "../../../api";
 import { ConnectorBadge } from "../ConnectorIcon";
-import { AllowlistBlock, ConnectorTools, ListeningSessionsBlock, UnauthorizedBlock } from "../../../components/ManageTabs";
+import { AllowlistBlock, ConnectorTools, ListeningSessionsBlock, UnauthorizedBlock } from "./ConnectorBlocks";
 import { AccountsDetail } from "./AccountsDetail";
 import { AvailableDetail } from "./AvailableDetail";
 import { ConnectorsList } from "./ConnectorsList";
