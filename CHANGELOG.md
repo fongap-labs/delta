@@ -3,11 +3,13 @@
 ## [Unreleased]
 
 - 新增: `delta-headless serve` 常驻控制面模式（HTTP/SSE、默认 loopback、显式 `--allow-remote`、可选 `--seconds`），并增加真实进程端到端测试。
+- 维护: 前台运行状态的 5 秒自愈轮询抽为 `useForegroundLiveness`，并补 4 个测试。
+- 维护: 收件箱到会话的导航与运行文件深链抽为 `useInboxNavigation`，并补 3 个测试。
 - 新增: 扩展设置页支持从新版本目录更新已安装扩展（保留回滚点），后端新增薄命令 `extensions_update`。
 - 维护: `delta-bench` 拆分空闲内存三段归因；底噪约 10.2 MB、打开仅增约 1.2 MB，内存目标需二进制级裁剪。
+- 维护: 发送与输入框预填（含运行中插话标记）抽为 `useComposerActions`，并补 3 个测试。
 - 维护: 审批/计划/目录/提问的应答逻辑抽为 `useApprovalResponses`，并补 3 个测试。
 - 维护: 拆出输入框的推理菜单、用量浮层、模式菜单与附件组件，`Composer` 减少约 350 行，行为不变。
-- 维护: 启动流程（恢复最近任务、健康检查重试、UI 就绪闩锁）抽为 `useAppBoot`，并补 3 个测试。
 - 维护: 剩余通用颜色收敛为语义 Token（成果物画布、开关滑块、完成标记、品牌标记等），并启用此前未被 vitest 收集的主题合同测试。
 - 修复: 补齐 19 个界面文案的中英文翻译，新增 i18n 合同测试（词典对齐、字面量键必须存在），并删除失效的 `check_i18n` 脚本。
 - 维护: 拆出设置页的“通用”分组（外观、侧栏、上下文条、文件、受信工作区）为独立模块，`SettingsView` 减少约 380 行。
@@ -72,6 +74,7 @@
 - 修复 [security]: 将 `serde_json` 升至 1.0.157，修复 RawValue 反序列化校验缺失（RUSTSEC-2026-0649），并移除已解决的 zip/zstd 公告例外。
 - 修复: 将 i18n 包变更识别为桌面端，避免误触发已退场的 Python 测试包。
 - 维护: 新增 P0 基线与架构审计，记录九职责域映射、目标差距与后续可独立验收的切片。
+- 维护: 启动流程（恢复最近任务、健康检查重试、UI 就绪闩锁）抽为 `useAppBoot`，并补 3 个测试。
 - 新增: 增加 `delta-headless` 无界面入口，复用 Core 控制面完成自检和任务运行，验证 Runtime 可脱离桌面启动。
 - 新增: Headless 控制通道支持在无桌面环境列出并处理 Inbox 审批，决议通过 token 保护的本地 TCP JSON Lines 传给运行中的 Runtime。
 - 修复 [security]: 将 `serde_json` 升至 1.0.157，并移除已不再命中的 zip/zstd 安全公告例外。
