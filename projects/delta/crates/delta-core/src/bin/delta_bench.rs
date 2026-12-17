@@ -396,41 +396,46 @@ fn time_dispatches(
 /// Same work on one thread and on four, repeated so one noisy timing cannot decide
 /// the reported speedup. Reported from the median of each side.
 fn measure_parallel_dispatch(iterations: usize) -> Value {
-    let total = iterations.max(200);
+    // A 200-operation run is dominated by thread startup, so the steady-state
+    // workload is larger. The ratio itself is not stable on a hybrid CPU: the
+    // full spread is reported next to the median instead of a single number.
+    let total = iterations.max(2_000);
     let repeats = 5;
     let (dir, registration, workspace, grants) = dispatch_setup("parallel");
     let mut sequential = Vec::with_capacity(repeats);
     let mut parallel = Vec::with_capacity(repeats);
+    let mut ratios = Vec::with_capacity(repeats);
     for _ in 0..repeats {
-        sequential.push(time_dispatches(
-            &registration,
-            &workspace,
-            &grants,
-            total,
-            1,
-        ));
-        parallel.push(time_dispatches(
-            &registration,
-            &workspace,
-            &grants,
-            total,
-            4,
-        ));
+        let one = time_dispatches(&registration, &workspace, &grants, total, 1);
+        let four = time_dispatches(&registration, &workspace, &grants, total, 4);
+        sequential.push(one);
+        parallel.push(four);
+        // Paired per repeat: both sides see the same machine state.
+        ratios.push(one / four);
     }
     discard(&dir);
     let median = |mut values: Vec<f64>| {
         values.sort_by(|left, right| left.partial_cmp(right).unwrap_or(std::cmp::Ordering::Equal));
         values[values.len() / 2]
     };
+    let round = |value: f64| (value * 100.0).round() / 100.0;
     let sequential = median(sequential);
     let parallel = median(parallel);
+    let ratios = {
+        let mut sorted = ratios.clone();
+        sorted.sort_by(|left, right| left.partial_cmp(right).unwrap_or(std::cmp::Ordering::Equal));
+        sorted
+    };
     json!({
         "operations": total,
         "repeats": repeats,
         "threads": 4,
         "sequential_ops_per_sec": (total as f64 / sequential).round(),
         "parallel_ops_per_sec": (total as f64 / parallel).round(),
-        "speedup": ((sequential / parallel) * 100.0).round() / 100.0,
+        "speedup": round(median(ratios.clone())),
+        "speedup_min": round(ratios[0]),
+        "speedup_max": round(ratios[ratios.len() - 1]),
+        "speedup_samples": ratios.iter().map(|value| round(*value)).collect::<Vec<_>>(),
     })
 }
 
