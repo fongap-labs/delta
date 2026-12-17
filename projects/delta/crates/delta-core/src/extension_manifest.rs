@@ -65,6 +65,8 @@ struct InstalledWorkerManifest {
     source: String,
     #[serde(default)]
     workers: Vec<WorkerEntry>,
+    #[serde(default)]
+    hooks: Vec<HookEntry>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -91,6 +93,38 @@ struct WorkerEntry {
     persistent: bool,
     #[serde(default)]
     process_key: Option<String>,
+}
+/// Runtime events an extension hook may subscribe to.
+pub const HOOK_EVENTS: &[&str] = &["turn_end"];
+
+#[derive(Debug, Deserialize)]
+struct HookEntry {
+    event: String,
+    program: String,
+    #[serde(default)]
+    arguments: Vec<String>,
+    #[serde(default = "default_true")]
+    enabled: bool,
+}
+
+/// A hook runs a process at a runtime event, so it is validated like a worker:
+/// known event, absolute program, and the same exec policy at install time.
+fn validate_hooks(hooks: &[HookEntry]) -> Result<(), String> {
+    for hook in hooks {
+        if !HOOK_EVENTS.contains(&hook.event.as_str()) {
+            return Err(format!("unknown hook event: {}", hook.event));
+        }
+        if hook.program.trim().is_empty() {
+            return Err("a hook needs a program".to_string());
+        }
+        if !Path::new(&hook.program).is_absolute() {
+            return Err(format!(
+                "hook program must be an absolute path: {}",
+                hook.program
+            ));
+        }
+    }
+    Ok(())
 }
 
 #[derive(Debug, Default)]
@@ -120,11 +154,12 @@ pub(crate) fn inspect_capability_workers(text: &str) -> Result<CapabilityWorkerI
     let manifest: InstalledWorkerManifest = serde_json::from_str(text)
         .map_err(|error| format!("parse capability worker manifest: {error}"))?;
     validate_installed_manifest("capability worker", manifest.version, manifest.abi)?;
+    validate_hooks(&manifest.hooks)?;
     let source = manifest.source.trim().to_string();
     if source.is_empty() {
         return Err("capability worker manifest source is required".to_string());
     }
-    let workers = manifest
+    let mut workers: Vec<CapabilityWorkerSummary> = manifest
         .workers
         .into_iter()
         .map(|worker| CapabilityWorkerSummary {
@@ -133,6 +168,16 @@ pub(crate) fn inspect_capability_workers(text: &str) -> Result<CapabilityWorkerI
             grants: worker.grants,
         })
         .collect();
+    for hook in manifest.hooks.iter().filter(|hook| hook.enabled) {
+        workers.push(CapabilityWorkerSummary {
+            tool_name: format!("hook:{}", hook.event),
+            workspace_write: false,
+            grants: CapabilityGrants {
+                exec: true,
+                ..CapabilityGrants::default()
+            },
+        });
+    }
     Ok(CapabilityWorkerInspection {
         source,
         abi: manifest.abi,
@@ -182,6 +227,7 @@ fn load_manifest_file(host: &CapabilityHost, path: &Path) -> Result<usize, Strin
         .map_err(|error| format!("parse capability worker manifest: {error}"))?;
 
     validate_installed_manifest("capability worker", manifest.version, manifest.abi)?;
+    validate_hooks(&manifest.hooks)?;
 
     let source = manifest.source.trim();
     if source.is_empty() {
@@ -551,5 +597,37 @@ mod tests {
         assert!(report.errors.is_empty());
         assert!(host.registration("first").is_some());
         assert!(host.registration("second").is_some());
+    }
+
+    #[test]
+    fn hook_declarations_are_validated_and_require_exec_policy() {
+        let program = std::env::current_exe()
+            .unwrap()
+            .to_string_lossy()
+            .to_string();
+        let manifest = |hooks: Value| {
+            json!({"version": 2, "abi": crate::CAPABILITY_ABI_VERSION, "source": "hooked", "hooks": hooks})
+                .to_string()
+        };
+
+        let inspection = inspect_capability_workers(&manifest(
+            json!([{"event": "turn_end", "program": program}]),
+        ))
+        .unwrap();
+        assert!(inspection
+            .workers
+            .iter()
+            .any(|worker| worker.tool_name == "hook:turn_end" && worker.grants.exec));
+
+        let error =
+            inspect_capability_workers(&manifest(json!([{"event": "nope", "program": program}])))
+                .unwrap_err();
+        assert!(error.contains("unknown hook event"), "{error}");
+
+        let error = inspect_capability_workers(&manifest(
+            json!([{"event": "turn_end", "program": "hook.exe"}]),
+        ))
+        .unwrap_err();
+        assert!(error.contains("absolute"), "{error}");
     }
 }
