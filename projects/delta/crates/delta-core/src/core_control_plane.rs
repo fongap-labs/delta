@@ -410,6 +410,21 @@ impl CoreControlPlane {
         &self.mcp
     }
 
+    /// The native extension lifecycle authority. Product shells go through the
+    /// plane; they must not open the store themselves.
+    pub fn extensions(
+        &self,
+    ) -> Result<crate::extension_lifecycle::ExtensionLifecycleStore, String> {
+        crate::extension_lifecycle::ExtensionLifecycleStore::open(&self.state_dir)
+            .map_err(|error| error.to_string())
+    }
+
+    /// The external agent configuration authority, owned by the same plane.
+    pub fn agent_config(&self) -> Result<crate::agent_config::AgentConfigStore, String> {
+        crate::agent_config::AgentConfigStore::open(&self.state_dir)
+            .map_err(|error| error.to_string())
+    }
+
     fn refresh_dynamic_tools(&self) {
         self.hosts
             .lock()
@@ -876,6 +891,7 @@ impl CoreControlPlane {
         } else {
             let mut host = RuntimeHost::new(&session_id, config)
                 .with_authorities(self.authorities.clone())
+                .with_memory(self.memory.clone())
                 .with_tools(visible_tools)
                 .with_tool_executor(self.capabilities.clone())
                 .with_event_sink(sink);
@@ -1867,5 +1883,20 @@ mod shared_runtime_tests {
 
         assert!(error.contains("not published"));
         assert_eq!(plane.shared_runtime_status()["published"], false);
+    }
+}
+
+#[cfg(test)]
+mod authority_access_tests {
+    use super::*;
+
+    #[test]
+    fn the_plane_is_the_access_point_for_extension_and_agent_authorities() {
+        let state = tempfile::tempdir().unwrap();
+        let plane = CoreControlPlane::open(state.path()).unwrap();
+        let extensions = plane.extensions().unwrap();
+        assert!(extensions.discover().unwrap().is_empty());
+        let agents = plane.agent_config().unwrap();
+        assert!(agents.list().unwrap().is_empty());
     }
 }

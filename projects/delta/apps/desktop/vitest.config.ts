@@ -22,5 +22,16 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}", "../../packages/i18n/**/*.test.{ts,tsx}"],
+    // React 19's DEV build reads `window.event` at the entry of deferred Scheduler
+    // tasks, so a task queued near the end of a file can fire after jsdom is torn
+    // down and fail the whole run with an unhandled "window is not defined" even
+    // though every test passed (https://github.com/react/react/issues/37100).
+    // Ignore only that specific upstream error; anything else still fails.
+    onUnhandledError(error) {
+      const stack = typeof error.stack === "string" ? error.stack : "";
+      if (error.message.includes("window is not defined") && stack.includes("react-dom")) {
+        return false;
+      }
+    },
   },
 });

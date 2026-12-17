@@ -56,6 +56,11 @@ export function useColumnLayout() {
     navBeforePreview.current = null; // a manual toggle takes control from the artifact auto-collapse
     setNavCollapsedPersist(!navCollapsed);
   }, [navCollapsed, setNavCollapsedPersist]);
+  // Responsive overlays close transiently: the stored preference is left alone.
+  const closeNav = useCallback(() => {
+    setNavPeek(false);
+    setNavCollapsed(true);
+  }, []);
   // #3: collapse the nav while a full artifact preview is open, restore it on close (unless the
   // user manually toggled meanwhile). The collapse is transient — it never overwrites the pref.
   const onArtifactPreview = useCallback((open: boolean) => {
@@ -101,6 +106,7 @@ export function useColumnLayout() {
     isRailHidden,
     setRailHidden,
     toggleNav,
+    closeNav,
     onArtifactPreview,
   };
 }

@@ -1772,6 +1772,9 @@ html[data-platform="linux"] ::-webkit-scrollbar-thumb:hover { background-color: 
   .main.rail-open .main-topbar { right: 0; }
   .right-rail { box-shadow: var(--shadow-overlay); z-index: 20; }
   .edge-tab-right.is-expanded { right: 0; }
+  /* The rail overlay's backdrop sits at z-15. Keep the expanded sidebar above it (and below
+     the modal scrims) so its controls stay clickable while the rail is open. */
+  .sidebar { z-index: 16; }
 }
 
 @media (max-width: 900px) {
@@ -1796,3 +1799,12 @@ html[data-platform="linux"] ::-webkit-scrollbar-thumb:hover { background-color: 
   .right-rail, .edge-tab-right { display: none; }
   .main-topbar { padding-left: 8px; padding-right: 8px; }
 }
+/* Backdrop under a narrow-shell overlay; clicking it dismisses the panel.
+   z-index 55 sits under the sidebar (60) and over the rail (20); `.rail` sits under the rail. */
+.shell-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: var(--scrim);
+}
+.shell-scrim.rail { z-index: 15; }
