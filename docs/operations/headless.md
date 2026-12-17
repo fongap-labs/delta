@@ -135,6 +135,20 @@ curl -N -H "Authorization: Bearer $DELTA_HEADLESS_HTTP_TOKEN" \
 - HTTP 通道与 TCP 控制通道共用同一个 `CoreControlPlane` 操作分发，不存在第二套审批逻辑。
 - 令牌可以放在 `DELTA_HEADLESS_CONTROL_TOKEN`，避免出现在命令行历史中。
 
+## 常驻服务模式
+
+`serve` 启动长期运行的控制面，是容器或远程场景的入口：
+
+```bash
+delta-headless serve --state-dir /data/delta --http-port 8766 \
+  --http-token "$DELTA_HEADLESS_HTTP_TOKEN" [--seconds 3600] [--allow-remote]
+```
+
+- 启动后向 stdout 打印一行 JSON（含实际监听地址）；`--http-port 0` 由系统选择端口。
+- 默认只允许 loopback 绑定；远程绑定需要显式 `--allow-remote`。
+- `--seconds` 便于受控验证；省略时一直运行到进程被终止。
+- 端点、认证与审批语义与 HTTP/SSE 控制通道相同。
+
 ## 安全
 
 - 首次运行前必须在 Delta 中选择出站档位；没有档位时模型请求会被拒绝。

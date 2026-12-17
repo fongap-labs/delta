@@ -48,6 +48,7 @@ enum Cli {
     Version,
     SelfTest(CommonArgs),
     Run(RunArgs),
+    Serve(ServeArgs),
     Inbox(InboxArgs),
 }
 
@@ -87,6 +88,17 @@ struct RunArgs {
     is_remote_allowed: bool,
 }
 
+/// A long-running control-plane process, for containers and remote shells.
+struct ServeArgs {
+    state_dir: Option<PathBuf>,
+    http_port: u16,
+    http_bind: String,
+    http_token: Option<String>,
+    is_remote_allowed: bool,
+    /// Stop after this many seconds; `None` serves until killed.
+    seconds: Option<u64>,
+}
+
 fn run() -> CliResult<i32> {
     match parse_cli()? {
         Cli::Help => {
@@ -99,6 +111,7 @@ fn run() -> CliResult<i32> {
         }
         Cli::SelfTest(args) => self_test(&args),
         Cli::Run(args) => run_task(args),
+        Cli::Serve(args) => run_serve(args),
         Cli::Inbox(args) => run_inbox(args),
     }
 }
@@ -114,6 +127,7 @@ fn parse_cli() -> CliResult<Cli> {
         "version" | "--version" => Ok(Cli::Version),
         "self-test" => parse_self_test(&rest),
         "run" => parse_run(&rest),
+        "serve" => parse_serve(&rest),
         "inbox" => parse_inbox(&rest),
         other => usage(format!(
             "unknown command `{other}`; run `delta-headless help`"
@@ -224,6 +238,50 @@ fn parse_run(args: &[String]) -> CliResult<Cli> {
         http_bind,
         http_token,
         is_remote_allowed,
+    }))
+}
+
+fn parse_serve(args: &[String]) -> CliResult<Cli> {
+    let mut state_dir = None;
+    let mut http_port = None;
+    let mut http_bind = DEFAULT_CONTROL_BIND.to_string();
+    let mut http_token = None;
+    let mut is_remote_allowed = false;
+    let mut seconds = None;
+    let mut index = 0;
+    while index < args.len() {
+        match args[index].as_str() {
+            "--state-dir" => state_dir = Some(PathBuf::from(take_value(args, &mut index)?)),
+            "--http-port" => {
+                let raw = take_value(args, &mut index)?;
+                http_port = Some(
+                    raw.parse::<u16>()
+                        .map_err(|_| (2, "--http-port must be a TCP port".to_string()))?,
+                );
+            }
+            "--http-bind" => http_bind = take_value(args, &mut index)?,
+            "--http-token" => http_token = Some(take_value(args, &mut index)?),
+            "--allow-remote" => is_remote_allowed = true,
+            "--seconds" => {
+                let raw = take_value(args, &mut index)?;
+                seconds = Some(
+                    raw.parse::<u64>()
+                        .map_err(|_| (2, "--seconds must be a whole number".to_string()))?,
+                );
+            }
+            "--help" | "-h" => return Ok(Cli::Help),
+            other => return usage(format!("unknown serve option `{other}`")),
+        }
+        index += 1;
+    }
+    let http_port = http_port.ok_or_else(|| (2, "serve needs --http-port".to_string()))?;
+    Ok(Cli::Serve(ServeArgs {
+        state_dir,
+        http_port,
+        http_bind,
+        http_token,
+        is_remote_allowed,
+        seconds,
     }))
 }
 
@@ -523,6 +581,51 @@ fn run_task(mut args: RunArgs) -> CliResult<i32> {
     }
 }
 
+fn run_serve(args: ServeArgs) -> CliResult<i32> {
+    if !args.is_remote_allowed && !is_loopback_bind(&args.http_bind) {
+        return usage(
+            "only loopback control binds are allowed unless --allow-remote is given".to_string(),
+        );
+    }
+    let token = args
+        .http_token
+        .clone()
+        .or_else(|| std::env::var("DELTA_HEADLESS_HTTP_TOKEN").ok())
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| {
+            (
+                2,
+                "serve requires --http-token or DELTA_HEADLESS_HTTP_TOKEN".to_string(),
+            )
+        })?;
+    let state_dir = args.state_dir.clone().unwrap_or_else(default_state_dir);
+    let plane = Arc::new(CoreControlPlane::open(&state_dir).map_err(|error| (1, error))?);
+    let hub = Arc::new(EventHub::default());
+    let address = format!("{}:{}", args.http_bind, args.http_port);
+    let server =
+        HeadlessHttpServer::start(plane, hub, &address, token).map_err(|error| (1, error))?;
+    println!(
+        "{}",
+        json!({
+            "ok": true,
+            "command": "serve",
+            "address": server.address().to_string(),
+            "stateDir": state_dir.to_string_lossy(),
+        })
+    );
+    let deadline = args
+        .seconds
+        .map(|seconds| Instant::now() + Duration::from_secs(seconds));
+    loop {
+        if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
+            break;
+        }
+        thread::sleep(Duration::from_millis(100));
+    }
+    drop(server);
+    Ok(0)
+}
+
 fn run_inbox(args: InboxArgs) -> CliResult<i32> {
     if let InboxAction::List = args.action {
         if args.control.is_none() {
@@ -802,6 +905,7 @@ Delta headless runtime
 Usage:
   delta-headless self-test [--state-dir <dir>]
   delta-headless run [options] <prompt>
+  delta-headless serve --http-port <n> [options]
   delta-headless inbox list [options]
   delta-headless inbox resolve --control <host:port> --token <token> <id> <resolution>
   delta-headless help
@@ -809,6 +913,14 @@ Usage:
 
 Self-test opens the core against a temporary state directory by default,
 checks its authorities and native read capability, and never uses the network.
+
+Serve options (long-running control plane, for containers and remote shells):
+  --http-port <n>     HTTP/SSE control port (0 lets the OS choose)
+  --http-bind <ip>    Bind address (default: 127.0.0.1; non-loopback needs --allow-remote)
+  --http-token <t>    Bearer token (or DELTA_HEADLESS_HTTP_TOKEN)
+  --allow-remote      Allow a non-loopback bind (still token-protected)
+  --seconds <n>       Stop after n seconds (default: serve until killed)
+  --state-dir <dir>   State directory (default: DELTA_STATE_DIR or platform config dir)
 
 Run options:
   --state-dir <dir>   State directory (default: DELTA_STATE_DIR or platform config dir)
