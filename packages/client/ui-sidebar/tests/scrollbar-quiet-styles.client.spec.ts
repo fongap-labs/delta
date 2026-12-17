@@ -36,7 +36,7 @@ describe('SidebarRoot.module.css quiet column', () => {
   it('fades both halves of the pair out after a delay, and only on the way to quiet', () => {
     const transition = quietDeclarations().find(part => part.startsWith('transition:'))
     expect(transition?.replace(/\s+/g, ' ')).toBe(
-      'transition: --delta-scrollbar-thumb var(--delta-transition-duration) linear var(--delta-transition-duration-500ms), --delta-scrollbar-thumb-hover var(--delta-transition-duration) linear var(--delta-transition-duration-500ms)',
+      'transition: --delta-scrollbar-thumb var(--delta-transition-duration) var(--delta-ease-linear) var(--delta-transition-duration-500ms), --delta-scrollbar-thumb-hover var(--delta-transition-duration) var(--delta-ease-linear) var(--delta-transition-duration-500ms)',
     )
     // A reveal has no transition: the base rule declares none.
     const base = /(?:^|\})\s*\.root\s*\{([^{}]*)\}/.exec(declarationText)

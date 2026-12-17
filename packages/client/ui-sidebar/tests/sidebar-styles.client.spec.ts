@@ -56,24 +56,24 @@ describe('SidebarRoot.module.css', () => {
 
   it('fits expanded navigation into 40px rows while retaining 36px rail controls', () => {
     const row = declarations('.panelRow')
-    expect(row?.get('min-height')).toBe('38px')
-    expect(row?.get('padding')).toBe('10px calc(var(--delta-sidebar-row-padding) - var(--delta-sidebar-paint-inset))')
+    expect(row?.get('min-height')).toBe('var(--delta-size-38)')
+    expect(row?.get('padding')).toBe('var(--delta-space-2-5) calc(var(--delta-sidebar-row-padding) - var(--delta-sidebar-paint-inset))')
     expect(row?.get('line-height')).toBe('var(--delta-line-height-22)')
     expect(row?.get('box-sizing')).toBe('border-box')
     expect(row?.get('border')).toBe('none')
-    expect(declarations('.collapsed .panelRow')?.get('width')).toBe('36px')
-    expect(declarations('.collapsed .panelRow')?.get('height')).toBe('36px')
+    expect(declarations('.collapsed .panelRow')?.get('width')).toBe('var(--delta-size-36)')
+    expect(declarations('.collapsed .panelRow')?.get('height')).toBe('var(--delta-size-36)')
     expect(declarations('.collapsed .panelRow')?.get('padding')).toBe('0')
   })
 
   it('owns a shared scrollport whose gaps scroll away', () => {
     const root = declarations('.root')
     const scrollport = declarations('.scrollArea')
-    expect(root?.get('--delta-sidebar-inline-padding')).toBe('8px')
+    expect(root?.get('--delta-sidebar-inline-padding')).toBe('var(--delta-space-2)')
     expect(root?.get('--delta-sidebar-row-padding')).toBe('var(--delta-space-3)')
-    expect(root?.get('--delta-sidebar-label-gap')).toBe('6px')
-    expect(root?.get('--delta-sidebar-paint-inset')).toBe('3px')
-    expect(root?.get('padding')).toBe('6px var(--delta-sidebar-inline-padding)')
+    expect(root?.get('--delta-sidebar-label-gap')).toBe('var(--delta-space-1-5)')
+    expect(root?.get('--delta-sidebar-paint-inset')).toBe('var(--delta-size-3)')
+    expect(root?.get('padding')).toBe('var(--delta-space-1-5) var(--delta-sidebar-inline-padding) var(--delta-space-1)')
     expect(declarations('.scrollRegion')?.get('min-height')).toBe('0')
     expect(declarations('.root:not(.collapsed) .scrollRegion')?.get('container-type')).toBe('size')
     expect(declarations('.scrollRegion')?.get('container-type')).toBeUndefined()
@@ -85,7 +85,7 @@ describe('SidebarRoot.module.css', () => {
     expect(declarations('.scrollRegion')?.get('margin-top')).toBe('var(--delta-space-1)')
     expect(declarations('.collapsed .scrollRegion')?.get('margin-top')).toBe('0')
     expect(scrollport?.get('margin-left')).toBe('calc(-1 * var(--delta-space-1))')
-    expect(scrollport?.get('margin-right')).toBe('calc(2px - var(--delta-sidebar-inline-padding))')
+    expect(scrollport?.get('margin-right')).toBe('calc(var(--delta-size-2) - var(--delta-sidebar-inline-padding))')
     expect(scrollport?.get('scroll-padding-block')).toBeUndefined()
     expect(declarations('.panelList')?.get('grid-row')).toBe('2')
     expect(declarations('.regionArea')?.get('grid-row')).toBe('4')
@@ -96,7 +96,7 @@ describe('SidebarRoot.module.css', () => {
     expect(declarations('.collapsed .regionArea')?.get('margin-left')).toBeUndefined()
     expect(declarations('.collapsed .regionArea')?.get('margin-right')).toBeUndefined()
     expect(declarations('.collapsed .regionArea')?.get('padding-left')).toBeUndefined()
-    expect(declarations('.scrollFade')?.get('height')).toBe('24px')
+    expect(declarations('.scrollFade')?.get('height')).toBe('var(--delta-size-24)')
     expect(declarations('.collapsed .scrollArea')?.get('overflow')).toBe('visible')
     expect(declarations('.collapsed .scrollArea')?.get('margin')).toBe('0')
   })
@@ -114,17 +114,17 @@ describe('SidebarRoot.module.css', () => {
     expect(declarations('.newSessionRow')?.get('margin')).toBe('0 var(--delta-sidebar-paint-inset) var(--delta-space-1-5)')
     expect(declarations('.newSession')?.get('margin')).toBe('0')
     expect(declarations('.newSessionContent')?.get('justify-content')).toBe('flex-start')
-    expect(declarations(":global(html[data-platform='darwin']:not([data-fullscreen])) .root:not(.collapsed) > .topStrip > .toggle")?.get('transform')).toBe('translateX(4px)')
+    expect(declarations(":global(html[data-platform='darwin']:not([data-fullscreen])) .root:not(.collapsed) > .topStrip > .toggle")?.get('transform')).toBe('translateX(var(--delta-size-4))')
     expect(css).not.toContain(':not(.fading)')
-    expect(declarations(':global([data-windows-titlebar]) .pinnedNav')?.get('margin-top')).toBe('var(--delta-space-8)')
+    expect(declarations(':global([data-windows-titlebar]) .root .headerRow')?.get('height')).toBe('0')
     expect(declarations(':global([data-windows-titlebar]) .root:not(.collapsed) .newSessionRow')?.get('margin-top')).toBe('var(--delta-space-1)')
     expect(declarations(':global([data-windows-titlebar]) .root:not(.collapsed) .newSessionRow')?.has('margin-left')).toBe(false)
     expect(declarations(':global([data-windows-titlebar]) .historyButton')?.get('width')).toBe('var(--delta-windows-titlebar-height)')
     expect(declarations(':global([data-windows-titlebar]) .historyBack')?.get('left')).toBe('calc(var(--delta-space-3) + var(--delta-windows-titlebar-height) + var(--delta-space-2))')
     expect(declarations(':global([data-windows-titlebar]) .historyForward')?.get('left')).toBe('calc(var(--delta-space-3) + var(--delta-windows-titlebar-height) + var(--delta-space-2) + var(--delta-windows-titlebar-height) + var(--delta-space-2))')
     expect(declarations(':global([data-windows-titlebar]) .collapsed .newSessionRow')?.get('display')).toBe('none')
-    expect(declarations('.topStrip')?.get('height')).toBe('52px')
-    expect(declarations('.root.collapsed')?.get('padding')).toBe('18px var(--delta-space-2-5) var(--delta-space-1-5)')
+    expect(declarations('.topStrip')?.get('height')).toBe('var(--delta-size-52)')
+    expect(declarations('.root.collapsed')?.get('padding')).toBe('var(--delta-space-4-5) var(--delta-space-2-5) var(--delta-space-1-5)')
   })
 
   it('moves the upper controls while the settings seat only fades', () => {
@@ -187,7 +187,7 @@ describe('SidebarRoot.module.css', () => {
   it('gives shell rail controls the same base anchor for their shared translation', () => {
     expect(declarations('.collapsed .headerRow')?.get('justify-content')).toBe('flex-start')
     expect(declarations('.collapsed .newSessionRow')?.get('align-items')).toBe('flex-start')
-    expect(declarations('.collapsed .newSession')?.get('width')).toBe('36px')
+    expect(declarations('.collapsed .newSession')?.get('width')).toBe('var(--delta-size-36)')
   })
 
   it('lays panel trailing content out after the title like a Session row, reserving no room without content', () => {
@@ -195,7 +195,7 @@ describe('SidebarRoot.module.css', () => {
     expect(trailing?.get('flex')).toBe('none')
     expect(trailing?.get('margin-left')).toBe('auto')
     expect(trailing?.has('position')).toBe(false)
-    expect(declarations('.panelEntryWide .panelRow')?.get('padding-right')).toBe('38px')
+    expect(declarations('.panelEntryWide .panelRow')?.get('padding-right')).toBe('var(--delta-size-38)')
     expect(css).not.toMatch(/\.panelTrailing:(?:not\()?:?empty/)
     expect(css).not.toMatch(/\.panelRow\s*\{[^}]*padding-right:\s*72px/)
   })
@@ -206,7 +206,7 @@ describe('SidebarRoot.module.css', () => {
     const hover = /@media \(hover: hover\) \{((?:[^{}]*\{[^{}]*\})*[^{}]*\.panelUnpin \{ opacity: 0; \}(?:[^{}]*\{[^{}]*\})*)\s*\}/.exec(withoutComments)?.[1] ?? ''
     const rule = (selector: string): string => new RegExp(`${selector.replace(/[.()[\]:]/g, '\\$&')}\\s*\\{([^{}]*)\\}`).exec(hover)?.[1]?.replace(/\s+/g, ' ').trim() ?? ''
     // 7px to the unpin glyph's trailing edge and 31px of content box fill the 38px a row keeps for the action elsewhere.
-    expect(rule('.panelEntryWide .panelRow')).toBe('padding-right: 7px;')
+    expect(rule('.panelEntryWide .panelRow')).toBe('padding-right: var(--delta-size-7);')
     expect(rule('.panelEntryWide .panelTrailing')).toBe('justify-content: flex-end; min-width: 31px;')
     // Only a row that has the action hides its content, on hover and on keyboard focus alike.
     expect(hover.replace(/\s+/g, ' ')).toContain(
@@ -219,7 +219,7 @@ describe('SidebarRoot.module.css', () => {
   it('pins panel trailing content over the collapsed rail icon\'s top trailing corner', () => {
     const collapsed = declarations('.collapsed .panelTrailing')
     expect(collapsed?.get('position')).toBe('absolute')
-    expect(collapsed?.get('right')).toBe('5px')
-    expect(collapsed?.get('top')).toBe('5px')
+    expect(collapsed?.get('right')).toBe('var(--delta-size-5)')
+    expect(collapsed?.get('top')).toBe('var(--delta-size-5)')
   })
 })

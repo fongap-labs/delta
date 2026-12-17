@@ -47,6 +47,7 @@ it('renders a contributed section icon and restores the default after its plugin
   const c = await start()
   const plugin = c.ctx.plugin(contribution)
   await act(async () => { await plugin })
+  fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
   fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
   const row = screen.getByRole('button', { name: 'Custom' })
   const icon = screen.getByTestId('section-icon')

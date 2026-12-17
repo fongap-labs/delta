@@ -9,30 +9,54 @@ exports[`sidebar shell snapshots > renders Windows caption controls in expanded 
     class="root collapsed railIn quietBars"
     style=""
   >
-    <div
-      class="logoRow"
-      data-window-drag="true"
+    <button
+      aria-haspopup="menu"
+      aria-label="Application menu"
+      class="iconButton toggle"
+      data-sidebar-toggle="true"
+      type="button"
     >
-      <button
-        aria-label="Open sidebar"
-        class="iconButton toggle"
-        data-sidebar-toggle="true"
-        type="button"
-      >
-        <svg
-          aria-hidden="true"
-          class="panelIcon"
-          data-content="d95b7908"
-          data-icon="dsw-icon-panel-left-outline-regular"
-          height="16"
-          width="16"
-        />
-        <div
-          data-slot="sidebar.toggle.badge"
-          style="display: contents;"
-        />
-      </button>
-    </div>
+      <svg
+        aria-hidden="true"
+        class="panelIcon"
+        data-content="96ba68b3"
+        data-icon="dsw-icon-menu-outline-regular"
+        height="20"
+        width="20"
+      />
+      <div
+        data-slot="sidebar.toggle.badge"
+        style="display: contents;"
+      />
+    </button>
+    <button
+      aria-label="Back"
+      class="iconButton historyButton historyBack"
+      disabled=""
+      type="button"
+    >
+      <svg
+        aria-hidden="true"
+        data-content="06ac9ef3"
+        data-icon="dsw-icon-chevron-left-outline-regular"
+        height="20"
+        width="20"
+      />
+    </button>
+    <button
+      aria-label="Forward"
+      class="iconButton historyButton historyForward"
+      disabled=""
+      type="button"
+    >
+      <svg
+        aria-hidden="true"
+        data-content="a4e8349c"
+        data-icon="dsw-icon-chevron-right-outline-regular"
+        height="20"
+        width="20"
+      />
+    </button>
     <div
       class="pinnedNav"
     />
@@ -119,26 +143,50 @@ exports[`sidebar shell snapshots > renders Windows caption controls in expanded 
     class="root quietBars"
     style="width: 300px;"
   >
-    <div
-      class="logoRow"
-      data-window-drag="true"
+    <button
+      aria-haspopup="menu"
+      aria-label="Application menu"
+      class="iconButton toggle"
+      data-sidebar-toggle="true"
+      type="button"
     >
-      <button
-        aria-label="Collapse sidebar"
-        class="iconButton toggle"
-        data-sidebar-toggle="true"
-        type="button"
-      >
-        <svg
-          aria-hidden="true"
-          class="panelIcon"
-          data-content="d95b7908"
-          data-icon="dsw-icon-panel-left-outline-regular"
-          height="16"
-          width="16"
-        />
-      </button>
-    </div>
+      <svg
+        aria-hidden="true"
+        class="panelIcon"
+        data-content="96ba68b3"
+        data-icon="dsw-icon-menu-outline-regular"
+        height="20"
+        width="20"
+      />
+    </button>
+    <button
+      aria-label="Back"
+      class="iconButton historyButton historyBack"
+      disabled=""
+      type="button"
+    >
+      <svg
+        aria-hidden="true"
+        data-content="06ac9ef3"
+        data-icon="dsw-icon-chevron-left-outline-regular"
+        height="20"
+        width="20"
+      />
+    </button>
+    <button
+      aria-label="Forward"
+      class="iconButton historyButton historyForward"
+      disabled=""
+      type="button"
+    >
+      <svg
+        aria-hidden="true"
+        data-content="a4e8349c"
+        data-icon="dsw-icon-chevron-right-outline-regular"
+        height="20"
+        width="20"
+      />
+    </button>
     <div
       class="pinnedNav"
     />
@@ -164,8 +212,8 @@ exports[`sidebar shell snapshots > renders Windows caption controls in expanded 
                 aria-hidden="true"
                 data-content="532cf99a"
                 data-icon="dsw-icon-new-chat-outline-medium"
-                height="14"
-                width="14"
+                height="16"
+                width="16"
               />
               <span
                 class="newSessionLabel wide"
@@ -232,7 +280,7 @@ exports[`sidebar shell snapshots > renders the collapsed rail after the crossfad
     style="width: 300px;"
   >
     <div
-      class="logoRow"
+      class="headerRow"
       data-window-drag="true"
     >
       <button
@@ -276,8 +324,8 @@ exports[`sidebar shell snapshots > renders the collapsed rail after the crossfad
                 aria-hidden="true"
                 data-content="532cf99a"
                 data-icon="dsw-icon-new-chat-outline-medium"
-                height="14"
-                width="14"
+                height="16"
+                width="16"
               />
               <span
                 class="newSessionLabel wide"
@@ -344,7 +392,7 @@ exports[`sidebar shell snapshots > renders the expanded column (wordmark, capsul
     style="width: 300px;"
   >
     <div
-      class="logoRow"
+      class="headerRow"
       data-window-drag="true"
     >
       <button
@@ -388,8 +436,8 @@ exports[`sidebar shell snapshots > renders the expanded column (wordmark, capsul
                 aria-hidden="true"
                 data-content="532cf99a"
                 data-icon="dsw-icon-new-chat-outline-medium"
-                height="14"
-                width="14"
+                height="16"
+                width="16"
               />
               <span
                 class="newSessionLabel wide"
@@ -456,7 +504,7 @@ exports[`sidebar shell snapshots > renders the expanded column in the default lo
     style="width: 300px;"
   >
     <div
-      class="logoRow"
+      class="headerRow"
       data-window-drag="true"
     >
       <button
@@ -500,8 +548,8 @@ exports[`sidebar shell snapshots > renders the expanded column in the default lo
                 aria-hidden="true"
                 data-content="532cf99a"
                 data-icon="dsw-icon-new-chat-outline-medium"
-                height="14"
-                width="14"
+                height="16"
+                width="16"
               />
               <span
                 class="newSessionLabel wide"
