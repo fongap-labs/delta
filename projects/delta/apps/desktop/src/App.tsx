@@ -61,7 +61,6 @@ import { Onboarding } from "./components/Onboarding";
 import { ScheduledView } from "./components/ScheduledView";
 import { RightRail } from "./components/RightRail";
 import { TraceLogsPanel } from "./components/TraceLogsPanel";
-import { parseArtifactUpdate, upsertArtifactTrace, type ArtifactTrace } from "./artifactTrace";
 import { IntegrationsView } from "./components/IntegrationsView";
 import { SettingsView } from "./components/SettingsView";
 import { AuditView } from "./components/AuditView";
@@ -90,6 +89,7 @@ import { useLiveStream } from "./features/session/useLiveStream";
 import { useSessionIdentity } from "./features/session/useSessionIdentity";
 import { useModelSettings } from "./features/settings/useModelSettings";
 import { useSessions } from "./features/session/useSessions";
+import { useArtifactSurface } from "./features/session/useArtifactSurface";
 import { normalizeTodos } from "./todoItems";
 
 const newId = () => {
@@ -244,7 +244,8 @@ export function App() {
   useEffect(() => {
     if (surface !== "scheduled") setScheduledOpenId(null);
   }, [surface]);
-  const [browserRefreshKey, setBrowserRefreshKey] = useState(0);
+  const { artifactTraces, browserRefreshKey, recordArtifactUpdate, refreshArtifacts } =
+    useArtifactSurface({ sessionId, turnFilesRef });
   const {
     navCollapsed,
     isNavPeek,
@@ -298,7 +299,6 @@ export function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [toggleNav]);
   // Artifact traces per session, filled by `artifact_updated` frames for the Trace Logs panel.
-  const [artifactTraces, setArtifactTraces] = useState<Record<string, ArtifactTrace[]>>({});
   // Bumping the key opens and focuses Access; callers also show the rail.
   const [accessKey, setAccessKey] = useState(0);
   const openAccess = () => {
@@ -552,22 +552,9 @@ export function App() {
             },
           ]);
           break;
-        case "artifact_updated": {
-          const trace = parseArtifactUpdate(d);
-          if (trace && trace.status !== "drafting") {
-            turnFilesRef.current = [
-              ...turnFilesRef.current.filter((file) => file.path !== trace.path),
-              { path: trace.path, name: trace.name },
-            ];
-          }
-          if (trace) {
-            setArtifactTraces((prev) => ({
-              ...prev,
-              [sessionId]: upsertArtifactTrace(prev[sessionId] ?? [], trace),
-            }));
-          }
+        case "artifact_updated":
+          recordArtifactUpdate(d);
           break;
-        }
         case "tool_finished":
           setStepInfo(null);
           setItems((p) => {
@@ -593,7 +580,7 @@ export function App() {
           // Refresh the right rail when something it shows may have changed: browser state, or a
           // file write that should appear under Artifacts immediately (not only after the turn).
           if (String(d.name || "").startsWith("browser_") || FILE_WRITE_TOOLS.has(d.name)) {
-            setBrowserRefreshKey((k) => k + 1);
+            refreshArtifacts();
           }
           break;
         case "turn_end":
@@ -702,7 +689,7 @@ export function App() {
             .catch(() => {});
           // Catch-all artifact refresh: files created via shell or on a brand-new session (whose
           // record only exists after the first save) appear once the turn completes.
-          setBrowserRefreshKey((k) => k + 1);
+          refreshArtifacts();
           // Finalize a manual run after its first turn completes (mark it ok in history).
           {
             const ar = activeRunRef.current;
@@ -1016,7 +1003,7 @@ export function App() {
     const result = await undoRunFiles(sessionId, runId).catch(
       (): UndoFilesResult => ({ ok: false, error: "unreachable" }),
     );
-    setBrowserRefreshKey((k) => k + 1);
+    refreshArtifacts();
     return result;
   };
 
@@ -1026,7 +1013,7 @@ export function App() {
       (): { ok: false; error: string } => ({ ok: false, error: "unreachable" }),
     );
     if (!result.ok) return result.error || tr("transcript.restoreFailed");
-    setBrowserRefreshKey((k) => k + 1);
+    refreshArtifacts();
     return null;
   };
 
