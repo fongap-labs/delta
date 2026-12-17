@@ -3,31 +3,21 @@ import {
   finalizeAutomationRun,
   getHealth,
   getSessionMessages,
-  getSessions,
   announceAutomationsChanged,
   announceMemoryChanged,
   connectEvents,
   deleteMemory,
   updateMemory,
-  getSettings,
-  getEgressSettings,
   deleteSession,
-  revertSession,
-  branchSession,
-  undoRunFiles,
-  restoreFileVersion,
-  getResumable,
   getRuntimeState,
   runAutomation,
   setSessionFlags,
-  setLanguage,
   Session,
   type MessageSource,
   type WorkspaceCommandTrust,
 } from "./api";
 import type {
   Item,
-  SessionInfo,
   SessionUsage,
   TodoItem,
   WsEvent,
@@ -38,7 +28,7 @@ import { dictionaries } from "@delta/i18n/dictionaries";
 import { en, type TranslationKey } from "@delta/i18n/en";
 import { turnToolNames, itemsFromMessages, interruptActiveTools, memorySuggestionFrom, withUserIndexes } from "./itemsFromMessages";
 import { humanizeTool, resolveHumanLine } from "./humanize";
-import { addTurnUsage, emptyUsage, usageFromMessages } from "./usage";
+import { addTurnUsage, emptyUsage } from "./usage";
 import { finishToolCall, markToolStart } from "./toolTiming";
 import { streamMode } from "./streamGate";
 import { InboxItemCard } from "./components/InboxItemCard";
@@ -50,7 +40,7 @@ import { EdgeTab } from "./components/EdgeTab";
 import { Sidebar } from "./components/Sidebar";
 import { MainTopbar } from "./components/app/MainTopbar";
 import { Composer } from "./components/Composer";
-import { interruptedAnchor, Transcript } from "./components/Transcript";
+import { Transcript } from "./components/Transcript";
 import { Markdown, OPEN_ARTIFACT_EVENT } from "./components/Markdown";
 import { buildCompletionNotice, showCompletionNotice, type CompletionFile } from "./completionNotice";
 import { SessionIntro } from "./components/SessionIntro";
@@ -75,6 +65,7 @@ import { useColumnLayout } from "./features/layout/useColumnLayout";
 import { useViewport } from "./features/layout/viewport";
 import { useEscapeDismiss } from "./features/layout/useEscapeDismiss";
 import { useStreamFollow } from "./features/transcript/useStreamFollow";
+import { useResumableRun } from "./features/session/useResumableRun";
 import { useForegroundLiveness } from "./features/session/useForegroundLiveness";
 import { useComposerActions } from "./features/composer/useComposerActions";
 import { useInboxNavigation } from "./features/session/useInboxNavigation";
@@ -175,7 +166,6 @@ export function App() {
   // The tool call in progress, as one line: "Read report.xlsx".
   const [stepInfo, setStepInfo] = useState<{ label: string } | null>(null);
   // The runtime's answer to "can this session resume an interrupted run?" (it decides; the UI asks).
-  const [canResume, setCanResume] = useState(false);
   // Show compaction until the runtime emits its next event.
   const [isCompacting, setCompacting] = useState(false);
   const [items, setItems] = useState<Item[]>([]);
@@ -828,31 +818,13 @@ export function App() {
     setItems,
     onFailed: () => setComposerNotice(tr("composer.stopFailed")),
   });
-  // Ask the runtime whether the interrupted run can resume, only while the transcript ends in an
-  // "Interrupted." notice and nothing is running. A failed ask shows no button.
-  const hasInterruptedTail = interruptedAnchor(items) !== -1;
-  useEffect(() => {
-    if (!sessionId || isRunning || !hasInterruptedTail) {
-      setCanResume(false);
-      return;
-    }
-    let isCurrent = true;
-    getResumable(sessionId)
-      .then((isResumable) => {
-        if (isCurrent) setCanResume(isResumable);
-      })
-      .catch(() => {
-        if (isCurrent) setCanResume(false);
-      });
-    return () => {
-      isCurrent = false;
-    };
-  }, [sessionId, isRunning, hasInterruptedTail]);
-  const resume = () => {
-    setCanResume(false);
-    setRunning(true); // turn_start confirms; a refused resume still ends in turn_done
-    sessionRef.current?.resume();
-  };
+  const { canResume, resume } = useResumableRun({
+    sessionId,
+    isRunning,
+    items,
+    sessionRef,
+    setRunning,
+  });
   const retry = () => {
     // Optimistic running: turn_start confirms; a rejected retry still ends in turn_done.
     setRunning(true);
