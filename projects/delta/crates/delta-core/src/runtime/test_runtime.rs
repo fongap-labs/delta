@@ -5685,12 +5685,12 @@ fn turn_end_hooks_run_through_the_tool_executor() {
             }
         }
         fn hook_tools(&self, event: &str) -> Vec<String> {
-            if event != "turn_end" {
+            if event != "turn_end" && event != "turn_start" {
                 return Vec::new();
             }
             vec![
-                "hook__turn_end__other".to_string(),
-                "hook__turn_end__suite".to_string(),
+                format!("hook__{event}__other"),
+                format!("hook__{event}__suite"),
             ]
         }
     }
@@ -5701,8 +5701,14 @@ fn turn_end_hooks_run_through_the_tool_executor() {
     let host =
         RuntimeHost::new("hooks", RuntimeConfig::default()).with_tool_executor(executor.clone());
     host.run_event_hooks("turn_end");
+    host.run_event_hooks("turn_start");
     assert_eq!(
         *executor.executed.lock().unwrap(),
-        vec!["hook__turn_end__other", "hook__turn_end__suite"]
+        vec![
+            "hook__turn_end__other",
+            "hook__turn_end__suite",
+            "hook__turn_start__other",
+            "hook__turn_start__suite",
+        ]
     );
 }
