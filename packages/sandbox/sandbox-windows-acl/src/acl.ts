@@ -414,6 +414,36 @@ export function grantWrite(
 }
 
 /**
+ * Grant inherited read+execute to a capability SID on `path` without changing
+ * the mandatory label. AppContainer children need this beside the write grant:
+ * the write mask carries no `FILE_READ_DATA`, and a read-only execution needs
+ * the workspace readable at all. The ACE is standing like every workspace
+ * grant (the exact-ACE skip makes repeats cheap); no label or deny is added
+ * because read access does not create a delete or integrity boundary.
+ * @param api - the binding table.
+ * @param path - the directory whose DACL gains the read ACE.
+ * @param sidPtr - the capability SID the ACE names.
+ */
+export function grantRead(api: Win32Bindings, path: string, sidPtr: NativePtr): void {
+  withPathLock(api, path, () => {
+    const { oldAcl, descriptor } = readCurrentSecurity(api, path)
+    if (oldAcl !== null
+      && hasExactEntry(oldAcl, abi.ACCESS_ALLOWED_ACE_TYPE, abi.SUB_CONTAINERS_AND_OBJECTS_INHERIT, abi.READ_EXECUTE_MASK, sidPtr)) {
+      if (descriptor !== null) {
+        const freed = api.localFree(descriptor)
+        if (!isNullPtr(freed)) throwLastError(api, 'LocalFree', `grantRead(${path}) descriptor`)
+      }
+      return
+    }
+    mergeAndApply(
+      api, path,
+      buildExplicitAccess(sidPtr, abi.GRANT_ACCESS, abi.READ_EXECUTE_MASK),
+      oldAcl, { kind: 'keep' }, descriptor, 'grantRead',
+    )
+  })
+}
+
+/**
  * Remove every ACE for the capability SID from the directory DACL (REVOKE_ACCESS
  * merge — other entries are preserved). The shared Low label is cleared only
  * when no other capability grant remains on the directory: two grants may

@@ -10,6 +10,7 @@
  * keep the same contract):
  *   [node, runner.js, '--workspace', <dir>, '--temp', <dir>,
  *    '--mode', <read-only|workspace-write>,
+ *    ['--network', <inherit|deny>],
  *    ['--write-sid', <S-1-4-…>,
  *     '--temp-write-sid', <S-1-4-…>], '--', <argv...>]
  *
@@ -23,6 +24,14 @@
  *    (CIM unavailable — documented in README) and INTERACTIVE/LOCAL (the
  *    Public tree writes are denied); the two lists share the keep-alive group
  *    (logon SID, EVERYONE) and differ only by the capabilities.
+ *
+ * `--network deny` replaces the restricted-token path with a
+ * zero-capability AppContainer launch (no `internetClient`, so the child has
+ * no network): the workspace is granted to the container's package SID
+ * (read always, write under workspace-write) and the container's own AC temp
+ * directory supplies writable temp. `--temp` is validated but unused there,
+ * and the seam's `--write-sid` pair is rejected. `inherit` (the default)
+ * keeps the restricted-token behavior above.
  *
  * `--write-sid` + `--temp-write-sid`: the seam's grant contract — the
  * CALLER has already materialized distinct workspace and private-temp ACEs
@@ -45,11 +54,14 @@
  */
 
 import { SUBPROCESS_CONTROL_ENV, SUBPROCESS_CONTROL_FD } from '@deepseek-ai/dsh-subprocess/control'
-import { closeSync, existsSync, mkdtempSync, rmSync, statSync } from 'node:fs'
+import { appContainerSid, buildCommandLine, launchInAppContainer } from '@deepseek-ai/dsh-win32-process'
+import { createHash } from 'node:crypto'
+import { closeSync, existsSync, mkdtempSync, realpathSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { win32 } from './ffi.ts'
 import { AclSandbox, assertTempRootOutsideWorkspace } from './index.ts'
+import { AclWriteGrant, grantReadAccess } from './grant.ts'
 import { tempWriteSid, workspaceWriteSid } from './workspace-sid.ts'
 
 const RUNNER_SIGNATURE = 'windows-acl-run'
@@ -67,6 +79,7 @@ interface ParsedArgs {
   workspace: string
   temp: string
   mode: 'read-only' | 'workspace-write'
+  network: 'inherit' | 'deny'
   writeSid: string | undefined
   tempWriteSid: string | undefined
   command: string
@@ -77,6 +90,7 @@ function parseArgs(raw: string[]): ParsedArgs {
   let workspace: string | undefined
   let temp: string | undefined
   let mode: string | undefined
+  let network: 'inherit' | 'deny' = 'inherit'
   let writeSid: string | undefined
   let parsedTempWriteSid: string | undefined
   let index = 0
@@ -93,6 +107,10 @@ function parseArgs(raw: string[]): ParsedArgs {
       case '--workspace': workspace = value; break
       case '--temp': temp = value; break
       case '--mode': mode = value; break
+      case '--network':
+        if (value !== 'inherit' && value !== 'deny') fail(`unknown network mode: ${value}`)
+        network = value
+        break
       case '--write-sid': writeSid = value; break
       case '--temp-write-sid': parsedTempWriteSid = value; break
       default: fail(`unknown argument: ${token}`)
@@ -104,12 +122,75 @@ function parseArgs(raw: string[]): ParsedArgs {
   const argv = raw.slice(index)
   const command = argv[0]
   if (command === undefined) fail('missing command after --')
-  return { workspace, temp, mode, writeSid, tempWriteSid: parsedTempWriteSid, command, args: argv.slice(1) }
+  return { workspace, temp, mode, network, writeSid, tempWriteSid: parsedTempWriteSid, command, args: argv.slice(1) }
 }
 
 function requireDirectory(label: string, path: string): void {
   if (!existsSync(path) || !statSync(path).isDirectory()) {
     fail(`${label} is not an existing directory: ${path}`)
+  }
+}
+
+/** `WaitForSingleObject`'s no-timeout value: the runner has no deadline of its own. */
+const INFINITE_WAIT = 0xFFFFFFFF
+
+/**
+ * The AppContainer profile for one workspace and mode. Deriving from the
+ * canonical workspace keeps one container identity per workspace, matching
+ * the per-workspace write SID; appending the mode keeps a standing
+ * workspace-write ACE inert during a later read-only execution, because the
+ * read-only container carries a different package SID (the same reason the
+ * restricted-token path omits the capability SID from its read-only list).
+ * @param workspace - the workspace directory.
+ * @param mode - the file-effect mode of this execution.
+ * @returns a stable profile name.
+ */
+function appContainerProfileName(workspace: string, mode: ParsedArgs['mode']): string {
+  const canonical = realpathSync.native(workspace).toLowerCase()
+  const digest = createHash('sha256').update(canonical, 'utf8').digest('hex').slice(0, 16)
+  return `delta-sandbox-${digest}-${mode === 'workspace-write' ? 'rw' : 'ro'}`
+}
+
+/**
+ * Run the wrapped argv in a zero-capability AppContainer (network denied).
+ * The workspace is granted to the container's package SID: read+execute in
+ * every mode, plus the write capability under workspace-write. The container's
+ * own AC temp directory is the child's writable temp, so `--temp` is only
+ * validated. Seam-managed write SIDs belong to the restricted-token path and
+ * are rejected here.
+ * @param parsed - validated runner arguments.
+ * @returns the child's exit code.
+ */
+function runInAppContainer(parsed: ParsedArgs): number {
+  if (parsed.writeSid !== undefined || parsed.tempWriteSid !== undefined) {
+    fail('--network deny does not accept --write-sid or --temp-write-sid')
+  }
+  if (process.env[SUBPROCESS_CONTROL_ENV] === 'pipe') {
+    fail('--network deny does not support the subprocess control channel')
+  }
+  const profileName = appContainerProfileName(parsed.workspace, parsed.mode)
+  const sid = appContainerSid(profileName)
+  grantReadAccess(parsed.workspace, sid)
+  let grant: AclWriteGrant | undefined
+  try {
+    if (parsed.mode === 'workspace-write') {
+      grant = AclWriteGrant.create(sid)
+      // Standing, like every workspace grant: the ACE is the reuse cache.
+      grant.add(parsed.workspace, true)
+    }
+    return launchInAppContainer({
+      commandLine: buildCommandLine(parsed.command, parsed.args),
+      profileName,
+      timeoutMs: INFINITE_WAIT,
+    })
+  } finally {
+    if (grant !== undefined) {
+      try {
+        grant.dispose()
+      } catch (error) {
+        process.stderr.write(`${RUNNER_SIGNATURE}: cleanup: ${error instanceof Error ? error.message : String(error)}\n`)
+      }
+    }
   }
 }
 
@@ -138,6 +219,8 @@ async function main(): Promise<number> {
   if (api.setConsoleCtrlHandler(null, 1) === 0) {
     fail(`SetConsoleCtrlHandler failed (Win32 ${api.getLastError()})`)
   }
+
+  if (parsed.network === 'deny') return runInAppContainer(parsed)
 
   let ownedTempDir: string | undefined
   let sandbox: AclSandbox | undefined

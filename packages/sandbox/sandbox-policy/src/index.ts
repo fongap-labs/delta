@@ -28,7 +28,7 @@ import { z as zod } from 'zod'
 import z from '@deepseek-ai/schemastery'
 import type {} from '@deepseek-ai/dsh-agent'
 import { SandboxInvalidRootError } from '@deepseek-ai/dsh-sandbox'
-import type { SandboxExecutionPolicy, SandboxMode } from '@deepseek-ai/dsh-sandbox'
+import type { SandboxExecutionPolicy, SandboxMode, SandboxNetworkMode } from '@deepseek-ai/dsh-sandbox'
 import type { Session } from '@deepseek-ai/dsh-session'
 import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
 import type {} from '@deepseek-ai/dsh-system-prompt'
@@ -60,18 +60,21 @@ function resolveAdditionalWritableRoots(roots: readonly string[] | undefined): r
 
 /** Render the policy without claiming which capabilities are mounted. */
 function renderPolicyContext(policy: SandboxExecutionPolicy): string {
+  const network = policy.network === 'deny' && policy.mode !== 'danger-full-access'
+    ? ' Network access is denied for sandboxed processes.'
+    : ''
   switch (policy.mode) {
     case 'read-only':
-      return 'Current Delta file policy: read-only. Any available operation enforced by the Delta file sandbox cannot modify files in the standing mode. Do not refuse a required modification from this policy alone: try an available tool normally and follow any denial and escalation guidance it returns.'
+      return `Current Delta file policy: read-only. Any available operation enforced by the Delta file sandbox cannot modify files in the standing mode. Do not refuse a required modification from this policy alone: try an available tool normally and follow any denial and escalation guidance it returns.${network}`
     case 'workspace-write': {
       const additional = policy.additionalWritableRoots
       const extra = additional === undefined
         ? ''
         : ` Additional writable directories: ${JSON.stringify(additional)}. On Windows, these additional grants apply to file tools only, not sandboxed processes.`
-      return `Current Delta file policy: workspace-write. Any available operation enforced by the Delta file sandbox may modify files under the session workspace: ${JSON.stringify(policy.workspaceRoot)}.${extra} Some platform temporary areas may also be writable.`
+      return `Current Delta file policy: workspace-write. Any available operation enforced by the Delta file sandbox may modify files under the session workspace: ${JSON.stringify(policy.workspaceRoot)}.${extra} Some platform temporary areas may also be writable.${network}`
     }
     case 'danger-full-access':
-      return 'Current Delta file policy: danger-full-access. The Delta file sandbox does not restrict file modifications by available operations.'
+      return `Current Delta file policy: danger-full-access. The Delta file sandbox does not restrict file modifications by available operations.${network}`
     /* v8 ignore next 4 -- SandboxMode is a typed same-process closed union; this branch is only the static exhaustiveness guard. */
     default: {
       const mode: never = policy.mode
@@ -111,6 +114,13 @@ export interface Config {
    * `read-only`. Windows process confinement ignores them; harness file tools honor them.
    */
   additionalWritableRoots?: string[]
+  /**
+   * Network access for confined processes: `inherit` keeps the host network,
+   * `deny` asks the sandbox backend to isolate it (default: `inherit`). A
+   * backend that cannot deny network access fails closed instead of running
+   * the command with the network.
+   */
+  network?: SandboxNetworkMode
 }
 
 /** Inputs that select the sandbox policy for one capability call. */
@@ -142,6 +152,7 @@ export class SandboxPolicyService extends Service {
     // stored root is always absolute regardless of how it was supplied.
     workspaceRoot: z.string(),
     additionalWritableRoots: z.array(z.string()).default([]),
+    network: z.union(['inherit', 'deny'] as const).default('inherit'),
   })
 
   static inject = ['sessionProjections']
@@ -152,6 +163,8 @@ export class SandboxPolicyService extends Service {
   readonly workspaceRoot: string
   /** The frozen extra writable directories shared by every resolved policy, or `undefined` for none. */
   readonly additionalWritableRoots: readonly string[] | undefined
+  /** The deployment network policy for confined processes (the schema default is `inherit`). */
+  readonly defaultNetwork: SandboxNetworkMode
   /** Independently owned grants for each live Session; never restored from its log. */
   private readonly writableRootRegistrations = new WeakMap<Session, Map<symbol, string>>()
   private sandboxModeProjectionHandle!: ProjectionHandle<SandboxMode | null>
@@ -169,6 +182,8 @@ export class SandboxPolicyService extends Service {
     }
     this.workspaceRoot = workspaceRoot
     this.additionalWritableRoots = resolveAdditionalWritableRoots(config.additionalWritableRoots)
+    // schemastery already filled the default; the cast records that runtime fact.
+    this.defaultNetwork = config.network as SandboxNetworkMode
   }
 
   protected async [Service.init](): Promise<void> {
@@ -218,6 +233,7 @@ export class SandboxPolicyService extends Service {
     return {
       mode: request.mode ?? (session === undefined ? undefined : this.overrideOf(session)) ?? this.defaultMode,
       workspaceRoot: this.sessionWorkspaceRoot(session),
+      ...this.defaultNetwork === 'inherit' ? {} : { network: this.defaultNetwork },
       ...additionalWritableRoots === undefined ? {} : { additionalWritableRoots },
       ...session === undefined ? {} : { sessionId: session.id },
     }

@@ -41,6 +41,13 @@ export type SandboxMode = 'read-only' | 'workspace-write' | 'danger-full-access'
 export type ConfinedSandboxMode = Exclude<SandboxMode, 'danger-full-access'>
 
 /**
+ * Network access for a confined process: `inherit` keeps the host network
+ * (the default), `deny` asks the backend to remove it. A backend that cannot
+ * deny network access must fail closed rather than run with it.
+ */
+export type SandboxNetworkMode = 'inherit' | 'deny'
+
+/**
  * The complete file-effect policy resolved for one capability call. The root
  * is carried even under modes that do not consume it so callers can resolve
  * policy once before choosing the enforcement path.
@@ -58,6 +65,14 @@ export interface SandboxExecutionPolicy {
    * These grant nothing under `read-only` or `danger-full-access`.
    */
   additionalWritableRoots?: readonly string[]
+  /**
+   * Network access for this execution. Absence means `inherit`; `deny` asks
+   * the backend to isolate the process's network, and a backend without that
+   * capability fails closed instead of ignoring it. Independent of the file
+   * mode: a read-only execution can keep the network, and a
+   * workspace-write execution can deny it.
+   */
+  network?: SandboxNetworkMode
   /**
    * Opaque identity of the calling session (the branded `dsh-session`
    * SessionId). Backends key per-session state off it (e.g. windows-acl gives
