@@ -6,6 +6,7 @@
 - 维护: 剩余通用颜色收敛为语义 Token（成果物画布、开关滑块、完成标记、品牌标记等），并启用此前未被 vitest 收集的主题合同测试。
 - 维护: 拆出右侧栏的成果物查看器与格式化辅助函数，`RightRail` 减少约 380 行，行为不变。
 - 维护: 前端测试改用 `vmThreads` 池，jsdom 每 worker 创建一次；同树交替实测 185.25 s → 50.56 s（−72.7%），88 文件/559 测试全部通过。
+- 维护: 拆分设置页的“关于”与“语音输入”为独立模块，`SettingsView` 减少约 340 行，行为不变。
 
 - 修复: 同步中央已批准的 Action Worker 桥接工作流，合并队列事件与分支 push 使用独立并发组，避免 `merge_group` 通知运行被取消而留下失败检查。
 - 修复 [security]: Headless 控制面默认只允许 loopback 绑定（远程需显式 `--allow-remote`），并校验 Host 头、拒绝无请求体方法携带请求体、为响应增加 `nosniff`/`no-store`/`no-referrer`。
