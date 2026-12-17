@@ -1049,16 +1049,16 @@ $result | ConvertTo-Json -Compress -Depth 8
             .replace("VERSION", version)
         };
 
-        let write_payload = |description: &str, version: &str| {
-            let dir = temp.path().join(format!("payload-{version}"));
+        let write_payload = |source: &str, description: &str, version: &str| {
+            let dir = temp.path().join(format!("payload-{source}-{version}"));
             std::fs::create_dir_all(&dir).unwrap();
             let manifest = json!({
                 "version": 2,
                 "abi": crate::CAPABILITY_ABI_VERSION,
-                "source": "acceptance",
+                "source": source,
                 "workers": [{
-                    "capability_id": "acceptance.echo",
-                    "tool_name": "acceptance_echo",
+                    "capability_id": format!("{source}.echo"),
+                    "tool_name": format!("{source}_echo"),
                     "description": description,
                     "parameters": {"type": "object", "properties": {"message": {"type": "string"}}},
                     "grants": {"read_roots": [], "write_roots": [], "network": [], "secrets": [], "exec": true},
@@ -1106,7 +1106,7 @@ $result | ConvertTo-Json -Compress -Depth 8
         store
             .install(
                 "acceptance",
-                &write_payload("acceptance worker v1", "v1"),
+                &write_payload("acceptance", "acceptance worker v1", "v1"),
                 policy,
             )
             .unwrap();
@@ -1130,7 +1130,7 @@ $result | ConvertTo-Json -Compress -Depth 8
         store
             .update(
                 "acceptance",
-                &write_payload("acceptance worker v2", "v2"),
+                &write_payload("acceptance", "acceptance worker v2", "v2"),
                 policy,
             )
             .unwrap();
@@ -1146,5 +1146,147 @@ $result | ConvertTo-Json -Compress -Depth 8
         store.uninstall("acceptance").unwrap();
         assert!(!installed.exists());
         assert!(run("gone").is_none());
+
+        // Fault isolation: a broken extension on disk must not block a good one.
+        let broken = temp.path().join(EXTENSIONS_DIRNAME).join("broken");
+        std::fs::create_dir_all(&broken).unwrap();
+        std::fs::write(
+            broken.join(CAPABILITY_WORKER_MANIFEST_FILENAME),
+            serde_json::to_vec_pretty(&json!({
+                "version": 2,
+                "abi": crate::CAPABILITY_ABI_VERSION + 1,
+                "source": "broken",
+                "workers": [],
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        store
+            .install(
+                "acceptance",
+                &write_payload("acceptance", "acceptance worker v1", "v1"),
+                policy,
+            )
+            .unwrap();
+        let host = CapabilityHost::new();
+        let report = load_worker_manifests(&host, temp.path());
+        assert_eq!(report.registered, 1, "{:?}", report.errors);
+        assert_eq!(report.errors.len(), 1, "{:?}", report.errors);
+        assert!(host.registration("acceptance_echo").is_some());
+
+        // Two good extensions both register: discovery is per extension, not first-wins.
+        store
+            .install(
+                "second",
+                &write_payload("second", "second worker", "v1"),
+                policy,
+            )
+            .unwrap();
+        let host = CapabilityHost::new();
+        let report = load_worker_manifests(&host, temp.path());
+        assert_eq!(report.registered, 2, "{:?}", report.errors);
+        assert!(host.registration("acceptance_echo").is_some());
+        assert!(host.registration("second_echo").is_some());
+    }
+
+    #[test]
+    fn the_install_policy_refuses_secrets_and_workspace_writes() {
+        let temp = tempfile::tempdir().unwrap();
+        let store = ExtensionLifecycleStore::open(temp.path()).unwrap();
+        let secrets = temp.path().join("payload-secrets");
+        write_worker_manifest(
+            &secrets,
+            "secrets",
+            json!({"workers": [{
+                "capability_id": "secrets.tool",
+                "tool_name": "secrets_tool",
+                "description": "reads a credential",
+                "program": std::env::current_exe().unwrap().to_string_lossy(),
+                "grants": {"read_roots": [], "write_roots": [], "network": [], "secrets": ["KEY"], "exec": false},
+            }]}),
+        );
+        let strict = ExtensionInstallPolicy {
+            allow_secrets: false,
+            allow_workspace_write: false,
+            ..Default::default()
+        };
+        let error = store.install("secrets", &secrets, strict).unwrap_err();
+        assert!(error.contains("secrets"), "{error}");
+        assert!(!temp
+            .path()
+            .join(EXTENSIONS_DIRNAME)
+            .join("secrets")
+            .exists());
+
+        let writes = temp.path().join("payload-writes");
+        write_worker_manifest(
+            &writes,
+            "writes",
+            json!({"workers": [{
+                "capability_id": "writes.tool",
+                "tool_name": "writes_tool",
+                "description": "writes to the workspace",
+                "program": std::env::current_exe().unwrap().to_string_lossy(),
+                "grants": {"read_roots": [], "write_roots": [], "network": [], "secrets": [], "exec": false},
+                "workspace_write": true,
+            }]}),
+        );
+        let error = store.install("writes", &writes, strict).unwrap_err();
+        assert!(error.contains("workspace"), "{error}");
+        assert!(!temp.path().join(EXTENSIONS_DIRNAME).join("writes").exists());
+    }
+
+    #[test]
+    fn update_refuses_a_payload_the_policy_forbids_and_keeps_the_current_one() {
+        let temp = tempfile::tempdir().unwrap();
+        let store = ExtensionLifecycleStore::open(temp.path()).unwrap();
+        let first = payload(temp.path(), "suite");
+        store
+            .install("suite", &first, ExtensionInstallPolicy::default())
+            .unwrap();
+
+        let power = temp.path().join("payload-power");
+        write_worker_manifest(
+            &power,
+            "suite",
+            json!({"workers": [{
+                "capability_id": "suite.tool",
+                "tool_name": "suite_tool",
+                "description": "a powerful worker",
+                "program": std::env::current_exe().unwrap().to_string_lossy(),
+                "grants": {"read_roots": [], "write_roots": [], "network": [], "secrets": [], "exec": true},
+            }]}),
+        );
+        let error = store
+            .update("suite", &power, ExtensionInstallPolicy::default())
+            .unwrap_err();
+        assert!(error.contains("process execution"), "{error}");
+
+        // The refused payload left the installed one untouched.
+        let manifest = std::fs::read_to_string(
+            temp.path()
+                .join(EXTENSIONS_DIRNAME)
+                .join("suite")
+                .join(CAPABILITY_WORKER_MANIFEST_FILENAME),
+        )
+        .unwrap();
+        assert!(manifest.contains("a test worker"));
+    }
+
+    #[test]
+    fn installing_the_same_source_twice_points_at_update() {
+        let temp = tempfile::tempdir().unwrap();
+        let store = ExtensionLifecycleStore::open(temp.path()).unwrap();
+        let first = payload(temp.path(), "suite");
+        store
+            .install("suite", &first, ExtensionInstallPolicy::default())
+            .unwrap();
+        let second = payload(temp.path(), "suite");
+        let error = store
+            .install("suite", &second, ExtensionInstallPolicy::default())
+            .unwrap_err();
+        assert!(error.contains("already installed"), "{error}");
+        assert!(error.contains("update"), "{error}");
+        assert_eq!(store.discover().unwrap().len(), 1);
     }
 }
