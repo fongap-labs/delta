@@ -477,7 +477,7 @@ describe('Cordis provider composition', () => {
       },
       {
         id: 'deepseek-v5', name: 'DeepSeek-V5', api_capabilities: { anthropic_messages: {} },
-        client_requirements: { 'deepseek-harness': { min_version: '99.0.0' } },
+        client_requirements: { delta: { min_version: '99.0.0' } },
       },
     ] })
     ctx.provide('deepseekAccount', accountStub({ token: () => 'fixture-token' }))

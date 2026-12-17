@@ -260,11 +260,6 @@ export interface RunProfileOptions {
   proxyResolver?: (url: URL) => Promise<string | undefined>
 }
 
-/** Encode a profile name for callers that explicitly choose a User-Agent suffix. */
-export function userAgentProfile(name: string): string {
-  return encodeURIComponent(name).replace(/[()]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`)
-}
-
 /**
  * Boot one profile invocation end to end and leave process lifetime to the
  * mounted plugins (or to a one-shot runner the composition mounts).

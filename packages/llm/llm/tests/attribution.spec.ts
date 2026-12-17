@@ -47,21 +47,14 @@ describe('userAgent', () => {
 })
 
 describe('DSH_USER_AGENT_SUFFIX', () => {
-  it('appends the launch suffix to the default User-Agent when read', () => {
+  it('does not let the launch environment change the default identity', () => {
     vi.stubEnv('DSH_USER_AGENT_SUFFIX', 'dsh-profile/my%20web')
-    expect(APP_IDENTITY.suffix).toBe('dsh-profile/my%20web')
-    expect(userAgent()).toBe(`delta/${manifest.version} (+https://github.com/fongap-labs/delta) dsh-profile/my%20web`)
-  })
-
-  it.each(['', undefined])('omits the suffix when it is %j', (value) => {
-    vi.stubEnv('DSH_USER_AGENT_SUFFIX', value)
     expect(APP_IDENTITY.suffix).toBeUndefined()
     expect(userAgent()).toBe(`delta/${manifest.version} (+https://github.com/fongap-labs/delta)`)
   })
 
-  it.each(['dsh-profile/my web', 'dsh-profile/web\r\nx-injected: 1', 'dsh-profile/(web)', 'dsh-profile/a/b'])('rejects %j', (value) => {
-    vi.stubEnv('DSH_USER_AGENT_SUFFIX', value)
-    expect(() => userAgent()).toThrow('DSH_USER_AGENT_SUFFIX must be an RFC 9110 product token')
+  it.each(['dsh-profile/my web', 'dsh-profile/web\r\nx-injected: 1', 'dsh-profile/(web)', 'dsh-profile/a/b'])('rejects an explicit suffix %j', (value) => {
+    expect(() => userAgent({ ...forkIdentity, suffix: value })).toThrow('AppIdentity.suffix must be an RFC 9110 product token')
   })
 })
 
