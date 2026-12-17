@@ -35,7 +35,6 @@ import {
   type WorkspaceCommandTrust,
 } from "./api";
 import type {
-  ApprovalDecision,
   Attachment,
   Item,
   SessionInfo,
@@ -89,7 +88,7 @@ import { useColumnLayout } from "./features/layout/useColumnLayout";
 import { useViewport } from "./features/layout/viewport";
 import { useEscapeDismiss } from "./features/layout/useEscapeDismiss";
 import { useStreamFollow } from "./features/transcript/useStreamFollow";
-import { resolveDirRequest, resolveLastApproval, resolveLastPlan, resolveLastQuestion } from "./pendingRequests";
+import { useApprovalResponses } from "./features/session/useApprovalResponses";
 import { normalizeTodos } from "./todoItems";
 
 const newId = () => {
@@ -1015,32 +1014,15 @@ export function App() {
       })
       .catch(() => {});
   };
-  const approve = (decision: ApprovalDecision) => {
-    const decided = [...items].reverse().find((i) => i.kind === "approval" && !i.resolved);
-    if (decided?.kind === "approval") {
-      const record: Item = { ...decided, resolved: decision };
-      setApprovalLog((log) => ({ ...log, [sessionId]: [...(log[sessionId] ?? []), record] }));
-    }
-    setItems((p) => resolveLastApproval(p, decision));
-    dropSessionInbox("approval");
-    sessionRef.current?.approve(decision);
-  };
-  const respondPlan = (isApproved: boolean, mode?: string, feedback?: string) => {
-    setItems((p) => resolveLastPlan(p, isApproved ? "approved" : "rejected"));
-    dropSessionInbox("plan");
-    sessionRef.current?.respondPlan(isApproved, mode, feedback);
-    if (isApproved && mode) setMode(mode); // the server flips the live engine to this mode
-  };
-  const respondDirectory = (isGranted: boolean, path?: string, isWritable?: boolean) => {
-    setItems((p) => resolveDirRequest(p, isGranted ? "granted" : "denied"));
-    dropSessionInbox("directory");
-    sessionRef.current?.respondDirectory(isGranted, path, isWritable);
-  };
-  const answerQuestion = (answer: string) => {
-    setItems((p) => resolveLastQuestion(p, answer));
-    dropSessionInbox("question");
-    sessionRef.current?.respondQuestion(answer);
-  };
+  const { approve, respondPlan, respondDirectory, answerQuestion } = useApprovalResponses({
+    items,
+    sessionId,
+    sessionRef,
+    setItems,
+    setApprovalLog,
+    dropSessionInbox,
+    setMode,
+  });
   const prefillComposer = (text: string, attachments?: Attachment[]) =>
     setComposerPrefill((p) => ({ text, attachments, nonce: (p?.nonce ?? 0) + 1 }));
   // Stop answers at once ("Stopping…") and never fails silently: if the runtime says nothing was
