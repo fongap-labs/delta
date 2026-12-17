@@ -6,12 +6,14 @@
  * @module @deepseek-ai/dsh-web-fetch-http/provider
  */
 
+import { lookup } from 'node:dns/promises'
+import { isIP } from 'node:net'
 import { WebError } from '@deepseek-ai/dsh-web'
 import type { WebFetchBody, WebFetchProvider, WebFetchRequest, WebFetchResult } from '@deepseek-ai/dsh-web'
 import { deadline, timeoutOf } from '@deepseek-ai/dsh-timeout'
 import type { Response } from 'undici'
 import { classifyTransportFailure } from './transport-failure.ts'
-import { classifyContentType, decoderForCharset, isSameOrigin, parseCharset, validateFetchUrl } from './policy.ts'
+import { classifyContentType, decoderForCharset, isPrivateAddress, isSameOrigin, parseCharset, validateFetchUrl } from './policy.ts'
 
 /** Resolved provider limits (the plugin's schemastery Config supplies defaults). */
 export interface HttpFetchLimits {
@@ -25,18 +27,45 @@ export interface HttpFetchLimits {
   maxRedirects: number
   /** `User-Agent` header sent on every request. */
   userAgent: string
+  /**
+   * Whether a request may reach a private, loopback, link-local, or cloud
+   * metadata address. False refuses them before any connection.
+   */
+  allowPrivateAddresses: boolean
 }
 
 /** Stable id this provider registers under. */
 export const LOCAL_FETCH_PROVIDER_ID = 'http'
+
+/**
+ * Resolve a host name once, rejecting with `WEB_ABORTED` when the caller
+ * cancels before the answer arrives.
+ * @param hostname - host to resolve.
+ * @param signal - caller and deadline lifetime.
+ * @returns every resolved address, in resolver order.
+ */
+async function resolveAddresses(hostname: string, signal: AbortSignal): Promise<readonly string[]> {
+  if (signal.aborted) throw new WebError('web fetch aborted', 'WEB_ABORTED')
+  let onAbort: (() => void) | undefined
+  const aborted = new Promise<never>((_resolve, reject) => {
+    onAbort = () => { reject(new WebError('web fetch aborted', 'WEB_ABORTED')) }
+    signal.addEventListener('abort', onAbort, { once: true })
+  })
+  try {
+    const addresses = await Promise.race([lookup(hostname, { all: true, verbatim: true }), aborted])
+    return addresses.map(({ address }) => address)
+  } finally {
+    if (onAbort !== undefined) signal.removeEventListener('abort', onAbort)
+  }
+}
 
 /** The anonymous HTTP(S) fetch provider. */
 export class HttpFetchProvider implements WebFetchProvider {
   readonly id = LOCAL_FETCH_PROVIDER_ID
   /** Picker description: what this provider suits and what it costs or cannot do. */
   readonly description: NonNullable<WebFetchProvider['description']> = {
-    en: 'Free, and can reach intranet and local addresses. Does not support pages that need JavaScript or sign-in, or PDFs.',
-    zh: '免费，可访问内网和本机。不支持需要 JavaScript 或登录的页面，也不支持 PDF。',
+    en: 'Free. Reaches only public addresses unless the deployment allows private ones. Does not support pages that need JavaScript or sign-in, or PDFs.',
+    zh: '免费。除非部署允许，否则只访问公网地址。不支持需要 JavaScript 或登录的页面，也不支持 PDF。',
   }
 
   /** @param limits - resolved transport and response limits. */
@@ -105,6 +134,7 @@ export class HttpFetchProvider implements WebFetchProvider {
 
   /** Send one GET through the process-wide dispatcher, which applies the installed proxy policy. */
   private async requestOnce(url: URL, signal: AbortSignal): Promise<Response> {
+    await this.assertDestinationAllowed(url, signal)
     const headers = {
       'user-agent': this.limits.userAgent,
       'accept': 'text/html,application/xhtml+xml,text/*;q=0.9,application/json;q=0.8',
@@ -116,6 +146,39 @@ export class HttpFetchProvider implements WebFetchProvider {
     } catch (error: unknown) {
       throw translateAbortOrNetwork(error, signal)
     }
+  }
+
+  /**
+   * Refuse a destination outside the public internet before any connection.
+   * A literal address is classified directly; a host name is resolved once and
+   * every address must be public. Resolution failure is left to the transport,
+   * which reports it with the established error taxonomy.
+   * @param url - validated request URL.
+   * @param signal - caller and deadline lifetime.
+   */
+  private async assertDestinationAllowed(url: URL, signal: AbortSignal): Promise<void> {
+    if (this.limits.allowPrivateAddresses) return
+    // The URL keeps IPv6 literals bracketed.
+    const host = url.hostname.replace(/^\[|\]$/gu, '')
+    if (host === '') return
+    let addresses: readonly string[]
+    if (isIP(host) !== 0) {
+      addresses = [host]
+    } else {
+      try {
+        addresses = await resolveAddresses(host, signal)
+      } catch (error: unknown) {
+        if (error instanceof WebError) throw error
+        // A DNS failure is reported by the request itself, with its own classification.
+        return
+      }
+    }
+    const blocked = addresses.find(address => isPrivateAddress(address))
+    if (blocked === undefined) return
+    throw new WebError(
+      `refusing to fetch ${url.hostname}: it resolves to the private or local address ${blocked}`,
+      'WEB_BLOCKED_ADDRESS',
+    )
   }
 
   /** Read, byte-cap, classify, and decode the final response body. */

@@ -430,7 +430,7 @@ export interface SearchLimits {
 ```ts config-catalog
 /** Local attachment backend configuration. */
 export interface Config {
-  /** Explicit harness home; omitted follows `DSH_HOME`, then `~/.dsh`. */
+  /** Explicit Delta home; omitted follows `DELTA_HOME`, explicit legacy `DSH_HOME`, then `~/.delta`. */
   dshHome?: string
   /** Maximum encoded bytes accepted for one submitted image. Default: 50 MiB. */
   maxImageBytes?: number
@@ -899,7 +899,7 @@ export interface Config {
 export interface Config {
   /** Credentials document path; defaults to `.credentials.yaml` under the harness home. */
   path?: string
-  /** Harness home used when `path` is omitted; defaults to `$DSH_HOME` or `~/.dsh`. */
+  /** Delta home used when `path` is omitted; defaults to `$DELTA_HOME`, explicit legacy `$DSH_HOME`, or `~/.delta`. */
   dshHome?: string
   /** Watch the document and hot-publish external edits; defaults to true. */
   watch?: boolean
@@ -1361,7 +1361,7 @@ export interface Config extends ProtocolConfig, ModelListingConfig {
 
 - `inject`: `llm`
 - `refs`: `Api` (`@earendil-works/pi-ai`) · `CacheRetention` (`@earendil-works/pi-ai`) · `Model` (`@earendil-works/pi-ai`) · `ModelThinkingLevel` (`@earendil-works/pi-ai`) · `OpenAICompletionsCompat` (`@earendil-works/pi-ai`) · [`RetryPolicyConfig`](../packages/llm/llm/src/index.ts) · `ThinkingBudgets` (`@earendil-works/pi-ai`) · `Transport` (`@earendil-works/pi-ai`) · `Volatile` (`@deepseek-ai/cordis`)
-- `source`: [`packages/llm/llm-pi-ai/src/config.ts:257`](../packages/llm/llm-pi-ai/src/config.ts)
+- `source`: [`packages/llm/llm-pi-ai/src/config.ts:261`](../packages/llm/llm-pi-ai/src/config.ts)
 
 ```ts config-catalog
 /** Plugin configuration: the provider routes this instance owns. */
@@ -1473,7 +1473,7 @@ export interface PiAiProviderProfile {
   requestImageBudgetCount?: number
   /** Total-pixel budget for each deterministic inline request version. */
   requestImagePixelBudget?: number
-  /** Maximum width and height for each request image; omission uses the selected pi-ai model's resize limits. */
+  /** Sets both request image limits in pixels. Omission uses the catalog width and height, defaulting each missing limit to 2000. */
   requestImageMaxDimension?: number
   /**
    * Hard per-image encoded-byte cap overriding the selected model's base64 budget.
@@ -2733,7 +2733,10 @@ export interface Config extends SessionTitleLlmConfig {
 ```ts config-catalog
 /** Plugin config (all optional — the built-in facts resolve without defaults). */
 export interface Config {
-  /** Delta home directory exposed as `DSH_HOME`; defaults to `$DSH_HOME` or `~/.dsh`. */
+  /**
+   * Delta home directory exposed as `DSH_HOME` for shell compatibility;
+   * defaults to `$DELTA_HOME`, explicit legacy `$DSH_HOME`, or `~/.delta`.
+   */
   dshHome?: string
 }
 ```
@@ -2770,7 +2773,7 @@ export interface Config {
   providerName?: string
   /** Whether project and user roots are included around custom roots. */
   includeDefaultRoots?: boolean
-  /** Delta config root. Defaults to `$DSH_HOME` or `~/.dsh`. */
+  /** Delta config root. Defaults to `$DELTA_HOME`, explicit legacy `$DSH_HOME`, or `~/.delta`. */
   dshHome?: string
   /** Shared agent config root. Defaults to `$DSH_AGENTS_HOME` or `~/.agents`. */
   agentsHome?: string
@@ -3584,7 +3587,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-tool-office`
 
 - `inject`: `tools` · `fs` · `workingDirectory` · `agents`
-- `source`: [`packages/document/tool-office/src/index.ts:43`](../packages/document/tool-office/src/index.ts)
+- `source`: [`packages/document/tool-office/src/index.ts:44`](../packages/document/tool-office/src/index.ts)
 
 ```ts config-catalog
 /** Activation skills and render bounds; lower deployment attachment limits take precedence. */
@@ -4099,6 +4102,12 @@ export interface Config {
   maxRedirects?: number
   /** `User-Agent` header sent on every request. */
   userAgent?: string
+  /**
+   * Whether to allow requests to private, loopback, link-local, or cloud
+   * metadata addresses. Off by default, so a model-chosen URL cannot reach
+   * local or intranet services; enable it only when such targets are intended.
+   */
+  allowPrivateAddresses?: boolean
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-web-fetch-http -->
@@ -4255,7 +4264,7 @@ export interface ForgeProviderConfig {
 ## `@delta/memory`
 
 - `inject`: `tools` · `storageDomain` · `workspaceRegistry` · `approval`
-- `source`: [`packages/delta/memory/src/index.ts:78`](../packages/delta/memory/src/index.ts)
+- `source`: [`packages/delta/memory/src/index.ts:105`](../packages/delta/memory/src/index.ts)
 
 ```ts config-catalog
 /** Deployment configuration for the co-located memory and knowledge capabilities. */
@@ -4264,6 +4273,8 @@ export interface DeltaMemoryConfig {
   enableKnowledge?: boolean
   /** Mount the experience tools and their durable domain. Defaults to disabled. */
   enableExperience?: boolean
+  /** Mount the research evidence tools and their durable domain. Defaults to disabled. */
+  enableResearch?: boolean
 }
 ```
 <!-- END GENERATED config-catalog:@delta/memory -->
