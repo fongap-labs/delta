@@ -2208,6 +2208,8 @@ export interface InstalledExtension {
   config?: unknown;
   has_backup?: boolean;
   on_disk?: boolean;
+  /// Declarative UI contributions from the extension manifest, mounted by the host.
+  ui?: { slot: string; title: string; content?: string }[];
   updated_at?: number;
 }
 

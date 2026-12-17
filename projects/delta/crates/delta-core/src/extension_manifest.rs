@@ -65,6 +65,35 @@ struct InstalledWorkerManifest {
     source: String,
     #[serde(default)]
     workers: Vec<WorkerEntry>,
+    #[serde(default)]
+    ui: Vec<UiExtensionEntry>,
+}
+/// Where a UI extension may mount. Closed set: adding a slot is a host change.
+pub const UI_EXTENSION_SLOTS: &[&str] = &["settings_section"];
+
+/// A UI extension is declarative on purpose: it contributes bounded content to
+/// a host-owned slot instead of running script inside the webview.
+#[derive(Debug, Deserialize)]
+struct UiExtensionEntry {
+    slot: String,
+    title: String,
+    #[serde(default)]
+    content: String,
+}
+
+fn validate_ui_extensions(entries: &[UiExtensionEntry]) -> Result<(), String> {
+    for entry in entries {
+        if !UI_EXTENSION_SLOTS.contains(&entry.slot.as_str()) {
+            return Err(format!("unknown UI extension slot: {}", entry.slot));
+        }
+        if entry.title.trim().is_empty() {
+            return Err("a UI extension needs a title".to_string());
+        }
+        if entry.content.chars().count() > 4096 {
+            return Err("a UI extension's content is limited to 4096 characters".to_string());
+        }
+    }
+    Ok(())
 }
 
 #[derive(Debug, Deserialize)]
@@ -120,6 +149,7 @@ pub(crate) fn inspect_capability_workers(text: &str) -> Result<CapabilityWorkerI
     let manifest: InstalledWorkerManifest = serde_json::from_str(text)
         .map_err(|error| format!("parse capability worker manifest: {error}"))?;
     validate_installed_manifest("capability worker", manifest.version, manifest.abi)?;
+    validate_ui_extensions(&manifest.ui)?;
     let source = manifest.source.trim().to_string();
     if source.is_empty() {
         return Err("capability worker manifest source is required".to_string());
@@ -138,6 +168,25 @@ pub(crate) fn inspect_capability_workers(text: &str) -> Result<CapabilityWorkerI
         abi: manifest.abi,
         workers,
     })
+}
+
+/// The UI contributions of one installed extension, already validated.
+/// A broken manifest contributes nothing; the loader reports it separately.
+pub fn installed_ui_extensions(dir: &Path) -> Vec<Value> {
+    let Ok(text) = std::fs::read_to_string(dir.join(CAPABILITY_WORKER_MANIFEST_FILENAME)) else {
+        return Vec::new();
+    };
+    let Ok(manifest) = serde_json::from_str::<InstalledWorkerManifest>(&text) else {
+        return Vec::new();
+    };
+    if validate_ui_extensions(&manifest.ui).is_err() {
+        return Vec::new();
+    }
+    manifest
+        .ui
+        .into_iter()
+        .map(|entry| json!({"slot": entry.slot, "title": entry.title, "content": entry.content}))
+        .collect()
 }
 
 fn default_parameters() -> Value {
@@ -182,6 +231,7 @@ fn load_manifest_file(host: &CapabilityHost, path: &Path) -> Result<usize, Strin
         .map_err(|error| format!("parse capability worker manifest: {error}"))?;
 
     validate_installed_manifest("capability worker", manifest.version, manifest.abi)?;
+    validate_ui_extensions(&manifest.ui)?;
 
     let source = manifest.source.trim();
     if source.is_empty() {
@@ -551,5 +601,34 @@ mod tests {
         assert!(report.errors.is_empty());
         assert!(host.registration("first").is_some());
         assert!(host.registration("second").is_some());
+    }
+
+    #[test]
+    fn ui_extensions_are_declarative_and_validated() {
+        let manifest = |ui: Value| {
+            json!({"version": 2, "abi": crate::CAPABILITY_ABI_VERSION, "source": "painted", "ui": ui}).to_string()
+        };
+        let inspection = inspect_capability_workers(&manifest(
+            json!([{"slot": "settings_section", "title": "Panel", "content": "hello"}]),
+        ))
+        .unwrap();
+        assert_eq!(inspection.source, "painted");
+
+        let error =
+            inspect_capability_workers(&manifest(json!([{"slot": "elsewhere", "title": "Panel"}])))
+                .unwrap_err();
+        assert!(error.contains("unknown UI extension slot"), "{error}");
+
+        let error = inspect_capability_workers(&manifest(
+            json!([{"slot": "settings_section", "title": "  "}]),
+        ))
+        .unwrap_err();
+        assert!(error.contains("title"), "{error}");
+
+        let error = inspect_capability_workers(&manifest(
+            json!([{"slot": "settings_section", "title": "Panel", "content": "x".repeat(4097)}]),
+        ))
+        .unwrap_err();
+        assert!(error.contains("4096"), "{error}");
     }
 }

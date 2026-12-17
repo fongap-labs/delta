@@ -205,7 +205,17 @@ impl ExtensionLifecycleStore {
         let mut rows: Vec<Value> = authority
             .entries
             .values()
-            .map(|record| self.extension_view(record))
+            .map(|record| {
+                let mut view = self.extension_view(record);
+                view["ui"] = json!(if record.state == ExtensionState::Installed {
+                    crate::extension_manifest::installed_ui_extensions(
+                        &self.extension_dir(&record.source),
+                    )
+                } else {
+                    Vec::new()
+                });
+                view
+            })
             .collect();
         if self.extensions_dir.is_dir() {
             let entries =
@@ -222,6 +232,7 @@ impl ExtensionLifecycleStore {
                         "state": "unmanaged",
                         "on_disk": true,
                         "has_backup": false,
+                        "ui": crate::extension_manifest::installed_ui_extensions(&entry.path()),
                     }));
                 }
             }
@@ -1288,5 +1299,26 @@ $result | ConvertTo-Json -Compress -Depth 8
         assert!(error.contains("already installed"), "{error}");
         assert!(error.contains("update"), "{error}");
         assert_eq!(store.discover().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn installed_ui_extensions_reach_discovery_only_while_enabled() {
+        let temp = tempfile::tempdir().unwrap();
+        let store = ExtensionLifecycleStore::open(temp.path()).unwrap();
+        let dir = temp.path().join("payload-painted");
+        write_worker_manifest(
+            &dir,
+            "painted",
+            json!({"ui": [{"slot": "settings_section", "title": "Panel", "content": "hello"}]}),
+        );
+        store
+            .install("painted", &dir, ExtensionInstallPolicy::default())
+            .unwrap();
+        let rows = store.discover().unwrap();
+        assert_eq!(rows[0]["ui"].as_array().unwrap().len(), 1);
+
+        store.set_enabled("painted", false).unwrap();
+        let rows = store.discover().unwrap();
+        assert_eq!(rows[0]["ui"].as_array().unwrap().len(), 0);
     }
 }
