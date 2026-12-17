@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, resolve, sep } from 'node:path'
 import { zipSync } from 'fflate'
 import { expect, it } from 'vitest'
 import lock from './lock.json' with { type: 'json' }
@@ -16,6 +16,14 @@ const records = {
   numpy: `numpy-${lock.pythonPackages.numpy}.dist-info/RECORD`,
   pandas: `pandas-${lock.pythonPackages.pandas}.dist-info/RECORD`,
 }
+
+/**
+ * @electron/asar splits archive paths on `path.sep`, so a `/`-separated path
+ * resolves only on POSIX; on Windows the archive needs its native separator.
+ * @param path - `/`-separated path inside the archive.
+ * @returns the same path in the platform's form.
+ */
+const archivePath = (path: string): string => path.split('/').join(sep)
 
 it('preserves native ASAR placement beyond the glob pattern size limit', async () => {
   const root = await mkdtemp(join(tmpdir(), 'asar-large-native-tree-'))
@@ -46,14 +54,14 @@ it('preserves native ASAR placement beyond the glob pattern size limit', async (
     asar.uncacheAll()
     for (let index = 0; index < 800; index++) {
       const file = `${relative}/${index}.node`
-      expect(asar.statFile(archive, file).unpacked).toBe(true)
-      expect(await readFile(join(`${archive}.unpacked`, file))).toEqual(native)
+      expect(asar.statFile(archive, archivePath(file)).unpacked).toBe(true)
+      expect(await readFile(join(`${archive}.unpacked`, archivePath(file)))).toEqual(native)
     }
     expect(asar.extractFile(archive, 'LICENSE').toString()).not.toContain(email)
     expect(asar.extractFile(archive, 'main.js').toString()).toBe('module.exports = 42;')
-    expect(asar.extractFile(archive, 'node_modules/demo/index.js').toString()).toBe('module.exports = 7;')
-    expect(() => asar.statFile(archive, 'node_modules/demo/test/probe.js')).toThrow()
-    expect(() => asar.statFile(archive, 'node_modules/demo/test/probe.node')).toThrow()
+    expect(asar.extractFile(archive, archivePath('node_modules/demo/index.js')).toString()).toBe('module.exports = 7;')
+    expect(() => asar.statFile(archive, archivePath('node_modules/demo/test/probe.js'))).toThrow()
+    expect(() => asar.statFile(archive, archivePath('node_modules/demo/test/probe.node'))).toThrow()
     await expect(stat(join(`${archive}.unpacked`, 'node_modules/demo/test'))).rejects.toMatchObject({ code: 'ENOENT' })
   } finally {
     await rm(root, { recursive: true, force: true })

@@ -2205,6 +2205,13 @@ export interface Config {
   detailNpmFileSources: NpmFileSource[]
   /** Hosts serving the GitLab repository files API. */
   detailGitlabHosts: string[]
+  /**
+   * Whether repository detail reads may reach private, loopback, link-local, or
+   * metadata addresses. Off by default, because repository URLs come from
+   * market index documents; enable it only for a market that serves intranet
+   * repositories.
+   */
+  detailAllowPrivateRepositoryHosts: boolean
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-plugin-market -->
@@ -3973,7 +3980,7 @@ export type ApprovalPolicy = 'ask' | 'ask-every' | 'allow' | 'never'
 ## `@deepseek-ai/dsh-web`
 
 - `refs`: `Volatile` (`@deepseek-ai/cordis`)
-- `source`: [`packages/web/web/src/index.ts:77`](../packages/web/web/src/index.ts)
+- `source`: [`packages/web/web/src/index.ts:91`](../packages/web/web/src/index.ts)
 
 ```ts config-catalog
 /**
