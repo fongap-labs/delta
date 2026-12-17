@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - 新增: `delta-headless serve` 常驻控制面模式（HTTP/SSE、默认 loopback、显式 `--allow-remote`、可选 `--seconds`），并增加真实进程端到端测试。
+- 维护: 收件箱到会话的导航与运行文件深链抽为 `useInboxNavigation`，并补 3 个测试。
 - 新增: 扩展设置页支持从新版本目录更新已安装扩展（保留回滚点），后端新增薄命令 `extensions_update`。
 - 维护: `delta-bench` 拆分空闲内存三段归因；底噪约 10.2 MB、打开仅增约 1.2 MB，内存目标需二进制级裁剪。
 - 维护: 发送与输入框预填（含运行中插话标记）抽为 `useComposerActions`，并补 3 个测试。
