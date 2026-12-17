@@ -95,7 +95,7 @@ struct WorkerEntry {
     process_key: Option<String>,
 }
 /// Runtime events an extension hook may subscribe to.
-pub const HOOK_EVENTS: &[&str] = &["turn_end"];
+pub const HOOK_EVENTS: &[&str] = &["turn_start", "turn_end"];
 
 #[derive(Debug, Deserialize)]
 struct HookEntry {

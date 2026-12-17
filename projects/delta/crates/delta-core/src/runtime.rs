@@ -1709,8 +1709,8 @@ impl RuntimeHost {
     ///
     /// Hooks are ordinary capabilities, so they pass the same execution gate and
     /// sandbox. A failing hook is logged and never changes the turn's result.
-    fn run_turn_end_hooks(&self) {
-        let hooks = self.tool_executor.hook_tools("turn_end");
+    fn run_event_hooks(&self, event: &str) {
+        let hooks = self.tool_executor.hook_tools(event);
         if hooks.is_empty() {
             return;
         }
@@ -1737,7 +1737,7 @@ impl RuntimeHost {
     }
 
     fn finish_run_ledger(&self, result: &Result<String, String>) -> Result<(), String> {
-        self.run_turn_end_hooks();
+        self.run_event_hooks("turn_end");
         match result {
             Ok(status) if status == "completed" => {
                 self.ledger_transition("run.completed", "system", json!({"kind": "run"}))
@@ -1936,6 +1936,7 @@ impl RuntimeHost {
             source: source.clone(),
             run_id: self.run_id.clone(),
         });
+        self.run_event_hooks("turn_start");
         if !self.turn_memory_ids.is_empty() {
             let ids = self.turn_memory_ids.clone();
             self.note_memory_injection(&ids);

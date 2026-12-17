@@ -5700,7 +5700,7 @@ fn turn_end_hooks_run_through_the_tool_executor() {
     });
     let host =
         RuntimeHost::new("hooks", RuntimeConfig::default()).with_tool_executor(executor.clone());
-    host.run_turn_end_hooks();
+    host.run_event_hooks("turn_end");
     assert_eq!(
         *executor.executed.lock().unwrap(),
         vec!["hook__turn_end__other", "hook__turn_end__suite"]
