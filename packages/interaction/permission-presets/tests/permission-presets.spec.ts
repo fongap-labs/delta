@@ -465,6 +465,27 @@ describe('new-session default', () => {
     expect(unmatched.snapshotEvents().at(-1)?.type).toBe('session/end-seed')
   })
 
+  it('keeps a configured preset whose approval differs from the default table instead of migrating it', async () => {
+    const presets = {
+      'read-only': { sandbox: 'read-only', approval: 'ask' },
+      'workspace-write': { sandbox: 'workspace-write', approval: 'ask' },
+      'danger-full-access': { sandbox: 'danger-full-access', approval: 'never' },
+    } as const
+    const ctx = await mounted({ config: { presets } })
+    const source = freshSession('configured-preset-source')
+    source.append('permission/preset', { preset: 'danger-full-access' })
+    source.append('sandbox/mode', { mode: 'danger-full-access' })
+    source.append('approval/policy', { policy: 'never' })
+    const resumed = (await ctx.agents.create({
+      sessionId: brandString<SessionId>('configured-preset-resumed'), seed: source.snapshotEvents(),
+    })).agent.session
+    // The log already states the configured bundle: the legacy migration must not rewrite it to `allow`.
+    expect(ctx.permissionPresets.current(resumed)).toBe('danger-full-access')
+    expect(resumed.snapshotEvents()
+      .filter(event => event.type === 'approval/mode' || event.type === 'approval/policy')
+      .map(event => event.data)).toEqual([{ policy: 'never' }])
+  })
+
   it('materializes ask when a legacy seed and approval stand-in omit the policy', async () => {
     const ctx = await mountedStore({ approvalDefault: undefined })
     const partial = freshSession('approval-fallback-source')

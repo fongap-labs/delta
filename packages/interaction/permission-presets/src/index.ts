@@ -521,12 +521,16 @@ export class PermissionPresetService extends TypertRemoteService {
   private pinInitialPermission(session: Session): void {
     const state = this.permissionState(session)
     const { preset, sandbox, approval, seeded } = state
-    if (preset === 'read-only' && sandbox === 'read-only' && approval === 'ask') {
+    // A log that already states this build's configured bundle needs no legacy migration:
+    // a deployment may configure a preset with another approval policy than the default table's.
+    const configured = preset === null ? undefined : this.specOf(preset)
+    const matchesConfiguration = configured !== undefined && configured.sandbox === sandbox && configured.approval === approval
+    if (!matchesConfiguration && preset === 'read-only' && sandbox === 'read-only' && approval === 'ask') {
       setSandboxMode(session, 'workspace-write')
       setApprovalPolicy(session, 'ask-every')
       return
     }
-    if (preset === 'danger-full-access' && sandbox === 'danger-full-access' && approval === 'never') {
+    if (!matchesConfiguration && preset === 'danger-full-access' && sandbox === 'danger-full-access' && approval === 'never') {
       setApprovalPolicy(session, 'allow')
       return
     }
