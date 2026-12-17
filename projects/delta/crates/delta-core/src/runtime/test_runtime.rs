@@ -5542,11 +5542,11 @@ fn memory_is_compiled_only_when_enabled_and_relevant() {
         )
         .unwrap();
     let host = RuntimeHost::new("memory", RuntimeConfig::default()).with_memory(memory.clone());
-    let block = host.compile_memory("where is the finance report?").unwrap();
+    let (block, _) = host.compile_memory("where is the finance report?").unwrap();
     assert!(block.contains("Be brief"));
     assert!(block.contains("finance report"));
     // Standing rules always ride; an unrelated query adds no memory.
-    let unrelated = host.compile_memory("nothing in common here").unwrap();
+    let (unrelated, _) = host.compile_memory("nothing in common here").unwrap();
     assert!(unrelated.contains("Be brief"));
     assert!(!unrelated.contains("finance report"));
     memory.set_settings(&json!({"enabled": false})).unwrap();
@@ -5571,7 +5571,9 @@ fn compiled_memory_rides_the_last_user_message_of_the_request() {
     let mut host = RuntimeHost::new("memory-request", RuntimeConfig::default()).with_memory(memory);
     host.messages
         .push(json!({"role": "user", "content": "where is the finance report?"}));
-    host.turn_memory = host.compile_memory("where is the finance report?");
+    host.turn_memory = host
+        .compile_memory("where is the finance report?")
+        .map(|(block, _)| block);
     let request = host.build_request();
     let messages = request.messages.as_array().unwrap();
     let last_user = messages
@@ -5589,4 +5591,48 @@ fn compiled_memory_rides_the_last_user_message_of_the_request() {
         .map(|message| message["content"].to_string())
         .unwrap_or_default();
     assert!(!system.contains("What Delta remembers"));
+}
+
+#[test]
+fn memory_use_is_visible_and_ledgered_by_id() {
+    let temp = tempfile::tempdir().unwrap();
+    let memory = Arc::new(crate::memory::MemoryStore::open(temp.path()).unwrap());
+    memory.set_settings(&json!({"enabled": true})).unwrap();
+    let added = memory
+        .add(
+            "the finance report lives in D:/finance",
+            "global",
+            None,
+            None,
+        )
+        .unwrap();
+    let id = added["id"].as_i64().unwrap();
+    let sink = Arc::new(CaptureSink::default());
+    let mut host = RuntimeHost::new("memory-audit", RuntimeConfig::default())
+        .with_authorities(authorities_at(temp.path()))
+        .with_memory(memory)
+        .with_event_sink(sink.clone())
+        .with_run_id("run-memory".to_string());
+    host.messages
+        .push(json!({"role": "user", "content": "where is the finance report?"}));
+    host.prepare_turn_memory("where is the finance report?");
+
+    assert_eq!(host.turn_memory_ids, vec![id]);
+    let marker = host.messages.last().unwrap();
+    assert_eq!(marker["kind"], "memory_used");
+    assert_eq!(marker["memory_ids"], json!([id]));
+    let frames = sink.frames.lock().unwrap();
+    assert!(frames.iter().any(|frame| frame["type"] == "notice"));
+    drop(frames);
+
+    // The ledger keeps ids only, and the authority must be closed before reading it.
+    drop(host);
+    let reader = crate::LedgerReader::open(temp.path().join("run_events.db")).unwrap();
+    let events = reader.events("run-memory").unwrap();
+    let injected = events
+        .iter()
+        .find(|event| event.r#type == "memory.injected")
+        .expect("memory.injected ledger event");
+    assert_eq!(injected.payload["memory_ids"], json!([id]));
+    assert!(!injected.payload.to_string().contains("finance"));
 }

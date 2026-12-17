@@ -765,6 +765,8 @@ pub struct RuntimeHost {
     memory: Option<Arc<crate::memory::MemoryStore>>,
     /// The memory block compiled for this turn, if any.
     turn_memory: Option<String>,
+    /// The ids of the memories in that block (never their content).
+    turn_memory_ids: Vec<i64>,
 }
 
 /// A queued steering/follow-up instruction: (text, optional MessageSource sidecar).
@@ -1304,6 +1306,7 @@ impl RuntimeHost {
             last_compaction_attempt_boundary: 0,
             memory: None,
             turn_memory: None,
+            turn_memory_ids: Vec::new(),
         }
     }
 
@@ -1331,7 +1334,8 @@ impl RuntimeHost {
     }
 
     /// The memory block for this turn, or `None` when memory is off or nothing is relevant.
-    pub(super) fn compile_memory(&self, user_input: &str) -> Option<String> {
+    /// The second value is the ids of the injected memories.
+    pub(super) fn compile_memory(&self, user_input: &str) -> Option<(String, Vec<i64>)> {
         let memory = self.memory.as_ref()?;
         let settings = memory.settings().ok()?;
         if settings.get("enabled").and_then(Value::as_bool) != Some(true) {
@@ -1347,7 +1351,43 @@ impl RuntimeHost {
             .get("user_rules")
             .and_then(Value::as_str)
             .unwrap_or("");
-        crate::context_engine::memory_context(rules, &selected)
+        let block = crate::context_engine::memory_context(rules, &selected)?;
+        let ids = selected
+            .iter()
+            .filter_map(|memory| memory.get("id").and_then(Value::as_i64))
+            .collect();
+        Some((block, ids))
+    }
+
+    /// Compile, announce and record this turn's memory use. Ids only reach the
+    /// ledger; the injected content stays in the request.
+    fn prepare_turn_memory(&mut self, user_input: &str) {
+        let compiled = self.compile_memory(user_input);
+        self.turn_memory_ids = compiled
+            .as_ref()
+            .map(|(_, ids)| ids.clone())
+            .unwrap_or_default();
+        self.turn_memory = compiled.map(|(block, _)| block);
+        if self.turn_memory_ids.is_empty() {
+            return;
+        }
+        let count = self.turn_memory_ids.len();
+        self.emit_event(RuntimeEvent::Notice {
+            text: format!("Memory used: {count}"),
+        });
+        self.messages.push(json!({
+            "role": "notice",
+            "tone": "info",
+            "kind": "memory_used",
+            "text": format!("Memory used: {count}"),
+            "memory_ids": self.turn_memory_ids,
+            "ts": now_ts(),
+        }));
+        let _ = self.ledger_append(
+            "memory.injected",
+            "runtime",
+            json!({"memory_ids": self.turn_memory_ids}),
+        );
     }
     /// Seed the transcript. The persisted transcript never holds the system message, so the
     /// host's own prompt is carried over; a seeded system message is replaced by the current one.
@@ -1853,8 +1893,10 @@ impl RuntimeHost {
         source: Option<Value>,
     ) -> Result<Value, String> {
         self.clear_event_error();
-        self.turn_memory = self.compile_memory(user_input);
         let run_id = self.run_id.clone().unwrap_or_else(uuid_v4);
+        if self.run_id.is_none() {
+            self.run_id = Some(run_id.clone());
+        }
         let attachments =
             save_office_attachments(self.config.workspace.as_deref(), &run_id, attachments)?;
         self.emit_event(RuntimeEvent::TurnStart {
@@ -1876,6 +1918,7 @@ impl RuntimeHost {
         }
         self.messages.push(message);
         self.ledger_transition("run.started", "user", json!({"kind": "run"}))?;
+        self.prepare_turn_memory(user_input);
         let result = self.loop_turn();
         if result.is_err() {
             self.emit_event(RuntimeEvent::TurnEnd {
