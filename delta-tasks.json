@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T12:37:36.497Z",
+  "last_updated": "2026-12-17T13:03:26.986Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -6055,6 +6055,46 @@
         }
       ],
       "notes": "??????????????????????????????"
+    },
+    {
+      "id": "G50",
+      "name": "?????????????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@b68974e7?pinInitialPermission ????????????????????? danger-full-access ?????? allow?? SDK resume ??????? custom?",
+      "target": "??????????????????????? resume ??????????????????????",
+      "acceptance": [
+        {
+          "id": "G50-A01",
+          "description": "????? SDK resume ???????????????????????",
+          "test_entry": "packages/sdk/server/tests/resume.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/interaction/permission-presets/tests/permission-presets.spec.ts packages/sdk/server/tests/resume.spec.ts --testTimeout=120000"
+          ],
+          "inputs": [
+            "packages/interaction/permission-presets/src",
+            "packages/interaction/permission-presets/tests/permission-presets.spec.ts",
+            "packages/sdk/server/tests/resume.spec.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "0921b728e6cbc3c746fd8a145f85675da7cd2b5b",
+              "command": "node node_modules/vitest/vitest.mjs run packages/interaction/permission-presets/tests/permission-presets.spec.ts packages/sdk/server/tests/resume.spec.ts --testTimeout=120000",
+              "test_entry": "packages/sdk/server/tests/resume.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:3c0dea70404dbffcac4b0ee723f7df0163b01c13afd63ec38c9ab35d1df30ed3",
+              "input_fingerprint": "sha256:e15e4ef4acdc6db29a56de6376c21fbccbbd79b3682913c3585078c99e10ae72",
+              "recorded_at": "2026-12-17T12:47:36.981Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "???????? read-only/danger-full-access ?????????? sandbox/approval ??????????"
     }
   ]
 }
