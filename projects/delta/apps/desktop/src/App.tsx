@@ -89,6 +89,7 @@ import { useInboxNavigation } from "./features/session/useInboxNavigation";
 import { useApprovalResponses } from "./features/session/useApprovalResponses";
 import { useMessageQueue } from "./features/composer/useMessageQueue";
 import { useSessionInbox } from "./features/session/useSessionInbox";
+import { useAppBoot } from "./features/boot/useAppBoot";
 import { normalizeTodos } from "./todoItems";
 
 const newId = () => {
@@ -350,105 +351,25 @@ export function App() {
     getSessions().then(setSessions).catch(() => {});
   }, []);
 
-  // initial: adopt the server's seed workspace if any, else force the gate.
-  // Retry health for a while: the desktop shell starts its sidecar in parallel, so the
-  // server may not answer for a second or two. Only fall back to the gate once it's truly up.
-  const [isBooting, setBooting] = useState(true);
-  const [isOnboarding, setOnboarding] = useState(false);
-  // ADR-0057: until a default egress level is chosen the runtime sends nothing to a model, so the
-  // choice is asked on first run and once after the upgrade that introduced it.
-  const [isEgressUnchosen, setEgressUnchosen] = useState(false);
-  // True once we've resumed a prior conversation on boot (drives the splash wording).
-  const [hasResumedExisting, setResumedExisting] = useState(false);
-  // Latched: keep the boot splash up until the restored session is actually CONNECTED (not just
-  // until `booting` clears), so an early click can't land on a session that's still settling.
-  const [isUiReady, setUiReady] = useState(false);
-
-  // On boot, reopen the most recent Delta task and preserve its transcript/workspace.
-  const resumeLast = async () => {
-    let loadedSessions: SessionInfo[] = [];
-    try {
-      loadedSessions = (await getSessions()).filter((s) => s.session_id && !s.session_id.startsWith("__"));
-      setSessions(loadedSessions);
-      const sess = loadedSessions;
-      const ts = (s: SessionInfo) => Date.parse(s.updated_at || "") || Number(s.updated_at) || 0;
-      const last = [...sess].sort((a, b) => ts(b) - ts(a))[0];
-      if (last) {
-        setResumedExisting(true);
-        if (last.workspace) {
-          setWorkspace(last.workspace);
-          setBranch(null);
-        }
-        try {
-          const messages = await getSessionMessages(last.session_id);
-          setItems(itemsFromMessages(messages));
-          setUsage(usageFromMessages(messages));
-        } catch {
-          setItems([]);
-          setUsage(emptyUsage());
-        }
-        activateSession(last.session_id);
-        return;
-      }
-    } catch {
-      /* fall through */
-    }
-  };
-
-  useEffect(() => {
-    let cancelled = false;
-    const attempt = (tries: number) => {
-      getHealth()
-        .then(async (h) => {
-          if (cancelled) return;
-          setModel(h.model);
-          // First-run setup wizard (desktop): show until the user completes/dismisses it.
-          if (isTauri()) {
-            getSettings()
-              .then((s) => !cancelled && !s.onboarded && setOnboarding(true))
-              .catch(() => {});
-            getEgressSettings()
-              .then((e) => !cancelled && !e.is_chosen && setEgressUnchosen(true))
-              .catch(() => {});
-          }
-          // Settle the active session BEFORE clearing `booting` (which unblocks the connection
-          // effect). resumeLastOrGate is async — if we cleared `booting` first, the throwaway
-          // initial sessionId would connect against an empty/stale workspace and the server
-          // would provision a junk per-conversation scratch dir for it before resume could
-          // flip to the real session.
-          await resumeLast();
-          // Re-read settings after runtime health responds to recover from cold-start races.
-          loadSettings();
-          if (!cancelled) setBooting(false);
-        })
-        .catch(() => {
-          if (cancelled) return;
-          if (tries <= 0) {
-            setBooting(false);
-          } else {
-            setTimeout(() => attempt(tries - 1), 500);
-          }
-        });
-    };
-    attempt(40); // ~20s of 500ms retries
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  // Reveal the UI once boot has settled and the restored task is connected.
-  useEffect(() => {
-    if (isUiReady || isBooting) return;
-    if (isConnected) setUiReady(true);
-  }, [isUiReady, isBooting, isConnected]);
-  // Safety net: if the restored session never reports connected (backend slow/unreachable), reveal
-  // the UI anyway. Boot already passed the health check, so a live connect is sub-second; this only
-  // bites in the failure case, so keep it short.
-  useEffect(() => {
-    if (isUiReady || isBooting) return;
-    const t = setTimeout(() => setUiReady(true), 1500);
-    return () => clearTimeout(t);
-  }, [isUiReady, isBooting]);
+  const {
+    isBooting,
+    isOnboarding,
+    setOnboarding,
+    isEgressUnchosen,
+    setEgressUnchosen,
+    hasResumedExisting,
+    isUiReady,
+  } = useAppBoot({
+    activateSession,
+    loadSettings: () => loadSettings(),
+    isConnected,
+    setSessions,
+    setWorkspace,
+    setBranch,
+    setItems,
+    setUsage,
+    setModel,
+  });
 
   // The default model last read from settings: a change to it reaches the composer (see modelAfterSettings).
   const defaultModelRef = useRef("");
