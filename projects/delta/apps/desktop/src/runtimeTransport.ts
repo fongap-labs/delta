@@ -741,7 +741,7 @@ export const directRegisterAgent = (input: {
     capabilities: input.capabilities,
     eventStream: input.eventStream,
   });
-export const directSetAgentEnabled = (id: string, enabled: boolean) =>
-  invokeAuthority("agents_set_enabled", { id, enabled });
+export const directToggleAgent = (id: string, isEnabled: boolean) =>
+  invokeAuthority("agents_set_enabled", { id, isEnabled });
 export const directRollbackAgent = (id: string) =>
   invokeAuthority("agents_rollback", { id });

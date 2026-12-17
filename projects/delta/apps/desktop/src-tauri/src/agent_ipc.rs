@@ -72,9 +72,9 @@ pub fn agents_register(
 pub fn agents_set_enabled(
     state: State<'_, RuntimeRegistry>,
     id: String,
-    enabled: bool,
+    is_enabled: bool,
 ) -> Value {
-    config(&state, |store| store.set_enabled(&id, enabled))
+    config(&state, |store| store.set_enabled(&id, is_enabled))
 }
 
 #[tauri::command]

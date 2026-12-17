@@ -84,7 +84,7 @@ struct RunArgs {
     http_port: Option<u16>,
     http_bind: String,
     http_token: Option<String>,
-    allow_remote: bool,
+    is_remote_allowed: bool,
 }
 
 fn run() -> CliResult<i32> {
@@ -152,7 +152,7 @@ fn parse_run(args: &[String]) -> CliResult<Cli> {
     let mut http_port = None;
     let mut http_bind = DEFAULT_CONTROL_BIND.to_string();
     let mut http_token = None;
-    let mut allow_remote = false;
+    let mut is_remote_allowed = false;
     while index < args.len() {
         let arg = args[index].as_str();
         if is_positional_only {
@@ -199,7 +199,7 @@ fn parse_run(args: &[String]) -> CliResult<Cli> {
             }
             "--http-bind" => http_bind = take_value(args, &mut index)?,
             "--http-token" => http_token = Some(take_value(args, &mut index)?),
-            "--allow-remote" => allow_remote = true,
+            "--allow-remote" => is_remote_allowed = true,
             "--help" | "-h" => return Ok(Cli::Help),
             other if other.starts_with('-') => {
                 return usage(format!("unknown run option `{other}`"))
@@ -223,7 +223,7 @@ fn parse_run(args: &[String]) -> CliResult<Cli> {
         http_port,
         http_bind,
         http_token,
-        allow_remote,
+        is_remote_allowed,
     }))
 }
 
@@ -382,7 +382,7 @@ fn run_task(mut args: RunArgs) -> CliResult<i32> {
 
     // The control plane speaks plain HTTP with a bearer token. Loopback is the
     // only default; anything reachable from the network must be an explicit choice.
-    if !args.allow_remote
+    if !args.is_remote_allowed
         && ((args.control_port.is_some() && !is_loopback_bind(&args.control_bind))
             || (args.http_port.is_some() && !is_loopback_bind(&args.http_bind)))
     {

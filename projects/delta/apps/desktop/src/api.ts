@@ -164,7 +164,7 @@ import {
   directConfigureExtension,
   directListAgents,
   directRegisterAgent,
-  directSetAgentEnabled,
+  directToggleAgent,
   directRollbackAgent,
   type AgentConfigRow,
 } from "./runtimeTransport";
@@ -2263,8 +2263,8 @@ export async function registerAgent(input: {
   agentError(await directRegisterAgent(input));
 }
 
-export async function setAgentEnabled(id: string, enabled: boolean): Promise<void> {
-  agentError(await directSetAgentEnabled(id, enabled));
+export async function setAgentEnabled(id: string, isEnabled: boolean): Promise<void> {
+  agentError(await directToggleAgent(id, isEnabled));
 }
 
 export async function rollbackAgent(id: string): Promise<void> {
