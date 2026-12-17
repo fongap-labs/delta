@@ -16,6 +16,7 @@ import type { LocaleSnapshot } from '@deepseek-ai/dsh-client-locale/client'
 import { bundleDetailKey, type BundleDetailsState } from '../src/client/detail-store.ts'
 import { createNavigationStore } from '../src/client/navigation-store.ts'
 import { PluginManagerPage } from '../src/client/PluginManagerPage.tsx'
+import { BuiltInPluginSettingsPage, type BuiltInPluginSettingsPageProps } from '../src/client/BuiltInPluginSettingsPage.tsx'
 import { PluginRefreshToast } from '../src/client/PluginRefreshToast.tsx'
 import type { PluginManagerPageProps } from '../src/client/index.ts'
 import type { PluginTab } from '../src/client/tab-ledger.ts'
@@ -776,7 +777,7 @@ describe('PluginManagerPage', () => {
     expect(screen.getByRole('heading', { name: en.bundlesTitle })).toBeTruthy()
     expect(screen.getByRole('heading', { name: en.extensionsTitle })).toBeTruthy()
     expect(document.querySelector('[data-plugin-count]')).toBeNull()
-    expect(screen.getAllByText(en.statusBeta)).toHaveLength(1)
+    expect(screen.queryAllByText(en.statusBeta)).toHaveLength(0)
     expect(screen.getByRole('switch', { name: en.enableToggle.replace('{name}', '@acme/dsh-tool') })).toHaveProperty('disabled', false)
     expect(screen.getByText('A sidebar.')).toBeTruthy()
     expect(screen.getAllByText(en.statusProblem)).toHaveLength(1)
@@ -800,7 +801,6 @@ describe('PluginManagerPage', () => {
           '@deepseek-ai/dsh-sdk-app',
           '@deepseek-ai/dsh-acp-app',
           '@deepseek-ai/dsh-sdk-minimal',
-          '@deepseek-ai/dsh-experimental-tool-worktree',
         ].map(name => pkg({ name })),
         pkg({ name: '@acme/dsh-base', readOnlyReason: 'management-required' }),
         pkg({ name: 'dsh-better-sidebar' }),
@@ -820,18 +820,18 @@ describe('PluginManagerPage', () => {
       pkg({ name: '@deepseek-ai/dsh-timeline', optional: true, installed: false, removable: false, enabled: false }),
       pkg({ name: '@deepseek-ai/dsh-experimental-voice-input-bundle', official: true }),
     ] })
-    expect(document.querySelector(`[data-plugin-package="${name}"]`) !== null).toBe(enabled)
+    expect(document.querySelector(`[data-plugin-package="${name}"]`) !== null).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: en.moreAction }))
     expect(screen.getByRole('heading', { name: en.moreTitle, level: 1 })).toBeTruthy()
     expect(Array.from(document.querySelectorAll('[data-plugin-package]'), card => card.getAttribute('data-plugin-package'))).toEqual([
-      '@deepseek-ai/dsh-experimental-voice-input-bundle', '@deepseek-ai/dsh-timeline', name,
+      name, '@deepseek-ai/dsh-timeline', '@deepseek-ai/dsh-experimental-voice-input-bundle',
     ])
     const card = document.querySelector(`[data-plugin-package="${name}"]`) as HTMLElement
-    expect(within(card).getByText(en.statusBeta)).toBeTruthy()
+    expect(within(card).queryByText(en.statusBeta)).toBeNull()
     expect(within(card).getByRole('switch').getAttribute('aria-checked')).toBe(String(enabled))
     fireEvent.click(within(card).getByRole('button', { name: en.openDetail.replace('{name}', name) }))
     const detail = document.querySelector(`[data-plugin-detail="${name}"]`) as HTMLElement
-    expect(within(detail).getByText(en.statusBeta)).toBeTruthy()
+    expect(within(detail).queryByText(en.statusBeta)).toBeNull()
     fireEvent.click(within(detail).getByRole('switch', { name: en.enableToggle.replace('{name}', name) }))
     expect(b.actions.setEnabled).toHaveBeenCalledExactlyOnceWith(name, !enabled)
     act(() => { b.navigation.actions.setView({ kind: 'package', name }) })
@@ -866,7 +866,7 @@ describe('PluginManagerPage', () => {
     })
     const extensions = document.querySelector('[data-plugin-group="extensions"]') as HTMLElement
     expect(within(extensions).getAllByRole('listitem').map(card => card.getAttribute('data-plugin-package')))
-      .toEqual([shown, hidden])
+      .toEqual([hidden, shown])
 
     // Disabling that row takes the card away again, as removing it would.
     b.set({
@@ -896,7 +896,7 @@ describe('PluginManagerPage', () => {
 
   it.each([false, true])('shows an empty list for hidden bundles with errors and installed=%s', (installed) => {
     renderTab({
-      packages: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-experimental-tool-worktree'].map(name => pkg({
+      packages: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'].map(name => pkg({
         name, installed, error: { code: 'operation-error', diagnostic: 'Unreadable bundle' },
       })),
     })
@@ -915,14 +915,14 @@ describe('PluginManagerPage', () => {
     expect(actions.uninstall).toHaveBeenCalledExactlyOnceWith('dsh-retired')
   })
 
-  it('opens an official bundle\'s page with its beta tag and no uninstall, and switches it on', () => {
+  it('opens an official bundle\'s page with no beta tag and no uninstall, and switches it on', () => {
     const title = 'Voice input'
     const { actions } = renderTab({
       packages: [pkg({ name: '@deepseek-ai/dsh-experimental-voice-input-bundle', meta: { title }, installed: false, optional: true, removable: false, enabled: false })],
     })
     fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', title) }))
     const detail = document.querySelector('[data-plugin-detail]') as HTMLElement
-    expect(within(detail).getByText(en.statusBeta)).toBeTruthy()
+    expect(within(detail).queryByText(en.statusBeta)).toBeNull()
     expect(within(detail).queryByRole('button', { name: en.uninstallLabel.replace('{name}', title) })).toBeNull()
     fireEvent.click(within(detail).getByRole('switch', { name: en.enableToggle.replace('{name}', title) }))
     expect(actions.setEnabled).toHaveBeenCalledExactlyOnceWith('@deepseek-ai/dsh-experimental-voice-input-bundle', true)
@@ -981,24 +981,24 @@ describe('PluginManagerPage', () => {
     expect(within(detail).getAllByRole('listitem').filter(item => item.hasAttribute('data-plugin-row'))).toHaveLength(1)
   })
 
-  it('shows Computer Use permission guidance on the experimental plugins page', () => {
+  it('shows Computer Use permission guidance on the More plugins page', () => {
     const description = 'Review application access before use.'
     const { actions } = renderTab({ packages: [pkg({
       name: '@deepseek-ai/dsh-cua-bundle', enabled: false, optional: true, installed: false,
       meta: { title: 'Computer Use', description },
     })] })
     fireEvent.click(screen.getByRole('button', { name: en.moreAction }))
-    expect(screen.getByText(en.statusBeta)).toBeTruthy()
+    expect(screen.queryByText(en.statusBeta)).toBeNull()
     expect(screen.getByText(description)).toBeTruthy()
     fireEvent.click(screen.getByRole('switch', { name: en.enableToggle.replace('{name}', 'Computer Use') }))
     expect(actions.setEnabled).toHaveBeenCalledExactlyOnceWith('@deepseek-ai/dsh-cua-bundle', true)
   })
 
   it.each([
-    ['@deepseek-ai/dsh-experimental-voice-input-bundle', true],
-    ['@deepseek-ai/dsh-experimental-auto-review', true],
+    ['@deepseek-ai/dsh-experimental-voice-input-bundle', false],
+    ['@deepseek-ai/dsh-experimental-auto-review', false],
     ['@deepseek-ai/dsh-experimental-fixture-input', false],
-    ['@deepseek-ai/dsh-cua-bundle', true],
+    ['@deepseek-ai/dsh-cua-bundle', false],
     ['@acme/dsh-local-tools', false],
   ] as const)('localizes Host metadata for %s across cards, details, switches, and uninstall confirmation', (name, experimental) => {
     const meta = {
@@ -1413,7 +1413,7 @@ describe('PluginManagerPage', () => {
       expect(document.querySelector('[data-plugin-package="dsh-better-sidebar"]')).not.toBeNull()
     })
 
-    it.each([false, true])('shows one forge card and hides the standalone worktree card when enabled is %s', (enabled) => {
+    it.each([false, true])('shows one forge card and one worktree card when enabled is %s', (enabled) => {
       const forge = '@deepseek-ai/dsh-experimental-forge-bundle'
       const worktree = '@deepseek-ai/dsh-experimental-tool-worktree'
       renderTab({ packages: [
@@ -1421,10 +1421,10 @@ describe('PluginManagerPage', () => {
         pkg({ name: worktree, official: true, enabled }),
       ] })
       expect(document.querySelectorAll(`[data-plugin-package="${forge}"]`)).toHaveLength(1)
-      expect(document.querySelector(`[data-plugin-package="${worktree}"]`)).toBeNull()
+      expect(document.querySelectorAll(`[data-plugin-package="${worktree}"]`)).toHaveLength(1)
       fireEvent.click(screen.getByRole('button', { name: en.moreAction }))
       expect(document.querySelectorAll(`[data-plugin-package="${forge}"]`)).toHaveLength(1)
-      expect(document.querySelector(`[data-plugin-package="${worktree}"]`)).toBeNull()
+      expect(document.querySelectorAll(`[data-plugin-package="${worktree}"]`)).toHaveLength(1)
     })
 
     it.each([
@@ -1485,18 +1485,18 @@ describe('PluginManagerPage', () => {
       expect(actions.setEnabled).toHaveBeenCalledExactlyOnceWith(name, false)
     })
 
-    it.each([en, zh])('keeps disabled CUA on the secondary page with experimental labels', (dict) => {
+    it.each([en, zh])('keeps disabled CUA visible with its unsupported-platform reason', (dict) => {
       const name = '@deepseek-ai/dsh-cua-bundle'
       const entry = (enabled: boolean) => pkg({ name, official: true, enabled, meta: { title: 'Computer Use' } })
       const b = renderTab({ packages: [entry(false)] })
       b.setLanguage(dict)
-      expect(document.querySelector(`[data-plugin-package="${name}"]`)).toBeNull()
+      expect(document.querySelector(`[data-plugin-package="${name}"]`)).not.toBeNull()
       fireEvent.click(screen.getByRole('button', { name: dict.moreAction }))
       const card = document.querySelector(`[data-plugin-package="${name}"]`) as HTMLElement
-      expect(within(card).getByText(dict.statusBeta)).toBeTruthy()
+      expect(within(card).queryByText(dict.statusBeta)).toBeNull()
       fireEvent.click(within(card).getByRole('button', { name: dict.openDetail.replace('{name}', 'Computer Use') }))
       const detail = document.querySelector('[data-plugin-detail]') as HTMLElement
-      expect(within(detail).getByText(dict.statusBeta)).toBeTruthy()
+      expect(within(detail).queryByText(dict.statusBeta)).toBeNull()
       fireEvent.click(within(detail).getByRole('switch', { name: dict.enableToggle.replace('{name}', 'Computer Use') }))
       expect(b.actions.setEnabled).toHaveBeenCalledExactlyOnceWith(name, true)
       b.set({ packages: [entry(true)] })
@@ -1504,13 +1504,13 @@ describe('PluginManagerPage', () => {
       expect(screen.getByRole('heading', { name: dict.moreTitle, level: 1 })).toBeTruthy()
       fireEvent.click(screen.getByRole('button', { name: dict.backToList }))
       const enabledCard = document.querySelector(`[data-plugin-package="${name}"]`) as HTMLElement
-      expect(within(enabledCard).getByText(dict.statusBeta)).toBeTruthy()
+      expect(within(enabledCard).queryByText(dict.statusBeta)).toBeNull()
       fireEvent.click(within(enabledCard).getByRole('switch', { name: dict.enableToggle.replace('{name}', 'Computer Use') }))
       expect(b.actions.setEnabled).toHaveBeenLastCalledWith(name, false)
       b.set({ packages: [entry(false)] })
-      expect(document.querySelector(`[data-plugin-package="${name}"]`)).toBeNull()
+      expect(document.querySelector(`[data-plugin-package="${name}"]`)).not.toBeNull()
       fireEvent.click(screen.getByRole('button', { name: dict.moreAction }))
-      expect(document.querySelector(`[data-plugin-package="${name}"]`)).toBeTruthy()
+      expect(document.querySelector(`[data-plugin-package="${name}"]`)).not.toBeNull()
     })
 
     it.each([
@@ -1527,12 +1527,12 @@ describe('PluginManagerPage', () => {
       expect(screen.getByRole('heading', { name: en.moreTitle, level: 1 })).toBeTruthy()
       expect(document.querySelector(`[data-plugin-package="${name}"]`)).not.toBeNull()
       fireEvent.click(screen.getByRole('button', { name: en.backToList }))
-      expect(document.querySelector(`[data-plugin-package="${name}"]`)).toBeNull()
+      expect(document.querySelector(`[data-plugin-package="${name}"]`)).not.toBeNull()
     })
 
     it.each([
       '@deepseek-ai/dsh-experimental-inspector-profile',
-    ])('pins enabled %s onto the main list and removes it when disabled', (first) => {
+    ])('keeps %s on the main list whether enabled or disabled', (first) => {
       const team = '@deepseek-ai/dsh-experimental-voice-input-bundle'
       const second = '@deepseek-ai/dsh-experimental-cot-translation-bundle'
       const entry = (name: string, enabled: boolean): PackageView => pkg({ name, official: true, enabled })
@@ -1541,30 +1541,30 @@ describe('PluginManagerPage', () => {
         const list = document.querySelector(`[data-plugin-group="${group}"]`) as HTMLElement
         return within(list).getAllByRole('listitem').map(card => card.getAttribute('data-plugin-package'))
       }
-      expect(cards('extensions')).toEqual([team, second])
+      expect(cards('extensions')).toEqual([second, team, first])
       fireEvent.click(screen.getByRole('button', { name: en.moreAction }))
-      expect(cards('more')).toEqual([team, first, second])
+      expect(cards('more')).toEqual([second, team, first])
       fireEvent.click(screen.getByRole('switch', { name: en.enableToggle.replace('{name}', first) }))
       expect(b.actions.setEnabled).toHaveBeenCalledWith(first, true)
       b.set({ packages: [entry(second, true), entry(team, true), entry(first, true)] })
-      expect(cards('more')).toEqual([team, first, second])
+      expect(cards('more')).toEqual([second, team, first])
       fireEvent.click(screen.getByRole('button', { name: en.backToList }))
-      expect(cards('extensions')).toEqual([team, first, second])
+      expect(cards('extensions')).toEqual([second, team, first])
       fireEvent.click(screen.getByRole('switch', { name: en.enableToggle.replace('{name}', first) }))
       expect(b.actions.setEnabled).toHaveBeenCalledWith(first, false)
       b.set({ packages: [entry(second, true), entry(team, true), entry(first, false)] })
-      expect(cards('extensions')).toEqual([team, second])
+      expect(cards('extensions')).toEqual([second, team, first])
       fireEvent.click(screen.getByRole('button', { name: en.moreAction }))
-      expect(cards('more')).toEqual([team, first, second])
+      expect(cards('more')).toEqual([second, team, first])
     })
 
-    it('returns a held-back bundle opened outside the lists to the list that shows it', () => {
+    it('returns a bundle opened outside the lists to the list that shows it', () => {
       const name = '@deepseek-ai/dsh-experimental-session-titles-bundle'
       const b = renderTab({ packages: [pkg({ name, official: true, enabled: false })] })
       act(() => { b.navigation.actions.setView({ kind: 'package', name }) })
       expect(document.querySelector(`[data-plugin-detail="${name}"]`)).toBeTruthy()
-      fireEvent.click(screen.getByRole('button', { name: en.backToPackage.replace('{name}', en.moreTitle) }))
-      expect(screen.getByRole('heading', { name: en.moreTitle, level: 1 })).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: en.backToList }))
+      expect(screen.getByRole('heading', { name: en.title, level: 1 })).toBeTruthy()
       b.set({ packages: [pkg({ name, official: true, enabled: true })] })
       act(() => { b.navigation.actions.setView({ kind: 'package', name }) })
       fireEvent.click(screen.getByRole('button', { name: en.backToList }))
@@ -1679,18 +1679,15 @@ describe('PluginManagerPage', () => {
     expect(document.querySelector('[data-plugin-name]')?.textContent).toBe(name)
   })
 
-  it.each([
-    { locale: en, placeholder: 'for example dsh-plugin-whale-pet' },
-    { locale: zh, placeholder: '例如 dsh-plugin-whale-pet' },
-  ])('uses the package example in $placeholder and the install guide', ({ locale, placeholder }) => {
+  it.each([{ locale: en }, { locale: zh }])('uses the package example in the $locale.installSpecPlaceholder placeholder and the install guide', ({ locale }) => {
     const { actions, setLanguage } = renderTab({ install: { ...IDLE_INSTALL, open: true } })
     setLanguage(locale)
-    expect(screen.getByPlaceholderText(placeholder)).toBeTruthy()
+    expect(screen.getByPlaceholderText(locale.installSpecPlaceholder)).toBeTruthy()
     expect(screen.getByText(locale.installUpgradeNotice)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: locale.installGuideToggle }))
-    expect(screen.getByText('dsh-plugin-whale-pet')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: locale.installGuideFillAria.replace('{example}', 'dsh-plugin-whale-pet') }))
-    expect(actions.editInstallSpec).toHaveBeenCalledExactlyOnceWith('dsh-plugin-whale-pet')
+    expect(screen.getByText(locale.installGuideIdExample)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: locale.installGuideFillAria.replace('{example}', locale.installGuideIdExample) }))
+    expect(actions.editInstallSpec).toHaveBeenCalledExactlyOnceWith(locale.installGuideIdExample)
   })
 
   it.each([
@@ -2577,21 +2574,21 @@ describe('PluginManagerPage', () => {
         pkg({ name, official: true, enabled: false }),
         pkg({ name: '@deepseek-ai/dsh-subagent-codex', official: true, enabled: false }),
       ] })
-      expect(document.querySelector(`[data-plugin-package="${name}"]`)).toBeNull()
+      expect(document.querySelector(`[data-plugin-package="${name}"]`)).not.toBeNull()
       set({ highlight: name })
       expect(screen.getByRole('heading', { name: en.title, level: 1 })).toBeTruthy()
-      expect(scrollIntoView).not.toHaveBeenCalled()
+      expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'center', behavior: 'smooth' })
       set({ highlight: null })
       fireEvent.click(screen.getByRole('button', { name: en.moreAction }))
       set({ highlight: name })
       expect(screen.getByRole('heading', { name: en.moreTitle, level: 1 })).toBeTruthy()
       expect(document.querySelector(`[data-plugin-package="${name}"]`)?.hasAttribute('data-plugin-highlight')).toBe(true)
-      expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'center', behavior: 'smooth' })
+      expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'center', behavior: 'smooth' })
       act(() => { vi.advanceTimersByTime(1_600) })
       fireEvent.click(screen.getByRole('button', { name: en.backToList }))
       expect(screen.getByRole('heading', { name: en.title, level: 1 })).toBeTruthy()
-      expect(document.querySelector(`[data-plugin-package="${name}"]`)).toBeNull()
-      expect(scrollIntoView).toHaveBeenCalledTimes(1)
+      expect(document.querySelector(`[data-plugin-package="${name}"]`)).not.toBeNull()
+      expect(scrollIntoView).toHaveBeenCalledTimes(2)
       set({ packages: [pkg({ name, official: true, enabled: false })] })
       act(() => { vi.advanceTimersByTime(799) })
       expect(actions.clearHighlight).not.toHaveBeenCalled()
@@ -2806,11 +2803,30 @@ it('supplies the accepted entry values and atomic mutation action to a custom pl
   const form: ConfigPageForm = {
     state: { status: 'ready', value: { count: 2 }, base: {}, user: {}, revision: 7, writable: true }, mutate,
   }
-  renderTab({}, { items: [{ id: 'custom', label: 'Custom' }] }, {
-    'plugins.item:custom': (view, _owner, supplied) => view === 'summary' ? 'Custom summary'
-      : <button onClick={() => { void supplied!.mutate([{ op: 'set', path: ['count'], value: 3 }], supplied!.state.revision) }}>Save custom</button>,
-  }, { custom: form })
-  fireEvent.click(screen.getByText('Custom'))
+  const ledger = createSnapshotStore({ ...NO_CONFIG, items: [{ id: 'custom', label: 'Custom' }] })
+  const configurations = createSnapshotStore({ view: { namespaces: [{ ns: 'custom' }] } } as never)
+  const selectFrom = <T,>(store: { getSnapshot: () => T }) =>
+    <R,>(selector: (value: T) => R): R => selector(store.getSnapshot())
+  const pageProps = {
+    close: () => {},
+    t,
+    useAccess: () => true,
+    useSessionAccess: () => true,
+    useWorkspaceAccess: () => true,
+    useRemoteAccess: () => true,
+    useConfigLedger: selectFrom(ledger),
+    useConfigurations: selectFrom(configurations),
+    configForm: () => ({ getSnapshot: () => form.state, mutate: form.mutate }),
+    renderSlot: (name: string, props: Record<string, unknown>, options?: { only?: string }) => {
+      if (name !== 'plugins.item' || options?.only !== 'custom') return null
+      if (props['view'] === 'summary') return 'Custom summary'
+      const page = props['form'] as ConfigPageForm
+      return <button onClick={() => { void page.mutate([{ op: 'set', path: ['count'], value: 3 }], page.state.revision) }}>Save custom</button>
+    },
+  } as unknown as BuiltInPluginSettingsPageProps
+  render(<BuiltInPluginSettingsPage {...pageProps} />)
+  expect(screen.getByText('Custom')).toBeTruthy()
+  expect(screen.getByText('Custom summary')).toBeTruthy()
   fireEvent.click(screen.getByText('Save custom'))
   expect(mutate).toHaveBeenCalledWith([{ op: 'set', path: ['count'], value: 3 }], 7)
 })
@@ -2826,7 +2842,7 @@ describe('on-demand Official bundles', () => {
   it('keeps one card on the secondary page before installation, after installation, and after removal', () => {
     const entry = catalog()
     const { actions, set } = renderTab({ packages: [entry] })
-    expect(document.querySelector(`[data-plugin-package="${name}"]`)).toBeNull()
+    expect(document.querySelector(`[data-plugin-package="${name}"]`)).not.toBeNull()
     fireEvent.click(screen.getByRole('button', { name: en.moreAction }))
     const assertOfficial = () => {
       expect(document.querySelectorAll(`[data-plugin-package="${name}"]`)).toHaveLength(1)

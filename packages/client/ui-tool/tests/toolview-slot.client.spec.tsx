@@ -22,9 +22,19 @@ import { apply as applyConversation, inject as injectConversation } from '@deeps
 import { apply as applyTool, inject as injectTool } from '@deepseek-ai/dsh-client-ui-tool/client'
 import type { ToolCallViewProps } from '@deepseek-ai/dsh-client-ui-tool/client'
 import { PartialArguments } from '@deepseek-ai/dsh-util-values'
+import type { HostObservable, SnapshotSelectorHook, UiRendererService } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { toolSessionEvents } from './tool-fixtures.client.ts'
 
 const SID = 's1' as SessionId
+/** Minimal renderer face: the Chat target only binds a snapshot selector and mounts once. */
+function createTestRenderer(): UiRendererService {
+  return {
+    mount: () => () => {},
+    bindSnapshotSelector<T>(source: HostObservable<T>): SnapshotSelectorHook<T> {
+      return selector => selector(source.getSnapshot())
+    },
+  }
+}
 // jsdom omits font loading events used by the resident composer.
 const fonts = Object.getOwnPropertyDescriptor(document, 'fonts')
 
@@ -82,6 +92,7 @@ const LAYOUT_CHILDREN = {
  */
 async function bench(nodes: ToolResultNode[]) {
   const runtime = await SlotTestRuntime.create()
+  runtime.ctx.provide('uiRenderer', createTestRenderer())
   runtime.ctx.provide('fileDrag', { actions: { prepare: async () => ({ start: () => true, release: () => {} }), reportFailure: () => {} }, read: () => undefined } satisfies import('@deepseek-ai/cordis').Context['fileDrag'])
   const openWorkspacePath = vi.fn(async () => ({ ok: true, value: { opened: true } }))
   runtime.remote.provideNamespaces({ session: { openWorkspacePath } })
@@ -96,6 +107,7 @@ async function bench(nodes: ToolResultNode[]) {
       beforeOpen(SID)
     }),
     openSession: vi.fn(),
+    searchNavigation: { getSnapshot: () => null, subscribe: () => () => {} },
   } as never)
   const locale = new LocaleRuntime(runtime.ctx)
   runtime.ctx.provide('locale', locale)
@@ -276,10 +288,10 @@ describe('keyed toolview hole through the real machinery', () => {
     // names its act and carries the package id rather than falling back to the
     // generic "Tool call · <name> · <id>" row.
     const rowText = (name: string) => view.container.querySelector(`[data-tool="${name}"]`)?.textContent
-    expect(rowText('cordis_runtime_inspect')).toContain('Query Cordis environment')
-    expect(rowText('cordis_run')).toContain('Run Cordis Plugindyn-2')
-    expect(rowText('cordis_stop')).toContain('Stop Cordis Plugindyn-2')
-    expect(rowText('cordis_undefine')).toContain('Remove Cordis Plugindyn-2')
+    expect(rowText('cordis_runtime_inspect')).toContain('Inspect runtime')
+    expect(rowText('cordis_run')).toContain('Run plugindyn-2')
+    expect(rowText('cordis_stop')).toContain('Stop plugindyn-2')
+    expect(rowText('cordis_undefine')).toContain('Remove plugindyn-2')
     // No run-control verb is a code row; the program is cordis_define's, and its
     // own keyed card owns that rendering.
     expect(view.container.querySelector('[data-variant="code"]')).toBeNull()
@@ -362,6 +374,7 @@ describe('keyed toolview hole through the real machinery', () => {
 describe('registrant declaration injection', () => {
   it('runs a registrant before ui-tool and waits on the actual toolview declaration', async () => {
     const runtime = await SlotTestRuntime.create()
+    runtime.ctx.provide('uiRenderer', createTestRenderer())
     runtime.ctx.provide('fileDrag', { actions: { prepare: async () => ({ start: () => true, release: () => {} }), reportFailure: () => {} }, read: () => undefined } satisfies import('@deepseek-ai/cordis').Context['fileDrag'])
     runtime.remote.provideNamespaces({
       session: {

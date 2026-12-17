@@ -1838,9 +1838,9 @@ describe('Task detail metrics', () => {
     // right-panel placement states the cross size that lands its rule on the
     // conversation header's rule, and the actions keep the mock's -8px inset.
     const tabStrip = /^\.detailTabsBar\s*\{([^}]*)\}/m.exec(stylesheet)?.[1] ?? ''
-    expect(tabStrip).toMatch(/min-height:\s*44px;/)
+    expect(tabStrip).toMatch(/min-height:\s*var\(--delta-size-44\);/)
     const placement = /^\.tabBody > \.detail \.detailTabsBar\s*\{([^}]*)\}/m.exec(stylesheet)?.[1] ?? ''
-    expect(placement).toMatch(/min-height:\s*37px;/)
+    expect(placement).toMatch(/min-height:\s*var\(--delta-size-37\);/) 
     expect(tabStrip).toMatch(/padding:\s*0 var\(--detail-gutter\);/)
     expect(stylesheet).toMatch(/\.detailActions\s*\{[^}]*margin-right:\s*calc\(-1 \* var\(--delta-space-2\)\);/)
     // The mock's `.detail-heading` is the scrolling rule view's first content:
@@ -1857,10 +1857,10 @@ describe('Task detail metrics', () => {
     const instruction = /\.instruction\s*\{([^}]*)\}/.exec(stylesheet)?.[1] ?? ''
     expect(instruction).toMatch(/min-height:\s*112px;/)
     // The box grows with its content from the resting height to the 160px cap.
-    expect(instruction).toMatch(/max-height:\s*160px;/)
+    expect(instruction).toMatch(/max-height:\s*var\(--delta-size-160\);/)
     expect(instruction).toMatch(/field-sizing:\s*content;/)
     expect(instruction).toMatch(/padding:\s*var\(--delta-space-3\);/)
-    expect(instruction).toMatch(/border:\s*0\.5px solid var\(--delta-alias-border-l3\);/)
+    expect(instruction).toMatch(/border:\s*var\(--delta-border-width-hairline\) solid var\(--delta-alias-border-l3\);/)
     expect(instruction).toMatch(/border-radius:\s*var\(--delta-radius-lg\);/)
     // The mock inherits the instruction's 14px text and pins its own 24px leading.
     expect(instruction).toMatch(/font-size:\s*var\(--delta-font-size-14\);/)
@@ -1887,7 +1887,7 @@ describe('Mock detail metrics shared with the task list', () => {
     // The mock's notice box: its own 12px/14px padding, 9px gap, top
     // alignment, surface fill, 10px radius, and 20px below.
     expect(notice).toMatch(/padding:\s*var\(--delta-space-3\)\s*var\(--delta-space-3-5\);/)
-    expect(notice).toMatch(/gap:\s*9px;/)
+    expect(notice).toMatch(/gap:\s*var\(--delta-space-2-25\);/)
     expect(notice).toMatch(/align-items:\s*flex-start;/)
     expect(notice).toMatch(/background:\s*var\(--delta-specific-sidebar-fill\);/)
     expect(notice).toMatch(/border-radius:\s*var\(--delta-radius-lg\);/)
@@ -1931,7 +1931,7 @@ describe('Mock detail metrics shared with the task list', () => {
     // jsdom computes no layout, so the values are read from the applied
     // stylesheet the way the detail-metric assertions above read it.
     expect(rule('pageScroll')).toMatch(/overflow:\s*auto;/)
-    expect(rule('pageContent')).toMatch(/max-width:\s*calc\(960px \+ 2 \* clamp\(24px, 4vw, 48px\)\);/)
+    expect(rule('pageContent')).toMatch(/max-width:\s*calc\(var\(--delta-size-960\) \+ 2 \* clamp\(var\(--delta-size-24\), 4vw, var\(--delta-size-48\)\)\);/)
     expect(rule('pageContent')).toMatch(/margin:\s*0 auto;/)
     // The Plugins page's own column inset, shared by both first-level pages:
     // inline and bottom only, because the heading row owns the top inset.
@@ -1946,7 +1946,7 @@ describe('Mock detail metrics shared with the task list', () => {
     // The Plugins page's macOS head clearance above that same row inset, so the
     // heading clears the hiddenInset titlebar and keeps the 76px total offset.
     expect(stylesheet).toMatch(
-      /\[data-platform='darwin'\][^{]*\.pageHeading\s*\{[^}]*padding-top:\s*calc\(28px \+ var\(--delta-frame-top-clearance, 0px\)\);/,
+      /\[data-platform='darwin'\][^{]*\.pageHeading\s*\{[^}]*padding-top:\s*calc\(var\(--delta-size-28\) \+ var\(--delta-frame-top-clearance, 0px\)\);/,
     )
     // The column keeps no top inset of its own, on either platform.
     expect(stylesheet).not.toMatch(
@@ -1956,7 +1956,7 @@ describe('Mock detail metrics shared with the task list', () => {
     expect(rule('creationActions')).toMatch(/gap:\s*var\(--delta-space-4\);/)
     // The New action and the bulk cleanup share this capsule geometry.
     const headerAction = rule('headerAction')
-    expect(headerAction).toMatch(/height:\s*32px;/)
+    expect(headerAction).toMatch(/height:\s*var\(--delta-size-32\);/)
     expect(headerAction).toMatch(/font-size:\s*var\(--delta-font-size-13\);/)
     expect(headerAction).toMatch(/padding:\s*0 var\(--delta-space-3\);/)
     expect(headerAction).toMatch(/border-radius:\s*var\(--delta-radius-md\);/)
@@ -1969,7 +1969,7 @@ describe('Mock detail metrics shared with the task list', () => {
     expect(rule('filters')).toMatch(/gap:\s*var\(--delta-space-2\) var\(--delta-space-3\);/)
     expect(rule('filters')).toMatch(/margin-bottom:\s*var\(--delta-space-3-5\);/)
     const tab = rule('filterTab')
-    expect(tab).toMatch(/height:\s*28px;/)
+    expect(tab).toMatch(/height:\s*var\(--delta-size-28\);/)
     expect(tab).toMatch(/padding:\s*0 var\(--delta-space-2-5\);/)
     expect(tab).toMatch(/border-radius:\s*var\(--delta-radius-sm\);/)
     expect(tab).toMatch(/font-size:\s*var\(--delta-font-size-14\);/)
@@ -1977,24 +1977,24 @@ describe('Mock detail metrics shared with the task list', () => {
     expect(rule('filterTabActive')).not.toMatch(/font-weight/)
     // The search row fixes the mock's 36px control height for the field and the
     // square More trigger, and keeps the hairline at the repository's 0.5px.
-    expect(rule('searchTools')).toMatch(/--task-search-height:\s*36px;/)
+    expect(rule('searchTools')).toMatch(/--task-search-height:\s*var\(--delta-size-36\);/)
     expect(rule('catalogMore')).toMatch(/width:\s*var\(--task-search-height\);/)
     expect(rule('catalogMore')).toMatch(/height:\s*var\(--task-search-height\);/)
     expect(rule('catalogMore')).toMatch(/padding:\s*0;/)
     const field = rule('searchField')
     expect(field).toMatch(/height:\s*var\(--task-search-height\);/)
     expect(field).toMatch(/padding:\s*0 var\(--delta-space-2-5\);/)
-    expect(field).toMatch(/border:\s*0\.5px solid var\(--delta-alias-border-l3\);/)
+    expect(field).toMatch(/border:\s*var\(--delta-border-width-hairline\) solid var\(--delta-alias-border-l3\);/)
     expect(field).toMatch(/border-radius:\s*var\(--delta-radius-md\);/)
     expect(stylesheet).toMatch(/\.searchField:hover\s*\{[^}]*border-color:\s*var\(--delta-alias-border-l2\);/)
     expect(stylesheet)
       .toMatch(/\.searchField:focus-within\s*\{[^}]*border-color:\s*var\(--delta-alias-state-business-primary\);/)
-    expect(stylesheet).toMatch(/\.searchField > :first-child svg\s*\{[^}]*width:\s*14px;/)
+    expect(stylesheet).toMatch(/\.searchField > :first-child svg\s*\{[^}]*width:\s*var\(--delta-size-14\);/)
     expect(stylesheet).toMatch(/\.searchField input::placeholder\s*\{[^}]*color:\s*var\(--delta-alias-label-tertiary\);/)
     expect(stylesheet).toMatch(/\.searchField input::-webkit-search-cancel-button\s*\{[^}]*display:\s*none;/)
     expect(rule('searchClear')).toMatch(/margin-right:\s*calc\(-1 \* var\(--delta-space-1-5\)\);/)
     expect(rule('searchClear')).toMatch(/color:\s*var\(--delta-alias-label-tertiary\);/)
-    expect(stylesheet).toMatch(/\.searchClear svg\s*\{[^}]*width:\s*14px;/)
+    expect(stylesheet).toMatch(/\.searchClear svg\s*\{[^}]*width:\s*var\(--delta-size-14\);/)
     // The 2px column gap, the hover surface flush with the page column, the
     // 8px content inset, and no separator.
     expect(rule('listRows')).toMatch(/gap:\s*var\(--delta-space-0-5\);/)
@@ -2011,17 +2011,17 @@ describe('Mock detail metrics shared with the task list', () => {
     expect(rule('selectedRow')).toMatch(/background:\s*var\(--delta-alias-interactive-bg-hover\);/)
     // The inline glyph on the title line, sized to the 20px leading.
     const glyph = rule('rowGlyph')
-    expect(glyph).toMatch(/width:\s*16px;/)
-    expect(glyph).toMatch(/height:\s*20px;/)
+    expect(glyph).toMatch(/width:\s*var\(--delta-size-16\);/)
+    expect(glyph).toMatch(/height:\s*var\(--delta-size-20\);/)
     expect(glyph).toMatch(/margin-top:\s*var\(--delta-space-0-5\);/)
     expect(glyph).toMatch(/color:\s*var\(--delta-alias-label-tertiary\);/)
     const title = rule('rowTitle')
     expect(title).toMatch(/font-weight:\s*var\(--delta-font-weight-medium\);/)
-    expect(title).toMatch(/line-height:\s*23px;/)
+    expect(title).toMatch(/line-height:\s*var\(--delta-line-height-23\);/)
     const summary = rule('rowSummary')
     expect(summary).toMatch(/margin-top:\s*var\(--delta-space-0-5\);/)
     expect(summary).toMatch(/font-size:\s*var\(--delta-font-size-13\);/)
-    expect(summary).toMatch(/line-height:\s*21px;/)
+    expect(summary).toMatch(/line-height:\s*var\(--delta-line-height-21\);/)
     expect(summary).toMatch(/color:\s*var\(--delta-alias-label-tertiary\);/)
     // The title keeps one step at every width, so no breakpoint raises it past
     // the sibling first-level page's title.
@@ -2072,16 +2072,16 @@ describe('Mock detail metrics shared with the task list', () => {
   })
 
   it('steps the detail gutter at the mock breakpoints and drops the retired 18px step', () => {
-    expect(stylesheet).toMatch(/@media \(max-width: 1100px\)\s*\{\s*\.detail\s*\{[^}]*--detail-gutter:\s*20px;/)
-    expect(stylesheet).toMatch(/@media \(max-width: 400px\)\s*\{\s*\.detail\s*\{[^}]*--detail-gutter:\s*16px;/)
+    expect(stylesheet).toMatch(/@media \(--delta-breakpoint-wide\)\s*\{\s*\.detail\s*\{[^}]*--detail-gutter:\s*var\(--delta-size-20\);/)
+    expect(stylesheet).toMatch(/@media \(--delta-breakpoint-phone-narrow\)\s*\{\s*\.detail\s*\{[^}]*--detail-gutter:\s*var\(--delta-size-16\);/)
     expect(stylesheet).not.toMatch(/--detail-gutter:\s*18px;/)
     // The footer uses the stepped gutter; feedback inherits the scroller's inset.
-    expect(rule('saveFooter')).toMatch(/padding:\s*20px var\(--detail-gutter\);/)
+    expect(rule('saveFooter')).toMatch(/padding:\s*var\(--delta-space-5\) var\(--detail-gutter\);/)
     expect(rule('saveFailure')).toMatch(/padding:\s*var\(--delta-space-3\) 0 0;/)
     // The mock's `.automation-detail .detail-titlebar` narrows the strip's gap
     // at this width and closes the actions' group gap, while the strip above
     // the breakpoint keeps its 20px.
-    const narrow = /@media \(max-width: 400px\)\s*\{([\s\S]*?)\n\}/.exec(stylesheet)?.[1] ?? ''
+    const narrow = /@media \(--delta-breakpoint-phone-narrow\)\s*\{([\s\S]*?)\n\}/.exec(stylesheet)?.[1] ?? ''
     expect(rule('detailTabsBar')).toMatch(/gap:\s*var\(--delta-space-5\);/)
     expect(narrow).toMatch(/\.detailTabsBar\s*\{[^}]*gap:\s*var\(--delta-space-4\);/)
     expect(narrow).toMatch(/\.detailActions\s*\{[^}]*gap:\s*0;/)
@@ -2140,7 +2140,7 @@ describe('Task manager deletion', () => {
     // that holds it, and the scrolling content must sit inside that cap instead
     // of pinning a number that a wrong layer padding could not contradict.
     installStyles({ confirmDialog: css.confirmDialog, confirmContent: css.confirmContent, confirmPrompt: css.confirmPrompt })
-    expect(getComputedStyle(dialog).maxHeight).toBe(`calc(100dvh - ${MODAL_LAYER_PADDING * 2}px)`)
+    expect(getComputedStyle(dialog).maxHeight).toBe(`calc(100dvh - var(--delta-size-${MODAL_LAYER_PADDING * 2}))`)
     expect(getComputedStyle(content).overflowY).toBe('auto')
     // The instruction is a three-line excerpt, so a long one cannot stretch the dialog.
     const prompt = within(content).getByText(/^Review release/)

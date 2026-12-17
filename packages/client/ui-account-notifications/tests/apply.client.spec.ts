@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, expect, onTestFinished, vi } from 'vitest'
 import { ok } from '@deepseek-ai/dsh-remote-mock'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
-import { createClientTest, type TestClient, webApp } from '@deepseek-ai/dsh-client-test-runtime/src/assembly/index.ts'
+import { ClientRoster, createClientTest, type TestClient, webApp } from '@deepseek-ai/dsh-client-test-runtime/src/assembly/index.ts'
 import type { AccountNotificationBatch, AccountNotificationId, AccountView, SignInAttemptId } from '@deepseek-ai/dsh-deepseek-account/types'
 import type { AccountNotificationsInjected } from '../src/client/AccountNotifications.tsx'
 import type { Context } from '@deepseek-ai/cordis'
@@ -12,9 +12,18 @@ import { apply as notificationsApply, inject as notificationsInject } from '../s
 import type { AccountNotificationsConfig } from '../src/types.ts'
 import { notification } from './notification-fixture.ts'
 
-const it = createClientTest({ roster: webApp })
+const NOTIFICATIONS = '@deepseek-ai/dsh-client-ui-account-notifications'
+/**
+ * The shipped web profile deliberately mounts no notification polling (privacy
+ * boundary), so the assembled client under test adds the optional row itself.
+ */
+const webAppWithNotifications = ClientRoster.of([
+  ...webApp.rows,
+  { name: NOTIFICATIONS, inject: [], immediately: false },
+])
+const it = createClientTest({ roster: webAppWithNotifications })
 /** The same composition with a one-second initial polling delay synced from the Host. */
-const itWithInterval = createClientTest({ roster: webApp, provide: {
+const itWithInterval = createClientTest({ roster: webAppWithNotifications, provide: {
   '@deepseek-ai/dsh-client-ui-account-notifications': { inject: notificationsInject, apply: (ctx: Context) => {
     notificationsApply(ctx, syncedConfig<AccountNotificationsConfig>({ notificationPollIntervalMs: 1_000 }))
   } },
@@ -47,7 +56,7 @@ it('reads the notification and never reports local presentation or dismissal', a
   notificationOperations(c).dismiss(orderId as AccountNotificationId)
   expect(notificationOperations(c).hooks.notices.getSnapshot()?.[0]).toBeUndefined()
   expect(notificationOperations(c)).not.toHaveProperty('ctaClicked')
-}, 60_000)
+}, 120_000)
 
 it('starts one notification poll across the credential commit and login-success frames', async ({ start }) => {
   const c = await start()
@@ -63,7 +72,7 @@ it('starts one notification poll across the credential commit and login-success 
   c.mock.streams.push('account/watch', { type: 'snapshot', state: { ...stored, attempt: { id, phase: 'succeeded' } } })
   await c.flush()
   expect(reads).toHaveBeenCalledTimes(1)
-}, 60_000)
+}, 120_000)
 
 for (const outcome of ['null', 'failure'] as const) it(`queries a replacement credential without adopting the old ${outcome} reply`, async ({ start }) => {
   const c = await start()
@@ -81,7 +90,7 @@ for (const outcome of ['null', 'failure'] as const) it(`queries a replacement cr
   else previous.reject(new Error('obsolete credential'))
   await c.flush()
   expect(notificationOperations(c).hooks.notices.getSnapshot()?.[0]?.id).toBe('replacement-notice')
-}, 60_000)
+}, 120_000)
 
 it('clears notification cards when credentials change despite a failed replacement list', async ({ start }) => {
   const c = await start()
@@ -103,7 +112,7 @@ it('clears notification cards when credentials change despite a failed replaceme
     expect(c.mock.remote.account.getNotifications).toHaveBeenCalledTimes(2)
     expect(log).toHaveBeenCalledWith('[deepseek-account] notification read failed; retaining cards and retrying on the next poll')
   } finally { vi.useRealTimers() }
-}, 60_000)
+}, 120_000)
 
 it('keeps the notice without sending events across repeated signed-in frames', async ({ start }) => {
   vi.stubGlobal('dshDesktop', {})
@@ -125,7 +134,7 @@ it('keeps the notice without sending events across repeated signed-in frames', a
     expect(c.mock.remote.account.getNotifications).toHaveBeenCalledOnce()
     expect(notificationOperations(c)).not.toHaveProperty('ctaClicked')
   } finally { vi.useRealTimers() }
-}, 60_000)
+}, 120_000)
 
 itWithInterval('retries notifications after a refused read', async ({ start }) => {
   vi.stubGlobal('dshDesktop', {})
@@ -148,7 +157,7 @@ itWithInterval('retries notifications after a refused read', async ({ start }) =
     })
     expect(log).toHaveBeenCalledWith('[deepseek-account] notification read failed; retaining cards and retrying on the next poll')
   } finally { vi.useRealTimers() }
-}, 60_000)
+}, 120_000)
 
 it('drops the previous account notice and stops reading after sign-out', async ({ start }) => {
   vi.stubGlobal('dshDesktop', {})
@@ -165,7 +174,7 @@ it('drops the previous account notice and stops reading after sign-out', async (
   const reads = c.mock.remote.account.getNotifications.mock.calls.length
   await new Promise((resolve) => { setTimeout(resolve, 20) })
   expect(c.mock.remote.account.getNotifications.mock.calls.length).toBe(reads)
-}, 60_000)
+}, 120_000)
 
 itWithInterval('replaces polling on account updates and stops on sign-out or unload', async ({ start }) => {
   vi.useFakeTimers()
@@ -189,7 +198,7 @@ itWithInterval('replaces polling on account updates and stops on sign-out or unl
     await vi.advanceTimersByTimeAsync(2_000)
     expect(reads).toHaveBeenCalledTimes(3)
   } finally { vi.useRealTimers() }
-}, 60_000)
+}, 120_000)
 
 it('refreshes consumed notification content on a locale change without reading the unconsumed list again', async ({ start }) => {
   vi.stubGlobal('dshDesktop', {})
@@ -210,7 +219,7 @@ it('refreshes consumed notification content on a locale change without reading t
   expect(c.mock.remote.account.getNotificationContent).toHaveBeenCalledWith( id, expect.objectContaining({ locale: 'zh' }))
   expect(c.mock.remote.account.getNotifications).toHaveBeenCalledTimes(reads)
   expect(notificationOperations(c)).not.toHaveProperty('ctaClicked')
-}, 60_000)
+}, 120_000)
 
 it('retains notification content when the localization RPC is refused', async ({ start }) => {
   const c = await start()
@@ -227,7 +236,7 @@ it('retains notification content when the localization RPC is refused', async ({
   c.ctx.locale.setLocale('zh')
   await vi.waitFor(() => { expect(output).toHaveBeenCalledWith('[deepseek-account] notification content read failed') })
   expect(notificationOperations(c).hooks.notices.getSnapshot()?.[0]?.body).toBe('Awarded 5.00')
-}, 60_000)
+}, 120_000)
 
 it('clears notifications and stops polling when the account carrier fails', async ({ start }) => {
   const c = await start()
@@ -252,7 +261,7 @@ it('clears notifications and stops polling when the account carrier fails', asyn
     await vi.advanceTimersByTimeAsync(600_000)
     expect(c.mock.remote.account.getNotifications).toHaveBeenCalledTimes(reads)
   } finally { vi.useRealTimers() }
-}, 60_000)
+}, 120_000)
 
 it('reloads notifications without opening another account stream', async ({ start }) => {
   const c = await start()

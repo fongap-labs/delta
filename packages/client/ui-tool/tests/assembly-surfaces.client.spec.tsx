@@ -18,6 +18,7 @@ import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
 import { SlotTestRuntime, usePinnedBrowserLanguages, stubConfigForm } from '@deepseek-ai/dsh-client-test-runtime'
 import { apply as applyConversation, inject as injectConversation } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import { PartialArguments } from '@deepseek-ai/dsh-util-values'
+import type { HostObservable, SnapshotSelectorHook, UiRendererService } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { apply as applyTool, inject as injectTool } from '../src/client/apply.ts'
 
 // The service reads its initial locale from the browser; these specs assert
@@ -25,6 +26,15 @@ import { apply as applyTool, inject as injectTool } from '../src/client/apply.ts
 usePinnedBrowserLanguages('zh-CN')
 
 const SID = 's1' as SessionId
+/** Minimal renderer face: the Chat target only binds a snapshot selector and mounts once. */
+function createTestRenderer(): UiRendererService {
+  return {
+    mount: () => () => {},
+    bindSnapshotSelector<T>(source: HostObservable<T>): SnapshotSelectorHook<T> {
+      return selector => selector(source.getSnapshot())
+    },
+  }
+}
 // jsdom omits font loading events used by the resident composer.
 const fonts = Object.getOwnPropertyDescriptor(document, 'fonts')
 
@@ -85,6 +95,7 @@ const LAYOUT_CHILDREN = {
 
 async function bench(nodes: ToolResultNode[]) {
   const runtime = await SlotTestRuntime.create()
+  runtime.ctx.provide('uiRenderer', createTestRenderer())
   runtime.ctx.provide('fileDrag', { actions: { prepare: async () => ({ start: () => true, release: () => {} }), reportFailure: () => {} }, read: () => undefined } satisfies import('@deepseek-ai/cordis').Context['fileDrag'])
   runtime.remote.provideNamespaces({
     session: {
@@ -100,6 +111,7 @@ async function bench(nodes: ToolResultNode[]) {
       beforeOpen(SID)
     }),
     openSession: vi.fn(),
+    searchNavigation: { getSnapshot: () => null, subscribe: () => () => {} },
   } as never)
   const locale = new LocaleRuntime(runtime.ctx)
   runtime.ctx.provide('locale', locale)
