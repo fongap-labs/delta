@@ -36,7 +36,10 @@ vi.mock('@deepseek-ai/dsh-office-kit/src/locate.ts', async (original) => {
 const assets = fileURLToPath(new URL('../../../skill/skill-office/assets/', import.meta.url))
 const names = ['office']
 const ROWS = ['office-kit', 'tool-office', 'workspace-dependencies', 'skill-office']
-const OFFICE_TOOLS = ['office_convert', 'office_recalculate', 'office_render']
+const OFFICE_TOOLS = [
+  'office_analyze_data', 'office_convert', 'office_cross_check', 'office_edit_presentation',
+  'office_edit_workbook', 'office_pdf', 'office_recalculate', 'office_render', 'office_revise',
+]
 
 afterEach(() => { vi.unstubAllEnvs() })
 

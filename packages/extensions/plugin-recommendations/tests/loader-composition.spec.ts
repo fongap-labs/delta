@@ -23,6 +23,14 @@ import * as Recommendations from '../src/index.ts'
 import { ACTION, logProposal } from './fixture.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
+// The shipped Delta catalog contains no optional official bundle; this suite
+// supplies its own recommendation target entry so the card path stays covered.
+const RECOMMENDED = '@deepseek-ai/dsh-experimental-session-search'
+vi.mock('@deepseek-ai/dsh-official-bundles', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@deepseek-ai/dsh-official-bundles')>()
+  return { ...actual, OPTIONAL_BUNDLES: [...actual.OPTIONAL_BUNDLES, '@deepseek-ai/dsh-experimental-session-search'] }
+})
+
 class Model extends LlmAdapter {
   readonly requests: GenerateOptions[] = []
   override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
@@ -40,7 +48,7 @@ it.each(['normal', 'consumer-unload'] as const)('enables through the real Loader
   onTestFinished(async () => { await owner?.fiber.dispose(); await rm(home, { recursive: true, force: true }) })
   const dir = join(home, 'profiles', 'test')
   const anchor = join(home, 'package.json')
-  const name = '@deepseek-ai/dsh-experimental-session-search'
+  const name = RECOMMENDED
   await writeFile(anchor, JSON.stringify({ name: 'installation', dependencies: { [name]: '1.0.0' } }))
   initProfile(dir, ['fixture-base'])
   async function bundle(root: string, name: string, patch: string) {
