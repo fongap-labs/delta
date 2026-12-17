@@ -5592,6 +5592,25 @@ fn compiled_memory_rides_the_last_user_message_of_the_request() {
 }
 
 #[test]
+fn an_injected_memory_is_marked_and_ledgered_by_id_only() {
+    let (dir, auth) = open_authorities();
+    let host = RuntimeHost::new("memory-ledger", RuntimeConfig::default())
+        .with_authorities(auth)
+        .with_run_id("run-memory".to_string());
+    host.note_memory_injection(&[4, 5]);
+    let authorities = host.authorities.as_ref().unwrap();
+    let ledger = authorities.ledger.lock().unwrap();
+    let reader = ledger.reader().unwrap();
+    let events = reader.events("run-memory").unwrap();
+    let event = events.first().expect("one ledger event");
+    assert_eq!(event.payload["ids"], json!([4, 5]));
+    assert_eq!(event.payload["count"], 2);
+    drop(ledger);
+    drop(host);
+    drop(dir);
+}
+
+#[test]
 fn recovery_refuses_a_ledger_that_fails_verification() {
     let (dir, auth) = open_authorities();
     start_run(&auth, "run_tamper");

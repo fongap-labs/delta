@@ -385,6 +385,38 @@ pub fn memory_context(user_rules: &str, memories: &[Value]) -> Option<String> {
     Some(text.trim_end().to_string())
 }
 
+/// Ids actually named in a compiled memory block (`- (memory 12) ...`), in order.
+///
+/// Read back from the text instead of the input list: a memory can be skipped for
+/// empty content or the character budget, and only what rode the request counts.
+pub fn injected_memory_ids(block: &str) -> Vec<i64> {
+    let mut ids = Vec::new();
+    let mut rest = block;
+    while let Some(start) = rest.find("(memory ") {
+        let after = &rest[start + "(memory ".len()..];
+        let digits: String = after.chars().take_while(|ch| ch.is_ascii_digit()).collect();
+        if let Ok(id) = digits.parse::<i64>() {
+            if !ids.contains(&id) {
+                ids.push(id);
+            }
+        }
+        rest = after;
+    }
+    ids
+}
+
+/// Transcript marker for an injected memory block. Ids only: the memory text
+/// already rode the request and must not be repeated into the transcript.
+pub fn memory_notice(ids: &[i64]) -> String {
+    let count = ids.len();
+    let ids = ids
+        .iter()
+        .map(i64::to_string)
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!("Memory injected: {count} (ids {ids})")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -575,5 +607,17 @@ mod tests {
         let long: Vec<Value> = (0..50).map(|id| memory(id, &"x".repeat(400))).collect();
         let block = memory_context("", &long).unwrap();
         assert!(block.chars().count() <= MEMORY_INJECTION_MAX_CHARS);
+    }
+
+    #[test]
+    fn injected_ids_come_from_the_block_and_the_marker_names_only_ids() {
+        let memories = vec![memory(4, "prefers tables"), memory(5, "works in Shanghai")];
+        let block = memory_context("", &memories).unwrap();
+        assert_eq!(injected_memory_ids(&block), vec![4, 5]);
+        assert_eq!(memory_notice(&[4, 5]), "Memory injected: 2 (ids 4, 5)");
+        assert_eq!(memory_notice(&[7]), "Memory injected: 1 (ids 7)");
+        assert!(injected_memory_ids("no memories here").is_empty());
+        // The marker never repeats the memory text.
+        assert!(!memory_notice(&[4]).contains("tables"));
     }
 }
