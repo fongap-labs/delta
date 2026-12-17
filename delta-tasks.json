@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T12:16:38.790Z",
+  "last_updated": "2026-12-17T12:18:44.711Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -2041,6 +2041,30 @@
               "input_fingerprint": "sha256:f5a68035c1e5e96697e43f9c5ceff5c7dd0f505ecd3ceeb560ca47ec0797862f",
               "recorded_at": "2026-12-15T12:59:31.992Z",
               "pr": null
+            },
+            {
+              "source_sha": "3299ccac39b1fd2cbb9eec3692989e9b11ce88a4",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:ac8532f8a63a1bc72b9ccd43f7892deecec1afe480660800cf3c0590fb06b962",
+              "input_fingerprint": "sha256:66aebb126b43ae45941242679d42f7bb43cd6294da138332ffda36c0d89c4810",
+              "recorded_at": "2026-12-17T12:17:56.093Z",
+              "pr": null
+            },
+            {
+              "source_sha": "3299ccac39b1fd2cbb9eec3692989e9b11ce88a4",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/session/tests/fork.spec.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:da7ffea165181962b9bbf1193f7ffc484f058d958465cd3f41cbfe3fa3ae2b75",
+              "input_fingerprint": "sha256:66aebb126b43ae45941242679d42f7bb43cd6294da138332ffda36c0d89c4810",
+              "recorded_at": "2026-12-17T12:18:03.885Z",
+              "pr": null
             }
           ]
         }
@@ -2331,6 +2355,42 @@
               "artifact_digest": "sha256:a43cc05ac674ae2a6bb7a291a776a539fc0603a6454ae34e247d72ca6d0e7776",
               "input_fingerprint": "sha256:9c9bedc5d87565826f2494dd2b031bb9df5c25cc93e52459780275f96cf5959a",
               "recorded_at": "2026-12-15T03:43:47.411Z",
+              "pr": null
+            },
+            {
+              "source_sha": "3299ccac39b1fd2cbb9eec3692989e9b11ce88a4",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/session/tests/repair.spec.ts",
+              "test_entry": "packages/core/session/tests/repair.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:4ff0dc2cca600796e2b52b6abc5b6ded7cf1d7d053c8b4e100934335e224a1be",
+              "input_fingerprint": "sha256:e2c5ea1399919d45a6b0ccf8cb552d4293fa5af3e9824e73d0a8311e9ae6c752",
+              "recorded_at": "2026-12-17T12:18:11.727Z",
+              "pr": null
+            },
+            {
+              "source_sha": "3299ccac39b1fd2cbb9eec3692989e9b11ce88a4",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/session/tests/fork.spec.ts",
+              "test_entry": "packages/core/session/tests/repair.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:61e12419832c28f5deef3bb7a9cdc5282fb55b50c9e1edd585793a928eef4475",
+              "input_fingerprint": "sha256:e2c5ea1399919d45a6b0ccf8cb552d4293fa5af3e9824e73d0a8311e9ae6c752",
+              "recorded_at": "2026-12-17T12:18:16.432Z",
+              "pr": null
+            },
+            {
+              "source_sha": "3299ccac39b1fd2cbb9eec3692989e9b11ce88a4",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tool-executor-ptc/tests/ptc.spec.ts",
+              "test_entry": "packages/core/session/tests/repair.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:36777c8abb58c486429e0030fdbc09ed39693569f1e0d533212f025a641168c9",
+              "input_fingerprint": "sha256:e2c5ea1399919d45a6b0ccf8cb552d4293fa5af3e9824e73d0a8311e9ae6c752",
+              "recorded_at": "2026-12-17T12:18:25.808Z",
               "pr": null
             }
           ]
@@ -4576,6 +4636,18 @@
               "artifact_digest": "sha256:7c5b5e2468869bf334dde8095ad0a21294f7d9f1bf3457c4b28e8eb12addc813",
               "input_fingerprint": "sha256:d46254d2191c03b9a38e88c369d6bdf4f93c6e4c26233f7a0dfc8cb57f9edf6a",
               "recorded_at": "2026-12-16T11:58:35.303Z",
+              "pr": null
+            },
+            {
+              "source_sha": "3299ccac39b1fd2cbb9eec3692989e9b11ce88a4",
+              "command": "node node_modules/vitest/vitest.mjs run packages/boot/plugin-manager/tests/operations.spec.ts packages/boot/app-boot/tests/profile-compatibility.spec.ts",
+              "test_entry": "packages/boot/plugin-manager/tests/operations.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:13d14ddb761ab40b538a7fc53abc639fcd53bceba214ae9ef6f9a7322ee6a0bd",
+              "input_fingerprint": "sha256:910c855abb874c905a4b663cd9feb1f3462b052488542cc4958b3a3b236291a5",
+              "recorded_at": "2026-12-17T12:18:44.709Z",
               "pr": null
             }
           ]
