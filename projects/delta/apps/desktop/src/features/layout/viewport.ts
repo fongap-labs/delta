@@ -16,7 +16,7 @@ export const SHELL_BREAKPOINTS = {
 
 export type ShellSize = "wide" | "compact" | "narrow" | "phone";
 
-export function shellSizeForWidth(width: number): ShellSize {
+export function shellSize(width: number): ShellSize {
   if (width <= SHELL_BREAKPOINTS.phone) return "phone";
   if (width <= SHELL_BREAKPOINTS.narrow) return "narrow";
   if (width <= SHELL_BREAKPOINTS.compact) return "compact";
@@ -41,7 +41,7 @@ export function useViewport(): Viewport {
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
-  const size = shellSizeForWidth(width);
+  const size = shellSize(width);
   return {
     width,
     size,

@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { SHELL_BREAKPOINTS, shellSizeForWidth, useViewport } from "./viewport";
+import { SHELL_BREAKPOINTS, shellSize, useViewport } from "./viewport";
 
 const setWidth = (width: number) =>
   Object.defineProperty(window, "innerWidth", {
@@ -11,12 +11,12 @@ const setWidth = (width: number) =>
 
 describe("shell viewport", () => {
   it("maps widths to the documented breakpoints", () => {
-    expect(shellSizeForWidth(1280)).toBe("wide");
-    expect(shellSizeForWidth(SHELL_BREAKPOINTS.compact + 1)).toBe("wide");
-    expect(shellSizeForWidth(SHELL_BREAKPOINTS.compact)).toBe("compact");
-    expect(shellSizeForWidth(SHELL_BREAKPOINTS.narrow)).toBe("narrow");
-    expect(shellSizeForWidth(SHELL_BREAKPOINTS.phone)).toBe("phone");
-    expect(shellSizeForWidth(320)).toBe("phone");
+    expect(shellSize(1280)).toBe("wide");
+    expect(shellSize(SHELL_BREAKPOINTS.compact + 1)).toBe("wide");
+    expect(shellSize(SHELL_BREAKPOINTS.compact)).toBe("compact");
+    expect(shellSize(SHELL_BREAKPOINTS.narrow)).toBe("narrow");
+    expect(shellSize(SHELL_BREAKPOINTS.phone)).toBe("phone");
+    expect(shellSize(320)).toBe("phone");
   });
 
   it("follows window resizes", () => {

@@ -157,7 +157,7 @@ import {
   directBrowserClose,
   directVerifyProvider,
   directListExtensions,
-  directSetExtensionEnabled,
+  directToggleExtension,
   directUninstallExtension,
   directRollbackExtension,
   directInstallExtension,
@@ -2208,8 +2208,8 @@ export async function getExtensions(): Promise<InstalledExtension[]> {
   return (out?.extensions ?? []) as InstalledExtension[];
 }
 
-export async function setExtensionEnabled(source: string, enabled: boolean): Promise<void> {
-  extensionError(await directSetExtensionEnabled(source, enabled));
+export async function setExtensionEnabled(source: string, isEnabled: boolean): Promise<void> {
+  extensionError(await directToggleExtension(source, isEnabled));
 }
 
 export async function uninstallExtension(source: string): Promise<void> {

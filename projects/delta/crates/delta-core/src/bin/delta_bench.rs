@@ -64,11 +64,11 @@ fn main() {
         let samples = measure(iterations, || {
             plane.portable_self_test().expect("self-test")
         });
-        let memory = current_working_set_kb();
+        let memory = working_set_kb();
         discard(&dir);
         (samples, memory)
     };
-    let self_test_parts = measure_self_test_parts(iterations);
+    let self_test_parts = self_test_parts(iterations);
     let idle_memory = if idle_memory.0.is_empty() {
         Value::Null
     } else {
@@ -236,7 +236,7 @@ fn measure_startup(iterations: usize) -> Value {
     })
 }
 
-fn measure_self_test_parts(iterations: usize) -> Value {
+fn self_test_parts(iterations: usize) -> Value {
     use std::sync::atomic::AtomicBool;
     let dir = fresh_dir("self-test-parts");
     let plane = CoreControlPlane::open(&dir).expect("open for the self-test parts");
@@ -568,7 +568,7 @@ fn run_child(dir: &Path) {
 }
 
 #[cfg(windows)]
-fn current_working_set_kb() -> Option<u64> {
+fn working_set_kb() -> Option<u64> {
     let handle = open_process(std::process::id())?;
     let kb = working_set_kb(handle);
     close_process(handle);
@@ -576,7 +576,7 @@ fn current_working_set_kb() -> Option<u64> {
 }
 
 #[cfg(not(windows))]
-fn current_working_set_kb() -> Option<u64> {
+fn working_set_kb() -> Option<u64> {
     None
 }
 

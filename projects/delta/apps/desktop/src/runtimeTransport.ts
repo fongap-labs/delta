@@ -691,8 +691,8 @@ export const directBrowserClose = () => invokeAuthority("browser_close");
 // -----------------------------------------------------------------------------
 
 export const directListExtensions = () => invokeAuthority("extensions_list");
-export const directSetExtensionEnabled = (source: string, enabled: boolean) =>
-  invokeAuthority("extensions_set_enabled", { source, enabled });
+export const directToggleExtension = (source: string, isEnabled: boolean) =>
+  invokeAuthority("extensions_set_enabled", { source, isEnabled });
 export const directUninstallExtension = (source: string) =>
   invokeAuthority("extensions_uninstall", { source });
 export const directRollbackExtension = (source: string) =>

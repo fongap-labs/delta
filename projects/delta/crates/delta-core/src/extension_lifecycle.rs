@@ -382,7 +382,7 @@ impl ExtensionLifecycleStore {
     }
 
     /// Turn an extension off (or back on) without deleting it. Loaders see the marker.
-    pub fn set_enabled(&self, source: &str, enabled: bool) -> Result<Value, String> {
+    pub fn set_enabled(&self, source: &str, is_enabled: bool) -> Result<Value, String> {
         validate_source(source)?;
         let mut authority = self.read_authority().map_err(|error| error.to_string())?;
         let target = self.extension_dir(source);
@@ -397,7 +397,7 @@ impl ExtensionLifecycleStore {
             return Err(format!("{source} is uninstalled"));
         }
         let marker = target.join(EXTENSION_DISABLED_MARKER);
-        if enabled {
+        if is_enabled {
             if marker.exists() {
                 std::fs::remove_file(&marker).map_err(|error| error.to_string())?;
             }
@@ -405,7 +405,7 @@ impl ExtensionLifecycleStore {
             std::fs::write(&marker, b"").map_err(|error| error.to_string())?;
         }
         let from = record.state;
-        record.state = if enabled {
+        record.state = if is_enabled {
             ExtensionState::Installed
         } else {
             ExtensionState::Disabled
@@ -413,9 +413,9 @@ impl ExtensionLifecycleStore {
         record.updated_at = now_ts();
         Self::push_event(
             record,
-            if enabled { "enable" } else { "disable" },
+            if is_enabled { "enable" } else { "disable" },
             Some(from),
-            if enabled {
+            if is_enabled {
                 "extension enabled"
             } else {
                 "extension disabled"

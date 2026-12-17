@@ -37,9 +37,9 @@ pub fn extensions_list(state: State<'_, RuntimeRegistry>) -> Value {
 pub fn extensions_set_enabled(
     state: State<'_, RuntimeRegistry>,
     source: String,
-    enabled: bool,
+    is_enabled: bool,
 ) -> Value {
-    lifecycle(&state, |store| store.set_enabled(&source, enabled))
+    lifecycle(&state, |store| store.set_enabled(&source, is_enabled))
 }
 
 #[tauri::command]

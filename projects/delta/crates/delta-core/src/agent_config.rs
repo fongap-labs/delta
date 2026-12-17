@@ -104,7 +104,7 @@ fn validate_id(id: &str) -> Result<(), String> {
     }
 }
 
-fn is_valid_env_key(key: &str) -> bool {
+fn is_valid_key(key: &str) -> bool {
     let mut chars = key.chars();
     matches!(chars.next(), Some(first) if first.is_ascii_alphabetic() || first == '_')
         && chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
@@ -150,7 +150,7 @@ pub fn validate_agent_config(
         return Err(format!("at most {MAX_ENV} environment entries are allowed"));
     }
     for (key, value) in &command.env {
-        if !is_valid_env_key(key) {
+        if !is_valid_key(key) {
             return Err(format!("invalid environment key: {key}"));
         }
         let lower = key.to_ascii_lowercase();
@@ -282,19 +282,19 @@ impl AgentConfigStore {
         Ok(json!({"ok": true, "adapter": self.get(&id)?.unwrap_or(Value::Null)}))
     }
 
-    pub fn set_enabled(&self, id: &str, enabled: bool) -> Result<Value, String> {
+    pub fn set_enabled(&self, id: &str, is_enabled: bool) -> Result<Value, String> {
         let mut authority = self.read_authority().map_err(|error| error.to_string())?;
         let record = authority
             .entries
             .get_mut(id)
             .ok_or_else(|| format!("unknown adapter: {id}"))?;
-        record.state = if enabled {
+        record.state = if is_enabled {
             AgentConfigState::Enabled
         } else {
             AgentConfigState::Disabled
         };
         record.updated_at = now_ts();
-        Self::push_event(record, if enabled { "enable" } else { "disable" });
+        Self::push_event(record, if is_enabled { "enable" } else { "disable" });
         self.write_authority(&authority)
             .map_err(|error| error.to_string())?;
         Ok(json!({"ok": true, "adapter": self.get(id)?.unwrap_or(Value::Null)}))
