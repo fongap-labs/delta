@@ -12,14 +12,12 @@ import {
   getSettings,
   getEgressSettings,
   deleteSession,
-  renameSession,
   revertSession,
   branchSession,
   undoRunFiles,
   restoreFileVersion,
   getResumable,
   getRuntimeState,
-  setReasoningEffort,
   runAutomation,
   setSessionFlags,
   setLanguage,
@@ -91,6 +89,7 @@ import { useAppBoot } from "./features/boot/useAppBoot";
 import { useLiveStream } from "./features/session/useLiveStream";
 import { useSessionIdentity } from "./features/session/useSessionIdentity";
 import { useModelSettings } from "./features/settings/useModelSettings";
+import { useSessions } from "./features/session/useSessions";
 import { normalizeTodos } from "./todoItems";
 
 const newId = () => {
@@ -194,8 +193,15 @@ export function App() {
     reasoningRef,
   } = useLiveStream();
   const [todo, setTodo] = useState<TodoItem[]>([]);
-  const [sessions, setSessions] = useState<SessionInfo[]>([]);
-  const [reasoningOverrides, setReasoningOverrides] = useState<Record<string, string>>({});
+  const {
+    sessions,
+    setSessions,
+    refreshSessions,
+    reasoningOverrides,
+    renameConversation,
+    togglePinned,
+    setSessionReasoning,
+  } = useSessions();
   const { sessionId, activateSession, foregroundSessionIdRef, selectSession } =
     useSessionIdentity({
       newId,
@@ -343,12 +349,6 @@ export function App() {
   // The in-flight manual run to finalize after its first turn ({taskId, runId, sessionId}).
   const activeRunRef = useRef<{ taskId: string; runId: string; sessionId: string } | null>(null);
 
-  // Fetch every Delta task so the sidebar stays in sync with the native store.
-  const refreshSessions = useCallback(() => {
-    // A sidecar restart or a transient local request failure must not make every background
-    // conversation vanish from the sidebar. Keep the last good snapshot until a fresh one lands.
-    getSessions().then(setSessions).catch(() => {});
-  }, []);
 
   const {
     isBooting,
@@ -380,16 +380,9 @@ export function App() {
   }, [surface]);
 
   useEffect(() => {
-    refreshSessions();
     loadSettings();
-  }, [refreshSessions]);
+  }, []);
 
-  // Poll the session list so the attention/liveness badges stay live and sessions created
-  // out-of-band (unattended work, messaging, automations) appear without a manual refresh.
-  useEffect(() => {
-    const t = setInterval(refreshSessions, 5000);
-    return () => clearInterval(t);
-  }, [refreshSessions]);
 
   useForegroundLiveness({ isRunning, foregroundSessionIdRef, setRunning });
 
@@ -1044,29 +1037,6 @@ export function App() {
     selectSession,
     setRailHidden,
   });
-  const renameConversation = async (id: string, title: string) => {
-    const res = await renameSession(id, title);
-    if (res.ok) refreshSessions();
-  };
-  const togglePinned = async (id: string, isPinned: boolean) => {
-    await setSessionFlags(id, { pinned: isPinned });
-    refreshSessions();
-  };
-  const setSessionReasoning = async (id: string, effort: string) => {
-    const result = await setReasoningEffort(id, effort);
-    if (!result.ok) return;
-    const saved = result.reasoning_effort || effort;
-    setReasoningOverrides((current) => ({ ...current, [id]: saved }));
-    // PATCH is authoritative for the current source tree. Reflect it immediately instead
-    // of waiting for the poll; the later refresh verifies persistence from the server.
-    setSessions((current) => {
-      if (!current.some((session) => session.session_id === id)) return current;
-      return current.map((session) =>
-        session.session_id === id ? { ...session, reasoning_effort: saved } : session,
-      );
-    });
-    void refreshSessions();
-  };
   const toggleArchived = async (id: string, isArchived: boolean) => {
     await setSessionFlags(id, { archived: isArchived });
     refreshSessions();
