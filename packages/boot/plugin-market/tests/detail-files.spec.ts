@@ -40,7 +40,7 @@ function clones(answers: { public?: boolean | Error; read?: string; readme?: str
     }),
   }
   const settings: RepositoryFileOptions = {
-    ...options, gitlabHosts: ['gitlab.example'], cache,
+    ...options, gitlabHosts: ['gitlab.example'], cache, allowPrivateHosts: false,
   }
   return { calls, settings }
 }

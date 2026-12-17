@@ -5,6 +5,9 @@
 import {
   DetailFailure, encodePath, fetchBody, README_NAMES, readmeByName, type DetailFiles, type ReadFile, type RemoteFileOptions,
 } from '@deepseek-ai/dsh-plugin-detail'
+import { isPrivateAddress } from '@deepseek-ai/dsh-web'
+import { lookup } from 'node:dns/promises'
+import { isIP } from 'node:net'
 import type { RepositoryCache } from './repository-cache.ts'
 
 /** A repository as single-file APIs and Git address it. */
@@ -26,6 +29,45 @@ export interface RepositoryFileOptions extends RemoteFileOptions {
   readonly gitlabHosts: readonly string[]
   /** The clone cache's reads. */
   readonly cache: Pick<RepositoryCache, 'isPublic' | 'read' | 'readme'>
+  /**
+   * Whether a repository host may resolve to a private, loopback, link-local, or
+   * metadata address. Off by default: repository URLs come from market index
+   * documents, so they must not reach local or intranet services. A deployment
+   * whose market intentionally serves intranet repositories opts in.
+   */
+  readonly allowPrivateHosts: boolean
+}
+
+/**
+ * Refuse a repository whose host resolves to a private, loopback, link-local,
+ * or metadata address before any API request or clone. A literal address is
+ * classified directly; a host name is resolved once and every address must be
+ * public. A resolution failure is left to the transport, which reports it with
+ * the established error taxonomy.
+ * @param repository - the repository about to be read.
+ * @param allowPrivateHosts - whether the deployment opted into private targets.
+ * @throws {DetailFailure} `denied` when any resolved address is not public.
+ */
+export async function assertRepositoryHostAllowed(repository: RepositoryRef, allowPrivateHosts: boolean): Promise<void> {
+  if (allowPrivateHosts) return
+  const host = repository.host.replace(/^\[|\]$/gu, '')
+  if (host === '') return
+  let addresses: readonly string[]
+  if (isIP(host) !== 0) {
+    addresses = [host]
+  } else {
+    try {
+      addresses = (await lookup(host, { all: true, verbatim: true })).map(entry => entry.address)
+    } catch {
+      return
+    }
+  }
+  const blocked = addresses.find(address => isPrivateAddress(address))
+  if (blocked === undefined) return
+  throw new DetailFailure(
+    'denied',
+    `refusing to read ${repository.url}: it resolves to the private or local address ${blocked}`,
+  )
 }
 
 function apiUrl(api: Exclude<FileApi, undefined>, repository: RepositoryRef, ref: string, path: string): string {
@@ -56,9 +98,14 @@ export function repositoryFiles(repository: RepositoryRef, commit: string | unde
     }
     return undefined
   }
+  // One resolution per repository read: a refused or allowed host stays settled.
+  let hostAllowed: Promise<void> | undefined
+  const ensureHostAllowed = (): Promise<void> =>
+    hostAllowed ??= assertRepositoryHostAllowed(repository, options.allowPrivateHosts)
   return {
     key: `git:${repository.url}#${ref}`,
     async read(path, maxBytes, signal) {
+      await ensureHostAllowed()
       if (api !== undefined) {
         const bytes = await fromApi(path, maxBytes, signal, api)
         if (bytes !== undefined || await options.cache.isPublic(repository.url)) return bytes
@@ -66,6 +113,7 @@ export function repositoryFiles(repository: RepositoryRef, commit: string | unde
       return await options.cache.read(repository.url, commit, path, maxBytes, signal)
     },
     async readme(dir, maxBytes, signal) {
+      await ensureHostAllowed()
       if (api !== undefined) {
         const read: ReadFile = (path, max, readSignal) => fromApi(path, max, readSignal, api)
         // The first name settles most lookups; the others are worth asking only where a miss is authoritative.
