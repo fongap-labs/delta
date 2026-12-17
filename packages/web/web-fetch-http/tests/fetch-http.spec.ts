@@ -9,6 +9,7 @@ import * as fetchPlugin from '@deepseek-ai/dsh-web-fetch-http'
 import {
   classifyContentType,
   decoderForCharset,
+  isPrivateAddress,
   isSameOrigin,
   parseCharset,
   parseFetchUrl,
@@ -22,6 +23,7 @@ const limits: HttpFetchLimits = {
   timeoutMs: 30_000,
   maxRedirects: 5,
   userAgent: 'test-agent/1.0',
+  allowPrivateAddresses: true,
 }
 
 type Handler = (req: IncomingMessage, res: ServerResponse) => void
@@ -83,6 +85,18 @@ describe('policy helpers', () => {
     expect(parseCharset(null)).toBeUndefined()
   })
 
+  it('classifies private, local, and reserved addresses apart from public ones', () => {
+    for (const address of [
+      '127.0.0.1', '10.1.2.3', '172.16.0.1', '192.168.0.1', '169.254.169.254', '100.64.0.1',
+      '0.0.0.0', '224.0.0.1', '::1', '::', 'fe80::1', 'fd12::1', '::ffff:127.0.0.1',
+      '64:ff9b::7f00:1', '2002:7f00:1::',
+    ]) expect(isPrivateAddress(address), address).toBe(true)
+    for (const address of [
+      '8.8.8.8', '1.1.1.1', '93.184.216.34', '2606:4700:4700::1111', '2001:4860:4860::8888', '::ffff:8.8.8.8',
+    ]) expect(isPrivateAddress(address), address).toBe(false)
+    expect(isPrivateAddress('not-an-address')).toBe(false)
+  })
+
   it('builds a decoder for a charset and defaults to UTF-8', () => {
     expect(decoderForCharset(undefined).encoding).toBe('utf-8')
     expect(decoderForCharset('iso-8859-1').encoding).toBe('windows-1252')
@@ -132,6 +146,32 @@ describe('HttpFetchProvider success', () => {
     const result = await provider().fetch({ url: base })
     expect(result.statusCode).toBe(404)
     expect(result.body).toEqual({ kind: 'text', content: 'nope' })
+  })
+})
+
+describe('HttpFetchProvider destination policy', () => {
+  it.each([
+    'http://127.0.0.1/',
+    'http://169.254.169.254/latest/meta-data',
+    'http://10.0.0.1/',
+    'http://192.168.1.1/',
+    'http://[::1]/',
+    'http://[fd00::1]/',
+    'http://[::ffff:127.0.0.1]/',
+  ])('refuses the private destination %s before connecting', async (url) => {
+    await expect(provider({ allowPrivateAddresses: false }).fetch({ url }))
+      .rejects.toThrow(expect.objectContaining({ code: 'WEB_BLOCKED_ADDRESS' }))
+  })
+
+  it('refuses a host name that resolves to a private address', async () => {
+    await expect(provider({ allowPrivateAddresses: false }).fetch({ url: 'http://localhost/' }))
+      .rejects.toThrow(expect.objectContaining({ code: 'WEB_BLOCKED_ADDRESS' }))
+  })
+
+  it('reaches a private destination only when the deployment opts in', async () => {
+    handler = (_req, res) => { res.writeHead(200, { 'content-type': 'text/plain' }); res.end('local') }
+    const result = await provider({ allowPrivateAddresses: true }).fetch({ url: base })
+    expect(result.body).toEqual({ kind: 'text', content: 'local' })
   })
 })
 
@@ -506,7 +546,7 @@ describe('web-fetch-http plugin registration', () => {
   it('registers the provider into ctx.web (HMR-safe)', async () => {
     const ctx = new Context()
     await ctx.plugin(WebRuntime, { fetchProvider: LOCAL_FETCH_PROVIDER_ID })
-    const fiber = await ctx.plugin(fetchPlugin, {})
+    const fiber = await ctx.plugin(fetchPlugin, { allowPrivateAddresses: true })
     await expect(ctx.web.fetch({ url: `${base}/` }))
       .resolves.toMatchObject({ statusCode: 200 })
     await fiber.dispose()
@@ -556,7 +596,7 @@ describe('web-fetch-http plugin registration', () => {
   it('accepts maxRedirects: 0 (follow no redirects) as valid config', async () => {
     const ctx = new Context()
     await ctx.plugin(WebRuntime, { fetchProvider: LOCAL_FETCH_PROVIDER_ID })
-    const fiber = await ctx.plugin(fetchPlugin, { maxRedirects: 0 })
+    const fiber = await ctx.plugin(fetchPlugin, { maxRedirects: 0, allowPrivateAddresses: true })
     await expect(ctx.web.fetch({ url: `${base}/` }))
       .resolves.toMatchObject({ statusCode: 200 })
     await fiber.dispose()
