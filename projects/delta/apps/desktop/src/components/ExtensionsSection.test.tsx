@@ -49,6 +49,17 @@ describe("ExtensionsSection", () => {
     expect(screen.getAllByTestId("extension-state")[1].textContent).toBe("disabled");
   });
 
+  it("mounts an extension's declarative UI contributions", async () => {
+    api.getExtensions.mockResolvedValue([
+      row({ ui: [{ slot: "settings_section", title: "Panel", content: "hello" }] }),
+    ]);
+    renderView();
+    await screen.findByTestId("extension-row");
+    expect(screen.getByTestId("extension-ui")).toBeTruthy();
+    expect(screen.getByText("Panel")).toBeTruthy();
+    expect(screen.getByText("hello")).toBeTruthy();
+  });
+
   it("toggles an extension and refreshes the list", async () => {
     api.getExtensions.mockResolvedValue([row()]);
     api.setExtensionEnabled.mockResolvedValue(undefined);

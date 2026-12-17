@@ -72,6 +72,20 @@ export function ExtensionsSection() {
                   <span className="text-[11.5px] text-faint">v{row.generation}</span>
                 )}
               </div>
+              {(row.ui ?? []).map((panel, index) => (
+                <div
+                  className="mt-2 rounded-lg border border-line bg-bg px-3 py-2"
+                  data-testid="extension-ui"
+                  key={`${panel.slot}-${index}`}
+                >
+                  <div className="text-[12.5px] font-medium text-ink">{panel.title}</div>
+                  {panel.content && (
+                    <div className="mt-1 whitespace-pre-wrap text-[12px] text-muted">
+                      {panel.content}
+                    </div>
+                  )}
+                </div>
+              ))}
               <div className="mt-2 flex items-center gap-2 flex-wrap">
                 {row.state === "installed" || row.state === "disabled" ? (
                   <Button
