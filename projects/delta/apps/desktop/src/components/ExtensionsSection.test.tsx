@@ -9,6 +9,7 @@ const api = vi.hoisted(() => ({
   uninstallExtension: vi.fn(),
   rollbackExtension: vi.fn(),
   installExtension: vi.fn(),
+  updateExtension: vi.fn(),
   configureExtension: vi.fn(),
 }));
 vi.mock("../api", () => api);
@@ -67,6 +68,23 @@ describe("ExtensionsSection", () => {
     await screen.findByTestId("extension-row");
     fireEvent.click(screen.getByRole("button", { name: "Roll back" }));
     await waitFor(() => expect(api.rollbackExtension).toHaveBeenCalledWith("suite"));
+  });
+
+  it("updates an installed extension from a reviewed folder", async () => {
+    api.getExtensions.mockResolvedValue([row()]);
+    api.updateExtension.mockResolvedValue(undefined);
+    renderView();
+    await screen.findByTestId("extension-row");
+    fireEvent.click(screen.getByRole("button", { name: "Update" }));
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "absolute folder path of the new version" }),
+      { target: { value: " C:\\next " } },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Update now" }));
+    await waitFor(() =>
+      expect(api.updateExtension).toHaveBeenCalledWith("suite", "C:\\next"),
+    );
+    expect(api.getExtensions).toHaveBeenCalledTimes(2);
   });
 
   it("asks before uninstalling", async () => {
