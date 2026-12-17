@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T16:07:15.303Z",
+  "last_updated": "2026-12-17T17:00:38.286Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -6274,6 +6274,47 @@
         }
       ],
       "notes": "???????????????????module graph ? doc graphs ???????"
+    },
+    {
+      "id": "G55",
+      "name": "???????????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@ddb2ab46?assembly-test-client ? provide ??????? Web ?????? ui-brand-official ????????? provide names rows outside the roster?",
+      "target": "??? webApp ??????????????????????? mount ???",
+      "acceptance": [
+        {
+          "id": "G55-A01",
+          "description": "???????????????",
+          "test_entry": "packages/test-support/client-runtime/tests/assembly-test-client.client.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/test-support/client-runtime/tests/assembly-test-client.client.spec.ts --testTimeout=180000"
+          ],
+          "inputs": [
+            "packages/bundle/web-app",
+            "packages/client/ui-brand-official",
+            "packages/test-support/client-runtime/src",
+            "packages/test-support/client-runtime/tests/assembly-test-client.client.spec.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "0c5ec114c94a6ecf6dddfd012d9af72c4679d5ce",
+              "command": "node node_modules/vitest/vitest.mjs run packages/test-support/client-runtime/tests/assembly-test-client.client.spec.ts --testTimeout=180000",
+              "test_entry": "packages/test-support/client-runtime/tests/assembly-test-client.client.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:ad1464b73a06c26bc76bdc58a1d1f84500c03d537155fe9fa75003e47026182a",
+              "input_fingerprint": "sha256:acc01d2789f9e33bbc0ea176292a9950cad5150a7ac743ba14980ce0477ea2f7",
+              "recorded_at": "2026-12-17T15:44:45.706Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "???????? provide ??????????? ui-brand-official?"
     }
   ]
 }
