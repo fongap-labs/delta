@@ -62,6 +62,7 @@ import { shouldShowOverlay } from "./overlay";
 import { Icon } from "./components/Icon";
 import { EdgeTab } from "./components/EdgeTab";
 import { Sidebar } from "./components/Sidebar";
+import { MainTopbar } from "./components/app/MainTopbar";
 import { Composer, type QueuedMessage } from "./components/Composer";
 import { interruptedAnchor, Transcript } from "./components/Transcript";
 import { Markdown, OPEN_ARTIFACT_EVENT } from "./components/Markdown";
@@ -1598,47 +1599,13 @@ export function App() {
         <InboxView onOpenSession={openInboxSession} onOpenArtifact={openInboxArtifact} />
       ) : (
       <div className={"main" + (surface === "session" && !isRailHidden ? " rail-open" : "")}>
-        <div className="main-topbar">
-          {/* Left: the contextual cluster — [+ new session] — rendered ONLY while the sidebar is
-              collapsed (§22; the expanded sidebar already owns that action). The sidebar toggle
-              is the left edge tab. Clicks must not start a window drag. */}
-          <div className="main-topbar-side" onPointerDown={beginWindowDrag}>
-            {navCollapsed && (
-              <div
-                className="flex items-center gap-1"
-                data-testid="topbar-cluster"
-                onPointerDown={(e) => e.stopPropagation()}
-              >
-                <button
-                  className="topbar-icon-btn"
-                  onClick={() => startNewSession()}
-                  aria-label={tr("nav.conversations")}
-                  title={tr("nav.conversations")}
-                >
-                  <Icon name="plus" size={16} />
-                </button>
-              </div>
-            )}
-            {/* §32: no session-settings row up here anymore — the §23 rest/hover/click glance
-                machinery retired with the drawer. "What can this touch" lives permanently on
-                the rail's Access section header; the panel toggle is the one entry. */}
-          </div>
-          {/* Center: the session title only. With the sidebar collapsed it remains the sole
-              session identifier; model controls stay in the composer. */}
-          <div className="main-title" onPointerDown={beginWindowDrag}>
-            <span
-              className={"main-title-text" + (activeInfo ? "" : " title-ghost")}
-              title={activeTitle}
-            >
-              {activeTitle}
-            </span>
-          </div>
-          {/* Right: empty drag surface. The side-panel toggle is the right edge tab (§32), the one
-              entry; global search lives in the sidebar. Model and mode controls stay in the
-              composer (§22). */}
-          <div className="main-topbar-side main-topbar-actions" onPointerDown={beginWindowDrag}>
-          </div>
-        </div>
+        <MainTopbar
+          collapsed={navCollapsed}
+          title={activeTitle}
+          hasSession={!!activeInfo}
+          onNewSession={startNewSession}
+          onDragStart={beginWindowDrag}
+        />
         <div className={"main-workspace" + (isRailHidden ? " rail-hidden" : "")}>
           <div className="main-chat">
             {/* Automation-run context (owner ask 2026-07-04): a __run__ session looked like any
