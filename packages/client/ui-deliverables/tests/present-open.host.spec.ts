@@ -152,9 +152,21 @@ describe('Presented workspace file native open route', () => {
     await writeFile(outside, 'outside')
     const source = join(cwd, file.path)
     await unlink(source)
-    await symlink(outside, source)
-    expect((await open()).status).toBe(404)
-    expect(opener).not.toHaveBeenCalled()
+    let symlinked = true
+    try {
+      await symlink(outside, source)
+    } catch (error) {
+      // Windows without developer mode or the create-symlink privilege refuses
+      // the link itself (EPERM/EACCES); the refusal rule stays covered on hosts
+      // that can create one, and the external-path cases below still run.
+      const code = (error as NodeJS.ErrnoException).code
+      if (code !== 'EPERM' && code !== 'EACCES') throw error
+      symlinked = false
+    }
+    if (symlinked) {
+      expect((await open()).status).toBe(404)
+      expect(opener).not.toHaveBeenCalled()
+    }
     for (const path of ['../outside.txt', outside]) {
       file.path = path
       expect((await open()).status).toBe(204)

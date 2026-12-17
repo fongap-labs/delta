@@ -66,7 +66,7 @@ it('defines and mounts independently of authenticated Client modules, with insta
 
 it.each([
   ['zh-CN', '配对此设备', '申请配对'],
-  ['de-DE', 'Pair this device', 'Kopplung anfordern'],
+  ['de-DE', 'Pair this device', 'Request to pair'],
   ['unknown', 'Pair this device', 'Request to pair'],
 ])('selects public copy for browser language %s without the application locale service', (language, title, label) => {
   vi.spyOn(window.navigator, 'language', 'get').mockReturnValue(language)

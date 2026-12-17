@@ -68,13 +68,16 @@ async function expectBootFailure(setup: () => void, message: string): Promise<vo
   setup()
   const entry = new AppWebEntry(container)
   await entry.run()
-  expect(container.textContent).toContain(message)
-  expect(error).toHaveBeenCalledOnce()
+  // The page shows only the localized recovery action; the detail stays in the log.
+  expect(container.textContent).toContain('Delta could not start. Reload the app to try again.')
+  expect(container.textContent).toContain('Reload app')
+  expect(container.textContent).not.toContain(message)
+  expect(String(error.mock.calls[0]?.[0])).toContain(message)
   await entry.dispose()
 }
 
 describe('bootstrap failure rendering', () => {
-  it('leaves the loading page visible when a carrier owns fatal presentation', async () => {
+  it('leaves the page untouched when a carrier owns fatal presentation', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const container = document.createElement('div')
     document.body.append(container)
@@ -82,9 +85,9 @@ describe('bootstrap failure rendering', () => {
     const failure = vi.fn()
     await entry.run(failure)
     expect(failure).toHaveBeenCalledWith(new Error('web boot: window.__ModuleLoader__ bootstrap facade is missing'))
-    expect(container.textContent).toContain('Loading plugins')
-    expect(container.textContent).not.toContain('Failed to load plugins')
-    expect(container.querySelector('[data-delta-boot-spinner]')).not.toBeNull()
+    // The carrier presents the failure; the framework-free page draws nothing.
+    expect(container.textContent).toBe('')
+    expect(container.querySelector('[data-delta-boot]')).toBeNull()
     await entry.dispose()
   })
 
@@ -109,12 +112,14 @@ describe('bootstrap failure rendering', () => {
       if (carrier) {
         expect(report).toHaveBeenCalledOnce()
         expect(String(report.mock.calls[0]![0])).toContain(`${REQUIRED_ID} (required): failed: Error: plugin activation failed`)
-        expect(container.querySelector('[data-delta-boot-spinner]')).not.toBeNull()
-        expect(container.textContent).not.toContain('Failed to load plugins')
+        expect(container.textContent).toBe('')
       } else {
         expect(report).not.toHaveBeenCalled()
-        expect(container.textContent).toContain('Failed to load plugins')
-        expect(container.textContent).toContain(`${REQUIRED_ID} (required): failed: Error: plugin activation failed`)
+        // No internal package names or error text on the page.
+        expect(container.textContent).toContain('Delta could not start. Reload the app to try again.')
+        expect(container.textContent).toContain('Reload app')
+        expect(container.textContent).not.toContain(REQUIRED_ID)
+        expect(container.textContent).not.toContain('plugin activation failed')
       }
     } finally {
       await entry.dispose()
@@ -322,7 +327,7 @@ describe('plugin activation', () => {
   })
 })
 
-it('draws the shared boot page before Host injections and resumes without replacing the document', async () => {
+it('waits for Host injections before creating the module system and keeps the mount point', async () => {
   const gate = Promise.withResolvers<undefined>()
   vi.stubGlobal('__DSH_BOOT_READY__', gate)
   const container = document.createElement('div')
@@ -332,9 +337,8 @@ it('draws the shared boot page before Host injections and resumes without replac
   const entry = new AppWebEntry(container)
   const boot = entry.run()
   try {
-    const page = container.querySelector('[data-delta-boot]')
-    const spinner = container.querySelector('[data-delta-boot-spinner]')
-    expect(spinner).not.toBeNull()
+    // No transition page is drawn while injections are pending.
+    expect(container.querySelector('[data-delta-boot]')).toBeNull()
     await Promise.resolve()
     expect(create).not.toHaveBeenCalled()
     expect(error).not.toHaveBeenCalled()
@@ -342,8 +346,8 @@ it('draws the shared boot page before Host injections and resumes without replac
     gate.resolve(undefined)
     await boot
     expect(create).toHaveBeenCalledOnce()
-    expect(container.querySelector('[data-delta-boot]')).toBe(page)
-    expect(container.textContent).toContain('injections consumed')
+    // The carrier's throwing create is a boot failure, reported on the page.
+    expect(container.textContent).toContain('Delta could not start. Reload the app to try again.')
   } finally {
     gate.resolve(undefined)
     await boot

@@ -39,14 +39,14 @@ describe('plugin artwork', () => {
   it('pairs the search green with the loop upper-right blue-violet in its ring and handle', () => {
     const { container } = render(<PluginArtworkSearch />)
     const ring = container.querySelector<HTMLElement>('foreignObject div')
-    expect(ring?.style.background).toBe('conic-gradient(from 90deg, rgb(65, 225, 172) 0deg, rgb(101, 142, 255) 62.0619deg, rgb(65, 225, 172) 360deg)')
-    expect(container.querySelector('path[stroke]')?.getAttribute('stroke')).toBe('#658EFF')
+    expect(ring?.style.background).toBe('var(--delta-plugin-search-artwork-gradient)')
+    expect(container.querySelector('path[stroke]')?.getAttribute('stroke')).toBe('var(--delta-color-brand-primary)')
   })
 
   it('uses light blue for both terminal strokes', () => {
     const { container } = render(<PluginArtworkTerminal />)
     const strokes = [...container.querySelectorAll('path')].map(path => path.getAttribute('stroke'))
-    expect(strokes).toEqual(['#679EFE', '#679EFE'])
+    expect(strokes).toEqual(['var(--delta-color-brand-primary)', 'var(--delta-color-brand-primary)'])
     expect(container.querySelector('linearGradient')).toBeNull()
   })
 

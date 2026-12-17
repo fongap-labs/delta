@@ -125,7 +125,7 @@ describe('GuideBody', () => {
     const glyph = more.querySelector('svg')
     expect(glyph?.getAttribute('width')).toBe('22')
     expect(glyph?.getAttribute('height')).toBe('22')
-    expect(glyph?.getAttribute('stroke')).toBe('#A6B2C7')
+    expect(glyph?.getAttribute('stroke')).toBe('var(--delta-alias-label-tertiary)')
     expect(glyph?.getAttribute('aria-hidden')).toBe('true')
     expect(glyph?.querySelectorAll('path')).toHaveLength(4)
     fireEvent.click(more)
@@ -164,7 +164,7 @@ describe('GuideBody', () => {
       const button = view.getByRole('button')
       expect(button.getAttribute('aria-keyshortcuts')).toBe(entry.aria ?? null)
       expect(button.textContent).toBe(`${keys.join('')}files title`)
-      expect(button.querySelector(`.${css.entryLeading} kbd`)?.textContent).toBe(keys.at(-1))
+      expect([...button.querySelectorAll(`.${css.entryLeading} kbd`)].map(key => key.textContent)).toEqual(keys)
       expect(button.querySelector(`.${css.entryText}`)?.textContent).toBe('files title')
       cleanup()
     }
