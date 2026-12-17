@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - 修复 [security]: Headless 控制面默认只允许 loopback 绑定（远程需显式 `--allow-remote`），并校验 Host 头、拒绝无请求体方法携带请求体、为响应增加 `nosniff`/`no-store`/`no-referrer`。
+- 维护: 产品外壳通过 `CoreControlPlane` 访问扩展生命周期与 Agent 配置权威，不再自行打开权威存储。
 
 - 新增: `delta-bench` 增加并行工具调度吞吐（多次取中位数）与进程内空闲工作集指标，并记录环境噪声限制。
 - 修复: 系统代理检测改为进程内读取 Windows 注册表，移除每次设置快照启动 `reg.exe` 的开销（自检 31.6ms → 2.6ms，冷启动基线 120.4ms → 77.5ms）。

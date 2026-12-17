@@ -15,8 +15,8 @@ fn lifecycle<F>(state: &RuntimeRegistry, action: F) -> Value
 where
     F: FnOnce(&ExtensionLifecycleStore) -> Result<Value, String>,
 {
-    let result = ExtensionLifecycleStore::open(state.state_dir())
-        .map_err(|error| error.to_string())
+    let result = state
+        .extensions()
         .and_then(|store| action(&store));
     match result {
         Ok(value) => value,
