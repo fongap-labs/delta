@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os'
 import koffi from 'koffi'
 
 import type { NativePtr, Win32Bindings } from '../src/ffi.ts'
-import { AclWriteGrant } from '../src/index.ts'
+import { AclWriteGrant, grantReadAccess } from '../src/grant.ts'
 
 const PVOID = koffi.pointer('void')
 
@@ -145,5 +145,28 @@ describe('AclWriteGrant failure paths', () => {
     expect(() => AclWriteGrant.create('S-1-4-42-42', api)).toThrow(/CreateWellKnownSid/)
     expect(localFree).toHaveBeenCalledTimes(2)
     expect(localFree).toHaveBeenCalledWith(42n)
+  })
+})
+
+describe('grantReadAccess failure paths', () => {
+  it('fails closed when the SID string cannot be parsed', () => {
+    const api = {
+      convertStringSidToSidW: vi.fn(() => 0),
+      getLastError: vi.fn(() => 87),
+      formatMessageW: vi.fn(() => 0),
+    } as unknown as Win32Bindings
+    expect(() => grantReadAccess('C:\\granted', 'S-1-15-2-1', api)).toThrow(/ConvertStringSidToSidW/)
+  })
+
+  it('rejects a null parsed SID', () => {
+    const api = {
+      convertStringSidToSidW: vi.fn((_sid: string, slot: NativePtr) => {
+        koffi.encode(slot, PVOID, 0n)
+        return 1
+      }),
+      getLastError: vi.fn(() => 87),
+      formatMessageW: vi.fn(() => 0),
+    } as unknown as Win32Bindings
+    expect(() => grantReadAccess('C:\\granted', 'S-1-15-2-1', api)).toThrow(/null SID/)
   })
 })

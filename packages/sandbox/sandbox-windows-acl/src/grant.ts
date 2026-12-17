@@ -12,7 +12,7 @@
  * @module @deepseek-ai/dsh-sandbox-windows-acl/grant
  */
 
-import { grantWrite, revokeWrite } from './acl.ts'
+import { grantRead, grantWrite, revokeWrite } from './acl.ts'
 import { allocPtrSlot, decodePtr, isNullPtr, throwLastError, win32Sync } from './ffi.ts'
 import type { NativePtr, Win32Bindings } from './ffi.ts'
 import { makeWellKnownSid } from './token.ts'
@@ -137,5 +137,29 @@ export class AclWriteGrant {
     if (failures.length > 0) {
       throw new AggregateError(failures, `AclWriteGrant dispose completed with ${failures.length} cleanup failure(s)`)
     }
+  }
+}
+
+/**
+ * Grant inherited read+execute to one SID on one directory: the AppContainer
+ * workspace needs read access beside the write capability (whose mask carries
+ * no `FILE_READ_DATA`), and a read-only execution needs it alone. The ACE is
+ * standing like every workspace grant; the parsed SID is freed before return.
+ * @param path - the directory whose DACL gains the read ACE.
+ * @param sid - the container package SID in string form.
+ * @param api - optional already-resolved bindings (tests).
+ */
+export function grantReadAccess(path: string, sid: string, api?: Win32Bindings): void {
+  const bindings = api ?? win32Sync()
+  const sidSlot = allocPtrSlot()
+  if (bindings.convertStringSidToSidW(sid, sidSlot) === 0) {
+    throwLastError(bindings, 'ConvertStringSidToSidW', sid)
+  }
+  const sidPtr = decodePtr(sidSlot)
+  if (sidPtr === null) throwLastError(bindings, 'ConvertStringSidToSidW', `null SID for ${sid}`)
+  try {
+    grantRead(bindings, path, sidPtr)
+  } finally {
+    bindings.localFree(sidPtr)
   }
 }

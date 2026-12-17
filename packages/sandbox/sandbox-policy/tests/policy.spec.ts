@@ -16,7 +16,7 @@ import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt, { renderContextSnapshot, renderPrompt } from '@deepseek-ai/dsh-system-prompt'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
-async function mounted(config: { mode?: 'read-only' | 'workspace-write' | 'danger-full-access'; workspaceRoot?: string; additionalWritableRoots?: string[] } = {}) {
+async function mounted(config: { mode?: 'read-only' | 'workspace-write' | 'danger-full-access'; workspaceRoot?: string; additionalWritableRoots?: string[]; network?: 'inherit' | 'deny' } = {}) {
   const ctx = new Context()
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SandboxPolicyService, config)
@@ -87,6 +87,20 @@ describe('SandboxPolicyService', () => {
     expect(ctx.sandboxPolicy.resolve()).toEqual({
       mode: 'workspace-write',
       workspaceRoot: '/fallback',
+    })
+  })
+
+  it('keeps network access by default and carries an explicit denial into every resolution', async () => {
+    const inherit = await mounted({ mode: 'workspace-write', workspaceRoot: '/fallback' })
+    expect(inherit.sandboxPolicy.defaultNetwork).toBe('inherit')
+    expect(inherit.sandboxPolicy.resolve()).not.toHaveProperty('network')
+
+    const deny = await mounted({ mode: 'workspace-write', workspaceRoot: '/fallback', network: 'deny' })
+    expect(deny.sandboxPolicy.defaultNetwork).toBe('deny')
+    expect(deny.sandboxPolicy.resolve()).toMatchObject({ network: 'deny' })
+    expect(deny.sandboxPolicy.resolve({ session: session('sess-network', '/projects/net') })).toMatchObject({
+      network: 'deny',
+      workspaceRoot: '/projects/net',
     })
   })
 
@@ -276,7 +290,7 @@ describe('session writable-root registrations', () => {
 })
 
 describe('sandbox:policy request context', () => {
-  async function promptMounted(config: { mode?: 'read-only' | 'workspace-write' | 'danger-full-access'; workspaceRoot?: string; additionalWritableRoots?: string[] } = {}): Promise<Context> {
+  async function promptMounted(config: { mode?: 'read-only' | 'workspace-write' | 'danger-full-access'; workspaceRoot?: string; additionalWritableRoots?: string[]; network?: 'inherit' | 'deny' } = {}): Promise<Context> {
     const ctx = new Context()
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
@@ -294,6 +308,17 @@ describe('sandbox:policy request context', () => {
     } as const
 
     expect(await policyContext(ctx, session(`sess-${mode}`, '/projects/../projects/current'))).toBe(expected[mode])
+  })
+
+  it('states the network denial beside a confined policy and omits it under danger-full-access', async () => {
+    const confined = await promptMounted({ mode: 'read-only', workspaceRoot: '/fallback', network: 'deny' })
+    expect(await policyContext(confined, session('sess-deny', '/projects/current'))).toBe(
+      'Current Delta file policy: read-only. Any available operation enforced by the Delta file sandbox cannot modify files in the standing mode. Do not refuse a required modification from this policy alone: try an available tool normally and follow any denial and escalation guidance it returns. Network access is denied for sandboxed processes.',
+    )
+    const unconfined = await promptMounted({ mode: 'danger-full-access', workspaceRoot: '/fallback', network: 'deny' })
+    expect(await policyContext(unconfined, session('sess-open', '/projects/current'))).toBe(
+      'Current Delta file policy: danger-full-access. The Delta file sandbox does not restrict file modifications by available operations.',
+    )
   })
 
   it('renders explicit extra writable directories under workspace-write', async () => {

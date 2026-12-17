@@ -2406,8 +2406,8 @@ export interface Config {
 ## `@deepseek-ai/dsh-sandbox-policy`
 
 - `inject`: `sessionProjections`
-- `refs`: [`SandboxMode`](subsystems/sandbox.md)
-- `source`: [`packages/sandbox/sandbox-policy/src/index.ts:96`](../packages/sandbox/sandbox-policy/src/index.ts)
+- `refs`: [`SandboxMode`](subsystems/sandbox.md) · [`SandboxNetworkMode`](../packages/sandbox/sandbox/src/index.ts)
+- `source`: [`packages/sandbox/sandbox-policy/src/index.ts:99`](../packages/sandbox/sandbox-policy/src/index.ts)
 
 ```ts config-catalog
 /**
@@ -2435,6 +2435,13 @@ export interface Config {
    * `read-only`. Windows process confinement ignores them; harness file tools honor them.
    */
   additionalWritableRoots?: string[]
+  /**
+   * Network access for confined processes: `inherit` keeps the host network,
+   * `deny` asks the sandbox backend to isolate it (default: `inherit`). A
+   * backend that cannot deny network access fails closed instead of running
+   * the command with the network.
+   */
+  network?: SandboxNetworkMode
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-sandbox-policy -->

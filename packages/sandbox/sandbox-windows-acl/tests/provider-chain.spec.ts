@@ -10,6 +10,7 @@
 import { tmpdir } from 'node:os'
 import { describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
+import { SANDBOX_UNAVAILABLE } from '@deepseek-ai/dsh-sandbox'
 import type { SandboxPolicy } from '@deepseek-ai/dsh-sandbox'
 import { LocalSandboxProvider } from '@deepseek-ai/dsh-sandbox-local'
 
@@ -54,5 +55,30 @@ describe('windows-acl win32 chain (LocalSandboxProvider)', () => {
     expect(confined.argv.slice(-4)).toEqual(['--mode', 'read-only', '--', 'true'])
     expect(confined.enforcement).toBe('partial')
     expect(confined.runnerFailureRules).toEqual([{ allowedExitCodes: [127], fatalSignatures: ['windows-acl-run: '] }])
+  })
+
+  it('network inherit keeps the argv contract unchanged', async () => {
+    const sandbox = await setup({ platform: 'win32', windowsAclRunnerArgs: ['node', 'windows-acl-runner.js'] })
+    const confined = await sandbox.confine(['true'], RO)
+    expect(confined.argv).not.toContain('--network')
+  })
+
+  it('network deny asks the Windows rung for AppContainer mode without seam-managed write SIDs', async () => {
+    const sandbox = await setup({ platform: 'win32', windowsAclRunnerArgs: ['node', 'windows-acl-runner.js'] })
+    const confined = await sandbox.confine(['true'], { mode: 'workspace-write', workspaceRoot: '/ws', network: 'deny' })
+    expect(confined.argv).toEqual([
+      'node', 'windows-acl-runner.js',
+      '--workspace', '/ws', '--temp', tmpdir(), '--mode', 'workspace-write', '--network', 'deny',
+      '--', 'true',
+    ])
+    // The AppContainer path owns its grants; no restricted-token SID pair is passed.
+    expect(confined.argv).not.toContain('--write-sid')
+    expect(confined.argv).not.toContain('--temp-write-sid')
+  })
+
+  it('network deny fails closed when the selected rung cannot deny the network', async () => {
+    const sandbox = await setup({ platform: 'linux', probeBwrap: () => true })
+    await expect(sandbox.confine(['true'], { mode: 'read-only', workspaceRoot: '/ws', network: 'deny' }))
+      .rejects.toThrow(expect.objectContaining({ name: 'SandboxUnavailableError', code: SANDBOX_UNAVAILABLE }))
   })
 })

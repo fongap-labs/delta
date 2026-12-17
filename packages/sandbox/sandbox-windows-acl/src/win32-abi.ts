@@ -16,6 +16,12 @@ export const SE_GROUP_LOGON_ID = 0xC0000000
 export const STANDARD_RIGHTS_WRITE = 0x00020000
 /** Generic file write access bits. */
 export const FILE_GENERIC_WRITE = 0x00120116
+/** Generic file read access bits. */
+export const FILE_GENERIC_READ = 0x00120089
+/** Generic file execute access bits (includes directory traverse). */
+export const FILE_GENERIC_EXECUTE = 0x001200A0
+/** Read plus execute: the AppContainer workspace access that does not modify files. */
+export const READ_EXECUTE_MASK = FILE_GENERIC_READ | FILE_GENERIC_EXECUTE
 /** Delete or rename an object. */
 export const DELETE = 0x00010000
 /** Delete or rename a directory child. */

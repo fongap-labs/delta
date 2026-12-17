@@ -35,7 +35,7 @@ import {
 import { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { SandboxPreparationError, SandboxProvider, SandboxUnavailableError, canonicalPath } from '@deepseek-ai/dsh-sandbox'
-import type { ConfinedArgv, ConfinedSandboxMode, RunnerFailureRule, SandboxEnforcement, SandboxPolicy } from '@deepseek-ai/dsh-sandbox'
+import type { ConfinedArgv, ConfinedSandboxMode, RunnerFailureRule, SandboxEnforcement, SandboxNetworkMode, SandboxPolicy } from '@deepseek-ai/dsh-sandbox'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { AclWriteGrant, isTempRootInsideWorkspace, registerAclDiagnosisSkill, tempWriteSid, workspaceWriteSid } from '@deepseek-ai/dsh-sandbox-windows-acl'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
@@ -156,8 +156,13 @@ export interface SandboxInternals {
   rmTempDir?: (path: string) => void
 }
 
-/** The chain's verdict: which runner confines, and how completely it enforces. */
-type SelectedRunner = { runner: 'bwrap' | 'landlock' | 'seatbelt' | 'windows-acl'; enforcement: SandboxEnforcement }
+/** The chain's verdict: which runner confines, how completely it enforces, and whether it can deny the network. */
+type SelectedRunner = {
+  runner: 'bwrap' | 'landlock' | 'seatbelt' | 'windows-acl'
+  enforcement: SandboxEnforcement
+  /** Network capability this rung reports: `deny` only when it actually isolates the network. */
+  network: SandboxNetworkMode
+}
 
 /** One live session/workspace pair's private temp directory and capability. */
 interface AclTempCapability {
@@ -204,6 +209,20 @@ const STATIC_ENFORCEMENT: Record<SelectedRunner['runner'], SandboxEnforcement> =
   // child: the backend enforces the remaining ACL-addressable surface but
   // must not advertise the absolute promise.
   'windows-acl': 'partial',
+}
+
+/**
+ * The network capability each rung actually enforces. Only the Windows rung
+ * can deny it: its AppContainer mode removes network access, while the other
+ * backends currently keep the host network. Reporting the capability (not the
+ * request) is what lets `confine()` refuse a `deny` policy on a backend that
+ * would silently ignore it.
+ */
+const NETWORK_CAPABILITY: Record<SelectedRunner['runner'], SandboxNetworkMode> = {
+  bwrap: 'inherit',
+  landlock: 'inherit',
+  seatbelt: 'inherit',
+  'windows-acl': 'deny',
 }
 
 /**
@@ -351,7 +370,7 @@ export class LocalSandboxProvider extends SandboxProvider {
         runnerFailureRules: [{ fatalSignatures: this.configuredRunnerFailureSignatures }],
       })
     }
-    const selected = this.selectRunner(policy.mode)
+    const selected = this.selectRunner(policy.mode, policy.network ?? 'inherit')
     const runnerArgv = this.runnerArgv(selected.runner, policy)
     return Promise.resolve<ConfinedArgv>({
       argv: [...runnerArgv, '--', ...argv],
@@ -387,6 +406,17 @@ export class LocalSandboxProvider extends SandboxProvider {
    * @returns the runner invocation.
    */
   private windowsAclRunnerArgv(policy: SandboxPolicy): string[] {
+    // Network denial runs the command in an AppContainer: the runner grants
+    // the workspace to the container SID itself and needs no token write SIDs.
+    if (policy.network === 'deny') {
+      return [
+        ...this.windowsAclRunnerInvocation(),
+        '--workspace', policy.workspaceRoot,
+        '--temp', tmpdir(),
+        '--mode', policy.mode,
+        '--network', 'deny',
+      ]
+    }
     const sessionId = policy.sessionId
     if (sessionId === undefined || policy.mode === 'read-only') {
       return [
@@ -541,11 +571,15 @@ export class LocalSandboxProvider extends SandboxProvider {
    * lifetime: this platform's chain ({@link PLATFORM_CHAINS}), its sole
    * candidate selected directly, multiple candidates arbitrated by
    * functional probes in chain order. Fail closed when the platform has no
-   * chain or no candidate passes — the command never runs.
+   * chain, no candidate passes, or the selected rung cannot honor a requested
+   * network denial.
    */
-  private selectRunner(mode: ConfinedSandboxMode): SelectedRunner {
+  private selectRunner(mode: ConfinedSandboxMode, network: SandboxNetworkMode): SelectedRunner {
     this.selectedRunner ??= this.chainVerdict()
     if (this.selectedRunner === 'unavailable') throw new SandboxUnavailableError(mode)
+    if (network === 'deny' && this.selectedRunner.network !== 'deny') {
+      throw new SandboxUnavailableError(mode, `the ${this.selectedRunner.runner} backend cannot deny network access`)
+    }
     return this.selectedRunner
   }
 
@@ -555,10 +589,10 @@ export class LocalSandboxProvider extends SandboxProvider {
     const [first, ...rest] = chain
     if (first === undefined) return 'unavailable'
     // A sole candidate needs no arbitration; its execution-time refusal still fails closed.
-    if (rest.length === 0) return { runner: first, enforcement: STATIC_ENFORCEMENT[first] }
+    if (rest.length === 0) return { runner: first, enforcement: STATIC_ENFORCEMENT[first], network: NETWORK_CAPABILITY[first] }
     for (const runner of chain) {
       const enforcement = this.probeRunner(runner)
-      if (enforcement !== 'unusable') return { runner, enforcement }
+      if (enforcement !== 'unusable') return { runner, enforcement, network: NETWORK_CAPABILITY[runner] }
     }
     return 'unavailable'
   }
