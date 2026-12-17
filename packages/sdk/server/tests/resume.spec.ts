@@ -67,7 +67,13 @@ async function withPermissions(root: string) {
   await result.ctx.plugin(SandboxPolicyService, { mode: 'danger-full-access', workspaceRoot: root })
   await result.ctx.plugin(UnusedShell)
   await result.ctx.plugin(ApprovalService, { policy: 'never' })
-  await result.ctx.plugin(PermissionPresetService)
+  await result.ctx.plugin(PermissionPresetService, {
+  presets: {
+    'read-only': { sandbox: 'read-only', approval: 'ask' },
+    'workspace-write': { sandbox: 'workspace-write', approval: 'ask' },
+    'danger-full-access': { sandbox: 'danger-full-access', approval: 'never' },
+  },
+})
   return result
 }
 
@@ -121,7 +127,13 @@ describe('SDK persisted session resume', () => {
     await ctx.plugin(SandboxPolicyService, { mode: 'danger-full-access', workspaceRoot: root })
     await ctx.plugin(UnusedShell)
     await ctx.plugin(ApprovalService, { policy: 'never' })
-    await ctx.plugin(PermissionPresetService)
+    await ctx.plugin(PermissionPresetService, {
+  presets: {
+    'read-only': { sandbox: 'read-only', approval: 'ask' },
+    'workspace-write': { sandbox: 'workspace-write', approval: 'ask' },
+    'danger-full-access': { sandbox: 'danger-full-access', approval: 'never' },
+  },
+})
     await expect(server.resume({ sessionId: 'saved', permissionMode: 'unknown' })).rejects.toThrow('unknown preset')
     expect(open).not.toHaveBeenCalled()
     expect(ctx.agents.list()).toHaveLength(0)
