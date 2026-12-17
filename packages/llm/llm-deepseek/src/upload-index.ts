@@ -29,6 +29,12 @@ interface StoredIndex {
 
 class InvalidUploadIndexError extends Error {}
 
+/**
+ * Writers queue for one index rewrite each; the shared file-work default (2s)
+ * expires while a burst of concurrent uploads commits one record at a time.
+ */
+const INDEX_LOCK_WAIT_MS = 30_000
+
 /** Candidate commit outcome when another process already published a reusable upload. */
 export interface UploadIndexCommit {
   record: DeepSeekUploadRecord
@@ -187,7 +193,7 @@ export class DeepSeekUploadIndex {
       records.push(candidate)
       await this.save({ formatVersion: 3, records })
       return { record: candidate, accepted: true }
-    })
+    }, { waitMs: INDEX_LOCK_WAIT_MS })
   }
 
   /**
@@ -207,7 +213,7 @@ export class DeepSeekUploadIndex {
         record.scope === scope && invalidated.has(`${record.variantId}\0${record.fileId}`)
       ))
       if (records.length !== index.records.length) await this.save({ formatVersion: 3, records })
-    })
+    }, { waitMs: INDEX_LOCK_WAIT_MS })
   }
 
   /**
@@ -220,6 +226,6 @@ export class DeepSeekUploadIndex {
       const index = await this.load()
       const records = index.records.filter(record => record.scope !== scope)
       if (records.length !== index.records.length) await this.save({ formatVersion: 3, records })
-    })
+    }, { waitMs: INDEX_LOCK_WAIT_MS })
   }
 }
