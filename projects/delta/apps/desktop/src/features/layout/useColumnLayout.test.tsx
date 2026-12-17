@@ -1,4 +1,4 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { useColumnLayout } from "./useColumnLayout";
 
@@ -13,6 +13,9 @@ const setWidth = (width: number) => {
 
 describe("column layout", () => {
   afterEach(() => {
+    // Unmount first: the hook listens to resize, and a dispatch after teardown
+    // leaves React work running once jsdom is gone ("window is not defined").
+    cleanup();
     localStorage.clear();
     setWidth(1024);
   });
