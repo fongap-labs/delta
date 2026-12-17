@@ -132,3 +132,15 @@ release 构建、`--iterations 20`、标签 `next@97d00f5-2026-12-17`：
 | tamper_refused | 20/20 |
 
 说明：这是对确定性安全不变量的验证（中断 Run 必须关闭、执行中副作用必须转为 Uncertain 且绝不重放、被篡改账本必须整体拒绝），不是随机故障注入。100% 是下限，任何下降都意味着回归。
+
+### 并行打开权威（2026-12-17，release，7 次重复的中位数）
+
+同一进程内对 Runtime Authorities、Memory、Library、Automation 依次顺序打开与同时打开做 A/B：
+
+| 指标 | 值 |
+| --- | ---: |
+| sequential_ms | 89.77 |
+| parallel_ms | 89.69 |
+| speedup | 1.00× |
+
+结论：并行打开没有收益（SQLite 文件创建受同一磁盘与安全扫描串行化影响），因此 `CoreControlPlane::open` 的并行化改动被回滚。A/B 指标保留在 `delta-bench` 中，供以后在更安静或更快的存储上复测。同一轮端到端数据也不一致（core_open 77.08→94.80 ms，cold_start 148.81→121.56 ms），不构成改进证据。
