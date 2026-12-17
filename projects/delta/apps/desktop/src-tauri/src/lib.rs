@@ -29,6 +29,7 @@ mod agent_ipc;
 mod extension_ipc;
 mod product_info;
 mod runtime_ipc;
+mod promotion_ipc;
 
 /// The active keep-awake guard while keep-awake is on (None when off). Dropping the guard
 /// releases the hold (kills `caffeinate` on macOS, clears the execution state on Windows).
@@ -645,6 +646,12 @@ pub fn run() {
             runtime_ipc::clear_memory,
             runtime_ipc::memory_settings,
             runtime_ipc::update_memory_settings,
+            promotion_ipc::promotion_list,
+            promotion_ipc::promotion_propose,
+            promotion_ipc::promotion_evaluate,
+            promotion_ipc::promotion_promote,
+            promotion_ipc::promotion_reject,
+            promotion_ipc::promotion_rollback,
             extension_ipc::extensions_list,
             extension_ipc::extensions_set_enabled,
             extension_ipc::extensions_uninstall,

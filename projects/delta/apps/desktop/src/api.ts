@@ -156,6 +156,13 @@ import {
   directBrowserScreenshot,
   directBrowserClose,
   directVerifyProvider,
+  directListPromotions,
+  directProposePromotion,
+  directEvaluatePromotion,
+  directPromotePromotion,
+  directRejectPromotion,
+  directRollbackPromotion,
+  type PromotionRow,
   directListExtensions,
   directToggleExtension,
   directUninstallExtension,
@@ -2269,4 +2276,47 @@ export async function setAgentEnabled(id: string, isEnabled: boolean): Promise<v
 
 export async function rollbackAgent(id: string): Promise<void> {
   agentError(await directRollbackAgent(id));
+}
+
+// Experience promotion lifecycle (Rust owns evaluation and authorization)
+// -----------------------------------------------------------------------------
+
+export type Promotion = PromotionRow;
+
+function promotionError(out: { ok?: boolean; error?: string } | null | undefined): void {
+  if (out && out.ok === false) throw new Error(out.error || "the promotion action failed");
+}
+
+export async function getPromotions(): Promise<Promotion[]> {
+  const out = await directListPromotions();
+  promotionError(out);
+  return (out?.entries ?? []) as Promotion[];
+}
+
+export async function proposePromotion(input: {
+  kind: string;
+  title: string;
+  content: string;
+  sourceRuns: string[];
+  successfulRuns: number;
+  failedRuns: number;
+  validatedArtifacts: number;
+}): Promise<void> {
+  promotionError(await directProposePromotion(input));
+}
+
+export async function evaluatePromotion(id: string): Promise<void> {
+  promotionError(await directEvaluatePromotion(id));
+}
+
+export async function promotePromotion(id: string): Promise<void> {
+  promotionError(await directPromotePromotion(id));
+}
+
+export async function rejectPromotion(id: string): Promise<void> {
+  promotionError(await directRejectPromotion(id));
+}
+
+export async function rollbackPromotion(id: string): Promise<void> {
+  promotionError(await directRollbackPromotion(id));
 }
