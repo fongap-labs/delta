@@ -699,6 +699,8 @@ export const directRollbackExtension = (source: string) =>
   invokeAuthority("extensions_rollback", { source });
 export const directInstallExtension = (source: string, payload: string) =>
   invokeAuthority("extensions_install", { source, payload });
+export const directUpdateExtension = (source: string, payload: string) =>
+  invokeAuthority("extensions_update", { source, payload });
 export const directConfigureExtension = (source: string, config: unknown) =>
   invokeAuthority("extensions_configure", { source, config });
 

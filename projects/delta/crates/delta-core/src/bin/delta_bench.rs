@@ -60,7 +60,7 @@ fn main() {
     let authority_open = measure_open_ab();
     let recovery = measure_recovery(iterations.min(50));
     let interaction = measure_interaction(iterations.saturating_mul(5));
-    let (cold_start, idle_memory) = measure_cold_start(iterations.min(10));
+    let (cold_start, idle) = measure_cold_start(iterations.min(10));
     let startup = measure_startup(iterations);
     let (self_test, core_idle_memory) = {
         let dir = fresh_dir("self-test");
@@ -73,10 +73,12 @@ fn main() {
         (samples, memory)
     };
     let self_test_parts = self_test_parts(iterations);
-    let idle_memory = if idle_memory.0.is_empty() {
-        Value::Null
-    } else {
-        idle_memory.json("kB")
+    let idle_kb = |samples: &Samples| {
+        if samples.0.is_empty() {
+            Value::Null
+        } else {
+            samples.json("kB")
+        }
     };
 
     let report = json!({
@@ -95,7 +97,9 @@ fn main() {
             "recovery": recovery,
             "interaction_ms": interaction,
             "cold_start_ms": cold_start.json("ms"),
-            "idle_working_set_kb": idle_memory,
+            "idle_working_set_baseline_kb": idle_kb(&idle.baseline),
+            "idle_working_set_after_open_kb": idle_kb(&idle.after_open),
+            "idle_working_set_kb": idle_kb(&idle.after_ready),
             "core_idle_working_set_kb": core_idle_memory.map_or(Value::Null, |kb| json!(kb)),
             "startup_breakdown_ms": startup,
             "self_test_ms": self_test.json("ms"),
@@ -105,6 +109,8 @@ fn main() {
         "notes": [
             "Compare runs with the same iterations, hardware, profile and task set.",
             "cancel_ms waits for the runtime to settle after runtime_cancel; the provider socket is abandoned by design.",
+            "idle_working_set_baseline_kb is the child's working set before any authority opens; null off Windows.",
+            "idle_working_set_after_open_kb is the child's working set right after core open, before the self-test; null off Windows.",
             "idle_working_set_kb is the child's working set right after core open and self-test; null off Windows.",
             "core_idle_working_set_kb is this process's working set with a core open; null off Windows.",
             "parallel_tool_dispatch compares one thread with four threads over the same total number of native reads.",
@@ -702,12 +708,23 @@ fn cancel_once() -> f64 {
     elapsed
 }
 
-fn measure_cold_start(iterations: usize) -> (Samples, Samples) {
+struct IdleStages {
+    baseline: Samples,
+    after_open: Samples,
+    after_ready: Samples,
+}
+
+fn measure_cold_start(iterations: usize) -> (Samples, IdleStages) {
     let mut times = Vec::with_capacity(iterations);
+    let mut baseline = Vec::with_capacity(iterations);
     #[cfg(windows)]
-    let mut memories = Vec::with_capacity(iterations);
+    let mut after_open = Vec::with_capacity(iterations);
     #[cfg(not(windows))]
-    let memories = Vec::new();
+    let after_open = Vec::new();
+    #[cfg(windows)]
+    let mut after_ready = Vec::with_capacity(iterations);
+    #[cfg(not(windows))]
+    let after_ready = Vec::new();
     let exe = std::env::current_exe().expect("current executable");
     for _ in 0..iterations {
         let dir = fresh_dir("child");
@@ -720,15 +737,34 @@ fn measure_cold_start(iterations: usize) -> (Samples, Samples) {
             .expect("spawn the child");
         #[cfg(windows)]
         let process = open_process(child.id());
+        let mut reader = BufReader::new(child.stdout.take().expect("child stdout"));
         let mut line = String::new();
-        BufReader::new(child.stdout.take().expect("child stdout"))
-            .read_line(&mut line)
-            .expect("child readiness");
+        // The child reports each stage, so the idle figure can be attributed instead of guessed.
+        reader.read_line(&mut line).expect("child baseline");
+        if let Some(kb) = line
+            .trim()
+            .strip_prefix("baseline ")
+            .and_then(|value| value.parse::<f64>().ok())
+        {
+            if kb > 0.0 {
+                baseline.push(kb);
+            }
+        }
+        line.clear();
+        reader.read_line(&mut line).expect("child open readiness");
+        #[cfg(windows)]
+        if let Some(process) = process {
+            if let Some(kb) = process_kb(process) {
+                after_open.push(kb as f64);
+            }
+        }
+        line.clear();
+        reader.read_line(&mut line).expect("child readiness");
         times.push(started.elapsed().as_secs_f64() * 1000.0);
         #[cfg(windows)]
         if let Some(process) = process {
             if let Some(kb) = process_kb(process) {
-                memories.push(kb as f64);
+                after_ready.push(kb as f64);
             }
             close_process(process);
         }
@@ -736,12 +772,24 @@ fn measure_cold_start(iterations: usize) -> (Samples, Samples) {
         let _ = child.wait();
         discard(&dir);
     }
-    (Samples::new(times), Samples::new(memories))
+    (
+        Samples::new(times),
+        IdleStages {
+            baseline: Samples::new(baseline),
+            after_open: Samples::new(after_open),
+            after_ready: Samples::new(after_ready),
+        },
+    )
 }
 
 fn run_child(dir: &Path) {
     std::fs::create_dir_all(dir).expect("create the child state directory");
+    // The process floor before any authority exists, so open()'s own cost is attributable.
+    println!("baseline {}", working_set_kb().unwrap_or(0));
+    let _ = std::io::stdout().flush();
     let plane = CoreControlPlane::open(dir).expect("child core open");
+    println!("opened");
+    let _ = std::io::stdout().flush();
     plane.portable_self_test().expect("child self test");
     println!("ready");
     let _ = std::io::stdout().flush();
