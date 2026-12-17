@@ -7,5 +7,5 @@ const css = readFileSync(new URL('../src/client/SettingsRoot.module.css', import
 it('keeps the indicator carrier full-width without inspecting account state', () => {
   expect(css).toMatch(/\.triggerRow\s*\{[^}]*width: 100%;[^}]*margin: var\(--delta-space-1\) 0;/)
   expect(css).not.toContain('data-signed-out')
-  expect(css).toMatch(/\.triggerRow\.railRow\s*\{[^}]*width: 36px;/)
+  expect(css).toMatch(/\.triggerRow\.railRow\s*\{[^}]*width: var\(--delta-size-36\);/)
 })

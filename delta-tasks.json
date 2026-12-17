@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-16T22:02:54.970Z",
+  "last_updated": "2026-12-17T02:09:39.371Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -5017,6 +5017,54 @@
         }
       ],
       "notes": "???????????????????????????"
+    },
+    {
+      "id": "G32",
+      "name": "?????????????????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@4ad6b052????????????????? Token ????? logoRow ????????????????????????????????????????????",
+      "target": "???????????????????????? Token ? Windows ??????????? DOM ??????????????????????????",
+      "acceptance": [
+        {
+          "id": "G32-A01",
+          "description": "?????????????????????????????? Token?Windows ????????????????????????",
+          "test_entry": "packages/client/ui-sidebar/tests/sidebar-styles.client.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/client/ui-sidebar/tests/sidebar-styles.client.spec.ts packages/client/ui-sidebar/tests/scrollbar-quiet-styles.client.spec.ts packages/client/ui-sidebar/tests/sidebar-snapshot.client.spec.tsx packages/client/ui-settings-general/tests/settings-root-styles.client.spec.ts packages/client/ui-settings-general/tests/section-icon.client.spec.tsx --testTimeout=60000"
+          ],
+          "inputs": [
+            "packages/client/ui-sidebar/src/client/SidebarRoot.module.css",
+            "packages/client/ui-sidebar/src/client/SidebarRoot.tsx",
+            "packages/client/ui-sidebar/tests/sidebar-styles.client.spec.ts",
+            "packages/client/ui-sidebar/tests/scrollbar-quiet-styles.client.spec.ts",
+            "packages/client/ui-sidebar/tests/sidebar-snapshot.client.spec.tsx",
+            "packages/client/ui-sidebar/tests/__snapshots__/sidebar-snapshot.client.spec.tsx.snap",
+            "packages/client/ui-settings-general/src/client/SettingsRoot.module.css",
+            "packages/client/ui-settings-general/src/client/SettingsRoot.tsx",
+            "packages/client/ui-settings-general/tests/settings-root-styles.client.spec.ts",
+            "packages/client/ui-settings-general/tests/section-icon.client.spec.tsx",
+            "packages/client/ui-settings-account/src/client/AccountMenu.tsx"
+          ],
+          "evidence": [
+            {
+              "source_sha": "1c26951ce728ddf14a9945d29469835513d216ca",
+              "command": "node node_modules/vitest/vitest.mjs run packages/client/ui-sidebar/tests/sidebar-styles.client.spec.ts packages/client/ui-sidebar/tests/scrollbar-quiet-styles.client.spec.ts packages/client/ui-sidebar/tests/sidebar-snapshot.client.spec.tsx packages/client/ui-settings-general/tests/settings-root-styles.client.spec.ts packages/client/ui-settings-general/tests/section-icon.client.spec.tsx --testTimeout=60000",
+              "test_entry": "packages/client/ui-sidebar/tests/sidebar-styles.client.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:410669631a8576565a9ab2abe0aaec1ec9ccc6b4df9108d97d1f350f809fcd6d",
+              "input_fingerprint": "sha256:5fe055b6b7768751a01cc1748dd63f5b0548ff37e50f69195fcc9832bc5f121b",
+              "recorded_at": "2026-12-17T02:08:44.823Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "????????????????????????????????????????????????????"
     }
   ]
 }
