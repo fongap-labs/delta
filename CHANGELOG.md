@@ -3,9 +3,13 @@
 ## [Unreleased]
 
 - 新增: `delta-headless serve` 常驻控制面模式（HTTP/SSE、默认 loopback、显式 `--allow-remote`、可选 `--seconds`），并增加真实进程端到端测试。
+- 维护: 前台运行状态的 5 秒自愈轮询抽为 `useForegroundLiveness`，并补 4 个测试。
+- 维护: 收件箱到会话的导航与运行文件深链抽为 `useInboxNavigation`，并补 3 个测试。
+- 新增: 扩展设置页支持从新版本目录更新已安装扩展（保留回滚点），后端新增薄命令 `extensions_update`。
 - 维护: `delta-bench` 拆分空闲内存三段归因；底噪约 10.2 MB、打开仅增约 1.2 MB，内存目标需二进制级裁剪。
+- 维护: 发送与输入框预填（含运行中插话标记）抽为 `useComposerActions`，并补 3 个测试。
+- 维护: 审批/计划/目录/提问的应答逻辑抽为 `useApprovalResponses`，并补 3 个测试。
 - 维护: 拆出输入框的推理菜单、用量浮层、模式菜单与附件组件，`Composer` 减少约 350 行，行为不变。
-- 维护: 拆出设置页的模型附加分组（Token 节省、审批弹窗、网页搜索、压缩），`SettingsView` 减少约 450 行。
 - 维护: 剩余通用颜色收敛为语义 Token（成果物画布、开关滑块、完成标记、品牌标记等），并启用此前未被 vitest 收集的主题合同测试。
 - 修复: 补齐 19 个界面文案的中英文翻译，新增 i18n 合同测试（词典对齐、字面量键必须存在），并删除失效的 `check_i18n` 脚本。
 - 维护: 拆出设置页的“通用”分组（外观、侧栏、上下文条、文件、受信工作区）为独立模块，`SettingsView` 减少约 380 行。
@@ -62,6 +66,7 @@
 - 修复: 精简代码搜索辅助函数名以符合 Rust 命名门禁。
 - 修复: 在 Coding 写入指导中明确 write_file 工具名并保留审批要求。
 - 维护: 更新 P0 基线审计中的 Windows junction 验证证据与未覆盖项。
+- 维护: 拆出设置页的模型附加分组（Token 节省、审批弹窗、网页搜索、压缩），`SettingsView` 减少约 450 行。
 - 维护: 更新 Action Worker 通知工作流到中央批准模板，加入 `merge_group` 观察入口，恢复 next 合并队列的中央 CI 证据。
 - 修复 [security]: 将 next 分支 `filelock` 升至 4.3.0，修复依赖审计报告的 30 个已知漏洞，恢复 next 合并队列 CI。
 - 维护: 移除 next 分支 CHANGELOG.md 的 merge=union 合并规则，与 main、dev 分支及中央变更规范保持一致。

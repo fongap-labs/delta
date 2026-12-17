@@ -168,6 +168,7 @@ import {
   directUninstallExtension,
   directRollbackExtension,
   directInstallExtension,
+  directUpdateExtension,
   directConfigureExtension,
   directListAgents,
   directRegisterAgent,
@@ -2234,6 +2235,9 @@ export async function rollbackExtension(source: string): Promise<void> {
 
 export async function installExtension(source: string, payload: string): Promise<void> {
   extensionError(await directInstallExtension(source, payload));
+}
+export async function updateExtension(source: string, payload: string): Promise<void> {
+  extensionError(await directUpdateExtension(source, payload));
 }
 export async function configureExtension(
   source: string,

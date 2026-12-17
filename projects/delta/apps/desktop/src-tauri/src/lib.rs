@@ -657,6 +657,7 @@ pub fn run() {
             extension_ipc::extensions_uninstall,
             extension_ipc::extensions_rollback,
             extension_ipc::extensions_install,
+            extension_ipc::extensions_update,
             extension_ipc::extensions_configure,
             agent_ipc::agents_list,
             agent_ipc::agents_register,
