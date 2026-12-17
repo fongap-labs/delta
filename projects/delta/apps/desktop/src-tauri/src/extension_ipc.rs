@@ -15,9 +15,7 @@ fn lifecycle<F>(state: &RuntimeRegistry, action: F) -> Value
 where
     F: FnOnce(&ExtensionLifecycleStore) -> Result<Value, String>,
 {
-    let result = state
-        .extensions()
-        .and_then(|store| action(&store));
+    let result = state.extensions().and_then(|store| action(&store));
     match result {
         Ok(value) => value,
         Err(error) => json!({"ok": false, "error": error}),
