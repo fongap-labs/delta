@@ -4,7 +4,7 @@
  * bans reading DSH sources. The Web preset e2e measures whole-reference reads.
  */
 import { execFileSync, spawnSync } from 'node:child_process'
-import { cpSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
@@ -61,6 +61,10 @@ describe('the shipped dsh-doc skill', () => {
   })
 
   it('leaves repository skills without a second dsh-doc and wraps the packaged tool-design reference', async (test) => {
+    // Repository skills come from the developer's .agents/skills workspace
+    // (gitignored); without them there is nothing to compare and the shipped
+    // skill root above remains covered.
+    if (!existsSync(repositorySkills)) { test.skip(); return }
     const ctx = await loadRoot(repositorySkills, test)
     const repository = (await ctx.skills.list()).map(entry => entry.name)
     expect(repository).not.toContain('dsh-doc')
