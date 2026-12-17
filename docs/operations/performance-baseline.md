@@ -142,3 +142,15 @@ release 构建、`--iterations 20`、标签 `next@97d00f5-2026-12-17`：
 | cancel_ms p95 | 69.26 | 20.22 | −71% |
 
 代价是等待期间每秒 100 次而不是 20 次唤醒；每次唤醒只读取一个原子标志，不做 I/O。
+
+### 并行打开权威（2026-12-17，release，7 次重复的中位数）
+
+同一进程内对 Runtime Authorities、Memory、Library、Automation 依次顺序打开与同时打开做 A/B：
+
+| 指标 | 值 |
+| --- | ---: |
+| sequential_ms | 89.77 |
+| parallel_ms | 89.69 |
+| speedup | 1.00× |
+
+结论：并行打开没有收益（SQLite 文件创建受同一磁盘与安全扫描串行化影响），因此 `CoreControlPlane::open` 的并行化改动被回滚。A/B 指标保留在 `delta-bench` 中，供以后在更安静或更快的存储上复测。同一轮端到端数据也不一致（core_open 77.08→94.80 ms，cold_start 148.81→121.56 ms），不构成改进证据。
