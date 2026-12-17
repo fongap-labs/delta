@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- 修复: 同步中央已批准的 Action Worker 桥接工作流，合并队列事件与分支 push 使用独立并发组，避免 `merge_group` 通知运行被取消而留下失败检查。
 - 修复 [security]: Headless 控制面默认只允许 loopback 绑定（远程需显式 `--allow-remote`），并校验 Host 头、拒绝无请求体方法携带请求体、为响应增加 `nosniff`/`no-store`/`no-referrer`。
 - 维护: 产品外壳通过 `CoreControlPlane` 访问扩展生命周期与 Agent 配置权威，不再自行打开权威存储。
 - 新增: 窄屏覆盖层（侧栏/右栏）支持 Escape 与遮罩点击关闭；关闭是临时的，不覆盖用户保存的偏好。
