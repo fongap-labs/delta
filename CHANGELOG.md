@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- 修复: 同步中央已批准的 Action Worker 桥接工作流，合并队列事件与分支 push 使用独立并发组，避免 `merge_group` 通知运行被取消而留下失败检查。
 - 新增: `delta-bench` 增加恢复安全率指标（中断 Run、副作用转 Uncertain 且不重放、篡改账本拒绝），release 实测 20/20 与 20/20。
 - 维护: 取消轮询从 50ms 收紧到 10ms；实测停止响应中位 56.8ms → 11.9ms（p95 69.3ms → 20.2ms）。
 
