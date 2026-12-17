@@ -331,6 +331,34 @@ fn load_manifest_file(host: &CapabilityHost, path: &Path) -> Result<usize, Strin
         });
     }
 
+    // Hooks are capabilities too, but never model-visible: the runtime calls
+    // them by name at the event they subscribed to.
+    for hook in manifest.hooks.into_iter().filter(|hook| hook.enabled) {
+        registrations.push(CapabilityRegistration {
+            capability_id: format!("hook.{}", hook.event),
+            tool_name: format!("hook__{}__{}", hook.event, source),
+            side_effect: crate::skills::SideEffectClass::ExternalWrite,
+            description: format!("Extension hook running at {}", hook.event),
+            parameters: json!({"type": "object", "properties": {}}),
+            metadata: json!({
+                "extension_source": source,
+                "execution": "worker_process",
+                "risk_level": "high",
+                "requires_approval": true,
+                "model_visible": false,
+            }),
+            grants: CapabilityGrants {
+                exec: true,
+                ..CapabilityGrants::default()
+            },
+            workspace_write: false,
+            runner: Arc::new(WorkerProcessRunner::new(
+                PathBuf::from(&hook.program),
+                hook.arguments,
+            )),
+        });
+    }
+
     let registered = registrations.len();
     host.register_batch(registrations)?;
     Ok(registered)

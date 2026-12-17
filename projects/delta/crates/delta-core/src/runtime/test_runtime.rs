@@ -5659,3 +5659,50 @@ fn a_run_transition_payload_is_redacted_like_every_other_ledger_event() {
     drop(host);
     drop(dir);
 }
+
+#[test]
+fn turn_end_hooks_run_through_the_tool_executor() {
+    use std::sync::{Arc, Mutex};
+
+    struct RecordingExecutor {
+        executed: Mutex<Vec<String>>,
+    }
+    impl crate::runtime::ToolExecutor for RecordingExecutor {
+        fn execute(
+            &self,
+            call: &crate::runtime::ToolCall,
+            _context: &crate::runtime::ToolExecutionContext,
+        ) -> crate::runtime::ToolResult {
+            self.executed.lock().unwrap().push(call.name.clone());
+            crate::runtime::ToolResult {
+                tool_call_id: call.id.clone(),
+                output: json!({}),
+                error: None,
+                staged_artifacts: Vec::new(),
+                validation_criteria: None,
+                verified_inputs: Vec::new(),
+                state: crate::runtime::ToolExitState::Completed,
+            }
+        }
+        fn hook_tools(&self, event: &str) -> Vec<String> {
+            if event != "turn_end" {
+                return Vec::new();
+            }
+            vec![
+                "hook__turn_end__other".to_string(),
+                "hook__turn_end__suite".to_string(),
+            ]
+        }
+    }
+
+    let executor = Arc::new(RecordingExecutor {
+        executed: Mutex::new(Vec::new()),
+    });
+    let host =
+        RuntimeHost::new("hooks", RuntimeConfig::default()).with_tool_executor(executor.clone());
+    host.run_turn_end_hooks();
+    assert_eq!(
+        *executor.executed.lock().unwrap(),
+        vec!["hook__turn_end__other", "hook__turn_end__suite"]
+    );
+}
