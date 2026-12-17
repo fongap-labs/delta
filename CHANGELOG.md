@@ -3,12 +3,13 @@
 ## [Unreleased]
 
 - 新增: `delta-headless serve` 常驻控制面模式（HTTP/SSE、默认 loopback、显式 `--allow-remote`、可选 `--seconds`），并增加真实进程端到端测试。
+- 维护: 前台运行状态的 5 秒自愈轮询抽为 `useForegroundLiveness`，并补 4 个测试。
+- 维护: 收件箱到会话的导航与运行文件深链抽为 `useInboxNavigation`，并补 3 个测试。
 - 新增: 扩展设置页支持从新版本目录更新已安装扩展（保留回滚点），后端新增薄命令 `extensions_update`。
 - 维护: `delta-bench` 拆分空闲内存三段归因；底噪约 10.2 MB、打开仅增约 1.2 MB，内存目标需二进制级裁剪。
 - 维护: 发送与输入框预填（含运行中插话标记）抽为 `useComposerActions`，并补 3 个测试。
 - 维护: 审批/计划/目录/提问的应答逻辑抽为 `useApprovalResponses`，并补 3 个测试。
 - 维护: 拆出输入框的推理菜单、用量浮层、模式菜单与附件组件，`Composer` 减少约 350 行，行为不变。
-- 维护: 活动会话的收件箱轮询与无人值守状态抽为 `useSessionInbox`，并补 4 个 Hook 测试。
 - 维护: 剩余通用颜色收敛为语义 Token（成果物画布、开关滑块、完成标记、品牌标记等），并启用此前未被 vitest 收集的主题合同测试。
 - 修复: 补齐 19 个界面文案的中英文翻译，新增 i18n 合同测试（词典对齐、字面量键必须存在），并删除失效的 `check_i18n` 脚本。
 - 维护: 拆出设置页的“通用”分组（外观、侧栏、上下文条、文件、受信工作区）为独立模块，`SettingsView` 减少约 380 行。
@@ -56,6 +57,7 @@
 - 维护: 抽取 Context Engine 边界，统一 Token 估算、上下文预算、压缩触发与受保护边界、摘要输入；Runtime 保留执行、持久化与事件权威。
 - 新增: 已安装扩展清单支持 `abi` 声明（版本 2 必填）并校验运行时 Capability ABI；补充 `capability-workers.json` 与 `connector-catalog.json` 的 JSON Schema，版本 1 旧清单继续兼容。
 - 维护: 拆分桌面端 `App.tsx` 的列布局、滚动跟随、待决请求与运行状态组件为独立模块，行为与外观不变，并补充分支逻辑单元测试。
+- 维护: 活动会话的收件箱轮询与无人值守状态抽为 `useSessionInbox`，并补 4 个 Hook 测试。
 
 - 修复 [security]: 代码搜索按固定授权目录句柄逐级打开，并相对目录句柄打开文件、拒绝符号链接与重解析点，降低路径替换导致越权读取的风险；同步 Rust/Python 的配置赋值脱敏规则，避免 Python 前缀正则对普通长文本高回溯。
 - 新增: 将 Coding 纳入四个统一产品方向，增加内置 Coding 工作技能和受授权路径约束的只读代码搜索，复用现有 Runtime、审批、沙箱与成果验证。
