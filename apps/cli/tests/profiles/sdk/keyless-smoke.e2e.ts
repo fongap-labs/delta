@@ -686,7 +686,10 @@ it.each(['unset', 'empty', 'full', 'python-only', 'python-only-patched', 'wrong-
   const names = (requests[0]!.tools as { name: string }[]).map(value => value.name)
   expect(names.includes('load_workspace_dependencies')).toBe(enabled)
   expect(JSON.stringify(requests[0]!.messages)).toContain('`office`')
-  const officeTools = ['office_convert', 'office_recalculate', 'office_render']
+  const officeTools = [
+    'office_analyze_data', 'office_convert', 'office_cross_check', 'office_edit_presentation',
+    'office_edit_workbook', 'office_pdf', 'office_recalculate', 'office_render', 'office_revise',
+  ]
   expect(names.filter(name => name.startsWith('office'))).toEqual([])
   const lastNames = (requests.at(-1)!.tools as { name: string }[]).map(value => value.name)
   // Loading an Office skill declares the Office tools from the following request.
