@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T14:54:44.885Z",
+  "last_updated": "2026-12-17T16:07:15.303Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -5329,6 +5329,18 @@
               "input_fingerprint": "sha256:8d924e7446f22a5903fbb905502a5c7785db4bf29974aefac45dff182b414e91",
               "recorded_at": "2026-12-17T06:09:56.773Z",
               "pr": null
+            },
+            {
+              "source_sha": "e069c66078023b0e1af4123ef3f4299b967349bb",
+              "command": "node node_modules/vitest/vitest.mjs run packages/web --testTimeout=60000",
+              "test_entry": "packages/web/web/tests/web.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:4eca63e74ccfe83f09449d88f4029768edc829e1e3d0f66936eff83c28da2b6c",
+              "input_fingerprint": "sha256:ebb87efbeeeeb389ddacf16e4526c19d786c1071a8d122d1b2f2956743e8e14a",
+              "recorded_at": "2026-12-17T16:06:36.033Z",
+              "pr": null
             }
           ]
         }
@@ -5390,6 +5402,18 @@
               "artifact_digest": "sha256:ad69b6990584b4578e9824dc71bd1087e1f570325e5e344cc38a5b62fce978fa",
               "input_fingerprint": "sha256:8d924e7446f22a5903fbb905502a5c7785db4bf29974aefac45dff182b414e91",
               "recorded_at": "2026-12-17T06:07:05.481Z",
+              "pr": null
+            },
+            {
+              "source_sha": "e069c66078023b0e1af4123ef3f4299b967349bb",
+              "command": "node node_modules/vitest/vitest.mjs run packages/web --testTimeout=60000",
+              "test_entry": "packages/web/web-fetch-http/tests/fetch-http.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:a357e8cfe5079019d2dc9c93157c88886e74eb3fe218ed65c3bc1ec0b91530c0",
+              "input_fingerprint": "sha256:ebb87efbeeeeb389ddacf16e4526c19d786c1071a8d122d1b2f2956743e8e14a",
+              "recorded_at": "2026-12-17T16:06:40.391Z",
               "pr": null
             }
           ]
@@ -6209,6 +6233,47 @@
         }
       ],
       "notes": "????????????????? Tooltip ???????"
+    },
+    {
+      "id": "G56",
+      "name": "????????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@5d5e6486??????????? web-fetch-http ? policy ???????????????",
+      "target": "? dsh-web ???????web-fetch-http ?????????????????????",
+      "acceptance": [
+        {
+          "id": "G56-A01",
+          "description": "dsh-web ? web-fetch-http ???????",
+          "test_entry": "packages/web/web/tests/address-policy.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/web/web/tests packages/web/web-fetch-http/tests --testTimeout=120000"
+          ],
+          "inputs": [
+            "packages/web/web/src",
+            "packages/web/web/tests",
+            "packages/web/web-fetch-http/src",
+            "packages/web/web-fetch-http/tests"
+          ],
+          "evidence": [
+            {
+              "source_sha": "e069c66078023b0e1af4123ef3f4299b967349bb",
+              "command": "node node_modules/vitest/vitest.mjs run packages/web/web/tests packages/web/web-fetch-http/tests --testTimeout=120000",
+              "test_entry": "packages/web/web/tests/address-policy.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f264f469ee09d4f81fc5362bb0a0ba908bf8c35f96deb9dd704af3691c10cc1b",
+              "input_fingerprint": "sha256:2717eddcaa14629d7bab8b89e1ed428317390f3e6ab15d290f130435e0082b36",
+              "recorded_at": "2026-12-17T16:05:23.771Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "???????????????????module graph ? doc graphs ???????"
     }
   ]
 }
