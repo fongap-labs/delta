@@ -67,6 +67,13 @@ export interface Config {
   detailNpmFileSources: NpmFileSource[]
   /** Hosts serving the GitLab repository files API. */
   detailGitlabHosts: string[]
+  /**
+   * Whether repository detail reads may reach private, loopback, link-local, or
+   * metadata addresses. Off by default, because repository URLs come from
+   * market index documents; enable it only for a market that serves intranet
+   * repositories.
+   */
+  detailAllowPrivateRepositoryHosts: boolean
 }
 
 /** The exact diagnostic of a failure, including a non-Error rejection. */
@@ -123,6 +130,7 @@ export default class PluginMarket extends TypertRemoteService {
     detailGitTimeoutMs: z.natural().min(1).max(MAX_TIMER_DELAY_MS).default(60000),
     detailNpmFileSources: z.array(z.union(NPM_FILE_SOURCES)).min(1).default([...NPM_FILE_SOURCES]),
     detailGitlabHosts: z.array(z.string()).default(['gitlab.com']),
+    detailAllowPrivateRepositoryHosts: z.boolean().default(false),
   })
 
   private readonly lifetime = new AbortController()
@@ -328,6 +336,7 @@ export default class PluginMarket extends TypertRemoteService {
     return {
       timeoutMs: config.fetchTimeoutMs, lifetime: this.lifetime.signal,
       gitlabHosts: config.detailGitlabHosts.map(host => host.toLowerCase()), cache: this.repositories,
+      allowPrivateHosts: config.detailAllowPrivateRepositoryHosts,
     }
   }
 
