@@ -143,6 +143,19 @@ release 构建、`--iterations 20`、标签 `next@97d00f5-2026-12-17`：
 
 代价是等待期间每秒 100 次而不是 20 次唤醒；每次唤醒只读取一个原子标志，不做 I/O。
 
+### 交互延迟（2026-12-17，release，100 次 HTTP 往返）
+
+`delta-bench` 对 Headless HTTP 控制面的 `GET /healthz` 做 keep-alive 往返采样（含 bearer 认证与 JSON 响应）：
+
+| 指标 | 值 |
+| --- | ---: |
+| median | 18.16 ms |
+| p95 | 33.81 ms |
+| max | 39.11 ms |
+| min | 1.96 ms |
+
+P95 在 50 ms 目标之内。分布跨度大（2–39 ms）说明本机调度噪声仍是主导；在安静环境复测前不改 HTTP 服务实现，也不声称存在热点。
+
 ### 并行打开权威（2026-12-17，release，7 次重复的中位数）
 
 同一进程内对 Runtime Authorities、Memory、Library、Automation 依次顺序打开与同时打开做 A/B：
