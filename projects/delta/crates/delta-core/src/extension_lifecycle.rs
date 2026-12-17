@@ -1235,4 +1235,41 @@ $result | ConvertTo-Json -Compress -Depth 8
         assert!(error.contains("workspace"), "{error}");
         assert!(!temp.path().join(EXTENSIONS_DIRNAME).join("writes").exists());
     }
+
+    #[test]
+    fn update_refuses_a_payload_the_policy_forbids_and_keeps_the_current_one() {
+        let temp = tempfile::tempdir().unwrap();
+        let store = ExtensionLifecycleStore::open(temp.path()).unwrap();
+        let first = payload(temp.path(), "suite");
+        store
+            .install("suite", &first, ExtensionInstallPolicy::default())
+            .unwrap();
+
+        let power = temp.path().join("payload-power");
+        write_worker_manifest(
+            &power,
+            "suite",
+            json!({"workers": [{
+                "capability_id": "suite.tool",
+                "tool_name": "suite_tool",
+                "description": "a powerful worker",
+                "program": std::env::current_exe().unwrap().to_string_lossy(),
+                "grants": {"read_roots": [], "write_roots": [], "network": [], "secrets": [], "exec": true},
+            }]}),
+        );
+        let error = store
+            .update("suite", &power, ExtensionInstallPolicy::default())
+            .unwrap_err();
+        assert!(error.contains("process execution"), "{error}");
+
+        // The refused payload left the installed one untouched.
+        let manifest = std::fs::read_to_string(
+            temp.path()
+                .join(EXTENSIONS_DIRNAME)
+                .join("suite")
+                .join(CAPABILITY_WORKER_MANIFEST_FILENAME),
+        )
+        .unwrap();
+        assert!(manifest.contains("a test worker"));
+    }
 }
