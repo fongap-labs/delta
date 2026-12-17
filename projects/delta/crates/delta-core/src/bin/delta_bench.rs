@@ -717,8 +717,14 @@ struct IdleStages {
 fn measure_cold_start(iterations: usize) -> (Samples, IdleStages) {
     let mut times = Vec::with_capacity(iterations);
     let mut baseline = Vec::with_capacity(iterations);
+    #[cfg(windows)]
     let mut after_open = Vec::with_capacity(iterations);
+    #[cfg(not(windows))]
+    let after_open = Vec::new();
+    #[cfg(windows)]
     let mut after_ready = Vec::with_capacity(iterations);
+    #[cfg(not(windows))]
+    let after_ready = Vec::new();
     let exe = std::env::current_exe().expect("current executable");
     for _ in 0..iterations {
         let dir = fresh_dir("child");
