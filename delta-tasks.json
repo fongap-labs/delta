@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T06:11:54.526Z",
+  "last_updated": "2026-12-17T06:43:12.372Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -5240,6 +5240,60 @@
         }
       ],
       "notes": "??????????????DNS rebinding ?????? README ???????????????"
+    },
+    {
+      "id": "G35",
+      "name": "???????????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@1750efff?????? 772 ???????? 24 ????????? Token ?????????????????????????",
+      "target": "?????????????????????????????????????????????????",
+      "acceptance": [
+        {
+          "id": "G35-A01",
+          "description": "????? 21 ?????????????",
+          "test_entry": "packages/client/ui-workspace/tests/apply.client.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/client/ui-account-notifications/tests/apply.client.spec.ts packages/client/remote-connection/tests/anonymous-element.client.spec.ts packages/client/ui-deliverables/tests/turn-tail-spacing.client.spec.ts packages/client/ui-deliverables/tests/present-open.host.spec.ts packages/client/ui-entry-customization/tests/menu.client.spec.tsx packages/client/ui-primitives/tests/plugin-artwork.client.spec.tsx packages/client/ui-primitives/tests/markdown-incremental.client.spec.tsx packages/client/ui-schedule/tests/delivery-history.client.spec.tsx packages/client/ui-schedule/tests/schedule-create-card.client.spec.tsx packages/client/ui-schedule/tests/task-manager-page.client.spec.tsx packages/client/ui-settings-models/tests/provider-form.client.spec.tsx packages/client/ui-shortcuts/tests/reference.client.spec.tsx packages/client/ui-sidebar-right/tests/guide-body.client.spec.tsx packages/client/ui-tool/tests/assembly-surfaces.client.spec.tsx packages/client/ui-tool/tests/chat-ptc-subcalls.client.spec.tsx packages/client/ui-tool/tests/toolview-slot.client.spec.tsx packages/client/ui-tool/tests/tool-row.client.spec.tsx packages/client/ui-workspace/tests/apply.client.spec.ts packages/client/ui-workspace/tests/rename-assembly.client.spec.tsx packages/client/ui-workspace/tests/workspace-browser.client.spec.tsx packages/client/web/tests/boot.client.spec.ts --testTimeout=120000"
+          ],
+          "inputs": [
+            "packages/client/ui-account-notifications/tests",
+            "packages/client/remote-connection/tests",
+            "packages/client/ui-deliverables/tests",
+            "packages/client/ui-entry-customization/tests",
+            "packages/client/ui-primitives/tests",
+            "packages/client/ui-schedule/tests",
+            "packages/client/ui-settings-models/tests",
+            "packages/client/ui-shortcuts/tests",
+            "packages/client/ui-sidebar-right/tests",
+            "packages/client/ui-tool/tests",
+            "packages/client/ui-workspace/tests",
+            "packages/client/web/tests",
+            "packages/client/ui-workspace/src",
+            "packages/client/ui-tool/src",
+            "packages/client/ui-conversation/src",
+            "packages/client/web/src",
+            "packages/test-support/client-runtime/src"
+          ],
+          "evidence": [
+            {
+              "source_sha": "25891e931346ad85d600182a69b881e7a42980e8",
+              "command": "node node_modules/vitest/vitest.mjs run packages/client/ui-account-notifications/tests/apply.client.spec.ts packages/client/remote-connection/tests/anonymous-element.client.spec.ts packages/client/ui-deliverables/tests/turn-tail-spacing.client.spec.ts packages/client/ui-deliverables/tests/present-open.host.spec.ts packages/client/ui-entry-customization/tests/menu.client.spec.tsx packages/client/ui-primitives/tests/plugin-artwork.client.spec.tsx packages/client/ui-primitives/tests/markdown-incremental.client.spec.tsx packages/client/ui-schedule/tests/delivery-history.client.spec.tsx packages/client/ui-schedule/tests/schedule-create-card.client.spec.tsx packages/client/ui-schedule/tests/task-manager-page.client.spec.tsx packages/client/ui-settings-models/tests/provider-form.client.spec.tsx packages/client/ui-shortcuts/tests/reference.client.spec.tsx packages/client/ui-sidebar-right/tests/guide-body.client.spec.tsx packages/client/ui-tool/tests/assembly-surfaces.client.spec.tsx packages/client/ui-tool/tests/chat-ptc-subcalls.client.spec.tsx packages/client/ui-tool/tests/toolview-slot.client.spec.tsx packages/client/ui-tool/tests/tool-row.client.spec.tsx packages/client/ui-workspace/tests/apply.client.spec.ts packages/client/ui-workspace/tests/rename-assembly.client.spec.tsx packages/client/ui-workspace/tests/workspace-browser.client.spec.tsx packages/client/web/tests/boot.client.spec.ts --testTimeout=120000",
+              "test_entry": "packages/client/ui-workspace/tests/apply.client.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f48ba8aec3c32cb3b7393e1bd6562ef5293bdbb8d1478ec3418e84f845e4b069",
+              "input_fingerprint": "sha256:9c3df3334008dc9023ad37f8ae940ad5138f31276a8115371761101841158e29",
+              "recorded_at": "2026-12-17T05:14:42.143Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "????? components ????????????????/??/???????????????????????????"
     }
   ]
 }
