@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T06:43:12.372Z",
+  "last_updated": "2026-12-17T06:44:02.107Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -5122,6 +5122,18 @@
               "artifact_digest": "sha256:3ba6461c2692f11abcd82ed09aef6f23a315540a89f5965604747200f26ba1c6",
               "input_fingerprint": "sha256:3b2605e2a377a39bfb00a8ff3148a4e54de748c50a1870215990008328dd0bc1",
               "recorded_at": "2026-12-17T02:42:46.235Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7145011ba680136bb44ebafdf188eccea2712714",
+              "command": "node node_modules/vitest/vitest.mjs run packages/client/ui-chat/tests/aside-styles.client.spec.ts packages/client/ui-chat/tests/chat-font-axis-styles.client.spec.ts packages/client/ui-chat/tests/sticky-header-styles.client.spec.ts packages/client/ui-conversation/tests/composer-seat-styles.client.spec.ts packages/client/ui-conversation/tests/end-reserve-styles.client.spec.ts packages/client/ui-conversation/tests/header-styles.client.spec.ts packages/client/ui-conversation/tests/width-handle-styles.client.spec.ts packages/client/ui-dockkit/tests/app-region-styles.client.spec.ts packages/client/ui-goal/tests/goal-command-input-styles.client.spec.ts packages/client/ui-jobs/tests/jobs-styles.client.spec.ts packages/client/ui-plugin-manager/tests/touch-styles.client.spec.ts packages/client/ui-primitives/tests/button-styles.client.spec.ts packages/client/ui-primitives/tests/disclosure-row-styles.client.spec.ts packages/client/ui-primitives/tests/file-type-icon-styles.client.spec.ts packages/client/ui-primitives/tests/hover-card-styles.client.spec.ts packages/client/ui-primitives/tests/marquee-styles.client.spec.ts packages/client/ui-primitives/tests/menu-styles.client.spec.ts packages/client/ui-primitives/tests/state-dot-styles.client.spec.ts packages/client/ui-primitives/tests/tag-styles.client.spec.ts packages/client/ui-primitives/tests/terminal-block-styles.client.spec.ts packages/client/ui-primitives/tests/tooltip-styles.client.spec.ts packages/client/ui-primitives/tests/user-text-styles.client.spec.ts packages/client/ui-renderer/tests/module-styles.client.spec.ts packages/client/ui-session-panel/tests/session-panel-styles.client.spec.ts packages/client/ui-settings-models/tests/styles.client.spec.ts packages/client/ui-settings-web-search/tests/styles.client.spec.ts packages/client/ui-sidebar-right/tests/sidebar-right-styles.client.spec.ts packages/client/ui-skill/tests/skill-row-styles.client.spec.ts packages/client/ui-theme/tests/app-region-styles.client.spec.ts packages/client/ui-theme/tests/client-styles.client.spec.ts packages/client/ui-theme/tests/corner-shape-styles.client.spec.ts packages/client/ui-theme/tests/elevation-styles.client.spec.ts packages/client/ui-theme/tests/focus-ring-styles.client.spec.ts packages/client/ui-theme/tests/focus-styles.client.spec.ts packages/client/ui-theme/tests/hover-styles.client.spec.ts packages/client/ui-theme/tests/radius-styles.client.spec.ts packages/client/ui-theme/tests/scrollbar-styles.client.spec.ts packages/client/ui-tool/tests/tool-row-styles.client.spec.ts packages/client/ui-user-questions/tests/question-composer-styles.client.spec.ts packages/client/ui-workflow-run/tests/panel-styles.client.spec.ts packages/client/ui-workspace/tests/browser-styles.client.spec.ts packages/client/web/tests/base-styles.client.spec.ts --testTimeout=60000",
+              "test_entry": "packages/client/ui-workspace/tests/browser-styles.client.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:38cdf1d80b2fe2fd3906f2d414ea253bbde020e03482059fe7306d38d97fd084",
+              "input_fingerprint": "sha256:0344c495f506c0852102e26eba45d152c46962fb7ad8a237ed9e96666d163845",
+              "recorded_at": "2026-12-17T06:04:09.224Z",
               "pr": null
             }
           ]
