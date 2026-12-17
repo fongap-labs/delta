@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T17:02:21.265Z",
+  "last_updated": "2026-12-17T17:17:55.660Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -6314,6 +6314,57 @@
         }
       ],
       "notes": "??????????ASAR ??? unpacked ??????????? placement ????????"
+    },
+    {
+      "id": "G59",
+      "name": "AppContainer ??????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@ca3343b4?Windows ???????? ACL ?????????????????? AppContainer ?????",
+      "target": "? win32-process ????? AppContainer ???????????? TCP ??????????????",
+      "acceptance": [
+        {
+          "id": "G59-A01",
+          "description": "AppContainer ????????????",
+          "test_entry": "packages/subprocess/win32-process/tests/app-container.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/subprocess/win32-process/tests/app-container.spec.ts --testTimeout=180000"
+          ],
+          "inputs": [
+            "packages/subprocess/win32-process/src",
+            "packages/subprocess/win32-process/tests/app-container.spec.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "9facd2a51d9dcadba1ee17d2638c3a24a82e4474",
+              "command": "node node_modules/vitest/vitest.mjs run packages/subprocess/win32-process/tests/app-container.spec.ts --testTimeout=180000",
+              "test_entry": "packages/subprocess/win32-process/tests/app-container.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:3905cd9835445c67d9e7675e5a2de4ed3df41b52b3e69f70998897f454996550",
+              "input_fingerprint": "sha256:de41d8f01e4779cfcbbd9f04277912215787f94fbb38d872654a38fec74d93eb",
+              "recorded_at": "2026-12-17T17:15:34.956Z",
+              "pr": null
+            },
+            {
+              "source_sha": "77b6c1ee8d3a1dea7bc8823091df8e54a6fb093d",
+              "command": "node node_modules/vitest/vitest.mjs run packages/subprocess/win32-process/tests/app-container.spec.ts --testTimeout=180000",
+              "test_entry": "packages/subprocess/win32-process/tests/app-container.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:8a24e4669128109d87f47b6d4eb69f25418b3ae6b34bb99f6c55b84cfc024f5e",
+              "input_fingerprint": "sha256:1ea690deb74250dc371d62631a713edfa704bc926bcd5239f53ba8468d8a4882",
+              "recorded_at": "2026-12-17T17:17:22.250Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "??????????????? TCP ?? exit 10?AppContainer ??? exit 20?? ACL ???????sandbox-policy ? network ?????????????????"
     }
   ]
 }
