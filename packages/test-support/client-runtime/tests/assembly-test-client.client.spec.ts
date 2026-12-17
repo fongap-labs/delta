@@ -212,7 +212,10 @@ describe('TestClient (jsdom)', () => {
 
   it('boots with a provided row in place of the real plugin', async () => {
     const apply = vi.fn()
-    const client = await started({ roster: webApp, provide: { [BRAND]: { apply } } }, { mount: true })
+    // The optional brand package is not part of the web app, so add its row to
+    // the real roster and provide a stub in its place.
+    const roster = ClientRoster.of([...webApp.rows, { name: BRAND, inject: [], immediately: false }])
+    const client = await started({ roster, provide: { [BRAND]: { apply } } }, { mount: true })
     expect(apply).toHaveBeenCalledOnce()
     expect([...client.ctx.loader.entries()].some(entry => entry.options.name === BRAND)).toBe(true)
   })
