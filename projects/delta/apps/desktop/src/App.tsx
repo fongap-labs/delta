@@ -88,6 +88,7 @@ import { useViewport } from "./features/layout/viewport";
 import { useEscapeDismiss } from "./features/layout/useEscapeDismiss";
 import { useStreamFollow } from "./features/transcript/useStreamFollow";
 import { useResumableRun } from "./features/session/useResumableRun";
+import { useForegroundLiveness } from "./features/session/useForegroundLiveness";
 import { useComposerActions } from "./features/composer/useComposerActions";
 import { useInboxNavigation } from "./features/session/useInboxNavigation";
 import { useApprovalResponses } from "./features/session/useApprovalResponses";
@@ -510,22 +511,7 @@ export function App() {
     return () => clearInterval(t);
   }, [refreshSessions]);
 
-  // Self-heal the foreground liveness: a turn that finished while its events were
-  // in flight (or one resumed from a cold start) leaves `isRunning` lying. Ask the
-  // runtime — it is the authority — instead of trusting the last frame we saw.
-  useEffect(() => {
-    if (!isRunning) return;
-    const t = setInterval(() => {
-      const id = foregroundSessionIdRef.current;
-      if (!id) return;
-      getRuntimeState(id)
-        .then(({ active }) => {
-          if (foregroundSessionIdRef.current === id && !active) setRunning(false);
-        })
-        .catch(() => {});
-    }, 5000);
-    return () => clearInterval(t);
-  }, [isRunning]);
+  useForegroundLiveness({ isRunning, foregroundSessionIdRef, setRunning });
 
   // Reconnect when the workspace or task changes.
   useEffect(() => {

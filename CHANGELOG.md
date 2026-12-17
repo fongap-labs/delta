@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 - 新增: `delta-headless serve` 常驻控制面模式（HTTP/SSE、默认 loopback、显式 `--allow-remote`、可选 `--seconds`），并增加真实进程端到端测试。
-- 维护: 中断运行的可恢复探测与恢复动作抽为 `useResumableRun`，并补 3 个测试。
+- 维护: 前台运行状态的 5 秒自愈轮询抽为 `useForegroundLiveness`，并补 4 个测试。
 - 维护: 收件箱到会话的导航与运行文件深链抽为 `useInboxNavigation`，并补 3 个测试。
 - 新增: 扩展设置页支持从新版本目录更新已安装扩展（保留回滚点），后端新增薄命令 `extensions_update`。
 - 维护: `delta-bench` 拆分空闲内存三段归因；底噪约 10.2 MB、打开仅增约 1.2 MB，内存目标需二进制级裁剪。
@@ -179,6 +179,7 @@
 - 修复: 修正 Windows PE 延迟导入测试夹具的字段数量，并纳入中央 CI 常规检查。
 - 维护: 中等长度工具结果完整持久化，避免分页结果再次截断。
 - 维护: 中央通知桥接保持模板一致，失败时不使用其他令牌回退。
+- 维护: 中断运行的可恢复探测与恢复动作抽为 `useResumableRun`，并补 3 个测试。
 ## [0.1.1-beta.4](https://github.com/fongap-labs/delta/releases/tag/delta-v0.1.1-beta.4) - 2026-11-02
 
 ### 新增
