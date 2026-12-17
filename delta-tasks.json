@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T10:57:29.663Z",
+  "last_updated": "2026-12-17T11:23:33.509Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -5604,6 +5604,45 @@
         }
       ],
       "notes": "??????????? Agent Loop ??????????????????"
+    },
+    {
+      "id": "G45",
+      "name": "????????????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@3bf94e81??????????????????????????? 1 ???????????????",
+      "target": "????????????? 10 ????????????????????",
+      "acceptance": [
+        {
+          "id": "G45-A01",
+          "description": "?????????????",
+          "test_entry": "packages/boot/plugin-market/tests/tools.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/boot/plugin-market/tests/tools.spec.ts --testTimeout=120000"
+          ],
+          "inputs": [
+            "packages/boot/plugin-market/tests/tools.spec.ts",
+            "packages/boot/plugin-market/src"
+          ],
+          "evidence": [
+            {
+              "source_sha": "7ac8655f0f6d0c2fa08476a5aeccadb1681a0a5b",
+              "command": "node node_modules/vitest/vitest.mjs run packages/boot/plugin-market/tests/tools.spec.ts --testTimeout=120000",
+              "test_entry": "packages/boot/plugin-market/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:2603a01ac381e039d0ee1a3fa719448a63be96e1561a2649846929eec24143ad",
+              "input_fingerprint": "sha256:588c4063164c6223033d1a9a4236bfbe8007a4bbf61ecb38e873bfcc43ff7933",
+              "recorded_at": "2026-12-17T11:16:12.198Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "?????????????????????????????????"
     }
   ]
 }
