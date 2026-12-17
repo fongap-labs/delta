@@ -16,7 +16,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::json;
 
 use crate::agent_adapter::{
     AgentAdapterError, AgentApprovalDecision, AgentApprovalRequest, AgentBudgetUsage,
@@ -344,6 +344,7 @@ impl DelegateApproval for InboxApproval {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::Value;
     use std::sync::Arc;
 
     use crate::agent_adapter::{AgentAdapterRegistry, AgentBudget};

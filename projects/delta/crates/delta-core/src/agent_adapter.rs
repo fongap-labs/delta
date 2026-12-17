@@ -272,7 +272,7 @@ impl AgentEvent {
 #[serde(tag = "type", rename_all = "snake_case")]
 enum AgentCommand {
     Start {
-        request: AgentStartRequest,
+        request: Box<AgentStartRequest>,
     },
     Approve {
         approval_id: String,
@@ -479,7 +479,7 @@ impl AgentAdapter for ProcessAgentAdapter {
             pending_approvals: BTreeSet::new(),
             is_terminal: false,
         };
-        session.send(&AgentCommand::Start { request })?;
+        session.send(&AgentCommand::Start { request: Box::new(request) })?;
         Ok(Box::new(session))
     }
 }
