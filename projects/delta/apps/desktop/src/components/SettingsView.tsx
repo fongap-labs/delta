@@ -63,8 +63,8 @@ import { ModelsTab } from "./ManageTabs";
 import { MemorySection } from "./MemorySection";
 import { PicturesCard } from "./PicturesCard";
 import { SkillsTab } from "./SkillsTab";
-import { ExtensionsSection } from "./ExtensionsSection";
 import { AgentsSection } from "./AgentsSection";
+import { ManageSection, type ManageSurface } from "./ManageSection";
 
 // Settings, restructured (Option 2) into a full-page surface that mirrors IntegrationsView's shell:
 // a left sub-nav (Appearance · Files · Models · Skills) + centered panel, replacing the old
@@ -79,8 +79,10 @@ type SetTab =
   | "privacy"
   | "skills"
   | "library"
+  | "manage"
   | "extensions"
   | "agents"
+  | "experience"
   | "voice"
   | "memory"
   | "about";
@@ -102,7 +104,7 @@ const SET_TABS: {
   { key: "privacy", labelKey: "settings.privacy.title", icon: "shield" },
   { key: "skills", labelKey: "settings.skills.title", icon: "book" },
   { key: "library", labelKey: "settings.library.title", icon: "folder" },
-  { key: "extensions", labelKey: "settings.extensions.title", icon: "plug" },
+  { key: "manage", labelKey: "settings.manage.title", icon: "plug" },
   { key: "agents", labelKey: "settings.agents.title", icon: "sparkle" },
   { key: "voice", labelKey: "settings.voice.title", icon: "mic" },
   { key: "memory", labelKey: "settings.memory.title", icon: "archive" },
@@ -120,7 +122,12 @@ export function SettingsView({
 }) {
   const { t } = useI18n();
   const wanted = initialTab || "appearance";
-  const [tab, setTab] = useState<SetTab>(wanted);
+  const [tab, setTab] = useState<SetTab>(
+    wanted === "extensions" || wanted === "experience" ? "manage" : wanted,
+  );
+  const [manageSurface, setManageSurface] = useState<ManageSurface>(
+    wanted === "experience" ? "experience" : "extensions",
+  );
 
   // Deep-link sync: `initialTab` (settingsTab in App) can change while SettingsView is already
   // mounted (e.g. the composer's mic calls openSettings("voice") from inside another settings
@@ -128,7 +135,12 @@ export function SettingsView({
   // appear to open and immediately vanish. Kept as an effect (not keying the component) so the
   // page never full-remounts — the window-flash fix.
   useEffect(() => {
-    setTab(wanted);
+    if (wanted === "extensions" || wanted === "experience") {
+      setManageSurface(wanted);
+      setTab("manage");
+    } else {
+      setTab(wanted);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wanted]);
 
@@ -183,8 +195,8 @@ export function SettingsView({
               <PanelHead title={t("settings.library.title")} sub={t("settings.library.sub")} />
               <LibrarySection />
             </section>
-          ) : tab === "extensions" ? (
-            <ExtensionsSection />
+          ) : tab === "manage" || tab === "extensions" || tab === "experience" ? (
+            <ManageSection surface={manageSurface} onSurfaceChange={setManageSurface} />
           ) : tab === "agents" ? (
             <AgentsSection />
           ) : tab === "voice" ? (
