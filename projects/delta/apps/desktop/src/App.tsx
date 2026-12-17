@@ -912,7 +912,7 @@ export function App() {
       tr,
       refreshSessions,
       selectSession,
-      refreshArtifacts: () => setBrowserRefreshKey((k) => k + 1),
+      refreshArtifacts,
     });
   const toggleArchived = async (id: string, isArchived: boolean) => {
     await setSessionFlags(id, { archived: isArchived });
