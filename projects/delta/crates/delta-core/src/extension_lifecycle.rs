@@ -1147,4 +1147,69 @@ $result | ConvertTo-Json -Compress -Depth 8
         assert!(!installed.exists());
         assert!(run("gone").is_none());
     }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_hook_is_discovered_executed_and_dropped_with_its_extension() {
+        use crate::capability::{CapabilityControl, CapabilityHost, CapabilityJob};
+        use crate::extension_manifest::load_worker_manifests;
+        use crate::runtime::ToolExecutor;
+        use std::sync::atomic::AtomicBool;
+        use std::sync::Arc;
+
+        let temp = tempfile::tempdir().unwrap();
+        let store = ExtensionLifecycleStore::open(temp.path()).unwrap();
+        let marker = temp.path().join("hook-ran.txt");
+        let powershell = PathBuf::from(std::env::var_os("SystemRoot").unwrap())
+            .join("System32")
+            .join("WindowsPowerShell")
+            .join("v1.0")
+            .join("powershell.exe");
+        let script = format!(
+            "Set-Content -LiteralPath '{}' -Value ran -NoNewline",
+            marker.display()
+        );
+        let payload = temp.path().join("payload-hub");
+        write_worker_manifest(
+            &payload,
+            "hub",
+            json!({
+                "workers": [],
+                "hooks": [{
+                    "event": "turn_end",
+                    "program": powershell.to_string_lossy(),
+                    "arguments": ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", script],
+                }],
+            }),
+        );
+        let policy = ExtensionInstallPolicy {
+            allow_exec: true,
+            ..Default::default()
+        };
+        store.install("hub", &payload, policy).unwrap();
+
+        let host = CapabilityHost::new();
+        let report = load_worker_manifests(&host, temp.path());
+        assert!(report.errors.is_empty(), "{:?}", report.errors);
+        assert_eq!(
+            host.hook_tools("turn_end"),
+            vec!["hook__turn_end__hub".to_string()]
+        );
+
+        let registration = host.registration("hook__turn_end__hub").unwrap();
+        let mut job = CapabilityJob::new("hook.turn_end", "job-hook", json!({}));
+        job.workspace = Some(temp.path().to_string_lossy().to_string());
+        job.timeout_secs = 15;
+        let control = CapabilityControl::new(Arc::new(AtomicBool::new(false)), Arc::new(|_| {}));
+        registration.runner.run(&job, &control);
+        assert!(marker.is_file(), "the hook did not run");
+
+        store.set_enabled("hub", false).unwrap();
+        let host = CapabilityHost::new();
+        load_worker_manifests(&host, temp.path());
+        assert!(host.hook_tools("turn_end").is_empty());
+
+        store.uninstall("hub").unwrap();
+        assert!(!temp.path().join(EXTENSIONS_DIRNAME).join("hub").exists());
+    }
 }
