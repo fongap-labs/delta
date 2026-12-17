@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- 修复: Agent Loop 的重复工具批次硬性终止上限由第三次提高到第九次，使 repeat-tool-reminder 的默认提醒阈值（3、5、8）能在硬性终止前生效；两者仍各自保留。
 - 维护: G10.06 使用已授权的 codex-cli 作为第二种真实 Agent 引擎完成引擎替换验收；G10、G25、G26 的约束性验收通过，任务图现为 39 passed。修复 SDK keyless-smoke 的 Office 工具清单期望，使其随 Office 能力扩展保持有效。
 - 维护: 同步单主干治理，`dev` 已由 `main` 完整替代；更新开发治理文档为 main 与 next 两条独立技术路线，Stable 与 Beta 版本均由人工指定。
 - 新增: 将 Office 与主题相关改动（#239–#244）整合为单一变更集；新增跨文档事实核对、逐条接受/拒绝 Word 修订、PDF 无文本层页报告、PPTX 文本形状列举、数据分析相关性与线性回归，并收敛品牌色 Token 与焦点环。
