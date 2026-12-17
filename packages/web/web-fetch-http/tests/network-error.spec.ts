@@ -10,7 +10,7 @@ vi.mock('undici', () => ({
 const provider = new HttpFetchProvider({
   maxResponseBytes: 1_000,
   maxBodyChars: 1_000,
-  timeoutMs: 5_000,
+  timeoutMs: 30_000,
   maxRedirects: 0,
   userAgent: 'test-agent/1.0',
 })
