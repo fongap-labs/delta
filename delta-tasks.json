@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T03:47:14.129Z",
+  "last_updated": "2026-12-17T06:11:54.526Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -5161,11 +5161,85 @@
               "input_fingerprint": "sha256:b1fcd2fdf33366143bd862e5b595fee2099a09e057eeb92e16c4320799fd46b5",
               "recorded_at": "2026-12-17T03:15:39.379Z",
               "pr": null
+            },
+            {
+              "source_sha": "7923f176b7c7fbebf210ddcb72e2c8e06c0519c2",
+              "command": "node node_modules/vitest/vitest.mjs run packages/web --testTimeout=60000",
+              "test_entry": "packages/web/web/tests/web.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:c200a2c08d367ce0c960d09526670c9bdef39c11e03ade0050f18374ce3c598e",
+              "input_fingerprint": "sha256:8d924e7446f22a5903fbb905502a5c7785db4bf29974aefac45dff182b414e91",
+              "recorded_at": "2026-12-17T06:09:56.773Z",
+              "pr": null
             }
           ]
         }
       ],
       "notes": "User-Agent ???????????????????????????? DELTA_RELEASE_VERSION ???????"
+    },
+    {
+      "id": "G36",
+      "name": "Web ????????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@1750efff??? HTTP(S) ???????????????? URL ??? loopback???????????????????????",
+      "target": "???????????????????????? IPv4?IPv6 ?????????????????",
+      "acceptance": [
+        {
+          "id": "G36-A01",
+          "description": "???????loopback???????????????????????????????? web ??????",
+          "test_entry": "packages/web/web-fetch-http/tests/fetch-http.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/web --testTimeout=60000"
+          ],
+          "inputs": [
+            "packages/web"
+          ],
+          "evidence": [
+            {
+              "source_sha": "16638c311be306eb595d5f96922826876778c3f4",
+              "command": "node node_modules/vitest/vitest.mjs run packages/web --testTimeout=60000",
+              "test_entry": "packages/web/web-fetch-http/tests/fetch-http.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:6e6a4f71d4a47969c029cd5ae314a58fd040c8f5d008c4df6b69200b79bdb59d",
+              "input_fingerprint": "sha256:888d8f8b4dcf9ef8c1e7e25f3073c16309b4ab78089f32f614a66c3d64b2011d",
+              "recorded_at": "2026-12-17T05:50:15.689Z",
+              "pr": null
+            },
+            {
+              "source_sha": "16638c311be306eb595d5f96922826876778c3f4",
+              "command": "node node_modules/vitest/vitest.mjs run packages/web --testTimeout=60000",
+              "test_entry": "packages/web/web-fetch-http/tests/fetch-http.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:3e56f9b3e0226afadb3daee0a128e4b9ded8d52226ca71d3493c3e063b9010a1",
+              "input_fingerprint": "sha256:888d8f8b4dcf9ef8c1e7e25f3073c16309b4ab78089f32f614a66c3d64b2011d",
+              "recorded_at": "2026-12-17T05:51:53.826Z",
+              "pr": null
+            },
+            {
+              "source_sha": "842b90779b4ffb02efc82383c862ab3ff8cfc504",
+              "command": "node node_modules/vitest/vitest.mjs run packages/web --testTimeout=60000",
+              "test_entry": "packages/web/web-fetch-http/tests/fetch-http.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:ad69b6990584b4578e9824dc71bd1087e1f570325e5e344cc38a5b62fce978fa",
+              "input_fingerprint": "sha256:8d924e7446f22a5903fbb905502a5c7785db4bf29974aefac45dff182b414e91",
+              "recorded_at": "2026-12-17T06:07:05.481Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "??????????????DNS rebinding ?????? README ???????????????"
     }
   ]
 }
