@@ -6,6 +6,7 @@
 - 维护: 会话编辑与文件撤销/恢复（含过期会话防护）抽为 `useTranscriptEditing`，并补 5 个测试。
 - 维护: 前台运行状态的 5 秒自愈轮询抽为 `useForegroundLiveness`，并补 4 个测试。
 - 维护: 收件箱到会话的导航与运行文件深链抽为 `useInboxNavigation`，并补 3 个测试。
+- 维护: WebSocket 事件处理器从 `App.tsx` 抽为 `useRuntimeEventHandler`（依赖经 getter 注入），并补 1 个测试。
 - 新增: 扩展设置页支持从新版本目录更新已安装扩展（保留回滚点），后端新增薄命令 `extensions_update`。
 - 维护: `delta-bench` 拆分空闲内存三段归因；底噪约 10.2 MB、打开仅增约 1.2 MB，内存目标需二进制级裁剪。
 - 维护: 发送与输入框预填（含运行中插话标记）抽为 `useComposerActions`，并补 3 个测试。
