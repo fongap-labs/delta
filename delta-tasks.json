@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T11:19:45.547Z",
+  "last_updated": "2026-12-17T11:43:49.234Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -5647,6 +5647,45 @@
         }
       ],
       "notes": "????????? id ???ToolNotStartedError/TOOL_NOT_STARTED?isError ??? text ???????????"
+    },
+    {
+      "id": "G42",
+      "name": "dsh-doc ???????????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@36b843cf?dsh-doc ?????????????? Agent ????????????????????????? .agents/skills ??????",
+      "target": "???? Agent ???????????????????????????????????",
+      "acceptance": [
+        {
+          "id": "G42-A01",
+          "description": "dsh-doc ?????? .agents/skills ????????????????????????",
+          "test_entry": "packages/preset/agent-preset/tests/skills.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/preset/agent-preset/tests/skills.spec.ts --testTimeout=120000"
+          ],
+          "inputs": [
+            "packages/preset/agent-preset/skills",
+            "packages/preset/agent-preset/tests/skills.spec.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "9a05ef558a48483f7ef338b67160ce2085fb55ba",
+              "command": "node node_modules/vitest/vitest.mjs run packages/preset/agent-preset/tests/skills.spec.ts --testTimeout=120000",
+              "test_entry": "packages/preset/agent-preset/tests/skills.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:4974ecdfc42bf4c379a1dcae5ef4316bdc20dabef2649045136be7ed2a3249a7",
+              "input_fingerprint": "sha256:cdcf8d4c371cd433e0f5f78774dfba84e9e4b430c5c9e9c0c68753170fa77b14",
+              "recorded_at": "2026-12-17T10:48:14.202Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": ".agents/skills ??????.agents/worktrees ???????????????????? 11 ?????"
     }
   ]
 }
