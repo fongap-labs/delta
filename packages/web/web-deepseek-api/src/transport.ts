@@ -5,9 +5,7 @@
  * @module @deepseek-ai/dsh-web-deepseek-api/transport
  */
 import type { DeepSeekAuthCandidate, DeepSeekAuthKind, DeepSeekAuthorization } from '@deepseek-ai/dsh-deepseek-auth'
-import { WebError } from '@deepseek-ai/dsh-web'
-
-const USER_AGENT = 'deepseek-harness/0.0.1'
+import { WebError, WEB_USER_AGENT } from '@deepseek-ai/dsh-web'
 
 /** One credential an operation can send, bound to the endpoint it is sent to. */
 export type DeepSeekWebAuthSource =
@@ -145,7 +143,7 @@ export async function dispatchDeepSeekWeb<T>(
         ...request.headers,
         'content-type': 'application/json',
         'accept': 'application/json',
-        'user-agent': USER_AGENT,
+        'user-agent': WEB_USER_AGENT,
       },
       body: JSON.stringify(body),
       ...live !== undefined ? { signal: live } : {},

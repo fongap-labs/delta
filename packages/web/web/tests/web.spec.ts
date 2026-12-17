@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import WebRuntime, {
   WebError,
+  WEB_USER_AGENT,
   type WebFetchProvider,
   type WebFetchResult,
   type WebSearchProvider,
@@ -426,6 +427,14 @@ describe('WebError', () => {
     const error = new WebError('boom', 'WEB_INVALID_URL')
     expect(error.code).toBe('WEB_INVALID_URL')
     expect(error.name).toBe('WebError')
+  })
+})
+
+describe('WEB_USER_AGENT', () => {
+  it('identifies Delta by product, version, and home URL without upstream identity', () => {
+    expect(WEB_USER_AGENT).toMatch(/^delta\/\S+ \(\+https:\/\/github\.com\/fongap-labs\/delta\)$/)
+    expect(WEB_USER_AGENT).not.toContain('deepseek-harness')
+    expect(WEB_USER_AGENT).not.toContain('deepseek-ai')
   })
 })
 

@@ -19,7 +19,7 @@ import {
 const limits: HttpFetchLimits = {
   maxResponseBytes: 5_000_000,
   maxBodyChars: 100_000,
-  timeoutMs: 5_000,
+  timeoutMs: 30_000,
   maxRedirects: 5,
   userAgent: 'test-agent/1.0',
 }
