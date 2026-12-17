@@ -73,6 +73,7 @@ fn main() {
         (samples, memory)
     };
     let self_test_parts = self_test_parts(iterations);
+    let context_budget = measure_context_budget();
     let idle_kb = |samples: &Samples| {
         if samples.0.is_empty() {
             Value::Null
@@ -104,6 +105,7 @@ fn main() {
             "startup_breakdown_ms": startup,
             "self_test_ms": self_test.json("ms"),
             "self_test_breakdown_ms": self_test_parts,
+            "context_budget": context_budget,
             "ci_seconds": ci_seconds.map(|value| json!({"value": value, "source": "supplied with --ci-seconds"})),
         },
         "notes": [
@@ -114,10 +116,80 @@ fn main() {
             "idle_working_set_kb is the child's working set right after core open and self-test; null off Windows.",
             "core_idle_working_set_kb is this process's working set with a core open; null off Windows.",
             "parallel_tool_dispatch compares one thread with four threads over the same total number of native reads.",
+            "context_budget uses the provider-neutral token estimate (context_engine), not billed tokens: it records the compaction input bound and the memory-injection cost.",
             "AppContainer sandbox tests are environment-limited and are not part of this harness.",
         ],
     });
     println!("{}", serde_json::to_string_pretty(&report).unwrap());
+}
+
+/// Context-engineering budget on a synthetic long session: what compaction may
+/// hand the summarizer, and what memory injection costs per turn. Token counts
+/// are the provider-neutral estimate, not billed tokens.
+fn measure_context_budget() -> Value {
+    let body =
+        "The quarterly report is attached and the finance figures must be reconciled. ".repeat(20);
+    let mut messages = vec![json!({"role": "system", "content": "You are Delta."})];
+    for index in 0..200 {
+        let role = if index % 2 == 0 { "user" } else { "assistant" };
+        messages.push(json!({
+            "role": role,
+            "content": format!("turn {index}: {body}"),
+        }));
+    }
+    let transcript_tokens =
+        delta_core::context_engine::estimate_request_tokens(&messages, None, None);
+    let unbudgeted = delta_core::context_engine::compaction_prompt(&messages, None);
+    let window = 128_000_u64;
+    let budgeted =
+        delta_core::context_engine::budgeted_compaction_prompt(&messages, Some(window), None);
+    let prompt_tokens = |text: &str| {
+        delta_core::context_engine::estimate_value_tokens(&Value::String(text.to_string()))
+    };
+    let unbudgeted_tokens = prompt_tokens(&unbudgeted);
+    let budgeted_tokens = prompt_tokens(&budgeted);
+    let reduction: f64 = if unbudgeted_tokens == 0 {
+        0.0
+    } else {
+        (1.0 - budgeted_tokens as f64 / unbudgeted_tokens as f64) * 100.0
+    };
+    let total_reduction: f64 = if transcript_tokens == 0 {
+        0.0
+    } else {
+        (1.0 - budgeted_tokens as f64 / transcript_tokens as f64) * 100.0
+    };
+
+    let memories: Vec<Value> = (0..8)
+        .map(|id| {
+            json!({
+                "id": id,
+                "content": "the finance report lives in D:/finance and is reviewed quarterly ".repeat(8),
+                "summary": "",
+            })
+        })
+        .collect();
+    let selected = delta_core::context_engine::select_memories(
+        &memories,
+        "where is the finance report?",
+        delta_core::context_engine::MEMORY_INJECTION_LIMIT,
+    );
+    let block = delta_core::context_engine::memory_context("Answer briefly.", &selected)
+        .unwrap_or_default();
+    json!({
+        "messages": messages.len(),
+        "transcript_tokens": transcript_tokens,
+        "compaction_prompt_tokens_unbudgeted": unbudgeted_tokens,
+        "compaction_prompt_tokens_budgeted": budgeted_tokens,
+        "compaction_budgeted_reduction_pct": (reduction * 10.0).round() / 10.0,
+        "compaction_total_reduction_pct": (total_reduction * 10.0).round() / 10.0,
+        "model_window_tokens": window,
+        "memory": {
+            "selected": selected.len(),
+            "block_chars": block.chars().count(),
+            "block_tokens": prompt_tokens(&block),
+            "max_chars": delta_core::context_engine::MEMORY_INJECTION_MAX_CHARS,
+        },
+    })
 }
 
 fn arg_value(args: &[String], name: &str) -> Option<String> {
@@ -396,41 +468,46 @@ fn time_dispatches(
 /// Same work on one thread and on four, repeated so one noisy timing cannot decide
 /// the reported speedup. Reported from the median of each side.
 fn measure_parallel_dispatch(iterations: usize) -> Value {
-    let total = iterations.max(200);
+    // A 200-operation run is dominated by thread startup, so the steady-state
+    // workload is larger. The ratio itself is not stable on a hybrid CPU: the
+    // full spread is reported next to the median instead of a single number.
+    let total = iterations.max(2_000);
     let repeats = 5;
     let (dir, registration, workspace, grants) = dispatch_setup("parallel");
     let mut sequential = Vec::with_capacity(repeats);
     let mut parallel = Vec::with_capacity(repeats);
+    let mut ratios = Vec::with_capacity(repeats);
     for _ in 0..repeats {
-        sequential.push(time_dispatches(
-            &registration,
-            &workspace,
-            &grants,
-            total,
-            1,
-        ));
-        parallel.push(time_dispatches(
-            &registration,
-            &workspace,
-            &grants,
-            total,
-            4,
-        ));
+        let one = time_dispatches(&registration, &workspace, &grants, total, 1);
+        let four = time_dispatches(&registration, &workspace, &grants, total, 4);
+        sequential.push(one);
+        parallel.push(four);
+        // Paired per repeat: both sides see the same machine state.
+        ratios.push(one / four);
     }
     discard(&dir);
     let median = |mut values: Vec<f64>| {
         values.sort_by(|left, right| left.partial_cmp(right).unwrap_or(std::cmp::Ordering::Equal));
         values[values.len() / 2]
     };
+    let round = |value: f64| (value * 100.0).round() / 100.0;
     let sequential = median(sequential);
     let parallel = median(parallel);
+    let ratios = {
+        let mut sorted = ratios.clone();
+        sorted.sort_by(|left, right| left.partial_cmp(right).unwrap_or(std::cmp::Ordering::Equal));
+        sorted
+    };
     json!({
         "operations": total,
         "repeats": repeats,
         "threads": 4,
         "sequential_ops_per_sec": (total as f64 / sequential).round(),
         "parallel_ops_per_sec": (total as f64 / parallel).round(),
-        "speedup": ((sequential / parallel) * 100.0).round() / 100.0,
+        "speedup": round(median(ratios.clone())),
+        "speedup_min": round(ratios[0]),
+        "speedup_max": round(ratios[ratios.len() - 1]),
+        "speedup_samples": ratios.iter().map(|value| round(*value)).collect::<Vec<_>>(),
     })
 }
 
@@ -851,5 +928,27 @@ mod tests {
         assert_eq!(report["unit"], "ms");
         assert_eq!(report["count"], 3);
         assert_eq!(report["median"], 2.0);
+    }
+
+    #[test]
+    fn the_context_budget_stays_bounded() {
+        let value = measure_context_budget();
+        let transcript = value["transcript_tokens"].as_u64().unwrap();
+        let budgeted = value["compaction_prompt_tokens_budgeted"].as_u64().unwrap();
+        assert!(budgeted < transcript, "{value}");
+        // The default cap already keeps the summarizer input at 80k chars; the request
+        // budget tightens it further. Together they must cut most of a long transcript.
+        assert!(
+            value["compaction_budgeted_reduction_pct"].as_f64().unwrap() > 40.0,
+            "{value}"
+        );
+        assert!(
+            value["compaction_total_reduction_pct"].as_f64().unwrap() > 80.0,
+            "{value}"
+        );
+        assert!(
+            value["memory"]["block_chars"].as_u64().unwrap()
+                <= delta_core::context_engine::MEMORY_INJECTION_MAX_CHARS as u64
+        );
     }
 }

@@ -24,6 +24,9 @@ export function localizeNoticeText(
   if (text === "That message was rejected.")
     return t("transcript.rejected", undefined, "That message was rejected.");
   if (text === "Model switched") return t("transcript.modelSwitched", undefined, "Model switched");
+  // The runtime's marker carries ids only: the memory text never reaches the transcript.
+  const memory = text.match(/^Memory injected: (\d+) \(ids /);
+  if (memory) return t("transcript.memoryInjected", { n: memory[1] }, text);
   if (text === TOOLS_REFUSED_TEXT) return t("transcript.toolsRefused", undefined, text);
   const switched = text.match(/^Model switched to (.+)$/);
   if (switched)

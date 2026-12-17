@@ -11,7 +11,7 @@ vi.mock("../api", async (original) => ({
   probeSearchEngine: api.test,
 }));
 
-import { WebSearchCard } from "./SettingsView";
+import { WebSearchCard } from "./settings/ModelsExtras";
 
 const engine = (id: string, name: string, over: Partial<SearchEngine> = {}): SearchEngine => ({
   id, name, builtin: true, enabled: true, needs_key: false, accepts_key: true,

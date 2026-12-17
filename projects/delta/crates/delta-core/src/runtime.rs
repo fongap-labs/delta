@@ -775,6 +775,8 @@ pub struct RuntimeHost {
     memory: Option<Arc<crate::memory::MemoryStore>>,
     /// The memory block compiled for this turn, if any.
     turn_memory: Option<String>,
+    /// Ids named in that block: what the marker and the ledger record, never the text.
+    turn_memory_ids: Vec<i64>,
 }
 
 /// A queued steering/follow-up instruction: (text, optional MessageSource sidecar).
@@ -1314,6 +1316,7 @@ impl RuntimeHost {
             last_compaction_attempt_boundary: 0,
             memory: None,
             turn_memory: None,
+            turn_memory_ids: Vec::new(),
         }
     }
 
@@ -1610,6 +1613,21 @@ impl RuntimeHost {
         Ok(())
     }
 
+    /// The visible marker and the ledger record for a turn's injected memory.
+    /// Both carry ids only; the memory text stays in the request.
+    fn note_memory_injection(&self, ids: &[i64]) {
+        self.emit_event(RuntimeEvent::Notice {
+            text: crate::context_engine::memory_notice(ids),
+        });
+        if let Err(error) = self.ledger_append(
+            "memory.injected",
+            "runtime",
+            json!({"ids": ids, "count": ids.len()}),
+        ) {
+            eprintln!("memory: could not record memory.injected: {error}");
+        }
+    }
+
     fn ledger_append(&self, event_type: &str, actor: &str, payload: Value) -> Result<(), String> {
         // Tool arguments and results end up in this history; keep what happened, drop the credentials and
         // file bodies in it. Checkpoints (`register_checkpoint`) deliberately bypass this: they hold what is
@@ -1866,6 +1884,11 @@ impl RuntimeHost {
     ) -> Result<Value, String> {
         self.clear_event_error();
         self.turn_memory = self.compile_memory(user_input);
+        self.turn_memory_ids = self
+            .turn_memory
+            .as_deref()
+            .map(crate::context_engine::injected_memory_ids)
+            .unwrap_or_default();
         let run_id = self.run_id.clone().unwrap_or_else(uuid_v4);
         let attachments =
             save_office_attachments(self.config.workspace.as_deref(), &run_id, attachments)?;
@@ -1875,6 +1898,10 @@ impl RuntimeHost {
             source: source.clone(),
             run_id: self.run_id.clone(),
         });
+        if !self.turn_memory_ids.is_empty() {
+            let ids = self.turn_memory_ids.clone();
+            self.note_memory_injection(&ids);
+        }
         self.ensure_event_delivery()?;
         let mut message = json!({"role": "user", "content": user_input, "ts": now_ts()});
         if !attachments.is_empty() {

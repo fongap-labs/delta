@@ -1,57 +1,34 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import { modelAfterSettings } from "./modelSync";
 import {
-  announceInboxUnlock,
   finalizeAutomationRun,
   getHealth,
   getSessionMessages,
-  getSessions,
   announceAutomationsChanged,
   announceMemoryChanged,
   connectEvents,
   deleteMemory,
   updateMemory,
-  getSettings,
-  getEgressSettings,
-  getInbox,
-  getUnattended,
-  resolveInboxItem,
   deleteSession,
-  renameSession,
-  revertSession,
-  branchSession,
-  undoRunFiles,
-  restoreFileVersion,
-  getResumable,
   getRuntimeState,
-  setReasoningEffort,
   runAutomation,
   setSessionFlags,
-  setUnattended,
-  setLanguage,
   Session,
-  type InboxItem,
   type MessageSource,
   type WorkspaceCommandTrust,
 } from "./api";
 import type {
-  Attachment,
   Item,
-  SessionInfo,
   SessionUsage,
   TodoItem,
-  UndoFilesResult,
   WsEvent,
 } from "./types";
 import { I18nProvider } from "@delta/i18n/I18nContext";
 import { WorkspaceContext } from "./workspaceContext";
-import { dictionaries, normalizeLocale } from "@delta/i18n/dictionaries";
-import type { Locale } from "@delta/i18n/types";
+import { dictionaries } from "@delta/i18n/dictionaries";
 import { en, type TranslationKey } from "@delta/i18n/en";
 import { turnToolNames, itemsFromMessages, interruptActiveTools, memorySuggestionFrom, withUserIndexes } from "./itemsFromMessages";
-import { nextBranchTitle } from "./branchTitle";
 import { humanizeTool, resolveHumanLine } from "./humanize";
-import { addTurnUsage, emptyUsage, usageFromMessages } from "./usage";
+import { addTurnUsage, emptyUsage } from "./usage";
 import { finishToolCall, markToolStart } from "./toolTiming";
 import { streamMode } from "./streamGate";
 import { InboxItemCard } from "./components/InboxItemCard";
@@ -61,8 +38,9 @@ import { shouldShowOverlay } from "./overlay";
 import { Icon } from "./components/Icon";
 import { EdgeTab } from "./components/EdgeTab";
 import { Sidebar } from "./components/Sidebar";
+import { MainTopbar } from "./components/app/MainTopbar";
 import { Composer } from "./components/Composer";
-import { interruptedAnchor, Transcript } from "./components/Transcript";
+import { Transcript } from "./components/Transcript";
 import { Markdown, OPEN_ARTIFACT_EVENT } from "./components/Markdown";
 import { buildCompletionNotice, showCompletionNotice, type CompletionFile } from "./completionNotice";
 import { SessionIntro } from "./components/SessionIntro";
@@ -70,7 +48,6 @@ import { Onboarding } from "./components/Onboarding";
 import { ScheduledView } from "./components/ScheduledView";
 import { RightRail } from "./components/RightRail";
 import { TraceLogsPanel } from "./components/TraceLogsPanel";
-import { parseArtifactUpdate, upsertArtifactTrace, type ArtifactTrace } from "./artifactTrace";
 import { IntegrationsView } from "./components/IntegrationsView";
 import { SettingsView } from "./components/SettingsView";
 import { AuditView } from "./components/AuditView";
@@ -88,11 +65,21 @@ import { useColumnLayout } from "./features/layout/useColumnLayout";
 import { useViewport } from "./features/layout/viewport";
 import { useEscapeDismiss } from "./features/layout/useEscapeDismiss";
 import { useStreamFollow } from "./features/transcript/useStreamFollow";
+import { useResumableRun } from "./features/session/useResumableRun";
 import { useForegroundLiveness } from "./features/session/useForegroundLiveness";
 import { useComposerActions } from "./features/composer/useComposerActions";
 import { useInboxNavigation } from "./features/session/useInboxNavigation";
 import { useApprovalResponses } from "./features/session/useApprovalResponses";
 import { useMessageQueue } from "./features/composer/useMessageQueue";
+import { useSessionInbox } from "./features/session/useSessionInbox";
+import { useAppBoot } from "./features/boot/useAppBoot";
+import { useLiveStream } from "./features/session/useLiveStream";
+import { useSessionIdentity } from "./features/session/useSessionIdentity";
+import { useModelSettings } from "./features/settings/useModelSettings";
+import { useSessions } from "./features/session/useSessions";
+import { useArtifactSurface } from "./features/session/useArtifactSurface";
+import { useInterrupt } from "./features/session/useInterrupt";
+import { useTranscriptEditing } from "./features/session/useTranscriptEditing";
 import { normalizeTodos } from "./todoItems";
 
 const newId = () => {
@@ -109,7 +96,18 @@ const newId = () => {
 const FILE_WRITE_TOOLS = new Set(["write_file", "apply_patch", "apply_unified_diff", "replace_in_file"]);
 
 export function App() {
-  const [locale, setLocaleState] = useState<Locale>(() => normalizeLocale(navigator.language));
+  const {
+    locale,
+    setLocale,
+    model,
+    setModel,
+    models,
+    modelLabels,
+    modelContextWindows,
+    hasContextBar,
+    isModelReady,
+    loadSettings,
+  } = useModelSettings();
   // App hosts the I18nProvider, so its own shell strings resolve straight from the locale's
   // dictionary (mirrors useI18n().t with no fallback: keys are required in both locales).
   const tr = (key: TranslationKey, vars?: Record<string, string | number>): string => {
@@ -143,14 +141,6 @@ export function App() {
   // No hardcoded vendor/model default — the active model rides on the server-provided health
   // (`getHealth().then(h => setModel(h.model))`) and on Settings ▸ Models. An empty default
   // keeps the composer's "No model connected" chip honest until one resolves.
-  const [model, setModel] = useState("");
-  const [models, setModels] = useState<string[]>([]);
-  const [modelLabels, setModelLabels] = useState<Record<string, string>>({});
-  // {full model id → context window in tokens} from the curated matrix (verified only);
-  // drives the composer usage chip's context-fill meter.
-  const [modelContextWindows, setModelContextWindows] = useState<Record<string, number>>({});
-  // The context-fill bar defaults off if an older backend lacks the setting.
-  const [hasContextBar, setContextBar] = useState(false);
   // Per-session token usage: rebuilt from the transcript on session load,
   // accumulated live from assistant_message events, reset with the transcript.
   const [usage, setUsage] = useState<SessionUsage>(emptyUsage());
@@ -176,7 +166,6 @@ export function App() {
   // The tool call in progress, as one line: "Read report.xlsx".
   const [stepInfo, setStepInfo] = useState<{ label: string } | null>(null);
   // The runtime's answer to "can this session resume an interrupted run?" (it decides; the UI asks).
-  const [canResume, setCanResume] = useState(false);
   // Show compaction until the runtime emits its next event.
   const [isCompacting, setCompacting] = useState(false);
   const [items, setItems] = useState<Item[]>([]);
@@ -184,34 +173,37 @@ export function App() {
   // history, and history does not carry approvals, so the Permissions rail reads them from here.
   const [approvalLog, setApprovalLog] = useState<Record<string, Item[]>>({});
   const [composerNotice, setComposerNotice] = useState<string | null>(null);
-  const [streaming, setStreamingState] = useState("");
-  // Ref mirror of `streaming`: the WS handler closure is built once per socket and can't read
-  // fresh state — the interrupted/error flush below needs the live buffer at event time.
-  const streamingRef = useRef("");
-  const setStreaming = (value: string | ((s: string) => string)) => {
-    streamingRef.current = typeof value === "function" ? value(streamingRef.current) : value;
-    setStreamingState(streamingRef.current);
-  };
-  // The turn's live thinking text (reasoning_delta events) — same ref-mirror pattern.
-  // Folded onto the assistant item when the message finalizes; cleared on turn_start.
-  const [reasoningStream, setReasoningStreamState] = useState("");
-  const reasoningRef = useRef("");
-  const setReasoningStream = (value: string) => {
-    reasoningRef.current = value;
-    setReasoningStreamState(value);
-  };
+  const {
+    streaming,
+    setStreaming,
+    streamingRef,
+    reasoningStream,
+    setReasoningStream,
+    reasoningRef,
+  } = useLiveStream();
   const [todo, setTodo] = useState<TodoItem[]>([]);
-  const [sessions, setSessions] = useState<SessionInfo[]>([]);
-  const [reasoningOverrides, setReasoningOverrides] = useState<Record<string, string>>({});
-  const [sessionId, setSessionId] = useState<string>(newId());
-  // WebSocket handlers and transcript reads can outlive the visible conversation while React
-  // swaps sessions. Keep the foreground id in a ref so late events/responses from the old
-  // socket cannot overwrite the newly selected transcript or its running state.
-  const foregroundSessionIdRef = useRef(sessionId);
-  const activateSession = useCallback((id: string) => {
-    foregroundSessionIdRef.current = id;
-    setSessionId(id);
-  }, []);
+  const {
+    sessions,
+    setSessions,
+    refreshSessions,
+    reasoningOverrides,
+    renameConversation,
+    togglePinned,
+    setSessionReasoning,
+  } = useSessions();
+  const { sessionId, activateSession, foregroundSessionIdRef, selectSession } =
+    useSessionIdentity({
+      newId,
+      workspace,
+      showSession: () => setSurface("session"),
+      setTodo,
+      setStreaming,
+      setRunning,
+      setWorkspace,
+      setBranch,
+      setItems,
+      setUsage,
+    });
   // Tie an automation-run session to its task; missing metadata still permits a generic banner.
   const [runContext, setRunContext] = useState<{ id: string; title: string } | null>(null);
   // Clear the selected automation on navigation so deleted tasks cannot reopen.
@@ -229,7 +221,6 @@ export function App() {
   // Whether the default model's provider is actually configured (any provider). Drives the
   // composer's "No model connected" chip. Default true so we don't flash the chip before settings
   // load; corrected by loadSettings.
-  const [isModelReady, setModelReady] = useState(true);
   const [surface, setSurface] = useState<
     "session" | "scheduled" | "integrations" | "audit" | "inbox" | "statistics" | "settings"
   >("session");
@@ -242,7 +233,8 @@ export function App() {
   useEffect(() => {
     if (surface !== "scheduled") setScheduledOpenId(null);
   }, [surface]);
-  const [browserRefreshKey, setBrowserRefreshKey] = useState(0);
+  const { artifactTraces, browserRefreshKey, recordArtifactUpdate, refreshArtifacts } =
+    useArtifactSurface({ sessionId, turnFilesRef });
   const {
     navCollapsed,
     isNavPeek,
@@ -296,7 +288,6 @@ export function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [toggleNav]);
   // Artifact traces per session, filled by `artifact_updated` frames for the Trace Logs panel.
-  const [artifactTraces, setArtifactTraces] = useState<Record<string, ArtifactTrace[]>>({});
   // Bumping the key opens and focuses Access; callers also show the rail.
   const [accessKey, setAccessKey] = useState(0);
   const openAccess = () => {
@@ -311,31 +302,20 @@ export function App() {
   }, []);
   // A pending composer prefill (text + attachments) pushed from the session start panel.
 
-  // Pending Inbox items for the ACTIVE session — surfaced inline above the composer so an
-  // unattended session's blocking question/approval can be answered in context (resolving the
-  // same item the Inbox shows; first responder wins).
-  const [sessionInbox, setSessionInbox] = useState<InboxItem[]>([]);
-  // Whether the active session is Unattended — when true, the agent's prompts route to the Inbox,
-  // so we suppress the inline live cards (the Inbox / answer-in-context path shows them instead).
-  // A ref too, because the WS event handler closes over stale state.
-  const [isUnattended, setUnattendedState] = useState(false);
-  const unattendedRef = useRef(false);
-  const markUnattended = useCallback((isOn: boolean) => {
-    unattendedRef.current = isOn;
-    setUnattendedState(isOn);
-  }, []);
-  // Route unattended approvals to Inbox.
-  const toggleUnattended = async (isOn: boolean) => {
-    await setUnattended(sessionId, isOn);
-    markUnattended(isOn);
-    // Unlock the Inbox indicator when unattended mode is enabled.
-    if (isOn) announceInboxUnlock();
-  };
-  const resolveSessionInbox = async (id: string, resolution: string) => {
-    await resolveInboxItem(id, resolution);
-    getInbox(sessionId, "pending").then(setSessionInbox).catch(() => setSessionInbox([]));
-    refreshSessions(); // attention badge should drop right away
-  };
+  // Pending Inbox items for the ACTIVE session and its Unattended flag.
+  const {
+    sessionInbox,
+    isUnattended,
+    unattendedRef,
+    toggleUnattended,
+    resolveSessionInbox,
+    dropSessionInbox,
+  } = useSessionInbox({
+    surface,
+    sessionId,
+    browserRefreshKey,
+    onResolved: () => refreshSessions(),
+  });
   // The desktop tray's "Settings" item dispatches this on the window.
   useEffect(() => {
     const open = () => openSettings("appearance");
@@ -358,140 +338,27 @@ export function App() {
   // The in-flight manual run to finalize after its first turn ({taskId, runId, sessionId}).
   const activeRunRef = useRef<{ taskId: string; runId: string; sessionId: string } | null>(null);
 
-  // Fetch every Delta task so the sidebar stays in sync with the native store.
-  const refreshSessions = useCallback(() => {
-    // A sidecar restart or a transient local request failure must not make every background
-    // conversation vanish from the sidebar. Keep the last good snapshot until a fresh one lands.
-    getSessions().then(setSessions).catch(() => {});
-  }, []);
 
-  // initial: adopt the server's seed workspace if any, else force the gate.
-  // Retry health for a while: the desktop shell starts its sidecar in parallel, so the
-  // server may not answer for a second or two. Only fall back to the gate once it's truly up.
-  const [isBooting, setBooting] = useState(true);
-  const [isOnboarding, setOnboarding] = useState(false);
-  // ADR-0057: until a default egress level is chosen the runtime sends nothing to a model, so the
-  // choice is asked on first run and once after the upgrade that introduced it.
-  const [isEgressUnchosen, setEgressUnchosen] = useState(false);
-  // True once we've resumed a prior conversation on boot (drives the splash wording).
-  const [hasResumedExisting, setResumedExisting] = useState(false);
-  // Latched: keep the boot splash up until the restored session is actually CONNECTED (not just
-  // until `booting` clears), so an early click can't land on a session that's still settling.
-  const [isUiReady, setUiReady] = useState(false);
+  const {
+    isBooting,
+    isOnboarding,
+    setOnboarding,
+    isEgressUnchosen,
+    setEgressUnchosen,
+    hasResumedExisting,
+    isUiReady,
+  } = useAppBoot({
+    activateSession,
+    loadSettings: () => loadSettings(),
+    isConnected,
+    setSessions,
+    setWorkspace,
+    setBranch,
+    setItems,
+    setUsage,
+    setModel,
+  });
 
-  // On boot, reopen the most recent Delta task and preserve its transcript/workspace.
-  const resumeLast = async () => {
-    let loadedSessions: SessionInfo[] = [];
-    try {
-      loadedSessions = (await getSessions()).filter((s) => s.session_id && !s.session_id.startsWith("__"));
-      setSessions(loadedSessions);
-      const sess = loadedSessions;
-      const ts = (s: SessionInfo) => Date.parse(s.updated_at || "") || Number(s.updated_at) || 0;
-      const last = [...sess].sort((a, b) => ts(b) - ts(a))[0];
-      if (last) {
-        setResumedExisting(true);
-        if (last.workspace) {
-          setWorkspace(last.workspace);
-          setBranch(null);
-        }
-        try {
-          const messages = await getSessionMessages(last.session_id);
-          setItems(itemsFromMessages(messages));
-          setUsage(usageFromMessages(messages));
-        } catch {
-          setItems([]);
-          setUsage(emptyUsage());
-        }
-        activateSession(last.session_id);
-        return;
-      }
-    } catch {
-      /* fall through */
-    }
-  };
-
-  useEffect(() => {
-    let cancelled = false;
-    const attempt = (tries: number) => {
-      getHealth()
-        .then(async (h) => {
-          if (cancelled) return;
-          setModel(h.model);
-          // First-run setup wizard (desktop): show until the user completes/dismisses it.
-          if (isTauri()) {
-            getSettings()
-              .then((s) => !cancelled && !s.onboarded && setOnboarding(true))
-              .catch(() => {});
-            getEgressSettings()
-              .then((e) => !cancelled && !e.is_chosen && setEgressUnchosen(true))
-              .catch(() => {});
-          }
-          // Settle the active session BEFORE clearing `booting` (which unblocks the connection
-          // effect). resumeLastOrGate is async — if we cleared `booting` first, the throwaway
-          // initial sessionId would connect against an empty/stale workspace and the server
-          // would provision a junk per-conversation scratch dir for it before resume could
-          // flip to the real session.
-          await resumeLast();
-          // Re-read settings after runtime health responds to recover from cold-start races.
-          loadSettings();
-          if (!cancelled) setBooting(false);
-        })
-        .catch(() => {
-          if (cancelled) return;
-          if (tries <= 0) {
-            setBooting(false);
-          } else {
-            setTimeout(() => attempt(tries - 1), 500);
-          }
-        });
-    };
-    attempt(40); // ~20s of 500ms retries
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  // Reveal the UI once boot has settled and the restored task is connected.
-  useEffect(() => {
-    if (isUiReady || isBooting) return;
-    if (isConnected) setUiReady(true);
-  }, [isUiReady, isBooting, isConnected]);
-  // Safety net: if the restored session never reports connected (backend slow/unreachable), reveal
-  // the UI anyway. Boot already passed the health check, so a live connect is sub-second; this only
-  // bites in the failure case, so keep it short.
-  useEffect(() => {
-    if (isUiReady || isBooting) return;
-    const t = setTimeout(() => setUiReady(true), 1500);
-    return () => clearTimeout(t);
-  }, [isUiReady, isBooting]);
-
-  // The default model last read from settings: a change to it reaches the composer (see modelAfterSettings).
-  const defaultModelRef = useRef("");
-  const loadSettings = () =>
-    getSettings()
-      .then((s) => {
-        setModels(s.models || []);
-        const nextDefault = s.model || "";
-        const previousDefault = defaultModelRef.current;
-        defaultModelRef.current = nextDefault;
-        setModel((current) => modelAfterSettings(current, previousDefault, nextDefault));
-        setModelLabels(s.model_labels || {});
-        setModelContextWindows(s.model_context_windows || {});
-        setContextBar(s.context_bar === true);
-        setModelReady(s.model_ready);
-        // Single Locale source of truth: the backend language setting wins once loaded.
-        if (s.language) setLocaleState(normalizeLocale(s.language));
-      })
-      .catch(() => {});
-
-  // Persist a user-chosen language so it survives restarts and drives runtime prompts.
-  const setLocale = useCallback(
-    (l: Locale) => {
-      setLocaleState(l);
-      setLanguage(l).catch(() => {});
-    },
-    [],
-  );
 
   // Open Settings → Configure Models (from the composer's "No model connected" chip).
   const openModelSetup = () => openSettings("models");
@@ -502,16 +369,9 @@ export function App() {
   }, [surface]);
 
   useEffect(() => {
-    refreshSessions();
     loadSettings();
-  }, [refreshSessions]);
+  }, []);
 
-  // Poll the session list so the attention/liveness badges stay live and sessions created
-  // out-of-band (unattended work, messaging, automations) appear without a manual refresh.
-  useEffect(() => {
-    const t = setInterval(refreshSessions, 5000);
-    return () => clearInterval(t);
-  }, [refreshSessions]);
 
   useForegroundLiveness({ isRunning, foregroundSessionIdRef, setRunning });
 
@@ -681,22 +541,9 @@ export function App() {
             },
           ]);
           break;
-        case "artifact_updated": {
-          const trace = parseArtifactUpdate(d);
-          if (trace && trace.status !== "drafting") {
-            turnFilesRef.current = [
-              ...turnFilesRef.current.filter((file) => file.path !== trace.path),
-              { path: trace.path, name: trace.name },
-            ];
-          }
-          if (trace) {
-            setArtifactTraces((prev) => ({
-              ...prev,
-              [sessionId]: upsertArtifactTrace(prev[sessionId] ?? [], trace),
-            }));
-          }
+        case "artifact_updated":
+          recordArtifactUpdate(d);
           break;
-        }
         case "tool_finished":
           setStepInfo(null);
           setItems((p) => {
@@ -722,7 +569,7 @@ export function App() {
           // Refresh the right rail when something it shows may have changed: browser state, or a
           // file write that should appear under Artifacts immediately (not only after the turn).
           if (String(d.name || "").startsWith("browser_") || FILE_WRITE_TOOLS.has(d.name)) {
-            setBrowserRefreshKey((k) => k + 1);
+            refreshArtifacts();
           }
           break;
         case "turn_end":
@@ -831,7 +678,7 @@ export function App() {
             .catch(() => {});
           // Catch-all artifact refresh: files created via shell or on a brand-new session (whose
           // record only exists after the first save) appear once the turn completes.
-          setBrowserRefreshKey((k) => k + 1);
+          refreshArtifacts();
           // Finalize a manual run after its first turn completes (mark it ok in history).
           {
             const ar = activeRunRef.current;
@@ -907,19 +754,6 @@ export function App() {
   // the scroll refs and the jump-to-latest state.
   const { scrollRef, isFollowing, followLatest, handleScroll } = useStreamFollow(sessionId, items, streaming);
 
-  // Keep the active session's pending Inbox items fresh (answer-in-context card). Loads on session
-  // change + after each turn, plus a slow poll so an unattended agent's new question surfaces.
-  useEffect(() => {
-    if (surface !== "session") return;
-    const load = () => {
-      getInbox(sessionId, "pending").then(setSessionInbox).catch(() => setSessionInbox([]));
-      getUnattended(sessionId).then(markUnattended).catch(() => markUnattended(false));
-    };
-    load();
-    const t = setInterval(load, 4000);
-    return () => clearInterval(t);
-  }, [surface, sessionId, browserRefreshKey, markUnattended]);
-
   const stoppedByUserRef = useRef<string | null>(null);
 
   const { composerPrefill, send, prefillComposer } = useComposerActions({
@@ -937,13 +771,6 @@ export function App() {
     send,
     newId,
   });
-  // Resolving a LIVE prompt also resolves its parked Inbox mirror server-side, but the polled
-  // `sessionInbox` copy stays "pending" for up to a poll cycle — long enough for the docked
-  // answer-in-context card to flash the SAME request again right after the user answered it
-  // (tester catch 2026-07-12: a Slack send "asked twice"). Drop the mirror optimistically;
-  // the 4s poll restores anything genuinely still pending.
-  const dropSessionInbox = (kind: string) =>
-    setSessionInbox((cur) => cur.filter((it) => it.kind !== kind));
   // ChatGPT's "continue in the main thread": a side conversation is where a plan gets
   // refined, but the work still belongs to the task conversation. Carry the conclusion
   // over as an EDITABLE PREFILL — never an automatic send. What was discussed is context
@@ -980,55 +807,24 @@ export function App() {
     dropSessionInbox,
     setMode,
   });
-  // Stop answers at once ("Stopping…") and never fails silently: if the runtime says nothing was
-  // running, the view was stale, so settle it from the stored thread; if the request itself
-  // failed, say so instead of leaving a button that appears to do nothing.
-  const interrupt = async () => {
-    const session = sessionRef.current;
-    const targetSessionId = sessionId;
-    if (!session || isStopping) return;
-    setStopping(true);
-    stoppedByUserRef.current = targetSessionId;
-    const result = await session.interrupt();
-    if (foregroundSessionIdRef.current !== targetSessionId) return;
-    if (!result.ok) {
-      setStopping(false);
-      setComposerNotice(tr("composer.stopFailed"));
-    } else if (result.cancelled === false) {
-      setStopping(false);
-      setRunning(false);
-      getSessionMessages(targetSessionId)
-        .then((ms) => {
-          if (foregroundSessionIdRef.current === targetSessionId) setItems(itemsFromMessages(ms));
-        })
-        .catch(() => {});
-    }
-  };
-  // Ask the runtime whether the interrupted run can resume, only while the transcript ends in an
-  // "Interrupted." notice and nothing is running. A failed ask shows no button.
-  const hasInterruptedTail = interruptedAnchor(items) !== -1;
-  useEffect(() => {
-    if (!sessionId || isRunning || !hasInterruptedTail) {
-      setCanResume(false);
-      return;
-    }
-    let isCurrent = true;
-    getResumable(sessionId)
-      .then((isResumable) => {
-        if (isCurrent) setCanResume(isResumable);
-      })
-      .catch(() => {
-        if (isCurrent) setCanResume(false);
-      });
-    return () => {
-      isCurrent = false;
-    };
-  }, [sessionId, isRunning, hasInterruptedTail]);
-  const resume = () => {
-    setCanResume(false);
-    setRunning(true); // turn_start confirms; a refused resume still ends in turn_done
-    sessionRef.current?.resume();
-  };
+  const interrupt = useInterrupt({
+    sessionId,
+    sessionRef,
+    foregroundSessionIdRef,
+    stoppedByUserRef,
+    isStopping,
+    setStopping,
+    setRunning,
+    setItems,
+    onFailed: () => setComposerNotice(tr("composer.stopFailed")),
+  });
+  const { canResume, resume } = useResumableRun({
+    sessionId,
+    isRunning,
+    items,
+    sessionRef,
+    setRunning,
+  });
   const retry = () => {
     // Optimistic running: turn_start confirms; a rejected retry still ends in turn_done.
     setRunning(true);
@@ -1094,123 +890,7 @@ export function App() {
     );
   };
 
-  // opencode-style revert: truncate the conversation from this user message onward,
-  // then prefill the composer with the original text for editing & re-send.
-  const editMessage = async (index: number) => {
-    if (!sessionId) return;
-    const targetSessionId = sessionId;
-    // A run in progress owns the thread: editing means stopping it first, and only a stopped
-    // run can be cut back.
-    if (isRunningRef.current) {
-      await interrupt();
-      for (let waited = 0; isRunningRef.current && waited < 5000; waited += 100) {
-        await new Promise((resolve) => setTimeout(resolve, 100));
-      }
-      if (isRunningRef.current || foregroundSessionIdRef.current !== targetSessionId) return;
-    }
-    const r = await revertSession(sessionId, index).catch(
-      (): { ok: false; error: string; text?: string } => ({ ok: false, error: "unreachable" }),
-    );
-    if (!r.ok || foregroundSessionIdRef.current !== targetSessionId) return;
-    if (r.text) prefillComposer(r.text);
-    const messages = await getSessionMessages(targetSessionId);
-    if (foregroundSessionIdRef.current === targetSessionId) setItems(itemsFromMessages(messages));
-  };
 
-  // Regenerate the last reply: the same revert as Edit (the thread is cut back to before the
-  // user message), then the original text is sent again with its attachments, so the runtime
-  // produces a fresh answer through the normal run path. No new runtime semantics.
-  const regenerateReply = async (index: number, attachments?: Attachment[]) => {
-    if (!sessionId || isRunning) return;
-    const targetSessionId = sessionId;
-    const r = await revertSession(sessionId, index).catch(
-      (): { ok: false; error: string; text?: string } => ({ ok: false, error: "unreachable" }),
-    );
-    if (!r.ok || !r.text || foregroundSessionIdRef.current !== targetSessionId) return;
-    const messages = await getSessionMessages(targetSessionId);
-    if (foregroundSessionIdRef.current !== targetSessionId) return;
-    setItems(itemsFromMessages(messages));
-    send(r.text, attachments);
-  };
-
-  // Branch in a new conversation: copy this thread up to the chosen answer into a new session and
-  // open it. The original is left as it was; the branch shares its workspace and model.
-  const branchFromAnswer = async (index: number) => {
-    if (!sessionId || isRunning) return;
-    const sourceId = sessionId;
-    const sourceTitle = sessions.find((s) => s.session_id === sourceId)?.title || tr("nav.newSession");
-    const branchTitle = nextBranchTitle(
-      sourceTitle,
-      sessions.map((s) => s.title || ""),
-      (title, n) => tr("transcript.branchTitle", { title, n }),
-    );
-    const result = await branchSession(sourceId, index, branchTitle).catch(
-      (): { ok: false; error: string; session_id?: string; workspace?: string } => ({ ok: false, error: "unreachable" }),
-    );
-    if (foregroundSessionIdRef.current !== sourceId) return;
-    if (!result.ok || !result.session_id) {
-      setItems((p) => [
-        ...p,
-        { kind: "notice", tone: "warn", text: tr("transcript.branchFailed", { error: result.error || "unknown" }) },
-      ]);
-      return;
-    }
-    refreshSessions();
-    await selectSession(result.session_id, result.workspace ?? "");
-  };
-
-  // Undo the files the last request wrote as one. The files change on disk, so the artifact list
-  // is read again.
-  const undoFiles = async (runId: string): Promise<UndoFilesResult> => {
-    const result = await undoRunFiles(sessionId, runId).catch(
-      (): UndoFilesResult => ({ ok: false, error: "unreachable" }),
-    );
-    setBrowserRefreshKey((k) => k + 1);
-    return result;
-  };
-
-  // Put back the version of a file the agent replaced; null when it worked, else the reason.
-  const restoreVersion = async (backup: string, target: string): Promise<string | null> => {
-    const result = await restoreFileVersion(sessionId, backup, target).catch(
-      (): { ok: false; error: string } => ({ ok: false, error: "unreachable" }),
-    );
-    if (!result.ok) return result.error || tr("transcript.restoreFailed");
-    setBrowserRefreshKey((k) => k + 1);
-    return null;
-  };
-
-  const selectSession = async (id: string, ws: string) => {
-    setSurface("session"); // selecting a conversation always returns to the conversation view
-    setTodo([]);
-    setStreaming("");
-    setRunning(false);
-    // A turn keeps running while the user is elsewhere. Ask the runtime up front so the
-    // composer shows Stop and the stream keeps following the instant the view lands —
-    // `onOpen` confirms it a moment later, and the 5s poll corrects either answer.
-    getRuntimeState(id)
-      .then(({ active }) => {
-        if (foregroundSessionIdRef.current === id && active) setRunning(true);
-      })
-      .catch(() => {});
-    if (ws && ws !== workspace) {
-      setWorkspace(ws); // switch project to the session's folder
-      setBranch(null);
-    } else if (!ws) {
-      setWorkspace(null);
-      setBranch(null);
-    }
-    activateSession(id);
-    try {
-      const messages = await getSessionMessages(id);
-      if (foregroundSessionIdRef.current !== id) return;
-      setItems(itemsFromMessages(messages));
-      setUsage(usageFromMessages(messages));
-    } catch {
-      if (foregroundSessionIdRef.current !== id) return;
-      setItems([]);
-      setUsage(emptyUsage());
-    }
-  };
   const { openInboxSession, openInboxArtifact } = useInboxNavigation({
     surface,
     sessionId,
@@ -1218,29 +898,22 @@ export function App() {
     selectSession,
     setRailHidden,
   });
-  const renameConversation = async (id: string, title: string) => {
-    const res = await renameSession(id, title);
-    if (res.ok) refreshSessions();
-  };
-  const togglePinned = async (id: string, isPinned: boolean) => {
-    await setSessionFlags(id, { pinned: isPinned });
-    refreshSessions();
-  };
-  const setSessionReasoning = async (id: string, effort: string) => {
-    const result = await setReasoningEffort(id, effort);
-    if (!result.ok) return;
-    const saved = result.reasoning_effort || effort;
-    setReasoningOverrides((current) => ({ ...current, [id]: saved }));
-    // PATCH is authoritative for the current source tree. Reflect it immediately instead
-    // of waiting for the poll; the later refresh verifies persistence from the server.
-    setSessions((current) => {
-      if (!current.some((session) => session.session_id === id)) return current;
-      return current.map((session) =>
-        session.session_id === id ? { ...session, reasoning_effort: saved } : session,
-      );
+  const { editMessage, regenerateReply, branchFromAnswer, undoFiles, restoreVersion } =
+    useTranscriptEditing({
+      sessionId,
+      isRunning,
+      isRunningRef,
+      foregroundSessionIdRef,
+      interrupt,
+      prefillComposer,
+      setItems,
+      send,
+      sessions,
+      tr,
+      refreshSessions,
+      selectSession,
+      refreshArtifacts,
     });
-    void refreshSessions();
-  };
   const toggleArchived = async (id: string, isArchived: boolean) => {
     await setSessionFlags(id, { archived: isArchived });
     refreshSessions();
@@ -1526,47 +1199,13 @@ export function App() {
         <InboxView onOpenSession={openInboxSession} onOpenArtifact={openInboxArtifact} />
       ) : (
       <div className={"main" + (surface === "session" && !isRailHidden ? " rail-open" : "")}>
-        <div className="main-topbar">
-          {/* Left: the contextual cluster — [+ new session] — rendered ONLY while the sidebar is
-              collapsed (§22; the expanded sidebar already owns that action). The sidebar toggle
-              is the left edge tab. Clicks must not start a window drag. */}
-          <div className="main-topbar-side" onPointerDown={beginWindowDrag}>
-            {navCollapsed && (
-              <div
-                className="flex items-center gap-1"
-                data-testid="topbar-cluster"
-                onPointerDown={(e) => e.stopPropagation()}
-              >
-                <button
-                  className="topbar-icon-btn"
-                  onClick={() => startNewSession()}
-                  aria-label={tr("nav.conversations")}
-                  title={tr("nav.conversations")}
-                >
-                  <Icon name="plus" size={16} />
-                </button>
-              </div>
-            )}
-            {/* §32: no session-settings row up here anymore — the §23 rest/hover/click glance
-                machinery retired with the drawer. "What can this touch" lives permanently on
-                the rail's Access section header; the panel toggle is the one entry. */}
-          </div>
-          {/* Center: the session title only. With the sidebar collapsed it remains the sole
-              session identifier; model controls stay in the composer. */}
-          <div className="main-title" onPointerDown={beginWindowDrag}>
-            <span
-              className={"main-title-text" + (activeInfo ? "" : " title-ghost")}
-              title={activeTitle}
-            >
-              {activeTitle}
-            </span>
-          </div>
-          {/* Right: empty drag surface. The side-panel toggle is the right edge tab (§32), the one
-              entry; global search lives in the sidebar. Model and mode controls stay in the
-              composer (§22). */}
-          <div className="main-topbar-side main-topbar-actions" onPointerDown={beginWindowDrag}>
-          </div>
-        </div>
+        <MainTopbar
+          collapsed={navCollapsed}
+          title={activeTitle}
+          hasSession={!!activeInfo}
+          onNewSession={startNewSession}
+          onDragStart={beginWindowDrag}
+        />
         <div className={"main-workspace" + (isRailHidden ? " rail-hidden" : "")}>
           <div className="main-chat">
             {/* Automation-run context (owner ask 2026-07-04): a __run__ session looked like any
