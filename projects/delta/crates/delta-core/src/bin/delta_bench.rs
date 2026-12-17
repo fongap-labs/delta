@@ -57,6 +57,7 @@ fn main() {
     let tool_dispatch = measure_tool_dispatch(iterations.saturating_mul(10));
     let parallel_dispatch = measure_parallel_dispatch(iterations.saturating_mul(10));
     let cancel = measure_cancel(iterations.min(10));
+    let authority_open = measure_open_ab();
     let recovery = measure_recovery(iterations.min(50));
     let interaction = measure_interaction(iterations.saturating_mul(5));
     let (cold_start, idle_memory) = measure_cold_start(iterations.min(10));
@@ -90,6 +91,7 @@ fn main() {
             "tool_dispatch_ms": tool_dispatch.json("ms"),
             "parallel_tool_dispatch": parallel_dispatch,
             "cancel_ms": cancel.json("ms"),
+            "authority_open_parallel": authority_open,
             "recovery": recovery,
             "interaction_ms": interaction,
             "cold_start_ms": cold_start.json("ms"),
@@ -552,6 +554,57 @@ fn measure_interaction(iterations: usize) -> Value {
     drop(server);
     discard(&dir);
     samples.json("ms")
+}
+
+/// Apples-to-apples: the same four authorities opened one after another and
+/// then at the same time, on fresh directories, median of repeats.
+fn measure_open_ab() -> Value {
+    let repeats = 7;
+    let mut sequential = Vec::with_capacity(repeats);
+    let mut parallel = Vec::with_capacity(repeats);
+    for _ in 0..repeats {
+        let dir = fresh_dir("open-ab");
+        let started = Instant::now();
+        {
+            let _ = RuntimeAuthorities::open(&dir).unwrap();
+            let _ = MemoryStore::open(&dir).unwrap();
+            let _ = delta_core::retrieval::Library::open(&dir).unwrap();
+            let _ = AutomationStore::open(&dir).unwrap();
+        }
+        sequential.push(started.elapsed().as_secs_f64());
+        discard(&dir);
+
+        let dir = fresh_dir("open-ab");
+        let started = Instant::now();
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                let _ = RuntimeAuthorities::open(&dir).unwrap();
+            });
+            scope.spawn(|| {
+                let _ = MemoryStore::open(&dir).unwrap();
+            });
+            scope.spawn(|| {
+                let _ = delta_core::retrieval::Library::open(&dir).unwrap();
+            });
+            scope.spawn(|| {
+                let _ = AutomationStore::open(&dir).unwrap();
+            });
+        });
+        parallel.push(started.elapsed().as_secs_f64());
+        discard(&dir);
+    }
+    let median = |mut values: Vec<f64>| {
+        values.sort_by(|left, right| left.partial_cmp(right).unwrap_or(std::cmp::Ordering::Equal));
+        values[values.len() / 2]
+    };
+    let sequential = median(sequential);
+    let parallel = median(parallel);
+    json!({
+        "repeats": repeats,
+        "sequential_ms": (sequential * 1000.0 * 100.0).round() / 100.0,
+        "parallel_ms": (parallel * 1000.0 * 100.0).round() / 100.0,
+        "speedup": ((sequential / parallel) * 100.0).round() / 100.0,
+    })
 }
 
 fn measure_cancel(iterations: usize) -> Samples {
