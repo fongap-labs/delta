@@ -278,6 +278,17 @@ export function isAllowedNetworkServiceReference(file: string): boolean {
   return Object.hasOwn(NETWORK_SERVICE_ALLOWLIST, file)
 }
 
+/**
+ * Upstream product identity inside a `User-Agent` value, or undefined.
+ * Matches the header or a UA-named constant, never a package name or import.
+ * @param content - one source file's text.
+ * @returns the offending User-Agent value when present.
+ */
+export function findUpstreamUserAgent(content: string): string | undefined {
+  const pattern = /(?:['"]user-agent['"]|\bUSER_AGENT\b|\buserAgent\b)\s*[:=]\s*['"`]([^'"`]*deepseek-harness[^'"`]*)['"`]/iu
+  return pattern.exec(content)?.[1]
+}
+
 function scanRuntimeSources(rootPath: string, failures: string[]): void {
   const files = globSync([
     'apps/*/src/**/*.{ts,tsx,mts,cts,js,mjs,cjs}',
@@ -296,6 +307,10 @@ function scanRuntimeSources(rootPath: string, failures: string[]): void {
     const matches = [...content.matchAll(pattern)]
     if (matches.length > 0 && !isAllowedNetworkServiceReference(file)) {
       failures.push(`${file}: upstream product service reference outside the optional compatibility boundary (${matches[0]?.[0] ?? ''})`)
+    }
+    const upstreamUserAgent = findUpstreamUserAgent(content)
+    if (upstreamUserAgent !== undefined) {
+      failures.push(`${file}: upstream product User-Agent restored (${upstreamUserAgent})`)
     }
   }
 }
@@ -602,6 +617,9 @@ function selfTest(): void {
   if (!isAllowedWorkspaceDependencyRange('@deepseek-ai/dsh-agent', 'workspace:*')) throw new Error('self-test: workspace DSH dependency rejected')
   if (isAllowedNetworkServiceReference('apps/new-product/src/client.ts')) throw new Error('self-test: unrestricted upstream service reference accepted')
   if (!isAllowedNetworkServiceReference('packages/account/deepseek-account/src/index.ts')) throw new Error('self-test: bounded compatibility reference rejected')
+  if (findUpstreamUserAgent("const USER_AGENT = 'deepseek-harness/0.0.1'") === undefined) throw new Error('self-test: upstream User-Agent not detected')
+  if (findUpstreamUserAgent("const headers = { 'user-agent': 'deepseek-harness/0.0.1' }") === undefined) throw new Error('self-test: upstream User-Agent header not detected')
+  if (findUpstreamUserAgent("const USER_AGENT = 'delta/1.0.0 (+https://github.com/fongap-labs/delta)'") !== undefined) throw new Error('self-test: Delta User-Agent rejected')
   console.log('verify-delta-autonomy: self-test detected every fabricated violation.')
 }
 
