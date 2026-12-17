@@ -48,7 +48,8 @@ describe('ACP machine permission policy', () => {
     })
 
     harness.onPermission = () => ({ outcome: { outcome: 'selected', optionId: 'reject-once' } })
-    await expect(harness.ctx.approval.request(request)).resolves.toBe('rejected')
+    // A fresh call id: a one-shot grant belongs to the call it was asked for.
+    await expect(harness.ctx.approval.request({ ...request, callId: brandString<ToolCallId>('call-10') })).resolves.toBe('rejected')
   })
 
   it('maps cancellation and unknown choices without granting access', async () => {

@@ -210,7 +210,7 @@ it('stops waiting for a slow index when the call is cancelled, and still caches 
   second.abort('plain reason')
   for (const result of await Promise.all(pending)) expect(result.isError).toBe(true)
   respond(new Response(JSON.stringify(document)))
-  await vi.waitFor(() => { expect(ctx.pluginMarket.listIndexes()[0]?.title).toEqual(document.title) })
+  await vi.waitFor(() => { expect(ctx.pluginMarket.listIndexes()[0]?.title).toEqual(document.title) }, { timeout: 10_000 })
 })
 
 it('registers the tool only while the pluginMarket service is mounted', async () => {

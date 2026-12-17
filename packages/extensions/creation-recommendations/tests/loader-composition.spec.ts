@@ -1,4 +1,5 @@
 /** Real Loader composition of the card service and this kind with a scripted model, package installation and HMR. */
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { mkdtemp, mkdir, writeFile, readFile, rename, symlink, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -28,7 +29,25 @@ import { MockAdapter, textResponse, toolCallResponse } from '../../../core/agent
 import * as Recommendations from '../src/index.ts'
 import { writeBundle } from './fixture.ts'
 
-it.each(['portable-bundle', 'foreign-nested-row'] as const)('validates and installs through pnpm/HMR: %s', async (scenario) => {
+/**
+ * The portable scenario installs a bundle whose entry is a symlink; Windows
+ * without the create-symlink privilege cannot build that fixture.
+ */
+const canCreateSymlinks = (() => {
+  const probe = mkdtempSync(join(tmpdir(), 'dsh-symlink-probe-'))
+  try {
+    writeFileSync(join(probe, 'target'), '')
+    symlinkSync('target', join(probe, 'link'))
+    return true
+  } catch {
+    return false
+  } finally {
+    rmSync(probe, { recursive: true, force: true })
+  }
+})()
+
+it.each((['portable-bundle', 'foreign-nested-row'] as const)
+  .filter(scenario => scenario !== 'portable-bundle' || canCreateSymlinks))('validates and installs through pnpm/HMR: %s', async (scenario) => {
   const home = await mkdtemp(join(tmpdir(), 'dsh-creation-loader-'))
   let owner: Context | undefined
   onTestFinished(async () => { await owner?.fiber.dispose(); await rm(home, { recursive: true, force: true }) })

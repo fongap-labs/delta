@@ -11,6 +11,9 @@ const UNDECIDED_BUILD = 'set this to true or false'
 /** Where a non-interactive run names the build scripts it skipped. */
 const IGNORED_BUILDS = /\bIgnored build scripts: (.+)/
 
+/** pnpm frames the warning in box-drawing characters and ends the sentence with a period. */
+const BOX_DECORATION = /[\u2500-\u257f].*$/u
+
 /** The `allowBuilds` key pnpm suggests when it refuses to prepare a git-hosted package; a subdirectory key can contain spaces. */
 const GIT_DEP_PREPARE = /ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED[\s\S]*?^allowBuilds:\r?\n[ \t]+(.+?): true$/m
 
@@ -76,7 +79,8 @@ export async function recordPendingBuilds(dir: string, output: string): Promise<
  * @returns Exact keys in report order; wildcard patterns and git keys carrying a credential are excluded.
  */
 export function blockedBuildNames(output: string): string[] {
-  const ignored = IGNORED_BUILDS.exec(output)?.[1]?.split(',') ?? []
+  const ignored = (IGNORED_BUILDS.exec(output)?.[1] ?? '').split(',')
+    .map(name => name.replace(BOX_DECORATION, '').trim().replace(/\.$/u, ''))
   const git = GIT_DEP_PREPARE.exec(output)?.[1]
   return [...ignored, ...git === undefined ? [] : [git]]
     .map(name => name.trim()).filter(name => name !== '' && !/[*?]/.test(name) && !carriesCredential(name))

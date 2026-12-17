@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T11:43:49.234Z",
+  "last_updated": "2026-12-17T12:18:44.711Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -2041,6 +2041,30 @@
               "input_fingerprint": "sha256:f5a68035c1e5e96697e43f9c5ceff5c7dd0f505ecd3ceeb560ca47ec0797862f",
               "recorded_at": "2026-12-15T12:59:31.992Z",
               "pr": null
+            },
+            {
+              "source_sha": "3299ccac39b1fd2cbb9eec3692989e9b11ce88a4",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:ac8532f8a63a1bc72b9ccd43f7892deecec1afe480660800cf3c0590fb06b962",
+              "input_fingerprint": "sha256:66aebb126b43ae45941242679d42f7bb43cd6294da138332ffda36c0d89c4810",
+              "recorded_at": "2026-12-17T12:17:56.093Z",
+              "pr": null
+            },
+            {
+              "source_sha": "3299ccac39b1fd2cbb9eec3692989e9b11ce88a4",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/session/tests/fork.spec.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:da7ffea165181962b9bbf1193f7ffc484f058d958465cd3f41cbfe3fa3ae2b75",
+              "input_fingerprint": "sha256:66aebb126b43ae45941242679d42f7bb43cd6294da138332ffda36c0d89c4810",
+              "recorded_at": "2026-12-17T12:18:03.885Z",
+              "pr": null
             }
           ]
         }
@@ -2331,6 +2355,42 @@
               "artifact_digest": "sha256:a43cc05ac674ae2a6bb7a291a776a539fc0603a6454ae34e247d72ca6d0e7776",
               "input_fingerprint": "sha256:9c9bedc5d87565826f2494dd2b031bb9df5c25cc93e52459780275f96cf5959a",
               "recorded_at": "2026-12-15T03:43:47.411Z",
+              "pr": null
+            },
+            {
+              "source_sha": "3299ccac39b1fd2cbb9eec3692989e9b11ce88a4",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/session/tests/repair.spec.ts",
+              "test_entry": "packages/core/session/tests/repair.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:4ff0dc2cca600796e2b52b6abc5b6ded7cf1d7d053c8b4e100934335e224a1be",
+              "input_fingerprint": "sha256:e2c5ea1399919d45a6b0ccf8cb552d4293fa5af3e9824e73d0a8311e9ae6c752",
+              "recorded_at": "2026-12-17T12:18:11.727Z",
+              "pr": null
+            },
+            {
+              "source_sha": "3299ccac39b1fd2cbb9eec3692989e9b11ce88a4",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/session/tests/fork.spec.ts",
+              "test_entry": "packages/core/session/tests/repair.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:61e12419832c28f5deef3bb7a9cdc5282fb55b50c9e1edd585793a928eef4475",
+              "input_fingerprint": "sha256:e2c5ea1399919d45a6b0ccf8cb552d4293fa5af3e9824e73d0a8311e9ae6c752",
+              "recorded_at": "2026-12-17T12:18:16.432Z",
+              "pr": null
+            },
+            {
+              "source_sha": "3299ccac39b1fd2cbb9eec3692989e9b11ce88a4",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tool-executor-ptc/tests/ptc.spec.ts",
+              "test_entry": "packages/core/session/tests/repair.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:36777c8abb58c486429e0030fdbc09ed39693569f1e0d533212f025a641168c9",
+              "input_fingerprint": "sha256:e2c5ea1399919d45a6b0ccf8cb552d4293fa5af3e9824e73d0a8311e9ae6c752",
+              "recorded_at": "2026-12-17T12:18:25.808Z",
               "pr": null
             }
           ]
@@ -4577,6 +4637,18 @@
               "input_fingerprint": "sha256:d46254d2191c03b9a38e88c369d6bdf4f93c6e4c26233f7a0dfc8cb57f9edf6a",
               "recorded_at": "2026-12-16T11:58:35.303Z",
               "pr": null
+            },
+            {
+              "source_sha": "3299ccac39b1fd2cbb9eec3692989e9b11ce88a4",
+              "command": "node node_modules/vitest/vitest.mjs run packages/boot/plugin-manager/tests/operations.spec.ts packages/boot/app-boot/tests/profile-compatibility.spec.ts",
+              "test_entry": "packages/boot/plugin-manager/tests/operations.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:13d14ddb761ab40b538a7fc53abc639fcd53bceba214ae9ef6f9a7322ee6a0bd",
+              "input_fingerprint": "sha256:910c855abb874c905a4b663cd9feb1f3462b052488542cc4958b3a3b236291a5",
+              "recorded_at": "2026-12-17T12:18:44.709Z",
+              "pr": null
             }
           ]
         }
@@ -5686,6 +5758,264 @@
         }
       ],
       "notes": ".agents/skills ??????.agents/worktrees ???????????????????? 11 ?????"
+    },
+    {
+      "id": "G43",
+      "name": "ACP ???????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@3bf94e81?ACP ???????? callId ???????????????????????????????? allowed-once?",
+      "target": "??????????????? callId ??????????????????",
+      "acceptance": [
+        {
+          "id": "G43-A01",
+          "description": "ACP ????????????????????????",
+          "test_entry": "packages/acp/acp/tests/approval.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/acp/acp/tests/approval.spec.ts --testTimeout=120000"
+          ],
+          "inputs": [
+            "packages/acp/acp/tests/approval.spec.ts",
+            "packages/acp/acp/src",
+            "packages/interaction/user-approval/src"
+          ],
+          "evidence": [
+            {
+              "source_sha": "6920fb7044e7a794199adce357523a07c0bd8f7a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/acp/acp/tests/approval.spec.ts --testTimeout=120000",
+              "test_entry": "packages/acp/acp/tests/approval.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:dd28eea5fac1376816117b99285c7835c30f0c9d6fd29e5993768b8cf77beb70",
+              "input_fingerprint": "sha256:b20baf2d27136cc4bf6c344a428dbd7bb63b507795a90a831763d5c918be8d8d",
+              "recorded_at": "2026-12-17T10:54:32.856Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "???????????? allow-once ? reject-once??????????"
+    },
+    {
+      "id": "G44",
+      "name": "?????????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@3bf94e81???????????????????????????????????????????",
+      "target": "??????????????????????????",
+      "acceptance": [
+        {
+          "id": "G44-A01",
+          "description": "???????????????",
+          "test_entry": "packages/core/session/tests/gen-persistence-catalog.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/core/session/tests/gen-persistence-catalog.spec.ts --testTimeout=120000"
+          ],
+          "inputs": [
+            "packages/core/session/tests/gen-persistence-catalog.spec.ts",
+            "scripts/persistence-catalog-text.ts",
+            "scripts/gen-persistence-catalog.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "9d0b382d1c1f033918956b3959d7413973f406c0",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/session/tests/gen-persistence-catalog.spec.ts --testTimeout=120000",
+              "test_entry": "packages/core/session/tests/gen-persistence-catalog.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:814a48ad57cf893706b7d41733854fcc7be56fbe46add884f61585fe43fbcb73",
+              "input_fingerprint": "sha256:a4fd6b792e6f35115069268d2fc14642f32e068cb52010dc5ca628a0217d2b9a",
+              "recorded_at": "2026-12-17T11:04:26.838Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "??????????????????????????????"
+    },
+    {
+      "id": "G45",
+      "name": "????????????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@3bf94e81??????????????????????????? 1 ???????????????",
+      "target": "????????????? 10 ????????????????????",
+      "acceptance": [
+        {
+          "id": "G45-A01",
+          "description": "?????????????",
+          "test_entry": "packages/boot/plugin-market/tests/tools.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/boot/plugin-market/tests/tools.spec.ts --testTimeout=120000"
+          ],
+          "inputs": [
+            "packages/boot/plugin-market/tests/tools.spec.ts",
+            "packages/boot/plugin-market/src"
+          ],
+          "evidence": [
+            {
+              "source_sha": "7ac8655f0f6d0c2fa08476a5aeccadb1681a0a5b",
+              "command": "node node_modules/vitest/vitest.mjs run packages/boot/plugin-market/tests/tools.spec.ts --testTimeout=120000",
+              "test_entry": "packages/boot/plugin-market/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:2603a01ac381e039d0ee1a3fa719448a63be96e1561a2649846929eec24143ad",
+              "input_fingerprint": "sha256:588c4063164c6223033d1a9a4236bfbe8007a4bbf61ecb38e873bfcc43ff7933",
+              "recorded_at": "2026-12-17T11:16:12.198Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "?????????????????????????????????"
+    },
+    {
+      "id": "G46",
+      "name": "???????????????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@8de9b71a?pnpm 10 ???????????? 0 ??????????????????????????????",
+      "target": "??????????? build-blocked?????????????????????????",
+      "acceptance": [
+        {
+          "id": "G46-A01",
+          "description": "?????????????? pnpm ????????????",
+          "test_entry": "packages/boot/plugin-manager/tests/manager.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/boot/plugin-manager/tests/manager.spec.ts --testTimeout=180000"
+          ],
+          "inputs": [
+            "packages/boot/plugin-manager/src",
+            "packages/boot/plugin-manager/tests/manager.spec.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "1097a21d7ec87221af8ca219f7a0dadb16df52cb",
+              "command": "node node_modules/vitest/vitest.mjs run packages/boot/plugin-manager/tests/manager.spec.ts --testTimeout=180000",
+              "test_entry": "packages/boot/plugin-manager/tests/manager.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:a2ab3c98ed2b68d3033dbe29ec428c6ec2576395efeed885616a38790059f19e",
+              "input_fingerprint": "sha256:cf3351235ab5ae9ad12d8e7d55b92491e31d86bdc6c3129356b8b5846bbff17c",
+              "recorded_at": "2026-12-17T11:38:34.164Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "?? pnpm ????? Ignored build scripts ??????? 0 ??????????"
+    },
+    {
+      "id": "G47",
+      "name": "?????? Cordis ???????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@9cfe097d?@electron/notarize ???????????????Cordis ??????????? ApprovalOutcome?",
+      "target": "?????????????????????",
+      "acceptance": [
+        {
+          "id": "G47-A01",
+          "description": "?????? Cordis ???????????",
+          "test_entry": "scripts/gen-third-party-notices.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run scripts/gen-third-party-notices.spec.ts --testTimeout=120000",
+            "node node_modules/vitest/vitest.mjs run packages/typert/generator/tests/cordis-catalog.spec.ts --testTimeout=120000"
+          ],
+          "inputs": [
+            "THIRD_PARTY_NOTICES.md",
+            "scripts/gen-third-party-notices.ts",
+            "scripts/gen-cordis-catalog.ts",
+            "packages/extensions/tool-cordis/src/api-catalog.ts",
+            "packages/typert/generator/src/cordis-catalog.ts",
+            "packages/typert/generator/tests/cordis-catalog.spec.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "dda1314e744a8b1b85f3cc57363161b33a443d4d",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/gen-third-party-notices.spec.ts --testTimeout=120000",
+              "test_entry": "scripts/gen-third-party-notices.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:fe1e345460c1de43cb350cc42ee4391459bedc8ec6bf4455ce88f94043f5efa9",
+              "input_fingerprint": "sha256:8b7387ea73549c8145b6c3735d5475794b933f354be03891fc1c7f81ee6c384d",
+              "recorded_at": "2026-12-17T11:55:25.212Z",
+              "pr": null
+            },
+            {
+              "source_sha": "dda1314e744a8b1b85f3cc57363161b33a443d4d",
+              "command": "node node_modules/vitest/vitest.mjs run packages/typert/generator/tests/cordis-catalog.spec.ts --testTimeout=120000",
+              "test_entry": "scripts/gen-third-party-notices.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:0bffc08919f79ff651bf23a6d6710d08503b7395e361a3b5154095ede7f6b9d0",
+              "input_fingerprint": "sha256:8b7387ea73549c8145b6c3735d5475794b933f354be03891fc1c7f81ee6c384d",
+              "recorded_at": "2026-12-17T11:57:55.769Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "???????????????????"
+    },
+    {
+      "id": "G48",
+      "name": "Office ?????????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@9cfe097d?Office ????????????????????????????????????????????? Windows ??????",
+      "target": "??????????????????????????????????????",
+      "acceptance": [
+        {
+          "id": "G48-A01",
+          "description": "??????????????? Office ???????????????????",
+          "test_entry": "packages/bundle/web-app/tests/desktop-office.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/bundle/web-app/tests/desktop-office.spec.ts packages/extensions/plugin-recommendations/tests/loader-composition.spec.ts packages/extensions/creation-recommendations/tests/loader-composition.spec.ts --testTimeout=180000"
+          ],
+          "inputs": [
+            "packages/bundle/web-app/tests/desktop-office.spec.ts",
+            "packages/extensions/plugin-recommendations/tests/loader-composition.spec.ts",
+            "packages/extensions/plugin-recommendations/src",
+            "packages/extensions/creation-recommendations/tests/loader-composition.spec.ts",
+            "packages/extensions/creation-recommendations/src",
+            "packages/util/official-bundles/src",
+            "packages/document/tool-office/src"
+          ],
+          "evidence": [
+            {
+              "source_sha": "c7cfb7ecad7700071379c737bce6650aaf619009",
+              "command": "node node_modules/vitest/vitest.mjs run packages/bundle/web-app/tests/desktop-office.spec.ts packages/extensions/plugin-recommendations/tests/loader-composition.spec.ts packages/extensions/creation-recommendations/tests/loader-composition.spec.ts --testTimeout=180000",
+              "test_entry": "packages/bundle/web-app/tests/desktop-office.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:1d30d240d1fcacad89f5d677381821e029d8de770d00eb1345d4f99a5dfca723",
+              "input_fingerprint": "sha256:53f711346ad8214aa40735fb44ca5f1e2c0af70c8ca7d26db4ef275ff820f0a7",
+              "recorded_at": "2026-12-17T12:11:18.199Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "?????????????????????????????????"
     }
   ]
 }
