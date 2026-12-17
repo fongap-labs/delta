@@ -44,6 +44,7 @@ interface AppContainerBindings {
   readonly securityCapabilities: ReturnType<Koffi['struct']>
   ensureAppContainerProfile(name: string): void
   deriveAppContainerSid(name: string): Ptr
+  sidToString(sid: Ptr): string
   initializeAttributeList(list: Ptr | null, size: Ptr): boolean
   updateSecurityCapabilities(list: Ptr, capabilities: Ptr): boolean
   createProcess(commandLine: string, startup: Ptr, info: Ptr): boolean
@@ -60,6 +61,7 @@ function appContainerBindings(): AppContainerBindings {
   const koffi = requireKoffi()
   const kernel32 = koffi.load('kernel32.dll')
   const userenv = koffi.load('userenv.dll')
+  const advapi32 = koffi.load('advapi32.dll')
   const PVOID = koffi.pointer('void')
   const PPVOID = koffi.pointer(PVOID)
   const STARTUPINFOW = koffi.struct('DSH_APPCONTAINER_STARTUPINFOW', {
@@ -85,6 +87,8 @@ function appContainerBindings(): AppContainerBindings {
     ['str16', 'str16', 'str16', PVOID, 'uint32', PPVOID]) as unknown as (name: string, displayName: string, description: string, capabilities: null, count: number, sid: Ptr) => number
   const deriveSid = userenv.func('__stdcall', 'DeriveAppContainerSidFromAppContainerName', 'int',
     ['str16', PPVOID]) as unknown as (name: string, sid: Ptr) => number
+  const convertSidToString = advapi32.func('__stdcall', 'ConvertSidToStringSidW', 'int',
+    [PVOID, PPVOID]) as unknown as (sid: Ptr, text: Ptr) => number
   const initializeList = kernel32.func('__stdcall', 'InitializeProcThreadAttributeList', 'int',
     [PVOID, 'int', 'uint32', koffi.pointer('uint64')]) as unknown as (list: Ptr | null, count: number, flags: number, size: Ptr) => number
   const updateAttribute = kernel32.func('__stdcall', 'UpdateProcThreadAttribute', 'int',
@@ -96,6 +100,7 @@ function appContainerBindings(): AppContainerBindings {
   const getExitCodeProcess = kernel32.func('__stdcall', 'GetExitCodeProcess', 'int',
     [PVOID, koffi.pointer('uint32')]) as unknown as (handle: Ptr, code: Ptr) => number
   const closeHandle = kernel32.func('__stdcall', 'CloseHandle', 'int', [PVOID]) as unknown as (handle: Ptr) => number
+  const localFree = kernel32.func('__stdcall', 'LocalFree', PVOID, [PVOID]) as unknown as (memory: Ptr) => Ptr
 
   const ensureAppContainerProfile = (name: string): void => {
     const slot = koffi.alloc(PVOID, 1)
@@ -128,6 +133,24 @@ function appContainerBindings(): AppContainerBindings {
     securityCapabilities: SECURITY_CAPABILITIES,
     ensureAppContainerProfile,
     deriveAppContainerSid,
+    sidToString: (sid) => {
+      const slot = koffi.alloc(PVOID, 1)
+      try {
+        if (convertSidToString(sid, slot) === 0) throw new Error(`ConvertSidToStringSidW failed: ${String(koffi.errno())}`)
+        const text = koffi.decode(slot, PVOID)
+        if (text === null) throw new Error('ConvertSidToStringSidW returned no text')
+        // Koffi's str16 decode faults on a foreign wchar_t buffer; read code units instead.
+        let value = ''
+        for (const unit of koffi.decode(text, 'uint16', 184) as number[]) {
+          if (unit === 0) break
+          value += String.fromCharCode(unit)
+        }
+        localFree(text)
+        return value
+      } finally {
+        koffi.free(slot)
+      }
+    },
     initializeAttributeList,
     updateSecurityCapabilities,
     createProcess,
@@ -145,6 +168,19 @@ function appContainerBindings(): AppContainerBindings {
     closeHandle: (handle) => { closeHandle(handle) },
   }
   return bindings
+}
+
+/**
+ * String form of one container's SID, for file ACL grants beside
+ * {@link launchInAppContainer}. Creates the container profile when absent.
+ * @param profileName - container profile name shared with the launch. Default `delta-sandbox`.
+ * @returns the SID in `S-1-15-2-...` form.
+ */
+export function appContainerSid(profileName = 'delta-sandbox'): string {
+  if (process.platform !== 'win32') throw new Error('AppContainer is available only on Windows')
+  const native = appContainerBindings()
+  native.ensureAppContainerProfile(profileName)
+  return native.sidToString(native.deriveAppContainerSid(profileName))
 }
 
 /**
