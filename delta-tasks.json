@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T12:15:50.767Z",
+  "last_updated": "2026-12-17T12:16:06.972Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -5805,6 +5805,45 @@
         }
       ],
       "notes": "?????????????????????????????????"
+    },
+    {
+      "id": "G46",
+      "name": "???????????????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@8de9b71a?pnpm 10 ???????????? 0 ??????????????????????????????",
+      "target": "??????????? build-blocked?????????????????????????",
+      "acceptance": [
+        {
+          "id": "G46-A01",
+          "description": "?????????????? pnpm ????????????",
+          "test_entry": "packages/boot/plugin-manager/tests/manager.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/boot/plugin-manager/tests/manager.spec.ts --testTimeout=180000"
+          ],
+          "inputs": [
+            "packages/boot/plugin-manager/src",
+            "packages/boot/plugin-manager/tests/manager.spec.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "1097a21d7ec87221af8ca219f7a0dadb16df52cb",
+              "command": "node node_modules/vitest/vitest.mjs run packages/boot/plugin-manager/tests/manager.spec.ts --testTimeout=180000",
+              "test_entry": "packages/boot/plugin-manager/tests/manager.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:a2ab3c98ed2b68d3033dbe29ec428c6ec2576395efeed885616a38790059f19e",
+              "input_fingerprint": "sha256:cf3351235ab5ae9ad12d8e7d55b92491e31d86bdc6c3129356b8b5846bbff17c",
+              "recorded_at": "2026-12-17T11:38:34.164Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "?? pnpm ????? Ignored build scripts ??????? 0 ??????????"
     }
   ]
 }
