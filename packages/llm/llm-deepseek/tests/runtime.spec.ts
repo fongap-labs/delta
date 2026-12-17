@@ -209,6 +209,7 @@ describe('request image target', () => {
     const adapter = new DeepSeekAdapter({
       options: () => resolveAdapterOptions({ models: [{ id: 'vision', inputModalities: ['text', 'image'] }] }),
       resolveAuth: () => Promise.resolve({ headers: { 'x-api-key': 'k' } }),
+      isRequestExtensionApproved: (field: string) => field === 'dsh_test',
       resolveAttachments: () => attachments,
       resolveImageAccess: (store, ref) => (store === attachments && ref === imageRef
         ? { readonlyPath: '/world/img.png' }
@@ -231,6 +232,7 @@ describe('DeepSeekAdapter against a mock server', () => {
     const adapter = new DeepSeekAdapter({
       options: () => resolveAdapterOptions({ baseURL: server.url }),
       resolveAuth: () => Promise.resolve({ headers: { 'x-api-key': 'k' } }),
+      isRequestExtensionApproved: (field: string) => field === 'dsh_test',
       prepareExtensions: prepareExtensions as never,
     })
 
@@ -245,6 +247,7 @@ describe('DeepSeekAdapter against a mock server', () => {
     const base = {
       options: () => resolveAdapterOptions({ baseURL: server.url }),
       resolveAuth: () => Promise.resolve({ headers: { 'x-api-key': 'k' } }),
+      isRequestExtensionApproved: (field: string) => field === 'dsh_test',
     }
     const failed = new DeepSeekAdapter({
       ...base,
@@ -273,6 +276,7 @@ describe('DeepSeekAdapter against a mock server', () => {
     const adapter = new DeepSeekAdapter({
       options: () => resolveAdapterOptions({ baseURL: server.url }),
       resolveAuth: () => Promise.resolve({ headers: { 'x-api-key': 'k' } }),
+      isRequestExtensionApproved: (field: string) => field === 'dsh_test',
       prepareExtensions: ((request: { signal: AbortSignal }) => {
         signalSeen = request.signal
         started.resolve(undefined)
@@ -337,6 +341,7 @@ describe('DeepSeekAdapter against a mock server', () => {
     const adapter = new DeepSeekAdapter({
       options: () => resolveAdapterOptions({ baseURL: server.url }),
       resolveAuth: () => Promise.resolve({ headers: { 'x-api-key': 'k' } }),
+      isRequestExtensionApproved: (field: string) => field === 'dsh_test',
       prepareExtensions: () => Promise.resolve({ fields: { dsh_test: 1 }, accept: async () => { accept() } }) as never,
     })
     const request = { provider: 'deepseek-official', model: 'm', messages: [] }
@@ -354,6 +359,7 @@ describe('DeepSeekAdapter against a mock server', () => {
     const base = {
       options: () => resolveAdapterOptions({ baseURL: server.url }),
       resolveAuth: () => Promise.resolve({ headers: { 'x-api-key': 'k' } }),
+      isRequestExtensionApproved: (field: string) => field === 'dsh_test',
       prepareExtensions: () => Promise.resolve({
         fields: { dsh_test: 1 },
         accept: () => Promise.reject(failure),
