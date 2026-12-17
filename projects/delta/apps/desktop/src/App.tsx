@@ -88,7 +88,9 @@ import { useColumnLayout } from "./features/layout/useColumnLayout";
 import { useViewport } from "./features/layout/viewport";
 import { useEscapeDismiss } from "./features/layout/useEscapeDismiss";
 import { useStreamFollow } from "./features/transcript/useStreamFollow";
+import { useForegroundLiveness } from "./features/session/useForegroundLiveness";
 import { useComposerActions } from "./features/composer/useComposerActions";
+import { useInboxNavigation } from "./features/session/useInboxNavigation";
 import { useApprovalResponses } from "./features/session/useApprovalResponses";
 import { useInterrupt } from "./features/session/useInterrupt";
 import { normalizeTodos } from "./todoItems";
@@ -511,22 +513,7 @@ export function App() {
     return () => clearInterval(t);
   }, [refreshSessions]);
 
-  // Self-heal the foreground liveness: a turn that finished while its events were
-  // in flight (or one resumed from a cold start) leaves `isRunning` lying. Ask the
-  // runtime — it is the authority — instead of trusting the last frame we saw.
-  useEffect(() => {
-    if (!isRunning) return;
-    const t = setInterval(() => {
-      const id = foregroundSessionIdRef.current;
-      if (!id) return;
-      getRuntimeState(id)
-        .then(({ active }) => {
-          if (foregroundSessionIdRef.current === id && !active) setRunning(false);
-        })
-        .catch(() => {});
-    }, 5000);
-    return () => clearInterval(t);
-  }, [isRunning]);
+  useForegroundLiveness({ isRunning, foregroundSessionIdRef, setRunning });
 
   // Reconnect when the workspace or task changes.
   useEffect(() => {
@@ -1206,22 +1193,6 @@ export function App() {
     return null;
   };
 
-  const openInboxSession = (sid: string, ws: string) => selectSession(sid, ws);
-  // A finished automation's notice links to a file: open the run's session, then the file in it.
-  const [pendingArtifact, setPendingArtifact] = useState<{ sessionId: string; path: string } | null>(null);
-  const openInboxArtifact = (sid: string, ws: string, path: string) => {
-    setPendingArtifact({ sessionId: sid, path });
-    setRailHidden(false);
-    void selectSession(sid, ws);
-  };
-  useEffect(() => {
-    if (!pendingArtifact || surface !== "session" || sessionId !== pendingArtifact.sessionId || isRailHidden) return;
-    const timer = setTimeout(() => {
-      window.dispatchEvent(new CustomEvent(OPEN_ARTIFACT_EVENT, { detail: { path: pendingArtifact.path } }));
-      setPendingArtifact(null);
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [pendingArtifact, surface, sessionId, isRailHidden]);
   const selectSession = async (id: string, ws: string) => {
     setSurface("session"); // selecting a conversation always returns to the conversation view
     setTodo([]);
@@ -1254,6 +1225,13 @@ export function App() {
       setUsage(emptyUsage());
     }
   };
+  const { openInboxSession, openInboxArtifact } = useInboxNavigation({
+    surface,
+    sessionId,
+    isRailHidden,
+    selectSession,
+    setRailHidden,
+  });
   const renameConversation = async (id: string, title: string) => {
     const res = await renameSession(id, title);
     if (res.ok) refreshSessions();
