@@ -1598,6 +1598,8 @@ impl RuntimeHost {
         actor: &str,
         payload: Value,
     ) -> Result<(), String> {
+        // Every ledger path is redacted: a transition payload is as untrusted as a tool result.
+        let payload = crate::redact::redact_value(&payload);
         if let Some(authorities) = &self.authorities {
             let run_id = self.run_id.clone().unwrap_or_else(uuid_v4);
             let ws = self.config.workspace.clone().unwrap_or_default();
