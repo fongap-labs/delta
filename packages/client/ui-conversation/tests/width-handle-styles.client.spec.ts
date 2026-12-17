@@ -17,17 +17,17 @@ function rule(css: string, selector: string): string {
 describe('conversation width handle styles', () => {
   it('keeps the gutter hit target narrow', () => {
     for (const side of ['left', 'right']) {
-      expect(conversationCss).toMatch(new RegExp(`\\.widthHandle\\[data-side='${side}'\\]\\s*\\{[^}]*width:\\s*min\\(\\s*10px`, 's'))
+      expect(conversationCss).toMatch(new RegExp(`\\.widthHandle\\[data-side='${side}'\\]\\s*\\{[^}]*width:\\s*min\\(\\s*var\\(--delta-size-10\\)`, 's'))
     }
   })
 
   it('keeps the hover indicator compact', () => {
     const indicator = rule(conversationCss, '.widthHandle::after')
-    expect(indicator).toMatch(/width:\s*2px/)
+    expect(indicator).toMatch(/width:\s*var\(--delta-size-2\)/)
     expect(indicator).toContain('var(--delta-alias-scrollbar-bg-l1)')
     expect(indicator).not.toContain('var(--delta-alias-scrollbar-hover-l1)')
-    expect(indicator).toContain('var(--delta-width-handle-pointer-y, 50%) - 36px')
-    expect(indicator).toContain('var(--delta-width-handle-pointer-y, 50%) + 36px')
+    expect(indicator).toContain('var(--delta-width-handle-pointer-y, 50%) - var(--delta-size-36)')
+    expect(indicator).toContain('var(--delta-width-handle-pointer-y, 50%) + var(--delta-size-36)')
   })
 
   it('keeps one stacking rank below the composer in every drag state', () => {

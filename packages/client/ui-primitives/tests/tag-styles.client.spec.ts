@@ -23,17 +23,19 @@ describe('Tag.module.css', () => {
     expect(declarations(tone)).toMatch(/color:|background:|border:/)
   })
 
-  it('tints every status tone at 10% except the warning the inventory shipped', () => {
-    for (const tone of ['success', 'info', 'danger'] as const) {
-      expect(declarations(tone)).toContain('10%, transparent')
+  it('paints every status tone from its own state surface and ink', () => {
+    for (const [tone, state] of [
+      ['success', 'success'], ['info', 'business'], ['warning', 'warn'], ['danger', 'error'],
+    ] as const) {
+      expect(declarations(tone)).toContain(`background: var(--delta-alias-state-${state}-surface-subtle)`)
+      expect(declarations(tone)).toContain(`color: var(--delta-alias-state-${state}-primary)`)
     }
-    expect(declarations('warning')).toContain('12%, transparent')
   })
 
   it('keeps the capsule geometry on the base rule, not per tone', () => {
     const base = /^\.tag \{([^}]*)\}/m.exec(css)?.[1] ?? ''
-    expect(base).toContain('border-radius: 999px')
-    expect(base).toContain('padding: 1px var(--delta-space-2)')
+    expect(base).toContain('border-radius: var(--delta-radius-full)')
+    expect(base).toContain('padding: var(--delta-space-0-25) var(--delta-space-2)')
     for (const tone of TONES) expect(declarations(tone)).not.toContain('border-radius')
   })
 })

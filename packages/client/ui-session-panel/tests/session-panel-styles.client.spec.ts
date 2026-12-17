@@ -24,10 +24,20 @@ function declarationsOf(selector: string): Record<string, string> {
   return Object.fromEntries(entries)
 }
 
+/**
+ * Read one length as px. Token references resolve through the size family's
+ * naming contract (`--delta-size-<px>`, with dashes for the decimal point and
+ * `negative-` for the sign), so the geometry below keeps evaluating numbers.
+ */
 const px = (value: string | undefined): number => {
-  const match = /^(-?\d+(?:\.\d+)?)px$/.exec(value ?? '')
-  if (match === null) throw new Error(`not a px length: ${String(value)}`)
-  return Number(match[1])
+  const direct = /^(-?\d+(?:\.\d+)?)px$/.exec(value ?? '')
+  if (direct !== null) return Number(direct[1])
+  const token = /^var\(--delta-size-(negative-)?(\d+(?:-\d+)?)\)$/.exec(value ?? '')
+  if (token !== null) {
+    const magnitude = Number((token[2] ?? '').replaceAll('-', '.'))
+    return token[1] === undefined ? magnitude : -magnitude
+  }
+  throw new Error(`not a px length: ${String(value)}`)
 }
 
 describe('SessionPanel.module.css docking geometry', () => {
@@ -43,21 +53,21 @@ describe('SessionPanel.module.css docking geometry', () => {
     const panel = declarationsOf('.panel')
     expect(panel['right']).toBe('var(--panel-edge)')
     expect(panel['width']).toBe(
-      'clamp(var(--panel-min-width), calc(var(--delta-chat-aside-gutter, 0px) - var(--panel-clear) - var(--panel-edge)), 360px)',
+      'clamp(var(--panel-min-width), calc(var(--delta-chat-aside-gutter, 0px) - var(--panel-clear) - var(--panel-edge)), var(--delta-size-360))',
     )
     const probe = declarationsOf('.dockProbe')
     expect(probe['width']).toBe(
-      'max(calc(var(--delta-chat-aside-gutter, 0px) - var(--panel-clear) - var(--panel-edge) - var(--panel-min-width) + 1px),'
+      'max(calc(var(--delta-chat-aside-gutter, 0px) - var(--panel-clear) - var(--panel-edge) - var(--panel-min-width) + var(--delta-size-1)),'
       + ' var(--delta-session-panel-reserve-room))',
     )
-    expect(probe['max-width']).toBe('1px')
+    expect(probe['max-width']).toBe('var(--delta-size-1)')
   })
 
   it('derives the reserve step on the Conversation body, where the non-inherited maximum is readable', () => {
     expect(declarationsOf(':global([data-conversation-content])')).toEqual({
       '--delta-session-panel-reserve-room': 'clamp(0px,'
-        + ' calc((var(--delta-chat-end-reserve-max, 0px) - var(--panel-clear) - var(--panel-edge) - var(--panel-min-width)) * 10000000 + 1px),'
-        + ' 1px)',
+        + ' calc((var(--delta-chat-end-reserve-max, 0px) - var(--panel-clear) - var(--panel-edge) - var(--panel-min-width)) * 10000000 + var(--delta-size-1)),'
+        + ' var(--delta-size-1))',
     })
     expect(declarationsOf(":global([data-slot='conversation.chat.flow'])")['--delta-session-panel-reserve-room']).toBe('initial')
     // The aside inherits the computed step when it flips; the message rows keep the initial value.
@@ -102,7 +112,7 @@ describe('SessionPanel.module.css docking geometry', () => {
   })
 
   it('floats the overlay narrower than the docked panel, at the same edge inset', () => {
-    expect(declarationsOf(".panel[data-session-panel='overlay']")['width']).toBe('min(280px, calc(100% - 2 * var(--panel-edge)))')
+    expect(declarationsOf(".panel[data-session-panel='overlay']")['width']).toBe('min(var(--delta-size-280), calc(100% - 2 * var(--panel-edge)))')
   })
 })
 
@@ -111,7 +121,7 @@ describe('SessionPanel.module.css section reordering', () => {
     expect(declarationsOf('.head')).toMatchObject({ position: 'relative', cursor: 'var(--section-head-cursor)' })
     // Out of the row's flow: 2px in and 24px wide puts its center 14px from the row's end, the rows' More column.
     expect(declarationsOf('.grip')).toMatchObject({
-      'position': 'absolute', 'top': '0', 'right': '2px', 'width': '24px', 'height': '24px',
+      'position': 'absolute', 'top': '0', 'right': 'var(--delta-size-2)', 'width': 'var(--delta-size-24)', 'height': 'var(--delta-size-24)',
       'color': 'var(--delta-alias-label-tertiary)', 'opacity': '0',
     })
     // A mark over the row's end: presses reach the title row, and at rest the trailing content, through it.
@@ -164,12 +174,12 @@ describe('SessionPanel.module.css section reordering', () => {
 
   it('dims the dragged section and draws the landing line on the edge of the section under the pointer', () => {
     expect(declarationsOf('.section')['position']).toBe('relative')
-    expect(declarationsOf('.section[data-dragging]')).toEqual({ opacity: '0.5' })
+    expect(declarationsOf('.section[data-dragging]')).toEqual({ opacity: 'var(--delta-opacity-50)' })
     expect(declarationsOf('.section[data-drop-target]::after')).toMatchObject({
-      'position': 'absolute', 'height': '2px', 'background': 'var(--delta-alias-state-business-primary)', 'pointer-events': 'none',
+      'position': 'absolute', 'height': 'var(--delta-size-2)', 'background': 'var(--delta-alias-state-business-primary)', 'pointer-events': 'none',
     })
-    expect(declarationsOf(".section[data-drop-target='before']::after")).toEqual({ top: '-1px' })
-    expect(declarationsOf(".section[data-drop-target='after']::after")).toEqual({ bottom: '-2px' })
+    expect(declarationsOf(".section[data-drop-target='before']::after")).toEqual({ top: 'var(--delta-size-negative-1)' })
+    expect(declarationsOf(".section[data-drop-target='after']::after")).toEqual({ bottom: 'var(--delta-size-negative-2)' })
   })
 })
 
@@ -179,12 +189,12 @@ describe('SessionPanel.module.css row rules', () => {
 
   it('lays a marked row out as one 28px line with the icon and the menu on fixed columns', () => {
     expect(row('[data-session-panel-row]')).toMatchObject({
-      'display': 'flex', 'align-items': 'center', 'gap': 'var(--delta-space-2)', 'min-height': '28px', 'padding': '0 var(--delta-space-1-5)',
+      'display': 'flex', 'align-items': 'center', 'gap': 'var(--delta-space-2)', 'min-height': 'var(--delta-size-28)', 'padding': '0 var(--delta-space-1-5)',
     })
-    expect(row("[data-session-panel-row] > [data-row-part='body']")).toMatchObject({ flex: '1 1 auto', height: '28px', gap: 'var(--delta-space-2)' })
+    expect(row("[data-session-panel-row] > [data-row-part='body']")).toMatchObject({ flex: '1 1 auto', height: 'var(--delta-size-28)', gap: 'var(--delta-space-2)' })
     // 6px of padding and half of the 16px box put the icon's center 14px from the row's start, and the menu's from its end.
-    expect(row("[data-session-panel-row] [data-row-part='icon']")).toMatchObject({ width: '16px', height: '16px', flex: 'none' })
-    expect(row("[data-session-panel-row] > [data-row-part='menu']")).toMatchObject({ 'width': '16px', 'justify-content': 'center' })
+    expect(row("[data-session-panel-row] [data-row-part='icon']")).toMatchObject({ width: 'var(--delta-size-16)', height: 'var(--delta-size-16)', flex: 'none' })
+    expect(row("[data-session-panel-row] > [data-row-part='menu']")).toMatchObject({ 'width': 'var(--delta-size-16)', 'justify-content': 'center' })
     expect(row("[data-session-panel-row] [data-row-part='content']")).toMatchObject({
       'overflow': 'hidden', 'text-overflow': 'ellipsis', 'white-space': 'nowrap',
     })
@@ -193,10 +203,10 @@ describe('SessionPanel.module.css row rules', () => {
   it('grows a row with a detail line and keeps the icon level with the first line', () => {
     const tall = "[data-session-panel-row] > [data-row-part='body']:has([data-row-part='detail'])"
     expect(row(tall)).toEqual({ 'align-items': 'flex-start', 'height': 'auto', 'padding': 'var(--delta-space-1) 0' })
-    expect(row(`${tall} > [data-row-part='icon']`)).toEqual({ height: '20px' })
+    expect(row(`${tall} > [data-row-part='icon']`)).toEqual({ height: 'var(--delta-size-20)' })
     expect(row("[data-session-panel-row] [data-row-part='lines']")).toMatchObject({ 'display': 'flex', 'flex-direction': 'column', 'min-width': '0' })
     expect(row("[data-session-panel-row] [data-row-part='detail']")).toMatchObject({
-      'color': 'var(--delta-alias-label-tertiary)', 'font-size': 'var(--delta-font-size-12)', 'line-height': '17px', 'text-overflow': 'ellipsis', 'white-space': 'nowrap',
+      'color': 'var(--delta-alias-label-tertiary)', 'font-size': 'var(--delta-font-size-12)', 'line-height': 'var(--delta-line-height-17)', 'text-overflow': 'ellipsis', 'white-space': 'nowrap',
     })
     // The two-line rules follow the one-line ones they adjust, since every rule for a part has the same specificity.
     const order = (selector: string): number => {
@@ -211,13 +221,13 @@ describe('SessionPanel.module.css row rules', () => {
   it('makes a button body the action of the whole row and rings the row when it has keyboard focus', () => {
     expect(row("[data-session-panel-row] > button[data-row-part='body']", '::after')).toMatchObject({ position: 'absolute', inset: '0' })
     expect(row("[data-session-panel-row] > [data-row-part='trailing'], [data-session-panel-row] > [data-row-part='menu']"))
-      .toMatchObject({ 'position': 'relative', 'z-index': '1' })
+      .toMatchObject({ 'position': 'relative', 'z-index': 'var(--delta-layer-local-1)' })
     expect(row("[data-session-panel-row]:has(> button[data-row-part='body']:focus-visible)")['outline-offset']).toBe('-2px')
   })
 
   it('gives a plain button in the menu a 24px target and a tertiary glyph without a fill', () => {
     expect(row("[data-session-panel-row] > [data-row-part='menu']", ' button')).toMatchObject({
-      width: '24px', height: '24px', margin: 'calc(-1 * var(--delta-space-1))', background: 'transparent', color: 'var(--delta-alias-label-tertiary)',
+      width: 'var(--delta-size-24)', height: 'var(--delta-size-24)', margin: 'calc(-1 * var(--delta-space-1))', background: 'transparent', color: 'var(--delta-alias-label-tertiary)',
     })
   })
 
@@ -241,7 +251,7 @@ describe('SessionPanel.module.css row rules', () => {
     expect(row(fold)).toEqual({
       'color': 'var(--delta-alias-label-tertiary)', 'font': 'var(--delta-font-xxs-12)', 'font-variant-numeric': 'tabular-nums',
     })
-    expect(row(`${fold} [data-row-part='icon']`, ' svg')).toEqual({ width: '14px', height: '14px' })
+    expect(row(`${fold} [data-row-part='icon']`, ' svg')).toEqual({ width: 'var(--delta-size-14)', height: 'var(--delta-size-14)' })
     expect(row(`${fold}:has(> button:focus-visible)`)).toEqual({ color: 'var(--delta-alias-label-secondary)' })
     expect(row(`${fold}:hover`)).toEqual({ color: 'var(--delta-alias-label-secondary)' })
     // The fold rules follow the row rules they adjust, since every rule for a part has the same specificity.

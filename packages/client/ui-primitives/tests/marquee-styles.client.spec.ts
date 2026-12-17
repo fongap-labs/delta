@@ -44,7 +44,7 @@ describe('Marquee.module.css', () => {
   it('carries the span over the measured distance in the measured time at a constant speed and holds the far edge', () => {
     const travel = declarations(base, '.text[data-marquee] > .travel')
     expect(travel.get('display')).toBe('inline-block')
-    expect(travel.get('animation')).toBe('dsh-marquee-travel var(--delta-marquee-duration) linear forwards')
+    expect(travel.get('animation')).toBe('dsh-marquee-travel var(--delta-marquee-duration) var(--delta-ease-linear) forwards')
     expect(base.replace(/\s+/g, ' ')).toContain('@keyframes dsh-marquee-travel { to { transform: translateX(calc(-1 * var(--delta-marquee-range))); } }')
   })
 
