@@ -1054,7 +1054,8 @@ export class PluginManager extends TypertRemoteService {
           // So is a run that installed another package, version, or no bundle where the caller expects one.
           if (run.unmet !== undefined) throw new ManagementFailure(run.unmet)
           // A run this manager terminated is not a success, even when pnpm trapped the signal and exited 0.
-          if (run.exitCode === 0 && run.timedOut !== true) break
+          // A run that ignored build scripts is not one either: the dependency is installed but unprepared.
+          if (run.exitCode === 0 && run.timedOut !== true && run.kind !== 'build-blocked') break
           /* v8 ignore next 2 -- runPnpm classifies every run it does not report as succeeded */
           if (run.kind === undefined) break
           // What the last failed run could not reach; a later run that succeeds leaves nothing to say.
@@ -1068,7 +1069,7 @@ export class PluginManager extends TypertRemoteService {
         /* v8 ignore next -- the plan is never empty, so a run always settled */
         if (run === undefined) throw new Error('no registry was asked')
         // A terminated run reports no usable exit status, so neither its files nor its bundle are trusted.
-        const succeeded = run.exitCode === 0 && run.timedOut !== true
+        const succeeded = run.exitCode === 0 && run.timedOut !== true && run.kind !== 'build-blocked'
         if (succeeded) delete result.failedAt
         if (!succeeded) {
           // pnpm-workspace.yaml is not restored, so the names it left undecided, or reported as blocked, are offered for approval.
@@ -1244,7 +1245,12 @@ export class PluginManager extends TypertRemoteService {
         ...identity, jobId, argv, cwd, stream: 'stdout', text: '', exitCode: signal?.aborted === true ? null : result.exitCode,
       })
       // A terminated run keeps its own kind even when pnpm trapped the signal and exited 0.
-      if (result.exitCode === 0 && result.timedOut !== true) return result
+      // pnpm 10 also exits 0 when it ignored a dependency's build script: that is a
+      // blocked build awaiting approval, not a completed install.
+      if (result.exitCode === 0 && result.timedOut !== true) {
+        const kind = classifyInstallFailure({ log: result.output })
+        return kind === 'build-blocked' ? { ...result, kind } : result
+      }
       return {
         ...result,
         kind: classifyInstallFailure({ log: result.output, ...result.timedOut === true ? { timedOut: true } : {} }),
