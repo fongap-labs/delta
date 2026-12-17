@@ -1,8 +1,9 @@
 import { useI18n } from "@delta/i18n/I18nContext";
+import { AgentsSection } from "./AgentsSection";
 import { ExperienceSection } from "./ExperienceSection";
 import { ExtensionsSection } from "./ExtensionsSection";
 
-export type ManageSurface = "extensions" | "experience";
+export type ManageSurface = "extensions" | "agents" | "experience";
 
 // One management surface for the authorities the user curates. The sub-pages
 // keep their own state and contracts; this only decides which one is shown.
@@ -16,6 +17,7 @@ export function ManageSection({
   const { t } = useI18n();
   const tabs: { key: ManageSurface; label: string }[] = [
     { key: "extensions", label: t("settings.extensions.title", undefined, "Extensions") },
+    { key: "agents", label: t("settings.agents.title", undefined, "Agents") },
     { key: "experience", label: t("settings.experience.title", undefined, "Experience") },
   ];
   return (
@@ -45,7 +47,13 @@ export function ManageSection({
         ))}
       </div>
       <div className="mt-4">
-        {surface === "extensions" ? <ExtensionsSection /> : <ExperienceSection />}
+        {surface === "extensions" ? (
+          <ExtensionsSection />
+        ) : surface === "agents" ? (
+          <AgentsSection />
+        ) : (
+          <ExperienceSection />
+        )}
       </div>
     </section>
   );
