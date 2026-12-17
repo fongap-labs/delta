@@ -1,13 +1,13 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Item } from "../../types";
-import { useRuntimeEventHandler } from "./useRuntimeEventHandler";
+import { useRuntimeEvents } from "./useRuntimeEvents";
 
-describe("useRuntimeEventHandler", () => {
+describe("useRuntimeEvents", () => {
   it("appends a notice to the transcript", () => {
     const setItems = vi.fn();
     const { result } = renderHook(() =>
-      useRuntimeEventHandler(
+      useRuntimeEvents(
         () =>
           ({
             foregroundSessionIdRef: { current: "s1" },

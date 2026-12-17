@@ -61,7 +61,7 @@ import { useColumnLayout } from "./features/layout/useColumnLayout";
 import { useViewport } from "./features/layout/viewport";
 import { useEscapeDismiss } from "./features/layout/useEscapeDismiss";
 import { useStreamFollow } from "./features/transcript/useStreamFollow";
-import { useRuntimeEventHandler } from "./features/session/useRuntimeEventHandler";
+import { useRuntimeEvents } from "./features/session/useRuntimeEvents";
 import { useResumableRun } from "./features/session/useResumableRun";
 import { useForegroundLiveness } from "./features/session/useForegroundLiveness";
 import { useComposerActions } from "./features/composer/useComposerActions";
@@ -374,7 +374,7 @@ export function App() {
   // Reconnect when the workspace or task changes.
   useEffect(() => {
     if (isBooting) return; // wait until boot/resume settles the session before connecting
-  const handleEvent = useRuntimeEventHandler(() => ({
+  const handleEvent = useRuntimeEvents(() => ({
     streamingRef,
     reasoningRef,
     setStreaming,

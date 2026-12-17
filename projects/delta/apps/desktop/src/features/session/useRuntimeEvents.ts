@@ -55,7 +55,7 @@ export interface RuntimeEventDeps {
 /// The runtime event switch, moved out of App. Dependencies arrive through a
 /// getter: the handler runs long after render, so it may read values declared
 /// anywhere in the component body.
-export function useRuntimeEventHandler(getDeps: () => RuntimeEventDeps) {
+export function useRuntimeEvents(getDeps: () => RuntimeEventDeps) {
   return (ev: WsEvent) => {
     const {
       streamingRef,
