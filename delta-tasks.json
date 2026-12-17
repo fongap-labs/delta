@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T10:33:55.760Z",
+  "last_updated": "2026-12-17T10:57:29.663Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -5560,6 +5560,50 @@
         }
       ],
       "notes": "????? User-Agent ?? UA ?????????????????????????"
+    },
+    {
+      "id": "G40",
+      "name": "?????????????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@9413f1ac???? SDK ????? DSH ???????????????????????????????????????",
+      "target": "? Delta ???????????????????????????????",
+      "acceptance": [
+        {
+          "id": "G40-A01",
+          "description": "????????????????SDK ???????????????????",
+          "test_entry": "packages/interaction/permission-presets/tests/projection.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/subagent/subagent/tests/activation-policy.spec.ts packages/connector/feishu/tests/plugin.spec.ts packages/sandbox/sandbox-policy/tests/admission.spec.ts packages/sdk/server/tests/permission-parity.spec.ts packages/interaction/permission-presets/tests/projection.spec.ts --testTimeout=120000"
+          ],
+          "inputs": [
+            "packages/subagent/subagent/tests/activation-policy.spec.ts",
+            "packages/connector/feishu/tests/plugin.spec.ts",
+            "packages/sandbox/sandbox-policy/tests/admission.spec.ts",
+            "packages/sdk/server/tests/permission-parity.spec.ts",
+            "packages/interaction/permission-presets/tests/projection.spec.ts",
+            "packages/sandbox/sandbox-policy/src",
+            "packages/interaction/permission-presets/src"
+          ],
+          "evidence": [
+            {
+              "source_sha": "c4abeeebe96063e9ca7488cc9fa8a93da1a9467c",
+              "command": "node node_modules/vitest/vitest.mjs run packages/subagent/subagent/tests/activation-policy.spec.ts packages/connector/feishu/tests/plugin.spec.ts packages/sandbox/sandbox-policy/tests/admission.spec.ts packages/sdk/server/tests/permission-parity.spec.ts packages/interaction/permission-presets/tests/projection.spec.ts --testTimeout=120000",
+              "test_entry": "packages/interaction/permission-presets/tests/projection.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:45204febc8c8cf6e6fdca2d733795916fff0c528ba5a341c1f3be64aa3848cf2",
+              "input_fingerprint": "sha256:58e389f1378d30bf9f5a15f41e0287a34c1298d99d68bf5ed34628134e276dd5",
+              "recorded_at": "2026-12-17T10:20:41.030Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "??????????? Agent Loop ??????????????????"
     }
   ]
 }
