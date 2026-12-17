@@ -29,6 +29,7 @@ import { UsageChip } from "./composer/UsageChip";
 import { ModeMenu } from "./composer/ModeMenu";
 import { AttachChip, attachItem } from "./composer/AttachChip";
 import { shortModel } from "./composer/modelLabel";
+import type { QueuedMessage } from "../features/composer/useMessageQueue";
 
 
 // No hardcoded model fallback: until the server supplies the list (a few seconds after a
@@ -96,11 +97,6 @@ interface Props {
   contextBar?: boolean;
   externalNotice?: string | null;
   onExternalNoticeDismiss?: () => void;
-}
-
-export interface QueuedMessage {
-  id: string;
-  text: string;
 }
 
 export function Composer(props: Props) {
