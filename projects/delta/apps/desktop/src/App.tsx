@@ -61,7 +61,7 @@ import { shouldShowOverlay } from "./overlay";
 import { Icon } from "./components/Icon";
 import { EdgeTab } from "./components/EdgeTab";
 import { Sidebar } from "./components/Sidebar";
-import { Composer, type QueuedMessage } from "./components/Composer";
+import { Composer } from "./components/Composer";
 import { interruptedAnchor, Transcript } from "./components/Transcript";
 import { Markdown, OPEN_ARTIFACT_EVENT } from "./components/Markdown";
 import { buildCompletionNotice, showCompletionNotice, type CompletionFile } from "./completionNotice";
@@ -90,6 +90,7 @@ import { useEscapeDismiss } from "./features/layout/useEscapeDismiss";
 import { useStreamFollow } from "./features/transcript/useStreamFollow";
 import { useComposerActions } from "./features/composer/useComposerActions";
 import { useApprovalResponses } from "./features/session/useApprovalResponses";
+import { useMessageQueue } from "./features/composer/useMessageQueue";
 import { normalizeTodos } from "./todoItems";
 
 const newId = () => {
@@ -830,7 +831,7 @@ export function App() {
           // A run that ended on its own hands over to the next queued message; one the user
           // stopped does not (the queue stays for them to send, change or drop).
           if (stoppedByUserRef.current === sessionId) stoppedByUserRef.current = null;
-          else setDrainQueueFor(sessionId);
+          else drainQueue();
           notifyTurnDone();
           refreshSessions();
           // Re-pull the persisted thread: optimistic local items (the just-sent user
@@ -932,40 +933,7 @@ export function App() {
     return () => clearInterval(t);
   }, [surface, sessionId, browserRefreshKey, markUnattended]);
 
-  // Messages typed during a run, per conversation. They wait for the run to end (see the effect
-  // below) unless the user interjects them into it.
-  const [queues, setQueues] = useState<Record<string, QueuedMessage[]>>({});
-  const queue = queues[sessionId] ?? [];
-  const [drainQueueFor, setDrainQueueFor] = useState<string | null>(null);
   const stoppedByUserRef = useRef<string | null>(null);
-  const queueMessage = (text: string) =>
-    setQueues((all) => ({ ...all, [sessionId]: [...(all[sessionId] ?? []), { id: newId(), text }] }));
-  const removeQueued = (id: string) =>
-    setQueues((all) => ({ ...all, [sessionId]: (all[sessionId] ?? []).filter((item) => item.id !== id) }));
-  // Send queued messages now, in the order given, and then the draft. During a run each one
-  // interjects into it; with no run it starts one.
-  const interjectQueued = (ids: string[], draft?: string) => {
-    const picked = ids.flatMap((id) => queue.find((item) => item.id === id) ?? []);
-    setQueues((all) => ({
-      ...all,
-      [sessionId]: (all[sessionId] ?? []).filter((item) => !ids.includes(item.id)),
-    }));
-    for (const item of picked) send(item.text);
-    if (draft) send(draft);
-  };
-  useEffect(() => {
-    if (!drainQueueFor) return;
-    if (drainQueueFor !== sessionId) {
-      setDrainQueueFor(null);
-      return;
-    }
-    if (isRunning) return;
-    const next = (queues[drainQueueFor] ?? [])[0];
-    setDrainQueueFor(null);
-    if (!next) return;
-    removeQueued(next.id);
-    send(next.text);
-  });
 
   const { composerPrefill, send, prefillComposer } = useComposerActions({
     model,
@@ -975,6 +943,12 @@ export function App() {
     followLatest,
     setItems,
     setComposerNotice,
+  });
+  const { queue, queueMessage, removeQueued, interjectQueued, drainQueue } = useMessageQueue({
+    sessionId,
+    isRunning,
+    send,
+    newId,
   });
   // Resolving a LIVE prompt also resolves its parked Inbox mirror server-side, but the polled
   // `sessionInbox` copy stays "pending" for up to a poll cycle — long enough for the docked
