@@ -281,6 +281,110 @@ pub fn budgeted_compaction_prompt(
     format!("{front}\n[intermediate summary input omitted]\n{back}")
 }
 
+/// Most memories one turn injects.
+pub const MEMORY_INJECTION_LIMIT: usize = 5;
+/// Most characters one turn injects from memory.
+pub const MEMORY_INJECTION_MAX_CHARS: usize = 2_000;
+/// Longest single memory injected.
+const MEMORY_ENTRY_MAX_CHARS: usize = 400;
+
+fn query_tokens(text: &str) -> std::collections::BTreeSet<String> {
+    let mut tokens = std::collections::BTreeSet::new();
+    for raw in text.to_lowercase().split(|ch: char| !ch.is_alphanumeric()) {
+        let chars: Vec<char> = raw.chars().collect();
+        if chars.len() < 2 {
+            continue;
+        }
+        if chars.iter().all(char::is_ascii) {
+            // Two-letter English fragments ("in", "to") match too much to be relevant.
+            if chars.len() >= 3 {
+                tokens.insert(raw.to_string());
+            }
+        } else {
+            // CJK text has no spaces: every bigram is a usable token.
+            for pair in chars.windows(2) {
+                tokens.insert(pair.iter().collect());
+            }
+        }
+    }
+    tokens
+}
+
+/// Rank active memories against the turn's text by shared tokens.
+///
+/// Deterministic: more shared tokens first, then the newer id. A memory that
+/// shares nothing is not injected: memory must be relevant, not merely present.
+pub fn select_memories(memories: &[Value], query: &str, limit: usize) -> Vec<Value> {
+    let tokens = query_tokens(query);
+    if tokens.is_empty() || limit == 0 {
+        return Vec::new();
+    }
+    let mut scored: Vec<(usize, i64, &Value)> = memories
+        .iter()
+        .map(|memory| {
+            let text = format!(
+                "{} {}",
+                memory.get("summary").and_then(Value::as_str).unwrap_or(""),
+                memory.get("content").and_then(Value::as_str).unwrap_or("")
+            )
+            .to_lowercase();
+            let score = tokens
+                .iter()
+                .filter(|token| text.contains(token.as_str()))
+                .count();
+            let id = memory.get("id").and_then(Value::as_i64).unwrap_or(0);
+            (score, id, memory)
+        })
+        .filter(|(score, _, _)| *score > 0)
+        .collect();
+    scored.sort_by(|left, right| right.0.cmp(&left.0).then(right.1.cmp(&left.1)));
+    scored
+        .into_iter()
+        .take(limit)
+        .map(|(_, _, memory)| memory.clone())
+        .collect()
+}
+
+/// The block appended to the newest user message, or `None` when there is
+/// nothing to say. It carries the user's standing rules and the selected
+/// memories with their ids, bounded by [`MEMORY_INJECTION_MAX_CHARS`].
+pub fn memory_context(user_rules: &str, memories: &[Value]) -> Option<String> {
+    let rules = user_rules.trim();
+    if rules.is_empty() && memories.is_empty() {
+        return None;
+    }
+    let mut text = String::from("[What Delta remembers]\n");
+    if !rules.is_empty() {
+        text.push_str("The user's standing rules:\n");
+        let clipped: String = rules.chars().take(MEMORY_ENTRY_MAX_CHARS * 2).collect();
+        text.push_str(&clipped);
+        text.push('\n');
+    }
+    for memory in memories {
+        let id = memory.get("id").and_then(Value::as_i64).unwrap_or(0);
+        let content = memory
+            .get("content")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim();
+        if content.is_empty() {
+            continue;
+        }
+        let line = format!(
+            "- (memory {id}) {}\n",
+            content
+                .chars()
+                .take(MEMORY_ENTRY_MAX_CHARS)
+                .collect::<String>()
+        );
+        if text.chars().count() + line.chars().count() > MEMORY_INJECTION_MAX_CHARS {
+            break;
+        }
+        text.push_str(&line);
+    }
+    Some(text.trim_end().to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -425,5 +529,51 @@ mod tests {
         assert!(prompt.starts_with("Summarize this conversation"));
         assert!(prompt.contains("message 199"));
         assert!(prompt.chars().count() <= 600);
+    }
+
+    fn memory(id: i64, content: &str) -> Value {
+        json!({"id": id, "content": content, "summary": content})
+    }
+
+    #[test]
+    fn memory_selection_is_relevance_first_and_deterministic() {
+        let memories = vec![
+            memory(1, "the weekly report goes to the finance folder"),
+            memory(2, "the finance folder is read-only"),
+            memory(3, "unrelated note about cooking"),
+        ];
+        let selected = select_memories(&memories, "where does the finance report go?", 5);
+        let ids: Vec<i64> = selected
+            .iter()
+            .filter_map(|memory| memory["id"].as_i64())
+            .collect();
+        assert_eq!(ids, vec![1, 2]);
+        // Nothing shares a token: nothing is injected.
+        assert!(select_memories(&memories, "zzz", 5).is_empty());
+        // Two-letter ASCII fragments are not relevance.
+        assert!(select_memories(&[memory(9, "finance")], "in", 5).is_empty());
+        assert_eq!(select_memories(&memories, "finance", 1).len(), 1);
+    }
+
+    #[test]
+    fn memory_selection_reads_cjk_bigrams() {
+        let memories = vec![memory(7, "周报模板放在 finance 目录")];
+        assert_eq!(select_memories(&memories, "帮我找周报模板", 3).len(), 1);
+        assert!(select_memories(&memories, "完全无关的内容", 3).is_empty());
+    }
+
+    #[test]
+    fn memory_context_is_bounded_and_names_each_memory() {
+        let memories = vec![memory(4, "prefers tables"), memory(5, "works in Shanghai")];
+        let block = memory_context("Answer briefly", &memories).unwrap();
+        assert!(block.starts_with("[What Delta remembers]"));
+        assert!(block.contains("Answer briefly"));
+        assert!(block.contains("(memory 4) prefers tables"));
+        assert!(block.contains("(memory 5) works in Shanghai"));
+        assert!(memory_context("", &[]).is_none());
+
+        let long: Vec<Value> = (0..50).map(|id| memory(id, &"x".repeat(400))).collect();
+        let block = memory_context("", &long).unwrap();
+        assert!(block.chars().count() <= MEMORY_INJECTION_MAX_CHARS);
     }
 }

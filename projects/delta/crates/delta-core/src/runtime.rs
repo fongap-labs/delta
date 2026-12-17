@@ -761,6 +761,10 @@ pub struct RuntimeHost {
     /// Failed attempts must not retry the same prefix on every model iteration.
     compaction_attempts_in_turn: usize,
     last_compaction_attempt_boundary: usize,
+    /// The product memory authority, when a product shell built this host.
+    memory: Option<Arc<crate::memory::MemoryStore>>,
+    /// The memory block compiled for this turn, if any.
+    turn_memory: Option<String>,
 }
 
 /// A queued steering/follow-up instruction: (text, optional MessageSource sidecar).
@@ -1298,6 +1302,8 @@ impl RuntimeHost {
             compacted_in_turn: false,
             compaction_attempts_in_turn: 0,
             last_compaction_attempt_boundary: 0,
+            memory: None,
+            turn_memory: None,
         }
     }
 
@@ -1317,6 +1323,31 @@ impl RuntimeHost {
     pub fn with_authorities(mut self, authorities: RuntimeAuthorities) -> Self {
         self.authorities = Some(authorities);
         self
+    }
+    /// Attach the product memory authority. Memory stays off unless its settings say otherwise.
+    pub fn with_memory(mut self, memory: Arc<crate::memory::MemoryStore>) -> Self {
+        self.memory = Some(memory);
+        self
+    }
+
+    /// The memory block for this turn, or `None` when memory is off or nothing is relevant.
+    pub(super) fn compile_memory(&self, user_input: &str) -> Option<String> {
+        let memory = self.memory.as_ref()?;
+        let settings = memory.settings().ok()?;
+        if settings.get("enabled").and_then(Value::as_bool) != Some(true) {
+            return None;
+        }
+        let listed = memory.list().ok()?;
+        let selected = crate::context_engine::select_memories(
+            &listed,
+            user_input,
+            crate::context_engine::MEMORY_INJECTION_LIMIT,
+        );
+        let rules = settings
+            .get("user_rules")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        crate::context_engine::memory_context(rules, &selected)
     }
     /// Seed the transcript. The persisted transcript never holds the system message, so the
     /// host's own prompt is carried over; a seeded system message is replaced by the current one.
@@ -1822,6 +1853,7 @@ impl RuntimeHost {
         source: Option<Value>,
     ) -> Result<Value, String> {
         self.clear_event_error();
+        self.turn_memory = self.compile_memory(user_input);
         let run_id = self.run_id.clone().unwrap_or_else(uuid_v4);
         let attachments =
             save_office_attachments(self.config.workspace.as_deref(), &run_id, attachments)?;
