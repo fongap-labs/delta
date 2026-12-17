@@ -7,6 +7,7 @@ import {
   rollbackExtension,
   setExtensionEnabled,
   uninstallExtension,
+  updateExtension,
 } from "../api";
 import { useAuthority } from "../features/authority/useAuthority";
 import { Button } from "./ui/Button";
@@ -22,6 +23,8 @@ export function ExtensionsSection() {
   const [configError, setConfigError] = useState<string | null>(null);
   const [source, setSource] = useState("");
   const [payload, setPayload] = useState("");
+  const [updating, setUpdating] = useState<string | null>(null);
+  const [updatePayload, setUpdatePayload] = useState("");
 
   return (
     <section>
@@ -94,6 +97,21 @@ export function ExtensionsSection() {
                   <Button
                     size="sm"
                     onClick={() => {
+                      if (updating === row.source) {
+                        setUpdating(null);
+                        return;
+                      }
+                      setUpdating(row.source);
+                      setUpdatePayload("");
+                    }}
+                  >
+                    {t("extensions.update", undefined, "Update")}
+                  </Button>
+                )}
+                {row.state !== "uninstalled" && (
+                  <Button
+                    size="sm"
+                    onClick={() => {
                       if (isConfiguring === row.source) {
                         setConfiguring(null);
                         return;
@@ -129,6 +147,41 @@ export function ExtensionsSection() {
                   </Button>
                 )}
               </div>
+              {updating === row.source && (
+                <div className="mt-2 flex items-center gap-2 flex-wrap">
+                  <input
+                    className="rounded-lg border border-line bg-bg px-2.5 py-1.5 text-[12.5px] text-ink outline-none focus:border-primary flex-1 min-w-[240px]"
+                    value={updatePayload}
+                    onChange={(event) => setUpdatePayload(event.target.value)}
+                    placeholder={t(
+                      "extensions.updatePlaceholder",
+                      undefined,
+                      "absolute folder path of the new version",
+                    )}
+                    aria-label={t(
+                      "extensions.updatePlaceholder",
+                      undefined,
+                      "absolute folder path of the new version",
+                    )}
+                  />
+                  <Button
+                    size="sm"
+                    disabled={!updatePayload.trim()}
+                    onClick={() =>
+                      void act(async () => {
+                        await updateExtension(row.source, updatePayload.trim());
+                        setUpdating(null);
+                        setUpdatePayload("");
+                      })
+                    }
+                  >
+                    {t("extensions.updateConfirm", undefined, "Update now")}
+                  </Button>
+                  <Button size="sm" onClick={() => setUpdating(null)}>
+                    {t("common.cancel", undefined, "Cancel")}
+                  </Button>
+                </div>
+              )}
               {isConfiguring === row.source && (
                 <div className="mt-2">
                   <textarea

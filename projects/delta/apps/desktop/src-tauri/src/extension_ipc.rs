@@ -66,6 +66,21 @@ pub fn extensions_install(
 }
 
 #[tauri::command]
+pub fn extensions_update(
+    state: State<'_, RuntimeRegistry>,
+    source: String,
+    payload: String,
+) -> Value {
+    lifecycle(&state, |store| {
+        store.update(
+            &source,
+            &PathBuf::from(payload),
+            ExtensionInstallPolicy::default(),
+        )
+    })
+}
+
+#[tauri::command]
 pub fn extensions_configure(
     state: State<'_, RuntimeRegistry>,
     source: String,
