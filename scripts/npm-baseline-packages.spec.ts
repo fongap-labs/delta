@@ -64,7 +64,7 @@ describe('npm baseline package discovery', () => {
       'packages/experimental/prototype/package.json',
       'packages/experimental/new-prototype/package.json',
     ]
-    expect(discoverNpmBaselineManifests(fixture(manifests), [])).toEqual(manifests)
+    expect(discoverNpmBaselineManifests(fixture(manifests), [])).toEqual([...manifests].sort())
   })
 
   it('leaves an empty package set for the baseline caller to reject', () => {

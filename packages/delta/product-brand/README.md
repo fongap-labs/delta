@@ -11,6 +11,14 @@ kind: "package-reference"
 
 它只改变呈现身份，不替换包名、协议字段、插件契约或必要兼容标识。Delta 自主管理默认数据根 `~/.delta` 与 `DELTA_HOME`；`dsh` 命令、`@deepseek-ai/dsh-*` 包名、显式旧变量 `DSH_HOME`、`engines.dsh` 与 `dsh.client` 等标识属于兼容面，继续在明确边界内运行。`COMPATIBILITY_IDENTIFIERS` 导出这些标识，供审计和测试核对。
 
+## 目录
+
+- [概述](#概述)
+- [行为](#行为)
+- [配置与边界](#配置与边界)
+- [开发备注](#开发备注)
+- [模型体验](#模型体验)
+
 ## 行为
 
 - 导出 `PRODUCT_NAME`、`PRODUCT_DESCRIPTION`、`AGENT_ROLE`、`AGENT_INTRODUCTION` 与 `SYSTEM_IDENTITY`。

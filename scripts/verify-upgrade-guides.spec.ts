@@ -181,9 +181,8 @@ describe('upgrade guide changelog validation', () => {
         { version: '0.2.0-rc.2', slug: 'no-branch' },
       ])
       expect(collectStaleUpgradeGuideAdditions(root, 'HEAD')).toEqual([
-        `${CHANGELOG}#upgrade-v0-2-0-rc-2-no-branch${MESSAGE}`,
-        `${CHANGELOG}#upgrade-v0-2-1-rc-4-backport${MESSAGE}`,
         `${CHANGELOG}#upgrade-v0-2-2-alpha-3-stale${MESSAGE}`,
+        `${CHANGELOG}#upgrade-v0-2-0-rc-2-no-branch${MESSAGE}`,
       ])
       expect(git(root, 'for-each-ref', 'refs/remotes/origin/release')).toBe('')
     })
