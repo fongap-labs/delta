@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T10:57:29.663Z",
+  "last_updated": "2026-12-17T11:19:45.547Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -5604,6 +5604,49 @@
         }
       ],
       "notes": "??????????? Agent Loop ??????????????????"
+    },
+    {
+      "id": "G41",
+      "name": "?????????????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@9413f1ac????? Delta ???? TOOL_NOT_STARTED ?????? v0?v1 ? v3?v4 ??????????? Harness ???????????????????????",
+      "target": "?????????? Harness ??? Delta ??????????????????????",
+      "acceptance": [
+        {
+          "id": "G41-A01",
+          "description": "???????????????Agent Loop ???????????????????",
+          "test_entry": "packages/core/agent-loop/tests/resume.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/session/session-format-v0-to-v1/tests/relationships.spec.ts packages/session/session-format-v3-to-v4/tests/relationships.spec.ts packages/session/session-format-v3-to-v4/tests/tool-role.spec.ts packages/core/agent-loop/tests/resume.spec.ts --testTimeout=120000"
+          ],
+          "inputs": [
+            "packages/session/session-format-v0-to-v1/src",
+            "packages/session/session-format-v0-to-v1/tests/relationships.spec.ts",
+            "packages/session/session-format-v3-to-v4/src",
+            "packages/session/session-format-v3-to-v4/tests",
+            "packages/core/session/src",
+            "packages/core/agent-loop/tests/resume.spec.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "3754ad5443bed7d7d5e34ce261c44d6641632546",
+              "command": "node node_modules/vitest/vitest.mjs run packages/session/session-format-v0-to-v1/tests/relationships.spec.ts packages/session/session-format-v3-to-v4/tests/relationships.spec.ts packages/session/session-format-v3-to-v4/tests/tool-role.spec.ts packages/core/agent-loop/tests/resume.spec.ts --testTimeout=120000",
+              "test_entry": "packages/core/agent-loop/tests/resume.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:9018c8304da6ec10dc78e71d0c7217df2e95eaeb58b01ceea6298cc084d4572a",
+              "input_fingerprint": "sha256:c9bb7f835b4d010dae3075c18b02f8e913e94568af498321abe1943352d43662",
+              "recorded_at": "2026-12-17T10:30:54.954Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "????????? id ???ToolNotStartedError/TOOL_NOT_STARTED?isError ??? text ???????????"
     }
   ]
 }
