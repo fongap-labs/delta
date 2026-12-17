@@ -21,6 +21,10 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    // One jsdom per worker instead of one per file. Isolation is kept (each file gets a
+    // fresh context) but the environment is created once per worker, which was the
+    // dominant cost of the suite.
+    pool: "vmThreads",
     include: ["src/**/*.test.{ts,tsx}", "../../packages/i18n/**/*.test.{ts,tsx}"],
     // React 19's DEV build reads `window.event` at the entry of deferred Scheduler
     // tasks, so a task queued near the end of a file can fire after jsdom is torn
