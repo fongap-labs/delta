@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "dev",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T06:44:02.107Z",
+  "last_updated": "2026-12-17T07:01:43.222Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -5135,6 +5135,30 @@
               "input_fingerprint": "sha256:0344c495f506c0852102e26eba45d152c46962fb7ad8a237ed9e96666d163845",
               "recorded_at": "2026-12-17T06:04:09.224Z",
               "pr": null
+            },
+            {
+              "source_sha": "6f59521cce3208cd4e6bb39798b626595c7a2517",
+              "command": "node node_modules/vitest/vitest.mjs run packages/client/ui-chat/tests/aside-styles.client.spec.ts packages/client/ui-chat/tests/chat-font-axis-styles.client.spec.ts packages/client/ui-chat/tests/sticky-header-styles.client.spec.ts packages/client/ui-conversation/tests/composer-seat-styles.client.spec.ts packages/client/ui-conversation/tests/end-reserve-styles.client.spec.ts packages/client/ui-conversation/tests/header-styles.client.spec.ts packages/client/ui-conversation/tests/width-handle-styles.client.spec.ts packages/client/ui-dockkit/tests/app-region-styles.client.spec.ts packages/client/ui-goal/tests/goal-command-input-styles.client.spec.ts packages/client/ui-jobs/tests/jobs-styles.client.spec.ts packages/client/ui-plugin-manager/tests/touch-styles.client.spec.ts packages/client/ui-primitives/tests/button-styles.client.spec.ts packages/client/ui-primitives/tests/disclosure-row-styles.client.spec.ts packages/client/ui-primitives/tests/file-type-icon-styles.client.spec.ts packages/client/ui-primitives/tests/hover-card-styles.client.spec.ts packages/client/ui-primitives/tests/marquee-styles.client.spec.ts packages/client/ui-primitives/tests/menu-styles.client.spec.ts packages/client/ui-primitives/tests/state-dot-styles.client.spec.ts packages/client/ui-primitives/tests/tag-styles.client.spec.ts packages/client/ui-primitives/tests/terminal-block-styles.client.spec.ts packages/client/ui-primitives/tests/tooltip-styles.client.spec.ts packages/client/ui-primitives/tests/user-text-styles.client.spec.ts packages/client/ui-renderer/tests/module-styles.client.spec.ts packages/client/ui-session-panel/tests/session-panel-styles.client.spec.ts packages/client/ui-settings-models/tests/styles.client.spec.ts packages/client/ui-settings-web-search/tests/styles.client.spec.ts packages/client/ui-sidebar-right/tests/sidebar-right-styles.client.spec.ts packages/client/ui-skill/tests/skill-row-styles.client.spec.ts packages/client/ui-theme/tests/app-region-styles.client.spec.ts packages/client/ui-theme/tests/client-styles.client.spec.ts packages/client/ui-theme/tests/corner-shape-styles.client.spec.ts packages/client/ui-theme/tests/elevation-styles.client.spec.ts packages/client/ui-theme/tests/focus-ring-styles.client.spec.ts packages/client/ui-theme/tests/focus-styles.client.spec.ts packages/client/ui-theme/tests/hover-styles.client.spec.ts packages/client/ui-theme/tests/radius-styles.client.spec.ts packages/client/ui-theme/tests/scrollbar-styles.client.spec.ts packages/client/ui-tool/tests/tool-row-styles.client.spec.ts packages/client/ui-user-questions/tests/question-composer-styles.client.spec.ts packages/client/ui-workflow-run/tests/panel-styles.client.spec.ts packages/client/ui-workspace/tests/browser-styles.client.spec.ts packages/client/web/tests/base-styles.client.spec.ts --testTimeout=60000",
+              "test_entry": "packages/client/ui-workspace/tests/browser-styles.client.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:de4b1cf71831ecc5b38fae233f297df2b390af60f837e7e3a7a251a98110bae8",
+              "input_fingerprint": "sha256:b317754e843c5daa5d3481000c9be3346c5a51064a89015902c7a006fe25bb98",
+              "recorded_at": "2026-12-17T06:38:44.569Z",
+              "pr": null
+            },
+            {
+              "source_sha": "4ba64bfd1bc163aa876d0c7c7d2410ad905a389a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/client/ui-chat/tests/aside-styles.client.spec.ts packages/client/ui-chat/tests/chat-font-axis-styles.client.spec.ts packages/client/ui-chat/tests/sticky-header-styles.client.spec.ts packages/client/ui-conversation/tests/composer-seat-styles.client.spec.ts packages/client/ui-conversation/tests/end-reserve-styles.client.spec.ts packages/client/ui-conversation/tests/header-styles.client.spec.ts packages/client/ui-conversation/tests/width-handle-styles.client.spec.ts packages/client/ui-dockkit/tests/app-region-styles.client.spec.ts packages/client/ui-goal/tests/goal-command-input-styles.client.spec.ts packages/client/ui-jobs/tests/jobs-styles.client.spec.ts packages/client/ui-plugin-manager/tests/touch-styles.client.spec.ts packages/client/ui-primitives/tests/button-styles.client.spec.ts packages/client/ui-primitives/tests/disclosure-row-styles.client.spec.ts packages/client/ui-primitives/tests/file-type-icon-styles.client.spec.ts packages/client/ui-primitives/tests/hover-card-styles.client.spec.ts packages/client/ui-primitives/tests/marquee-styles.client.spec.ts packages/client/ui-primitives/tests/menu-styles.client.spec.ts packages/client/ui-primitives/tests/state-dot-styles.client.spec.ts packages/client/ui-primitives/tests/tag-styles.client.spec.ts packages/client/ui-primitives/tests/terminal-block-styles.client.spec.ts packages/client/ui-primitives/tests/tooltip-styles.client.spec.ts packages/client/ui-primitives/tests/user-text-styles.client.spec.ts packages/client/ui-renderer/tests/module-styles.client.spec.ts packages/client/ui-session-panel/tests/session-panel-styles.client.spec.ts packages/client/ui-settings-models/tests/styles.client.spec.ts packages/client/ui-settings-web-search/tests/styles.client.spec.ts packages/client/ui-sidebar-right/tests/sidebar-right-styles.client.spec.ts packages/client/ui-skill/tests/skill-row-styles.client.spec.ts packages/client/ui-theme/tests/app-region-styles.client.spec.ts packages/client/ui-theme/tests/client-styles.client.spec.ts packages/client/ui-theme/tests/corner-shape-styles.client.spec.ts packages/client/ui-theme/tests/elevation-styles.client.spec.ts packages/client/ui-theme/tests/focus-ring-styles.client.spec.ts packages/client/ui-theme/tests/focus-styles.client.spec.ts packages/client/ui-theme/tests/hover-styles.client.spec.ts packages/client/ui-theme/tests/radius-styles.client.spec.ts packages/client/ui-theme/tests/scrollbar-styles.client.spec.ts packages/client/ui-tool/tests/tool-row-styles.client.spec.ts packages/client/ui-user-questions/tests/question-composer-styles.client.spec.ts packages/client/ui-workflow-run/tests/panel-styles.client.spec.ts packages/client/ui-workspace/tests/browser-styles.client.spec.ts packages/client/web/tests/base-styles.client.spec.ts --testTimeout=60000",
+              "test_entry": "packages/client/ui-workspace/tests/browser-styles.client.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f12d0023a443bfd91a280e1ac54a17b155ba8eeb73e1f32d054e63da0e9175c1",
+              "input_fingerprint": "sha256:9f21b2928a40f0732f175f3e523003fd8acd100ce2d0bb51d09af58dadc08c9b",
+              "recorded_at": "2026-12-17T06:53:08.101Z",
+              "pr": null
             }
           ]
         }
@@ -5306,6 +5330,58 @@
         }
       ],
       "notes": "????? components ????????????????/??/???????????????????????????"
+    },
+    {
+      "id": "G37",
+      "name": "?????????????",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "baseline": "main@d2ffb8ec???????????????????????????????/???????? Delta ????????? profile?????????? 24 ????",
+      "target": "???????????????????????????????????????????????????",
+      "acceptance": [
+        {
+          "id": "G37-A01",
+          "description": "????????????????????????????????????????",
+          "test_entry": "packages/client/ui-plugin-manager/tests/components.client.spec.tsx",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/client/ui-plugin-manager/tests/components.client.spec.tsx --testTimeout=120000"
+          ],
+          "inputs": [
+            "packages/client/ui-plugin-manager/tests",
+            "packages/client/ui-plugin-manager/src",
+            "packages/util/official-bundles/src"
+          ],
+          "evidence": [
+            {
+              "source_sha": "6f59521cce3208cd4e6bb39798b626595c7a2517",
+              "command": "node node_modules/vitest/vitest.mjs run packages/client/ui-plugin-manager/tests/components.client.spec.tsx --testTimeout=120000",
+              "test_entry": "packages/client/ui-plugin-manager/tests/components.client.spec.tsx",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:4cb0573edc13d83eba218a36baa8b111ca1e15c3508a69b642a2e27a8fd8d81d",
+              "input_fingerprint": "sha256:f563670328f141ddbc19deeee2ea249270511fed8318f5bda5a12d84b7456f87",
+              "recorded_at": "2026-12-17T06:34:44.165Z",
+              "pr": null
+            },
+            {
+              "source_sha": "241c9f287c5663f71ea4ef4ce520052953995893",
+              "command": "node node_modules/vitest/vitest.mjs run packages/client/ui-plugin-manager/tests/components.client.spec.tsx --testTimeout=120000",
+              "test_entry": "packages/client/ui-plugin-manager/tests/components.client.spec.tsx",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:ef4d279581f7dbe3b7d12476da3921f0164d3070f4195359b9dd232005792eca",
+              "input_fingerprint": "sha256:fd5a0d1e457369eaa295f75923b5ad99c7196e66c69d45fb3a6d2f22b7153a68",
+              "recorded_at": "2026-12-17T07:01:43.219Z",
+              "pr": null
+            }
+          ]
+        }
+      ],
+      "notes": "????????????????????????????? Delta ???"
     }
   ]
 }
