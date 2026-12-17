@@ -127,6 +127,7 @@
 - 维护: 补充运行时工具耗时的非法时间戳回归测试，拒绝溢出、非整数与非有限值，确保不会凭错误时间计算耗时。
 
 - 维护: 使用真实私有 PR 验证中央原生 CI 只读采信试点，严格关联本次 base/head/merge SHA 与源仓完整检查。
+- 维护: 模型目录、默认模型与界面语言设置（含 `loadSettings` 与语言持久化）抽为 `useModelSettings`，并补 3 个测试。
 
 - 维护: 实测 Action Worker 原生私有 CI 只读证据试点，核对 PR/base/head/merge 身份和安全、Linux、Windows 完整执行结果。
 
