@@ -1146,5 +1146,32 @@ $result | ConvertTo-Json -Compress -Depth 8
         store.uninstall("acceptance").unwrap();
         assert!(!installed.exists());
         assert!(run("gone").is_none());
+
+        // Fault isolation: a broken extension on disk must not block a good one.
+        let broken = temp.path().join(EXTENSIONS_DIRNAME).join("broken");
+        std::fs::create_dir_all(&broken).unwrap();
+        std::fs::write(
+            broken.join(CAPABILITY_WORKER_MANIFEST_FILENAME),
+            serde_json::to_vec_pretty(&json!({
+                "version": 2,
+                "abi": crate::CAPABILITY_ABI_VERSION + 1,
+                "source": "broken",
+                "workers": [],
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        store
+            .install(
+                "acceptance",
+                &write_payload("acceptance worker v1", "v1"),
+                policy,
+            )
+            .unwrap();
+        let host = CapabilityHost::new();
+        let report = load_worker_manifests(&host, temp.path());
+        assert_eq!(report.registered, 1, "{:?}", report.errors);
+        assert_eq!(report.errors.len(), 1, "{:?}", report.errors);
+        assert!(host.registration("acceptance_echo").is_some());
     }
 }
