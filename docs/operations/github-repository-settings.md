@@ -4,28 +4,31 @@
 
 这里保存的是长期有效的仓库设置要求，不记录某次临时操作过程。
 
-## `main` 保护
+## 受保护分支
 
-`main` 应通过 GitHub Ruleset 进行保护。
+默认分支 `main` 与发布分支 `custom` 各自通过 GitHub Ruleset 保护，对应 `policies/rulesets.json` 中该仓库的 `governed_branches` 声明。
 
-建议启用：
+应启用：
 
-* 合并前必须通过 Pull Request（Require a pull request before merging）
+* 合并前必须通过 Pull Request（Require a pull request before merging），仅允许 Squash merge
 * 合并前必须通过状态检查（Require status checks to pass before merging）
 * 合并前必须解决所有评审对话（Require conversation resolution before merging）
 * 要求线性历史（Require linear history）
 * 禁止强制推送（Block force pushes）
 * 禁止删除（Restrict deletions）
 
+`main` 与 `custom` 都应启用原生 Merge Queue。
+
 ## Required Check
 
-`main` 的稳定 Required Check 使用：
+`main` 与 `custom` 的稳定 Required Check 使用按分支配限的中央合并门禁：
 
 ```text
-ci-required
+main validate-merge
+custom validate-merge
 ```
 
-`ci-required` 在本仓库中仅见于 PR 模板（`.github/pull_request_template.md`）。CI 由中央 Action Worker 调度（参见 `.github/scripts/central-ci.sh`），GitHub 中实际报告的检查名称需由所有者在仓库设置中确认。
+这些状态由中央 Action Worker 调度与发布（参见 `.github/scripts/central-ci.sh` 与 `.github/execution-manifest.json`），不在本仓库的 Workflow 中产生。
 
 不建议把大量内部 matrix job 单独设为 Required Check。
 
@@ -38,13 +41,13 @@ ci-required
 
 而发生变化。
 
-`ci-required` 应作为稳定聚合门禁。
+按分支配限的 `validate-merge` 应作为稳定聚合门禁。
 
 ## Pull Request
 
-所有进入 `main` 的变更都应通过 Pull Request。
+所有进入 `main` 或 `custom` 的变更都应通过 Pull Request。
 
-不得把普通开发流程建立在直接 push `main` 的基础上。
+不得把普通开发流程建立在直接 push `main` 或 `custom` 的基础上。
 
 需要处理的 Review conversation 应在合并前完成。
 
@@ -87,10 +90,11 @@ chore/*
 
 ```text
 main
+custom
 legacy/**
 ```
 
-`legacy/**` 用于保存冻结版本，应通过 Ruleset 禁止删除、更新和 force push。
+`main` 是默认分支，使用 `delta-v*` 标签；`custom` 使用 `delta-custom-v*` 标签。`legacy/**` 用于保存冻结版本，应通过 Ruleset 禁止删除、更新和 force push。
 
 新增长期分支时，应先明确其长期职责。
 
@@ -104,20 +108,22 @@ Delta 不维护任何单一上游镜像或自动同步分支。
 
 ## Release Tag
 
-正式版本 Tag 使用：
+正式版本 Tag 按发布线使用：
 
 ```text
-v*
+delta-v*
+delta-custom-v*
 ```
 
 例如：
 
 ```text
-v0.3.0
-v1.0.0
+delta-v0.3.0
+delta-v1.0.0
+delta-custom-v0.3.0
 ```
 
-正式 Release Tag 应防止：
+`main` 的发布线使用 `delta-v*`，`custom` 的发布线使用 `delta-custom-v*`。正式 Release Tag 应防止：
 
 * 删除
 * 强制移动
