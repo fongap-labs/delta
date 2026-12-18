@@ -7,18 +7,18 @@ import type { ClientRemote } from '@deepseek-ai/dsh-api-remotes/client'
 import type {} from '@deepseek-ai/dsh-office-kit/remote'
 import { makeTranslate, RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
 import { DocumentPreviewRegistry } from '../src/client/contract/registry.ts'
-import { apply } from '../src/client/office/index.ts'
-import { officeFace } from '../src/client/office/face.ts'
+import { apply } from '../src/client/pdf/office/index.ts'
+import { officeFace } from '../src/client/pdf/office/face.ts'
 import { OFFICE_DEFAULTS } from '../src/defaults.ts'
 import type { OfficeLimits } from '../src/types.ts'
-import { OfficeBody, type OfficeBodyInjected } from '../src/client/office/OfficeBody.tsx'
-import type { OfficeStore } from '../src/client/office/store.ts'
+import { OfficeBody, type OfficeBodyInjected } from '../src/client/pdf/office/OfficeBody.tsx'
+import type { OfficeStore } from '../src/client/pdf/office/store.ts'
 import type { TabId } from '@deepseek-ai/dsh-client-ui-dockkit'
-import { en, zh } from '../src/client/office/locales.ts'
+import { en, zh } from '../src/client/pdf/office/locales.ts'
 import { en as documentEn } from '../src/client/locales.ts'
 
-vi.mock('../src/client/office/face.ts', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../src/client/office/face.ts')>()
+vi.mock('../src/client/pdf/office/face.ts', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/client/pdf/office/face.ts')>()
   return { ...actual, officeFace: vi.fn(actual.officeFace) }
 })
 

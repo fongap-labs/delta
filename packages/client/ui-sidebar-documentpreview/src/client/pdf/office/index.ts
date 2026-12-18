@@ -1,21 +1,21 @@
 /** Office preview registration backed by authorized Host rendering and the existing PDF body. */
 import type { Context } from '@deepseek-ai/cordis'
-import { retainDocumentTabs } from '../contract/tab-lifetime.ts'
+import { retainDocumentTabs } from '../../contract/tab-lifetime.ts'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-office-kit/remote'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-api-workspace-files/remote'
-import { failureLine } from '../failure-line.ts'
-import { documentTabInfoFactory } from '../contract/contract.ts'
+import { failureLine } from '../../failure-line.ts'
+import { documentTabInfoFactory } from '../../contract/contract.ts'
 import { en, zh, type OfficePreviewKey } from './locales.ts'
 import { OfficePreviewCache, type ReadOfficeBytes, type ReadOfficeDocument } from './cache.ts'
-import { pdfBodyRegistration } from '../pdf/index.ts'
-import { LazyPdfBody } from '../pdf/LazyPdfBody.tsx'
+import { pdfBodyRegistration } from '../index.ts'
+import { LazyPdfBody } from '../LazyPdfBody.tsx'
 import { OfficeBody, type OfficeBodyInjected } from './OfficeBody.tsx'
 import { OfficeFontAction } from './OfficeFontAction.tsx'
 import { officeFace } from './face.ts'
 import { createOfficeStore } from './store.ts'
-import type { OfficeLimits } from '../../types.ts'
+import type { OfficeLimits } from '../../../types.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface LocaleNamespaceMap {
