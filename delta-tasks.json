@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-18T21:08:51.902Z",
+  "last_updated": "2026-12-18T22:10:35.891Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -3508,7 +3508,7 @@
       ],
       "status": "blocked",
       "pr": null,
-      "blocked_reason": "当前环境缺少 Windows x64 便携候选包的实机验收证据；实机验收标记为待验证，不阻塞其他依赖满足的任务。",
+      "blocked_reason": "?????? Windows x64 ???????????????? 2026-12-19 ?????????????????????",
       "notes": "缺少 Windows 实机证据时保持待验证，不阻塞其他依赖满足的任务。",
       "acceptance": [
         {
@@ -3527,7 +3527,7 @@
       "depends_on": [
         "G08"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -4183,9 +4183,9 @@
         "G10.05"
       ],
       "parent": "G10",
-      "status": "blocked",
+      "status": "passed",
       "pr": null,
-      "blocked_reason": "????????????? CLI?DSH_SECOND_ENGINE_BIN ?????verify-second-engine ? exit=2 ????????????????????",
+      "blocked_reason": null,
       "acceptance": [
         {
           "id": "G10.06-A01",
@@ -4221,6 +4221,18 @@
               "artifact_digest": "sha256:98fa6905d9787436901e1da180a4eab71e3296be24faf97a6d93dcd7a191ab4c",
               "input_fingerprint": "sha256:ebe41886aeee4fe85780004aae17918618eaf3cbd311fe49e4e3c5bbd2f111ab",
               "recorded_at": "2026-12-18T20:48:57.872Z",
+              "pr": null
+            },
+            {
+              "source_sha": "ae19149a54ef73f2bb77141841815a59b40c2951",
+              "command": "pnpm exec tsx scripts/verify-second-engine.ts",
+              "test_entry": "scripts/verify-second-engine.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:1d09abb8b69017e70be627090b10459737cc76f69e46d8c486bcc3a602acbc4d",
+              "input_fingerprint": "sha256:ebe41886aeee4fe85780004aae17918618eaf3cbd311fe49e4e3c5bbd2f111ab",
+              "recorded_at": "2026-12-18T22:05:42.763Z",
               "pr": null
             }
           ]
@@ -6145,7 +6157,7 @@
         "G10",
         "G11"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -6222,7 +6234,7 @@
       "depends_on": [
         "G10"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -6871,7 +6883,7 @@
       "id": "G34",
       "name": "Web ?????????",
       "depends_on": [],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "baseline": "https://github.com/fongap-labs/delta/commit/a1a3ce1a?web ?????? DeepSeek API ???????? deepseek-harness/0.0.1 User-Agent????????? 5 ?????????????????",
@@ -6923,6 +6935,18 @@
               "input_fingerprint": "sha256:ebb87efbeeeeb389ddacf16e4526c19d786c1071a8d122d1b2f2956743e8e14a",
               "recorded_at": "2026-12-17T16:06:36.033Z",
               "pr": null
+            },
+            {
+              "source_sha": "eb895308a5c262bf21b4cbe91d30581743b2f50c",
+              "command": "node node_modules/vitest/vitest.mjs run packages/web --testTimeout=60000",
+              "test_entry": "packages/web/web/tests/web.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f419ef8b71cedbea00823bec905e351004936ca7fab9ddda5e6c72a59da45761",
+              "input_fingerprint": "sha256:75d1803a0a8e7d7197c1a6ea386931f30bab9eb63a1e43de9b7bff6de4321905",
+              "recorded_at": "2026-12-18T21:12:43.556Z",
+              "pr": null
             }
           ]
         }
@@ -6933,7 +6957,7 @@
       "id": "G36",
       "name": "Web ????????",
       "depends_on": [],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "baseline": "https://github.com/fongap-labs/delta/commit/1750efff??? HTTP(S) ???????????????? URL ??? loopback???????????????????????",
@@ -6997,6 +7021,18 @@
               "input_fingerprint": "sha256:ebb87efbeeeeb389ddacf16e4526c19d786c1071a8d122d1b2f2956743e8e14a",
               "recorded_at": "2026-12-17T16:06:40.391Z",
               "pr": null
+            },
+            {
+              "source_sha": "eb895308a5c262bf21b4cbe91d30581743b2f50c",
+              "command": "node node_modules/vitest/vitest.mjs run packages/web --testTimeout=60000",
+              "test_entry": "packages/web/web-fetch-http/tests/fetch-http.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:a5d5a7721ff169cc0d644ba438e4e3ff3c1ad26c4cdb6341300c0be1d3b86a19",
+              "input_fingerprint": "sha256:75d1803a0a8e7d7197c1a6ea386931f30bab9eb63a1e43de9b7bff6de4321905",
+              "recorded_at": "2026-12-18T21:13:57.127Z",
+              "pr": null
             }
           ]
         }
@@ -7007,7 +7043,7 @@
       "id": "G35",
       "name": "???????????",
       "depends_on": [],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "baseline": "main?????? 772 ???????? 24 ????????? Token ?????????????????????????",
@@ -7062,6 +7098,18 @@
               "artifact_digest": "sha256:ff9803e639d4eb915f6b712bf44574e9ae0caef8beda81d046d5586d3a5e9393",
               "input_fingerprint": "sha256:ab82c5f2482e3d2f71fd027de5102e0d7f3ed614ed76c70552f4def4691fc3a0",
               "recorded_at": "2026-12-17T14:53:03.054Z",
+              "pr": null
+            },
+            {
+              "source_sha": "eb895308a5c262bf21b4cbe91d30581743b2f50c",
+              "command": "node node_modules/vitest/vitest.mjs run packages/client/ui-account-notifications/tests/apply.client.spec.ts packages/client/remote-connection/tests/anonymous-element.client.spec.ts packages/client/ui-deliverables/tests/turn-tail-spacing.client.spec.ts packages/client/ui-deliverables/tests/present-open.host.spec.ts packages/client/ui-entry-customization/tests/menu.client.spec.tsx packages/client/ui-primitives/tests/plugin-artwork.client.spec.tsx packages/client/ui-primitives/tests/markdown-incremental.client.spec.tsx packages/client/ui-schedule/tests/delivery-history.client.spec.tsx packages/client/ui-schedule/tests/schedule-create-card.client.spec.tsx packages/client/ui-schedule/tests/task-manager-page.client.spec.tsx packages/client/ui-settings-models/tests/provider-form.client.spec.tsx packages/client/ui-shortcuts/tests/reference.client.spec.tsx packages/client/ui-sidebar-right/tests/guide-body.client.spec.tsx packages/client/ui-tool/tests/assembly-surfaces.client.spec.tsx packages/client/ui-tool/tests/chat-ptc-subcalls.client.spec.tsx packages/client/ui-tool/tests/toolview-slot.client.spec.tsx packages/client/ui-tool/tests/tool-row.client.spec.tsx packages/client/ui-workspace/tests/apply.client.spec.ts packages/client/ui-workspace/tests/rename-assembly.client.spec.tsx packages/client/ui-workspace/tests/workspace-browser.client.spec.tsx packages/client/web/tests/boot.client.spec.ts --testTimeout=120000",
+              "test_entry": "packages/client/ui-workspace/tests/apply.client.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:a4790eceef563d98f1ba0185d273b46e5aef7620e39a9db65497e612a0fa0ba9",
+              "input_fingerprint": "sha256:c27a56e19eed511d066fe0dbf2be7dd9c9b3ff64f8b30b97218ddb77194d4858",
+              "recorded_at": "2026-12-18T21:13:53.701Z",
               "pr": null
             }
           ]
@@ -7202,7 +7250,7 @@
       "id": "G38",
       "name": "???? User-Agent ????",
       "depends_on": [],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "baseline": "main???????????????????????????????? User-Agent?G34 ????????????????",
@@ -7292,6 +7340,42 @@
               "artifact_digest": "sha256:faf17a6c4bc42a016371827d0b3539341aa3feb04dea2641267722859f651392",
               "input_fingerprint": "sha256:a2bbf3015d3e107961cbc2abf44f5ffefd321c067ff3623d00a5c3b36454a8b9",
               "recorded_at": "2026-12-18T18:05:24.003Z",
+              "pr": null
+            },
+            {
+              "source_sha": "eb895308a5c262bf21b4cbe91d30581743b2f50c",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-delta-autonomy.ts --self-test",
+              "test_entry": "scripts/verify-delta-autonomy.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:841398d2f1984934553c9897469f34c9b1bf2028dd73a738283f53bc5d0b1551",
+              "input_fingerprint": "sha256:cf1bb2bb968982c55a17997fccd3c3a0fc554a2999a515c10518a264902cf5da",
+              "recorded_at": "2026-12-18T21:13:57.681Z",
+              "pr": null
+            },
+            {
+              "source_sha": "eb895308a5c262bf21b4cbe91d30581743b2f50c",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-delta-autonomy.spec.ts --testTimeout=120000",
+              "test_entry": "scripts/verify-delta-autonomy.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:5bb75e43e75475f60d7962a44c35c30017251553cd2cf18568863d49d2c38a77",
+              "input_fingerprint": "sha256:cf1bb2bb968982c55a17997fccd3c3a0fc554a2999a515c10518a264902cf5da",
+              "recorded_at": "2026-12-18T21:13:59.929Z",
+              "pr": null
+            },
+            {
+              "source_sha": "eb895308a5c262bf21b4cbe91d30581743b2f50c",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-delta-autonomy.ts",
+              "test_entry": "scripts/verify-delta-autonomy.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:faf17a6c4bc42a016371827d0b3539341aa3feb04dea2641267722859f651392",
+              "input_fingerprint": "sha256:cf1bb2bb968982c55a17997fccd3c3a0fc554a2999a515c10518a264902cf5da",
+              "recorded_at": "2026-12-18T21:14:01.115Z",
               "pr": null
             }
           ]
@@ -7545,7 +7629,7 @@
       "id": "G45",
       "name": "????????????",
       "depends_on": [],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "baseline": "main??????????????????????????? 1 ???????????????",
@@ -7585,6 +7669,18 @@
               "artifact_digest": "sha256:dab08e6d1f3eef5153cd06d0cd8fdb5f1dba021cf3be5ecc3766cedea65bd323",
               "input_fingerprint": "sha256:d7efe49365a88716810b19e8893fb4d51e333560c584cf7154510f9d75c6f607",
               "recorded_at": "2026-12-17T16:52:05.824Z",
+              "pr": null
+            },
+            {
+              "source_sha": "eb895308a5c262bf21b4cbe91d30581743b2f50c",
+              "command": "node node_modules/vitest/vitest.mjs run packages/boot/plugin-market/tests/tools.spec.ts --testTimeout=120000",
+              "test_entry": "packages/boot/plugin-market/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:353ba4f40eff0f9c772812440ebb5ff6b10bccd13da960771146d2abfa930f63",
+              "input_fingerprint": "sha256:8166b5e9a7c15cb4dd7c8bbc1b2eea47a1e2c9be9c4259082c5c0d0aaae6c456",
+              "recorded_at": "2026-12-18T21:14:10.215Z",
               "pr": null
             }
           ]
@@ -7814,7 +7910,7 @@
       "id": "G51",
       "name": "???????????",
       "depends_on": [],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "baseline": "main?????????? files ??????????????????????????????????",
@@ -7854,6 +7950,18 @@
               "artifact_digest": "sha256:b7c87906d04107635218cf2a97e34e9c787ad3c3326f973f2db2bb31ece0cd74",
               "input_fingerprint": "sha256:5b7d080b9bca14c049910b80cd1ee3dd99f8d2faf897b10f5ea1d0ddae62cecc",
               "recorded_at": "2026-12-17T16:52:09.702Z",
+              "pr": null
+            },
+            {
+              "source_sha": "eb895308a5c262bf21b4cbe91d30581743b2f50c",
+              "command": "node node_modules/vitest/vitest.mjs run packages/boot/plugin-market/tests/configuration.spec.ts --testTimeout=120000",
+              "test_entry": "packages/boot/plugin-market/tests/configuration.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:e6de06ea6fc65b1320d76055e30b64638600c602a0d2eb7e250500eaf033a690",
+              "input_fingerprint": "sha256:16493c3876a5d29ed74bce136c66b6545e3fd13f078a8bbe980e555fc7f4bb4a",
+              "recorded_at": "2026-12-18T21:14:13.255Z",
               "pr": null
             }
           ]
@@ -7904,7 +8012,7 @@
       "id": "G56",
       "name": "????????",
       "depends_on": [],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "baseline": "https://github.com/fongap-labs/delta/commit/5d5e6486??????????? web-fetch-http ? policy ???????????????",
@@ -7934,6 +8042,18 @@
               "artifact_digest": "sha256:f264f469ee09d4f81fc5362bb0a0ba908bf8c35f96deb9dd704af3691c10cc1b",
               "input_fingerprint": "sha256:2717eddcaa14629d7bab8b89e1ed428317390f3e6ab15d290f130435e0082b36",
               "recorded_at": "2026-12-17T16:05:23.771Z",
+              "pr": null
+            },
+            {
+              "source_sha": "eb895308a5c262bf21b4cbe91d30581743b2f50c",
+              "command": "node node_modules/vitest/vitest.mjs run packages/web/web/tests packages/web/web-fetch-http/tests --testTimeout=120000",
+              "test_entry": "packages/web/web/tests/address-policy.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:b3540afabcdbc88a4aff3ac1b79dc7c1321483a2c623535e39ca6df21dc4f503",
+              "input_fingerprint": "sha256:eed696254225a96aebbc595434d1ef2deb9ef57a6365276371d08cb23399ba05",
+              "recorded_at": "2026-12-18T21:14:15.548Z",
               "pr": null
             }
           ]
@@ -8226,7 +8346,7 @@
       "id": "G58",
       "name": "??????????",
       "depends_on": [],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "baseline": "main??????????????????????? API ??????????????????????????",
@@ -8256,6 +8376,18 @@
               "artifact_digest": "sha256:e08b9caf66ab569ac440e6e7e5297dae5b17aaa481e0e1d8af1cac8e3cec5f18",
               "input_fingerprint": "sha256:76d33efc48fc28ca7fd19618de12dc36e856358b76107a7001a35459fb0d010b",
               "recorded_at": "2026-12-17T16:51:14.073Z",
+              "pr": null
+            },
+            {
+              "source_sha": "eb895308a5c262bf21b4cbe91d30581743b2f50c",
+              "command": "node node_modules/vitest/vitest.mjs run packages/boot/plugin-market/tests/repository-address.spec.ts packages/boot/plugin-market/tests/configuration.spec.ts packages/boot/plugin-market/tests/detail-files.spec.ts packages/boot/plugin-market/tests/detail-reader.spec.ts --testTimeout=180000",
+              "test_entry": "packages/boot/plugin-market/tests/repository-address.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:8bf62933a976e0c51d12821a3f37ee90db7fa0a7220f5425d7a859d64621cdb6",
+              "input_fingerprint": "sha256:03ef4da708f3a1f9dd0bc4b220da3ec30047cac224a39b2c9708afaa9812c546",
+              "recorded_at": "2026-12-18T21:14:18.454Z",
               "pr": null
             }
           ]
@@ -9043,7 +9175,7 @@
       "depends_on": [
         "G64"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.07；UI 不承担权威业务状态，专业能力不依赖桌面容器或引擎内部实现。",
@@ -9082,6 +9214,18 @@
               "artifact_digest": "sha256:eff419325f7b97ea2c7e33bdc68c25378ccf1a5ec189d311500511545021449d",
               "input_fingerprint": "sha256:366ce15d075fd84820786e0a7d7a4bdeb1cff16c78e5851c44ffdc943068c305",
               "recorded_at": "2026-12-18T19:42:21.513Z",
+              "pr": null
+            },
+            {
+              "source_sha": "5fa7f4e63f8e8aca8569612c28c4070a6c2f71fe",
+              "command": "pnpm exec tsx scripts/verify-client-domain-graph.ts",
+              "test_entry": "scripts/verify-client-domain-graph.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:eff419325f7b97ea2c7e33bdc68c25378ccf1a5ec189d311500511545021449d",
+              "input_fingerprint": "sha256:8cb440a2ed8c5d6c3f1d9cb042c6ad73f347a2adaf689525504d4bd6d630e921",
+              "recorded_at": "2026-12-18T22:09:30.156Z",
               "pr": null
             }
           ],
