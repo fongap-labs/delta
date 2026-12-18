@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-18T21:15:31.964Z",
+  "last_updated": "2026-12-18T22:07:39.523Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -3527,7 +3527,7 @@
       "depends_on": [
         "G08"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -4183,9 +4183,9 @@
         "G10.05"
       ],
       "parent": "G10",
-      "status": "blocked",
+      "status": "passed",
       "pr": null,
-      "blocked_reason": "????????????? CLI?DSH_SECOND_ENGINE_BIN ?????verify-second-engine ? exit=2 ????????????????????",
+      "blocked_reason": null,
       "acceptance": [
         {
           "id": "G10.06-A01",
@@ -4221,6 +4221,18 @@
               "artifact_digest": "sha256:98fa6905d9787436901e1da180a4eab71e3296be24faf97a6d93dcd7a191ab4c",
               "input_fingerprint": "sha256:ebe41886aeee4fe85780004aae17918618eaf3cbd311fe49e4e3c5bbd2f111ab",
               "recorded_at": "2026-12-18T20:48:57.872Z",
+              "pr": null
+            },
+            {
+              "source_sha": "ae19149a54ef73f2bb77141841815a59b40c2951",
+              "command": "pnpm exec tsx scripts/verify-second-engine.ts",
+              "test_entry": "scripts/verify-second-engine.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:1d09abb8b69017e70be627090b10459737cc76f69e46d8c486bcc3a602acbc4d",
+              "input_fingerprint": "sha256:ebe41886aeee4fe85780004aae17918618eaf3cbd311fe49e4e3c5bbd2f111ab",
+              "recorded_at": "2026-12-18T22:05:42.763Z",
               "pr": null
             }
           ]
@@ -6145,7 +6157,7 @@
         "G10",
         "G11"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -6222,7 +6234,7 @@
       "depends_on": [
         "G10"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
