@@ -4,7 +4,7 @@
  * documentation, data, assets and build inputs are excluded. The script
  * rewrites one generated region of `README.md` and the SVG legend it embeds,
  * using largest-remainder rounding so displayed percentages sum to exactly
- * 100.00%. `--check` verifies both artifacts instead of rewriting them.
+ * 100.0%. `--check` verifies both artifacts instead of rewriting them.
  */
 
 import { execFileSync } from 'node:child_process'
@@ -55,8 +55,10 @@ export const LANGUAGE_COLORS: Readonly<Record<string, string>> = {
 /** Color of a language without a registered linguist color. */
 const FALLBACK_COLOR = '#8b949e'
 
-/** Width of the SVG canvas and of the embedded image in pixels. */
+/** Width of the SVG canvas in pixels. */
 const SVG_WIDTH = 460
+/** Display width of the embedded SVG in the README, relative to the content column. */
+const README_IMAGE_WIDTH = '80%'
 /** Height of the stacked bar in pixels. */
 const BAR_HEIGHT = 8
 /** Vertical gap between the bar and the legend in pixels. */
@@ -124,14 +126,14 @@ export function languageShares(files: readonly TrackedFile[]): LanguageShare[] {
 }
 
 /**
- * Round percentage shares to hundredths so they sum to exactly 100.00.
+ * Round percentage shares to tenths so they sum to exactly 100.0.
  * @param shares - named exact shares in percent.
  * @returns each name's rounded share in percent.
  */
 export function roundedShares(shares: readonly { key: string; share: number }[]): Map<string, number> {
-  const exact = shares.map(entry => ({ key: entry.key, exact: entry.share * 100 }))
+  const exact = shares.map(entry => ({ key: entry.key, exact: entry.share * 10 }))
   const floors = exact.map(entry => ({ key: entry.key, exact: entry.exact, value: Math.floor(entry.exact) }))
-  let remaining = 10000 - floors.reduce((sum, entry) => sum + entry.value, 0)
+  let remaining = 1000 - floors.reduce((sum, entry) => sum + entry.value, 0)
   const byRemainder = [...floors].sort((left, right) =>
     (right.exact - right.value) - (left.exact - left.value) || left.key.localeCompare(right.key))
   for (const entry of byRemainder) {
@@ -139,7 +141,7 @@ export function roundedShares(shares: readonly { key: string; share: number }[])
     entry.value += 1
     remaining -= 1
   }
-  return new Map(floors.map(entry => [entry.key, entry.value / 100]))
+  return new Map(floors.map(entry => [entry.key, entry.value / 10]))
 }
 
 /**
@@ -166,7 +168,7 @@ export function renderLanguageSvg(shares: readonly LanguageShare[]): string {
   let row: LegendEntry[] = []
   let cursor = 0
   for (const entry of labels) {
-    const width = LEGEND_DOT_RADIUS * 2 + LEGEND_DOT_GAP + textWidth(`${entry.label} ${entry.percent.toFixed(2)}%`)
+    const width = LEGEND_DOT_RADIUS * 2 + LEGEND_DOT_GAP + textWidth(`${entry.label} ${entry.percent.toFixed(1)}%`)
     if (row.length > 0 && cursor + width > SVG_WIDTH) {
       rows.push(row)
       row = []
@@ -177,12 +179,12 @@ export function renderLanguageSvg(shares: readonly LanguageShare[]): string {
   }
   if (row.length > 0) rows.push(row)
   const height = BAR_HEIGHT + LEGEND_GAP + rows.length * LEGEND_LINE + 2
-  const alt = `语言构成：${labels.map(entry => `${entry.label} ${entry.percent.toFixed(2)}%`).join('、')}`
+  const alt = `语言构成：${labels.map(entry => `${entry.label} ${entry.percent.toFixed(1)}%`).join('、')}`
   const legend = rows.flatMap((entries, rowIndex) => {
     const baseline = BAR_HEIGHT + LEGEND_GAP + rowIndex * LEGEND_LINE + LEGEND_BASELINE
     return entries.flatMap(entry => [
       `<circle cx="${number(entry.x + LEGEND_DOT_RADIUS)}" cy="${number(baseline - LEGEND_DOT_RADIUS)}" r="${LEGEND_DOT_RADIUS}" fill="${entry.color}"/>`,
-      `<text x="${number(entry.x + LEGEND_DOT_RADIUS * 2 + LEGEND_DOT_GAP)}" y="${number(baseline)}">${escapeXml(entry.label)} ${entry.percent.toFixed(2)}%</text>`,
+      `<text x="${number(entry.x + LEGEND_DOT_RADIUS * 2 + LEGEND_DOT_GAP)}" y="${number(baseline)}">${escapeXml(entry.label)} ${entry.percent.toFixed(1)}%</text>`,
     ])
   })
   return [
@@ -206,8 +208,8 @@ export function renderLanguageSvg(shares: readonly LanguageShare[]): string {
 export function renderLanguageStats(shares: readonly LanguageShare[]): string {
   if (shares.length === 0) throw new Error('language stats: no tracked source files')
   const rounded = roundedShares(shares.map(entry => ({ key: entry.language, share: entry.share })))
-  const alt = `语言构成：${shares.map(entry => `${entry.language} ${(rounded.get(entry.language) ?? 0).toFixed(2)}%`).join('、')}`
-  return `<img src="${SVG}" width="${SVG_WIDTH}" alt="${escapeXml(alt)}">`
+  const alt = `语言构成：${shares.map(entry => `${entry.language} ${(rounded.get(entry.language) ?? 0).toFixed(1)}%`).join('、')}`
+  return `<img src="${SVG}" width="${README_IMAGE_WIDTH}" alt="${escapeXml(alt)}">`
 }
 
 /**

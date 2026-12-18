@@ -8,6 +8,10 @@
 
 [![CI](https://img.shields.io/github/actions/workflow/status/fongap-labs/delta/notify-action-worker.yml?style=flat-square&labelColor=1B2A41&label=CI)](https://github.com/fongap-labs/delta/actions/workflows/notify-action-worker.yml) [![License](https://img.shields.io/badge/License-Apache%202.0-0969DA?style=flat-square&labelColor=1B2A41)](LICENSE) [![Platform](https://img.shields.io/badge/Platform-Windows%20x64-307964?style=flat-square&labelColor=1B2A41)](#快速开始)
 
+<!-- BEGIN GENERATED readme-language-stats -->
+<img src="docs/assets/language-composition.svg" width="80%" alt="语言构成：TypeScript 96.1%、CSS 1.7%、JavaScript 1.2%、PowerShell 0.5%、C 0.2%、C++ 0.1%、Python 0.1%、NSIS 0.1%、Shell 0.0%、C# 0.0%、HTML 0.0%">
+<!-- END GENERATED readme-language-stats -->
+
 [快速开始](#快速开始) · [系统架构](#系统架构) · [文档导航](#文档导航) · [安全策略](SECURITY.md)
 
 </div>
@@ -91,16 +95,6 @@ pnpm run typecheck
 | `patches/` | pnpm 第三方包补丁 |
 | `snapshots/` | 录制会话与快照测试夹具 |
 | `.github/` | 中央 CI 分发、Action Worker 通知工作流及仓库协作模板 |
-
-### 语言构成
-
-按本分支源码字节统计的近似占比，不含 Markdown、JSON 等文档与数据文件；显示样式对齐 GitHub 原生语言条：
-
-<!-- BEGIN GENERATED readme-language-stats -->
-<img src="docs/assets/language-composition.svg" width="460" alt="语言构成：TypeScript 96.05%、CSS 1.73%、JavaScript 1.18%、PowerShell 0.47%、C 0.15%、C++ 0.14%、Python 0.10%、NSIS 0.10%、Shell 0.04%、C# 0.03%、HTML 0.01%">
-<!-- END GENERATED readme-language-stats -->
-
-本区块由 `pnpm run gen-language-stats` 生成，提交钩子与 `custom` 推送工作流自动刷新，`pnpm run verify-language-stats` 校验，请勿手工编辑。
 
 ## 文档导航
 
