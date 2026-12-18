@@ -1,8 +1,8 @@
 /** Transient Markdown read from a compaction event by its Chat row. */
 import { FileTypeIcon, MarkdownText } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
-import css from './TextPreview.module.css'
-import markdown from './markdown/MarkdownBody.module.css'
+import css from '../TextPreview.module.css'
+import markdown from './MarkdownBody.module.css'
 
 /** @param props - current tab navigation and Markdown labels.
  * @returns the summary or its expired state after a page reload.
