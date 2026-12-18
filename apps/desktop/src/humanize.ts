@@ -139,9 +139,7 @@ export function humanizeTool(name: string, args: any): HumanLine {
     case "git_log":
       return { pre: "Looked through recent git history", preKey: "humanize.gitLog" };
     case "todo_write": {
-      // `todos` is current; `items` renders histories from before the rename (the old
-      // key breaks Together's GLM-5.2 chat template — see integrations/tools/todo.py).
-      const items = Array.isArray(a.todos) ? a.todos : Array.isArray(a.items) ? a.items : [];
+      const items = Array.isArray(a.todos) ? a.todos : [];
       if (items.length === 1) {
         const it = items[0] || {};
         const status = String(it.status || "").replace(/_/g, " ");

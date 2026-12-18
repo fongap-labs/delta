@@ -5,7 +5,7 @@
   relocatability (the portable must run from any drive / folder / machine).
 
 .DESCRIPTION
-  The portable derives everything at runtime from <PORTABLE ROOT> (see co-worker
+  The portable derives everything at runtime from <PORTABLE ROOT> (see Delta
   state_dir + the Rust shell's portable handling), so the packaged files must NOT contain a
   hardcoded absolute path to the build machine (e.g. C:\, D:\900 AIWork\..., a venv path).
 

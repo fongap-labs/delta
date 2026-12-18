@@ -388,17 +388,6 @@ fn a_formal_report_accepts_a_validated_result() {
 }
 
 #[test]
-fn a_version_1_result_is_still_accepted_as_legacy_in_a_formal_report() {
-    let files = Files::new(&[("out/v1.json", result_file(json!({"n": 12.0})))]);
-    let rendered = render_ok(
-        "The sample held {{result:out/v1.json#n|%.0f}} rows.",
-        &files,
-    );
-    let formal = check(&rendered, &rendered.text, &files, true, &[]);
-    assert!(formal.passed(), "{:?}", formal.problems);
-}
-
-#[test]
 fn an_unknown_assurance_level_is_refused() {
     let files = Files::new(&[("out/x.json", result_file_v2("maybe", json!({"n": 12.0})))]);
     let outcome = render_template("{{result:out/x.json#n|%.0f}}", &|path| files.read(path));

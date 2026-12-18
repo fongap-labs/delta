@@ -514,8 +514,6 @@ fn show_main(app: &tauri::AppHandle) {
 pub fn run() {
     // The Rust Runtime is embedded directly in the Tauri shell. The
     // frontend talks only through Tauri IPC invoke/listen.
-    let inject = format!("window.__OCW_PLATFORM__={:?};", std::env::consts::OS);
-
     tauri::Builder::default()
         // MUST be the first plugin: when a second launch happens (e.g. the user relaunches
         // while the window is closed-to-tray), this fires in the ALREADY-running instance to
@@ -769,7 +767,6 @@ pub fn run() {
                     // worked, DMGs didn't. main.tsx guards against drops outside the
                     // composer navigating the page.
                     .disable_drag_drop_handler()
-                    .initialization_script(&inject)
                     .initialization_script(NATIVE_THEME_SCRIPT);
             #[cfg(target_os = "macos")]
             {

@@ -130,7 +130,7 @@ Rust workspace crates，每个 crate 对应一个独立的 Rust 边界：
 | `delta-connect` | 连接器注册表合同 |
 | `delta-sync` | 中继 / OAuth broker 合同及 Null 实现 |
 
-`delta-core` 同时提供 `delta-headless` 无界面可执行入口。它只通过 `CoreControlPlane` 公共端口驱动同一 Runtime，不依赖 Tauri、WebView 或前端资源；使用方式见 [`Headless 运行`](../operations/headless.md)。
+`delta-core` 同时提供 `delta-headless` 无界面可执行入口。它只通过 `CoreControlPlane` 公共端口驱动同一 Runtime，不依赖 Tauri、WebView 或前端资源；使用方式见 `Headless 运行`。
 
 ## `contracts/`
 
@@ -166,7 +166,7 @@ Anthropic-compatible
 
 面向已安装扩展的稳定 Python 扩展 API。扩展应从此包导入，而不是从 Foundation 的内部模块 `integrations.*` 或 `packages.*` 导入。
 
-仓库中不存在 `delta.extensions` entry-point 加载代码，也不得新增：可选扩展只通过 `<state>/extensions/<source>/` 下的已安装清单激活，决定与理由见 [extension-loading.md](extension-loading.md)。架构边界检查（`scripts/check_architecture_boundary.py`）禁止 entry-point 注册。
+仓库中不存在 `delta.extensions` entry-point 加载代码，也不得新增：可选扩展只通过 `<state>/extensions/<source>/` 下的已安装清单激活，决定与理由见 extension-loading.md。架构边界检查（`scripts/check_architecture_boundary.py`）禁止 entry-point 注册。
 
 ## `schemas/`
 
@@ -176,7 +176,7 @@ JSON Schema 定义，用于跨进程合同数据结构的版本化验证。当�
 
 只保存真正跨模块共享、职责明确的基础能力与迁移 bridge。不得成为 `common/` / `utils/` 式的收容目录。
 
-Python Worker 的唯一权威 SDK 是 `packages/delta_worker_sdk`（参见 [`capability-abi.md`](capability-abi.md) 第 19 节）。
+Python Worker 的唯一权威 SDK 是 `packages/delta_worker_sdk`（参见 `capability-abi.md` 第 19 节）。
 
 当前共享面是 `delta_worker_sdk`、JSON Manifest 与 `delta.result` 合同。以两个第一方仓库的规模，不单独维护 Python 合同包（ADR-0082）；若未来出现第三方扩展生态，再评估是否需要。
 
@@ -192,13 +192,7 @@ docs/
 
 权威入口：
 
-- 产品蓝图：[`docs/DELTA_BLUEPRINT.md`](../DELTA_BLUEPRINT.md)；
-- 目标架构说明与职责边界：[`docs/architecture/target-architecture.md`](target-architecture.md)；
-- 当前 Runtime 运行时合同：[`docs/architecture/runtime-public-contract.md`](runtime-public-contract.md)；
-- Capability 能力接口（ABI）及扩展调用约定：[`docs/architecture/capability-abi.md`](capability-abi.md)；
-- 当前结构与命名：本文（[`docs/architecture/repository-layout.md`](repository-layout.md)）；
-- 历史决策：[`docs/architecture/adr/`](adr/README.md)；
-- 治理文档目录：[`docs/governance/`](../governance/README.md)。
+- 完整文档导航见 `docs/README.md`。
 
 已完成且不再定义当前架构的一次性迁移说明，不留在 active 的架构目录中；历史通过 Git / PR / ADR / CHANGELOG 追溯。
 

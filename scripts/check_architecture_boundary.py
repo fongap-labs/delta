@@ -24,11 +24,9 @@ SCAN_TARGETS = (
     "contracts",
     "core",
     "crates",
-    "extensions",
+    "delta_extension_api",
     "packages",
-    "providers",
     "schemas",
-    "services",
     "integrations",
     "packaging",
     "scripts",
@@ -313,10 +311,6 @@ EXEMPT_FILES: dict[str, Exemption] = {
         "portable build contains a negative archive-content assertion for retired server names",
     ),
     "scripts/release-build.ps1": Exemption(
-        frozenset({"server-packaging"}),
-        "release validation contains a negative archive-content assertion for retired server names",
-    ),
-    ".github/workflows/release.yml": Exemption(
         frozenset({"server-packaging"}),
         "release validation contains a negative archive-content assertion for retired server names",
     ),

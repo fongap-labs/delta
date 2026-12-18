@@ -31,13 +31,14 @@ interface ToolFinish {
   atMs?: unknown;
 }
 
-/** Match by runtime call ID; old producers lacking IDs fall back to the last pending name. */
+/** Match by runtime call ID. */
 export function finishToolCall(items: Item[], event: ToolFinish): Item[] {
-  const hasId = typeof event.id === "string" && event.id.length > 0;
+  const id = event.id;
+  if (typeof id !== "string" || !id) return items;
   for (let i = items.length - 1; i >= 0; i--) {
     const item = items[i];
     if (item.kind !== "tool" || item.status !== "…") continue;
-    if (hasId ? item.id !== event.id : item.name !== event.name) continue;
+    if (item.id !== id) continue;
     const finish = readEventMs(event.atMs);
     const start = readEventMs(item.startedAtMs);
     const validFinish = start !== undefined && finish !== undefined && finish >= start;

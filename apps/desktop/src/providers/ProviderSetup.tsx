@@ -15,7 +15,7 @@ import {
 } from "../api";
 import { openExternal } from "../tauri";
 import { useI18n } from "@delta/i18n/I18nContext";
-import { PROVIDER_LOGOS, providerRank } from "./providerLogos";
+import { providerRank } from "./providerLogos";
 import { endpointPreview } from "./endpoint";
 import { ModelChecklist } from "../components/ModelChecklist";
 import { EndpointMarkNote } from "../components/EndpointMarkNote";
@@ -96,19 +96,14 @@ const choiceLabel = (value: string, fallback: string, t: Translate) =>
 const choiceDesc = (value: string, fallback: string, t: Translate) =>
   t(`providers.auth.${value}Desc`, undefined, fallback);
 
-/** Brand chip: always a light plate so multicolor marks read on any theme. */
-export function ProviderMark({ name, title, size = 32 }: { name: string; title: string; size?: number }) {
-  const url = PROVIDER_LOGOS[name];
+/** Brand chip: always a light plate so the monogram reads on any theme. */
+export function ProviderMark({ title, size = 32 }: { title: string; size?: number }) {
   return (
     <span
       className="rounded-lg border border-line grid place-items-center shrink-0"
       style={{ width: size, height: size, background: "#f6f7f8" }}
     >
-      {url ? (
-        <img src={url} alt="" style={{ width: size * 0.6, height: size * 0.6 }} />
-      ) : (
-        <span className="text-[13px] font-semibold text-muted">{title[0]}</span>
-      )}
+      <span className="text-[13px] font-semibold text-muted">{title[0]}</span>
     </span>
   );
 }
@@ -639,7 +634,7 @@ export function ProviderCards({
           data-testid={`${tp}-provider-${p.name}`}
           onClick={() => ps.openProvider(p.name)}
         >
-          <ProviderMark name={p.name} title={p.title} />
+          <ProviderMark title={p.title} />
           <span className="min-w-0 flex-1">
             <span className="block text-[13px] font-semibold leading-tight truncate">
               {p.custom ? p.alias || p.name : p.title}
@@ -755,7 +750,7 @@ export function ProviderForm({
         ‹ {t("providers.allProviders", undefined, "All providers")}
       </button>
       <div className="flex items-center gap-3 mt-3 mb-1">
-        <ProviderMark name={info?.name || ""} title={info?.title || ""} size={36} />
+        <ProviderMark title={info?.title || ""} size={36} />
         <span className="min-w-0">
           <span className="block text-[15px] font-semibold leading-tight">
             {info?.custom ? info.alias || info.name : info?.title}
@@ -1023,7 +1018,7 @@ export function CustomCreateForm({ ps, tp, inline = false }: { ps: ProviderSetup
           provider is identifiable while editing; falls back to the generic
           "Add custom provider" title until an alias is typed. */}
       <div className={"flex items-center gap-3 " + (inline ? "mb-1" : "mt-3 mb-1")}>
-        <ProviderMark name={proto?.id || "custom"} title={proto?.title || "Custom"} size={36} />
+        <ProviderMark title={proto?.title || "Custom"} size={36} />
         <span className="min-w-0">
           <span
             className="block text-[14px] font-semibold leading-[20px] truncate"

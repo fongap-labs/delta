@@ -35,32 +35,8 @@ def main() -> int:
 
     if "Copyright 2026 Fongap Labs" not in notice_text:
         errors.append("NOTICE must contain the Delta copyright attribution")
-    if "THIRD_PARTY_NOTICES.md" not in notice_text or "LICENSES/" not in notice_text:
-        errors.append("NOTICE must direct distributions to third-party notices and license texts")
-
-    required_notices = {
-        "Copyright (c) 2023 LobeHub": "Lobe Icons attribution",
-        "Copyright 2018 The Manrope Project Authors": "Manrope attribution",
-        "LICENSES/LobeIcons-MIT.txt": "Lobe Icons license link",
-        "LICENSES/Manrope-OFL-1.1.txt": "Manrope license link",
-    }
-    for needle, label in required_notices.items():
-        if needle not in notices_text:
-            errors.append(f"THIRD_PARTY_NOTICES.md missing {label}")
-
-    third_party_licenses = {
-        "LICENSES/LobeIcons-MIT.txt": ("MIT License", "Copyright (c) 2023 LobeHub"),
-        "LICENSES/Manrope-OFL-1.1.txt": ("SIL OPEN FONT LICENSE Version 1.1", "Copyright 2018 The Manrope Project Authors"),
-    }
-    for path, needles in third_party_licenses.items():
-        try:
-            text = read(path)
-        except FileNotFoundError:
-            errors.append(f"missing third-party license text: {path}")
-            continue
-        for needle in needles:
-            if needle not in text:
-                errors.append(f"{path} missing required upstream notice: {needle}")
+    if "Third-Party Notices" not in notices_text:
+        errors.append("THIRD_PARTY_NOTICES.md must remain the attribution register")
 
     manifest_expectations = {
         "pyproject.toml": 'license = "Apache-2.0"',

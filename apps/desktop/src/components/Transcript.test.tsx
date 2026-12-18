@@ -524,10 +524,6 @@ describe("humanizeTool", () => {
     expect(line.post).toBe(" → in progress");
   });
 
-  it("still renders pre-rename todo_write histories (legacy `items` key)", () => {
-    const line = humanizeTool("todo_write", { items: [{ content: "Old plan", status: "pending" }] });
-    expect(line.obj).toContain("Old plan");
-  });
 });
 
 describe("Resume on the Interrupted notice", () => {

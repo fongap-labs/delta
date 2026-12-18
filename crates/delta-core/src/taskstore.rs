@@ -64,19 +64,12 @@ pub struct ScheduledTaskSummary {
 /// Unified read-write handle to a `tasks.db` file.
 ///
 /// After the R1 Task Identity Hard-Cut, this is the sole authority
-/// for the `task_identity` domain. Mirrors the Python
-/// `core/automation/store.py` `TaskStore` read+write path.
+/// for the `task_identity` domain.
 pub struct TaskStore {
     conn: Connection,
 }
 
-/// Initialize the `scheduled_tasks` + `task_runs` tables with
-/// idempotent workspace migration.
-///
-/// Handles three cases:
-/// 1. Fresh DB — CREATE TABLE includes workspace column
-/// 2. Legacy DB without workspace — ALTER TABLE adds it
-/// 3. Current DB with workspace — no-op
+/// Initialize the `scheduled_tasks` + `task_runs` tables.
 fn init_schema(conn: &Connection) -> Result<(), rusqlite::Error> {
     conn.execute_batch(
         r#"CREATE TABLE IF NOT EXISTS scheduled_tasks (
@@ -98,18 +91,6 @@ fn init_schema(conn: &Connection) -> Result<(), rusqlite::Error> {
     conn.execute_batch(
         "CREATE INDEX IF NOT EXISTS idx_runs_task ON task_runs(task_id, started_at DESC)",
     )?;
-    // Idempotent workspace migration: check if column exists before ALTER.
-    let has_workspace: bool = {
-        let mut stmt = conn.prepare("PRAGMA table_info(task_runs)")?;
-        let rows: Vec<String> = stmt
-            .query_map([], |row| row.get(1))?
-            .filter_map(|r| r.ok())
-            .collect();
-        rows.iter().any(|name| name == "workspace")
-    };
-    if !has_workspace {
-        conn.execute_batch("ALTER TABLE task_runs ADD COLUMN workspace TEXT")?;
-    }
     conn.execute_batch(
         "CREATE INDEX IF NOT EXISTS idx_runs_workspace ON task_runs(workspace, started_at DESC)",
     )?;
@@ -798,71 +779,6 @@ mod tests {
             "JSON next_run must match SQL"
         );
         assert_eq!(task.data["run_count"], 1);
-    }
-
-    #[test]
-    fn legacy_db_without_workspace_migrates() {
-        use tempfile::tempdir;
-        let dir = tempdir().unwrap();
-        let db = dir.path().join("tasks.db");
-        // Create legacy DB without workspace column
-        {
-            let conn = Connection::open(&db).unwrap();
-            conn.execute_batch(
-                r#"CREATE TABLE scheduled_tasks (
-                    id TEXT PRIMARY KEY,
-                    enabled INTEGER NOT NULL DEFAULT 1,
-                    next_run REAL,
-                    data TEXT NOT NULL
-                )"#,
-            )
-            .unwrap();
-            conn.execute_batch(
-                r#"CREATE TABLE task_runs (
-                    run_id TEXT PRIMARY KEY,
-                    task_id TEXT NOT NULL,
-                    started_at REAL NOT NULL,
-                    data TEXT NOT NULL
-                )"#,
-            )
-            .unwrap();
-            // Insert a legacy row without workspace
-            conn.execute(
-                "INSERT INTO task_runs (run_id, task_id, started_at, data) VALUES (?, ?, ?, ?)",
-                params!["legacy_run", "task_1", 1000.0, "{}"],
-            )
-            .unwrap();
-            conn.close().ok();
-        }
-        // Open with TaskStore — should migrate
-        let store = TaskStore::open(&db).unwrap();
-        // Legacy row should be readable
-        let run = store.find_run("legacy_run").unwrap();
-        assert!(run.is_some());
-        let run = run.unwrap();
-        assert_eq!(run.workspace, ""); // default empty
-                                       // Verify workspace column exists via direct connection
-        drop(store);
-        let conn = Connection::open(&db).unwrap();
-        let has_workspace: bool = {
-            let mut stmt = conn.prepare("PRAGMA table_info(task_runs)").unwrap();
-            let rows: Vec<String> = stmt
-                .query_map([], |row| row.get(1))
-                .unwrap()
-                .filter_map(|r| r.ok())
-                .collect();
-            rows.iter().any(|name| name == "workspace")
-        };
-        assert!(has_workspace);
-        // Verify index exists
-        let has_index: bool = {
-            let mut stmt = conn
-                .prepare("SELECT name FROM sqlite_master WHERE type='index' AND name='idx_runs_workspace'")
-                .unwrap();
-            let mut rows = stmt.query([]).unwrap();
-            rows.next().unwrap().is_some()
-        };
-        assert!(has_index);
     }
 
     #[test]

@@ -23,27 +23,20 @@ pub const CAPABILITY_WORKER_MANIFEST_FILENAME: &str = "capability-workers.json";
 pub const EXTENSION_DISABLED_MARKER: &str = ".disabled";
 /// Current installed-manifest format version, shared by capability workers and connector catalogs.
 pub const CURRENT_INSTALLED_MANIFEST_VERSION: u32 = 2;
-/// Legacy format version, still accepted for extensions installed before ABI declarations.
-pub const LEGACY_INSTALLED_MANIFEST_VERSION: u32 = 1;
 /// Current capability-worker manifest version.
 pub const CAPABILITY_WORKER_MANIFEST_VERSION: u32 = CURRENT_INSTALLED_MANIFEST_VERSION;
 
 /// Check the installed-manifest contract shared by capability workers and connector catalogs.
 ///
-/// Version 1 is the legacy format: it may omit `abi` because the extension pinned an exact
-/// Foundation commit at install time. Version 2 must declare the Capability ABI it targets.
-/// Whenever `abi` is present it must equal the ABI this runtime speaks, so an extension built
-/// for another ABI is rejected instead of failing later at tool-call time.
+/// The manifest must declare the Capability ABI it targets. Whenever `abi` is present it must
+/// equal the ABI this runtime speaks, so an extension built for another ABI is rejected instead
+/// of failing later at tool-call time.
 pub(crate) fn validate_installed_manifest(
     kind: &str,
     version: u32,
     abi: Option<u32>,
 ) -> Result<(), String> {
-    if version == LEGACY_INSTALLED_MANIFEST_VERSION && abi.is_none() {
-        return Ok(());
-    }
-    if version != LEGACY_INSTALLED_MANIFEST_VERSION && version != CURRENT_INSTALLED_MANIFEST_VERSION
-    {
+    if version != CURRENT_INSTALLED_MANIFEST_VERSION {
         return Err(format!("unsupported {kind} manifest version: {version}"));
     }
     let abi =
@@ -471,7 +464,7 @@ mod tests {
         write_extension_manifest(
             dir.path(),
             "wrong",
-            json!({"version": 1, "abi": crate::CAPABILITY_ABI_VERSION + 1, "source": "wrong", "workers": []}),
+            json!({"version": 2, "abi": crate::CAPABILITY_ABI_VERSION + 1, "source": "wrong", "workers": []}),
         );
         write_extension_manifest(
             dir.path(),
@@ -510,7 +503,8 @@ mod tests {
             dir.path(),
             "paused",
             json!({
-                "version": 1,
+                "version": 2,
+                "abi": crate::CAPABILITY_ABI_VERSION,
                 "source": "paused",
                 "workers": [{
                     "capability_id": "test.paused",
@@ -553,7 +547,8 @@ mod tests {
         std::fs::write(
             bad.join(CAPABILITY_WORKER_MANIFEST_FILENAME),
             r#"{
-              "version": 1,
+              "version": 2,
+              "abi": 2,
               "source": "bad",
               "workers": [{
                 "capability_id": "test.bad",
@@ -571,7 +566,8 @@ mod tests {
         std::fs::write(
             good.join(CAPABILITY_WORKER_MANIFEST_FILENAME),
             serde_json::to_vec_pretty(&json!({
-                "version": 1,
+                "version": 2,
+                "abi": crate::CAPABILITY_ABI_VERSION,
                 "source": "good",
                 "workers": [{
                     "capability_id": "test.good",
@@ -599,7 +595,7 @@ mod tests {
         let ext = extension_dir(&dir, "actual");
         std::fs::write(
             ext.join(CAPABILITY_WORKER_MANIFEST_FILENAME),
-            r#"{"version":1,"source":"other","workers":[]}"#,
+            r#"{"version":2,"abi":2,"source":"other","workers":[]}"#,
         )
         .unwrap();
 
@@ -637,7 +633,7 @@ mod tests {
             std::fs::write(
                 ext.join(CAPABILITY_WORKER_MANIFEST_FILENAME),
                 serde_json::to_vec(
-                    &json!({"version": 1, "source": "example", "workers": [first, second]}),
+                    &json!({"version": 2, "abi": crate::CAPABILITY_ABI_VERSION, "source": "example", "workers": [first, second]}),
                 )
                 .unwrap(),
             )
@@ -665,7 +661,7 @@ mod tests {
             .collect();
         std::fs::write(
             ext.join(CAPABILITY_WORKER_MANIFEST_FILENAME),
-            serde_json::to_vec(&json!({"version": 1, "source": "example", "workers": workers}))
+            serde_json::to_vec(&json!({"version": 2, "abi": crate::CAPABILITY_ABI_VERSION, "source": "example", "workers": workers}))
                 .unwrap(),
         )
         .unwrap();

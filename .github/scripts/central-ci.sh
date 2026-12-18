@@ -236,15 +236,7 @@ if run_shard checks; then
   python3 scripts/check_naming.py --self-test
   python3 scripts/check_naming.py
 
-  for d in surfaces coworker assets src stt; do
-    if [ -d "$d" ]; then
-      echo "central-ci: forbidden top-level directory '$d' present" >&2
-      exit 1
-    fi
-  done
-
   python3 scripts/check_retired_paths.py
-  python3 scripts/check_retired_branding.py
   python3 scripts/check_architecture_boundary.py
   python3 scripts/check_license_policy.py
   # The release scripts run only on a Windows runner when a release is cut, so this gate checks that

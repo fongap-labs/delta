@@ -16,9 +16,9 @@ Foundation 仓库中并不存在 entry-point 加载代码（见 `docs/architectu
 ## 2. 现状（以代码为准）
 
 - Rust Runtime 扫描 `<state>/extensions/<source>/`：
-  - `capability-workers.json`（`crates/delta-core/src/extension_manifest.rs`）：校验清单版本（1 或 2）、`abi`（存在时必须等于运行时 Capability ABI）、`source` 必须与目录名相同、`program` 必须是绝对路径；版本 2 要求声明 `abi`，版本 1 为兼容旧扩展可省略；每个扩展独立加载，坏清单只记录错误并跳过，不阻止 Foundation 或其他扩展启动；
-  - `connector-catalog.json`（`crates/delta-core/src/application.rs`）：同样校验版本（1 或 2）、`abi` 与 `source`，并不得与 Foundation 内置连接器重名。
-- Delta Suite 的安装器 `advanced/install.py` 只写入两个不含密钥的清单到 `<state>/extensions/delta-suite/`，`pyproject.toml` 固定 Foundation 的不可变提交（`git-ref`）以及 `capability-abi = 2`、`worker-manifest = 1`、`connector-catalog = 1`。
+  - `capability-workers.json`（`crates/delta-core/src/extension_manifest.rs`）：校验清单版本（必须为 2）、`abi`（必须等于运行时 Capability ABI）、`source` 必须与目录名相同、`program` 必须是绝对路径；每个扩展独立加载，坏清单只记录错误并跳过，不阻止 Foundation 或其他扩展启动；
+  - `connector-catalog.json`（`crates/delta-core/src/application.rs`）：同样校验版本（必须为 2）、`abi` 与 `source`，并不得与 Foundation 内置连接器重名。
+- Delta Suite 的安装器 `advanced/install.py` 只写入两个不含密钥的清单到 `<state>/extensions/delta-suite/`，`pyproject.toml` 固定 Foundation 的不可变提交（`git-ref`）以及 `capability-abi = 2`；清单必须使用版本 2 并声明 `abi`（版本 1 不再接受）。
 - Suite 的 Python 包对完整 `delta` 发行版有依赖，因为 `delta_extension_api` 仍委托给 Foundation 的 `integrations.*` 与 `packages.*` 模块。这是 Suite 文档已经记录的迁移债务，不是加载机制的问题。
 
 ## 3. 备选方案
@@ -74,7 +74,7 @@ Rust 加载器与 Suite 的清单写入代码没有需要改正的错误，因�
 
 - **清单 schema。** 两种已安装清单现在都有 JSON Schema：`schemas/capability-workers-manifest.schema.json` 与 `schemas/connector-catalog-manifest.schema.json`。
 - **两种 "worker manifest" 形状。** 它们是不同用途的合同，不再视为歧义：`schemas/capability-manifest.schema.json` 描述 Worker 自身声明的能力（`worker_id` + `capabilities`）；已安装的 `capability-workers.json` 是 Foundation 的激活清单（`version` + `source` + `workers`），其形状以本节和对应 schema 为准。
-- **清单 ABI 声明。** 已安装清单新增可选 `abi` 字段；版本 2 要求声明，版本 1 保持兼容。运行时在声明时校验其等于当前 Capability ABI，不等则拒绝该扩展，其他扩展不受影响。
+- **清单 ABI 声明。** 已安装清单必须声明 `abi`（版本 2）。运行时校验其等于当前 Capability ABI，不等则拒绝该扩展，其他扩展不受影响。
 
 ## 6. 影响
 
