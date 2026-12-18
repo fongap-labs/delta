@@ -20,10 +20,9 @@ concurrency:
 jobs:
   preflight:
     name: Require immutable source-owned release input
-    uses: fongap-labs/action-worker/.github/workflows/private-release-preflight.yml@1f46ad902cf0e9391ce4bf9f6394b776577405d8
+    uses: fongap-labs/action-worker/.github/workflows/private-release-preflight.yml@main
     with:
       source_sha: ${{ github.sha }}
-      action_worker_sha: 1f46ad902cf0e9391ce4bf9f6394b776577405d8
       product: delta
       requested_version: ${{ inputs.requested_version }}
 
@@ -136,7 +135,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: fongap-labs/action-worker
-          ref: 1f46ad902cf0e9391ce4bf9f6394b776577405d8
+          ref: ${{ needs.preflight.outputs.central_sha }}
           path: trusted-aw
           persist-credentials: false
 
