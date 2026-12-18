@@ -32,7 +32,7 @@ Experience（体验）/ Runtime（运行时）/ Intelligence（智能）/ Trust�
 | IPC / 公共协议 | `delta-protocol` | TS ↔ Rust 的合同 / 事件 / DTO |
 | Capability SDK / ABI | `delta-capability` | Capability 合同 / 清单 / 请求 / 结果 |
 | Worker 启动器 | `delta-worker` | Rust 管理的 Worker runner |
-| Python Worker SDK | `delta-worker-py` | 仅在形成独立 Python SDK 时存在（当前实际包为 `delta-worker-sdk`，位于 `projects/delta/packages/delta_worker_sdk`） |
+| Python Worker SDK | `delta-worker-py` | 仅在形成独立 Python SDK 时存在（当前实际包为 `delta-worker-sdk`，位于 `packages/delta_worker_sdk`） |
 | CLI | `delta-cli` | 仅在保留独立 CLI 产品边界时存在 |
 | 测试工具 | `delta-testkit` | 仅在形成稳定的公共测试工具时存在 |
 | TS workspace package | `@delta/*` | 仅在真正拆成独立 package 时使用 |
@@ -83,22 +83,22 @@ delta-artifact
 
 | 目录 | 当前职责 |
 | --- | --- |
-| `projects/delta/apps/` | 用户可运行的应用（当前为 `projects/delta/apps/desktop/`） |
-| `projects/delta/contracts/` | 版本化的跨进程 / 跨仓库合同定义（`README.md` 为中文说明，`CONTRACT_RULES.md` 为英文机器读取规则；JSON Schema 位于 `projects/delta/schemas/`） |
-| `projects/delta/core/` | 少量 Python 辅助代码（`roots.py`、`pdf_support.py`），不再承载 Runtime |
-| `projects/delta/crates/` | Rust 工作区（workspace）代码包（`delta-core`、`delta-computer`、`delta-stt`、`delta-sdk` 等），承载可信运行时与桌面平台能力 |
-| `projects/delta/delta_extension_api/` | 面向已安装扩展的稳定 Python 扩展 API |
-| `projects/delta/integrations/` | Connector、Tool、Web 等外部能力（当前子目录：`capabilities`、`connectors`、`managed`、`tools`、`web`） |
-| `projects/delta/packages/` | 跨模块的基础能力、迁移 bridge，以及 Python Worker SDK（`delta_worker_sdk`） |
-| `projects/delta/resources/` | 品牌、截图等非代码资源 |
-| `projects/delta/packaging/` | 构建、打包、发布（当前为便携版 `projects/delta/packaging/portable/`） |
-| `projects/delta/schemas/` | JSON Schema 合同数据结构定义 |
-| `projects/delta/scripts/` | 仓库维护与验证脚本 |
+| `apps/` | 用户可运行的应用（当前为 `apps/desktop/`） |
+| `contracts/` | 版本化的跨进程 / 跨仓库合同定义（`README.md` 为中文说明，`CONTRACT_RULES.md` 为英文机器读取规则；JSON Schema 位于 `schemas/`） |
+| `core/` | 少量 Python 辅助代码（`roots.py`、`pdf_support.py`），不再承载 Runtime |
+| `crates/` | Rust 工作区（workspace）代码包（`delta-core`、`delta-computer`、`delta-stt`、`delta-sdk` 等），承载可信运行时与桌面平台能力 |
+| `delta_extension_api/` | 面向已安装扩展的稳定 Python 扩展 API |
+| `integrations/` | Connector、Tool、Web 等外部能力（当前子目录：`capabilities`、`connectors`、`managed`、`tools`、`web`） |
+| `packages/` | 跨模块的基础能力、迁移 bridge，以及 Python Worker SDK（`delta_worker_sdk`） |
+| `resources/` | 品牌、截图等非代码资源 |
+| `packaging/` | 构建、打包、发布（当前为便携版 `packaging/portable/`） |
+| `schemas/` | JSON Schema 合同数据结构定义 |
+| `scripts/` | 仓库维护与验证脚本 |
 | `docs/` | 产品、架构、治理与运维文档 |
 | `.github/` | GitHub 配置与自动化 |
 | （无 `tests/`） | Python 合同与兼容测试位于 `fongap-labs/action-worker` 的 `tests/packs/delta/`；Rust 与桌面端测试仍与代码同目录 |
 
-## `projects/delta/apps/desktop/`
+## `apps/desktop/`
 
 当前桌面端已通过 Tauri Commands / Events 直接连接进程内的 Rust `RuntimeHost`。PR #203 已移除 Tauri 主路径对 Python `delta-server` sidecar、localhost 反向代理以及随包 sidecar 资源的依赖。
 
@@ -106,9 +106,9 @@ delta-artifact
 
 TypeScript 只负责 Experience / UI，不拥有业务权威。
 
-## `projects/delta/core/`
+## `core/`
 
-`projects/delta/core/` 当前仅含少量 Python 辅助代码（`roots.py`、`pdf_support.py`）。原先的 Python Runtime / Agent glue（ledger、analyzer、automation 等）已不在此目录中；Rust Runtime 实现位于 `projects/delta/crates/delta-core/`。
+`core/` 当前仅含少量 Python 辅助代码（`roots.py`、`pdf_support.py`）。原先的 Python Runtime / Agent glue（ledger、analyzer、automation 等）已不在此目录中；Rust Runtime 实现位于 `crates/delta-core/`。
 
 迁移期间的约束：
 
@@ -117,13 +117,13 @@ TypeScript 只负责 Experience / UI，不拥有业务权威。
 - Python Office / Research / Media 专业能力优先 Worker 化；
 - 调用方完成迁移后删除 facade，不长期保留纯转发链。
 
-## `projects/delta/crates/`
+## `crates/`
 
 Rust workspace crates，每个 crate 对应一个独立的 Rust 边界：
 
 | Crate | 职责 |
 | --- | --- |
-| `delta-core` | Rust Runtime、可信权威与控制面（原 `projects/delta/core/runtime-native`） |
+| `delta-core` | Rust Runtime、可信权威与控制面（原 `core/runtime-native`） |
 | `delta-stt` | 独立的 STT 能力（原 `services/stt`） |
 | `delta-computer` | 桌面电脑能力：屏幕查看、剪贴板、打开文件与链接（ADR-0059），以及受控浏览器（ADR-0060）。平台代码放在这里，不进入 `delta-core` |
 | `delta-sdk` | Foundation SDK：能力、Worker、连接器、产出物、事件合同 |
@@ -132,7 +132,7 @@ Rust workspace crates，每个 crate 对应一个独立的 Rust 边界：
 
 `delta-core` 同时提供 `delta-headless` 无界面可执行入口。它只通过 `CoreControlPlane` 公共端口驱动同一 Runtime，不依赖 Tauri、WebView 或前端资源；使用方式见 [`Headless 运行`](../operations/headless.md)。
 
-## `projects/delta/contracts/`
+## `contracts/`
 
 版本化的跨进程 / 跨仓库合同定义。合同是 Foundation 与 Suite 之间唯一的扩展边界。合同变更需要版本升级和合同测试。
 
@@ -145,11 +145,11 @@ OpenAI-compatible
 Anthropic-compatible
 ```
 
-仓库中没有独立的 `providers/` 目录；该边界的实现位于 `projects/delta/crates/delta-core`（`provider.rs`、`model_authority.rs`、`model_catalog.rs`）。
+仓库中没有独立的 `providers/` 目录；该边界的实现位于 `crates/delta-core`（`provider.rs`、`model_authority.rs`、`model_catalog.rs`）。
 
 迁移目标是删除不再需要的 Python Provider 控制与 SDK 回退，而不是扩展更多 Provider 系列。复杂的多 Provider 调度外置给兼容端点 / AI 网关。
 
-## `projects/delta/integrations/`
+## `integrations/`
 
 长期属于 Capability / Automation 边界。
 
@@ -162,21 +162,21 @@ Anthropic-compatible
 - Connector / provider 代码只依赖只读的 `SecretSource`，不得自行创建文件型 `CredentialStore`；具体的保险库只允许出现在 headless / operator 兼容入口中；
 - Connector 工具的启用状态由 Rust `ApplicationStore` 统一拥有，不得写入 `secrets.json`，也不得由 Extension 维护第二套状态。
 
-## `projects/delta/delta_extension_api/`
+## `delta_extension_api/`
 
 面向已安装扩展的稳定 Python 扩展 API。扩展应从此包导入，而不是从 Foundation 的内部模块 `integrations.*` 或 `packages.*` 导入。
 
-仓库中不存在 `delta.extensions` entry-point 加载代码，也不得新增：可选扩展只通过 `<state>/extensions/<source>/` 下的已安装清单激活，决定与理由见 [extension-loading.md](extension-loading.md)。架构边界检查（`projects/delta/scripts/check_architecture_boundary.py`）禁止 entry-point 注册。
+仓库中不存在 `delta.extensions` entry-point 加载代码，也不得新增：可选扩展只通过 `<state>/extensions/<source>/` 下的已安装清单激活，决定与理由见 [extension-loading.md](extension-loading.md)。架构边界检查（`scripts/check_architecture_boundary.py`）禁止 entry-point 注册。
 
-## `projects/delta/schemas/`
+## `schemas/`
 
 JSON Schema 定义，用于跨进程合同数据结构的版本化验证。当前包括能力清单（`capability-manifest.schema.json`）、执行授权（`execution-grant.schema.json`）、多轮研究记录（`study.schema.json`，ADR-0056）、分析结果、分析环境、方法包与绑定清单（ADR-0079、ADR-0080），以及产品版本标记（`product-edition.schema.json`，ADR-0083）。
 
-## `projects/delta/packages/`
+## `packages/`
 
 只保存真正跨模块共享、职责明确的基础能力与迁移 bridge。不得成为 `common/` / `utils/` 式的收容目录。
 
-Python Worker 的唯一权威 SDK 是 `projects/delta/packages/delta_worker_sdk`（参见 [`capability-abi.md`](capability-abi.md) 第 19 节）。
+Python Worker 的唯一权威 SDK 是 `packages/delta_worker_sdk`（参见 [`capability-abi.md`](capability-abi.md) 第 19 节）。
 
 当前共享面是 `delta_worker_sdk`、JSON Manifest 与 `delta.result` 合同。以两个第一方仓库的规模，不单独维护 Python 合同包（ADR-0082）；若未来出现第三方扩展生态，再评估是否需要。
 

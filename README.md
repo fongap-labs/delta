@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="projects/delta/resources/brand/delta-logo-256x256.png" width="112" alt="Delta 标志">
+<img src="resources/brand/delta-logo-256x256.png" width="112" alt="Delta 标志">
 
 # Delta
 
@@ -58,15 +58,15 @@ flowchart LR
 
 | 工具 | 版本来源 |
 |---|---|
-| Python | `projects/delta/.python-version` |
-| Node.js | `projects/delta/.nvmrc` |
-| Rust | `projects/delta/rust-toolchain.toml` |
+| Python | `.python-version` |
+| Node.js | `.nvmrc` |
+| Rust | `rust-toolchain.toml` |
 | uv | 必须精确为 `0.12.3` |
 | Tauri 系统依赖 | [Tauri 前置条件](https://tauri.app/start/prerequisites/) |
 
 ```sh
 uv sync --locked --extra dev
-cd projects/delta/apps/desktop
+cd apps/desktop
 npm install
 npm run tauri dev
 ```
@@ -77,15 +77,15 @@ npm run tauri dev
 
 | 路径 | 用途 |
 |---|---|
-| `projects/delta/apps/` | 桌面应用（Tauri + TypeScript 体验层） |
-| `projects/delta/crates/` | Rust 运行时与 SDK |
-| `projects/delta/core/` | Python 核心工具（PDF、路径等） |
-| `projects/delta/integrations/` | 能力、连接器、受管组件、工具与 Web 集成 |
-| `projects/delta/packages/` | 共享 Python 包（i18n、凭据存储、Office Worker、运行时等） |
-| `projects/delta/contracts/`、`projects/delta/schemas/`、`projects/delta/delta_extension_api/` | 跨进程合同、JSON Schema 与扩展接口 |
-| `projects/delta/packaging/`、`projects/delta/resources/`、`projects/delta/scripts/` | 打包、品牌资源与维护脚本 |
+| `apps/` | 桌面应用（Tauri + TypeScript 体验层） |
+| `crates/` | Rust 运行时与 SDK |
+| `core/` | Python 核心工具（PDF、路径等） |
+| `integrations/` | 能力、连接器、受管组件、工具与 Web 集成 |
+| `packages/` | 共享 Python 包（i18n、凭据存储、Office Worker、运行时等） |
+| `contracts/`、`schemas/`、`delta_extension_api/` | 跨进程合同、JSON Schema 与扩展接口 |
+| `packaging/`、`resources/`、`runtime/`、`scripts/` | 打包、品牌资源、运行时包与维护脚本 |
 | `docs/` | 产品蓝图、架构、治理与运维文档 |
-| `.github/` | 中央 CI 桥接与发布工作流 |
+| `.github/` | 中央 CI 桥接、发布清单与工作流 |
 
 ## 文档导航
 

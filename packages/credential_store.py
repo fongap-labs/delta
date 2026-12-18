@@ -1,4 +1,4 @@
-﻿"""Delta credential vault -- local file-backed credential storage.
+"""Delta credential vault -- local file-backed credential storage.
 
 Security model (Delta-native):
 
@@ -347,11 +347,11 @@ class CredentialStore:
         os.replace(tmp, self.path)
         self._record_acl_state(is_file_protected)
 
-    def _record_acl_state(self, ok: bool) -> None:
+    def _record_acl_state(self, is_ok: bool) -> None:
         """Persist whether the vault file is ACL-protected so callers/UI can surface it."""
         marker = self._acl_marker_path()
         try:
-            if ok:
+            if is_ok:
                 marker.unlink(missing_ok=True)
             else:
                 logger.warning(

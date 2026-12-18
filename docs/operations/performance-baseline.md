@@ -5,7 +5,7 @@
 ## 运行
 
 ```bash
-cd projects/delta/crates/delta-core
+cd crates/delta-core
 cargo run --release --bin delta-bench -- --iterations 20 --label next@<commit>
 ```
 

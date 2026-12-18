@@ -1,12 +1,12 @@
 """Retired-branding consistency gate.
 
-Prevents the codebase from re-introducing retired retired brand names in
-production source. The R1.6 source-level rename swept legacy identifiers to
+Prevents the codebase from re-introducing retired brand names in
+production source. The source-level rename swept legacy identifiers to
 delta across the stack; this script makes sure new code doesn't regress.
 
 Scope:
-  - Scans Git-tracked files in apps/ core/ packages/ providers/ services/
-    integrations/ packaging/ scripts/ (case-insensitive).
+  - Scans Git-tracked files in apps/ core/ crates/ delta_extension_api/
+    packages/ integrations/ packaging/ scripts/ (case-insensitive).
   - Skips docs/ (CHANGELOG / ADR / historical architecture records legitimately
     reference retired names as historical context).
   - Skips LICENSE / NOTICE / UPSTREAM.md (attribution governance).
@@ -18,12 +18,11 @@ Scope:
     port attribution records).
 
 Forbidden patterns (case-insensitive):
-  - Retired brand name and its lowercase form
   - `@ocw` (legacy Slack bot handle)
   - `ocw.` (legacy localStorage / event prefix)
   - `CoworkerManager` (legacy manager class name)
   - `ocw_home` (legacy env var)
-  - `cowork` (legacy agent id / module name)
+  - `cowork` (legacy agent id / module name) and identifiers that embed it
 
 Run:
 
@@ -41,14 +40,10 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 
-SCAN_DIRS = ("apps", "core", "packages", "providers", "services",
+SCAN_DIRS = ("apps", "core", "crates", "delta_extension_api", "packages",
              "integrations", "packaging", "scripts")
 
 SKIP_FILES = {
-    # Legacy-compat test fixtures that pin old spell forms on purpose.
-    "tests/test_fake_slack.py",
-    "tests/test_source_citation.py",
-    "tests/test_conversations_repair.py",
     # Legal/provenance guards must name attributed third parties to verify the
     # required notices. They are governance surfaces, not product branding.
     "scripts/check_license_policy.py",
@@ -148,7 +143,7 @@ def main() -> int:
     violations = find_violations()
     if violations:
         print(
-            "retired-branding gate FAILED — retired retired brand "
+            "retired-branding gate FAILED — retired brand "
             "tokens found in production source:"
         )
         for v in violations:
@@ -159,7 +154,7 @@ def main() -> int:
             "scripts/check_retired_branding.py."
         )
         return 1
-    print("retired-branding gate clean: no retired retired brand tokens in production source")
+    print("retired-branding gate clean: no retired brand tokens in production source")
     return 0
 
 

@@ -158,13 +158,12 @@ $HelpDir = Join-Path $Other "Help"
 $LicenseDir = Join-Path $Other "License"
 $AppInfoDir = Join-Path $Other "AppInfo"
 New-Item -ItemType Directory -Force -Path $SourceDir, $HelpDir, $LicenseDir, $AppInfoDir | Out-Null
-# LICENSE sits at the repository root, above the product tree (projects/<product>), so look upward.
-$LicenseFile = $null
-for ($Dir = $RepoRoot; $Dir; $Dir = Split-Path -Parent $Dir) {
-    $Candidate = Join-Path $Dir "LICENSE"
-    if (Test-Path -LiteralPath $Candidate -PathType Leaf) { $LicenseFile = $Candidate; break }
+# LICENSE sits at the repository root. The portable ships this repository's license only; a
+# missing file is a build failure, never a reason to look outside the repository.
+$LicenseFile = Join-Path $RepoRoot "LICENSE"
+if (-not (Test-Path -LiteralPath $LicenseFile -PathType Leaf)) {
+    throw "LICENSE was not found at $RepoRoot"
 }
-if (-not $LicenseFile) { throw "LICENSE was not found in or above $RepoRoot" }
 Copy-Item -LiteralPath $LicenseFile -Destination (Join-Path $LicenseDir "LICENSE.txt") -Force
 Set-Content -LiteralPath (Join-Path $SourceDir "BUILD.txt") -Encoding utf8 -Value @"
 This Delta Windows Portable was built from https://github.com/fongap-labs/delta.
