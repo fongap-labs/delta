@@ -2,7 +2,7 @@
 
 本文说明 Delta 仓库如何按系统职责组织代码，以及目录与 crate 的命名规则。
 
-> 本文只描述**当前有效的物理仓库结构与命名规则**。长期逻辑模块和目标依赖方向见 [`target-architecture.md`](target-architecture.md)。
+> 本文只描述**当前有效的物理仓库结构与命名规则**。长期逻辑模块和目标依赖方向见 `target-architecture.md`。
 
 Experience（体验）/ Runtime（运行时）/ Intelligence（智能）/ Trust（信任）/ Work（工作）/ Capability（能力）/ Automation（自动化）/ Storage（存储）/ Platform（平台）是逻辑职责，不要求机械地创建同名的顶层目录、crate 或进程。Learning（学习）属于 Intelligence，不是单独的顶层职责域。
 
@@ -198,7 +198,7 @@ docs/
 
 ## 目标依赖方向
 
-目标依赖方向以 [`target-architecture.md`](target-architecture.md) 为准，避免在目录规范中维护第二份逻辑模块图。
+目标依赖方向以 `target-architecture.md` 为准，避免在目录规范中维护第二份逻辑模块图。
 
 ## 禁止模糊目录
 

@@ -164,7 +164,7 @@ contents: write
 
 写权限应限制在实际发布任务中。
 
-Release 规则见：[`docs/governance/RELEASE_POLICY.md`](../governance/RELEASE_POLICY.md)。
+Release 规则见：`docs/governance/RELEASE_POLICY.md`。
 
 ## Dependabot
 
@@ -179,7 +179,7 @@ Release 规则见：[`docs/governance/RELEASE_POLICY.md`](../governance/RELEASE_
 
 Dependabot 自动合并应由独立 Workflow 根据明确策略执行。
 
-详细规则见：[`docs/governance/DEPENDENCY_POLICY.md`](../governance/DEPENDENCY_POLICY.md)。
+详细规则见：`docs/governance/DEPENDENCY_POLICY.md`。
 
 ## Auto Merge
 

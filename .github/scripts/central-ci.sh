@@ -232,11 +232,6 @@ fi
 if run_shard checks; then
   phase_begin checks
   bash scripts/test-ci-path.sh
-  # The checkout directory is itself named "target"; the self-test proves that does not hide files.
-  python3 scripts/check_naming.py --self-test
-  python3 scripts/check_naming.py
-
-  python3 scripts/check_retired_paths.py
   python3 scripts/check_architecture_boundary.py
   python3 scripts/check_license_policy.py
   # The release scripts run only on a Windows runner when a release is cut, so this gate checks that

@@ -48,7 +48,7 @@ git commit -s -m "chore(governance): align shared rules"
 
 ## 3. 中文变更记录
 
-新增和修复必须写入统一日志。
+用户可见的功能和缺陷修复写入统一日志；维护、CI、测试、重构和文档变更不要求记录。
 
 ### ❌ 错误做法 / 反面教材
 
@@ -68,7 +68,7 @@ changelog.d/runtime-update.md
 - 修复: 修复会话压缩后上下文缺失的问题。
 ```
 
-类别仅用新增、修复、维护；摘要不超过八十字。维护变更可不记录。权威为 [中央变更规范](https://github.com/fongap-labs/action-worker/blob/main/docs/04_CHANGELOG_CONVENTIONS.md)。
+类别仅用新增、修复、维护；摘要不超过八十字。维护变更可不记录。权威为 中央变更规范。
 
 ## 4. 验证与交接
 
@@ -91,4 +91,4 @@ changelog.d/runtime-update.md
              → 运行中央测试 → 记录证据 → 合并
 ```
 
-公共合同见 [运行时契约](docs/architecture/runtime-public-contract.md)，架构决策见 [决策索引](docs/architecture/adr/README.md)，项目治理见 [治理索引](docs/governance/README.md)。不得把历史待办当作当前规范。
+公共合同见 运行时契约，架构决策见 决策索引，项目治理见 治理索引。不得把历史待办当作当前规范。
