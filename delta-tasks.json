@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-17T23:08:16.531Z",
+  "last_updated": "2026-12-18T15:50:15.587Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -1338,6 +1338,30 @@
               "input_fingerprint": "sha256:1df38cf39d624a6cdccfb3a5c55f79a71081b514eb1120f7ebef79287742591b",
               "recorded_at": "2026-12-17T16:53:21.641Z",
               "pr": null
+            },
+            {
+              "source_sha": "cf8ae0d4ec18780a5064fe12d82ba4d7b0064ec2",
+              "command": "pnpm exec tsx scripts/verify-dependency-gate.ts",
+              "test_entry": "scripts/verify-dependency-gate.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:40e12e6e5a1150e12281c3c5add42209b26cca5a8dd24e81778aa2e334e0484b",
+              "input_fingerprint": "sha256:4ffa36cf7097a4bce65af42ea9e72ec26e04d1cfe72aac3aa37b1e2997986537",
+              "recorded_at": "2026-12-18T15:45:08.418Z",
+              "pr": null
+            },
+            {
+              "source_sha": "cf8ae0d4ec18780a5064fe12d82ba4d7b0064ec2",
+              "command": "pnpm exec tsx scripts/verify-dependency-gate.ts",
+              "test_entry": "scripts/verify-dependency-gate.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:40e12e6e5a1150e12281c3c5add42209b26cca5a8dd24e81778aa2e334e0484b",
+              "input_fingerprint": "sha256:4ffa36cf7097a4bce65af42ea9e72ec26e04d1cfe72aac3aa37b1e2997986537",
+              "recorded_at": "2026-12-18T15:48:40.369Z",
+              "pr": null
             }
           ]
         },
@@ -1568,6 +1592,54 @@
               "artifact_digest": "sha256:44fb7d78c974435b4d0ddfa407f2b3631fba7cd8c7476902f44e7fdbcb3c97a8",
               "input_fingerprint": "sha256:d53c23fcb5cc2feb926679e7268cfb786a89420a5b20950bc28f180c177a6db7",
               "recorded_at": "2026-12-17T16:53:40.254Z",
+              "pr": null
+            },
+            {
+              "source_sha": "cf8ae0d4ec18780a5064fe12d82ba4d7b0064ec2",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-repository-references.spec.ts",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:276880f834f1060c5e839ea33cd62824acfd746b5f7d16113d20b8b78e73879f",
+              "input_fingerprint": "sha256:d53c23fcb5cc2feb926679e7268cfb786a89420a5b20950bc28f180c177a6db7",
+              "recorded_at": "2026-12-18T15:45:34.961Z",
+              "pr": null
+            },
+            {
+              "source_sha": "cf8ae0d4ec18780a5064fe12d82ba4d7b0064ec2",
+              "command": "pnpm exec tsx scripts/verify-repository-references.ts",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:952a0c86b3b20ba7f6195a869869cc9a742ada030c636dfcb3c41a689416a078",
+              "input_fingerprint": "sha256:d53c23fcb5cc2feb926679e7268cfb786a89420a5b20950bc28f180c177a6db7",
+              "recorded_at": "2026-12-18T15:45:54.188Z",
+              "pr": null
+            },
+            {
+              "source_sha": "cf8ae0d4ec18780a5064fe12d82ba4d7b0064ec2",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-repository-references.spec.ts",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:88ddeaa5c9ff34384e946a50a4585ced1d91eac4b55b90dced4b658a1bcadc64",
+              "input_fingerprint": "sha256:d53c23fcb5cc2feb926679e7268cfb786a89420a5b20950bc28f180c177a6db7",
+              "recorded_at": "2026-12-18T15:49:12.069Z",
+              "pr": null
+            },
+            {
+              "source_sha": "cf8ae0d4ec18780a5064fe12d82ba4d7b0064ec2",
+              "command": "pnpm exec tsx scripts/verify-repository-references.ts",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:44fb7d78c974435b4d0ddfa407f2b3631fba7cd8c7476902f44e7fdbcb3c97a8",
+              "input_fingerprint": "sha256:d53c23fcb5cc2feb926679e7268cfb786a89420a5b20950bc28f180c177a6db7",
+              "recorded_at": "2026-12-18T15:49:29.156Z",
               "pr": null
             }
           ]
@@ -5784,7 +5856,7 @@
       "status": "passed",
       "pr": null,
       "blocked_reason": null,
-      "baseline": "main@a1a3ce1a?web ?????? DeepSeek API ???????? deepseek-harness/0.0.1 User-Agent????????? 5 ?????????????????",
+      "baseline": "https://github.com/fongap-labs/delta/commit/a1a3ce1a?web ?????? DeepSeek API ???????? deepseek-harness/0.0.1 User-Agent????????? 5 ?????????????????",
       "target": "? dsh-web ???? Delta ?? User-Agent ???? web ????????????????????????????????????",
       "acceptance": [
         {
@@ -5846,7 +5918,7 @@
       "status": "passed",
       "pr": null,
       "blocked_reason": null,
-      "baseline": "main@1750efff??? HTTP(S) ???????????????? URL ??? loopback???????????????????????",
+      "baseline": "https://github.com/fongap-labs/delta/commit/1750efff??? HTTP(S) ???????????????? URL ??? loopback???????????????????????",
       "target": "???????????????????????? IPv4?IPv6 ?????????????????",
       "acceptance": [
         {
@@ -6769,7 +6841,7 @@
       "status": "passed",
       "pr": null,
       "blocked_reason": null,
-      "baseline": "main@5d5e6486??????????? web-fetch-http ? policy ???????????????",
+      "baseline": "https://github.com/fongap-labs/delta/commit/5d5e6486??????????? web-fetch-http ? policy ???????????????",
       "target": "? dsh-web ???????web-fetch-http ?????????????????????",
       "acceptance": [
         {
@@ -6810,7 +6882,7 @@
       "status": "passed",
       "pr": null,
       "blocked_reason": null,
-      "baseline": "main@ddb2ab46?10 ??????????????????gate?vendor ?????????? 22 ????",
+      "baseline": "https://github.com/fongap-labs/delta/commit/ddb2ab46?10 ??????????????????gate?vendor ?????????? 22 ????",
       "target": "??????????????????????????????? vendor HMR ????",
       "acceptance": [
         {
@@ -6855,6 +6927,18 @@
               "input_fingerprint": "sha256:da302f91ef5b9c5b56b2065dd694e3c6b0f46ed3f4e68a14806fa885bee635be",
               "recorded_at": "2026-12-17T15:23:15.163Z",
               "pr": null
+            },
+            {
+              "source_sha": "cf8ae0d4ec18780a5064fe12d82ba4d7b0064ec2",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/check-workspace-constraints.spec.ts scripts/compile-referenced-projects.spec.ts scripts/doc-standard.spec.ts scripts/lint-rule-fingerprint.spec.ts scripts/npm-baseline-packages.spec.ts scripts/rescope-vendor.spec.ts scripts/release/pack.spec.ts scripts/run-gates.spec.ts scripts/verify-no-top-level-await.spec.ts scripts/verify-upgrade-guides.spec.ts --testTimeout=120000",
+              "test_entry": "scripts/doc-standard.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:1c7526c51cecebc11224eabe97728c958a88d6e8e9b3e3a6bf34a7911ccfd85b",
+              "input_fingerprint": "sha256:bf5bea4cde0e1a768c10009a5c25b8a0c3e9144c4b32f5043b07bcf697a4ffb4",
+              "recorded_at": "2026-12-18T15:50:15.582Z",
+              "pr": null
             }
           ]
         }
@@ -6868,7 +6952,7 @@
       "status": "passed",
       "pr": null,
       "blocked_reason": null,
-      "baseline": "main@5d5e6486?prune-python-tests ??? / ????????? @electron/asar?Node 26 ? win32 path.dirname ??????? asar ? path.sep ????? Windows ??? unpacked ?????",
+      "baseline": "https://github.com/fongap-labs/delta/commit/5d5e6486?prune-python-tests ??? / ????????? @electron/asar?Node 26 ? win32 path.dirname ??????? asar ? path.sep ????? Windows ??? unpacked ?????",
       "target": "??????? API ?????????????????????????????",
       "acceptance": [
         {
@@ -6908,7 +6992,7 @@
       "status": "passed",
       "pr": null,
       "blocked_reason": null,
-      "baseline": "main@ca3343b4?Windows ???????? ACL ?????????????????? AppContainer ?????",
+      "baseline": "https://github.com/fongap-labs/delta/commit/ca3343b4?Windows ???????? ACL ?????????????????? AppContainer ?????",
       "target": "? win32-process ????? AppContainer ???????????? TCP ??????????????",
       "acceptance": [
         {
@@ -6983,7 +7067,7 @@
       "status": "passed",
       "pr": null,
       "blocked_reason": null,
-      "baseline": "main@0a984123?sandbox-policy 只有文件模式，Windows runner 只有受限令牌路径",
+      "baseline": "https://github.com/fongap-labs/delta/commit/0a984123?sandbox-policy 只有文件模式，Windows runner 只有受限令牌路径",
       "target": "network: inherit|deny 轴贯通策略与 runner；Windows deny 走 AppContainer，TCP 被拒绝而工作区读写在 workspace-write 下仍成功",
       "acceptance": [
         {
@@ -7096,7 +7180,7 @@
       "status": "passed",
       "pr": null,
       "blocked_reason": null,
-      "baseline": "main@ddb2ab46?assembly-test-client ? provide ??????? Web ?????? ui-brand-official ????????? provide names rows outside the roster?",
+      "baseline": "https://github.com/fongap-labs/delta/commit/ddb2ab46?assembly-test-client ? provide ??????? Web ?????? ui-brand-official ????????? provide names rows outside the roster?",
       "target": "??? webApp ??????????????????????? mount ???",
       "acceptance": [
         {
@@ -7137,7 +7221,7 @@
       "status": "passed",
       "pr": null,
       "blocked_reason": null,
-      "baseline": "main@ddb2ab46?Agent Loop ??????????????????repeat-tool-reminder ????? 3/5/8 ?????????? 22 ?? 11 ????",
+      "baseline": "https://github.com/fongap-labs/delta/commit/ddb2ab46?Agent Loop ??????????????????repeat-tool-reminder ????? 3/5/8 ?????????? 22 ?? 11 ????",
       "target": "??????????????????????????",
       "acceptance": [
         {
