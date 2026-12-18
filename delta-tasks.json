@@ -8260,9 +8260,15 @@
         {
           "id": "G67-A01",
           "description": "专业能力经公共合同独立于具体 UI 容器",
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "commands": [
+            "pnpm exec tsx scripts/verify-client-domain-graph.ts"
+          ],
+          "inputs": [
+            "scripts/verify-client-domain-graph.ts",
+            "packages/client"
+          ],
+          "evidence": [],
+          "test_entry": "scripts/verify-client-domain-graph.ts"
         }
       ]
     },
