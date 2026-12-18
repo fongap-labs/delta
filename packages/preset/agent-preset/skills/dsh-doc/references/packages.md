@@ -210,7 +210,8 @@
 | 插件包 | 接受配置 |
 |---|---|
 | `@delta/forge` | 是 |
-| `@delta/memory` | 否 |
+| `@delta/memory` | 是 |
+| `@delta/product-brand` | 否 |
 
 ## document
 
