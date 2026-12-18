@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { McpTab } from "./ManageTabs";
+import { McpTab } from "./McpTab";
 import { ConnectorsSection } from "../features/connectors/components/ConnectorsSection";
 import { PageLayout } from "./ui/PageLayout";
 import { useI18n, type TranslationKey } from "@delta/i18n/I18nContext";
