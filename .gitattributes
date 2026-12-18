@@ -24,4 +24,4 @@ e2e/** linguist-detectable=false
 **/e2e/** linguist-detectable=false
 
 # Real Office files used as edit fixtures: never convert line endings.
-projects/delta/crates/delta-core/tests/fixtures/office/* binary
+crates/delta-core/tests/fixtures/office/* binary

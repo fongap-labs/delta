@@ -88,4 +88,4 @@
 公开合同 → 兼容性测试 → 权限验证 → 安装冒烟 → 发布
 ```
 
-架构边界由 `projects/delta/scripts/check_architecture_boundary.py` 校验；仓库边界由 `projects/delta/scripts/check_repository_boundary.py` 校验。二者必须在适用的持续集成和本地检查中执行。
+架构边界由 `scripts/check_architecture_boundary.py` 校验；仓库边界由 `scripts/check_repository_boundary.py` 校验。二者必须在适用的持续集成和本地检查中执行。

@@ -9,9 +9,9 @@ if (-not (Test-Path $TargetRoot -PathType Container)) {
   throw "central-ci: target root is required"
 }
 
-# The product tree is the target root in the single-product root layout, and projects/delta while
-# the root-layout migration is in flight.
-$ProductRoot = if (Test-Path -LiteralPath (Join-Path $TargetRoot "projects/delta")) { Join-Path $TargetRoot "projects/delta" } else { $TargetRoot }
+# Delta is a single-product repository (root layout): the product root is the target
+# repository root. Changed-file paths from git are already repository-relative.
+$ProductRoot = $TargetRoot
 Set-Location $ProductRoot
 
 if ($env:CENTRAL_CI_PR_NUMBER -ne "0") {

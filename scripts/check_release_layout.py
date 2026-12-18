@@ -6,7 +6,7 @@ when a release is cut. This gate reads those scripts and the release manifest an
 change, that the files they name exist where the scripts will look for them.
 
 It checks:
-  - every build script, the version files and the root named by release.manifest.json;
+  - every build script and version file named by .github/release.manifest.json;
   - every path the release and packaging scripts join to the product root (Join-Path $RepoRoot "x"),
     or name relative to it after Set-Location $repoRoot (& ".\\x.ps1", Push-Location "x", python scripts/x.py);
   - every file stamp_release_version.py writes the release version into.
@@ -30,7 +30,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-REPOSITORY_ROOT = ROOT.parent.parent
+# Single product in the root layout: the product tree is the repository root.
+REPOSITORY_ROOT = ROOT
 
 # The scripts that build, package and sign a release.
 RELEASE_SCRIPT_PATTERNS = (
@@ -78,11 +79,13 @@ def check_script(product_root: Path, script: Path) -> list[str]:
 
 
 def check_manifest(product_root: Path, repository_root: Path) -> list[str]:
-    path = product_root / "release.manifest.json"
-    if not path.is_file():
-        return [f"release.manifest.json: missing from {product_root.as_posix()}"]
-    manifest = json.loads(path.read_text(encoding="utf-8-sig"))
     problems: list[str] = []
+    if (product_root / "release.manifest.json").exists():
+        problems.append("release.manifest.json: must live in .github/, not at the repository root")
+    path = product_root / ".github" / "release.manifest.json"
+    if not path.is_file():
+        return [*problems, f"release.manifest.json: missing from {path.parent.as_posix()}"]
+    manifest = json.loads(path.read_text(encoding="utf-8-sig"))
     root = manifest.get("root", "")
     if root and (repository_root / root).resolve() != product_root.resolve():
         problems.append(f"release.manifest.json: root '{root}' is not this product tree")
@@ -124,16 +127,17 @@ def self_test() -> int:
     """The gate must catch the break it exists for, and pass the layout once it is repaired."""
     with tempfile.TemporaryDirectory() as tmp:
         repository = Path(tmp)
-        product = repository / "projects" / "demo"
+        # Single product in the root layout: the product tree is the repository root.
+        product = repository
         (product / "scripts").mkdir(parents=True)
         (product / "packaging" / "portable").mkdir(parents=True)
+        (product / ".github").mkdir()
         (repository / "LICENSE").write_text("license", encoding="utf-8")
         (product / ".nvmrc").write_text("22", encoding="utf-8")
         (product / "scripts" / "release-build.ps1").write_text("# build\n", encoding="utf-8")
-        (product / "release.manifest.json").write_text(
+        (product / ".github" / "release.manifest.json").write_text(
             json.dumps(
                 {
-                    "root": "projects/demo",
                     "node_version_file": ".nvmrc",
                     "python_version_file": ".python-version",
                     "builds": [{"id": "a", "script": "scripts/release-build.ps1"}],
@@ -142,16 +146,16 @@ def self_test() -> int:
             encoding="utf-8",
         )
         portable = product / "packaging" / "portable" / "build.ps1"
-        # The break this gate exists for: the license is at the repository root, not the product root.
+        # The break this gate exists for: the build names a file that is not in the tree.
         portable.write_text(
             '$RepoRoot = "x"\n'
-            'Copy-Item (Join-Path $RepoRoot "LICENSE") -Destination out\n'
+            'Copy-Item (Join-Path $RepoRoot "NOTICE") -Destination out\n'
             '$Out = Join-Path $RepoRoot "releases"\n'
             "# Join-Path $RepoRoot \"commented-out\"\n",
             encoding="utf-8",
         )
         problems = find_problems(product, repository)
-        expected = {"build.ps1: names 'LICENSE'", "python_version_file '.python-version' is missing"}
+        expected = {"build.ps1: names 'NOTICE'", "python_version_file '.python-version' is missing"}
         for fragment in expected:
             if not any(fragment in problem for problem in problems):
                 print(f"self-test: expected a problem containing {fragment!r}, got {problems}")
@@ -160,10 +164,18 @@ def self_test() -> int:
             print(f"self-test: expected exactly {len(expected)} problems, got {problems}")
             return 1
 
-        # Repaired: the license is looked up from above, and the version file exists.
+        # A second manifest at the repository root is rejected.
+        (product / "release.manifest.json").write_text("{}", encoding="utf-8")
+        duplicate = find_problems(product, repository)
+        (product / "release.manifest.json").unlink()
+        if not any("must live in .github/" in problem for problem in duplicate):
+            print(f"self-test: a root-level release manifest was not reported: {duplicate}")
+            return 1
+
+        # Repaired: every named path exists and the version file is present.
         portable.write_text(
             '$RepoRoot = "x"\n'
-            'for ($Dir = $RepoRoot; $Dir; $Dir = Split-Path -Parent $Dir) { Join-Path $Dir "LICENSE" }\n',
+            'Copy-Item (Join-Path $RepoRoot "LICENSE") -Destination out\n',
             encoding="utf-8",
         )
         (product / ".python-version").write_text("3.12", encoding="utf-8")

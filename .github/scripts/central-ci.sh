@@ -34,13 +34,9 @@ case "$SHARD" in
     ;;
 esac
 
-# The product tree is the target root in the single-product root layout, and projects/delta while
-# the root-layout migration is in flight. Changed-file paths from git stay repository-relative.
-PRODUCT_ROOT="$TARGET_ROOT"
-if [ -d "$TARGET_ROOT/projects/delta" ]; then
-  PRODUCT_ROOT="$TARGET_ROOT/projects/delta"
-fi
-cd "$PRODUCT_ROOT"
+# Delta is a single-product repository (root layout): the product root is the target
+# repository root. Changed-file paths from git are already repository-relative.
+cd "$TARGET_ROOT"
 
 run_pool() {
   local limit="$1"
@@ -102,7 +98,7 @@ run_python_version() {
     UV_PYTHON="$version" uv pip check --python "$env_dir/bin/python"
     UV_PROJECT_ENVIRONMENT="$env_dir" \
       UV_PYTHON="$version" \
-      node "$CENTRAL_CI_AW_ROOT/tests/run-pack.mjs" delta "$PRODUCT_ROOT"
+      node "$CENTRAL_CI_AW_ROOT/tests/run-pack.mjs" delta "$TARGET_ROOT"
   )
 }
 
@@ -145,7 +141,7 @@ run_license_workspace() {
   (
     set -Eeuo pipefail
     cd "$workspace"
-    cargo deny --config "$PRODUCT_ROOT/deny.toml" check licenses
+    cargo deny --config "$TARGET_ROOT/deny.toml" check licenses
   )
 }
 
@@ -154,7 +150,7 @@ run_advisory_workspace() {
   (
     set -Eeuo pipefail
     cd "$workspace"
-    cargo deny --config "$PRODUCT_ROOT/deny.toml" check advisories
+    cargo deny --config "$TARGET_ROOT/deny.toml" check advisories
   )
 }
 

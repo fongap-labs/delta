@@ -328,7 +328,7 @@ def self_test() -> int:
     """A tree checked out under a directory named `target` must still be checked."""
     global ROOT
     with tempfile.TemporaryDirectory() as tmp:
-        root = (Path(tmp) / "target" / "projects" / "demo").resolve()
+        root = (Path(tmp) / "target").resolve()
         source = root / "crates" / "demo" / "src"
         source.mkdir(parents=True)
         (source / "lib.rs").write_text("pub fn load_user_session_data() {}\n", encoding="utf-8")

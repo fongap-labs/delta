@@ -30,23 +30,22 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 
 
-# Retired path -> current canonical path.
+# Retired path -> current canonical path, or None when the capability is gone.
 #
 # [\\/] matches both Windows and POSIX path separators.
 # Rules must stay precise; avoid broad patterns such as a bare directory
 # name, which would hit currently valid paths like apps/desktop/src.
-FORBIDDEN: dict[str, str] = {
+FORBIDDEN: dict[str, str | None] = {
     # --- retired Python server packaging ---
-    r"packaging[/\\]delta-server-version\.txt": (
-        "packaging/server/delta-server-version.txt"
-    ),
-    r"packaging[/\\]delta-server\.spec": "packaging/server/delta-server.spec",
-    r"packaging[/\\]server_entry\.py": "packaging/server/server_entry.py",
+    # The Python application server was removed; there is no current path.
+    r"packaging[/\\]delta-server-version\.txt": None,
+    r"packaging[/\\]delta-server\.spec": None,
+    r"packaging[/\\]server_entry\.py": None,
     r"packaging[/\\]build_portable\.ps1": (
-        "packaging/portable/build_portable.ps1"
+        "packaging/portable/build-portable.ps1"
     ),
     r"packaging[/\\]scan_portable_paths\.ps1": (
-        "packaging/portable/scan_portable_paths.ps1"
+        "packaging/portable/scan-portable-paths.ps1"
     ),
     # --- retired dual-authority files ---
     # These were hard-cut to a single private authority (model-authority.json).
@@ -99,14 +98,13 @@ def _is_exempt(path: Path) -> bool:
 
 def violations_for(text: str, rel_path: str) -> list[str]:
     """Returns retired path references found in a single file."""
-    return [
-        (
-            f"{rel_path}:{text.count(chr(10), 0, match.start()) + 1}: "
-            f"deprecated path -> use {canonical}"
-        )
-        for pattern, canonical in FORBIDDEN.items()
-        for match in re.finditer(pattern, text)
-    ]
+    out: list[str] = []
+    for pattern, canonical in FORBIDDEN.items():
+        for match in re.finditer(pattern, text):
+            line = text.count(chr(10), 0, match.start()) + 1
+            hint = f"use {canonical}" if canonical else "capability retired"
+            out.append(f"{rel_path}:{line}: deprecated path -> {hint}")
+    return out
 
 
 def find_violations() -> list[str]:

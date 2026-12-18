@@ -19,7 +19,7 @@
     - Server/web paths like http://127.0.0.1:8765 are not filesystem paths.
 
 .EXAMPLE
-  .\scan_portable_paths.ps1 -Root C:\out\DeltaPortable
+  .\scan-portable-paths.ps1 -Root C:\out\DeltaPortable
 #>
 [CmdletBinding()]
 param(
