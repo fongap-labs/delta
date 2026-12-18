@@ -8383,9 +8383,21 @@
         {
           "id": "G69-A01",
           "description": "已确认纯噪音数量为零且无语言迁移新增抽象",
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "commands": [
+            "pnpm exec tsx scripts/verify-repository-references.ts",
+            "pnpm exec tsx scripts/verify-package-paths.ts",
+            "pnpm exec tsx scripts/verify-package-meta.ts",
+            "pnpm exec tsx scripts/verify-doc-refs.ts"
+          ],
+          "inputs": [
+            "scripts/verify-repository-references.ts",
+            "scripts/verify-package-paths.ts",
+            "scripts/verify-package-meta.ts",
+            "scripts/verify-doc-refs.ts",
+            "docs"
+          ],
+          "evidence": [],
+          "test_entry": "scripts/verify-repository-references.ts"
         }
       ]
     },
