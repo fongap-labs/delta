@@ -6,7 +6,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import { bindSnapshotSelector as createSnapshotSelector } from './bind.ts'
 import type { HostObservable, SnapshotSelectorHook, UiRendererService } from './index.ts'
 import { buildRenderApp } from './app.tsx'
-import { DocumentStyles } from './styles/document-styles.ts'
+import { DocumentStyles } from './document-styles.ts'
 
 interface BootSnapshot {
   className: string
