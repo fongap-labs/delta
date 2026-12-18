@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-18T16:17:06.657Z",
+  "last_updated": "2026-12-18T16:32:02.947Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -46,13 +46,16 @@
           "description": "机器可读任务依赖图存在且格式有效",
           "test_entry": "scripts/verify-repository-references.spec.ts",
           "commands": [
-            "node scripts/delta-task-verify.mjs --validate"
+            "node scripts/delta-task-verify.mjs --validate",
+            "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts"
           ],
           "inputs": [
             "scripts/delta-task-lib.mjs",
             "scripts/delta-task-verify.mjs",
             "scripts/delta-task-select.mjs",
-            "scripts/verify-repository-references.spec.ts"
+            "scripts/verify-repository-references.spec.ts",
+            "scripts/delta-task-lib.d.mts",
+            "scripts/delta-task.spec.ts"
           ],
           "evidence": [
             {
@@ -7439,6 +7442,269 @@
         }
       ],
       "notes": "??????? 9???????????? 8????????????? 9 ??????"
+    },
+    {
+      "id": "G61",
+      "name": "P1.01 开发基线同步与状态核对",
+      "depends_on": [],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令第 10 节 P1.01；直接同步最新远程 custom，核对任务记录、有效证据与 PR，保护用户修改，不重做分支迁移。",
+      "phase": "P1",
+      "acceptance": [
+        {
+          "id": "G61-A01",
+          "description": "任务记录与选择器在当前 custom 基线上可确定性校验",
+          "test_entry": "scripts/delta-task-verify.mjs",
+          "commands": [
+            "node scripts/delta-task-verify.mjs --validate",
+            "node scripts/delta-task-select.mjs --validate",
+            "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts"
+          ],
+          "inputs": [
+            "scripts/delta-task-lib.mjs",
+            "scripts/delta-task-select.mjs",
+            "scripts/delta-task-verify.mjs",
+            "scripts/delta-task-lib.d.mts",
+            "scripts/delta-task.spec.ts"
+          ],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G62",
+      "name": "P1.02 全工程依赖审计及真实依赖图",
+      "depends_on": [
+        "G61"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令第 10 节 P1.02；依赖门禁覆盖全部工作区成员的运行时依赖并检测循环，已知 Cordis 兼容环按精确签名固定。",
+      "phase": "P1",
+      "acceptance": [
+        {
+          "id": "G62-A01",
+          "description": "真实依赖图无循环依赖且可定位违规",
+          "test_entry": "scripts/verify-dependency-gate.ts",
+          "commands": [
+            "pnpm exec tsx scripts/verify-dependency-gate.ts",
+            "node node_modules/vitest/vitest.mjs run scripts/package-graph.spec.ts scripts/verify-dependency-gate.spec.ts"
+          ],
+          "inputs": [
+            "scripts/verify-dependency-gate.ts",
+            "scripts/verify-dependency-gate.spec.ts",
+            "scripts/package-graph.ts",
+            "scripts/package-graph.spec.ts",
+            "scripts/check-workspace-constraints.ts",
+            "package.json",
+            "pnpm-workspace.yaml",
+            "packages/*/*/package.json"
+          ],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G63",
+      "name": "P1.03 产品身份及品牌独立",
+      "depends_on": [
+        "G61"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令第 10 节 P1.03；统一产品身份归属，保留必要兼容标识、版权与许可，不机械替换 DSH 字符串。",
+      "phase": "P1",
+      "acceptance": [
+        {
+          "id": "G63-A01",
+          "description": "产品身份集中注入且通用模块不按产品名决定业务行为",
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G64",
+      "name": "P1.04 模块及权威状态所有权收敛",
+      "depends_on": [
+        "G62"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令第 10 节 P1.04；消除非法跨层调用、循环依赖、重复状态与非必要共享可变状态。",
+      "phase": "P1",
+      "acceptance": [
+        {
+          "id": "G64-A01",
+          "description": "权威状态唯一且模块公共合同具有真实消费者",
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G65",
+      "name": "P1.05 Runtime 与 Agent 引擎解耦",
+      "depends_on": [
+        "G64"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令第 10 节 P1.05；修复引擎私有类型泄漏、隐式依赖与无价值包装层，不重建第二套 Runtime。",
+      "phase": "P1",
+      "acceptance": [
+        {
+          "id": "G65-A01",
+          "description": "引擎可独立装配与替换且不形成第二套权威业务状态",
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G66",
+      "name": "P1.06 DSH 官方及第三方插件原生支持",
+      "depends_on": [
+        "G65"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令第 10 节 P1.06 与第 14 节；统一插件运行时原生承载公开插件合同，原包安装运行并纳入权限与隔离。",
+      "phase": "P1",
+      "acceptance": [
+        {
+          "id": "G66-A01",
+          "description": "公开插件合同原件安装、生命周期与安全隔离实际通过",
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G67",
+      "name": "P1.07 UI 与专业能力解耦",
+      "depends_on": [
+        "G64"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令第 10 节 P1.07；UI 不承担权威业务状态，专业能力不依赖桌面容器或引擎内部实现。",
+      "phase": "P1",
+      "acceptance": [
+        {
+          "id": "G67-A01",
+          "description": "专业能力经公共合同独立于具体 UI 容器",
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G68",
+      "name": "P1.08 外部能力预绑定清理",
+      "depends_on": [
+        "G62"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令第 10 节 P1.08；解除关联仓库与供应商预绑定，保留真实开放协议与可配置替换。",
+      "phase": "P1",
+      "acceptance": [
+        {
+          "id": "G68-A01",
+          "description": "未接入外部业务服务时核心能力不受影响",
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G69",
+      "name": "P1.09 工程降噪及语言架构收敛",
+      "depends_on": [
+        "G62"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令第 10、11 节；按真实消费者删除纯噪音，不将无效实现迁移至其他语言。",
+      "phase": "P1",
+      "acceptance": [
+        {
+          "id": "G69-A01",
+          "description": "已确认纯噪音数量为零且无语言迁移新增抽象",
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G70",
+      "name": "P1.10 独立构建与发布",
+      "depends_on": [
+        "G69"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令第 10 节 P1.10；在无 DSH 安装与无关联业务服务的干净环境中独立安装、编译、运行、测试、打包。",
+      "phase": "P1",
+      "acceptance": [
+        {
+          "id": "G70-A01",
+          "description": "独立构建、运行及现有发布流程在干净环境通过",
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G71",
+      "name": "P1.11 防退化及 P1 阶段放行",
+      "depends_on": [
+        "G61",
+        "G62",
+        "G63",
+        "G64",
+        "G65",
+        "G66",
+        "G67",
+        "G68",
+        "G69",
+        "G70"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令第 10 节 P1.11 与第 38 节；集中验收通过在记录中放行 P1，之前 P1 修订任务停留在 verification_pending。",
+      "phase": "P1",
+      "phase_gate": true,
+      "acceptance": [
+        {
+          "id": "G71-A01",
+          "description": "P1 集中验收全部必需项通过并记录真实证据",
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
     }
   ]
 }

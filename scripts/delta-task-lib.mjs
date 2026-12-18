@@ -18,6 +18,9 @@ export const TASK_STATUSES = Object.freeze([
 /** Evidence results recorded by an actual command run. */
 export const EVIDENCE_RESULTS = Object.freeze(['passed', 'failed'])
 
+/** Development phases in fixed priority order. */
+export const TASK_PHASES = Object.freeze(['P1', 'P2', 'P3', 'P4'])
+
 const FULL_SHA = /^[0-9a-f]{40}$/
 
 /** Whether a value is a plain object rather than an array or null. */
@@ -270,6 +273,12 @@ export function validateTaskState(state, context) {
     if (!TASK_STATUSES.includes(task.status)) {
       violations.push(`${label}: invalid status ${JSON.stringify(task.status)}`)
     }
+    if (task.phase !== undefined && !TASK_PHASES.includes(task.phase)) {
+      violations.push(`${label}: phase must be one of ${TASK_PHASES.join(', ')}`)
+    }
+    if (task.phase_gate !== undefined && typeof task.phase_gate !== 'boolean') {
+      violations.push(`${label}: phase_gate must be a boolean`)
+    }
     validatePullRequest(task.pr, `${label}: pr`, violations)
     if (task.blocked_reason !== null && task.blocked_reason !== undefined
       && !isNonEmptyString(task.blocked_reason)) {
@@ -315,6 +324,12 @@ export function validateTaskState(state, context) {
         validateEvidenceShape(evidence, acceptance, acceptanceLabel, violations)
       }
     }
+  }
+
+  const phaseGates = [...byId.values()].filter(task => task.phase_gate === true)
+  if (phaseGates.length > 1) violations.push('at most one phase_gate task is allowed')
+  for (const gate of phaseGates) {
+    if (gate.phase !== 'P1') violations.push(`${gate.id}: phase_gate must belong to phase P1`)
   }
 
   for (const task of byId.values()) {
@@ -386,20 +401,98 @@ export function validateTaskState(state, context) {
 }
 
 /**
+ * Whether a task may proceed past one dependency.
+ * During P1 revision, a P1 dependency whose implementation is complete but
+ * whose centralized acceptance is pending still satisfies selection.
+ * @param task - dependent task
+ * @param dependency - declared dependency
+ * @returns true when the dependency does not block the dependent
+ */
+export function dependencySatisfied(task, dependency) {
+  if (dependency?.status === 'passed') return true
+  return task.phase === 'P1' && dependency?.phase === 'P1' && dependency?.status === 'verification_pending'
+}
+
+/**
+ * Whether any P1 revision task is still active, which forces P1-only selection.
+ * @param tasks - every task in the development record
+ * @returns true while a non-gate P1 task is neither passed nor blocked
+ */
+export function isPhasePriorityActive(tasks) {
+  return tasks.some(task => task.phase === 'P1' && task.phase_gate !== true
+    && task.status !== 'passed' && task.status !== 'blocked')
+}
+
+/**
  * Select the next executable task in fixed id order.
- * Passed, blocked, fully PR-carried, and parent tasks are skipped; dependencies
- * must already be passed. An in-progress task stays selectable while its PR is
- * open because that PR does not yet carry every acceptance item.
+ * Passed, blocked, fully PR-carried, parent tasks and (before the phase gate
+ * passes) P1 tasks awaiting centralized acceptance are skipped. While any P1
+ * task is active, only P1 tasks are eligible. Dependencies must be passed, or
+ * for P1 tasks implementation-complete P1 dependencies.
  * @param state - parsed task record
  * @returns the next task, or null when nothing is executable
  */
 export function selectNextTask(state) {
   const tasks = [...state.tasks].sort((one, other) => compareTaskIds(one.id, other.id))
   const byId = new Map(tasks.map(task => [task.id, task]))
+  const phaseGate = tasks.find(task => task.phase_gate === true)
+  const phaseGatePassed = phaseGate === undefined || phaseGate.status === 'passed'
+  const p1Active = isPhasePriorityActive(tasks)
   return tasks.find(task =>
-    task.status !== 'passed'
+    !(p1Active && task.phase !== 'P1')
+    && task.status !== 'passed'
     && task.status !== 'blocked'
     && !(task.pr?.state === 'open' && task.status === 'pr_open')
+    && !(task.phase === 'P1' && task.phase_gate !== true && !phaseGatePassed && task.status === 'verification_pending')
     && !tasks.some(candidate => candidate.parent === task.id)
-    && task.depends_on.every(dependency => byId.get(dependency)?.status === 'passed')) ?? null
+    && task.depends_on.every(dependency => dependencySatisfied(task, byId.get(dependency)))) ?? null
+}
+
+/**
+ * Derive status transitions from real evidence.
+ * P1 revision tasks stop at verification_pending until the phase gate passes;
+ * the gate itself follows normal rules so centralized acceptance can release them.
+ * @param state - parsed task record, mutated in place
+ * @param context - HEAD sha plus git ancestry and changed-file queries
+ * @returns human-readable transitions
+ */
+export function syncTaskStatuses(state, context) {
+  const changes = []
+  const byId = new Map(state.tasks.map(task => [task.id, task]))
+  const phaseGate = state.tasks.find(task => task.phase_gate === true)
+  const isPhaseGatePassed = () => phaseGate === undefined || phaseGate.status === 'passed'
+  let hasChanged = true
+  while (hasChanged) {
+    hasChanged = false
+    for (const task of [...state.tasks].sort((one, other) => one.id.localeCompare(other.id))) {
+      const dependenciesSatisfied = task.depends_on.every(dependency => dependencySatisfied(task, byId.get(dependency)))
+      const childrenPassed = state.tasks
+        .filter(candidate => candidate.parent === task.id)
+        .every(child => child.status === 'passed')
+      const evidenceComplete = task.acceptance.length > 0
+        && task.acceptance.every(acceptance => hasValidPassingEvidence(acceptance, context))
+      const isPhaseBlocked = task.phase === 'P1' && task.phase_gate !== true && !isPhaseGatePassed()
+      if (task.status === 'passed' && (isPhaseBlocked || !evidenceComplete || !dependenciesSatisfied || !childrenPassed)) {
+        task.status = 'verification_pending'
+        changes.push(`${task.id}: passed -> verification_pending (evidence, dependencies or phase gate no longer valid)`)
+        hasChanged = true
+      } else if (task.status === 'passed' || task.status === 'blocked') {
+        continue
+      } else if (dependenciesSatisfied && childrenPassed && evidenceComplete) {
+        const target = isPhaseBlocked ? 'verification_pending' : 'passed'
+        if (task.status !== target) {
+          changes.push(`${task.id}: ${task.status} -> ${target}`)
+          task.status = target
+          hasChanged = true
+        }
+      } else if (isPhaseBlocked && dependenciesSatisfied && childrenPassed
+        && task.status !== 'verification_pending'
+        && task.acceptance.some(acceptance => hasValidPassingEvidence(acceptance, context))) {
+        changes.push(`${task.id}: ${task.status} -> verification_pending`)
+        task.status = 'verification_pending'
+        hasChanged = true
+      }
+    }
+  }
+  return changes
 }

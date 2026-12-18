@@ -16,8 +16,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  hasValidPassingEvidence,
   matchesInput,
+  syncTaskStatuses,
   validateTaskState,
 } from './delta-task-lib.mjs'
 
@@ -183,30 +183,7 @@ function sync(options) {
   const { root } = options
   const state = readState(root)
   const context = gitContext(root)
-  const byId = new Map(state.tasks.map(task => [task.id, task]))
-  const changes = []
-  let hasChanged = true
-  while (hasChanged) {
-    hasChanged = false
-    for (const task of [...state.tasks].sort((one, other) => one.id.localeCompare(other.id))) {
-      const dependenciesPassed = task.depends_on.every(dependency => byId.get(dependency)?.status === 'passed')
-      const childrenPassed = state.tasks
-        .filter(candidate => candidate.parent === task.id)
-        .every(child => child.status === 'passed')
-      const evidenceComplete = task.acceptance.length > 0
-        && task.acceptance.every(acceptance => hasValidPassingEvidence(acceptance, context))
-      if (task.status === 'passed' && (!evidenceComplete || !dependenciesPassed || !childrenPassed)) {
-        task.status = 'verification_pending'
-        changes.push(`${task.id}: passed -> verification_pending (evidence or dependencies no longer valid)`)
-        hasChanged = true
-      } else if (task.status !== 'passed' && task.status !== 'blocked'
-        && dependenciesPassed && childrenPassed && evidenceComplete) {
-        task.status = 'passed'
-        changes.push(`${task.id}: ${task.status} -> passed`)
-        hasChanged = true
-      }
-    }
-  }
+  const changes = syncTaskStatuses(state, context)
   if (changes.length === 0) {
     console.log('delta-task-verify: no status changes')
     return
