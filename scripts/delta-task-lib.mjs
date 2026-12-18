@@ -508,7 +508,7 @@ export function syncTaskStatuses(state, context) {
         }
       } else if (isPhaseBlocked && dependenciesSatisfied && childrenPassed
         && task.status !== 'verification_pending'
-        && task.acceptance.some(acceptance => hasValidPassingEvidence(acceptance, context))) {
+        && evidenceComplete) {
         changes.push(`${task.id}: ${task.status} -> verification_pending`)
         task.status = 'verification_pending'
         hasChanged = true
