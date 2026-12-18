@@ -1020,7 +1020,6 @@ mod tests {
     // disable and uninstall. Only host sandbox dispatch is skipped: the
     // AppContainer backend is environment-limited here, while the runner that
     // executes is the one the installed manifest registered.
-    #[cfg(windows)]
     #[test]
     fn an_extension_runs_end_to_end_and_follows_update_rollback_and_disable() {
         use crate::capability::{
@@ -1033,18 +1032,39 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let store = ExtensionLifecycleStore::open(temp.path()).unwrap();
         let installed = temp.path().join(EXTENSIONS_DIRNAME).join("acceptance");
-        let script_path = installed.join("worker.ps1");
         let workspace = temp.path().join("workspace");
         std::fs::create_dir_all(&workspace).unwrap();
-        let powershell = PathBuf::from(std::env::var_os("SystemRoot").unwrap())
-            .join("System32")
-            .join("WindowsPowerShell")
-            .join("v1.0")
-            .join("powershell.exe");
 
-        // A real ABI worker: read the job line, answer with a typed result.
-        let script = |version: &str| {
-            r#"$job = [Console]::In.ReadLine() | ConvertFrom-Json
+        // The worker is data, not compiled code: PowerShell on Windows, sh elsewhere.
+        // Both branches compile everywhere, so the Unix path carries no cfg-only syntax
+        // risk; it is marked CI-only because this machine cannot run it.
+        type WorkerCommand = (
+            PathBuf,
+            Vec<String>,
+            &'static str,
+            Box<dyn Fn(&str) -> String>,
+        );
+        let (program, prefix_args, script_name, script): WorkerCommand = if cfg!(windows) {
+            (
+                PathBuf::from(std::env::var_os("SystemRoot").unwrap())
+                    .join("System32")
+                    .join("WindowsPowerShell")
+                    .join("v1.0")
+                    .join("powershell.exe"),
+                [
+                    "-NoLogo",
+                    "-NoProfile",
+                    "-NonInteractive",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-File",
+                ]
+                .iter()
+                .map(|arg| arg.to_string())
+                .collect(),
+                "worker.ps1",
+                Box::new(|version: &str| {
+                    r#"$job = [Console]::In.ReadLine() | ConvertFrom-Json
 $result = [ordered]@{
   abi_version = $job.abi_version
   job_id = $job.job_id
@@ -1057,8 +1077,27 @@ $result = [ordered]@{
 }
 $result | ConvertTo-Json -Compress -Depth 8
 "#
-            .replace("VERSION", version)
+                    .replace("VERSION", version)
+                }),
+            )
+        } else {
+            (
+                PathBuf::from("/bin/sh"),
+                Vec::new(),
+                "worker.sh",
+                Box::new(move |version: &str| {
+                    format!(
+                        r#"IFS= read -r job
+msg=$(printf '%s' "$job" | sed -n 's/.*"message":"\([^"]*\)".*/\1/p')
+printf '{{"abi_version":{abi},"job_id":"job-acceptance","state":"completed","result":{{"echo":"%s","version":"{version}"}},"output":null,"artifacts":[],"diagnostics":null,"finished_at":0}}\n' "$msg"
+"#,
+                        abi = crate::CAPABILITY_ABI_VERSION,
+                        version = version
+                    )
+                }),
+            )
         };
+        let script_path = installed.join(script_name);
 
         let write_payload = |source: &str, description: &str, version: &str| {
             let dir = temp.path().join(format!("payload-{source}-{version}"));
@@ -1073,12 +1112,12 @@ $result | ConvertTo-Json -Compress -Depth 8
                     "description": description,
                     "parameters": {"type": "object", "properties": {"message": {"type": "string"}}},
                     "grants": {"read_roots": [], "write_roots": [], "network": [], "secrets": [], "exec": true},
-                    "program": powershell.to_string_lossy(),
-                    "arguments": [
-                        "-NoLogo", "-NoProfile", "-NonInteractive",
-                        "-ExecutionPolicy", "Bypass", "-File",
-                        script_path.to_string_lossy(),
-                    ],
+                    "program": program.to_string_lossy(),
+                    "arguments": prefix_args
+                        .iter()
+                        .cloned()
+                        .chain(std::iter::once(script_path.to_string_lossy().to_string()))
+                        .collect::<Vec<_>>(),
                 }],
             });
             std::fs::write(
@@ -1086,7 +1125,7 @@ $result | ConvertTo-Json -Compress -Depth 8
                 serde_json::to_vec_pretty(&manifest).unwrap(),
             )
             .unwrap();
-            std::fs::write(dir.join("worker.ps1"), script(version)).unwrap();
+            std::fs::write(dir.join(script_name), script(version)).unwrap();
             dir
         };
 
@@ -1320,5 +1359,70 @@ $result | ConvertTo-Json -Compress -Depth 8
         store.set_enabled("painted", false).unwrap();
         let rows = store.discover().unwrap();
         assert_eq!(rows[0]["ui"].as_array().unwrap().len(), 0);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_hook_is_discovered_executed_and_dropped_with_its_extension() {
+        use crate::capability::{CapabilityControl, CapabilityHost, CapabilityJob};
+        use crate::extension_manifest::load_worker_manifests;
+        use crate::runtime::ToolExecutor;
+        use std::sync::atomic::AtomicBool;
+        use std::sync::Arc;
+
+        let temp = tempfile::tempdir().unwrap();
+        let store = ExtensionLifecycleStore::open(temp.path()).unwrap();
+        let marker = temp.path().join("hook-ran.txt");
+        let powershell = PathBuf::from(std::env::var_os("SystemRoot").unwrap())
+            .join("System32")
+            .join("WindowsPowerShell")
+            .join("v1.0")
+            .join("powershell.exe");
+        let script = format!(
+            "Set-Content -LiteralPath '{}' -Value ran -NoNewline",
+            marker.display()
+        );
+        let payload = temp.path().join("payload-hub");
+        write_worker_manifest(
+            &payload,
+            "hub",
+            json!({
+                "workers": [],
+                "hooks": [{
+                    "event": "turn_end",
+                    "program": powershell.to_string_lossy(),
+                    "arguments": ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", script],
+                }],
+            }),
+        );
+        let policy = ExtensionInstallPolicy {
+            allow_exec: true,
+            ..Default::default()
+        };
+        store.install("hub", &payload, policy).unwrap();
+
+        let host = CapabilityHost::new();
+        let report = load_worker_manifests(&host, temp.path());
+        assert!(report.errors.is_empty(), "{:?}", report.errors);
+        assert_eq!(
+            host.hook_tools("turn_end"),
+            vec!["hook__turn_end__hub".to_string()]
+        );
+
+        let registration = host.registration("hook__turn_end__hub").unwrap();
+        let mut job = CapabilityJob::new("hook.turn_end", "job-hook", json!({}));
+        job.workspace = Some(temp.path().to_string_lossy().to_string());
+        job.timeout_secs = 15;
+        let control = CapabilityControl::new(Arc::new(AtomicBool::new(false)), Arc::new(|_| {}));
+        registration.runner.run(&job, &control);
+        assert!(marker.is_file(), "the hook did not run");
+
+        store.set_enabled("hub", false).unwrap();
+        let host = CapabilityHost::new();
+        load_worker_manifests(&host, temp.path());
+        assert!(host.hook_tools("turn_end").is_empty());
+
+        store.uninstall("hub").unwrap();
+        assert!(!temp.path().join(EXTENSIONS_DIRNAME).join("hub").exists());
     }
 }

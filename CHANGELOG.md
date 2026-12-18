@@ -6,6 +6,12 @@
 - 新增: 扩展支持声明式 UI 扩展（清单 `ui` 段、宿主槽位校验），并在扩展设置页挂载显示。
 - 新增: UI 扩展增加 `composer_action` 挂载槽位，在输入框下方渲染。
 - 维护: 设置页的网络代理卡片拆为独立模块，`SettingsView` 降到约 180 行。
+- 维护: MCP 服务器管理（列表、添加、连接、工具查看）从 `ManageTabs` 拆为独立模块，减少约 370 行。
+- 维护: 连接器详情的共用块（允许名单、未授权消息、监听会话、工具、连接设置）从 `ManageTabs` 拆到 `features/connectors`。
+- 新增: 扩展 Hooks：清单声明、按事件注册为不可见能力，并在回合结束时经受控执行器运行（含端到端验收）。
+- 新增: 扩展 Hooks 增加 `turn_start` 执行点（与 `turn_end` 共用同一受控执行器）。
+- 新增: 扩展 Hooks 增加 `tool_finished` 执行点；Hook 自身的工具调用不会递归触发 Hook。
+- 维护: 扩展验收测试改为平台中立：Windows 用 PowerShell，Unix 用 sh（Unix 路径标记为 CI-only）。
 - 维护: 会话编辑与文件撤销/恢复（含过期会话防护）抽为 `useTranscriptEditing`，并补 5 个测试。
 - 维护: 前台运行状态的 5 秒自愈轮询抽为 `useForegroundLiveness`，并补 4 个测试。
 - 维护: 收件箱到会话的导航与运行文件深链抽为 `useInboxNavigation`，并补 3 个测试。

@@ -223,6 +223,13 @@ impl CapabilityHost {
 }
 
 impl ToolExecutor for CapabilityHost {
+    fn hook_tools(&self, event: &str) -> Vec<String> {
+        self.registry
+            .read()
+            .unwrap()
+            .names_with_prefix(&format!("hook__{event}__"))
+    }
+
     fn execute(&self, call: &ToolCall, context: &ToolExecutionContext) -> ToolResult {
         let Some(registration) = self.registry.read().unwrap().get(&call.name) else {
             return ToolResult::failure(

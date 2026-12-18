@@ -253,6 +253,19 @@ impl CapabilityRegistry {
         self.tool_schemas_filtered(|_| true)
     }
 
+    /// Tool names under one prefix, sorted. Extension hooks register as
+    /// `hook__<event>__<source>`, so a runtime event finds its hooks by prefix.
+    pub fn names_with_prefix(&self, prefix: &str) -> Vec<String> {
+        let mut names: Vec<String> = self
+            .by_tool
+            .keys()
+            .filter(|name| name.starts_with(prefix))
+            .cloned()
+            .collect();
+        names.sort();
+        names
+    }
+
     pub fn tool_schemas_filtered<F>(&self, mut include: F) -> Value
     where
         F: FnMut(&CapabilityRegistration) -> bool,
