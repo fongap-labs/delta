@@ -5,7 +5,7 @@ import {
   type Connector,
 } from "../../../api";
 import { ConnectorBadge } from "../ConnectorIcon";
-import { ConnectSetup } from "../../../components/ManageTabs";
+import { ConnectSetup } from "./ConnectorBlocks";
 import { PILL_ACCENT } from "./ui";
 import { useI18n } from "@delta/i18n/I18nContext";
 

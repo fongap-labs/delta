@@ -22,7 +22,7 @@ vi.mock("../useRoots", () => ({ useRoots: vi.fn() }));
 vi.mock("../features/connectors/ConnectorIcon", () => ({
   ConnectorBadge: () => <span aria-hidden="true" />,
 }));
-vi.mock("./ManageTabs", () => ({
+vi.mock("../features/connectors/components/ConnectorBlocks", () => ({
   ConnectSetup: () => <div data-testid="connect-setup">Connector setup</div>,
 }));
 vi.mock("./SubscriptionsChip", () => ({

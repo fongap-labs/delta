@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { I18nProvider } from "@delta/i18n/I18nContext";
 import { McpTab } from "./McpTab";
-import { ConnectSetup } from "./ManageTabs";
+import { ConnectSetup } from "../features/connectors/components/ConnectorBlocks";
 import { addMcpServer, connectConnector, connectMcpBacked, getEgressSettings, getMcpServers, getMcpTools, reloadMcp } from "../api";
 
 vi.mock("../api", () => ({
