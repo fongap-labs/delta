@@ -255,7 +255,7 @@ impl CapabilityRegistry {
 
     /// Tool names under one prefix, sorted. Extension hooks register as
     /// `hook__<event>__<source>`, so a runtime event finds its hooks by prefix.
-    pub fn tool_names_with_prefix(&self, prefix: &str) -> Vec<String> {
+    pub fn names_with_prefix(&self, prefix: &str) -> Vec<String> {
         let mut names: Vec<String> = self
             .by_tool
             .keys()

@@ -227,7 +227,7 @@ impl ToolExecutor for CapabilityHost {
         self.registry
             .read()
             .unwrap()
-            .tool_names_with_prefix(&format!("hook__{event}__"))
+            .names_with_prefix(&format!("hook__{event}__"))
     }
 
     fn execute(&self, call: &ToolCall, context: &ToolExecutionContext) -> ToolResult {
