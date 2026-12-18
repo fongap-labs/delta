@@ -10,7 +10,7 @@ import { BrowserBody, type BrowserBodyProps } from './browser/view/BrowserBody.t
 import { BrowserTitle } from './browser/view/BrowserTitle.tsx'
 import { createBrowserControllers } from './browser/BrowserController.ts'
 import type { BrowserInjected } from './browser/BrowserController.ts'
-import { createIframePage } from './pages.ts'
+import { createIframePage } from './browser/pages.ts'
 import { createElectronPage } from './browser/electron/pages.ts'
 import type { DesktopBrowserBridge } from '../types.ts'
 import { browserWorkspace } from './browser/electron/workspace.ts'
