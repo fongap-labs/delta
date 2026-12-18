@@ -8300,9 +8300,22 @@
         {
           "id": "G68-A01",
           "description": "未接入外部业务服务时核心能力不受影响",
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "commands": [
+            "pnpm exec tsx scripts/verify-delta-autonomy.ts",
+            "pnpm exec tsx scripts/verify-default-product-isolation.ts",
+            "pnpm exec tsx scripts/verify-product-neutrality.ts",
+            "node scripts/delta-verify.mjs --ci"
+          ],
+          "inputs": [
+            "scripts/verify-delta-autonomy.ts",
+            "scripts/verify-default-product-isolation.ts",
+            "scripts/verify-product-neutrality.ts",
+            "scripts/delta-verify.mjs",
+            "docs/delta/DELTA_DSH_DEPENDENCY_AUDIT.json",
+            "upstream.lock.json"
+          ],
+          "evidence": [],
+          "test_entry": "scripts/verify-delta-autonomy.ts"
         }
       ]
     },
