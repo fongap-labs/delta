@@ -7874,8 +7874,20 @@
         {
           "id": "G64-A01",
           "description": "权威状态唯一且模块公共合同具有真实消费者",
-          "commands": [],
-          "inputs": [],
+          "test_entry": "scripts/verify-package-boundaries.ts",
+          "commands": [
+            "pnpm exec tsx scripts/verify-package-boundaries.ts",
+            "node node_modules/vitest/vitest.mjs run scripts/verify-package-boundaries.spec.ts scripts/run-gates.spec.ts"
+          ],
+          "inputs": [
+            "scripts/verify-package-boundaries.ts",
+            "scripts/verify-package-boundaries.spec.ts",
+            "scripts/run-gates.ts",
+            "scripts/run-gates.spec.ts",
+            "package.json",
+            "pnpm-workspace.yaml",
+            "packages/*/*/package.json"
+          ],
           "evidence": []
         }
       ]
