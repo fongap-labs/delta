@@ -454,7 +454,9 @@ function checkRuntimeAndBusinessContracts(rootPath: string, packages: readonly W
 }
 
 function checkDataAndConfigIndependence(rootPath: string, failures: string[]): void {
+  // oxlint-disable-next-line typescript/no-unnecessary-condition -- deliberate drift guard on a constant
   if (DELTA_HOME_DIR_NAME !== '.delta') failures.push('packages/util/home-paths: default Delta home directory must be .delta')
+  // oxlint-disable-next-line typescript/no-unnecessary-condition -- deliberate drift guard on constants
   if (DEFAULT_DELTA_HOME_DISPLAY !== '~/.delta' || DEFAULT_DSH_HOME_DISPLAY !== '~/.dsh') {
     failures.push('packages/util/home-paths: default/legacy display labels drifted')
   }

@@ -381,6 +381,8 @@
       "@deepseek-ai/dsh-message-quotes/client": ["./packages/session/message-quotes/src/client/index.ts"],
       "@deepseek-ai/dsh-ptc-runtime-node/configuration": ["./packages/ptc-runtime/ptc-runtime-node/src/configuration.ts"],
       "@deepseek-ai/dsh-message-feedback/types": ["./packages/feedback/message-feedback/src/types.ts"],
+      "@deepseek-ai/dsh-web/address-policy": ["./packages/web/web/src/address-policy.ts"],
+      "@deepseek-ai/dsh-web/identity": ["./packages/web/web/src/identity.ts"],
       // BEGIN generated package aliases — pnpm run gen-tsconfig-paths
       "@deepseek-ai/dsh-acp": ["./packages/acp/acp/src"],
       "@deepseek-ai/dsh-acp-app": ["./packages/bundle/acp-app/src"],
@@ -572,8 +574,6 @@
       "@deepseek-ai/dsh-workspace": ["./packages/workspace/workspace/src"],
       "@deepseek-ai/dsh-workspace-changes": ["./packages/deliverables/workspace-changes/src"]
       // END generated package aliases
-      "@deepseek-ai/dsh-web/address-policy": ["./packages/web/web/src/address-policy.ts"],
-      "@deepseek-ai/dsh-web/identity": ["./packages/web/web/src/identity.ts"],
     }
   }
 }
