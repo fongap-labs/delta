@@ -9,7 +9,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/fongap-labs/delta/notify-action-worker.yml?style=flat-square&labelColor=1B2A41&label=CI)](https://github.com/fongap-labs/delta/actions/workflows/notify-action-worker.yml) [![License](https://img.shields.io/badge/License-Apache%202.0-0969DA?style=flat-square&labelColor=1B2A41)](LICENSE) [![Platform](https://img.shields.io/badge/Platform-Windows%20x64-307964?style=flat-square&labelColor=1B2A41)](#快速开始)
 
 <!-- BEGIN GENERATED readme-language-stats -->
-<img src="docs/assets/language-composition.svg" width="80%" alt="语言构成：TypeScript 96.1%、CSS 1.7%、JavaScript 1.2%、PowerShell 0.5%、C 0.2%、C++ 0.1%、Python 0.1%、NSIS 0.1%、Shell 0.0%、C# 0.0%、HTML 0.0%">
+<img src="docs/assets/language-composition.svg" width="80%" alt="语言构成：TypeScript 96.0%、CSS 1.7%、JavaScript 1.2%、PowerShell 0.5%、C 0.2%、C++ 0.1%、Other 0.3%">
 <!-- END GENERATED readme-language-stats -->
 
 [快速开始](#快速开始) · [系统架构](#系统架构) · [文档导航](#文档导航) · [安全策略](SECURITY.md)

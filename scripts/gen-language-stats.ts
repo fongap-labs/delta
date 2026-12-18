@@ -4,7 +4,8 @@
  * documentation, data, assets and build inputs are excluded. The script
  * rewrites one generated region of `README.md` and the SVG legend it embeds,
  * using largest-remainder rounding so displayed percentages sum to exactly
- * 100.0%. `--check` verifies both artifacts instead of rewriting them.
+ * 100.0%. Languages below 0.1% or ranked seventh and later are grouped into
+ * `Other`. `--check` verifies both artifacts instead of rewriting them.
  */
 
 import { execFileSync } from 'node:child_process'
@@ -50,10 +51,18 @@ export const LANGUAGE_COLORS: Readonly<Record<string, string>> = {
   Python: '#3572A5',
   HTML: '#e34c26',
   Shell: '#89e051',
+  Other: '#8b949e',
 }
 
 /** Color of a language without a registered linguist color. */
 const FALLBACK_COLOR = '#8b949e'
+
+/** Exact share at or above which a ranked language keeps its own legend entry. */
+const MIN_DISPLAY_SHARE = 0.1
+/** Number of top-ranked languages shown individually; later ranks join Other. */
+const MAX_NAMED_LANGUAGES = 6
+/** Legend label of the grouped remainder. */
+const OTHER_LANGUAGE = 'Other'
 
 /** Width of the SVG canvas in pixels. */
 const SVG_WIDTH = 460
@@ -126,6 +135,23 @@ export function languageShares(files: readonly TrackedFile[]): LanguageShare[] {
 }
 
 /**
+ * Group languages below the display floor or ranked after the named slots into Other.
+ * @param shares - language shares from {@link languageShares}, largest first.
+ * @returns named shares in rank order, followed by Other when it has bytes.
+ */
+export function groupedLanguageShares(shares: readonly LanguageShare[]): LanguageShare[] {
+  const total = shares.reduce((sum, entry) => sum + entry.bytes, 0)
+  const named: LanguageShare[] = []
+  let otherBytes = 0
+  for (const [index, entry] of shares.entries()) {
+    if (index < MAX_NAMED_LANGUAGES && entry.share >= MIN_DISPLAY_SHARE) named.push(entry)
+    else otherBytes += entry.bytes
+  }
+  if (total === 0 || otherBytes === 0) return named
+  return [...named, { language: OTHER_LANGUAGE, bytes: otherBytes, share: otherBytes / total * 100 }]
+}
+
+/**
  * Round percentage shares to tenths so they sum to exactly 100.0.
  * @param shares - named exact shares in percent.
  * @returns each name's rounded share in percent.
@@ -151,16 +177,17 @@ export function roundedShares(shares: readonly { key: string; share: number }[])
  */
 export function renderLanguageSvg(shares: readonly LanguageShare[]): string {
   if (shares.length === 0) throw new Error('language stats: no tracked source files')
-  const rounded = roundedShares(shares.map(entry => ({ key: entry.language, share: entry.share })))
-  const labels = shares.map(entry => ({
+  const grouped = groupedLanguageShares(shares)
+  const rounded = roundedShares(grouped.map(entry => ({ key: entry.language, share: entry.share })))
+  const labels = grouped.map(entry => ({
     label: entry.language,
     percent: rounded.get(entry.language) ?? 0,
     color: LANGUAGE_COLORS[entry.language] ?? FALLBACK_COLOR,
   }))
   const segments: string[] = []
   let offset = 0
-  shares.forEach((entry, index) => {
-    const width = index === shares.length - 1 ? SVG_WIDTH - offset : entry.share / 100 * SVG_WIDTH
+  grouped.forEach((entry, index) => {
+    const width = index === grouped.length - 1 ? SVG_WIDTH - offset : entry.share / 100 * SVG_WIDTH
     segments.push(`<rect x="${number(offset)}" y="0" width="${number(width)}" height="${BAR_HEIGHT}" fill="${labels[index]?.color ?? FALLBACK_COLOR}"/>`)
     offset += width
   })
@@ -207,8 +234,9 @@ export function renderLanguageSvg(shares: readonly LanguageShare[]): string {
  */
 export function renderLanguageStats(shares: readonly LanguageShare[]): string {
   if (shares.length === 0) throw new Error('language stats: no tracked source files')
-  const rounded = roundedShares(shares.map(entry => ({ key: entry.language, share: entry.share })))
-  const alt = `语言构成：${shares.map(entry => `${entry.language} ${(rounded.get(entry.language) ?? 0).toFixed(1)}%`).join('、')}`
+  const grouped = groupedLanguageShares(shares)
+  const rounded = roundedShares(grouped.map(entry => ({ key: entry.language, share: entry.share })))
+  const alt = `语言构成：${grouped.map(entry => `${entry.language} ${(rounded.get(entry.language) ?? 0).toFixed(1)}%`).join('、')}`
   return `<img src="${SVG}" width="${README_IMAGE_WIDTH}" alt="${escapeXml(alt)}">`
 }
 

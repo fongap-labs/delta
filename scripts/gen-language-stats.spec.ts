@@ -8,11 +8,13 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   LANGUAGE_BY_EXTENSION,
   LANGUAGE_COLORS,
+  groupedLanguageShares,
   languageShares,
   renderLanguageStats,
   renderLanguageSvg,
   roundedShares,
   trackedFiles,
+  type LanguageShare,
   type TrackedFile,
 } from './gen-language-stats.ts'
 
@@ -24,6 +26,21 @@ afterEach(() => {
 
 function files(...entries: Array<[string, number]>): TrackedFile[] {
   return entries.map(([path, size]) => ({ path, size }))
+}
+
+/** Real shares whose tail falls below 0.1%, so both grouping rules apply. */
+function groupedSample(): LanguageShare[] {
+  return languageShares(files(
+    ['a.ts', 990_000],
+    ['b.css', 3_000],
+    ['c.js', 2_000],
+    ['d.ps1', 1_000],
+    ['e.c', 1_000],
+    ['f.cpp', 1_000],
+    ['g.py', 1_000],
+    ['h.nsh', 1_000],
+    ['i.sh', 1_000],
+  ))
 }
 
 describe('languageShares', () => {
@@ -67,6 +84,54 @@ describe('roundedShares', () => {
   })
 })
 
+describe('groupedLanguageShares', () => {
+  function shares(...entries: Array<[string, number]>): LanguageShare[] {
+    const total = entries.reduce((sum, [, bytes]) => sum + bytes, 0)
+    return entries.map(([language, bytes]) => ({ language, bytes, share: bytes / total * 100 }))
+  }
+
+  it('groups languages below 0.1% even when ranked inside the top six', () => {
+    const grouped = groupedLanguageShares(groupedSample())
+
+    expect(grouped.map(entry => entry.language)).toEqual(['TypeScript', 'CSS', 'JavaScript', 'Other'])
+    expect(grouped.at(-1)?.bytes).toBe(6_000)
+    // Other stays last even though its merged share exceeds smaller named entries.
+    expect(grouped.at(-1)?.share).toBeGreaterThan(grouped[1]?.share ?? 0)
+  })
+
+  it('groups the seventh rank and later into Other', () => {
+    const grouped = groupedLanguageShares(shares(
+      ['TypeScript', 700],
+      ['CSS', 600],
+      ['JavaScript', 500],
+      ['PowerShell', 400],
+      ['C', 300],
+      ['C++', 200],
+      ['Python', 100],
+      ['NSIS', 50],
+    ))
+
+    expect(grouped.map(entry => entry.language)).toEqual(['TypeScript', 'CSS', 'JavaScript', 'PowerShell', 'C', 'C++', 'Other'])
+    expect(grouped.at(-1)).toMatchObject({ language: 'Other', bytes: 150 })
+  })
+
+  it('keeps a language at exactly 0.1%', () => {
+    const grouped = groupedLanguageShares(shares(['TypeScript', 999], ['CSS', 1]))
+
+    expect(grouped.map(entry => entry.language)).toEqual(['TypeScript', 'CSS'])
+  })
+
+  it('does not add Other when every language qualifies', () => {
+    const input = shares(['TypeScript', 900], ['CSS', 60], ['JavaScript', 40])
+
+    expect(groupedLanguageShares(input)).toEqual(input)
+  })
+
+  it('is empty for an empty composition', () => {
+    expect(groupedLanguageShares([])).toEqual([])
+  })
+})
+
 describe('renderLanguageSvg', () => {
   const shares = languageShares(files(['a.ts', 750], ['b.css', 250]))
 
@@ -87,6 +152,16 @@ describe('renderLanguageSvg', () => {
     expect(svg).toContain('aria-label="语言构成：TypeScript 75.0%、CSS 25.0%"')
   })
 
+  it('renders Other as the last segment and legend entry', () => {
+    const svg = renderLanguageSvg(groupedSample())
+
+    expect(svg.match(/<rect x=/g)).toHaveLength(4)
+    expect(svg).toContain('fill="#8b949e"')
+    expect(svg).toContain('Other 0.6%')
+    expect(svg).not.toContain('Python')
+    expect(svg).toContain('aria-label="语言构成：TypeScript 98.9%、CSS 0.3%、JavaScript 0.2%、Other 0.6%"')
+  })
+
   it('rejects an empty composition', () => {
     expect(() => renderLanguageSvg([])).toThrow(/no tracked source files/)
   })
@@ -98,6 +173,12 @@ describe('renderLanguageStats', () => {
 
     expect(region).toContain('<img src="docs/assets/language-composition.svg" width="80%"')
     expect(region).toContain('alt="语言构成：TypeScript 75.0%、CSS 25.0%"')
+  })
+
+  it('reports the grouped Other in the alt text', () => {
+    const region = renderLanguageStats(groupedSample())
+
+    expect(region).toContain('alt="语言构成：TypeScript 98.9%、CSS 0.3%、JavaScript 0.2%、Other 0.6%"')
   })
 
   it('rejects an empty composition', () => {
