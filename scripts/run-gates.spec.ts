@@ -400,7 +400,7 @@ describe('gate graph validation', () => {
 
     expect(ids.slice(0, 11)).toEqual([
       'doc-typecheck', 'doc-graphs', 'cli-help', 'markdown-links', 'type-equivalence',
-      'cordis-catalog', 'cordis-inspect-catalog', 'workflow-guest', 'mermaid', 'markdown-wrap', 'client-catalog',
+      'cordis-catalog', 'cordis-inspect-catalog', 'workflow-guest', 'mermaid', 'language-stats', 'markdown-wrap',
     ])
   })
 

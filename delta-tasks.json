@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "repository": "https://github.com/fongap-labs/delta",
-  "target_branch": "dev",
+  "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
   "last_updated": "2026-12-17T23:08:16.531Z",
   "dependency_exceptions": [
