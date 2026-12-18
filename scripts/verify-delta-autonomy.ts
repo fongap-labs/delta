@@ -389,9 +389,9 @@ function checkProductIdentityAndUi(rootPath: string, failures: string[]): void {
   for (const path of ['apps/desktop/resources/delta-brand/delta.ico', 'apps/desktop/resources/delta-brand/delta-logo-256x256.png', 'apps/desktop/resources/delta-brand/delta-logo-512x512.png', 'packages/client/ui-brand-official/src/client/assets/delta-logo-256x256.png']) {
     if (!existsSync(resolve(rootPath, path))) failures.push(`${path}: Delta brand asset is missing`)
   }
-  const brand = readFileSync(resolve(rootPath, 'packages/delta/product-brand/src/index.ts'), 'utf8')
+  const brand = readFileSync(resolve(rootPath, 'packages/delta/product-brand/src/identity.ts'), 'utf8')
   for (const marker of ["PRODUCT_NAME = 'Delta'", "dataHomeEnvironment: 'DELTA_HOME'", "legacyHomeEnvironment: 'DSH_HOME'", "engineField: 'engines.dsh'"]) {
-    if (!brand.includes(marker)) failures.push(`packages/delta/product-brand/src/index.ts: missing identity marker ${marker}`)
+    if (!brand.includes(marker)) failures.push(`packages/delta/product-brand/src/identity.ts: missing identity marker ${marker}`)
   }
   const webRows = readRows('packages/bundle/web-app/cordis.patch.yml', rootPath, failures)
   if (webRows.some(entry => entry.name === '@deepseek-ai/dsh-client-ui-brand-official')) {
