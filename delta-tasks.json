@@ -8689,9 +8689,49 @@
         {
           "id": "G71-A01",
           "description": "P1 集中验收全部必需项通过并记录真实证据",
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "commands": [
+            "node scripts/delta-verify.mjs --ci",
+            "pnpm exec tsx scripts/verify-dependency-gate.ts",
+            "pnpm exec tsx scripts/verify-product-neutrality.ts",
+            "pnpm exec tsx scripts/verify-engine-contract.ts --self-test",
+            "pnpm exec tsx scripts/verify-default-product-isolation.ts",
+            "pnpm exec tsx scripts/verify-delta-autonomy.ts --self-test",
+            "pnpm exec tsx scripts/verify-runtime-closure.ts",
+            "pnpm exec tsx scripts/verify-client-domain-graph.ts",
+            "pnpm exec tsx scripts/verify-package-boundaries.ts",
+            "pnpm exec tsx scripts/verify-plugin-entry-exports.ts",
+            "pnpm run build:check",
+            "pnpm run constraints",
+            "pnpm exec tsx scripts/release/verify.ts --family dsh",
+            "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts scripts/package-graph.spec.ts scripts/verify-dependency-gate.spec.ts scripts/verify-package-boundaries.spec.ts packages/delta/product-brand/tests/brand.spec.ts packages/web/web/tests/web.spec.ts packages/web/web/tests/address-policy.spec.ts"
+          ],
+          "inputs": [
+            "scripts/delta-verify.mjs",
+            "scripts/verify-dependency-gate.ts",
+            "scripts/verify-product-neutrality.ts",
+            "scripts/verify-engine-contract.ts",
+            "scripts/verify-default-product-isolation.ts",
+            "scripts/verify-delta-autonomy.ts",
+            "scripts/verify-runtime-closure.ts",
+            "scripts/verify-client-domain-graph.ts",
+            "scripts/verify-package-boundaries.ts",
+            "scripts/verify-plugin-entry-exports.ts",
+            "scripts/delta-task-lib.mjs",
+            "scripts/delta-task-select.mjs",
+            "scripts/delta-task-verify.mjs",
+            "scripts/delta-task.spec.ts",
+            "scripts/package-graph.ts",
+            "scripts/package-graph.spec.ts",
+            "scripts/verify-dependency-gate.spec.ts",
+            "scripts/verify-package-boundaries.spec.ts",
+            "packages/delta/product-brand",
+            "packages/web/web",
+            "package.json",
+            "pnpm-workspace.yaml",
+            ".github/release.manifest.json"
+          ],
+          "evidence": [],
+          "test_entry": "scripts/run-gates.ts"
         }
       ]
     }
