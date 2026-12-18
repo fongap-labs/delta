@@ -1,22 +1,21 @@
 /**
- * Generate the README language-composition table from working-tree source
- * sizes. Languages come from a fixed extension map; documentation, data,
- * assets and build inputs are excluded. Shares use the largest-remainder
- * method so the displayed percentages always sum to exactly 100.00%. `--check`
- * verifies the README region instead of rewriting it.
+ * Generate the README language-composition display from the Git index.
+ * Languages come from a fixed extension map with GitHub's linguist colors;
+ * documentation, data, assets and build inputs are excluded. The script
+ * rewrites one generated region of `README.md` and the SVG legend it embeds,
+ * using largest-remainder rounding so displayed percentages sum to exactly
+ * 100.00%. `--check` verifies both artifacts instead of rewriting them.
  */
 
 import { execFileSync } from 'node:child_process'
-import { lstatSync, readFileSync, writeFileSync, type Stats } from 'node:fs'
-import { resolve } from 'node:path'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 import { generatedRegions, renderGeneratedRegion, spliceGeneratedRegion } from './generated-markdown-regions.ts'
 
 const root = resolve(import.meta.dirname, '..')
 const README = 'README.md'
+const SVG = 'docs/assets/language-composition.svg'
 const SLUG = 'readme-language-stats'
-
-/** Languages listed individually before the grouped remainder. */
-const LISTED_LANGUAGES = 4
 
 /** Language by lowercase extension; unlisted extensions are documentation, data, assets or build inputs and do not count. */
 export const LANGUAGE_BY_EXTENSION: Readonly<Record<string, string>> = {
@@ -38,17 +37,68 @@ export const LANGUAGE_BY_EXTENSION: Readonly<Record<string, string>> = {
   '.sh': 'Shell',
 }
 
+/** GitHub linguist color per language, used by the SVG bar and legend. */
+export const LANGUAGE_COLORS: Readonly<Record<string, string>> = {
+  TypeScript: '#3178c6',
+  JavaScript: '#f1e05a',
+  CSS: '#563d7c',
+  PowerShell: '#012456',
+  NSIS: '#222222',
+  'C#': '#178600',
+  C: '#555555',
+  'C++': '#f34b7d',
+  Python: '#3572A5',
+  HTML: '#e34c26',
+  Shell: '#89e051',
+}
+
+/** Color of a language without a registered linguist color. */
+const FALLBACK_COLOR = '#8b949e'
+
+/** Width of the SVG canvas and of the embedded image in pixels. */
+const SVG_WIDTH = 460
+/** Height of the stacked bar in pixels. */
+const BAR_HEIGHT = 8
+/** Vertical gap between the bar and the legend in pixels. */
+const LEGEND_GAP = 10
+/** Line height of one legend row in pixels. */
+const LEGEND_LINE = 18
+/** Radius of one legend dot in pixels. */
+const LEGEND_DOT_RADIUS = 4
+/** Horizontal gap between a legend dot and its label in pixels. */
+const LEGEND_DOT_GAP = 4
+/** Horizontal gap between legend entries in pixels. */
+const LEGEND_ENTRY_GAP = 16
+/** Font size of the legend in pixels. */
+const LEGEND_FONT_SIZE = 12
+/** Baseline offset inside one legend row in pixels. */
+const LEGEND_BASELINE = 10
+/** Estimated advance of one narrow character at the legend font size. */
+const NARROW_WIDTH = 6.6
+/** Estimated advance of one wide (CJK) character at the legend font size. */
+const WIDE_WIDTH = 12
+/** Characters treated as full-width when estimating legend width. */
+const WIDE_CHARACTER = /[\u2e80-\u9fff\ua960-\ua97f\uac00-\ud7ff\uf900-\ufaff\ufe10-\ufe6f\uff00-\uffef]/
+
 /** One counted file's repository-relative path and byte size. */
 export interface TrackedFile {
   path: string
   size: number
 }
 
-/** One display group's byte total and exact percentage share. */
+/** One language's byte total and exact percentage share. */
 export interface LanguageShare {
   language: string
   bytes: number
   share: number
+}
+
+/** One legend entry placed on the SVG canvas. */
+interface LegendEntry {
+  label: string
+  percent: number
+  color: string
+  x: number
 }
 
 /**
@@ -93,74 +143,191 @@ export function roundedShares(shares: readonly { key: string; share: number }[])
 }
 
 /**
- * Render the generated table: the largest languages individually, the rest grouped.
+ * Render the GitHub-style language bar and legend as a standalone SVG.
  * @param shares - language shares from {@link languageShares}.
- * @returns the Markdown table body.
+ * @returns the SVG document, ending with a newline.
  */
-export function renderLanguageStats(shares: readonly LanguageShare[]): string {
+export function renderLanguageSvg(shares: readonly LanguageShare[]): string {
   if (shares.length === 0) throw new Error('language stats: no tracked source files')
-  const listed = shares.slice(0, LISTED_LANGUAGES)
-  const rest = shares.slice(LISTED_LANGUAGES)
-  const groups = [
-    ...listed.map(entry => ({ key: entry.language, bytes: entry.bytes })),
-    ...rest.length > 0
-      ? [{ key: `其他（${rest.map(entry => entry.language).join('、')}）`, bytes: rest.reduce((sum, entry) => sum + entry.bytes, 0) }]
-      : [],
-  ]
-  const total = groups.reduce((sum, group) => sum + group.bytes, 0)
-  const rounded = roundedShares(groups.map(group => ({ key: group.key, share: group.bytes / total * 100 })))
-  const rows = groups.map(group => `| ${group.key} | ${(rounded.get(group.key) ?? 0).toFixed(2)}% |`)
-  return ['| 语言 | 占比 |', '|---|---|', ...rows].join('\n')
+  const rounded = roundedShares(shares.map(entry => ({ key: entry.language, share: entry.share })))
+  const labels = shares.map(entry => ({
+    label: entry.language,
+    percent: rounded.get(entry.language) ?? 0,
+    color: LANGUAGE_COLORS[entry.language] ?? FALLBACK_COLOR,
+  }))
+  const segments: string[] = []
+  let offset = 0
+  shares.forEach((entry, index) => {
+    const width = index === shares.length - 1 ? SVG_WIDTH - offset : entry.share / 100 * SVG_WIDTH
+    segments.push(`<rect x="${number(offset)}" y="0" width="${number(width)}" height="${BAR_HEIGHT}" fill="${labels[index]?.color ?? FALLBACK_COLOR}"/>`)
+    offset += width
+  })
+  const rows: LegendEntry[][] = []
+  let row: LegendEntry[] = []
+  let cursor = 0
+  for (const entry of labels) {
+    const width = LEGEND_DOT_RADIUS * 2 + LEGEND_DOT_GAP + textWidth(`${entry.label} ${entry.percent.toFixed(2)}%`)
+    if (row.length > 0 && cursor + width > SVG_WIDTH) {
+      rows.push(row)
+      row = []
+      cursor = 0
+    }
+    row.push({ ...entry, x: cursor })
+    cursor += width + LEGEND_ENTRY_GAP
+  }
+  if (row.length > 0) rows.push(row)
+  const height = BAR_HEIGHT + LEGEND_GAP + rows.length * LEGEND_LINE + 2
+  const alt = `语言构成：${labels.map(entry => `${entry.label} ${entry.percent.toFixed(2)}%`).join('、')}`
+  const legend = rows.flatMap((entries, rowIndex) => {
+    const baseline = BAR_HEIGHT + LEGEND_GAP + rowIndex * LEGEND_LINE + LEGEND_BASELINE
+    return entries.flatMap(entry => [
+      `<circle cx="${number(entry.x + LEGEND_DOT_RADIUS)}" cy="${number(baseline - LEGEND_DOT_RADIUS)}" r="${LEGEND_DOT_RADIUS}" fill="${entry.color}"/>`,
+      `<text x="${number(entry.x + LEGEND_DOT_RADIUS * 2 + LEGEND_DOT_GAP)}" y="${number(baseline)}">${escapeXml(entry.label)} ${entry.percent.toFixed(2)}%</text>`,
+    ])
+  })
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${SVG_WIDTH}" height="${number(height)}" viewBox="0 0 ${SVG_WIDTH} ${number(height)}" role="img" aria-label="${escapeXml(alt)}">`,
+    `  <style>text{font:${LEGEND_FONT_SIZE}px -apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif;fill:#57606a}@media (prefers-color-scheme:dark){text{fill:#9198a1}}</style>`,
+    `  <defs><clipPath id="bar"><rect width="${SVG_WIDTH}" height="${BAR_HEIGHT}" rx="${BAR_HEIGHT / 2}"/></clipPath></defs>`,
+    '  <g clip-path="url(#bar)">',
+    ...segments.map(segment => `    ${segment}`),
+    '  </g>',
+    ...legend.map(item => `  ${item}`),
+    '</svg>',
+    '',
+  ].join('\n')
 }
 
 /**
- * Read tracked and not-yet-tracked (but not ignored) files from the working tree.
- * Working-tree sizes keep the region stable across the commit that adds it:
- * generated values describe the tree about to be committed, not its parent.
- * @returns one entry per regular file.
+ * Render the generated README region that embeds the SVG.
+ * @param shares - language shares from {@link languageShares}.
+ * @returns one HTML image tag with the composition in its alt text.
  */
-export function trackedFiles(): TrackedFile[] {
-  const output = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
-    cwd: root,
+export function renderLanguageStats(shares: readonly LanguageShare[]): string {
+  if (shares.length === 0) throw new Error('language stats: no tracked source files')
+  const rounded = roundedShares(shares.map(entry => ({ key: entry.language, share: entry.share })))
+  const alt = `语言构成：${shares.map(entry => `${entry.language} ${(rounded.get(entry.language) ?? 0).toFixed(2)}%`).join('、')}`
+  return `<img src="${SVG}" width="${SVG_WIDTH}" alt="${escapeXml(alt)}">`
+}
+
+/**
+ * Read staged file paths and sizes from the Git index of the current branch,
+ * so the generated values describe the commit being prepared rather than
+ * unrelated working-tree edits.
+ * @param directory - repository directory; defaults to this script's root.
+ * @returns one entry per regular staged file.
+ */
+export function trackedFiles(directory = root): TrackedFile[] {
+  const entries = execFileSync('git', ['ls-files', '-z', '-s'], {
+    cwd: directory,
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
+  }).split('\0').filter(Boolean).flatMap((line) => {
+    const tab = line.indexOf('\t')
+    if (tab === -1) return []
+    const [mode, sha, stage] = line.slice(0, tab).split(' ')
+    // Unmerged stages and submodule gitlinks have no single regular file blob.
+    if (stage !== '0' || mode === '160000') return []
+    return [{ path: line.slice(tab + 1), sha: sha ?? '' }]
   })
-  return output.split('\0').filter(Boolean).flatMap((path) => {
-    let stat: Stats
-    try {
-      stat = lstatSync(resolve(root, path))
-    } catch {
-      // A staged deletion has no working-tree file.
-      return []
-    }
-    return stat.isFile() ? [{ path, size: stat.size }] : []
+  if (entries.length === 0) return []
+  const described = execFileSync('git', ['cat-file', '--batch-check=%(objectname) %(objecttype) %(objectsize)'], {
+    cwd: directory,
+    input: entries.map(entry => entry.sha).join('\n'),
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  }).trim().split('\n')
+  if (described.length !== entries.length) throw new Error('language stats: git cat-file returned an unexpected entry count')
+  return entries.map((entry, index) => {
+    const [sha, type, size] = (described[index] ?? '').split(' ')
+    if (sha !== entry.sha || type !== 'blob') throw new Error(`language stats: ${entry.path} is not a readable blob`)
+    return { path: entry.path, size: Number(size) }
   })
 }
 
-/** The generated region for the current working tree. */
+/** The generated README region for the current index. */
 export function languageStatsRegion(): string {
   return renderGeneratedRegion(SLUG, renderLanguageStats(languageShares(trackedFiles())))
 }
 
+/** The generated SVG for the current index. */
+export function languageStatsSvg(): string {
+  return renderLanguageSvg(languageShares(trackedFiles()))
+}
+
 /**
- * Rewrite the README region, or verify it with `--check`.
+ * Rewrite the README region and SVG, or verify them with `--check`.
  * @param check - compare instead of writing; throws with the regeneration command on drift.
  */
 export function main(check = false): void {
-  const path = resolve(root, README)
-  const content = readFileSync(path, 'utf8')
+  const readmePath = resolve(root, README)
+  const svgPath = resolve(root, SVG)
   const region = languageStatsRegion()
-  if (!check) {
-    writeFileSync(path, spliceGeneratedRegion(content, region))
+  const svg = languageStatsSvg()
+  if (check) {
+    const matches = generatedRegions(readFileSync(readmePath, 'utf8')).filter(candidate => candidate.slug === SLUG)
+    if (matches.length !== 1) {
+      throw new Error(`language stats: expected exactly 1 generated region '${SLUG}' in ${README}, found ${matches.length}`)
+    }
+    if (matches[0]?.text !== region) {
+      throw new Error('language stats: README display is stale; run `pnpm run gen-language-stats` and commit the result')
+    }
+    if (!existsSync(svgPath) || readFileSync(svgPath, 'utf8') !== svg) {
+      throw new Error(`language stats: ${SVG} is missing or stale; run \`pnpm run gen-language-stats\` and commit the result`)
+    }
     return
   }
-  const matches = generatedRegions(content).filter(candidate => candidate.slug === SLUG)
-  if (matches.length !== 1) {
-    throw new Error(`language stats: expected exactly 1 generated region '${SLUG}' in ${README}, found ${matches.length}`)
+  assertNoUnstagedChanges(README)
+  assertNoUnstagedChanges(SVG)
+  writeFileSync(readmePath, spliceGeneratedRegion(readFileSync(readmePath, 'utf8'), region))
+  mkdirSync(dirname(svgPath), { recursive: true })
+  writeFileSync(svgPath, svg)
+}
+
+/**
+ * Refuse to regenerate a file with unstaged edits: the commit hook stages the
+ * whole file, which would otherwise swallow unrelated changes.
+ * @param path - repository-relative path to check.
+ */
+function assertNoUnstagedChanges(path: string): void {
+  try {
+    execFileSync('git', ['diff', '--quiet', '--', path], { cwd: root })
+  } catch {
+    throw new Error(`language stats: ${path} has unstaged changes; commit or stash them before regenerating`)
   }
-  if (matches[0]?.text !== region) {
-    throw new Error('language stats: README table is stale; run `pnpm run gen-language-stats` and commit the result')
-  }
+}
+
+/**
+ * Estimate the rendered width of a legend label.
+ * @param text - label at the legend font size.
+ * @returns approximate width in pixels.
+ */
+function textWidth(text: string): number {
+  let width = 0
+  for (const character of text) width += WIDE_CHARACTER.test(character) ? WIDE_WIDTH : NARROW_WIDTH
+  return width
+}
+
+/**
+ * Escape text for XML content and attributes.
+ * @param value - raw text.
+ * @returns the escaped text.
+ */
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+/**
+ * Format one SVG coordinate deterministically.
+ * @param value - pixel value.
+ * @returns the value rounded to hundredths without trailing zeros.
+ */
+function number(value: number): string {
+  return String(Math.round(value * 100) / 100)
 }
 
 if (process.argv[1] && import.meta.filename === resolve(process.argv[1])) {

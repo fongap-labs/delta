@@ -1,7 +1,26 @@
-/** Language aggregation, rounding and grouping stay deterministic at display precision. */
+/** Language aggregation, rounding, SVG layout and index sizing stay deterministic. */
 
-import { describe, expect, it } from 'vitest'
-import { languageShares, renderLanguageStats, roundedShares, type TrackedFile } from './gen-language-stats.ts'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
+import {
+  LANGUAGE_BY_EXTENSION,
+  LANGUAGE_COLORS,
+  languageShares,
+  renderLanguageStats,
+  renderLanguageSvg,
+  roundedShares,
+  trackedFiles,
+  type TrackedFile,
+} from './gen-language-stats.ts'
+
+const directories: string[] = []
+
+afterEach(() => {
+  for (const directory of directories.splice(0)) rmSync(directory, { recursive: true, force: true })
+})
 
 function files(...entries: Array<[string, number]>): TrackedFile[] {
   return entries.map(([path, size]) => ({ path, size }))
@@ -27,6 +46,12 @@ describe('languageShares', () => {
   it('is empty when nothing maps to a language', () => {
     expect(languageShares(files(['a.md', 10], ['b.json', 20]))).toEqual([])
   })
+
+  it('assigns a linguist color to every mapped language', () => {
+    for (const language of new Set(Object.values(LANGUAGE_BY_EXTENSION))) {
+      expect(LANGUAGE_COLORS[language]).toMatch(/^#[0-9a-f]{6}$/i)
+    }
+  })
 })
 
 describe('roundedShares', () => {
@@ -42,22 +67,54 @@ describe('roundedShares', () => {
   })
 })
 
+describe('renderLanguageSvg', () => {
+  const shares = languageShares(files(['a.ts', 750], ['b.css', 250]))
+
+  it('draws a proportional bar whose segments span the canvas', () => {
+    const svg = renderLanguageSvg(shares)
+
+    expect(svg).toContain('width="345" height="8" fill="#3178c6"')
+    expect(svg).toContain('x="345" y="0" width="115" height="8" fill="#563d7c"')
+    expect(svg.startsWith('<svg')).toBe(true)
+    expect(svg.endsWith('</svg>\n')).toBe(true)
+  })
+
+  it('renders the legend and accessible label from rounded percentages', () => {
+    const svg = renderLanguageSvg(shares)
+
+    expect(svg).toContain('TypeScript 75.00%')
+    expect(svg).toContain('CSS 25.00%')
+    expect(svg).toContain('aria-label="语言构成：TypeScript 75.00%、CSS 25.00%"')
+  })
+
+  it('rejects an empty composition', () => {
+    expect(() => renderLanguageSvg([])).toThrow(/no tracked source files/)
+  })
+})
+
 describe('renderLanguageStats', () => {
-  it('lists the four largest languages and groups the rest', () => {
-    const shares = ['TypeScript', 'CSS', 'JavaScript', 'PowerShell', 'C', 'Python'].map((language, index) => ({
-      language,
-      bytes: 100 - index * 10,
-      share: 0,
-    }))
+  it('embeds the generated SVG with the composition in its alt text', () => {
+    const region = renderLanguageStats(languageShares(files(['a.ts', 750], ['b.css', 250])))
 
-    const table = renderLanguageStats(shares)
-
-    expect(table).toContain('| TypeScript |')
-    expect(table).toContain('| PowerShell |')
-    expect(table).toContain('| 其他（C、Python） |')
+    expect(region).toContain('<img src="docs/assets/language-composition.svg" width="460"')
+    expect(region).toContain('alt="语言构成：TypeScript 75.00%、CSS 25.00%"')
   })
 
   it('rejects an empty composition', () => {
     expect(() => renderLanguageStats([])).toThrow(/no tracked source files/)
+  })
+})
+
+describe('trackedFiles', () => {
+  it('reads staged sizes from the index instead of the working tree', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'dsh-language-stats-'))
+    directories.push(directory)
+    execFileSync('git', ['init', '-q'], { cwd: directory })
+    writeFileSync(join(directory, 'staged.ts'), 'x'.repeat(100))
+    execFileSync('git', ['add', 'staged.ts'], { cwd: directory })
+    writeFileSync(join(directory, 'staged.ts'), 'x'.repeat(250))
+    writeFileSync(join(directory, 'untracked.ts'), 'x'.repeat(999))
+
+    expect(trackedFiles(directory)).toEqual([{ path: 'staged.ts', size: 100 }])
   })
 })
