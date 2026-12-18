@@ -92,10 +92,10 @@ describe('official browser-brand plugin', () => {
     expect(name.container.textContent).toBe('Delta')
     name.unmount()
 
-    const mark = render(<OfficialBrandMark size={34} />)
+    const mark = render(<OfficialBrandMark size={34} logo="delta-logo.png" />)
     expect(mark.container.querySelector('img')?.getAttribute('alt')).toBe('')
     expect(mark.container.querySelector('img')?.getAttribute('width')).toBe('34')
-    mark.rerender(<OfficialBrandMark size={24} />)
+    mark.rerender(<OfficialBrandMark size={24} logo="delta-logo.png" />)
     expect(mark.container.querySelector('img')?.getAttribute('width')).toBe('24')
   })
 })
