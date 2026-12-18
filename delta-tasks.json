@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-18T15:50:15.587Z",
+  "last_updated": "2026-12-18T16:17:06.657Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -1096,6 +1096,54 @@
               "recorded_at": "2026-12-13T16:06:58.996Z",
               "pr": null,
               "input_fingerprint": "sha256:837048ee4c929db366c107d6f5ed9797269a7307d0ea4072f494b1e99a17df22"
+            },
+            {
+              "source_sha": "5be04942af0b648664e940ffc800386033827fe8",
+              "command": "pnpm exec tsx scripts/verify-dependency-gate.ts",
+              "test_entry": "scripts/verify-dependency-gate.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:25e7a44cc93edca7088f1bc032dea9ae161257c6b4d4a54844822ed5a8fe747f",
+              "input_fingerprint": "sha256:65824c1bfea7f81fe0e2aae2a47e80e1c01c64284b9ecf7c3a1951c6787479e4",
+              "recorded_at": "2026-12-18T16:16:33.367Z",
+              "pr": null
+            },
+            {
+              "source_sha": "5be04942af0b648664e940ffc800386033827fe8",
+              "command": "pnpm exec tsx scripts/verify-product-neutrality.ts",
+              "test_entry": "scripts/verify-dependency-gate.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
+              "input_fingerprint": "sha256:65824c1bfea7f81fe0e2aae2a47e80e1c01c64284b9ecf7c3a1951c6787479e4",
+              "recorded_at": "2026-12-18T16:16:34.084Z",
+              "pr": null
+            },
+            {
+              "source_sha": "5be04942af0b648664e940ffc800386033827fe8",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-product-use.spec.ts",
+              "test_entry": "scripts/verify-dependency-gate.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:30b6512237659070c98df27728cfa64d636eb5ef9a4ba2921c8608f6030d2f08",
+              "input_fingerprint": "sha256:65824c1bfea7f81fe0e2aae2a47e80e1c01c64284b9ecf7c3a1951c6787479e4",
+              "recorded_at": "2026-12-18T16:16:44.530Z",
+              "pr": null
+            },
+            {
+              "source_sha": "5be04942af0b648664e940ffc800386033827fe8",
+              "command": "pnpm exec tsx scripts/verify-subsystem-pages.ts",
+              "test_entry": "scripts/verify-dependency-gate.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:ba94c5a832cec37bf6608d7c17deb8ebdc7918186e390a2ead19bd5104e6d34d",
+              "input_fingerprint": "sha256:65824c1bfea7f81fe0e2aae2a47e80e1c01c64284b9ecf7c3a1951c6787479e4",
+              "recorded_at": "2026-12-18T16:16:46.846Z",
+              "pr": null
             }
           ]
         }
@@ -1221,11 +1269,15 @@
           "description": "真实依赖图无循环依赖且可定位违规",
           "test_entry": "scripts/verify-dependency-gate.ts",
           "commands": [
-            "pnpm exec tsx scripts/verify-dependency-gate.ts"
+            "pnpm exec tsx scripts/verify-dependency-gate.ts",
+            "node node_modules/vitest/vitest.mjs run scripts/package-graph.spec.ts scripts/verify-dependency-gate.spec.ts"
           ],
           "inputs": [
             "scripts/verify-dependency-gate.ts",
+            "scripts/verify-dependency-gate.spec.ts",
             "scripts/package-graph.ts",
+            "scripts/package-graph.spec.ts",
+            "scripts/check-workspace-constraints.ts",
             "package.json",
             "pnpm-workspace.yaml",
             "packages/*/*/package.json"
@@ -1361,6 +1413,30 @@
               "artifact_digest": "sha256:40e12e6e5a1150e12281c3c5add42209b26cca5a8dd24e81778aa2e334e0484b",
               "input_fingerprint": "sha256:4ffa36cf7097a4bce65af42ea9e72ec26e04d1cfe72aac3aa37b1e2997986537",
               "recorded_at": "2026-12-18T15:48:40.369Z",
+              "pr": null
+            },
+            {
+              "source_sha": "5be04942af0b648664e940ffc800386033827fe8",
+              "command": "pnpm exec tsx scripts/verify-dependency-gate.ts",
+              "test_entry": "scripts/verify-dependency-gate.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:25e7a44cc93edca7088f1bc032dea9ae161257c6b4d4a54844822ed5a8fe747f",
+              "input_fingerprint": "sha256:59c0a2e0b5a1ce8759fa1995d063c77babbde41c3d9bfb2c403ff3f0ee117e87",
+              "recorded_at": "2026-12-18T16:15:18.202Z",
+              "pr": null
+            },
+            {
+              "source_sha": "5be04942af0b648664e940ffc800386033827fe8",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/package-graph.spec.ts scripts/verify-dependency-gate.spec.ts",
+              "test_entry": "scripts/verify-dependency-gate.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:3f3e9f3e7d8eacf7b511fd0fb7306a60cf4ad079cc9d3bffb61504603540d500",
+              "input_fingerprint": "sha256:59c0a2e0b5a1ce8759fa1995d063c77babbde41c3d9bfb2c403ff3f0ee117e87",
+              "recorded_at": "2026-12-18T16:15:21.179Z",
               "pr": null
             }
           ]
@@ -1640,6 +1716,30 @@
               "artifact_digest": "sha256:44fb7d78c974435b4d0ddfa407f2b3631fba7cd8c7476902f44e7fdbcb3c97a8",
               "input_fingerprint": "sha256:d53c23fcb5cc2feb926679e7268cfb786a89420a5b20950bc28f180c177a6db7",
               "recorded_at": "2026-12-18T15:49:29.156Z",
+              "pr": null
+            },
+            {
+              "source_sha": "5be04942af0b648664e940ffc800386033827fe8",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-repository-references.spec.ts",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:e60ac3ddeca3b32d101f0fee35a02e42895b0cf8d18d86e0e23a2ba27896fd5c",
+              "input_fingerprint": "sha256:d53c23fcb5cc2feb926679e7268cfb786a89420a5b20950bc28f180c177a6db7",
+              "recorded_at": "2026-12-18T16:15:36.028Z",
+              "pr": null
+            },
+            {
+              "source_sha": "5be04942af0b648664e940ffc800386033827fe8",
+              "command": "pnpm exec tsx scripts/verify-repository-references.ts",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:44fb7d78c974435b4d0ddfa407f2b3631fba7cd8c7476902f44e7fdbcb3c97a8",
+              "input_fingerprint": "sha256:d53c23fcb5cc2feb926679e7268cfb786a89420a5b20950bc28f180c177a6db7",
+              "recorded_at": "2026-12-18T16:15:43.351Z",
               "pr": null
             }
           ]
@@ -3644,6 +3744,54 @@
               "recorded_at": "2026-12-14T11:40:46.267Z",
               "pr": null,
               "input_fingerprint": "sha256:ee56c516b607bdbe22e05fef26e15c02135f114a33173795053d22bf54b6af4f"
+            },
+            {
+              "source_sha": "5be04942af0b648664e940ffc800386033827fe8",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-product-neutrality.ts",
+              "test_entry": "scripts/verify-runtime-closure.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
+              "input_fingerprint": "sha256:4ce5a31273471200beaf87621e6e319d2082d40e8caaa309427f3fd6bef053bb",
+              "recorded_at": "2026-12-18T16:16:57.899Z",
+              "pr": null
+            },
+            {
+              "source_sha": "5be04942af0b648664e940ffc800386033827fe8",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-dependency-gate.ts",
+              "test_entry": "scripts/verify-runtime-closure.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:25e7a44cc93edca7088f1bc032dea9ae161257c6b4d4a54844822ed5a8fe747f",
+              "input_fingerprint": "sha256:4ce5a31273471200beaf87621e6e319d2082d40e8caaa309427f3fd6bef053bb",
+              "recorded_at": "2026-12-18T16:16:58.964Z",
+              "pr": null
+            },
+            {
+              "source_sha": "5be04942af0b648664e940ffc800386033827fe8",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-engine-contract.ts",
+              "test_entry": "scripts/verify-runtime-closure.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:cda4eeaeaacfa1b2edb57f5e0db7ccf3d1ebadf812d788088b425e7a57ef53f9",
+              "input_fingerprint": "sha256:4ce5a31273471200beaf87621e6e319d2082d40e8caaa309427f3fd6bef053bb",
+              "recorded_at": "2026-12-18T16:16:59.277Z",
+              "pr": null
+            },
+            {
+              "source_sha": "5be04942af0b648664e940ffc800386033827fe8",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-product-use.spec.ts scripts/verify-runtime-closure.spec.ts",
+              "test_entry": "scripts/verify-runtime-closure.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f61ac5ef600d1e458ea545b168858aee7aeaa6d474356926597a2e6c3261d76c",
+              "input_fingerprint": "sha256:4ce5a31273471200beaf87621e6e319d2082d40e8caaa309427f3fd6bef053bb",
+              "recorded_at": "2026-12-18T16:17:06.657Z",
+              "pr": null
             }
           ]
         }
@@ -5328,6 +5476,30 @@
               "artifact_digest": "sha256:40e12e6e5a1150e12281c3c5add42209b26cca5a8dd24e81778aa2e334e0484b",
               "input_fingerprint": "sha256:a9f29c5be8ffd7f87535c100283f9b311a0e6811142fd698d478a1ebd31ce5cc",
               "recorded_at": "2026-12-16T22:21:13.013Z",
+              "pr": null
+            },
+            {
+              "source_sha": "5be04942af0b648664e940ffc800386033827fe8",
+              "command": "pnpm exec tsx scripts/verify-product-neutrality.ts",
+              "test_entry": "scripts/verify-product-neutrality.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
+              "input_fingerprint": "sha256:c7a83f537fba6ab4818dd18b5ce5c5821241d7f2ea188e1ae37fd6b4dfcfa4d5",
+              "recorded_at": "2026-12-18T16:16:47.859Z",
+              "pr": null
+            },
+            {
+              "source_sha": "5be04942af0b648664e940ffc800386033827fe8",
+              "command": "pnpm exec tsx scripts/verify-dependency-gate.ts",
+              "test_entry": "scripts/verify-product-neutrality.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:25e7a44cc93edca7088f1bc032dea9ae161257c6b4d4a54844822ed5a8fe747f",
+              "input_fingerprint": "sha256:c7a83f537fba6ab4818dd18b5ce5c5821241d7f2ea188e1ae37fd6b4dfcfa4d5",
+              "recorded_at": "2026-12-18T16:16:49.190Z",
               "pr": null
             }
           ]
