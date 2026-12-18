@@ -35,12 +35,12 @@ import type { DocumentContent } from './contract/contract.ts'
 import { binaryDocumentPath, matchingDocumentPreviews } from './contract/registry.ts'
 import type { DocumentPreviewDefinition } from './contract/registry.ts'
 import { unviewableBinaryPath } from './contract/unviewable.ts'
-import { PLAIN_BODY_ID } from './text/index.ts'
-import { clearLineMark, loadedPages, lastLineLoaded, markLine, scrollToLine } from './text/lines.ts'
+import { PLAIN_BODY_ID } from './contract/contract.ts'
+import { clearLineMark, loadedPages, lastLineLoaded, markLine, scrollToLine } from './contract/lines.ts'
 import css from './TextPreview.module.css'
 
-export { linesOf, loadedPages, lastLineLoaded, scrollToLine } from './text/lines.ts'
-export type { LoadedPage } from './text/lines.ts'
+export { linesOf, loadedPages, lastLineLoaded, scrollToLine } from './contract/lines.ts'
+export type { LoadedPage } from './contract/lines.ts'
 
 /** Private registration inputs; the framework binds the registry source to useDocumentPreviews. */
 export interface TextPreviewInjected extends TextInjected {

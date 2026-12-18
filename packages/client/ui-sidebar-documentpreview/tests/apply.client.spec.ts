@@ -22,7 +22,7 @@ import { SummaryPreview, SummaryTitle } from '../src/client/markdown/SummaryPrev
 import { TextPreview } from '../src/client/TextPreview.tsx'
 import { TextTitle } from '../src/client/TextTitle.tsx'
 import { TextBody } from '../src/client/text/TextBody.tsx'
-import { PLAIN_BODY_ID } from '../src/client/text/index.ts'
+import { PLAIN_BODY_ID } from '../src/client/contract/contract.ts'
 import { MarkdownBody } from '../src/client/markdown/MarkdownBody.tsx'
 import { MARKDOWN_BODY_ID } from '../src/client/markdown/index.ts'
 import { HtmlBody } from '../src/client/html/HtmlBody.tsx'
