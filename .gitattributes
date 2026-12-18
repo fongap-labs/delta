@@ -26,4 +26,4 @@ e2e/** linguist-detectable=false
 # Real Office files used as edit fixtures: never convert line endings.
 crates/delta-core/tests/fixtures/office/* binary
 # Legacy import left invalid UTF-8 bytes in this file; suppress its text diff until it is rewritten upstream.
-projects/delta/apps/desktop/tests/e2e/unattended.spec.ts -diff
+apps/desktop/tests/e2e/unattended.spec.ts -diff
