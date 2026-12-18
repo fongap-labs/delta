@@ -9,7 +9,7 @@
  * Run `pnpm exec tsx scripts/verify-engine-contract.ts --self-test` to exercise
  * the violating case and confirm the gate can locate it.
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { globSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const root = resolve(import.meta.dirname, '..')
@@ -25,12 +25,19 @@ export const ENGINE_PRIVATE_PACKAGES = Object.freeze([
 /** Public contract package the engine and consumers both depend on. */
 export const CONTRACT_PACKAGE = '@deepseek-ai/dsh-agent'
 
+/** The concrete Agent Loop package that generic capabilities must not import. */
+export const ENGINE_LOOP_PACKAGE = '@deepseek-ai/dsh-agent-loop'
+
+/** Production source prefixes allowed to import the engine loop directly. */
+const ENGINE_OWNED_PREFIXES = ['packages/core/agent-loop/', 'packages/test-support/']
+
 /** Minimal parsed inputs needed to check the contract boundary. */
 export interface ContractInputs {
   readonly contractManifest: Record<string, unknown>
   readonly contractSources: ReadonlyMap<string, string>
   readonly engineManifest: Record<string, unknown>
   readonly engineSource: string
+  readonly productionSources: ReadonlyMap<string, string>
 }
 
 /** Collect dependency names from every manifest section that affects resolution. */
@@ -38,7 +45,7 @@ function declaredDependencies(manifest: Record<string, unknown>): string[] {
   return ['dependencies', 'peerDependencies', 'devDependencies'].flatMap((section) => {
     const value = manifest[section]
     if (value === null || typeof value !== 'object' || Array.isArray(value)) return []
-    return Object.keys(value as Record<string, unknown>)
+    return Object.keys(value)
   })
 }
 
@@ -77,7 +84,26 @@ export function findContractViolations(inputs: ContractInputs): string[] {
   if (!inputs.engineSource.includes('AgentFactory')) {
     violations.push('engine implementation does not consume the exported AgentFactory contract')
   }
+  for (const [file, source] of inputs.productionSources) {
+    if (ENGINE_OWNED_PREFIXES.some(prefix => file.startsWith(prefix))) continue
+    for (const specifier of importedSpecifiers(source)) {
+      if (specifier === ENGINE_LOOP_PACKAGE || specifier.startsWith(`${ENGINE_LOOP_PACKAGE}/`)) {
+        violations.push(`${file} imports engine loop ${specifier}`)
+      }
+    }
+  }
   return violations
+}
+
+/** Read every production source of the package tier, keyed by repo-relative path. */
+function readProductionSources(): Map<string, string> {
+  const sources = new Map<string, string>()
+  for (const file of globSync('packages/*/*/src/**/*.{ts,tsx,mts}', { cwd: root })
+    .map(path => path.replaceAll('\\', '/'))
+    .sort()) {
+    sources.set(file, readFileSync(join(root, file), 'utf8'))
+  }
+  return sources
 }
 
 /** Read all TypeScript sources below one directory, keyed by repo-relative path. */
@@ -105,6 +131,7 @@ function readRealInputs(): ContractInputs {
     contractSources: readSources('packages/core/agent/src'),
     engineManifest: readManifest('packages/core/agent-loop/package.json'),
     engineSource: readFileSync(join(root, 'packages/core/agent-loop/src/index.ts'), 'utf8'),
+    productionSources: readProductionSources(),
   }
 }
 
@@ -117,6 +144,7 @@ function selfTest(): void {
     contractSources: new Map([['packages/core/agent/src/leak.ts', "import AgentLoop from '@deepseek-ai/dsh-agent-loop'"]]),
     engineManifest: {},
     engineSource: 'export default function loop() {}',
+    productionSources: new Map([['packages/core/tools/src/leak.ts', "import AgentLoop from '@deepseek-ai/dsh-agent-loop'"]]),
   }
   const detected = findContractViolations(violating)
   const expected = [
@@ -124,13 +152,14 @@ function selfTest(): void {
     'imports engine-private package',
     'engine manifest does not depend on the public contract',
     'does not consume the exported AgentFactory',
+    'packages/core/tools/src/leak.ts imports engine loop',
   ]
   for (const phrase of expected) {
     if (!detected.some(violation => violation.includes(phrase))) {
       throw new Error(`self-test did not detect: ${phrase}; got ${detected.join('; ')}`)
     }
   }
-  console.log('engine-contract-gate: self-test detected all four fabricated violations.')
+  console.log('engine-contract-gate: self-test detected all five fabricated violations.')
 }
 
 function main(): void {
@@ -138,13 +167,14 @@ function main(): void {
     selfTest()
     return
   }
-  const violations = findContractViolations(readRealInputs())
+  const inputs = readRealInputs()
+  const violations = findContractViolations(inputs)
   if (violations.length > 0) {
     console.error('engine-contract-gate: violations found:')
     for (const violation of violations) console.error(`  ${violation}`)
     process.exit(1)
   }
-  console.log('engine-contract-gate: public seam is independent of engine-private types.')
+  console.log(`engine-contract-gate: public seam is independent of engine-private types across ${String(inputs.productionSources.size)} production sources.`)
 }
 
 main()

@@ -7992,8 +7992,18 @@
         {
           "id": "G65-A01",
           "description": "引擎可独立装配与替换且不形成第二套权威业务状态",
-          "commands": [],
-          "inputs": [],
+          "test_entry": "scripts/verify-engine-contract.ts",
+          "commands": [
+            "pnpm exec tsx scripts/verify-engine-contract.ts",
+            "pnpm exec tsx scripts/verify-engine-contract.ts --self-test"
+          ],
+          "inputs": [
+            "scripts/verify-engine-contract.ts",
+            "packages/core/agent/package.json",
+            "packages/core/agent/src",
+            "packages/core/agent-loop/package.json",
+            "packages/core/agent-loop/src"
+          ],
           "evidence": []
         }
       ]
