@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-18T18:23:09.837Z",
+  "last_updated": "2026-12-18T18:29:35.850Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -7404,6 +7404,18 @@
               "artifact_digest": "sha256:1e366c1120986919796a227b3e052aaea84f263ce04b372aef2b271a44b42167",
               "input_fingerprint": "sha256:17e9153d76d4070a62004b2efff5317be3653941856276964f7856c3b71c285d",
               "recorded_at": "2026-12-18T17:17:10.169Z",
+              "pr": null
+            },
+            {
+              "source_sha": "0cdbab870d54d8a2573dbafc9e8cbeb52008da38",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/check-workspace-constraints.spec.ts scripts/compile-referenced-projects.spec.ts scripts/doc-standard.spec.ts scripts/lint-rule-fingerprint.spec.ts scripts/npm-baseline-packages.spec.ts scripts/rescope-vendor.spec.ts scripts/release/pack.spec.ts scripts/run-gates.spec.ts scripts/verify-no-top-level-await.spec.ts scripts/verify-upgrade-guides.spec.ts --testTimeout=120000",
+              "test_entry": "scripts/doc-standard.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:0e80d5e479f57d52809e5afc5a365d92a8ca9a9764340cdf8694e55218c41054",
+              "input_fingerprint": "sha256:be65ca8387e94836ce9e21674cd87c5dd0732ed5f81553d68ae486c0639d0a7a",
+              "recorded_at": "2026-12-18T18:29:35.846Z",
               "pr": null
             }
           ]
