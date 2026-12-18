@@ -57,7 +57,7 @@ import { PerformanceUsageRow, type PerformanceUsageRowInjected } from './setting
 import { PerformanceUsagePolicy } from './performance-usage.ts'
 import { useTurnDataValue } from './chat/use-turn-data.ts'
 import { bindDisclosure } from './chat/use-disclosure.ts'
-import { useFlowHidden, useMotionHidden } from './chat/flow-motion.ts'
+import { useFlowHidden, useMotionHidden } from './contract/flow-motion.ts'
 import { SIDE_CHAT_NS, en as sideChatEn, zh as sideChatZh } from './side-chat/locale.ts'
 import { TextSelectionActions } from './side-chat/TextSelectionActions.tsx'
 import { SideChatBody } from './side-chat/SideChatBody.tsx'

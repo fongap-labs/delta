@@ -105,3 +105,6 @@ export type DocumentPreviewProps = PropsRuntime<'sidebar.right.tab.document'>
  */
 export const documentTabInfoFactory: SlotHookFactory<'sidebar.right.tab.document', UseSidebarRightTabInfo> =
   (_standard, useTabInfo) => useTabInfo
+
+/** Identifier of the built-in plain text body used as the preview fallback. */
+export const PLAIN_BODY_ID = '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/text'

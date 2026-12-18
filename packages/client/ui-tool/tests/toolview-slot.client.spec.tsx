@@ -13,7 +13,7 @@ import {
 } from '@deepseek-ai/dsh-client-ui-chat/client'
 import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
 import { SlotTestRuntime, contextMenuHook, stubConfigForm } from '@deepseek-ai/dsh-client-test-runtime'
-import { toolFileInject } from '../src/client/tool/file-menu.ts'
+import { toolFileInject } from '../src/client/contract/file-menu.ts'
 import { ReadRow } from '../src/client/tool/toolviews/read-row.tsx'
 import { WebRow } from '../src/client/tool/toolviews/web-row.tsx'
 import { useDisclosure } from '@deepseek-ai/dsh-client-ui-chat/src/client/chat/use-disclosure.ts'

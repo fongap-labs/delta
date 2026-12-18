@@ -17,7 +17,7 @@
 // content until `execute` returns, so a running read_image shows the summary row
 // alone.
 
-import { toolFileInject } from '../file-menu.ts'
+import { toolFileInject } from '../../contract/file-menu.ts'
 import type { Context } from '@deepseek-ai/cordis'
 import { imageCardModel } from '../models/image-card-model.ts'
 import { readFamilyRow, type ReadImageRowProps } from './read-family-row.tsx'

@@ -123,6 +123,14 @@ export function validateTaskState(state: unknown, context?: TaskContext): string
 export function dependencySatisfied(task: TaskPhaseState, dependency: TaskPhaseState | undefined): boolean
 
 /**
+ * Whether a task may record a passed status over one dependency.
+ * @param task - dependent task
+ * @param dependency - declared dependency
+ * @returns true when the dependency does not block a passed status
+ */
+export function acceptanceDependencySatisfied(task: TaskPhaseState, dependency: TaskPhaseState | undefined): boolean
+
+/**
  * Whether any P1 revision task is still active, which forces P1-only selection.
  * @param tasks - every task in the development record
  * @returns true while a non-gate P1 task is neither passed nor blocked

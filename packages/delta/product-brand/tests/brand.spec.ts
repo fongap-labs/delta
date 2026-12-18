@@ -2,7 +2,8 @@ import { Context } from '@deepseek-ai/cordis'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt, { PERSONA_PREFIX_SECTION, renderPrompt } from '@deepseek-ai/dsh-system-prompt'
 import { afterEach, describe, expect, it } from 'vitest'
-import * as ProductBrand from '../src/index.ts'
+import * as ProductBrandEntry from '../src/index.ts'
+import * as ProductBrand from '../src/identity.ts'
 
 const contexts: Context[] = []
 
@@ -15,7 +16,7 @@ async function mounted(): Promise<Context> {
   contexts.push(ctx)
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ProductBrand)
+  await ctx.plugin(ProductBrandEntry)
   return ctx
 }
 

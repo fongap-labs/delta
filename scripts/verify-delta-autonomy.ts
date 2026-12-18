@@ -389,9 +389,9 @@ function checkProductIdentityAndUi(rootPath: string, failures: string[]): void {
   for (const path of ['apps/desktop/resources/delta-brand/delta.ico', 'apps/desktop/resources/delta-brand/delta-logo-256x256.png', 'apps/desktop/resources/delta-brand/delta-logo-512x512.png', 'packages/client/ui-brand-official/src/client/assets/delta-logo-256x256.png']) {
     if (!existsSync(resolve(rootPath, path))) failures.push(`${path}: Delta brand asset is missing`)
   }
-  const brand = readFileSync(resolve(rootPath, 'packages/delta/product-brand/src/index.ts'), 'utf8')
+  const brand = readFileSync(resolve(rootPath, 'packages/delta/product-brand/src/identity.ts'), 'utf8')
   for (const marker of ["PRODUCT_NAME = 'Delta'", "dataHomeEnvironment: 'DELTA_HOME'", "legacyHomeEnvironment: 'DSH_HOME'", "engineField: 'engines.dsh'"]) {
-    if (!brand.includes(marker)) failures.push(`packages/delta/product-brand/src/index.ts: missing identity marker ${marker}`)
+    if (!brand.includes(marker)) failures.push(`packages/delta/product-brand/src/identity.ts: missing identity marker ${marker}`)
   }
   const webRows = readRows('packages/bundle/web-app/cordis.patch.yml', rootPath, failures)
   if (webRows.some(entry => entry.name === '@deepseek-ai/dsh-client-ui-brand-official')) {
@@ -454,7 +454,9 @@ function checkRuntimeAndBusinessContracts(rootPath: string, packages: readonly W
 }
 
 function checkDataAndConfigIndependence(rootPath: string, failures: string[]): void {
+  // oxlint-disable-next-line typescript/no-unnecessary-condition -- deliberate drift guard on a constant
   if (DELTA_HOME_DIR_NAME !== '.delta') failures.push('packages/util/home-paths: default Delta home directory must be .delta')
+  // oxlint-disable-next-line typescript/no-unnecessary-condition -- deliberate drift guard on constants
   if (DEFAULT_DELTA_HOME_DISPLAY !== '~/.delta' || DEFAULT_DSH_HOME_DISPLAY !== '~/.dsh') {
     failures.push('packages/util/home-paths: default/legacy display labels drifted')
   }

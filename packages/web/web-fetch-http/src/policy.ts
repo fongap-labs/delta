@@ -9,7 +9,7 @@
 
 import { WebError } from '@deepseek-ai/dsh-web'
 
-export { isPrivateAddress } from '@deepseek-ai/dsh-web'
+export { isPrivateAddress } from '@deepseek-ai/dsh-web/address-policy'
 
 /** Maximum accepted request URL length enforced by the fetch provider. */
 export const WEB_FETCH_MAX_URL_LENGTH = 2048

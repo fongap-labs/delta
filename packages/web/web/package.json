@@ -22,6 +22,14 @@
       "types": "./lib/types/types.d.ts",
       "default": "./lib/types/types.js"
     },
+    "./address-policy": {
+      "types": "./lib/types/address-policy.d.ts",
+      "default": "./lib/address-policy.js"
+    },
+    "./identity": {
+      "types": "./lib/types/identity.d.ts",
+      "default": "./lib/identity.js"
+    },
     "./typert": {
       "types": "./lib/typert.host.d.ts",
       "default": "./lib/typert.host.js"

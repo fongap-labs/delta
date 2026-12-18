@@ -8,7 +8,6 @@
  */
 
 import { Context, type Volatile } from '@deepseek-ai/cordis'
-import { createRequire } from 'node:module'
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import z from '@deepseek-ai/schemastery'
 import type {
@@ -26,7 +25,6 @@ import { WebError } from './types.ts'
 export {
   WebError,
 } from './types.ts'
-export { isPrivateAddress } from './address-policy.ts'
 export type {
   WebFetchBody,
   WebFetchProvider,
@@ -48,15 +46,6 @@ declare module '@deepseek-ai/cordis' {
 
 // The Delta carrier supplies its release version before loading profile
 // plugins; direct library users fall back to this package's own version.
-const { version: packageVersion } = createRequire(import.meta.url)('../package.json') as { version: string }
-
-/**
- * `User-Agent` for web providers that identify themselves to a remote service:
- * Delta's public product identity with its home URL, never upstream product
- * identity and never a browser disguise. The version follows
- * `DELTA_RELEASE_VERSION` when a carrier supplies it.
- */
-export const WEB_USER_AGENT = `delta/${process.env.DELTA_RELEASE_VERSION || packageVersion} (+https://github.com/fongap-labs/delta)`
 
 /** Selection inputs for execution-time provider resolution. */
 interface Selection<P> {

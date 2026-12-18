@@ -4,7 +4,7 @@ import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ChatViewport } from '../src/client/chat/use-chat-viewport.ts'
 import { ScrollFollow } from '../src/client/chat/use-scroll-follow.ts'
-import { useSearchableHidden } from '../src/client/chat/searchable-hidden.ts'
+import { useSearchableHidden } from '../src/client/contract/searchable-hidden.ts'
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }) })
 afterEach(() => { cleanup(); vi.useRealTimers() })

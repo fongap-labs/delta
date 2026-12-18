@@ -1,13 +1,18 @@
 import type { SidebarBrandMarkOwnerProps } from '@deepseek-ai/dsh-client-ui-sidebar/client'
-import deltaLogo from './assets/delta-logo-256x256.png'
+
+/** Host-supplied mark presentation plus the assembled logo URL. */
+export interface OfficialBrandMarkProps extends SidebarBrandMarkOwnerProps {
+  /** Assembled URL of Delta's mark, imported by the assembly entry. */
+  logo: string
+}
 
 /**
  * Render Delta's own mark with the presentation requested by its host surface.
- * @param props - Host-supplied mark presentation.
+ * @param props - Host-supplied mark presentation and assembled logo URL.
  * @returns the Delta mark.
  */
-export function OfficialBrandMark({ size }: SidebarBrandMarkOwnerProps) {
-  return <img src={deltaLogo} alt="" width={size} height={size} draggable={false} />
+export function OfficialBrandMark({ size, logo }: OfficialBrandMarkProps) {
+  return <img src={logo} alt="" width={size} height={size} draggable={false} />
 }
 
 /**

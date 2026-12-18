@@ -2,7 +2,7 @@
 /** Summary tabs display only the Markdown supplied by the current navigation. */
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
-import { SummaryPreview, SummaryTitle } from '../src/client/SummaryPreview.tsx'
+import { SummaryPreview, SummaryTitle } from '../src/client/markdown/SummaryPreview.tsx'
 import { harness, t } from './fixtures.client.ts'
 
 afterEach(cleanup)

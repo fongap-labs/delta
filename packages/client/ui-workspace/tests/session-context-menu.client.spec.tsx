@@ -4,7 +4,7 @@ import { cleanup, render } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { ComponentProps } from 'react'
-import { SessionMenu } from '../src/client/session-actions/SessionMenu.tsx'
+import { SessionMenu } from '../src/client/rows/session-actions/SessionMenu.tsx'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
 afterEach(cleanup)
