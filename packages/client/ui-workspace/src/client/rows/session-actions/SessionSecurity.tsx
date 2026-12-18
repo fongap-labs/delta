@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { SessionSecurityDialogProps, SessionSecurityRequest } from '../contract/slots.ts'
+import type { SessionSecurityDialogProps, SessionSecurityRequest } from '../../contract/slots.ts'
 import css from './SessionSecurity.module.css'
 
 export function SessionSecurityDialog({

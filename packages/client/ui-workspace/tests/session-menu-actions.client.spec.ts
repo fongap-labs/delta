@@ -5,7 +5,7 @@ import { MenuRegistry } from '@deepseek-ai/dsh-client-ui-context-menu/src/client
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { registerSessionMenus } from '../src/client/session-actions/context-menus.tsx'
+import { registerSessionMenus } from '../src/client/rows/session-actions/context-menus.tsx'
 import { en, zh } from '../src/client/locales.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { provideSessionStatus } from './session-status.client.ts'

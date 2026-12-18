@@ -29,11 +29,11 @@ import type {
 } from '../src/client/contract/slots.ts'
 import {
   ArchiveSessionRowButton, SessionArchiveConfirmDialog,
-} from '../src/client/session-actions/ArchiveSession.tsx'
-import { PinSessionRowButton } from '../src/client/session-actions/PinSession.tsx'
-import { SessionRenameDialog } from '../src/client/session-actions/RenameSession.tsx'
-import { SessionSecurityDialog } from '../src/client/session-actions/SessionSecurity.tsx'
-import { RowActionToast } from '../src/client/session-actions/RowActionToast.tsx'
+} from '../src/client/rows/session-actions/ArchiveSession.tsx'
+import { PinSessionRowButton } from '../src/client/rows/session-actions/PinSession.tsx'
+import { SessionRenameDialog } from '../src/client/rows/session-actions/RenameSession.tsx'
+import { SessionSecurityDialog } from '../src/client/rows/session-actions/SessionSecurity.tsx'
+import { RowActionToast } from '../src/client/rows/session-actions/RowActionToast.tsx'
 import { createWorkspaceViewStore } from '../src/client/stores.ts'
 import { en, zh } from '../src/client/locales.ts'
 
