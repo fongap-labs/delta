@@ -5,7 +5,7 @@ import { AssistantMarkdown, localPathMediaUrl } from '../src/client/chat/Assista
 import { useDetailedPresentation } from './presentation-fixture.client.ts'
 import { unusedImageLoader } from './reasoning-component-fixture.tsx'
 import { useDisclosure } from '../src/client/chat/use-disclosure.ts'
-import { useSearchableHidden } from '../src/client/chat/searchable-hidden.ts'
+import { useSearchableHidden } from '../src/client/contract/searchable-hidden.ts'
 import type { ChatViewSlotProps } from '../src/client/contract/slots.ts'
 import type { AssistantBlock } from '../src/client/contract/snapshot.ts'
 

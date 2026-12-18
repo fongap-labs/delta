@@ -12,7 +12,7 @@ import type { TranscriptViewMode } from '../src/chat-settings.ts'
 import { derivePresentationPolicy, type CollapseTiming, type FoldedReplies } from '../src/client/presentation-policy.ts'
 import { ReasoningRow } from '../src/client/chat/ReasoningRow.tsx'
 import { bindDisclosure, useDisclosure } from '../src/client/chat/use-disclosure.ts'
-import { useSearchableHidden } from '../src/client/chat/searchable-hidden.ts'
+import { useSearchableHidden } from '../src/client/contract/searchable-hidden.ts'
 
 afterEach(() => {
   cleanup()

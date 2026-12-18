@@ -11,7 +11,7 @@ import type { MessageImagesOwnerProps } from '@deepseek-ai/dsh-client-ui-convers
 import { AssistantMarkdown, type AssistantMarkdownProps } from '../src/client/chat/AssistantMarkdown.tsx'
 import { useDetailedPresentation } from './presentation-fixture.client.ts'
 import { useDisclosure } from '../src/client/chat/use-disclosure.ts'
-import { useSearchableHidden } from '../src/client/chat/searchable-hidden.ts'
+import { useSearchableHidden } from '../src/client/contract/searchable-hidden.ts'
 import { zh } from '../src/client/locale.ts'
 
 afterEach(cleanup)

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite
 import {
   createFlowMotion, hiddenOrCollapsing, motionEnabled, useFlowHidden, useMotionHidden,
   type FlowMotion, type FlowMotionRows, type InputFoldBox, type InputFoldDriver,
-} from '../src/client/chat/flow-motion.ts'
+} from '../src/client/contract/flow-motion.ts'
 
 const ownedRows = new Set<HTMLElement>()
 const subscriptions = new Set<() => void>()
