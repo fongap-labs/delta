@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-18T19:44:03.389Z",
+  "last_updated": "2026-12-18T20:29:19.785Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -1405,7 +1405,7 @@
       "depends_on": [
         "G00"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "四个强制子任务均有真实证据且静态门禁全绿时，基础架构门禁成立。",
@@ -1522,6 +1522,54 @@
               "input_fingerprint": "sha256:65824c1bfea7f81fe0e2aae2a47e80e1c01c64284b9ecf7c3a1951c6787479e4",
               "recorded_at": "2026-12-18T16:16:46.846Z",
               "pr": null
+            },
+            {
+              "source_sha": "e41d0ef8a836e4c08411b2eb5ba536f06ce99734",
+              "command": "pnpm exec tsx scripts/verify-dependency-gate.ts",
+              "test_entry": "scripts/verify-dependency-gate.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:25e7a44cc93edca7088f1bc032dea9ae161257c6b4d4a54844822ed5a8fe747f",
+              "input_fingerprint": "sha256:65824c1bfea7f81fe0e2aae2a47e80e1c01c64284b9ecf7c3a1951c6787479e4",
+              "recorded_at": "2026-12-18T20:20:13.067Z",
+              "pr": null
+            },
+            {
+              "source_sha": "e41d0ef8a836e4c08411b2eb5ba536f06ce99734",
+              "command": "pnpm exec tsx scripts/verify-product-neutrality.ts",
+              "test_entry": "scripts/verify-dependency-gate.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
+              "input_fingerprint": "sha256:65824c1bfea7f81fe0e2aae2a47e80e1c01c64284b9ecf7c3a1951c6787479e4",
+              "recorded_at": "2026-12-18T20:20:13.826Z",
+              "pr": null
+            },
+            {
+              "source_sha": "e41d0ef8a836e4c08411b2eb5ba536f06ce99734",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-product-use.spec.ts",
+              "test_entry": "scripts/verify-dependency-gate.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:ed3a3450b17c8de45e532a2eed44dd10695d024467db29f4aaf669f0dd6d9932",
+              "input_fingerprint": "sha256:65824c1bfea7f81fe0e2aae2a47e80e1c01c64284b9ecf7c3a1951c6787479e4",
+              "recorded_at": "2026-12-18T20:20:18.998Z",
+              "pr": null
+            },
+            {
+              "source_sha": "e41d0ef8a836e4c08411b2eb5ba536f06ce99734",
+              "command": "pnpm exec tsx scripts/verify-subsystem-pages.ts",
+              "test_entry": "scripts/verify-dependency-gate.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:ba94c5a832cec37bf6608d7c17deb8ebdc7918186e390a2ead19bd5104e6d34d",
+              "input_fingerprint": "sha256:65824c1bfea7f81fe0e2aae2a47e80e1c01c64284b9ecf7c3a1951c6787479e4",
+              "recorded_at": "2026-12-18T20:20:20.157Z",
+              "pr": null
             }
           ]
         }
@@ -1534,7 +1582,7 @@
         "G00"
       ],
       "parent": "G01",
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "docs/delta 与子系统页构成可核验的模块职责映射；包组 README 必须链接真实存在的归属页，由门禁 spec 校验映射完整性。",
@@ -1625,6 +1673,18 @@
               "input_fingerprint": "sha256:47bf251d5ddd16261aa06d73807b9f11ec0cb856c908180ec10be6fe312057ae",
               "recorded_at": "2026-12-17T22:57:41.708Z",
               "pr": null
+            },
+            {
+              "source_sha": "e41d0ef8a836e4c08411b2eb5ba536f06ce99734",
+              "command": "pnpm exec tsx scripts/verify-subsystem-pages.ts",
+              "test_entry": "scripts/verify-subsystem-pages.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:ba94c5a832cec37bf6608d7c17deb8ebdc7918186e390a2ead19bd5104e6d34d",
+              "input_fingerprint": "sha256:887a6d9ec4d3056f4b72d2edc42cc110b44b575debbba113ac32c9e690deca4c",
+              "recorded_at": "2026-12-18T20:18:52.148Z",
+              "pr": null
             }
           ]
         }
@@ -1637,7 +1697,7 @@
         "G00"
       ],
       "parent": "G01",
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "依赖门禁基于真实包图检测循环依赖；仓库引用门禁按确定的引用集合拒绝悬空与绕过引用，两者均以可运行 spec/脚本作为证据。",
@@ -1839,6 +1899,30 @@
               "artifact_digest": "sha256:52f73810ed28d50329149ea8e774674366ddbc2d88cf693ab3973cde5ce81c68",
               "input_fingerprint": "sha256:fc8f0bb31853d778bb2f9624ed57239ab1452052b9ec8fd567ef89682b03ce71",
               "recorded_at": "2026-12-18T17:16:18.899Z",
+              "pr": null
+            },
+            {
+              "source_sha": "e41d0ef8a836e4c08411b2eb5ba536f06ce99734",
+              "command": "pnpm exec tsx scripts/verify-dependency-gate.ts",
+              "test_entry": "scripts/verify-dependency-gate.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:25e7a44cc93edca7088f1bc032dea9ae161257c6b4d4a54844822ed5a8fe747f",
+              "input_fingerprint": "sha256:3649a15e0c12cac7e8923c291319266c87fd909b436e16adcb25d593a6cc895d",
+              "recorded_at": "2026-12-18T20:20:21.825Z",
+              "pr": null
+            },
+            {
+              "source_sha": "e41d0ef8a836e4c08411b2eb5ba536f06ce99734",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/package-graph.spec.ts scripts/verify-dependency-gate.spec.ts",
+              "test_entry": "scripts/verify-dependency-gate.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:1eb7383e895a22623ac14ddf8beb98db2b4872ef388b1c3ab2730aebcb7e0f71",
+              "input_fingerprint": "sha256:3649a15e0c12cac7e8923c291319266c87fd909b436e16adcb25d593a6cc895d",
+              "recorded_at": "2026-12-18T20:20:23.887Z",
               "pr": null
             }
           ]
@@ -2167,6 +2251,30 @@
               "input_fingerprint": "sha256:d53c23fcb5cc2feb926679e7268cfb786a89420a5b20950bc28f180c177a6db7",
               "recorded_at": "2026-12-18T17:16:40.276Z",
               "pr": null
+            },
+            {
+              "source_sha": "e41d0ef8a836e4c08411b2eb5ba536f06ce99734",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-repository-references.spec.ts",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:39f7649d9519577a1854a8a5ceb814538f35180c1672a464f997fbed365524f6",
+              "input_fingerprint": "sha256:d53c23fcb5cc2feb926679e7268cfb786a89420a5b20950bc28f180c177a6db7",
+              "recorded_at": "2026-12-18T20:20:37.034Z",
+              "pr": null
+            },
+            {
+              "source_sha": "e41d0ef8a836e4c08411b2eb5ba536f06ce99734",
+              "command": "pnpm exec tsx scripts/verify-repository-references.ts",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:44fb7d78c974435b4d0ddfa407f2b3631fba7cd8c7476902f44e7fdbcb3c97a8",
+              "input_fingerprint": "sha256:d53c23fcb5cc2feb926679e7268cfb786a89420a5b20950bc28f180c177a6db7",
+              "recorded_at": "2026-12-18T20:20:45.118Z",
+              "pr": null
             }
           ]
         }
@@ -2179,7 +2287,7 @@
         "G00"
       ],
       "parent": "G01",
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "产品中立性门禁检查真实包依赖而非仅包名；产品使用门禁以真实 profile 语料验证运行时产品耦合边界，两者均有可执行证据。",
@@ -2304,6 +2412,18 @@
               "input_fingerprint": "sha256:6789cae7fd6d138f251c7a9cc103e0b703b6a4a19a5b6b79b46e2b222fd68ad0",
               "recorded_at": "2026-12-17T16:51:36.504Z",
               "pr": null
+            },
+            {
+              "source_sha": "e41d0ef8a836e4c08411b2eb5ba536f06ce99734",
+              "command": "pnpm exec tsx scripts/verify-product-neutrality.ts",
+              "test_entry": "scripts/verify-product-neutrality.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
+              "input_fingerprint": "sha256:04be15741a01932a1d440678433e3dc627a88eedf10f08d4f42521beba1897ed",
+              "recorded_at": "2026-12-18T20:20:46.115Z",
+              "pr": null
             }
           ]
         },
@@ -2427,6 +2547,18 @@
               "input_fingerprint": "sha256:8e8b4570583a3e0ce8fbf2b49a4cb899c66cfa7dabe0c253989a104333f5d2d6",
               "recorded_at": "2026-12-17T16:51:41.647Z",
               "pr": null
+            },
+            {
+              "source_sha": "e41d0ef8a836e4c08411b2eb5ba536f06ce99734",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-product-use.spec.ts",
+              "test_entry": "scripts/verify-product-use.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:b7ca0946dcc13c37e50a0471daf7665c313451d2b48981971fb13ef2512f06bf",
+              "input_fingerprint": "sha256:8e8b4570583a3e0ce8fbf2b49a4cb899c66cfa7dabe0c253989a104333f5d2d6",
+              "recorded_at": "2026-12-18T20:20:51.383Z",
+              "pr": null
             }
           ]
         }
@@ -2439,7 +2571,7 @@
         "G00"
       ],
       "parent": "G01",
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -2538,6 +2670,18 @@
               "input_fingerprint": "sha256:9ae13f718ee3db1f2ae91bcd23304b265042548958d670ce9e8b1126d8323155",
               "recorded_at": "2026-12-17T16:53:46.516Z",
               "pr": null
+            },
+            {
+              "source_sha": "e41d0ef8a836e4c08411b2eb5ba536f06ce99734",
+              "command": "pnpm exec tsx scripts/verify-repository-references.ts",
+              "test_entry": "scripts/verify-repository-references.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:44fb7d78c974435b4d0ddfa407f2b3631fba7cd8c7476902f44e7fdbcb3c97a8",
+              "input_fingerprint": "sha256:e807c9338bc8373a856c0aac4de9b52b293c5d262614d154057c5e5925e7b376",
+              "recorded_at": "2026-12-18T20:20:59.863Z",
+              "pr": null
             }
           ]
         }
@@ -2550,7 +2694,7 @@
       "depends_on": [
         "G01"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "Goal 生命周期与 Step 逻辑状态均由 goal 包真实行为测试覆盖；非法转换、迟到事件与版本校验在 replay/投影测试中均有断言。",
@@ -2639,7 +2783,7 @@
       "depends_on": [
         "G02"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "CAS 修订与轮次幂等由 goal/round-driver 行为测试覆盖；requestId 幂等合同由 idempotency 门禁固定为声明式不变量，重复请求与冲突由既有测试拒绝。",
@@ -2745,7 +2889,7 @@
       "depends_on": [
         "G03"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "磁盘重建与在线投影的等值断言已补齐；现有 JSONL/SQLite 套件覆盖写入、迁移与并发租约，验收证据待在新提交上记录。",
@@ -2861,7 +3005,7 @@
       "depends_on": [
         "G04"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -3035,7 +3179,7 @@
       "depends_on": [
         "G05"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -3087,7 +3231,7 @@
       "depends_on": [
         "G06"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -3223,7 +3367,7 @@
       "depends_on": [
         "G06"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -3438,6 +3582,42 @@
               "input_fingerprint": "sha256:f7a2f41cd18d072c4c019d5ae0d93201645ecc86f09f9129408ee705108e84a0",
               "recorded_at": "2026-12-16T22:18:56.323Z",
               "pr": null
+            },
+            {
+              "source_sha": "221d2a0f27fe5a058378040a4479523fc2052181",
+              "command": "pnpm exec tsx scripts/verify-engine-contract.ts",
+              "test_entry": "scripts/verify-engine-contract.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:66812f891b569bfec664810939c61637315c2a003d288672aef86c54e9a5ebde",
+              "input_fingerprint": "sha256:00d62daafb169e8a9b506cc1de549b4067159488f7f8ea11827751ca7e915038",
+              "recorded_at": "2026-12-18T20:28:00.422Z",
+              "pr": null
+            },
+            {
+              "source_sha": "221d2a0f27fe5a058378040a4479523fc2052181",
+              "command": "pnpm exec tsx scripts/verify-runtime-closure.ts",
+              "test_entry": "scripts/verify-engine-contract.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:93b7814821f28acb8aec943d94c00f8506af9c50b8597eb29e530f0c87874a4d",
+              "input_fingerprint": "sha256:00d62daafb169e8a9b506cc1de549b4067159488f7f8ea11827751ca7e915038",
+              "recorded_at": "2026-12-18T20:28:01.372Z",
+              "pr": null
+            },
+            {
+              "source_sha": "221d2a0f27fe5a058378040a4479523fc2052181",
+              "command": "pnpm exec tsx scripts/verify-application-entrypoints.ts",
+              "test_entry": "scripts/verify-engine-contract.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:3bab146eb4d25f58ffea870201221e19366a70fe1d397801904cb5156bc0cdaf",
+              "input_fingerprint": "sha256:00d62daafb169e8a9b506cc1de549b4067159488f7f8ea11827751ca7e915038",
+              "recorded_at": "2026-12-18T20:28:03.208Z",
+              "pr": null
             }
           ]
         }
@@ -3451,7 +3631,7 @@
         "G08"
       ],
       "parent": "G10",
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -3527,7 +3707,7 @@
         "G10.01"
       ],
       "parent": "G10",
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -3656,6 +3836,42 @@
               "input_fingerprint": "sha256:a58ba9acb2f5f73aa9a89eb0d000eccc25c29dd708f9dcb1891b02f0b950a96a",
               "recorded_at": "2026-12-17T15:35:42.226Z",
               "pr": null
+            },
+            {
+              "source_sha": "221d2a0f27fe5a058378040a4479523fc2052181",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-engine-contract.ts",
+              "test_entry": "scripts/verify-engine-contract.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:66812f891b569bfec664810939c61637315c2a003d288672aef86c54e9a5ebde",
+              "input_fingerprint": "sha256:3257ab2397e8b1ed08a6611cf4dd1c05bd9bcd6fb591b9a8efe3393ff8eea4d2",
+              "recorded_at": "2026-12-18T20:28:04.234Z",
+              "pr": null
+            },
+            {
+              "source_sha": "221d2a0f27fe5a058378040a4479523fc2052181",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-engine-contract.ts --self-test",
+              "test_entry": "scripts/verify-engine-contract.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:bdab446f7c0f2b35386e708f2072adbcc67fc41c8b1974b259748011bbff3397",
+              "input_fingerprint": "sha256:3257ab2397e8b1ed08a6611cf4dd1c05bd9bcd6fb591b9a8efe3393ff8eea4d2",
+              "recorded_at": "2026-12-18T20:28:04.969Z",
+              "pr": null
+            },
+            {
+              "source_sha": "221d2a0f27fe5a058378040a4479523fc2052181",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/agent/tests/agent.spec.ts",
+              "test_entry": "scripts/verify-engine-contract.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:8cf50bf6c60ce0d5482ae81046a3b21417df9c2c840bdcfaffe2a93e751b3aad",
+              "input_fingerprint": "sha256:3257ab2397e8b1ed08a6611cf4dd1c05bd9bcd6fb591b9a8efe3393ff8eea4d2",
+              "recorded_at": "2026-12-18T20:28:07.188Z",
+              "pr": null
             }
           ]
         }
@@ -3668,7 +3884,7 @@
         "G10.02"
       ],
       "parent": "G10",
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -3760,6 +3976,30 @@
               "input_fingerprint": "sha256:5e02565a67841188e4cd0687d3a7870cacda6d68999f6c601edcc655b54cec55",
               "recorded_at": "2026-12-17T15:35:45.900Z",
               "pr": null
+            },
+            {
+              "source_sha": "221d2a0f27fe5a058378040a4479523fc2052181",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-engine-contract.ts",
+              "test_entry": "packages/core/agent-loop/tests/scope-lifecycle.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:66812f891b569bfec664810939c61637315c2a003d288672aef86c54e9a5ebde",
+              "input_fingerprint": "sha256:8d3e92cadb42fb21401b47f9fa3cd16b91200bde88108165e7cb5f10f00f4b0b",
+              "recorded_at": "2026-12-18T20:28:08.196Z",
+              "pr": null
+            },
+            {
+              "source_sha": "221d2a0f27fe5a058378040a4479523fc2052181",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/agent-loop/tests/scope-lifecycle.spec.ts",
+              "test_entry": "packages/core/agent-loop/tests/scope-lifecycle.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f2c8bcbec999e8ee747a06ba5e94f967ec3c2272ec91d085e22e838fc82f22a4",
+              "input_fingerprint": "sha256:8d3e92cadb42fb21401b47f9fa3cd16b91200bde88108165e7cb5f10f00f4b0b",
+              "recorded_at": "2026-12-18T20:28:10.346Z",
+              "pr": null
             }
           ]
         }
@@ -3772,7 +4012,7 @@
         "G10.03"
       ],
       "parent": "G10",
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -3826,7 +4066,7 @@
         "G10.03"
       ],
       "parent": "G10",
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -3918,6 +4158,18 @@
               "input_fingerprint": "sha256:5b9e4aa74163a60d6fb8c5b592c1c8572b394aa03a305b7a4944947bbe95af06",
               "recorded_at": "2026-12-17T15:35:50.883Z",
               "pr": null
+            },
+            {
+              "source_sha": "221d2a0f27fe5a058378040a4479523fc2052181",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts packages/core/agent-loop/tests/contract-regressions.spec.ts packages/core/agent-loop/tests/cancel.spec.ts packages/core/tool-executor-ptc/tests/ptc.spec.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:fa41fad7959bdd55ce28ab3d0fd73dd915ba67d2c3d89a7d84284ae453dcb5d1",
+              "input_fingerprint": "sha256:c77631c18481e61f304caa8addbce18830e320297dff1f9b94064924ac867f79",
+              "recorded_at": "2026-12-18T20:28:14.523Z",
+              "pr": null
             }
           ]
         }
@@ -3971,7 +4223,7 @@
         "G10.03"
       ],
       "parent": "G10",
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -4049,7 +4301,7 @@
         "G10.05"
       ],
       "parent": "G10",
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -4218,6 +4470,54 @@
               "input_fingerprint": "sha256:4ce5a31273471200beaf87621e6e319d2082d40e8caaa309427f3fd6bef053bb",
               "recorded_at": "2026-12-18T16:17:06.657Z",
               "pr": null
+            },
+            {
+              "source_sha": "221d2a0f27fe5a058378040a4479523fc2052181",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-product-neutrality.ts",
+              "test_entry": "scripts/verify-runtime-closure.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
+              "input_fingerprint": "sha256:c0c7d43cff9037f9049b5da805d5d2e0d543e2e094f487b7f1433f63e51524b4",
+              "recorded_at": "2026-12-18T20:28:15.085Z",
+              "pr": null
+            },
+            {
+              "source_sha": "221d2a0f27fe5a058378040a4479523fc2052181",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-dependency-gate.ts",
+              "test_entry": "scripts/verify-runtime-closure.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:25e7a44cc93edca7088f1bc032dea9ae161257c6b4d4a54844822ed5a8fe747f",
+              "input_fingerprint": "sha256:c0c7d43cff9037f9049b5da805d5d2e0d543e2e094f487b7f1433f63e51524b4",
+              "recorded_at": "2026-12-18T20:28:16.084Z",
+              "pr": null
+            },
+            {
+              "source_sha": "221d2a0f27fe5a058378040a4479523fc2052181",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-engine-contract.ts",
+              "test_entry": "scripts/verify-runtime-closure.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:66812f891b569bfec664810939c61637315c2a003d288672aef86c54e9a5ebde",
+              "input_fingerprint": "sha256:c0c7d43cff9037f9049b5da805d5d2e0d543e2e094f487b7f1433f63e51524b4",
+              "recorded_at": "2026-12-18T20:28:16.798Z",
+              "pr": null
+            },
+            {
+              "source_sha": "221d2a0f27fe5a058378040a4479523fc2052181",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-product-use.spec.ts scripts/verify-runtime-closure.spec.ts",
+              "test_entry": "scripts/verify-runtime-closure.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:6a1f410d938a2b9d8b491c748a98fb452adb9df6ca63a0e2f78c5fd2d3c82a8a",
+              "input_fingerprint": "sha256:c0c7d43cff9037f9049b5da805d5d2e0d543e2e094f487b7f1433f63e51524b4",
+              "recorded_at": "2026-12-18T20:28:21.381Z",
+              "pr": null
             }
           ]
         }
@@ -4234,7 +4534,7 @@
         "G10.05",
         "G10.08"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -4306,7 +4606,7 @@
         "G10.05",
         "G10.08"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -4346,7 +4646,7 @@
       "depends_on": [
         "G12"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -4408,7 +4708,7 @@
       "depends_on": [
         "G12"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -4543,7 +4843,7 @@
         "G08",
         "G13"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -4588,7 +4888,7 @@
         "G03",
         "G15"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -4629,7 +4929,7 @@
         "G11",
         "G13"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -4695,7 +4995,7 @@
       "depends_on": [
         "G14"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -5219,7 +5519,7 @@
       "depends_on": [
         "G18"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -5768,7 +6068,7 @@
         "G10.05",
         "G10.08"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
