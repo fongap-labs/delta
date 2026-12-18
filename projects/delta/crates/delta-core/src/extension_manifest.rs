@@ -642,6 +642,10 @@ mod tests {
             json!([{"event": "turn_end", "program": program}]),
         ))
         .unwrap();
+        assert!(inspect_capability_workers(&manifest(
+            json!([{"event": "turn_start", "program": program}])
+        ))
+        .is_ok());
         assert!(inspection
             .workers
             .iter()
