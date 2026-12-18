@@ -8609,9 +8609,21 @@
         {
           "id": "G70-A01",
           "description": "独立构建、运行及现有发布流程在干净环境通过",
-          "commands": [],
-          "inputs": [],
-          "evidence": []
+          "commands": [
+            "pnpm run build:check",
+            "pnpm run constraints",
+            "pnpm exec tsx scripts/release/verify.ts --family dsh"
+          ],
+          "inputs": [
+            "scripts/build.ts",
+            "scripts/check-workspace-constraints.ts",
+            "scripts/release/verify.ts",
+            "package.json",
+            "pnpm-workspace.yaml",
+            ".github/release.manifest.json"
+          ],
+          "evidence": [],
+          "test_entry": "scripts/build.ts"
         }
       ]
     },
