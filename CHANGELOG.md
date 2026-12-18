@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- 维护: 按中央 README 模板重构仓库入口文档，统一项目定位、架构、快速开始、目录结构与文档导航。
 - 新增: `delta-headless serve` 常驻控制面模式（HTTP/SSE、默认 loopback、显式 `--allow-remote`、可选 `--seconds`），并增加真实进程端到端测试。
 - 新增: 扩展支持声明式 UI 扩展（清单 `ui` 段、宿主槽位校验），并在扩展设置页挂载显示。
 - 新增: UI 扩展增加 `composer_action` 挂载槽位，在输入框下方渲染。
