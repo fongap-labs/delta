@@ -9,9 +9,9 @@ if (-not (Test-Path $TargetRoot -PathType Container)) {
   throw "central-ci: target root is required"
 }
 
-# Delta's product tree lives under projects/delta (ADR-0080 layout); the phases below run there.
-# Changed-file paths from git stay repository-relative, and detect-ci-path.sh normalizes them.
-$ProductRoot = Join-Path $TargetRoot "projects/delta"
+# The product tree is the target root in the single-product root layout, and projects/delta while
+# the root-layout migration is in flight.
+$ProductRoot = if (Test-Path -LiteralPath (Join-Path $TargetRoot "projects/delta")) { Join-Path $TargetRoot "projects/delta" } else { $TargetRoot }
 Set-Location $ProductRoot
 
 if ($env:CENTRAL_CI_PR_NUMBER -ne "0") {

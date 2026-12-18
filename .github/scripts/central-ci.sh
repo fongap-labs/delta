@@ -34,9 +34,13 @@ case "$SHARD" in
     ;;
 esac
 
-# Delta's product tree lives under projects/delta (ADR-0080 layout); every phase below runs there.
-# Changed-file paths from git stay repository-relative, and detect-ci-path.sh normalizes them.
-cd "$TARGET_ROOT/projects/delta"
+# The product tree is the target root in the single-product root layout, and projects/delta while
+# the root-layout migration is in flight. Changed-file paths from git stay repository-relative.
+PRODUCT_ROOT="$TARGET_ROOT"
+if [ -d "$TARGET_ROOT/projects/delta" ]; then
+  PRODUCT_ROOT="$TARGET_ROOT/projects/delta"
+fi
+cd "$PRODUCT_ROOT"
 
 run_pool() {
   local limit="$1"
@@ -98,7 +102,7 @@ run_python_version() {
     UV_PYTHON="$version" uv pip check --python "$env_dir/bin/python"
     UV_PROJECT_ENVIRONMENT="$env_dir" \
       UV_PYTHON="$version" \
-      node "$CENTRAL_CI_AW_ROOT/tests/run-pack.mjs" delta "$TARGET_ROOT/projects/delta"
+      node "$CENTRAL_CI_AW_ROOT/tests/run-pack.mjs" delta "$PRODUCT_ROOT"
   )
 }
 
@@ -141,7 +145,7 @@ run_license_workspace() {
   (
     set -Eeuo pipefail
     cd "$workspace"
-    cargo deny --config "$TARGET_ROOT/projects/delta/deny.toml" check licenses
+    cargo deny --config "$PRODUCT_ROOT/deny.toml" check licenses
   )
 }
 
@@ -150,7 +154,7 @@ run_advisory_workspace() {
   (
     set -Eeuo pipefail
     cd "$workspace"
-    cargo deny --config "$TARGET_ROOT/projects/delta/deny.toml" check advisories
+    cargo deny --config "$PRODUCT_ROOT/deny.toml" check advisories
   )
 }
 
