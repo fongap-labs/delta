@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-18T22:07:39.523Z",
+  "last_updated": "2026-12-18T22:10:35.891Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -9175,7 +9175,7 @@
       "depends_on": [
         "G64"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.07；UI 不承担权威业务状态，专业能力不依赖桌面容器或引擎内部实现。",
@@ -9214,6 +9214,18 @@
               "artifact_digest": "sha256:eff419325f7b97ea2c7e33bdc68c25378ccf1a5ec189d311500511545021449d",
               "input_fingerprint": "sha256:366ce15d075fd84820786e0a7d7a4bdeb1cff16c78e5851c44ffdc943068c305",
               "recorded_at": "2026-12-18T19:42:21.513Z",
+              "pr": null
+            },
+            {
+              "source_sha": "5fa7f4e63f8e8aca8569612c28c4070a6c2f71fe",
+              "command": "pnpm exec tsx scripts/verify-client-domain-graph.ts",
+              "test_entry": "scripts/verify-client-domain-graph.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:eff419325f7b97ea2c7e33bdc68c25378ccf1a5ec189d311500511545021449d",
+              "input_fingerprint": "sha256:8cb440a2ed8c5d6c3f1d9cb042c6ad73f347a2adaf689525504d4bd6d630e921",
+              "recorded_at": "2026-12-18T22:09:30.156Z",
               "pr": null
             }
           ],
