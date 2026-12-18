@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { matchesInput, selectNextTask, validateTaskState } from './delta-task-lib.mjs'
+import { isPhasePriorityActive, matchesInput, selectNextTask, validateTaskState } from './delta-task-lib.mjs'
 
 const defaultRoot = dirname(dirname(fileURLToPath(import.meta.url)))
 
@@ -96,7 +96,11 @@ function main() {
   }
   const next = selectNextTask(state)
   if (next === null) {
-    console.log('delta-task-select: no executable task; every task is passed, blocked, or carried by an open PR.')
+    if (isPhasePriorityActive(state.tasks)) {
+      console.log('delta-task-select: P1 revision is complete; centralized P1 acceptance is pending.')
+    } else {
+      console.log('delta-task-select: no executable task; every task is passed, blocked, or carried by an open PR.')
+    }
     return
   }
   const summary = {

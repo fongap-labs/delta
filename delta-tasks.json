@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-18T16:17:06.657Z",
+  "last_updated": "2026-12-18T16:43:04.983Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -46,13 +46,16 @@
           "description": "机器可读任务依赖图存在且格式有效",
           "test_entry": "scripts/verify-repository-references.spec.ts",
           "commands": [
-            "node scripts/delta-task-verify.mjs --validate"
+            "node scripts/delta-task-verify.mjs --validate",
+            "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts"
           ],
           "inputs": [
             "scripts/delta-task-lib.mjs",
             "scripts/delta-task-verify.mjs",
             "scripts/delta-task-select.mjs",
-            "scripts/verify-repository-references.spec.ts"
+            "scripts/verify-repository-references.spec.ts",
+            "scripts/delta-task-lib.d.mts",
+            "scripts/delta-task.spec.ts"
           ],
           "evidence": [
             {
@@ -245,6 +248,54 @@
               "artifact_digest": "sha256:cb708ffe05fce3b7c0f390ac4f0f255b89fe306d9a5b8420579a2b8a6ad3beae",
               "input_fingerprint": "sha256:4505c0dc09628eccb7ac24d1034c9b03f7af2c14bd57be405d808798ebd6a59e",
               "recorded_at": "2026-12-17T23:05:37.710Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "b3b20a7e7e4cead247da4c05cdc4ae6e2378c1da",
+              "command": "node scripts/delta-task-verify.mjs --validate",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:61e38c4f190cb040d269e2cc521db23093cf50cc761b99c1b3d651dc5990544b",
+              "input_fingerprint": "sha256:0a36daac84737bd27596530f3c069c8ad18e01e350d89d1e44a99e78ab897e8f",
+              "recorded_at": "2026-12-18T16:33:24.672Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "b3b20a7e7e4cead247da4c05cdc4ae6e2378c1da",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:764231690f8f57e3036dae8ef224f391001c1c298180403c125ceec6f20684a1",
+              "input_fingerprint": "sha256:0a36daac84737bd27596530f3c069c8ad18e01e350d89d1e44a99e78ab897e8f",
+              "recorded_at": "2026-12-18T16:33:26.834Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "b3b20a7e7e4cead247da4c05cdc4ae6e2378c1da",
+              "command": "node scripts/delta-task-verify.mjs --validate",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:ba4258f62f66e6d9a614cf10db4c8d8f7c831f0fd6e8c784e1aa2f5870d4ee21",
+              "input_fingerprint": "sha256:0a36daac84737bd27596530f3c069c8ad18e01e350d89d1e44a99e78ab897e8f",
+              "recorded_at": "2026-12-18T16:38:23.988Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "b3b20a7e7e4cead247da4c05cdc4ae6e2378c1da",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:0a38d4204a4ba18d96463157e661700034dcea689e5b44f3f2364d00a1706f44",
+              "input_fingerprint": "sha256:0a36daac84737bd27596530f3c069c8ad18e01e350d89d1e44a99e78ab897e8f",
+              "recorded_at": "2026-12-18T16:38:26.143Z",
               "pr": 203
             }
           ]
@@ -450,6 +501,30 @@
               "artifact_digest": "sha256:8f86c3c772b242b5704705143a03fd14d4dd8c75419bdb77b92e2df2c3be32ab",
               "input_fingerprint": "sha256:706c0d6b0879ba42b20c1f415c3d5d9cd8c2596ac3b58017c61a42339a20b922",
               "recorded_at": "2026-12-17T23:05:43.821Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "b3b20a7e7e4cead247da4c05cdc4ae6e2378c1da",
+              "command": "node node_modules/vitest/vitest.mjs run packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+              "test_entry": "packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:c2ab99ec77e61c33462a87fd87cb321795fd025e4be198e1bebca538c2b1d08d",
+              "input_fingerprint": "sha256:706c0d6b0879ba42b20c1f415c3d5d9cd8c2596ac3b58017c61a42339a20b922",
+              "recorded_at": "2026-12-18T16:33:30.494Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "b3b20a7e7e4cead247da4c05cdc4ae6e2378c1da",
+              "command": "node node_modules/vitest/vitest.mjs run packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+              "test_entry": "packages/test-support/llm-replay/tests/llm-replay.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:33fd03ee5587683d1ab7668e2923ac4812d1ad18446752984fcda1cb8dd94d1b",
+              "input_fingerprint": "sha256:706c0d6b0879ba42b20c1f415c3d5d9cd8c2596ac3b58017c61a42339a20b922",
+              "recorded_at": "2026-12-18T16:38:29.811Z",
               "pr": 203
             }
           ]
@@ -684,6 +759,54 @@
               "input_fingerprint": "sha256:e2d1cfb11586453db04b617bc2aa8d55f8e37a8539bc5de74b340284d99e276c",
               "recorded_at": "2026-12-17T23:06:22.014Z",
               "pr": 203
+            },
+            {
+              "source_sha": "b3b20a7e7e4cead247da4c05cdc4ae6e2378c1da",
+              "command": "pnpm exec tsx scripts/gen-doc-graphs.ts",
+              "test_entry": "scripts/gen-doc-graphs.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:e504c4a31e92719fab67000e1c3cb80263718cefd305866bf7200e799c6a7603",
+              "input_fingerprint": "sha256:e2d1cfb11586453db04b617bc2aa8d55f8e37a8539bc5de74b340284d99e276c",
+              "recorded_at": "2026-12-18T16:34:15.718Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "b3b20a7e7e4cead247da4c05cdc4ae6e2378c1da",
+              "command": "pnpm exec tsx scripts/verify-doc-refs.ts",
+              "test_entry": "scripts/gen-doc-graphs.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:9dc4499251caac15b5ca0b72a698b8914217505a3a34ac9da6c0f05a345080e7",
+              "input_fingerprint": "sha256:e2d1cfb11586453db04b617bc2aa8d55f8e37a8539bc5de74b340284d99e276c",
+              "recorded_at": "2026-12-18T16:34:17.601Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "b3b20a7e7e4cead247da4c05cdc4ae6e2378c1da",
+              "command": "pnpm exec tsx scripts/gen-doc-graphs.ts",
+              "test_entry": "scripts/gen-doc-graphs.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:e504c4a31e92719fab67000e1c3cb80263718cefd305866bf7200e799c6a7603",
+              "input_fingerprint": "sha256:e2d1cfb11586453db04b617bc2aa8d55f8e37a8539bc5de74b340284d99e276c",
+              "recorded_at": "2026-12-18T16:39:13.211Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "b3b20a7e7e4cead247da4c05cdc4ae6e2378c1da",
+              "command": "pnpm exec tsx scripts/verify-doc-refs.ts",
+              "test_entry": "scripts/gen-doc-graphs.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:9dc4499251caac15b5ca0b72a698b8914217505a3a34ac9da6c0f05a345080e7",
+              "input_fingerprint": "sha256:e2d1cfb11586453db04b617bc2aa8d55f8e37a8539bc5de74b340284d99e276c",
+              "recorded_at": "2026-12-18T16:39:14.912Z",
+              "pr": 203
             }
           ]
         },
@@ -692,13 +815,16 @@
           "description": "任务选择及状态校验程序可运行",
           "test_entry": "scripts/verify-repository-references.spec.ts",
           "commands": [
-            "node scripts/delta-task-select.mjs --validate"
+            "node scripts/delta-task-select.mjs --validate",
+            "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts"
           ],
           "inputs": [
             "scripts/delta-task-lib.mjs",
             "scripts/delta-task-verify.mjs",
             "scripts/delta-task-select.mjs",
-            "scripts/verify-repository-references.spec.ts"
+            "scripts/verify-repository-references.spec.ts",
+            "scripts/delta-task-lib.d.mts",
+            "scripts/delta-task.spec.ts"
           ],
           "evidence": [
             {
@@ -892,6 +1018,42 @@
               "input_fingerprint": "sha256:4505c0dc09628eccb7ac24d1034c9b03f7af2c14bd57be405d808798ebd6a59e",
               "recorded_at": "2026-12-17T23:06:55.631Z",
               "pr": 203
+            },
+            {
+              "source_sha": "b3b20a7e7e4cead247da4c05cdc4ae6e2378c1da",
+              "command": "node scripts/delta-task-select.mjs --validate",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:ae3e555f34d97772e181926a49dfebf21581ce26fef0fc1cedd6be3c4f6bffa5",
+              "input_fingerprint": "sha256:5b74da2e4c6912bfb948e8f24c6dd1cc068871d5a58052548e22564f303c0d3f",
+              "recorded_at": "2026-12-18T16:34:44.573Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "b3b20a7e7e4cead247da4c05cdc4ae6e2378c1da",
+              "command": "node scripts/delta-task-select.mjs --validate",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:3b1534e79c48299efd13769bca0513ebdbb803242d8c5a39b07f5400b01351e8",
+              "input_fingerprint": "sha256:0a36daac84737bd27596530f3c069c8ad18e01e350d89d1e44a99e78ab897e8f",
+              "recorded_at": "2026-12-18T16:39:41.118Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "b3b20a7e7e4cead247da4c05cdc4ae6e2378c1da",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:05fc202db3850e7d5c3449ca4517456b5866b3d3f19bda847ed7d7b36a8a7e56",
+              "input_fingerprint": "sha256:0a36daac84737bd27596530f3c069c8ad18e01e350d89d1e44a99e78ab897e8f",
+              "recorded_at": "2026-12-18T16:39:43.275Z",
+              "pr": 203
             }
           ]
         },
@@ -1015,6 +1177,30 @@
               "artifact_digest": "sha256:b0f9c2f2a196982f79d09c0ed1df0b2c6a2735a41e71c8099dc6c05a86fb5ea7",
               "input_fingerprint": "sha256:a224e9edec79bff3cef0867dbd5e372e7687d1d1105302eb606eecfeb2ee7e11",
               "recorded_at": "2026-12-17T23:07:03.009Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "b3b20a7e7e4cead247da4c05cdc4ae6e2378c1da",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/benchmark-npm-resolution.spec.ts",
+              "test_entry": "scripts/benchmark-npm-resolution.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:15f0e0870c00729705cea390ca52caf3546a1461aa1790e26f3a70c4fed2a6dc",
+              "input_fingerprint": "sha256:a224e9edec79bff3cef0867dbd5e372e7687d1d1105302eb606eecfeb2ee7e11",
+              "recorded_at": "2026-12-18T16:34:49.437Z",
+              "pr": 203
+            },
+            {
+              "source_sha": "b3b20a7e7e4cead247da4c05cdc4ae6e2378c1da",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/benchmark-npm-resolution.spec.ts",
+              "test_entry": "scripts/benchmark-npm-resolution.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:b94492f00b32363c83c11f733cc0165c7b3e1fb13b4be0eb6a20de4bc3a38c45",
+              "input_fingerprint": "sha256:a224e9edec79bff3cef0867dbd5e372e7687d1d1105302eb606eecfeb2ee7e11",
+              "recorded_at": "2026-12-18T16:39:48.085Z",
               "pr": 203
             }
           ]
@@ -7439,6 +7625,342 @@
         }
       ],
       "notes": "??????? 9???????????? 8????????????? 9 ??????"
+    },
+    {
+      "id": "G61",
+      "name": "P1.01 开发基线同步与状态核对",
+      "depends_on": [],
+      "status": "verification_pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令第 10 节 P1.01；直接同步最新远程 custom，核对任务记录、有效证据与 PR，保护用户修改，不重做分支迁移。",
+      "phase": "P1",
+      "acceptance": [
+        {
+          "id": "G61-A01",
+          "description": "任务记录与选择器在当前 custom 基线上可确定性校验",
+          "test_entry": "scripts/delta-task-verify.mjs",
+          "commands": [
+            "node scripts/delta-task-verify.mjs --validate",
+            "node scripts/delta-task-select.mjs --validate",
+            "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts"
+          ],
+          "inputs": [
+            "scripts/delta-task-lib.mjs",
+            "scripts/delta-task-select.mjs",
+            "scripts/delta-task-verify.mjs",
+            "scripts/delta-task-lib.d.mts",
+            "scripts/delta-task.spec.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "b3b20a7e7e4cead247da4c05cdc4ae6e2378c1da",
+              "command": "node scripts/delta-task-verify.mjs --validate",
+              "test_entry": "scripts/delta-task-verify.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:ba4258f62f66e6d9a614cf10db4c8d8f7c831f0fd6e8c784e1aa2f5870d4ee21",
+              "input_fingerprint": "sha256:bf60bd85cdcdf61805da6be19384df3652f63b0559be63bf0824f83cc2485521",
+              "recorded_at": "2026-12-18T16:35:15.441Z",
+              "pr": null
+            },
+            {
+              "source_sha": "b3b20a7e7e4cead247da4c05cdc4ae6e2378c1da",
+              "command": "node scripts/delta-task-select.mjs --validate",
+              "test_entry": "scripts/delta-task-verify.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:3b1534e79c48299efd13769bca0513ebdbb803242d8c5a39b07f5400b01351e8",
+              "input_fingerprint": "sha256:bf60bd85cdcdf61805da6be19384df3652f63b0559be63bf0824f83cc2485521",
+              "recorded_at": "2026-12-18T16:35:42.535Z",
+              "pr": null
+            },
+            {
+              "source_sha": "b3b20a7e7e4cead247da4c05cdc4ae6e2378c1da",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts",
+              "test_entry": "scripts/delta-task-verify.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:9b4da0a0c6a8bf1e0039dca26b61bfb464685c1dbf9d52855ee8bec8d62a81eb",
+              "input_fingerprint": "sha256:bf60bd85cdcdf61805da6be19384df3652f63b0559be63bf0824f83cc2485521",
+              "recorded_at": "2026-12-18T16:35:44.630Z",
+              "pr": null
+            },
+            {
+              "source_sha": "b3b20a7e7e4cead247da4c05cdc4ae6e2378c1da",
+              "command": "node scripts/delta-task-verify.mjs --validate",
+              "test_entry": "scripts/delta-task-verify.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:2ca558e14275c26ab24ed5ffb3414864178d4c971fc5b625a80a2afd44a0ee38",
+              "input_fingerprint": "sha256:bf60bd85cdcdf61805da6be19384df3652f63b0559be63bf0824f83cc2485521",
+              "recorded_at": "2026-12-18T16:40:48.680Z",
+              "pr": null
+            },
+            {
+              "source_sha": "b3b20a7e7e4cead247da4c05cdc4ae6e2378c1da",
+              "command": "node scripts/delta-task-select.mjs --validate",
+              "test_entry": "scripts/delta-task-verify.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:28eb60b7cb9d4d564f4bcad4b6a394f2461a7392ea0dcc663b535afc2d122c2e",
+              "input_fingerprint": "sha256:bf60bd85cdcdf61805da6be19384df3652f63b0559be63bf0824f83cc2485521",
+              "recorded_at": "2026-12-18T16:41:13.183Z",
+              "pr": null
+            },
+            {
+              "source_sha": "b3b20a7e7e4cead247da4c05cdc4ae6e2378c1da",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts",
+              "test_entry": "scripts/delta-task-verify.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f919c4127d07a51c6f4bfd569efb5f34a79b4d3f8f7e984d22e5915ed36bd4d8",
+              "input_fingerprint": "sha256:bf60bd85cdcdf61805da6be19384df3652f63b0559be63bf0824f83cc2485521",
+              "recorded_at": "2026-12-18T16:41:15.418Z",
+              "pr": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G62",
+      "name": "P1.02 全工程依赖审计及真实依赖图",
+      "depends_on": [
+        "G61"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令第 10 节 P1.02；依赖门禁覆盖全部工作区成员的运行时依赖并检测循环，已知 Cordis 兼容环按精确签名固定。",
+      "phase": "P1",
+      "acceptance": [
+        {
+          "id": "G62-A01",
+          "description": "真实依赖图无循环依赖且可定位违规",
+          "test_entry": "scripts/verify-dependency-gate.ts",
+          "commands": [
+            "pnpm exec tsx scripts/verify-dependency-gate.ts",
+            "node node_modules/vitest/vitest.mjs run scripts/package-graph.spec.ts scripts/verify-dependency-gate.spec.ts"
+          ],
+          "inputs": [
+            "scripts/verify-dependency-gate.ts",
+            "scripts/verify-dependency-gate.spec.ts",
+            "scripts/package-graph.ts",
+            "scripts/package-graph.spec.ts",
+            "scripts/check-workspace-constraints.ts",
+            "package.json",
+            "pnpm-workspace.yaml",
+            "packages/*/*/package.json"
+          ],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G63",
+      "name": "P1.03 产品身份及品牌独立",
+      "depends_on": [
+        "G61"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令第 10 节 P1.03；统一产品身份归属，保留必要兼容标识、版权与许可，不机械替换 DSH 字符串。",
+      "phase": "P1",
+      "acceptance": [
+        {
+          "id": "G63-A01",
+          "description": "产品身份集中注入且通用模块不按产品名决定业务行为",
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G64",
+      "name": "P1.04 模块及权威状态所有权收敛",
+      "depends_on": [
+        "G62"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令第 10 节 P1.04；消除非法跨层调用、循环依赖、重复状态与非必要共享可变状态。",
+      "phase": "P1",
+      "acceptance": [
+        {
+          "id": "G64-A01",
+          "description": "权威状态唯一且模块公共合同具有真实消费者",
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G65",
+      "name": "P1.05 Runtime 与 Agent 引擎解耦",
+      "depends_on": [
+        "G64"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令第 10 节 P1.05；修复引擎私有类型泄漏、隐式依赖与无价值包装层，不重建第二套 Runtime。",
+      "phase": "P1",
+      "acceptance": [
+        {
+          "id": "G65-A01",
+          "description": "引擎可独立装配与替换且不形成第二套权威业务状态",
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G66",
+      "name": "P1.06 DSH 官方及第三方插件原生支持",
+      "depends_on": [
+        "G65"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令第 10 节 P1.06 与第 14 节；统一插件运行时原生承载公开插件合同，原包安装运行并纳入权限与隔离。",
+      "phase": "P1",
+      "acceptance": [
+        {
+          "id": "G66-A01",
+          "description": "公开插件合同原件安装、生命周期与安全隔离实际通过",
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G67",
+      "name": "P1.07 UI 与专业能力解耦",
+      "depends_on": [
+        "G64"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令第 10 节 P1.07；UI 不承担权威业务状态，专业能力不依赖桌面容器或引擎内部实现。",
+      "phase": "P1",
+      "acceptance": [
+        {
+          "id": "G67-A01",
+          "description": "专业能力经公共合同独立于具体 UI 容器",
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G68",
+      "name": "P1.08 外部能力预绑定清理",
+      "depends_on": [
+        "G62"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令第 10 节 P1.08；解除关联仓库与供应商预绑定，保留真实开放协议与可配置替换。",
+      "phase": "P1",
+      "acceptance": [
+        {
+          "id": "G68-A01",
+          "description": "未接入外部业务服务时核心能力不受影响",
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G69",
+      "name": "P1.09 工程降噪及语言架构收敛",
+      "depends_on": [
+        "G62"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令第 10、11 节；按真实消费者删除纯噪音，不将无效实现迁移至其他语言。",
+      "phase": "P1",
+      "acceptance": [
+        {
+          "id": "G69-A01",
+          "description": "已确认纯噪音数量为零且无语言迁移新增抽象",
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G70",
+      "name": "P1.10 独立构建与发布",
+      "depends_on": [
+        "G69"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令第 10 节 P1.10；在无 DSH 安装与无关联业务服务的干净环境中独立安装、编译、运行、测试、打包。",
+      "phase": "P1",
+      "acceptance": [
+        {
+          "id": "G70-A01",
+          "description": "独立构建、运行及现有发布流程在干净环境通过",
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G71",
+      "name": "P1.11 防退化及 P1 阶段放行",
+      "depends_on": [
+        "G61",
+        "G62",
+        "G63",
+        "G64",
+        "G65",
+        "G66",
+        "G67",
+        "G68",
+        "G69",
+        "G70"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令第 10 节 P1.11 与第 38 节；集中验收通过在记录中放行 P1，之前 P1 修订任务停留在 verification_pending。",
+      "phase": "P1",
+      "phase_gate": true,
+      "acceptance": [
+        {
+          "id": "G71-A01",
+          "description": "P1 集中验收全部必需项通过并记录真实证据",
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
     }
   ]
 }
