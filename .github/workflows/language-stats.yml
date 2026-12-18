@@ -1,0 +1,51 @@
+name: Refresh README language stats
+
+on:
+  push:
+    branches: [custom]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: language-stats-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    # A GITHUB_TOKEN push does not retrigger workflows; the actor guard keeps
+    # the job out of any run started by the bot itself.
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Regenerate language stats
+        run: pnpm run gen-language-stats
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md docs/assets/language-composition.svg
+          if git diff --cached --quiet; then
+            echo "Language stats are current."
+            exit 0
+          fi
+          git commit -m "chore(docs): refresh README language stats"
+          git push

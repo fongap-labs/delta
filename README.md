@@ -94,19 +94,13 @@ pnpm run typecheck
 
 ### 语言构成
 
-按 `custom` 分支源码字节统计的近似占比，不含 Markdown、JSON 等文档与数据文件：
+按本分支源码字节统计的近似占比，不含 Markdown、JSON 等文档与数据文件；显示样式对齐 GitHub 原生语言条：
 
 <!-- BEGIN GENERATED readme-language-stats -->
-| 语言 | 占比 |
-|---|---|
-| TypeScript | 96.05% |
-| CSS | 1.73% |
-| JavaScript | 1.18% |
-| PowerShell | 0.47% |
-| 其他（C、C++、Python、NSIS、Shell、C#、HTML） | 0.57% |
+<img src="docs/assets/language-composition.svg" width="460" alt="语言构成：TypeScript 96.05%、CSS 1.73%、JavaScript 1.18%、PowerShell 0.47%、C 0.15%、C++ 0.14%、Python 0.10%、NSIS 0.10%、Shell 0.04%、C# 0.03%、HTML 0.01%">
 <!-- END GENERATED readme-language-stats -->
 
-本区块由 `pnpm run gen-language-stats` 生成，`pnpm run verify-language-stats` 校验，请勿手工编辑。
+本区块由 `pnpm run gen-language-stats` 生成，提交钩子与 `custom` 推送工作流自动刷新，`pnpm run verify-language-stats` 校验，请勿手工编辑。
 
 ## 文档导航
 

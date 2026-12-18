@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="74" viewBox="0 0 460 74" role="img" aria-label="语言构成：TypeScript 96.05%、CSS 1.73%、JavaScript 1.18%、PowerShell 0.47%、C 0.15%、C++ 0.14%、Python 0.10%、NSIS 0.10%、Shell 0.04%、C# 0.03%、HTML 0.01%">
+  <style>text{font:12px -apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif;fill:#57606a}@media (prefers-color-scheme:dark){text{fill:#9198a1}}</style>
+  <defs><clipPath id="bar"><rect width="460" height="8" rx="4"/></clipPath></defs>
+  <g clip-path="url(#bar)">
+    <rect x="0" y="0" width="441.84" height="8" fill="#3178c6"/>
+    <rect x="441.84" y="0" width="7.98" height="8" fill="#563d7c"/>
+    <rect x="449.81" y="0" width="5.44" height="8" fill="#f1e05a"/>
+    <rect x="455.25" y="0" width="2.15" height="8" fill="#012456"/>
+    <rect x="457.4" y="0" width="0.71" height="8" fill="#555555"/>
+    <rect x="458.11" y="0" width="0.63" height="8" fill="#f34b7d"/>
+    <rect x="458.74" y="0" width="0.48" height="8" fill="#3572A5"/>
+    <rect x="459.22" y="0" width="0.44" height="8" fill="#222222"/>
+    <rect x="459.65" y="0" width="0.19" height="8" fill="#89e051"/>
+    <rect x="459.84" y="0" width="0.12" height="8" fill="#178600"/>
+    <rect x="459.97" y="0" width="0.03" height="8" fill="#e34c26"/>
+  </g>
+  <circle cx="4" cy="24" r="4" fill="#3178c6"/>
+  <text x="12" y="28">TypeScript 96.05%</text>
+  <circle cx="144.2" cy="24" r="4" fill="#563d7c"/>
+  <text x="152.2" y="28">CSS 1.73%</text>
+  <circle cx="231.6" cy="24" r="4" fill="#f1e05a"/>
+  <text x="239.6" y="28">JavaScript 1.18%</text>
+  <circle cx="4" cy="42" r="4" fill="#012456"/>
+  <text x="12" y="46">PowerShell 0.47%</text>
+  <circle cx="137.6" cy="42" r="4" fill="#555555"/>
+  <text x="145.6" y="46">C 0.15%</text>
+  <circle cx="211.8" cy="42" r="4" fill="#f34b7d"/>
+  <text x="219.8" y="46">C++ 0.14%</text>
+  <circle cx="299.2" cy="42" r="4" fill="#3572A5"/>
+  <text x="307.2" y="46">Python 0.10%</text>
+  <circle cx="4" cy="60" r="4" fill="#222222"/>
+  <text x="12" y="64">NSIS 0.10%</text>
+  <circle cx="98" cy="60" r="4" fill="#89e051"/>
+  <text x="106" y="64">Shell 0.04%</text>
+  <circle cx="198.6" cy="60" r="4" fill="#178600"/>
+  <text x="206.6" y="64">C# 0.03%</text>
+  <circle cx="279.4" cy="60" r="4" fill="#e34c26"/>
+  <text x="287.4" y="64">HTML 0.01%</text>
+</svg>
