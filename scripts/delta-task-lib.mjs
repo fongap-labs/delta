@@ -368,9 +368,16 @@ export function validateTaskState(state, context) {
 
   const isPassed = id => byId.get(id)?.status === 'passed'
   for (const task of byId.values()) {
-    if (['ready', 'pr_open', 'passed'].includes(task.status)) {
+    if (task.status === 'ready' || task.status === 'pr_open') {
       for (const dependency of task.depends_on) {
         if (!isPassed(dependency)) {
+          violations.push(`${task.id}: status ${task.status} requires dependency ${dependency} to be passed`)
+        }
+      }
+    }
+    if (task.status === 'passed') {
+      for (const dependency of task.depends_on) {
+        if (!acceptanceDependencySatisfied(task, byId.get(dependency))) {
           violations.push(`${task.id}: status ${task.status} requires dependency ${dependency} to be passed`)
         }
       }
@@ -411,6 +418,19 @@ export function validateTaskState(state, context) {
 export function dependencySatisfied(task, dependency) {
   if (dependency?.status === 'passed') return true
   return task.phase === 'P1' && dependency?.phase === 'P1' && dependency?.status === 'verification_pending'
+}
+
+/**
+ * Whether a task may record a passed status over one dependency.
+ * Only the phase gate may pass while its P1 dependencies await centralized
+ * acceptance; every other task needs a passed dependency.
+ * @param task - dependent task
+ * @param dependency - declared dependency
+ * @returns true when the dependency does not block a passed status
+ */
+export function acceptanceDependencySatisfied(task, dependency) {
+  if (dependency?.status === 'passed') return true
+  return task.phase_gate === true && dependency?.phase === 'P1' && dependency?.status === 'verification_pending'
 }
 
 /**
@@ -466,19 +486,20 @@ export function syncTaskStatuses(state, context) {
     hasChanged = false
     for (const task of [...state.tasks].sort((one, other) => one.id.localeCompare(other.id))) {
       const dependenciesSatisfied = task.depends_on.every(dependency => dependencySatisfied(task, byId.get(dependency)))
+      const acceptanceDependenciesPassed = task.depends_on.every(dependency => acceptanceDependencySatisfied(task, byId.get(dependency)))
       const childrenPassed = state.tasks
         .filter(candidate => candidate.parent === task.id)
         .every(child => child.status === 'passed')
       const evidenceComplete = task.acceptance.length > 0
         && task.acceptance.every(acceptance => hasValidPassingEvidence(acceptance, context))
       const isPhaseBlocked = task.phase === 'P1' && task.phase_gate !== true && !isPhaseGatePassed()
-      if (task.status === 'passed' && (isPhaseBlocked || !evidenceComplete || !dependenciesSatisfied || !childrenPassed)) {
+      if (task.status === 'passed' && (isPhaseBlocked || !acceptanceDependenciesPassed || !evidenceComplete || !childrenPassed)) {
         task.status = 'verification_pending'
         changes.push(`${task.id}: passed -> verification_pending (evidence, dependencies or phase gate no longer valid)`)
         hasChanged = true
       } else if (task.status === 'passed' || task.status === 'blocked') {
         continue
-      } else if (dependenciesSatisfied && childrenPassed && evidenceComplete) {
+      } else if (acceptanceDependenciesPassed && childrenPassed && evidenceComplete) {
         const target = isPhaseBlocked ? 'verification_pending' : 'passed'
         if (task.status !== target) {
           changes.push(`${task.id}: ${task.status} -> ${target}`)
