@@ -1,54 +1,127 @@
+<div align="center">
+
+<img src="apps/desktop/resources/delta-brand/delta-logo-256x256.png" width="112" alt="Delta 标志">
+
 # Delta
 
-Delta 是本地优先、开放扩展、隐私受控的通用智能工作平台，支持多模型和多 Agent 协同。它在经许可导入的成熟 Agent 架构上构建，同时由 Delta 掌握产品范围、数据边界、权限策略和发行方向。
+本地优先、开放扩展、隐私受控的通用智能工作平台，支持多模型与多 Agent 协同，在经许可导入的成熟 Agent 架构上构建，由 Delta 自主掌握产品范围、数据边界、权限策略和发行方向。
 
-## 产品方向
+[![CI](https://img.shields.io/github/actions/workflow/status/fongap-labs/delta/notify-action-worker.yml?style=flat-square&labelColor=1B2A41&label=CI)](https://github.com/fongap-labs/delta/actions/workflows/notify-action-worker.yml) [![License](https://img.shields.io/badge/License-Apache%202.0-0969DA?style=flat-square&labelColor=1B2A41)](LICENSE) [![Platform](https://img.shields.io/badge/Platform-Windows%20x64-307964?style=flat-square&labelColor=1B2A41)](#快速开始)
 
-长期目标包括 Windows、macOS、Linux 桌面应用和 Docker 部署。桌面与 Docker 共用 Web 前端、Agent 执行内核和业务逻辑；原生 Agent 继续作为执行基础，外部 Agent 按已验证的集成方式接入。模块责任及当前实现边界见 [架构治理](docs/delta/DELTA_ARCHITECTURE_GOVERNANCE.md)。
+[快速开始](#快速开始) · [系统架构](#系统架构) · [文档导航](#文档导航) · [安全策略](SECURITY.md)
 
-目标架构不代表当前平台已交付。当前发行合同仅覆盖 Windows x64 便携包；本仓库没有绑定当前开发基线 [PR #181 合并提交](https://github.com/fongap-labs/delta/commit/d953cbf36a739fea206b0d6565f18fe1135dfdf7) 的最终发行包和真实桌面验收证据。
+</div>
 
-## 便携目录
+## 项目定位
 
-```text
-Delta/
-├── App/       应用和必要运行组件
-├── Data/      Delta 管理的配置、会话、附件和本地数据
-├── Other/     发行说明及必要支持资料
-└── Delta.exe  桌面启动程序
+Delta 是运行在本机的通用智能工作平台（Agent），覆盖日常办公、研究分析、内容创作与 Coding，支持多模型和多 Agent 协同。它基于经许可导入的成熟 Agent 架构构建，同时由 Delta 掌握产品范围、数据边界、权限策略和发行方向；当前桌面实现为 Electron + React/TypeScript Web 前端 + TypeScript/Cordis 执行内核，目标架构为 Tauri 2 + Rust 系统底座，后者尚未交付。
+
+| 职责 | 原则 |
+|---|---|
+| 产品范围 | 办公、研究、创作与 Coding 共用同一 Agent 执行内核、权限控制与成果验证流程；能力状态以[能力矩阵](docs/delta/DELTA_CAPABILITY_MATRIX.md)为准，源码存在不等于已验收 |
+| 数据边界 | 本地优先，不默认云同步；永久禁止产品遥测、行为追踪、会话/插件清单/诊断自动外传；联网仅由用户配置或操作触发，并遵循最小数据原则 |
+| 运行时权威 | Host 与 Agent 执行内核统一负责启动关闭、插件装配、工具权限、持久化与验证，不建立第二套生产 Runtime；Electron 是当前桌面实现，Tauri 2 + Rust 属于目标路线 |
+| 平台与发行 | 当前发行合同仅覆盖 Windows x64 便携包 `Delta-win-x64.zip`（根目录 `App/`、`Data/`、`Other/`）；Docker、macOS、Linux 与 Tauri 迁移不代表已交付 |
+| 扩展与兼容 | 扩展经公开接口与 Cordis 插件合同接入；`delta` 是标准命令，`dsh`、`@deepseek-ai/dsh-*`、Cordis 等仅为受控兼容标识，不共享 Harness 数据或凭据 |
+
+本 README 属于 `custom` 分支线路：它与默认分支 `main` 没有共同祖先，是两条独立历史。`custom` 保留早期 monorepo 布局（`apps/`、`packages/`、`vendor/`、`native/` 等），当前桌面实现为 Electron。两边的目录、文档链接和发行状态互不代表对方，请以所在分支的文档为准。
+
+第一方界面仅提供简体中文和英文，应用界面语言与会话回复语言相互独立；协议标识、工具 schema 和 Agent 指令使用英文，面向人的维护文档使用简体中文。产品定位、隐私与兼容的权威规则见[架构治理](docs/delta/DELTA_ARCHITECTURE_GOVERNANCE.md)，品牌与兼容标识见[品牌与身份治理](docs/delta/DELTA_BRANDING.md)。
+
+## 系统架构
+
+```mermaid
+flowchart LR
+    User["用户 / 任务"] --> UI["Web 前端<br/>React / TypeScript"]
+    User --> Desk["Electron 桌面壳<br/>当前桌面实现"]
+    UI --> Host
+    Desk --> Host
+    subgraph Trust["本机信任与数据边界"]
+        Host["Host 与 Agent 执行内核<br/>TypeScript / Cordis 插件树"]
+        Data["本地数据<br/>~/.delta · DELTA_HOME · 便携版 Data/"]
+    end
+    Host --> Cap["能力<br/>内置工具 · MCP · Skills · 插件 · 受控外部 Agent"]
+    Cap --> Local["本机资源<br/>文件 · 终端 · 浏览器 · 桌面输入"]
+    Cap --> External["外部服务<br/>模型 API · 插件源 · Connector（按授权）"]
+    Host --> Data
 ```
 
-这是发行合同。便携路径、目录权限、系统缓存和外部组件行为须以当前候选的实际验收为准；不静默复用上游产品的数据或凭据。
+Web 前端、桌面壳与 Docker 部署共用同一套前端、Agent 执行内核和业务逻辑；Electron 是当前桌面实现，在 Tauri 2 + Rust 替代方案完成真实运行、数据迁移与发行验收前不会移除。本地数据根默认为 `~/.delta`（`DELTA_HOME` 优先），便携发行指向同级 `Data/`；密钥不得进入日志、诊断或同步数据。详细说明见[架构](docs/architecture.md)、[子系统](docs/subsystems/README.md)与[架构治理](docs/delta/DELTA_ARCHITECTURE_GOVERNANCE.md)。
 
-Windows x64 发行由清单声明的中央组装入口生成；归档中的 `Data/` 初始为空，运行时创建必要的数据目录，`App/Delta.cmd` 为命令行入口。
+## 快速开始
 
-## 产品能力
+### 开始使用
 
-产品范围包括 Agent、模型、会话、工作区、文件和终端工具、权限、插件、MCP、Skills、ACP、CUA、浏览器、Forge、Worktree、办公文档及本地自动化。能力实现状态和验收缺口见 [能力矩阵](docs/delta/DELTA_CAPABILITY_MATRIX.md)；源码存在不表示已验收。
+便携包内置运行组件，无需预装 Node.js、pnpm 或开发工具。
 
-第一方界面仅提供简体中文和英文，应用语言与会话回复语言独立。机器协议、工具 schema、代码标识符、工程诊断和 Agent 指令使用英文；知识、治理和面向人的维护文档默认使用简体中文。Agent 仍可理解、生成和处理其他自然语言。
+1. 从 [Delta 发布页面](https://github.com/fongap-labs/delta/releases) 获取 Windows x64 便携发行包 `Delta-win-x64.zip`；当前发行合同仅覆盖该平台，是否已有通过验收的发行以发布页与[能力矩阵](docs/delta/DELTA_CAPABILITY_MATRIX.md)为准。
+2. 将 ZIP 完整解压到可写目录，保持 `App/`、`Data/`、`Other/` 与根目录 `Delta.exe` 同级，不要只复制单个子目录。
+3. 双击根目录 `Delta.exe` 启动桌面应用（它准备 `Data/` 并启动 `App/Delta.exe`）；命令行入口是在 `App` 目录运行 `Delta.cmd --help`。
+4. 首次启动需要可写的 `Data/`。按[模型配置](docs/user/guide/providers.md)在界面中添加模型提供方与自有 API Key；DeepSeek 官方账号登录是可选能力，不是所有功能的前提。
 
-## 隐私和兼容
+`Data/` 包含 `UserData`、`Session`、`Logs`、`Temp` 和 `Home`，可能保存配置、凭据与会话内容，请勿上传到公共平台。移动应用前请退出 Delta 及相关进程，并保持三个目录的相对布局。升级、备份与回退见[升级与数据保护](docs/delta/portable/UPGRADE.md)，完整使用边界见[便携版说明](docs/delta/portable/README.md)。
 
-默认本地优先，不默认云同步。禁止产品遥测、匿名追踪、会话附加上传、插件清单自动上传、自动诊断外传和 LiveShare 专属实现。用户配置或主动操作触发的模型、插件和服务请求按各自授权范围运行；代理设置不等于网络权限控制。完整边界见 [架构治理](docs/delta/DELTA_ARCHITECTURE_GOVERNANCE.md)。
+### 本地开发
 
-Delta 使用 `delta` 作为标准命令。必要的 `dsh`、`@deepseek-ai/dsh-*`、Cordis、Manifest 及协议标识只为受控兼容保留，不代表独立产品发行，也不允许共享 Harness 用户数据或凭据。
-
-## 文档
-
-| 目的 | 入口 |
+| 工具 | 版本来源 |
 |---|---|
-| 文档总览、分层与维护规则 | [docs/README.md](docs/README.md) |
-| 使用、配置与插件开发 | [用户文档](docs/user/index.md) |
-| 贡献、构建与测试 | [开发指南](docs/development.md)、[测试策略](docs/testing.md) |
-| 架构、子系统与包契约 | [架构](docs/architecture.md)、[子系统](docs/subsystems/README.md) |
-| Delta 产品范围、隐私与验收 | [docs/delta/](docs/delta/README.md) |
-| 便携发行与升级 | [便携发行](docs/delta/portable/README.md) |
+| Node.js | `.node-version`（`26.13.1`）；支持 24.22.3+ 的 24.x 或 26.13.1+ |
+| pnpm | `package.json` 的 `packageManager`（`pnpm@11.28.5`），通过 Corepack 启用 |
+| Git | 2.26 或更高版本 |
 
-生成参考（配置、工具、持久化、模块图）和历史记录（事故复盘、持久化变更、升级记录）的分类见[文档地图](docs/README.md)。
+```sh
+corepack enable
+pnpm install
+pnpm run typecheck
+```
 
-## 来源与许可
+`pnpm run typecheck` 成功退出表示搭建完成。之后可用 `pnpm run dev:web` 或 `pnpm run dev:desktop` 启动开发模式（两者会先构建产物）。更多说明见[开发指南](docs/development.md)与[测试策略](docs/testing.md)。
 
-首轮源码基于 [上游固定提交](https://github.com/deepseek-ai/deepseek-harness/commit/4b399c39a6d1479cd84ca591b4d7c88e24d38a96)，裁剪和 Delta 适配在仓库外完成。当前开发基线、历史首次导入事实和发行验收状态分开记录，见 [`docs/delta/`](docs/delta/README.md) 与 [`upstream.lock.json`](upstream.lock.json)。
+## 目录结构
 
-Delta 保留 [Apache License 2.0](LICENSE)、导入源码所需的 [MIT 许可文本](THIRD_PARTY_NOTICES.md#imported-source-license)及适用的第三方许可；见 [第三方声明](THIRD_PARTY_NOTICES.md)。
+| 路径 | 用途 |
+|---|---|
+| `apps/` | 应用：`desktop`、`desktop-host`、`web`、`cli` |
+| `packages/` | Agent 内核、会话、模型、客户端 UI、Host/API、沙箱、工具与扩展等共享包 |
+| `native/` | 原生系统包（`native/system`：Landlock、flock 等预编译系统原语） |
+| `vendor/` | 受控纳入的 vendored 基础依赖（含 Cordis 等） |
+| `docker/` | 容器部署入口与启动脚本（配合根目录 `Dockerfile`、`compose.yaml`） |
+| `docs/` | 文档地图、用户指南、架构与子系统、Delta 治理与验收文档 |
+| `scripts/` | 构建、发布、文档与仓库门禁脚本 |
+| `patches/` | pnpm 第三方包补丁 |
+| `snapshots/` | 录制会话与快照测试夹具 |
+| `.github/` | 中央 CI 分发、Action Worker 通知工作流及仓库协作模板 |
+
+### 语言构成
+
+按 `custom` 分支源码字节统计的近似占比，不含 Markdown、JSON 等文档与数据文件：
+
+<!-- BEGIN GENERATED readme-language-stats -->
+| 语言 | 占比 |
+|---|---|
+| TypeScript | 96.05% |
+| CSS | 1.73% |
+| JavaScript | 1.18% |
+| PowerShell | 0.47% |
+| 其他（C、C++、Python、NSIS、Shell、C#、HTML） | 0.57% |
+<!-- END GENERATED readme-language-stats -->
+
+本区块由 `pnpm run gen-language-stats` 生成，`pnpm run verify-language-stats` 校验，请勿手工编辑。
+
+## 文档导航
+
+| 分类 | 入口 |
+|---|---|
+| 规则与治理 | [仓库约定](AGENT_CONTEXT.md)、[文档地图](docs/README.md)、[架构治理](docs/delta/DELTA_ARCHITECTURE_GOVERNANCE.md)、[能力矩阵](docs/delta/DELTA_CAPABILITY_MATRIX.md) |
+| 使用与配置 | [用户文档](docs/user/index.md)、[使用 Web UI](docs/user/guide/index.md)、[模型配置](docs/user/guide/providers.md)、[便携版说明](docs/delta/portable/README.md) |
+| 架构与开发 | [架构](docs/architecture.md)、[子系统](docs/subsystems/README.md)、[开发指南](docs/development.md)、[测试策略](docs/testing.md) |
+| 扩展与规范 | [插件开发](docs/user/develop/basic/index.md)、[Cookbook](docs/cookbook/README.md)、[核心准则](docs/core-guidelines/README.md)、[防御性模式](docs/defensive-patterns/README.md) |
+| 记录与许可 | [Delta 文档与验收证据](docs/delta/README.md)、[品牌与身份治理](docs/delta/DELTA_BRANDING.md)、[升级与数据保护](docs/delta/portable/UPGRADE.md)、[更新日志](CHANGELOG.md) |
+
+完整列表见 [`docs/`](docs/README.md)。
+
+## 贡献与安全
+
+- 开发与提交规则见[开发指南](docs/development.md)、[测试策略](docs/testing.md)与[仓库约定](AGENT_CONTEXT.md)；分支、提交标题与 PR 门禁遵循中央 [Action Worker 共用治理](https://github.com/fongap-labs/action-worker/blob/main/docs/01_SHARED_GOVERNANCE.md)，变更记入 [CHANGELOG.md](CHANGELOG.md) 的 `[Unreleased]`。
+- 请勿在公开 Issue 或 PR 中披露漏洞细节、凭据或密钥，使用 [SECURITY.md](SECURITY.md) 的 GitHub 私密漏洞报告渠道。
+- Delta 采用 [Apache License 2.0](LICENSE)；导入源码所需 MIT 许可及第三方组件许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md#imported-source-license)；首轮源码来源与锁定基线见 [`upstream.lock.json`](upstream.lock.json)；商标、命名与再发行品牌规则见[品牌与身份治理](docs/delta/DELTA_BRANDING.md)。
