@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-18T18:05:32.954Z",
+  "last_updated": "2026-12-18T18:23:09.837Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -1213,7 +1213,7 @@
       "depends_on": [
         "G00"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "四个强制子任务均有真实证据且静态门禁全绿时，基础架构门禁成立。",
@@ -1342,7 +1342,7 @@
         "G00"
       ],
       "parent": "G01",
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "docs/delta 与子系统页构成可核验的模块职责映射；包组 README 必须链接真实存在的归属页，由门禁 spec 校验映射完整性。",
@@ -1445,7 +1445,7 @@
         "G00"
       ],
       "parent": "G01",
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "依赖门禁基于真实包图检测循环依赖；仓库引用门禁按确定的引用集合拒绝悬空与绕过引用，两者均以可运行 spec/脚本作为证据。",
@@ -1987,7 +1987,7 @@
         "G00"
       ],
       "parent": "G01",
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "产品中立性门禁检查真实包依赖而非仅包名；产品使用门禁以真实 profile 语料验证运行时产品耦合边界，两者均有可执行证据。",
@@ -2247,7 +2247,7 @@
         "G00"
       ],
       "parent": "G01",
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -2358,7 +2358,7 @@
       "depends_on": [
         "G01"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "Goal 生命周期与 Step 逻辑状态均由 goal 包真实行为测试覆盖；非法转换、迟到事件与版本校验在 replay/投影测试中均有断言。",
@@ -2447,7 +2447,7 @@
       "depends_on": [
         "G02"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "CAS 修订与轮次幂等由 goal/round-driver 行为测试覆盖；requestId 幂等合同由 idempotency 门禁固定为声明式不变量，重复请求与冲突由既有测试拒绝。",
@@ -2553,7 +2553,7 @@
       "depends_on": [
         "G03"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "磁盘重建与在线投影的等值断言已补齐；现有 JSONL/SQLite 套件覆盖写入、迁移与并发租约，验收证据待在新提交上记录。",
@@ -2669,7 +2669,7 @@
       "depends_on": [
         "G04"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -2843,7 +2843,7 @@
       "depends_on": [
         "G05"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -2895,7 +2895,7 @@
       "depends_on": [
         "G06"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -3031,7 +3031,7 @@
       "depends_on": [
         "G06"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -3259,7 +3259,7 @@
         "G08"
       ],
       "parent": "G10",
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -6259,7 +6259,7 @@
       "id": "G34",
       "name": "Web ?????????",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "baseline": "https://github.com/fongap-labs/delta/commit/a1a3ce1a?web ?????? DeepSeek API ???????? deepseek-harness/0.0.1 User-Agent????????? 5 ?????????????????",
@@ -6321,7 +6321,7 @@
       "id": "G36",
       "name": "Web ????????",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "baseline": "https://github.com/fongap-labs/delta/commit/1750efff??? HTTP(S) ???????????????? URL ??? loopback???????????????????????",
@@ -6590,7 +6590,7 @@
       "id": "G38",
       "name": "???? User-Agent ????",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "baseline": "main???????????????????????????????? User-Agent?G34 ????????????????",
@@ -6933,7 +6933,7 @@
       "id": "G45",
       "name": "????????????",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "baseline": "main??????????????????????????? 1 ???????????????",
@@ -7202,7 +7202,7 @@
       "id": "G51",
       "name": "???????????",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "baseline": "main?????????? files ??????????????????????????????????",
@@ -7292,7 +7292,7 @@
       "id": "G56",
       "name": "????????",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "baseline": "https://github.com/fongap-labs/delta/commit/5d5e6486??????????? web-fetch-http ? policy ???????????????",
@@ -7602,7 +7602,7 @@
       "id": "G58",
       "name": "??????????",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "baseline": "main??????????????????????? API ??????????????????????????",
@@ -8123,7 +8123,7 @@
       "depends_on": [
         "G65"
       ],
-      "status": "pending",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.06 与第 14 节；统一插件运行时原生承载公开插件合同，原包安装运行并纳入权限与隔离。",
@@ -8144,7 +8144,80 @@
             "packages/web/web",
             "packages/preset/agent-preset/skills/dsh-doc/references/packages.md"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "bce73ef9606af74527460ddbcc67c096032a9cbc",
+              "command": "pnpm exec tsx scripts/verify-plugin-entry-exports.ts",
+              "test_entry": "scripts/verify-plugin-entry-exports.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:5b60b95c1fd07f33ae66df942109a9bf5fec4f57e4fc522d4b37ff80ef9c0eea",
+              "input_fingerprint": "sha256:d5943c1cc84ad6de5a62ea7a6f322c96ee2a8e9f0bf905bc0f14bc131adee465",
+              "recorded_at": "2026-12-18T18:17:11.408Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bce73ef9606af74527460ddbcc67c096032a9cbc",
+              "command": "pnpm run verify-plugin-packages",
+              "test_entry": "scripts/verify-plugin-entry-exports.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:ed1556b098ca1ddbbb85cec475d765d734367e23fac887bcc33e3c08eb28ed4a",
+              "input_fingerprint": "sha256:d5943c1cc84ad6de5a62ea7a6f322c96ee2a8e9f0bf905bc0f14bc131adee465",
+              "recorded_at": "2026-12-18T18:17:14.718Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bce73ef9606af74527460ddbcc67c096032a9cbc",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/product-brand/tests/brand.spec.ts packages/web/web/tests/web.spec.ts packages/web/web/tests/address-policy.spec.ts",
+              "test_entry": "scripts/verify-plugin-entry-exports.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:6cfaa13a37d503d32ca8d36413e579091f856e6c2f3e4a04ce23bf47ec8cd659",
+              "input_fingerprint": "sha256:d5943c1cc84ad6de5a62ea7a6f322c96ee2a8e9f0bf905bc0f14bc131adee465",
+              "recorded_at": "2026-12-18T18:17:17.990Z",
+              "pr": null
+            },
+            {
+              "source_sha": "cdb9feeb848d26cbf32891bd869e5e1a32f97e60",
+              "command": "pnpm exec tsx scripts/verify-plugin-entry-exports.ts",
+              "test_entry": "scripts/verify-plugin-entry-exports.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:8dd634d97270913f5e0921c5f6aaa5c8000d1bd1138ba14fe92a2d205b102ac6",
+              "input_fingerprint": "sha256:d5943c1cc84ad6de5a62ea7a6f322c96ee2a8e9f0bf905bc0f14bc131adee465",
+              "recorded_at": "2026-12-18T18:21:09.159Z",
+              "pr": null
+            },
+            {
+              "source_sha": "cdb9feeb848d26cbf32891bd869e5e1a32f97e60",
+              "command": "pnpm run verify-plugin-packages",
+              "test_entry": "scripts/verify-plugin-entry-exports.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:ed1556b098ca1ddbbb85cec475d765d734367e23fac887bcc33e3c08eb28ed4a",
+              "input_fingerprint": "sha256:d5943c1cc84ad6de5a62ea7a6f322c96ee2a8e9f0bf905bc0f14bc131adee465",
+              "recorded_at": "2026-12-18T18:21:12.585Z",
+              "pr": null
+            },
+            {
+              "source_sha": "cdb9feeb848d26cbf32891bd869e5e1a32f97e60",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/product-brand/tests/brand.spec.ts packages/web/web/tests/web.spec.ts packages/web/web/tests/address-policy.spec.ts",
+              "test_entry": "scripts/verify-plugin-entry-exports.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:6d39ed3fa3014ec4cd9b460737fffbe09243ffab69887e3a8f73ec159d422243",
+              "input_fingerprint": "sha256:d5943c1cc84ad6de5a62ea7a6f322c96ee2a8e9f0bf905bc0f14bc131adee465",
+              "recorded_at": "2026-12-18T18:21:17.592Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
