@@ -167,6 +167,19 @@ describe('syncTaskStatuses', () => {
     expect(record.tasks[0]?.status).toBe('verification_pending')
   })
 
+  it('keeps a P1 task pending while one of its acceptance items still has no passing evidence', () => {
+    const record = state([
+      task('G66', {
+        phase: 'P1',
+        acceptance: [acceptance('G66-A01'), acceptance('G66-A02', [])],
+      }),
+      task('G71', { phase: 'P1', phase_gate: true, depends_on: ['G66'], acceptance: [acceptance('G71-A01', [])] }),
+    ])
+
+    expect(syncTaskStatuses(record, context)).toEqual([])
+    expect(record.tasks[0]?.status).toBe('pending')
+  })
+
   it('releases P1 tasks to passed after the gate passes', () => {
     const record = state([
       task('G61', { phase: 'P1', status: 'verification_pending' }),
