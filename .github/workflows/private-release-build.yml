@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       requested_version:
-        description: 仅验证构建，版本 X.Y.Z �?X.Y.Z-beta.N
+        description: 仅验证构建，版本 X.Y.Z 或 X.Y.Z-beta.N
         required: true
         type: string
 
