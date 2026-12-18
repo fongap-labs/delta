@@ -1038,12 +1038,13 @@ mod tests {
         // The worker is data, not compiled code: PowerShell on Windows, sh elsewhere.
         // Both branches compile everywhere, so the Unix path carries no cfg-only syntax
         // risk; it is marked CI-only because this machine cannot run it.
-        let (program, prefix_args, script_name, script): (
+        type WorkerCommand = (
             PathBuf,
             Vec<String>,
-            &str,
+            &'static str,
             Box<dyn Fn(&str) -> String>,
-        ) = if cfg!(windows) {
+        );
+        let (program, prefix_args, script_name, script): WorkerCommand = if cfg!(windows) {
             (
                 PathBuf::from(std::env::var_os("SystemRoot").unwrap())
                     .join("System32")
