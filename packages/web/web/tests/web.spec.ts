@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import WebRuntime, {
   WebError,
-  WEB_USER_AGENT,
   type WebFetchProvider,
   type WebFetchResult,
   type WebSearchProvider,
   type WebSearchRequest,
   type WebSearchResult,
 } from '@deepseek-ai/dsh-web'
+import { WEB_USER_AGENT } from '../src/identity.ts'
 
 /** A scripted search provider for contract tests. */
 function makeSearchProvider(

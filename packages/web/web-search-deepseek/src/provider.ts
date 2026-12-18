@@ -6,7 +6,8 @@
  * @module @deepseek-ai/dsh-web-search-deepseek/provider
  */
 
-import { WebError, WEB_USER_AGENT } from '@deepseek-ai/dsh-web'
+import { WebError } from '@deepseek-ai/dsh-web'
+import { WEB_USER_AGENT } from '@deepseek-ai/dsh-web/identity'
 import type {
   WebSearchProvider,
   WebSearchRequest,

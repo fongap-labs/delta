@@ -8132,8 +8132,18 @@
         {
           "id": "G66-A01",
           "description": "公开插件合同原件安装、生命周期与安全隔离实际通过",
-          "commands": [],
-          "inputs": [],
+          "test_entry": "scripts/verify-plugin-entry-exports.ts",
+          "commands": [
+            "pnpm exec tsx scripts/verify-plugin-entry-exports.ts",
+            "pnpm run verify-plugin-packages",
+            "node node_modules/vitest/vitest.mjs run packages/delta/product-brand/tests/brand.spec.ts packages/web/web/tests/web.spec.ts packages/web/web/tests/address-policy.spec.ts"
+          ],
+          "inputs": [
+            "scripts/verify-plugin-entry-exports.ts",
+            "packages/delta/product-brand",
+            "packages/web/web",
+            "packages/preset/agent-preset/skills/dsh-doc/references/packages.md"
+          ],
           "evidence": []
         }
       ]

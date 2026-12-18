@@ -5,7 +5,7 @@
 import {
   DetailFailure, encodePath, fetchBody, README_NAMES, readmeByName, type DetailFiles, type ReadFile, type RemoteFileOptions,
 } from '@deepseek-ai/dsh-plugin-detail'
-import { isPrivateAddress } from '@deepseek-ai/dsh-web'
+import { isPrivateAddress } from '@deepseek-ai/dsh-web/address-policy'
 import { lookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
 import type { RepositoryCache } from './repository-cache.ts'
@@ -57,7 +57,7 @@ export async function assertRepositoryHostAllowed(repository: RepositoryRef, all
     addresses = [host]
   } else {
     try {
-      addresses = (await lookup(host, { all: true, verbatim: true })).map(entry => entry.address)
+      addresses = (await lookup(host, { all: true, order: 'verbatim' })).map(entry => entry.address)
     } catch {
       return
     }

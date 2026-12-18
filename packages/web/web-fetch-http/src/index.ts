@@ -7,7 +7,7 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import { WEB_USER_AGENT } from '@deepseek-ai/dsh-web'
+import { WEB_USER_AGENT } from '@deepseek-ai/dsh-web/identity'
 import { HttpFetchProvider } from './provider.ts'
 import type { HttpFetchLimits } from './provider.ts'
 

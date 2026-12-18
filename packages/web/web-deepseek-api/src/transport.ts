@@ -5,7 +5,8 @@
  * @module @deepseek-ai/dsh-web-deepseek-api/transport
  */
 import type { DeepSeekAuthCandidate, DeepSeekAuthKind, DeepSeekAuthorization } from '@deepseek-ai/dsh-deepseek-auth'
-import { WebError, WEB_USER_AGENT } from '@deepseek-ai/dsh-web'
+import { WebError } from '@deepseek-ai/dsh-web'
+import { WEB_USER_AGENT } from '@deepseek-ai/dsh-web/identity'
 
 /** One credential an operation can send, bound to the endpoint it is sent to. */
 export type DeepSeekWebAuthSource =

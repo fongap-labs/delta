@@ -572,6 +572,8 @@
       "@deepseek-ai/dsh-workspace": ["./packages/workspace/workspace/src"],
       "@deepseek-ai/dsh-workspace-changes": ["./packages/deliverables/workspace-changes/src"]
       // END generated package aliases
+      "@deepseek-ai/dsh-web/address-policy": ["./packages/web/web/src/address-policy.ts"],
+      "@deepseek-ai/dsh-web/identity": ["./packages/web/web/src/identity.ts"],
     }
   }
 }
