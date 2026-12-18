@@ -157,6 +157,116 @@ function comparePackages(a: PackageGraphNode, b: PackageGraphNode, groupOrder: r
   return normA - normB || a.group.localeCompare(b.group) || a.short.localeCompare(b.short)
 }
 
+/** Manifest fields that can form an internal runtime dependency edge. */
+const RUNTIME_DEPENDENCY_SECTIONS = ['dependencies', 'optionalDependencies', 'peerDependencies'] as const
+
+/** Minimal workspace manifest shape needed by the runtime dependency graph. */
+export interface WorkspaceManifestEntry {
+  /** Repository-relative package directory. */
+  dir: string
+  manifest: {
+    name?: string
+    dependencies?: Record<string, string>
+    optionalDependencies?: Record<string, string>
+    peerDependencies?: Record<string, string>
+  }
+}
+
+/** One workspace package and its in-workspace runtime dependency edges. */
+export interface WorkspaceRuntimeNode {
+  /** Workspace package name. */
+  name: string
+  /** Repository-relative package directory. */
+  rel: string
+  /** In-workspace runtime dependencies, sorted. */
+  deps: string[]
+}
+
+/**
+ * Build the internal runtime dependency graph for every named workspace package.
+ * devDependencies stay out because test-only edges legitimately form cycles.
+ * @param manifests - Workspace members discovered from pnpm-workspace.yaml.
+ * @returns Nodes sorted by package name, each with sorted internal dependency names.
+ */
+export function collectWorkspaceRuntimeGraph(manifests: readonly WorkspaceManifestEntry[]): WorkspaceRuntimeNode[] {
+  const names = new Set(manifests.flatMap(entry => entry.manifest.name === undefined ? [] : [entry.manifest.name]))
+  return manifests
+    .flatMap(entry => entry.manifest.name === undefined ? [] : [{
+      name: entry.manifest.name,
+      rel: entry.dir,
+      deps: [...new Set(RUNTIME_DEPENDENCY_SECTIONS.flatMap(section => Object.keys(entry.manifest[section] ?? {})))]
+        .filter(dependency => names.has(dependency))
+        .sort(),
+    }])
+    .sort((left, right) => left.name.localeCompare(right.name))
+}
+
+/** One strongly connected component that contains a dependency cycle. */
+export interface DependencyCycle {
+  /** Sorted package names in the component. */
+  packages: string[]
+  /** Sorted `from -> to` edges inside the component. */
+  edges: string[]
+}
+
+/**
+ * Find every cyclic strongly connected component of a workspace dependency graph.
+ * @param nodes - Workspace runtime nodes.
+ * @returns Cyclic components sorted by first package name, each with its exact internal edges.
+ */
+export function findDependencyCycles(nodes: readonly WorkspaceRuntimeNode[]): DependencyCycle[] {
+  const byName = new Map(nodes.map(node => [node.name, node]))
+  const indices = new Map<string, number>()
+  const lowLinks = new Map<string, number>()
+  const stack: string[] = []
+  const stacked = new Set<string>()
+  const components: string[][] = []
+  let nextIndex = 0
+
+  const visit = (name: string): void => {
+    indices.set(name, nextIndex)
+    lowLinks.set(name, nextIndex)
+    nextIndex += 1
+    stack.push(name)
+    stacked.add(name)
+    for (const dependency of byName.get(name)?.deps ?? []) {
+      if (!byName.has(dependency)) continue
+      if (!indices.has(dependency)) {
+        visit(dependency)
+        lowLinks.set(name, Math.min(requiredValue(lowLinks, name), requiredValue(lowLinks, dependency)))
+      } else if (stacked.has(dependency)) {
+        lowLinks.set(name, Math.min(requiredValue(lowLinks, name), requiredValue(indices, dependency)))
+      }
+    }
+    if (lowLinks.get(name) !== indices.get(name)) return
+    const component: string[] = []
+    let member: string | undefined
+    do {
+      member = stack.pop()
+      if (member === undefined) throw new Error('dependency graph traversal lost its active component')
+      stacked.delete(member)
+      component.push(member)
+    } while (member !== name)
+    components.push(component)
+  }
+
+  for (const node of nodes) if (!indices.has(node.name)) visit(node.name)
+  return components
+    .map(packages => [...packages].sort())
+    .filter(packages => packages.length > 1
+      || (packages[0] !== undefined && byName.get(packages[0])?.deps.includes(packages[0]) === true))
+    .map((packages) => {
+      const members = new Set(packages)
+      return {
+        packages,
+        edges: packages.flatMap(from => (byName.get(from)?.deps ?? [])
+          .filter(to => members.has(to))
+          .map(to => `${from} -> ${to}`)).sort(),
+      }
+    })
+    .sort((left, right) => (left.packages[0] ?? '').localeCompare(right.packages[0] ?? ''))
+}
+
 /** Stable Mermaid id for a graph value. */
 export function graphNodeId(prefix: string, value: string): string {
   return `${prefix}_${value.replace(/[^a-zA-Z0-9_]/g, '_')}`

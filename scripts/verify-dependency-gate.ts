@@ -1,68 +1,80 @@
 /**
- * Dependency Gate: Detect circular dependencies in workspace peer dependencies.
- * Uses shared package-graph logic to validate no cycles exist.
+ * Dependency Gate: detect cycles in the workspace runtime dependency graph.
+ * Runtime edges are dependencies, optionalDependencies and peerDependencies;
+ * the documented Cordis compatibility ring is the only allowed cycle.
  */
 import { resolve } from 'node:path'
-import { collectPackageGraph, type PackageGraphNode } from './package-graph.ts'
+import { pathToFileURL } from 'node:url'
+import { readWorkspaceManifests } from './check-workspace-constraints.ts'
+import {
+  collectPackageGraph,
+  collectWorkspaceRuntimeGraph,
+  findDependencyCycles,
+  type DependencyCycle,
+} from './package-graph.ts'
 
-const root = resolve(import.meta.dirname, '..')
+// GROUP_ORDER matches gen-module-graph.ts
+const GROUP_ORDER = [
+  'util', 'llm', 'core', 'goal', 'bash', 'fs', 'skill', 'compact',
+  'subagent', 'web', 'spill', 'timeout', 'todo', 'plan', 'cordis',
+  'hooks', 'session-persistence', 'session-query', 'session-title', 'support',
+  'acp', 'ui',
+]
 
-function main() {
-  try {
-    // GROUP_ORDER matches gen-module-graph.ts
-    const GROUP_ORDER = [
-      'util', 'llm', 'core', 'goal', 'bash', 'fs', 'skill', 'compact',
-      'subagent', 'web', 'spill', 'timeout', 'todo', 'plan', 'cordis',
-      'hooks', 'session-persistence', 'session-query', 'session-title', 'support',
-      'acp', 'ui',
-    ]
-    const packages = collectPackageGraph(root, GROUP_ORDER, 'dependency-gate')
+/**
+ * The documented Cordis compatibility peer ring. Exact packages and edges are
+ * pinned, so an additional member or an additional edge inside the component
+ * still fails the gate.
+ */
+export const ALLOWED_RUNTIME_CYCLES: readonly DependencyCycle[] = [{
+  packages: [
+    '@deepseek-ai/cordis',
+    '@deepseek-ai/cordis-plugin-include',
+    '@deepseek-ai/cordis-plugin-loader',
+  ],
+  edges: [
+    '@deepseek-ai/cordis -> @deepseek-ai/cordis-plugin-include',
+    '@deepseek-ai/cordis -> @deepseek-ai/cordis-plugin-loader',
+    '@deepseek-ai/cordis-plugin-include -> @deepseek-ai/cordis',
+    '@deepseek-ai/cordis-plugin-include -> @deepseek-ai/cordis-plugin-loader',
+    '@deepseek-ai/cordis-plugin-loader -> @deepseek-ai/cordis',
+  ],
+}]
 
-    // Check for cycles - the topoSort already surfaces cycles via sinkCycles
-    // Build adjacency and run a simple cycle detection
-    const byName = new Map(packages.map(pkg => [pkg.short, pkg]))
-    const visiting = new Set<string>()
-    const visited = new Set<string>()
-    const cycles: string[][] = []
-
-    function dfs(node: PackageGraphNode, path: string[]) {
-      if (visiting.has(node.short)) {
-        // Found a cycle
-        const cycleStart = path.indexOf(node.short)
-        if (cycleStart >= 0) {
-          cycles.push([...path.slice(cycleStart), node.short])
-        }
-        return
-      }
-      if (visited.has(node.short)) return
-      visiting.add(node.short)
-      path.push(node.short)
-      for (const depName of node.deps) {
-        const dep = byName.get(depName)
-        if (dep) dfs(dep, path)
-      }
-      path.pop()
-      visiting.delete(node.short)
-      visited.add(node.short)
-    }
-
-    for (const pkg of packages) {
-      if (!visited.has(pkg.short)) dfs(pkg, [])
-    }
-
-    if (cycles.length > 0) {
-      console.error('dependency-gate: circular dependencies detected:')
-      for (const cycle of cycles) {
-        console.error('  ' + cycle.join(' -> '))
-      }
-      process.exit(1)
-    }
-
-    console.log('dependency-gate: no circular dependencies in ' + packages.length + ' packages.')
-  } catch (error) {
-    console.error('dependency-gate: ' + (error instanceof Error ? error.message : String(error)))
-    process.exit(1)
-  }
+/**
+ * Whether a runtime cycle is exactly one of the pinned compatibility rings.
+ * @param cycle - detected strongly connected component.
+ * @returns true only when packages and edges both match an allowed signature.
+ */
+export function isAllowedRuntimeCycle(cycle: DependencyCycle): boolean {
+  return ALLOWED_RUNTIME_CYCLES.some(allowed =>
+    allowed.packages.join('\n') === cycle.packages.join('\n')
+    && allowed.edges.join('\n') === cycle.edges.join('\n'))
 }
 
-main()
+/**
+ * Verify the module-graph peer graph and the full workspace runtime graph.
+ * @param root - repository root.
+ * @returns every failure, empty when the gate passes.
+ */
+export function verifyDependencyGate(root: string): string[] {
+  try {
+    // Validates in-repo peer references and dependency-first ordering used by the module graph.
+    collectPackageGraph(root, GROUP_ORDER, 'dependency-gate')
+  } catch (error) {
+    return [`dependency-gate: ${error instanceof Error ? error.message : String(error)}`]
+  }
+  const failures: string[] = []
+  for (const cycle of findDependencyCycles(collectWorkspaceRuntimeGraph(readWorkspaceManifests(root)))) {
+    if (isAllowedRuntimeCycle(cycle)) continue
+    failures.push(`dependency-gate: unexpected runtime dependency cycle: ${cycle.edges.join(', ')}`)
+  }
+  return failures
+}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  const failures = verifyDependencyGate(resolve(import.meta.dirname, '..'))
+  for (const failure of failures) console.error(failure)
+  if (failures.length > 0) process.exitCode = 1
+  else console.log('dependency-gate: no circular dependencies in the workspace runtime graph.')
+}

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { renderModuleGraph } from './gen-module-graph.ts'
-import { collectPackageGraph } from './package-graph.ts'
+import { collectPackageGraph, collectWorkspaceRuntimeGraph, findDependencyCycles } from './package-graph.ts'
 
 const roots: string[] = []
 
@@ -48,6 +48,65 @@ describe('collectPackageGraph', () => {
 
     expect(() => collectPackageGraph(root, ['client'], 'fixture'))
       .toThrow('fixture: @deepseek-ai/dsh-consumer references missing in-repo peer @deepseek-ai/dsh-missing')
+  })
+})
+
+describe('collectWorkspaceRuntimeGraph', () => {
+  it('keeps internal runtime edges and drops external and dev-only ones', () => {
+    const manifests = [
+      {
+        dir: 'packages/core/consumer',
+        manifest: {
+          name: 'consumer',
+          dependencies: { provider: 'workspace:*', external: '^1.0.0' },
+          optionalDependencies: { optional: 'workspace:*' },
+          peerDependencies: { peer: 'workspace:^' },
+          devDependencies: { dev: 'workspace:*' },
+        },
+      },
+      { dir: 'packages/core/provider', manifest: { name: 'provider' } },
+      { dir: 'packages/core/optional', manifest: { name: 'optional' } },
+      { dir: 'packages/core/peer', manifest: { name: 'peer' } },
+      { dir: 'packages/core/dev', manifest: { name: 'dev' } },
+    ]
+
+    expect(collectWorkspaceRuntimeGraph(manifests)).toEqual([
+      { name: 'consumer', rel: 'packages/core/consumer', deps: ['optional', 'peer', 'provider'] },
+      { name: 'dev', rel: 'packages/core/dev', deps: [] },
+      { name: 'optional', rel: 'packages/core/optional', deps: [] },
+      { name: 'peer', rel: 'packages/core/peer', deps: [] },
+      { name: 'provider', rel: 'packages/core/provider', deps: [] },
+    ])
+  })
+})
+
+describe('findDependencyCycles', () => {
+  function node(name: string, deps: string[]) {
+    return { name, rel: `packages/${name}`, deps }
+  }
+
+  it('returns nothing for an acyclic graph', () => {
+    expect(findDependencyCycles([
+      node('application', ['feature']),
+      node('feature', ['foundation']),
+      node('foundation', []),
+    ])).toEqual([])
+  })
+
+  it('reports a multi-package cycle with its exact internal edges', () => {
+    expect(findDependencyCycles([node('left', ['right']), node('right', ['left']), node('outside', [])]))
+      .toEqual([{ packages: ['left', 'right'], edges: ['left -> right', 'right -> left'] }])
+  })
+
+  it('reports a self dependency', () => {
+    expect(findDependencyCycles([node('loop', ['loop'])]))
+      .toEqual([{ packages: ['loop'], edges: ['loop -> loop'] }])
+  })
+
+  it('separates independent cycles deterministically', () => {
+    const cycles = findDependencyCycles([node('b', ['a']), node('a', ['b']), node('y', ['x']), node('x', ['y'])])
+
+    expect(cycles.map(cycle => cycle.packages.join(','))).toEqual(['a,b', 'x,y'])
   })
 })
 
