@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-18T19:25:13.833Z",
+  "last_updated": "2026-12-18T19:28:46.566Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -8600,7 +8600,7 @@
       "depends_on": [
         "G69"
       ],
-      "status": "pending",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.10；在无 DSH 安装与无关联业务服务的干净环境中独立安装、编译、运行、测试、打包。",
@@ -8622,7 +8622,44 @@
             "pnpm-workspace.yaml",
             ".github/release.manifest.json"
           ],
-          "evidence": [],
+          "evidence": [
+            {
+              "source_sha": "71d423fe9d22c1741ce94fe18db4c1e71f2e22cb",
+              "command": "pnpm run build:check",
+              "test_entry": "scripts/build.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f62c0e7f90184287112e92d940cf39e90d4832696b4c392052c34053e5c55f01",
+              "input_fingerprint": "sha256:c07c323e02fdd9b149ad04b7daad0710a022e249fdd7f4673fada92d7d046dc2",
+              "recorded_at": "2026-12-18T19:27:35.331Z",
+              "pr": null
+            },
+            {
+              "source_sha": "71d423fe9d22c1741ce94fe18db4c1e71f2e22cb",
+              "command": "pnpm run constraints",
+              "test_entry": "scripts/build.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:6666ed147a7d304d30ae6657b0f56602ecc74795fe267577219e6234f0bddb87",
+              "input_fingerprint": "sha256:c07c323e02fdd9b149ad04b7daad0710a022e249fdd7f4673fada92d7d046dc2",
+              "recorded_at": "2026-12-18T19:27:37.498Z",
+              "pr": null
+            },
+            {
+              "source_sha": "71d423fe9d22c1741ce94fe18db4c1e71f2e22cb",
+              "command": "pnpm exec tsx scripts/release/verify.ts --family dsh",
+              "test_entry": "scripts/build.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:68a622d626ac105587fa9f00b97b17d0d93db36734abca1a18bf01e16d9c8a44",
+              "input_fingerprint": "sha256:c07c323e02fdd9b149ad04b7daad0710a022e249fdd7f4673fada92d7d046dc2",
+              "recorded_at": "2026-12-18T19:27:38.440Z",
+              "pr": null
+            }
+          ],
           "test_entry": "scripts/build.ts"
         }
       ]
