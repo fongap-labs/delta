@@ -356,6 +356,12 @@ impl RuntimeEvent {
 
 pub trait ToolExecutor: Send + Sync {
     fn execute(&self, call: &ToolCall, context: &ToolExecutionContext) -> ToolResult;
+
+    /// Tool names an extension registered for a runtime event. The runtime runs
+    /// them at the matching event; executors without extension hooks return none.
+    fn hook_tools(&self, _event: &str) -> Vec<String> {
+        Vec::new()
+    }
 }
 
 #[derive(Clone)]
@@ -1699,7 +1705,39 @@ impl RuntimeHost {
             .map_err(|error| format!("failed to persist {event_type}: {error}"))
     }
 
+    /// Run the extension hooks registered for the end of a turn.
+    ///
+    /// Hooks are ordinary capabilities, so they pass the same execution gate and
+    /// sandbox. A failing hook is logged and never changes the turn's result.
+    fn run_event_hooks(&self, event: &str) {
+        let hooks = self.tool_executor.hook_tools(event);
+        if hooks.is_empty() {
+            return;
+        }
+        let context = ToolExecutionContext {
+            session_id: self.session_id.clone(),
+            run_id: self.run_id.clone().unwrap_or_default(),
+            workspace: self.config.workspace.clone(),
+            timeout: Duration::from_secs(30),
+            cancel: Arc::new(AtomicBool::new(false)),
+            progress: Arc::new(|_| {}),
+            secrets: BTreeMap::new(),
+            proxy: self.turn_proxy.clone(),
+        };
+        for name in hooks {
+            let call = ToolCall {
+                id: format!("hook-{name}"),
+                name: name.clone(),
+                arguments: json!({}),
+            };
+            if let Some(error) = self.tool_executor.execute(&call, &context).error {
+                eprintln!("extension hook {name} failed: {error}");
+            }
+        }
+    }
+
     fn finish_run_ledger(&self, result: &Result<String, String>) -> Result<(), String> {
+        self.run_event_hooks("turn_end");
         match result {
             Ok(status) if status == "completed" => {
                 self.ledger_transition("run.completed", "system", json!({"kind": "run"}))
@@ -1898,6 +1936,7 @@ impl RuntimeHost {
             source: source.clone(),
             run_id: self.run_id.clone(),
         });
+        self.run_event_hooks("turn_start");
         if !self.turn_memory_ids.is_empty() {
             let ids = self.turn_memory_ids.clone();
             self.note_memory_injection(&ids);
