@@ -1020,7 +1020,6 @@ mod tests {
     // disable and uninstall. Only host sandbox dispatch is skipped: the
     // AppContainer backend is environment-limited here, while the runner that
     // executes is the one the installed manifest registered.
-    #[cfg(windows)]
     #[test]
     fn an_extension_runs_end_to_end_and_follows_update_rollback_and_disable() {
         use crate::capability::{
@@ -1033,18 +1032,38 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let store = ExtensionLifecycleStore::open(temp.path()).unwrap();
         let installed = temp.path().join(EXTENSIONS_DIRNAME).join("acceptance");
-        let script_path = installed.join("worker.ps1");
         let workspace = temp.path().join("workspace");
         std::fs::create_dir_all(&workspace).unwrap();
-        let powershell = PathBuf::from(std::env::var_os("SystemRoot").unwrap())
-            .join("System32")
-            .join("WindowsPowerShell")
-            .join("v1.0")
-            .join("powershell.exe");
 
-        // A real ABI worker: read the job line, answer with a typed result.
-        let script = |version: &str| {
-            r#"$job = [Console]::In.ReadLine() | ConvertFrom-Json
+        // The worker is data, not compiled code: PowerShell on Windows, sh elsewhere.
+        // Both branches compile everywhere, so the Unix path carries no cfg-only syntax
+        // risk; it is marked CI-only because this machine cannot run it.
+        let (program, prefix_args, script_name, script): (
+            PathBuf,
+            Vec<String>,
+            &str,
+            Box<dyn Fn(&str) -> String>,
+        ) = if cfg!(windows) {
+            (
+                PathBuf::from(std::env::var_os("SystemRoot").unwrap())
+                    .join("System32")
+                    .join("WindowsPowerShell")
+                    .join("v1.0")
+                    .join("powershell.exe"),
+                [
+                    "-NoLogo",
+                    "-NoProfile",
+                    "-NonInteractive",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-File",
+                ]
+                .iter()
+                .map(|arg| arg.to_string())
+                .collect(),
+                "worker.ps1",
+                Box::new(|version: &str| {
+                    r#"$job = [Console]::In.ReadLine() | ConvertFrom-Json
 $result = [ordered]@{
   abi_version = $job.abi_version
   job_id = $job.job_id
@@ -1057,8 +1076,27 @@ $result = [ordered]@{
 }
 $result | ConvertTo-Json -Compress -Depth 8
 "#
-            .replace("VERSION", version)
+                    .replace("VERSION", version)
+                }),
+            )
+        } else {
+            (
+                PathBuf::from("/bin/sh"),
+                Vec::new(),
+                "worker.sh",
+                Box::new(move |version: &str| {
+                    format!(
+                        r#"IFS= read -r job
+msg=$(printf '%s' "$job" | sed -n 's/.*"message":"\([^"]*\)".*/\1/p')
+printf '{{"abi_version":{abi},"job_id":"job-acceptance","state":"completed","result":{{"echo":"%s","version":"{version}"}},"output":null,"artifacts":[],"diagnostics":null,"finished_at":0}}\n' "$msg"
+"#,
+                        abi = crate::CAPABILITY_ABI_VERSION,
+                        version = version
+                    )
+                }),
+            )
         };
+        let script_path = installed.join(script_name);
 
         let write_payload = |source: &str, description: &str, version: &str| {
             let dir = temp.path().join(format!("payload-{source}-{version}"));
@@ -1073,12 +1111,12 @@ $result | ConvertTo-Json -Compress -Depth 8
                     "description": description,
                     "parameters": {"type": "object", "properties": {"message": {"type": "string"}}},
                     "grants": {"read_roots": [], "write_roots": [], "network": [], "secrets": [], "exec": true},
-                    "program": powershell.to_string_lossy(),
-                    "arguments": [
-                        "-NoLogo", "-NoProfile", "-NonInteractive",
-                        "-ExecutionPolicy", "Bypass", "-File",
-                        script_path.to_string_lossy(),
-                    ],
+                    "program": program.to_string_lossy(),
+                    "arguments": prefix_args
+                        .iter()
+                        .cloned()
+                        .chain(std::iter::once(script_path.to_string_lossy().to_string()))
+                        .collect::<Vec<_>>(),
                 }],
             });
             std::fs::write(
@@ -1086,7 +1124,7 @@ $result | ConvertTo-Json -Compress -Depth 8
                 serde_json::to_vec_pretty(&manifest).unwrap(),
             )
             .unwrap();
-            std::fs::write(dir.join("worker.ps1"), script(version)).unwrap();
+            std::fs::write(dir.join(script_name), script(version)).unwrap();
             dir
         };
 
