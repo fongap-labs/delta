@@ -1,5 +1,5 @@
-// Unattended mode (item 8) â€?the "Send approvals to Inbox" toggle and its effect on approvals.
-// Since Â§22 the toggle lives at the BOTTOM of the composer's Mode menu (who approves, and when â€?// one mental model; the standalone InboxControl left the row). When a session is unattended, an
+// Unattended mode (item 8) â€”the "Send approvals to Inbox" toggle and its effect on approvals.
+// Since Â§22 the toggle lives at the BOTTOM of the composer's Mode menu (who approves, and when â€”// one mental model; the standalone InboxControl left the row). When a session is unattended, an
 // approval PARKS to the Inbox instead of surfacing an inline card (the app suppresses the live
 // card; the Inbox list itself is covered by inbox.spec.ts). The mocked /v1/sessions/:id/unattended
 // is stateful so the toggle persists across a reload.
@@ -50,7 +50,7 @@ test("unattended: a tool request parks (no inline approval card)", async ({ page
   await box.fill("please run a tool");
   await page.getByRole("button", { name: "Send message", exact: true }).click();
 
-  // The turn still starts, but the live approval card is suppressed â€?the prompt is parked to the
+  // The turn still starts, but the live approval card is suppressed â€”the prompt is parked to the
   // Inbox instead. Give the (suppressed) card a beat to NOT appear.
   await expect(page.getByText("Echo:").first()).toBeVisible().catch(() => {});
   await expect(page.getByText("The delta wants to run a command.")).toHaveCount(0);
@@ -62,7 +62,7 @@ test("answering the live approval never re-flashes its parked Inbox mirror", asy
   // for up to a poll cycle, so the docked answer-in-context card flashed the SAME request again.
   // Simulate the mirror: any per-session inbox fetch for the live session returns one pending
   // approval until the decision lands (the fixtures' fixed items belong to other sessions).
-  // The real server resolves the mirror synchronously with the decision â€?only the CLIENT's
+  // The real server resolves the mirror synchronously with the decision â€”only the CLIENT's
   // polled copy is stale, which is exactly what this test pins.
   let mirrorResolved = false;
   await page.route(/\/v1\/inbox\?/, async (route) => {
@@ -101,7 +101,7 @@ test("answering the live approval never re-flashes its parked Inbox mirror", asy
   mirrorResolved = true; // server side resolves with the decision; the stale client copy is the bug
   await page.getByRole("button", { name: "Allow once" }).last().click();
   // "Never appears" semantics: pre-fix the stale mirror rendered within a frame of the click and
-  // self-cleared a poll later â€?so a plain toHaveCount(0) would blink green. Watch the window.
+  // self-cleared a poll later â€”so a plain toHaveCount(0) would blink green. Watch the window.
   const flashed = await page
     .getByText("Run `run_shell`?")
     .waitFor({ state: "visible", timeout: 700 })

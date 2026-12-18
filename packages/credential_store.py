@@ -1,4 +1,4 @@
-﻿"""Delta credential vault -- local file-backed credential storage.
+"""Delta credential vault -- local file-backed credential storage.
 
 Security model (Delta-native):
 
