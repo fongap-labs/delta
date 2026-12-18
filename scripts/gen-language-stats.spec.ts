@@ -55,15 +55,15 @@ describe('languageShares', () => {
 })
 
 describe('roundedShares', () => {
-  it('sums to exactly 100.00 after rounding', () => {
+  it('sums to exactly 100.0 after rounding', () => {
     const rounded = roundedShares([
       { key: 'A', share: 33.333 },
       { key: 'B', share: 33.333 },
       { key: 'C', share: 33.334 },
     ])
 
-    expect(Math.round([...rounded.values()].reduce((sum, value) => sum + value * 100, 0))).toBe(10000)
-    expect([...rounded.values()].every(value => Number.isInteger(Math.round(value * 100)))).toBe(true)
+    expect(Math.round([...rounded.values()].reduce((sum, value) => sum + value * 10, 0))).toBe(1000)
+    expect([...rounded.values()].every(value => Number.isInteger(Math.round(value * 10)))).toBe(true)
   })
 })
 
@@ -82,9 +82,9 @@ describe('renderLanguageSvg', () => {
   it('renders the legend and accessible label from rounded percentages', () => {
     const svg = renderLanguageSvg(shares)
 
-    expect(svg).toContain('TypeScript 75.00%')
-    expect(svg).toContain('CSS 25.00%')
-    expect(svg).toContain('aria-label="语言构成：TypeScript 75.00%、CSS 25.00%"')
+    expect(svg).toContain('TypeScript 75.0%')
+    expect(svg).toContain('CSS 25.0%')
+    expect(svg).toContain('aria-label="语言构成：TypeScript 75.0%、CSS 25.0%"')
   })
 
   it('rejects an empty composition', () => {
@@ -96,8 +96,8 @@ describe('renderLanguageStats', () => {
   it('embeds the generated SVG with the composition in its alt text', () => {
     const region = renderLanguageStats(languageShares(files(['a.ts', 750], ['b.css', 250])))
 
-    expect(region).toContain('<img src="docs/assets/language-composition.svg" width="460"')
-    expect(region).toContain('alt="语言构成：TypeScript 75.00%、CSS 25.00%"')
+    expect(region).toContain('<img src="docs/assets/language-composition.svg" width="80%"')
+    expect(region).toContain('alt="语言构成：TypeScript 75.0%、CSS 25.0%"')
   })
 
   it('rejects an empty composition', () => {
