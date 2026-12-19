@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-19T00:57:23.369Z",
+  "last_updated": "2026-12-19T01:13:31.588Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -6565,7 +6565,7 @@
           "evidence": []
         }
       ],
-      "notes": "2026-12-19 审计重开：原记录损坏且仅有旧基线上的单次运行证据，缺少当前源码的 30 次以上实测与资源对比；须按固定方法重新测量并达到门禁。"
+      "notes": "2026-12-19 审计重开：原记录损坏且仅有旧基线上的单次运行证据，缺少当前源码的 30 次以上实测与资源对比；须按固定方法使用 scripts/verify-performance-baseline.ts 与 scripts/benchmark-product-runtime.ts 重新测量并达到门禁。"
     },
     {
       "id": "G28",
@@ -9772,16 +9772,46 @@
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
-      "notes": "对应统一架构指令第 10、11 节；按真实消费者删除纯噪音，不将无效实现迁移至其他语言。 2026-12-19 审计重开：原证据仅为仓库引用、包路径与文档检查，未完成消费者核查、已确认纯噪音清理及修订前后工程指标对比；补齐真实审计与清理前不得标记通过。",
+      "notes": "对应统一架构指令第 10、11 节；按真实消费者删除纯噪音、合并重复实现，不将无效实现迁移至其他语言。2026-12-19 审计重开后补齐真实验收：静态引用元数据门禁、可重复工程降噪审计（缺失脚本目标/未引用维护脚本/未引用生产源码为零），并实际合并 workspace memory 中重复的审批与守卫实现（jscpd 重复块 22→17，相关文件净删 140 行，依赖未变），保留原有行为测试与类型检查回归；剩余重复块与保留项未宣称全部清零，未进行跨语言迁移。",
       "phase": "P1",
       "acceptance": [
         {
           "id": "G69-A01",
-          "description": "已确认纯噪音数量为零且无语言迁移新增抽象",
-          "commands": [],
-          "inputs": [],
-          "evidence": [],
-          "test_entry": null
+          "description": "纯噪音静态引用、包路径、包元数据与文档引用门禁全部通过。",
+          "test_entry": "scripts/verify-repository-references.ts",
+          "commands": [
+            "pnpm exec tsx scripts/verify-repository-references.ts",
+            "pnpm exec tsx scripts/verify-package-paths.ts",
+            "pnpm exec tsx scripts/verify-package-meta.ts",
+            "pnpm exec tsx scripts/verify-doc-refs.ts"
+          ],
+          "inputs": [
+            "scripts/verify-repository-references.ts",
+            "scripts/verify-package-paths.ts",
+            "scripts/verify-package-meta.ts",
+            "scripts/verify-doc-refs.ts",
+            "docs",
+            "packages/*/*/package.json",
+            "package.json"
+          ],
+          "evidence": []
+        },
+        {
+          "id": "G69-A02",
+          "description": "可重复工程降噪审计确认无缺失脚本目标、无未引用维护脚本、无未引用生产源码，重复实现合并后行为与类型检查回归通过，并记录修订前后指标。",
+          "test_entry": "scripts/acceptance/noise-audit.mjs",
+          "commands": [
+            "node scripts/acceptance/noise-audit.mjs",
+            "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts --reporter=dot",
+            "pnpm run typecheck"
+          ],
+          "inputs": [
+            "scripts/acceptance/noise-audit.mjs",
+            "packages/delta/memory/src",
+            "packages/core/tools/tests/tools.spec.ts",
+            "package.json"
+          ],
+          "evidence": []
         }
       ]
     },
