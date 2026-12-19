@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-19T01:21:14.070Z",
+  "last_updated": "2026-12-19T02:05:32.287Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -10078,16 +10078,34 @@
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
-      "notes": "对应统一架构指令第 10 节 P1.10；在无 DSH 安装与无关联业务服务的干净环境中独立安装、编译、运行、测试、打包。 2026-12-19 审计重开：原证据仅为 build:check、工作区约束和发布清单检查，未在无 DSH 的干净环境完成安装、编译、运行、测试与打包；补齐真实验收前不得标记通过。",
+      "notes": "对应统一架构指令第 10 节 P1.10；在无 DSH 安装、无 DSH 仓库、无关联业务服务的干净环境中独立安装、编译、运行、测试、打包。2026-12-19 重开后真实验收通过：隔离检出剥离 DSH/Delta 环境变量与模型凭据，安装 42.8s、official 构建 101.9s、约束与发布元数据通过、构建后 CLI 输出版本 0.2.3-alpha.2、headless 产品入口测试通过、release pack 产出 320 个 tarball（52.8s），后续阶段代理指向不可达回环端口。验收中发现并修复 @deepseek-ai/dsh-web 发布文件策略缺失及 @deepseek-ai/dsh 打包时缺少 docs 暂存钩子的真实缺陷。",
       "phase": "P1",
       "acceptance": [
         {
           "id": "G70-A01",
-          "description": "独立构建、运行及现有发布流程在干净环境通过",
-          "commands": [],
-          "inputs": [],
-          "evidence": [],
-          "test_entry": null
+          "description": "在剥离 DSH/Delta 环境与模型凭据的隔离干净检出中完成依赖安装、official 构建、约束与发布元数据检查、构建后 CLI 启动、headless 产品入口测试及 320 个发布包打包，且后续阶段外部代理不可达。",
+          "test_entry": "scripts/acceptance/clean-environment-build.mjs",
+          "commands": [
+            "node scripts/acceptance/clean-environment-build.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/clean-environment-build.mjs",
+            "apps/cli/package.json",
+            "apps/cli/scripts/pack-docs.mjs",
+            "scripts/check-workspace-constraints.ts",
+            "scripts/build.ts",
+            "scripts/client-build-environment.ts",
+            "scripts/release",
+            "packages/*/*/package.json",
+            "apps/*/package.json",
+            "package.json",
+            "pnpm-lock.yaml",
+            "pnpm-workspace.yaml",
+            "tsdown.config.ts",
+            "tsconfig.host.json",
+            "tsconfig.client.json"
+          ],
+          "evidence": []
         }
       ]
     },
