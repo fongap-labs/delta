@@ -7,7 +7,7 @@
 本地优先、开放扩展、隐私受控的通用智能工作平台，支持多模型与多 Agent 协同，在经许可导入的成熟 Agent 架构上构建，由 Delta 自主掌握产品范围、数据边界、权限策略和发行方向。
 
 <!-- README badges: generated centrally at fongap-labs/action-worker/governance/readme-badges. Do not edit colors locally. -->
-[![CI](https://img.shields.io/github/actions/workflow/status/fongap-labs/delta/notify-action-worker.yml?style=flat-square&labelColor=19283E&label=CI&color=367A48)](https://github.com/fongap-labs/delta/actions/workflows/notify-action-worker.yml) [![License](https://img.shields.io/badge/License-Apache%202.0-376D9C?style=flat-square&labelColor=19283E)](LICENSE) [![Platform](https://img.shields.io/badge/Platform-Windows%20x64-286F78?style=flat-square&labelColor=19283E)](#快速开始)
+[![CI](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ffongap-labs%2Faction-worker%2Faw-state%2Fbadges%2Fv1%2Fdelta%2Fcustom%2Fnotify-action-worker.yml.json)](https://github.com/fongap-labs/delta/actions/workflows/notify-action-worker.yml) [![License](https://img.shields.io/badge/License-Apache%202.0-376D9C?style=flat-square&labelColor=19283E)](LICENSE) [![Platform](https://img.shields.io/badge/Platform-Windows-286F78?style=flat-square&labelColor=19283E)](#快速开始)
 
 <!-- BEGIN GENERATED readme-language-stats -->
 <img src="docs/assets/language-composition.svg" width="80%" alt="语言构成：TypeScript 96.0%、CSS 1.7%、JavaScript 1.2%、PowerShell 0.5%、C 0.2%、C++ 0.1%、Other 0.3%">
