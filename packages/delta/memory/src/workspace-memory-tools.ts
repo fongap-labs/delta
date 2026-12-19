@@ -1,12 +1,10 @@
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import type { ToolCallId } from '@deepseek-ai/dsh-llm'
 import type { KvTable } from '@deepseek-ai/dsh-storage-domain'
 import type { Context } from '@deepseek-ai/cordis'
-import type { Workspace, WorkspaceId } from '@deepseek-ai/dsh-workspace'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-user-approval'
 import en from './locale/en-US.json' with { type: 'json' }
 import zh from './locale/zh-CN.json' with { type: 'json' }
+import { approvalExec, approvalText, boundedString, requestApproval, requireWorkspace, serialize } from './guards.ts'
 
 export type MemoryKind = 'fact' | 'preference' | 'decision'
 
@@ -20,20 +18,6 @@ export interface MemoryRecord {
 }
 
 type MemoryTable = KvTable<string, MemoryRecord>
-type DisplayReason = { en: string; zh: string }
-type ApprovalExec = { agent: Agent; callId?: ToolCallId; signal: AbortSignal }
-
-function approvalText(
-  englishTemplate: string,
-  chineseTemplate: string,
-  values: Readonly<Record<string, string>>,
-): DisplayReason {
-  const interpolate = (template: string) => template.replace(
-    /\{([^{}]+)\}/gu,
-    (match, key: string) => values[key] ?? match,
-  )
-  return { en: interpolate(englishTemplate), zh: interpolate(chineseTemplate) }
-}
 
 export const MAX_MEMORY_TEXT_LENGTH = 2000
 export const MAX_MEMORY_QUERY_LENGTH = 200
@@ -51,49 +35,6 @@ function memorySearchTerms(normalizedQuery: string): string[] {
   return [...new Set([...MEMORY_SEARCH_SEGMENTER.segment(normalizedQuery)]
     .filter(segment => segment.isWordLike)
     .map(segment => segment.segment))]
-}
-
-function requireWorkspace(
-  ctx: Context,
-  workspaceId: string,
-  agent: Agent | undefined,
-): Workspace {
-  if (agent === undefined) throw new Error('Memory tools require an active agent')
-  const workspace = ctx.workspaceRegistry.get(workspaceId as WorkspaceId)
-  if (workspace === undefined || !workspace.sessionIds.includes(agent.session.id)) {
-    throw new Error('Workspace access denied')
-  }
-  return workspace
-}
-
-function deniedStatus(outcome: 'rejected' | 'cancelled' | 'unavailable'): 'denied' | 'cancelled' | 'unavailable' {
-  if (outcome === 'cancelled') return 'cancelled'
-  if (outcome === 'unavailable') return 'unavailable'
-  return 'denied'
-}
-
-async function requestApproval(
-  ctx: Context,
-  exec: ApprovalExec,
-  toolName: string,
-  reason: string,
-  displayReason: DisplayReason,
-): Promise<'allowed-once' | 'denied' | 'cancelled' | 'unavailable'> {
-  const outcome = await ctx.approval.request({
-    agent: exec.agent,
-    toolName,
-    ...(exec.callId === undefined ? {} : { callId: exec.callId }),
-    reason,
-    displayReason,
-    signal: exec.signal,
-  })
-  return outcome === 'allowed-once' ? outcome : deniedStatus(outcome)
-}
-
-function serialize<T>(operation: () => Promise<T>, writeTail: { value: Promise<void> }): Promise<T> {
-  const result = writeTail.value.then(operation)
-  writeTail.value = result.then(() => undefined, () => undefined)
-  return result
 }
 
 function memoryView(memoryId: string, memory: MemoryRecord) {
@@ -115,22 +56,6 @@ function renderResult(_args: unknown, value: unknown) {
       ? en.output.untrustedMemoryPrefix + JSON.stringify(value)
       : JSON.stringify(value),
   }]
-}
-
-function approvalExec(exec: { agent?: Agent; callId?: ToolCallId; signal: AbortSignal }): ApprovalExec {
-  if (exec.agent === undefined) throw new Error('Memory tools require an active agent')
-  return {
-    agent: exec.agent,
-    ...(exec.callId === undefined ? {} : { callId: exec.callId }),
-    signal: exec.signal,
-  }
-}
-
-function boundedString(value: unknown, field: string, maximum: number): string {
-  if (typeof value !== 'string' || value.trim().length === 0 || value.length > maximum) {
-    throw new Error(`Invalid ${field}`)
-  }
-  return value
 }
 
 function validText(value: unknown): string {
