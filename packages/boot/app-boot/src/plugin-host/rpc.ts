@@ -16,6 +16,7 @@ export type EncodedValue =
   | { t: 'prim'; v: string | number | boolean | null }
   | { t: 'number'; v: 'nan' | 'inf' | '-inf' | '-0' }
   | { t: 'date'; v: string }
+  | { t: 'binary'; kind: string; v: string }
   | { t: 'array'; items: EncodedValue[] }
   | { t: 'object'; entries: [string, EncodedValue][] }
   | { t: 'fn'; id: string }
@@ -73,6 +74,46 @@ function isAbortSignal(value: object): value is AbortSignal {
     && typeof (value as AbortSignal).removeEventListener === 'function'
 }
 
+const TYPED_ARRAY_CONSTRUCTORS: Record<string, new (buffer: ArrayBuffer) => unknown> = {
+  Int8Array,
+  Uint8Array,
+  Uint8ClampedArray,
+  Int16Array,
+  Uint16Array,
+  Int32Array,
+  Uint32Array,
+  Float32Array,
+  Float64Array,
+  BigInt64Array,
+  BigUint64Array,
+}
+
+function isBinary(value: object): value is ArrayBuffer | ArrayBufferView {
+  return value instanceof ArrayBuffer || ArrayBuffer.isView(value)
+}
+
+function encodeBinary(object: ArrayBuffer | ArrayBufferView): EncodedValue {
+  const constructorName = object instanceof ArrayBuffer ? '' : object.constructor.name
+  const kind = object instanceof ArrayBuffer
+    ? 'ArrayBuffer'
+    : Buffer.isBuffer(object)
+      ? 'Buffer'
+      : constructorName in TYPED_ARRAY_CONSTRUCTORS ? constructorName : 'Uint8Array'
+  const bytes = object instanceof ArrayBuffer
+    ? Buffer.from(object)
+    : Buffer.from(object.buffer, object.byteOffset, object.byteLength)
+  return { t: 'binary', kind, v: bytes.toString('base64') }
+}
+
+function decodeBinary(kind: string, value: string): unknown {
+  const bytes = Buffer.from(value, 'base64')
+  if (kind === 'Buffer') return bytes
+  const copy = Uint8Array.from(bytes)
+  if (kind === 'ArrayBuffer') return copy.buffer
+  const Constructor = TYPED_ARRAY_CONSTRUCTORS[kind]
+  return Constructor === undefined ? copy : new Constructor(copy.buffer)
+}
+
 function defineData(target: object, key: string, value: unknown): void {
   Object.defineProperty(target, key, {
     value,
@@ -114,10 +155,10 @@ export class ValueBridge {
   }
 
   encode(value: unknown): EncodedValue {
-    return this.encodeValue(value, new WeakSet<object>())
+    return this.encodeValue(value, new WeakSet<object>(), true)
   }
 
-  private encodeValue(value: unknown, path: WeakSet<object>): EncodedValue {
+  private encodeValue(value: unknown, path: WeakSet<object>, allowClassProps: boolean): EncodedValue {
     if (value === undefined) return { t: 'undefined' }
     if (value === null) return { t: 'prim', v: null }
     if (typeof value === 'string' || typeof value === 'boolean') return { t: 'prim', v: value }
@@ -133,6 +174,7 @@ export class ValueBridge {
     if (typeof value === 'function') return this.encodeFunction(value as Callable, undefined)
 
     const object = value
+    if (isBinary(object)) return encodeBinary(object)
     if (object instanceof Promise) {
       return { t: 'promise', id: this.allocate({ kind: 'promise', value: object }) }
     }
@@ -149,31 +191,31 @@ export class ValueBridge {
     path.add(object)
     try {
       if (Array.isArray(object)) {
-        return { t: 'array', items: object.map(item => this.encodeValue(item, path)) }
+        return { t: 'array', items: object.map(item => this.encodeValue(item, path, allowClassProps)) }
       }
       if (object instanceof Map) {
         return {
           t: 'object',
           entries: [...object.entries()].flatMap((entry): [string, EncodedValue][] => {
             if (typeof entry[0] !== 'string') return []
-            return [[entry[0], this.encodeValue(entry[1], path)]]
+            return [[entry[0], this.encodeValue(entry[1], path, allowClassProps)]]
           }),
         }
       }
       if (object instanceof Set) {
-        return { t: 'array', items: [...object].map(item => this.encodeValue(item, path)) }
+        return { t: 'array', items: [...object].map(item => this.encodeValue(item, path, allowClassProps)) }
       }
       if (isPlainObject(object)) {
         return {
           t: 'object',
-          entries: this.encodeOwnEntries(object, path, true),
+          entries: this.encodeOwnEntries(object, path, true, allowClassProps),
         }
       }
       const id = this.allocate({ kind: 'object', value: object })
       return {
         t: 'class',
         id,
-        props: this.encodeOwnEntries(object, path, false),
+        props: allowClassProps ? this.encodeOwnEntries(object, path, false, false) : [],
         methods: this.prototypeMethods(object),
       }
     } finally {
@@ -181,7 +223,9 @@ export class ValueBridge {
     }
   }
 
-  private encodeOwnEntries(object: object, path: WeakSet<object>, bindPlainFunctions: boolean): [string, EncodedValue][] {
+  private encodeOwnEntries(
+    object: object, path: WeakSet<object>, bindPlainFunctions: boolean, allowClassProps: boolean,
+  ): [string, EncodedValue][] {
     const entries: [string, EncodedValue][] = []
     for (const key of Object.keys(object)) {
       const descriptor: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(object, key)
@@ -192,7 +236,7 @@ export class ValueBridge {
         entries.push([key, this.encodeFunction(propertyValue as Callable, bindPlainFunctions ? object : undefined)])
         continue
       }
-      entries.push([key, this.encodeValue(propertyValue, path)])
+      entries.push([key, this.encodeValue(propertyValue, path, allowClassProps)])
     }
     return entries
   }
@@ -221,6 +265,7 @@ export class ValueBridge {
         if (encoded.v === '-inf') return -Infinity
         return -0
       case 'date': return encoded.v === '' ? new Date(Number.NaN) : new Date(encoded.v)
+      case 'binary': return decodeBinary(encoded.kind, encoded.v)
       case 'array': return encoded.items.map(item => this.decode(item))
       case 'object': {
         const result: Record<string, unknown> = {}

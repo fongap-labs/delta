@@ -40,12 +40,15 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { connect } from 'node:net'
 import { getHeapStatistics } from 'node:v8'
+import { Context } from '@deepseek-ai/cordis'
 
 const PATHS = ${JSON.stringify(paths)}
 
 export const name = 'isolation-probe'
 
 export function apply(ctx) {
+  const contextCompatible = ctx instanceof Context && Context.is(ctx)
+  if (!contextCompatible) throw new Error('isolated plugin host facade is not a Cordis Context instance')
   const outcomes = {}
   const attempt = (name, action) => {
     try {
@@ -80,6 +83,8 @@ export function apply(ctx) {
     parentPid: process.ppid,
     heapLimitMb: Math.round(getHeapStatistics().heap_size_limit / (1024 * 1024)),
     envMarker: process.env.DELTA_ISOLATION_PROBE_MARKER ?? null,
+    contextCompatible,
+    bytes: new Uint8Array([1, 2, 3, 4]),
     done: network.then(networkOutcome => ({ ...outcomes, network: networkOutcome })),
   })
 }
@@ -148,6 +153,10 @@ async function main() {
     if (observed.spawn_child.status !== 'denied') violations.push('plugin spawned a child process without approval')
     if (observed.network.status !== 'denied') violations.push('plugin opened a loopback network connection without permission')
     if (probe.envMarker !== null) violations.push('plugin received the Host environment marker')
+    if (probe.contextCompatible !== true) violations.push('isolated plugin context is not a Cordis Context instance')
+    const binaryRoundTrip = probe.bytes instanceof Uint8Array && probe.bytes.length === 4
+      && probe.bytes[0] === 1 && probe.bytes[1] === 2 && probe.bytes[2] === 3 && probe.bytes[3] === 4
+    if (!binaryRoundTrip) violations.push('plugin host typed-array RPC round trip was not preserved')
     if (typeof probe.heapLimitMb !== 'number' || probe.heapLimitMb <= 0 || probe.heapLimitMb > 512) {
       violations.push(`plugin host heap limit is not bounded by the 256MB old-space cap (observed ${String(probe.heapLimitMb)}MB)`)
     }
@@ -160,6 +169,8 @@ async function main() {
       pluginPid: probe.pid,
       pluginParentPid: probe.parentPid,
       pluginHeapLimitMb: probe.heapLimitMb,
+      contextCompatible: probe.contextCompatible,
+      binaryRoundTrip,
       observed,
       loopbackConnections: connections,
       writeTargetCreated: pluginWriteTargetCreated,

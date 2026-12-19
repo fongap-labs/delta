@@ -201,7 +201,20 @@ function validateConfig(plugin: Record<string, unknown> | undefined, config: unk
   return config
 }
 
-function createPluginContext(peer: RpcPeer, state: PluginHostState, pluginName: string): Record<string, unknown> {
+const CORDIS_CONTEXT_BRAND = Symbol.for('cordis.is')
+
+async function loadContextPrototype(): Promise<object> {
+  const module = await import('@deepseek-ai/cordis') as { Context?: { prototype?: object } }
+  const prototype = module.Context?.prototype
+  if (prototype === undefined) {
+    throw new Error('isolated plugin host could not resolve the Cordis Context prototype')
+  }
+  return prototype
+}
+
+function createPluginContext(
+  peer: RpcPeer, state: PluginHostState, pluginName: string, contextPrototype: object,
+): Record<string, unknown> {
   const serviceCache = new Map<string, Record<string, unknown>>()
   const logger = {
     debug: (): void => {},
@@ -375,9 +388,11 @@ function createPluginContext(peer: RpcPeer, state: PluginHostState, pluginName: 
       effect,
     },
   }
+  Object.setPrototypeOf(core, contextPrototype)
   const ctx: Record<string, unknown> = new Proxy(core, {
     get(target, prop, receiver) {
-      if (prop in target) {
+      if (prop === CORDIS_CONTEXT_BRAND) return true
+      if (Object.hasOwn(target, prop)) {
         const value: unknown = Reflect.get(target, prop, receiver)
         return value
       }
@@ -389,7 +404,8 @@ function createPluginContext(peer: RpcPeer, state: PluginHostState, pluginName: 
       return undefined
     },
     has(target, prop) {
-      if (prop in target) return true
+      if (prop === CORDIS_CONTEXT_BRAND) return true
+      if (Object.hasOwn(target, prop)) return true
       return typeof prop === 'string' && state.services.has(prop)
     },
   })
@@ -494,7 +510,8 @@ export function runPluginHostChild(): Promise<void> {
     }
     const effectiveConfig = validateConfig(pluginRecord, payload.config)
     const pluginName = typeof pluginRecord.name === 'string' ? pluginRecord.name : String(payload.specifier)
-    const facade = createPluginContext(peer, state, pluginName)
+    const contextPrototype = await loadContextPrototype()
+    const facade = createPluginContext(peer, state, pluginName, contextPrototype)
     let returned: unknown
     if (typeof plugin === 'function') {
       if (isConstructor(plugin)) returned = Reflect.construct(plugin, [facade, effectiveConfig])
