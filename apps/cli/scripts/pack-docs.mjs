@@ -10,7 +10,10 @@ const source = join(repoRoot, 'docs')
 const EXCLUDED = new Set(['persistence-changes'])
 
 export function stagePackDocs(target = destination, docsRoot = source) {
-  if (existsSync(target)) throw new Error(`CLI pack docs destination already exists: ${target}`)
+  if (existsSync(target)) {
+    if (process.env.DSH_CLI_DOCS_ALREADY_STAGED === '1') return
+    throw new Error(`CLI pack docs destination already exists: ${target}`)
+  }
   mkdirSync(target, { recursive: true })
   for (const entry of readdirSync(docsRoot)) {
     if (EXCLUDED.has(entry)) continue

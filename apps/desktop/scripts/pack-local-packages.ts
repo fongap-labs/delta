@@ -29,6 +29,8 @@ async function main(): Promise<void> {
   const upgradeHistory = resolve(root, 'docs/upgrade-guide/CHANGELOG.md')
   if (existsSync(docs)) throw new Error('desktop local pack: remove stale generated apps/cli/docs before packing')
   mkdirSync(docs)
+  const previousPrepared = process.env.DSH_CLI_DOCS_ALREADY_STAGED
+  process.env.DSH_CLI_DOCS_ALREADY_STAGED = '1'
   try {
     mkdirSync(resolve(docs, 'upgrade-guide'))
     copyFileSync(resolve(portable, 'README.md'), resolve(docs, 'README.md'))
@@ -37,6 +39,8 @@ async function main(): Promise<void> {
     const packed = await packFamilyMembers(root, releaseFamily('dsh'), destination, concurrency)
     console.log(`desktop local pack: ${String(packed.length)} tarball(s) in ${destination}`)
   } finally {
+    if (previousPrepared === undefined) delete process.env.DSH_CLI_DOCS_ALREADY_STAGED
+    else process.env.DSH_CLI_DOCS_ALREADY_STAGED = previousPrepared
     rmSync(docs, { recursive: true, force: true })
   }
 }
