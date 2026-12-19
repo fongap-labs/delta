@@ -8,7 +8,7 @@
   [advisories]
   unmaintained = "all"
   ignore = [
-      { id = "RUSTSEC-2026-0543", reason = "chrono 0.4.45 is soft-deprecated, not a disclosed vulnerability; cron 0.15 and lopdf 0.45 also require chrono, and no patched chrono upgrade exists. Narrow transitional exception while migrating to jiff/time: private follow-up delta-legacy #488. Vulnerability/other unmaintained checks remain enabled." },
+      { id = "RUSTSEC-2026-0543", reason = "chrono 0.4.45 is soft-deprecated, not a disclosed vulnerability; cron 0.15 and lopdf 0.45 also require chrono, and no patched chrono upgrade exists. Narrow transitional exception while migrating to jiff/time. Vulnerability/other unmaintained checks remain enabled." },
       { id = "RUSTSEC-2024-0370", reason = "proc-macro-error 1.0.4, transitive build dep; unmaintained, no vulnerability" },
       { id = "RUSTSEC-2026-0370", reason = "zvariant is unmaintained; it arrives through zbus 5, which the Tauri plugins Delta uses still require, and zbus 6 has no plugin support yet; no vulnerability; upgrade plan in docs/governance/OPEN_ITEMS.md" },
       { id = "RUSTSEC-2026-0371", reason = "zbus_names is unmaintained; it arrives through zbus 5, which the Tauri plugins Delta uses still require, and zbus 6 has no plugin support yet; no vulnerability; upgrade plan in docs/governance/OPEN_ITEMS.md" },

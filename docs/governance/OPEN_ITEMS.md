@@ -18,7 +18,7 @@
 
 ## 3. 扩展加载
 
-见 [docs/architecture/extension-loading.md](../architecture/extension-loading.md) 第 5 节：清单 schema 缺失、两种 worker manifest 形状并存、`delta_extension_api` 仍依赖 Foundation 内部、清单未声明目标 ABI。
+见 docs/architecture/extension-loading.md 第 5 节：清单 schema 缺失、两种 worker manifest 形状并存、`delta_extension_api` 仍依赖 Foundation 内部、清单未声明目标 ABI。
 
 ## 4. 依赖安全公告审查
 

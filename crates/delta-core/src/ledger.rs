@@ -169,7 +169,6 @@ impl LedgerReader {
 
     /// List events for a run filtered by workspace.
     ///
-    /// Mirrors `core/ledger.py` `RunEventLedger.events_in_workspace()`.
     /// Empty `workspace` matches rows where the column is NULL or empty.
     pub fn events_in_workspace(
         &self,
@@ -238,7 +237,6 @@ impl LedgerReader {
 
     /// Derive a run's lifecycle status from its last **terminal** event.
     ///
-    /// Mirrors `core/ledger.py` `RunEventLedger.run_status()`.
     /// Scans events in reverse order for the first terminal event
     /// (run.completed / run.failed / run.interrupted / run.skipped /
     /// run.cancelled / validation.failed). Non-terminal events like
@@ -249,7 +247,7 @@ impl LedgerReader {
 
     /// Recompute the hash chain for one run; true iff every link matches.
     ///
-    /// Mirrors `core/ledger.py` `RunEventLedger.verify()`:
+    /// The basis is:
     ///   basis = sha256("{prev_hash}|{seq}|{type}|{actor}|{ts_repr}|{canonical_payload}")
     pub fn verify(&self, run_id: &str) -> Result<bool, ShadowReadError> {
         let events = self.events(run_id)?;
@@ -357,8 +355,7 @@ impl LedgerWriter {
 
     /// Append one event, extending the run's hash chain.
     ///
-    /// Mirrors `core/ledger.py` `RunEventLedger.append()`. ``payload`` is
-    /// expected pre-sanitized by the caller (`crate::redact`); the runtime does
+    /// ``payload`` is expected pre-sanitized by the caller (`crate::redact`); the runtime does
     /// so for its tool events in `RuntimeHost::ledger_append`. The payload is
     /// stored exactly as given because checkpoint events live in the same
     /// ledger and carry the arguments needed to resume a run, and their
@@ -482,7 +479,6 @@ impl LedgerWriter {
 
     /// Cold-start sweep: close every open run with a synthetic interrupted event.
     ///
-    /// Mirrors `core/ledger.py` `RunEventLedger.recover_stale()`.
     /// Returns the list of synthetic events that were appended.
     pub fn recover_stale(&self) -> Result<Vec<Value>, ShadowReadError> {
         let reader = self.reader()?;
@@ -509,13 +505,11 @@ impl LedgerWriter {
     }
 }
 
-/// Python `repr(float)` for the hash basis.
+/// Format a timestamp for the hash basis.
 ///
-/// `core/ledger.py` uses `repr(ts)` where ts is a Python float.
-/// For timestamps written via `time.time()`, repr produces e.g.
-/// `"1725523456.123456"`. We match this by formatting the f64
-/// without scientific notation, stripping trailing zeros after the
-/// decimal point but keeping at least one decimal digit.
+/// Timestamps written via `time.time()` look like `"1725523456.123456"`:
+/// no scientific notation, trailing zeros after the decimal point stripped,
+/// and at least one decimal digit kept.
 fn format_ts_repr(ts: f64) -> String {
     if ts == ts.trunc() {
         format!("{:.1}", ts)
@@ -526,9 +520,6 @@ fn format_ts_repr(ts: f64) -> String {
 }
 
 /// Canonical JSON: sorted keys, compact separators, no trailing whitespace.
-///
-/// Mirrors `core/ledger.py` `_canonical()`:
-///   json.dumps(payload or {}, sort_keys=True, separators=(",", ":"), default=str)
 fn canonical_json(value: &Value) -> String {
     // serde_json does not sort keys by default. We recursively serialize
     // with sorted keys by walking the Value tree and producing a string

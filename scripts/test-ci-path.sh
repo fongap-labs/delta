@@ -76,7 +76,7 @@ assert "true" "rust" "packaging/portable/launcher/Cargo.toml"
 assert "true" "python" "integrations/connectors/cli.py"
 assert "true" "python" "packages/delta_worker_sdk/src/delta_worker_sdk/__init__.py"
 assert "true" "python" "delta_extension_api/__init__.py"
-assert "true" "python" "scripts/check_naming.py"
+assert "true" "python" "scripts/check_license_policy.py"
 assert "true" "python" "scripts/tests/test_win_crt.py"
 # The i18n package is TypeScript consumed by the desktop build, not Python.
 assert "true" "desktop" "packages/i18n/en.ts"

@@ -32,7 +32,6 @@ mod egress_gate;
 mod human_control;
 mod model_turn;
 mod outbound_gate;
-pub mod sandbox_proxy;
 mod tool_execution;
 mod vision_turn;
 

@@ -176,7 +176,7 @@ read_at       RFC 3339 时间
 
 ### Checkpoint / Recovery
 
-完整工具结果与压缩提交遵循 [ADR-0092](adr/0092-runtime-result-durability.md)：超限结果先保存完整内容再发布预览与引用；引用只允许原会话和工作区读取，随会话删除。保存失败且工具已执行时按 `Uncertain` 处理。压缩摘要、边界与锚点保存成功后才能替换内存投影；失败保持上一份投影，不发送成功事件。
+完整工具结果与压缩提交遵循 ADR-0092：超限结果先保存完整内容再发布预览与引用；引用只允许原会话和工作区读取，随会话删除。保存失败且工具已执行时按 `Uncertain` 处理。压缩摘要、边界与锚点保存成功后才能替换内存投影；失败保持上一份投影，不发送成功事件。
 
 恢复必须保留 run identity、阶段（phase）、待定的人工决定（pending human decision）、最后提交的事件（last committed event）、近期 artifacts、不确定的副作用（uncertain side effects）以及错误上下文（error context）等关键事实。
 

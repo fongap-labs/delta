@@ -395,7 +395,7 @@ Delta 应能够回答：
 
 Delta 不再使用旧的 Workspace / Orchestration / Learning / Source / Context / Execution / Storage 七层模型作为目标架构。
 
-长期职责域为 **Experience、Runtime、Intelligence、Trust、Work、Capability、Automation、Storage、Platform**。职责边界、状态所有权、依赖方向与主要实现以 [`target-architecture.md`](architecture/target-architecture.md) 为唯一权威。Learning 是 Intelligence 的职责范围，不单列为顶层模块。
+长期职责域为 **Experience、Runtime、Intelligence、Trust、Work、Capability、Automation、Storage、Platform**。职责边界、状态所有权、依赖方向与主要实现以 `target-architecture.md` 为唯一权威。Learning 是 Intelligence 的职责范围，不单列为顶层模块。
 
 关键是：
 

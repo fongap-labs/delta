@@ -107,14 +107,12 @@ impl Rendered {
     }
 }
 
-/// The assurance level a result file declares (ADR-0079). Version 1 result files written before
-/// the levels existed have no field and are treated as legacy, so existing reports keep checking.
+/// The assurance level a result file declares (ADR-0079).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Assurance {
     Exploratory,
     Validated,
     Attested,
-    Legacy,
 }
 
 impl Assurance {
@@ -124,7 +122,7 @@ impl Assurance {
             Some("validated") => Ok(Self::Validated),
             Some("attested") => Ok(Self::Attested),
             Some(other) => Err(format!("unknown assurance level: {other}")),
-            None => Ok(Self::Legacy),
+            None => Err("result file has no assurance level".to_string()),
         }
     }
 }

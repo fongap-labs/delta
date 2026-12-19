@@ -113,8 +113,8 @@ impl SourceRef {
     }
 }
 
-/// Read a lineage list from a ledger payload. A missing field, or an entry that does not parse,
-/// yields no entry, so historical records written before lineage existed still load.
+/// Read a lineage list from a ledger payload. An entry that does not parse is skipped, so a
+/// malformed record cannot abort the whole listing.
 fn lineage_from_payload(value: Option<&Value>) -> Vec<SourceRef> {
     value
         .and_then(Value::as_array)
@@ -128,9 +128,6 @@ fn lineage_from_payload(value: Option<&Value>) -> Vec<SourceRef> {
 }
 
 /// One artifact as recorded in the ledger's `artifact.registered` payload.
-///
-/// `status` is `None` for records written before statuses existed. Consumers must treat that as
-/// "unknown", not as a particular state.
 #[derive(Debug, Clone)]
 pub struct ArtifactRecord {
     pub path: String,
@@ -139,7 +136,7 @@ pub struct ArtifactRecord {
     pub sha256: String,
     pub run_id: String,
     pub incomplete: bool,
-    pub status: Option<ArtifactStatus>,
+    pub status: ArtifactStatus,
     pub lineage: Vec<SourceRef>,
 }
 
@@ -211,7 +208,10 @@ impl ArtifactReader {
                 .unwrap_or(false);
             let status = v
                 .get("status")
-                .and_then(|value| serde_json::from_value::<ArtifactStatus>(value.clone()).ok());
+                .and_then(|value| serde_json::from_value::<ArtifactStatus>(value.clone()).ok())
+                .ok_or_else(|| {
+                    ShadowReadError::Parse("artifact.registered payload has no status".to_string())
+                })?;
             let lineage = lineage_from_payload(v.get("lineage"));
             out.push(ArtifactRecord {
                 path,
@@ -473,14 +473,14 @@ mod tests {
             "run_1",
             1,
             "artifact.registered",
-            r#"{"path":"a.md","kind":"markdown","size":10,"sha256":"abc","incomplete":false}"#,
+            r#"{"path":"a.md","kind":"markdown","size":10,"sha256":"abc","incomplete":false,"status":"finalized"}"#,
         );
         insert_event(
             &conn,
             "run_2",
             1,
             "artifact.registered",
-            r#"{"path":"b.md","kind":"markdown","size":20,"sha256":"def","incomplete":false}"#,
+            r#"{"path":"b.md","kind":"markdown","size":20,"sha256":"def","incomplete":false,"status":"finalized"}"#,
         );
         insert_event(&conn, "run_1", 2, "run.started", r#"{"kind":"started"}"#);
         let r = ArtifactReader::open_in_memory_for_test(conn);
@@ -500,7 +500,7 @@ mod tests {
 
         let conn = new_test_ledger();
         let payload = format!(
-            r#"{{"path":"a.md","kind":"markdown","size":11,"sha256":"{expected}","incomplete":false}}"#
+            r#"{{"path":"a.md","kind":"markdown","size":11,"sha256":"{expected}","incomplete":false,"status":"finalized"}}"#
         );
         insert_event(&conn, "run_1", 1, "artifact.registered", &payload);
         let r = ArtifactReader::open_in_memory_for_test(conn);
@@ -520,8 +520,7 @@ mod tests {
         std::fs::write(ws.join("a.md"), "goodbye world").unwrap();
 
         let conn = new_test_ledger();
-        let payload =
-            r#"{"path":"a.md","kind":"markdown","size":13,"sha256":"deadbeef","incomplete":false}"#;
+        let payload = r#"{"path":"a.md","kind":"markdown","size":13,"sha256":"deadbeef","incomplete":false,"status":"finalized"}"#;
         insert_event(&conn, "run_1", 1, "artifact.registered", payload);
         let r = ArtifactReader::open_in_memory_for_test(conn);
 
@@ -539,7 +538,7 @@ mod tests {
         // No on-disk file; the artifact is marked incomplete so verify
         // should skip it (no false-positive mismatch).
         let conn = new_test_ledger();
-        let payload = r#"{"path":"a.md","kind":"markdown","size":0,"sha256":"","incomplete":true}"#;
+        let payload = r#"{"path":"a.md","kind":"markdown","size":0,"sha256":"","incomplete":true,"status":"drafting"}"#;
         insert_event(&conn, "run_1", 1, "artifact.registered", payload);
         let r = ArtifactReader::open_in_memory_for_test(conn);
 
@@ -627,24 +626,6 @@ mod tests {
     }
 
     #[test]
-    fn legacy_record_without_status_or_lineage_still_loads() {
-        let conn = new_test_ledger();
-        insert_event(
-            &conn,
-            "run_legacy",
-            1,
-            "artifact.registered",
-            r#"{"path":"out/old.md","kind":"markdown","size":5,"sha256":"aa","incomplete":false}"#,
-        );
-        let records = ArtifactReader::open_in_memory_for_test(conn)
-            .list_for_run("run_legacy")
-            .unwrap();
-        assert_eq!(records.len(), 1);
-        assert_eq!(records[0].status, None);
-        assert!(records[0].lineage.is_empty());
-    }
-
-    #[test]
     fn malformed_lineage_entries_are_skipped_not_fatal() {
         let conn = new_test_ledger();
         insert_event(
@@ -657,7 +638,7 @@ mod tests {
         let records = ArtifactReader::open_in_memory_for_test(conn)
             .list_for_run("run_mixed")
             .unwrap();
-        assert_eq!(records[0].status, Some(ArtifactStatus::Finalized));
+        assert_eq!(records[0].status, ArtifactStatus::Finalized);
         assert_eq!(
             records[0].lineage,
             vec![SourceRef {
@@ -671,8 +652,7 @@ mod tests {
     fn completed_payload_is_trimmed() {
         let a = sample_artifact();
         let p = a.completed_payload();
-        // Only path / sha256 / size — no extra fields, matching the
-        // Python register_artifact second-event shape.
+        // Only path / sha256 / size — no extra fields.
         assert_eq!(p["path"], "out/x.md");
         assert_eq!(p["sha256"], "abc123");
         assert_eq!(p["size"], 100);

@@ -70,14 +70,6 @@ const MODEL_ASSETS: [ModelAsset; 2] = [
 pub const DEFAULT_MODEL_BYTES: u64 = MODEL_ASSETS[0].bytes + MODEL_ASSETS[1].bytes;
 /// The model reads 16 kHz mono audio.
 const SAMPLE_RATE: u32 = 16_000;
-/// Files the previous (Whisper) engine left in the model directory; removed once SenseVoice is
-/// installed, or with it.
-const LEGACY_MODEL_FILES: [&str; 4] = [
-    "ggml-base.bin",
-    "ggml-base.bin.part",
-    "ggml-base.bin.verified",
-    "ggml-base.bin.ready",
-];
 
 /// Auto-detect a system HTTP(S) proxy for outbound model downloads, WITHOUT persisting it.
 /// Order: standard env vars (`HTTPS_PROXY`/`ALL_PROXY`/`HTTP_PROXY` and lower-case), then —
@@ -441,8 +433,6 @@ pub enum DownloadRoute {
 pub struct Dictation {
     /// Directory holding the model's files (see [`DEFAULT_MODEL_DIR`]).
     model_dir: PathBuf,
-    /// The directory the host handed in; legacy engine files live directly in it.
-    base_dir: PathBuf,
     verified_marker_path: PathBuf,
     ready_marker_path: PathBuf,
     /// The loaded recognizer, kept after first use: loading takes over a second, a sentence
@@ -482,13 +472,12 @@ impl Dictation {
         let worker_recording = recording.clone();
         let worker_live = live.clone();
         thread::spawn(move || capture_worker(receiver, worker_recording, worker_live));
-        let base_dir = model_dir.into();
-        let model_dir = base_dir.join(DEFAULT_MODEL_DIR);
+        let model_dir: PathBuf = model_dir.into();
+        let model_dir = model_dir.join(DEFAULT_MODEL_DIR);
         Self {
             verified_marker_path: model_dir.join("model.verified"),
             ready_marker_path: model_dir.join("model.ready"),
             model_dir,
-            base_dir,
             recognizer: Mutex::new(None),
             commands,
             recording,
@@ -604,7 +593,6 @@ impl Dictation {
             self.drop_recognizer();
             write_verification_marker(&self.model_dir, &self.verified_marker_path)?;
             let _ = fs::remove_file(&self.ready_marker_path);
-            self.remove_legacy_files();
             Ok(())
         })();
 
@@ -759,13 +747,6 @@ impl Dictation {
         }
     }
 
-    /// Removes what the previous (Whisper) engine left behind.
-    fn remove_legacy_files(&self) {
-        for name in LEGACY_MODEL_FILES {
-            let _ = fs::remove_file(self.base_dir.join(name));
-        }
-    }
-
     /// The loaded recognizer, loading it on first use.
     fn recognizer(&self) -> Result<Arc<OfflineRecognizer>, String> {
         let mut cached = self
@@ -804,7 +785,6 @@ impl Dictation {
         self.cancel_model_download();
         self.cancel();
         self.drop_recognizer();
-        self.remove_legacy_files();
         if self.model_dir.exists() {
             fs::remove_dir_all(&self.model_dir)
                 .map_err(|e| format!("Could not remove {}: {e}", self.model_dir.display()))?;
@@ -1348,18 +1328,6 @@ mod tests {
         assert!(!dictation.status().model_verified);
         fs::remove_file(&tokens).unwrap();
         assert!(!dictation.status().model_installed);
-        drop(dictation);
-        fs::remove_dir_all(dir).unwrap();
-    }
-
-    #[test]
-    fn deleting_the_model_also_removes_what_the_whisper_engine_left() {
-        let (dir, dictation) = model_dir_with_files("legacy");
-        fs::write(dir.join("ggml-base.bin"), b"old").unwrap();
-        fs::write(dir.join("ggml-base.bin.verified"), b"old").unwrap();
-        dictation.delete_default_model().unwrap();
-        assert!(!dir.join("ggml-base.bin").exists());
-        assert!(!dir.join("ggml-base.bin.verified").exists());
         drop(dictation);
         fs::remove_dir_all(dir).unwrap();
     }

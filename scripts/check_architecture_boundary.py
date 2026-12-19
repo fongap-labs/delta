@@ -24,6 +24,7 @@ SCAN_TARGETS = (
     "contracts",
     "core",
     "crates",
+    "delta_extension_api",
     "extensions",
     "packages",
     "providers",
@@ -315,14 +316,6 @@ EXEMPT_FILES: dict[str, Exemption] = {
     "scripts/release-build.ps1": Exemption(
         frozenset({"server-packaging"}),
         "release validation contains a negative archive-content assertion for retired server names",
-    ),
-    ".github/workflows/release.yml": Exemption(
-        frozenset({"server-packaging"}),
-        "release validation contains a negative archive-content assertion for retired server names",
-    ),
-    "scripts/check_retired_paths.py": Exemption(
-        frozenset({"server-packaging"}),
-        "the legacy-path guard names deleted server packaging paths solely to reject references",
     ),
 }
 

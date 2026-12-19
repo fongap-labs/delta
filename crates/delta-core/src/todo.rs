@@ -58,15 +58,10 @@ pub fn write_registration() -> CapabilityRegistration {
     }
 }
 
-/// Normalize one call into the canonical list. `items` stays accepted for
-/// histories that predate the rename, `completed` aliases `done`, and a bare
+/// Normalize one call into the canonical list. `completed` aliases `done`, and a bare
 /// string entry becomes a pending todo.
 fn write_job(job: &CapabilityJob, _control: &CapabilityControl) -> CapabilityResult {
-    let raw = job
-        .arguments
-        .get("todos")
-        .or_else(|| job.arguments.get("items"))
-        .and_then(Value::as_array);
+    let raw = job.arguments.get("todos").and_then(Value::as_array);
     let Some(entries) = raw else {
         return CapabilityResult::failed(
             &job.job_id,
@@ -158,13 +153,6 @@ mod tests {
         assert_eq!(todos[4]["content"], "a bare string");
         assert_eq!(todos[4]["status"], "pending");
         assert_eq!(todos[5]["content"], "padded");
-    }
-
-    #[test]
-    fn the_legacy_items_key_still_works() {
-        let todos = todos_of(json!({"items": [{"content": "Old plan", "status": "pending"}]}));
-        assert_eq!(todos.len(), 1);
-        assert_eq!(todos[0]["content"], "Old plan");
     }
 
     #[test]

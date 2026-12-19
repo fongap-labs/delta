@@ -2,20 +2,20 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://delta.foundation/schemas/capability-workers-manifest.schema.json",
   "title": "Installed Capability Workers Manifest",
-  "description": "Installed extension manifest at <state>/extensions/<source>/capability-workers.json. Version 1 is the legacy shape that relies on the pinned Foundation commit for compatibility; version 2 requires the Capability ABI the extension was built against. The runtime validates `abi` whenever it is present and rejects extensions that target a different ABI.",
+  "description": "Installed extension manifest at <state>/extensions/<source>/capability-workers.json. Version 2 requires the Capability ABI the extension was built against. The runtime rejects extensions that target a different ABI.",
   "type": "object",
-  "required": ["version", "source", "workers"],
+  "required": ["version", "abi", "source", "workers"],
   "additionalProperties": false,
   "properties": {
     "version": {
       "type": "integer",
-      "enum": [1, 2],
+      "enum": [2],
       "description": "Installed-manifest format version."
     },
     "abi": {
       "type": "integer",
       "minimum": 1,
-      "description": "Capability ABI the extension was built against (see capability-abi.md). Required for version 2; validated when present."
+      "description": "Capability ABI the extension was built against (see capability-abi.md); must equal the runtime ABI."
     },
     "source": {
       "type": "string",
@@ -28,15 +28,6 @@
       "description": "Worker processes and the tools they publish."
     }
   },
-  "allOf": [
-    {
-      "if": {
-        "properties": { "version": { "const": 2 } },
-        "required": ["version"]
-      },
-      "then": { "required": ["abi"] }
-    }
-  ],
   "$defs": {
     "worker": {
       "type": "object",

@@ -16,6 +16,8 @@ describe("runtime tool event timing", () => {
     expect(result[1]).toMatchObject({ id: "b", status: "…" });
     expect(toolDurationMs(result[0] as Extract<Item, { kind: "tool" }>)).toBe(1500);
     expect(formatToolDuration(1500)).toBe("1.5 s");
+    expect(formatToolDuration(42)).toBe("42 ms");
+    expect(formatToolDuration(62_000)).toBe("1m 2s");
     expect(result[1]).toBe(started[1]);
   });
 
@@ -90,14 +92,5 @@ describe("runtime tool event timing", () => {
       finishedAtMs: base + 800,
     });
     expect(toolDurationMs(replay[0] as Extract<Item, { kind: "tool" }>)).toBe(800);
-  });
-
-  it("preserves legacy no-ID updates without pretending to know timing", () => {
-    const result = finishToolCall(rows(), { name: "read_file", status: "error", preview: "denied" });
-    expect(result[1]).toMatchObject({ status: "error", preview: "denied" });
-    expect(result[0]).toMatchObject({ status: "…" });
-    expect(toolDurationMs(result[1] as Extract<Item, { kind: "tool" }>)).toBeNull();
-    expect(formatToolDuration(42)).toBe("42 ms");
-    expect(formatToolDuration(62_000)).toBe("1m 2s");
   });
 });

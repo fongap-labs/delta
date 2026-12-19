@@ -3,15 +3,9 @@ use serde_json::{json, Value};
 use std::cell::RefCell;
 use std::collections::HashMap;
 
-/// A version 1 result file as the legacy R engine wrote it.
+/// A version 2 result file at the validated assurance level.
 fn result_file(values: Value) -> Vec<u8> {
-    let values: serde_json::Map<String, Value> = values
-        .as_object()
-        .unwrap()
-        .iter()
-        .map(|(key, value)| (key.clone(), json!({"value": value})))
-        .collect();
-    serde_json::to_vec(&json!({"format": "delta.result", "version": 1, "values": values})).unwrap()
+    result_file_v2("validated", values)
 }
 
 /// A version 2 result file with an assurance level, as an analysis engine writes it.
@@ -383,17 +377,6 @@ fn a_formal_report_accepts_a_validated_result() {
         result_file_v2("validated", json!({"n": 12.0})),
     )]);
     let rendered = render_ok("The sample held {{result:out/v.json#n|%.0f}} rows.", &files);
-    let formal = check(&rendered, &rendered.text, &files, true, &[]);
-    assert!(formal.passed(), "{:?}", formal.problems);
-}
-
-#[test]
-fn a_version_1_result_is_still_accepted_as_legacy_in_a_formal_report() {
-    let files = Files::new(&[("out/v1.json", result_file(json!({"n": 12.0})))]);
-    let rendered = render_ok(
-        "The sample held {{result:out/v1.json#n|%.0f}} rows.",
-        &files,
-    );
     let formal = check(&rendered, &rendered.text, &files, true, &[]);
     assert!(formal.passed(), "{:?}", formal.problems);
 }
