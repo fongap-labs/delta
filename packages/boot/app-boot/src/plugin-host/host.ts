@@ -134,6 +134,18 @@ function activeServiceNames(hostCtx: Context): string[] {
   } catch (error) {
     void error
   }
+  try {
+    const fiber = (hostCtx as { fiber?: { inject?: Record<string, unknown> } }).fiber
+    for (const name of Object.keys(fiber?.inject ?? {})) {
+      try {
+        if (hostCtx.get(name) !== undefined) names.add(name)
+      } catch (error) {
+        void error
+      }
+    }
+  } catch (error) {
+    void error
+  }
   return [...names].sort()
 }
 
