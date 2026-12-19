@@ -55,7 +55,6 @@ function isContextLike(value: object): boolean {
   try {
     const record = value as Record<PropertyKey, unknown>
     return record[Symbol.for('cordis.is')] === true
-      || record[Symbol.for('cordis.root')] !== undefined
       || (record['fiber'] !== undefined && typeof record['fiber'] === 'object')
   } catch (error) {
     void error
