@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-19T13:22:06.558Z",
+  "last_updated": "2026-12-19T13:44:48.176Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -9870,6 +9870,30 @@
               "artifact_digest": "sha256:bdab446f7c0f2b35386e708f2072adbcc67fc41c8b1974b259748011bbff3397",
               "input_fingerprint": "sha256:13a7bdd2e71c18bb3aec52058ac3429b3e93fdc10030f2e14dc81dde69c84b40",
               "recorded_at": "2026-12-18T19:41:28.808Z",
+              "pr": null
+            },
+            {
+              "source_sha": "2761964cfa015ecfd1e573851bee410b0100f6b8",
+              "command": "pnpm exec tsx scripts/verify-engine-contract.ts",
+              "test_entry": "scripts/verify-engine-contract.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:81e005440e46f08eaf9f12f72d6fc69da85a537e2ba206b6eae3cf27f9e473a4",
+              "input_fingerprint": "sha256:13a7bdd2e71c18bb3aec52058ac3429b3e93fdc10030f2e14dc81dde69c84b40",
+              "recorded_at": "2026-12-19T13:44:47.122Z",
+              "pr": null
+            },
+            {
+              "source_sha": "2761964cfa015ecfd1e573851bee410b0100f6b8",
+              "command": "pnpm exec tsx scripts/verify-engine-contract.ts --self-test",
+              "test_entry": "scripts/verify-engine-contract.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:bdab446f7c0f2b35386e708f2072adbcc67fc41c8b1974b259748011bbff3397",
+              "input_fingerprint": "sha256:13a7bdd2e71c18bb3aec52058ac3429b3e93fdc10030f2e14dc81dde69c84b40",
+              "recorded_at": "2026-12-19T13:44:48.175Z",
               "pr": null
             }
           ]
