@@ -1,7 +1,8 @@
 /**
  * Install, load, exercise, disable, and remove original registry plugin packages
- * through the built Delta profile runtime. Run `build:artifacts` first so the
- * Loader, plugin manager, HMR, and base profile all load the same built modules.
+ * through the built Delta profile runtime, then verify or write the checked-in
+ * native-plugin contract coverage matrix. Run `build:artifacts` first so the
+ * Loader, plugin manager, HMR, and base profile load the same built modules.
  */
 import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
@@ -12,14 +13,18 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url))
 const INSTALL_ANCHOR = join(REPO_ROOT, 'apps', 'cli', 'package.json')
 const PNPM_CLI = join(REPO_ROOT, 'apps', 'desktop', 'node_modules', 'pnpm', 'bin', 'pnpm.mjs')
+const MATRIX_PATH = join(REPO_ROOT, 'docs', 'delta', 'DELTA_NATIVE_PLUGIN_MATRIX.json')
 const PROFILE_NAME = 'native-plugin-acceptance'
+const WRITE_MATRIX = process.argv.includes('--write-matrix')
 
 const OFFICIAL = {
+  source: 'official',
   name: '@deepseek-ai/dsh-subagent-claude-code',
   version: '0.2.3-alpha.2',
   tool: 'subagent_claude_code',
 }
 const THIRD_PARTY = {
+  source: 'third-party',
   name: 'dsh-plugin-trim',
   version: '0.5.11',
   tool: 'trim_scan_plugins',
@@ -45,10 +50,86 @@ function assertNoError(result, label) {
   assert.notEqual(result.application, 'failed', `${label} failed: ${detail}`)
 }
 
+function registryIntegrity(lock, name, version) {
+  const key = `${name}@${version}`
+  const lines = lock.split(/\r?\n/u)
+  for (let index = 0; index < lines.length; index++) {
+    const trimmed = lines[index].trim()
+    if (trimmed !== `${key}:` && trimmed !== `'${key}':` && trimmed !== `"${key}":`) continue
+    for (let next = index + 1; next < Math.min(index + 8, lines.length); next++) {
+      const matched = lines[next].match(/resolution: \{integrity: (sha512-[^}]+)\}/u)
+      if (matched !== null) return matched[1]
+      if (/^ {2}\S/u.test(lines[next])) break
+    }
+  }
+  throw new Error(`no registry integrity found for ${key}`)
+}
+
+function manifestSummary(dir) {
+  const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+  const peers = Object.entries(manifest.peerDependencies ?? {})
+    .filter(([name]) => name === '@deepseek-ai/dsh' || name.startsWith('@deepseek-ai/dsh-'))
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([name, range]) => ({ name, range }))
+  return {
+    bundle_patch: manifest.dsh?.bundle?.patch ?? null,
+    client: manifest.dsh?.client === undefined
+      ? null
+      : { platform: manifest.dsh.client.platform ?? null, inject: manifest.dsh.client.inject ?? [] },
+    engines_dsh: manifest.engines?.dsh ?? null,
+    dsh_peer_constraints: peers,
+  }
+}
+
+function buildMatrix(runtimeVersion, packages) {
+  return {
+    schema_version: 1,
+    generator: 'scripts/acceptance/native-plugins.mjs --write-matrix',
+    runtime_version: runtimeVersion,
+    environment: {
+      dsh_installed: false,
+      profile: `isolated temporary profile booted from built repository with ${PROFILE_NAME}`,
+    },
+    representative_packages: packages,
+    supported_and_verified: [
+      'bundle manifest inspection and dsh.bundle.patch loading',
+      'registry compatibility preflight and exact-version original package installation through bundled pnpm',
+      'profile bundle selection and live activation through the shared plugin manager and HMR',
+      'host plugin row loading and tool schema registration',
+      'real tool execution for dsh-plugin-trim trim_scan_plugins through the tool runtime',
+      'disable and enable without uninstalling the original package',
+      'uninstall removes dependency, selection, live contribution, and registered tool',
+      'registry lockfile sha512 integrity recorded for each representative package',
+    ],
+    not_verified: [
+      'host plugin process, file, network, and resource isolation: native bundle host plugins still execute inside the Delta Host process with user privileges; G66-A02 remains unfinished',
+      'client UI extension loading and interaction for dsh.client packages: dsh-plugin-trim declares a web client, but this base-profile acceptance does not boot the Web client',
+      'Skills, MCP, and Hooks registration: not exercised by these two representative packages',
+      'plugin configuration updates, update/rollback, and crash or timeout resource cleanup',
+      'cross-platform verification outside win32-x64',
+    ],
+    contract_matrix: [
+      { contract: 'manifest, discovery, and distribution format', status: 'verified', detail: 'both original registry packages inspected and installed without local edits' },
+      { contract: 'bundle patch and profile composition', status: 'verified', detail: 'both packages selected, loaded, and contributed live Loader rows' },
+      { contract: 'dsh.client UI extension', status: 'not_verified', detail: 'dsh-plugin-trim declares dsh.client; Web client is not booted by this acceptance' },
+      { contract: 'tools', status: 'verified', detail: 'subagent_claude_code registered; trim_scan_plugins registered and executed' },
+      { contract: 'Skills, MCP, and Hooks', status: 'not_verified', detail: 'not exercised by the representative packages' },
+      { contract: 'configuration, events, and state', status: 'partial', detail: 'profile dependency and bundle selection persisted; plugin-specific configuration changes are not exercised' },
+      { contract: 'permissions and approval', status: 'partial', detail: 'existing plugin_manager tool tests cover approval; host plugin execution itself is not isolated' },
+      { contract: 'sandbox, file, process, and network isolation', status: 'not_verified', detail: 'host plugins run in process with user privileges; G66-A02 remains unfinished' },
+      { contract: 'resource limits and exception isolation', status: 'partial', detail: 'disable and remove unregister tools; crash, timeout, and resource caps are not verified' },
+      { contract: 'plugin dependencies and version constraints', status: 'verified', detail: 'engines.dsh and DSH peer constraints were accepted by preflight for both packages' },
+      { contract: 'update and rollback', status: 'not_verified', detail: 'install, remove, disable, and enable are verified; upgrade and failed-upgrade restoration are not' },
+      { contract: 'independent operation without DSH installation', status: 'verified', detail: 'built repository runtime and bundled pnpm ran with an isolated Delta home and no external DSH installation' },
+    ],
+  }
+}
+
 async function main() {
   assert.equal(existsSync(INSTALL_ANCHOR), true, 'the built CLI package manifest is missing')
   assert.equal(existsSync(PNPM_CLI), true, 'the bundled pnpm CLI is missing')
-  assert.equal(getDshRuntimeVersion(), OFFICIAL.version)
+  const runtimeVersion = getDshRuntimeVersion()
+  assert.equal(runtimeVersion, OFFICIAL.version)
 
   const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'delta-native-plugins-')))
   const previousDeltaHome = process.env.DELTA_HOME
@@ -102,6 +183,7 @@ async function main() {
     assert.ok(manager, 'the plugin manager service did not start')
 
     const installedVersions = new Map()
+    const matrixPackages = []
     for (const plugin of [OFFICIAL, THIRD_PARTY]) {
       const spec = `${plugin.name}@${plugin.version}`
       const inspected = await manager.inspect(spec)
@@ -132,15 +214,22 @@ async function main() {
           `${plugin.name} row ${row.rowId} is not active: ${JSON.stringify(inventory)}`)
       }
       assert.ok(toolNames(ctx).includes(plugin.tool), `${plugin.name} did not register ${plugin.tool}`)
-      assert.equal(existsSync(join(dir, 'node_modules', plugin.name, 'package.json')), true)
+      const packageDir = join(dir, 'node_modules', plugin.name)
+      assert.equal(existsSync(join(packageDir, 'package.json')), true)
 
       // The installed copy comes from the exact registry artifact, not a local link or rewritten fixture.
       const lock = readFileSync(join(dir, 'pnpm-lock.yaml'), 'utf8')
-      const escaped = plugin.name.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
-      const version = plugin.version.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
-      assert.match(lock, new RegExp(`${escaped}@${version}['"]?:`), `${plugin.name} is missing from the lockfile`)
+      const integrity = registryIntegrity(lock, plugin.name, plugin.version)
       assert.match(lock, /integrity: sha512-/u)
       installedVersions.set(plugin.name, plugin.version)
+      matrixPackages.push({
+        source: plugin.source,
+        name: plugin.name,
+        version: plugin.version,
+        integrity,
+        manifest: manifestSummary(packageDir),
+        verified_tool: plugin.tool,
+      })
     }
 
     assert.equal(loaderEntryState(ctx, 'tool-subagent-claude-code'), 2)
@@ -179,12 +268,22 @@ async function main() {
       assert.equal(toolNames(ctx).includes(plugin.tool), false)
     }
 
+    const matrix = buildMatrix(runtimeVersion, matrixPackages)
+    if (WRITE_MATRIX) {
+      writeFileSync(MATRIX_PATH, `${JSON.stringify(matrix, null, 2)}\n`, 'utf8')
+    } else {
+      assert.equal(existsSync(MATRIX_PATH), true, `missing contract coverage matrix: ${MATRIX_PATH}`)
+      const recorded = JSON.parse(readFileSync(MATRIX_PATH, 'utf8'))
+      assert.deepEqual(matrix, recorded, 'native plugin contract coverage matrix is stale; rerun with --write-matrix')
+    }
+
     process.stdout.write(`${JSON.stringify({
       status: 'passed',
-      runtimeVersion: getDshRuntimeVersion(),
+      runtimeVersion,
       packages: [OFFICIAL, THIRD_PARTY],
       verified: ['inspect', 'install', 'activate', 'tool-execution', 'disable', 'enable', 'remove'],
       registryArtifacts: 'pnpm-lock.yaml sha512 integrity verified',
+      contractMatrix: WRITE_MATRIX ? 'written' : 'matches docs/delta/DELTA_NATIVE_PLUGIN_MATRIX.json',
       dshInstallationUsed: false,
     })}\n`)
   } finally {

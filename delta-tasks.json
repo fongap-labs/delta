@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-18T23:23:42.518Z",
+  "last_updated": "2026-12-19T00:03:16.789Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -9057,7 +9057,7 @@
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
-      "notes": "对应统一架构指令第 10 节 P1.06 与第 14 节；统一插件运行时原生承载公开插件合同，原包安装运行并纳入权限与隔离。2026-12-19：已新增真实原包安装、工具执行与生命周期验收入口 G66-A01；插件宿主代码隔离（G66-A02）和覆盖矩阵（G66-A03）尚未完成，本任务保持未完成。",
+      "notes": "对应统一架构指令第 10 节 P1.06 与第 14 节；统一插件运行时原生承载公开插件合同，原包安装运行并纳入权限与隔离。2026-12-19：G66-A01 原包安装、工具执行与生命周期验收已通过；G66-A03 覆盖矩阵及未验证范围已记录并纳入同一验收入口；G66-A02 插件宿主代码隔离尚未完成，本任务保持未完成。",
       "phase": "P1",
       "acceptance": [
         {
@@ -9120,9 +9120,17 @@
         {
           "id": "G66-A03",
           "description": "记录公开插件合同覆盖矩阵、代表性官方与第三方原包版本及完整性、已支持接口和未验证范围。",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
+          "test_entry": "scripts/acceptance/native-plugins.mjs",
+          "commands": [
+            "pnpm run build:artifacts",
+            "node scripts/acceptance/native-plugins.mjs"
+          ],
+          "inputs": [
+            "docs/delta/DELTA_NATIVE_PLUGIN_MATRIX.json",
+            "docs/delta/README.md",
+            "docs/README.md",
+            "scripts/acceptance/native-plugins.mjs"
+          ],
           "evidence": []
         }
       ]
