@@ -86,6 +86,13 @@ export class Loader extends EntryTree {
 
   public builtins: Dict<any> = Object.create(null)
 
+  /**
+   * Optional per-entry module import override. When set, Entry initialization
+   * delegates to this hook; returning a synthetic module namespace lets a host
+   * route selected entries into an isolated process.
+   */
+  public importEntry?: (entry: Entry, next: () => Promise<unknown>) => Promise<unknown>
+
   constructor(ctx: Context, public config: Loader.Config = {}) {
     super(ctx)
     if (config.baseUrl) {

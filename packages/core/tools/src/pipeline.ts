@@ -286,7 +286,7 @@ export class ToolExecutionPipeline {
       if (!tool) throw new ToolNotFoundError(exec.name)
       state.bodyInvoked = true
       const returned = await tool.execute(exec.arguments, exec)
-      const result = this.createSuccessResult(exec, tool, returned)
+      const result = await this.createSuccessResult(exec, tool, returned)
       return isAborted(signal)
         ? toolAbortedResult(result)
         : result
@@ -319,7 +319,7 @@ export class ToolExecutionPipeline {
         carrier, 'tools/execute', mutableExec,
         () => this.dispatchToolBody(mutableExec),
       )
-      const normalized = this.normalizeDispatchResult(exec, result)
+      const normalized = await this.normalizeDispatchResult(exec, result)
       const deferredContexts = this.deferredContexts.get(exec)
       /* v8 ignore next -- dispatch only receives executions minted by this registry's prepare stage */
       if (deferredContexts === undefined) throw new Error('tool registry scheduler invariant violated: unprepared execution')
@@ -412,7 +412,8 @@ export class ToolExecutionPipeline {
     } catch (error: unknown) {
       finalResult = this.materializeFinalResult(toolErrorResult(error))
     }
-    if (exec.agent !== undefined) this.ctx.get('approval')?.finishToolCall?.(exec.agent.session, exec.callId)
+    const approval: { finishToolCall?(session: unknown, callId: unknown): void } | undefined = this.ctx.get('approval')
+    if (exec.agent !== undefined) approval?.finishToolCall?.(exec.agent.session, exec.callId)
     this.notifyResult(exec, finalResult)
     return finalResult
   }
@@ -554,7 +555,7 @@ export class ToolExecutionPipeline {
       }
       const tool = this.resolveExecution(exec.name, exec.agent, exec.parent !== undefined, exec.toolSet)
       if (tool === undefined) throw new ToolNotFoundError(exec.name)
-      const replaced = this.createSuccessResult(exec, tool, decision.value)
+      const replaced = await this.createSuccessResult(exec, tool, decision.value)
       return this.markCanonical(exec, {
         ...replaced,
         ...additionalContexts.length > 0 ? { additionalContexts } : {},
@@ -577,14 +578,14 @@ export class ToolExecutionPipeline {
   }
 
   /** Snapshot, validate, render, and optionally project one successful body value. */
-  private createSuccessResult(exec: ToolExecution, tool: ToolDefinition, candidate: unknown): ToolExecutionSuccess {
+  private async createSuccessResult(exec: ToolExecution, tool: ToolDefinition, candidate: unknown): Promise<ToolExecutionSuccess> {
     const detached = snapshotToolValue(tool.name, candidate)
     const violations = validateJsonSchemaValue(tool.output.schema, detached, 'value')
     if (violations.length > 0) throw new ToolOutputError(tool.name, violations)
     const value = deepFreeze(detached)
     let rendered: ContentBlock[]
     try {
-      rendered = tool.output.render(exec.arguments, value)
+      rendered = await Promise.resolve(tool.output.render(exec.arguments, value))
     } catch (error: unknown) {
       throw projectionError(tool.name, 'render', error)
     }
@@ -593,7 +594,7 @@ export class ToolExecutionPipeline {
     if (tool.output.presentationMeta !== undefined) {
       let projected: JsonValue
       try {
-        projected = tool.output.presentationMeta(exec.arguments, value)
+        projected = await Promise.resolve(tool.output.presentationMeta(exec.arguments, value))
       } catch (error: unknown) {
         throw projectionError(tool.name, 'presentationMeta', error)
       }
@@ -610,7 +611,7 @@ export class ToolExecutionPipeline {
   }
 
   /** Normalize an around-dispatch wrapper's authored result through the owning output contract. */
-  private normalizeDispatchResult(exec: ToolExecution, result: ToolExecutionResult): ToolExecutionResult {
+  private async normalizeDispatchResult(exec: ToolExecution, result: ToolExecutionResult): Promise<ToolExecutionResult> {
     if (this.canonicalResults.get(result) === exec.token) return result
     if (result.isError) {
       return this.markCanonical(exec, {
@@ -623,7 +624,7 @@ export class ToolExecutionPipeline {
     }
     const tool = this.resolveExecution(exec.name, exec.agent, exec.parent !== undefined, exec.toolSet)
     if (tool === undefined) throw new ToolNotFoundError(exec.name)
-    const normalized = this.createSuccessResult(exec, tool, result.value)
+    const normalized = await this.createSuccessResult(exec, tool, result.value)
     return this.markCanonical(exec, {
       ...normalized,
       ...result.additionalContexts !== undefined ? { additionalContexts: result.additionalContexts } : {},
