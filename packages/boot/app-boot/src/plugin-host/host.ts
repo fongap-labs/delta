@@ -382,6 +382,10 @@ function buildIsolatedEnvironment(sandboxRoot: string, sandboxHome: string): Nod
     const value = process.env[key]
     if (value !== undefined && env[key] === undefined) env[key] = value
   }
+  // The child runs process.execPath: under Electron that is the GUI binary, so
+  // select Node mode explicitly; the sanitized allow list drops the selector
+  // the parent process inherited.
+  if (process.versions.electron !== undefined) env.ELECTRON_RUN_AS_NODE = '1'
   env.HOME = sandboxHome
   env.USERPROFILE = sandboxHome
   env.TEMP = sandboxRoot
