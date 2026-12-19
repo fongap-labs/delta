@@ -10519,7 +10519,10 @@
         "G62"
       ],
       "status": "verification_pending",
-      "pr": null,
+      "pr": {
+        "number": 435,
+        "state": "open"
+      },
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.08；解除关联仓库与供应商预绑定，保留真实开放协议与可配置替换。2026-12-19 审计重开后补齐真实验收：静态自治、默认产品隔离与产品中立方门禁，以及无模型凭据且外部 HTTP(S) 代理不可达时 headless 产品入口与本地确定性能力的实际运行。",
       "phase": "P1",
