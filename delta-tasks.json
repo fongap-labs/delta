@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-19T11:32:25.470Z",
+  "last_updated": "2026-12-19T13:28:54.601Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -10727,6 +10727,54 @@
               "input_fingerprint": "sha256:ef42decb6be0c75d9e662d0571fd9855c09bf5d0b81418491c07713f8b03d6e5",
               "recorded_at": "2026-12-19T01:16:08.361Z",
               "pr": null
+            },
+            {
+              "source_sha": "800c0a35137e6a4777253a04f4512193ea08c65d",
+              "command": "pnpm exec tsx scripts/verify-repository-references.ts",
+              "test_entry": "scripts/verify-repository-references.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:44fb7d78c974435b4d0ddfa407f2b3631fba7cd8c7476902f44e7fdbcb3c97a8",
+              "input_fingerprint": "sha256:36612eaf8f5553b94a9940786a4025188e9ba1ed0916f948119d5c6a66747274",
+              "recorded_at": "2026-12-19T13:27:49.930Z",
+              "pr": null
+            },
+            {
+              "source_sha": "800c0a35137e6a4777253a04f4512193ea08c65d",
+              "command": "pnpm exec tsx scripts/verify-package-paths.ts",
+              "test_entry": "scripts/verify-repository-references.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:79f43275f45a612aba7f5b229fc0c06115740f180546b3b3cb72d24095e01af2",
+              "input_fingerprint": "sha256:36612eaf8f5553b94a9940786a4025188e9ba1ed0916f948119d5c6a66747274",
+              "recorded_at": "2026-12-19T13:27:52.522Z",
+              "pr": null
+            },
+            {
+              "source_sha": "800c0a35137e6a4777253a04f4512193ea08c65d",
+              "command": "pnpm exec tsx scripts/verify-package-meta.ts",
+              "test_entry": "scripts/verify-repository-references.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:dd26872693b73e29aefebeace759d130037421dea07677c9ec51d64be77ac176",
+              "input_fingerprint": "sha256:36612eaf8f5553b94a9940786a4025188e9ba1ed0916f948119d5c6a66747274",
+              "recorded_at": "2026-12-19T13:27:56.508Z",
+              "pr": null
+            },
+            {
+              "source_sha": "800c0a35137e6a4777253a04f4512193ea08c65d",
+              "command": "pnpm exec tsx scripts/verify-doc-refs.ts",
+              "test_entry": "scripts/verify-repository-references.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f0ed716d99f4a3e6fef4b87f12536cfbca5363a24c00b1309eec687be0aaed59",
+              "input_fingerprint": "sha256:36612eaf8f5553b94a9940786a4025188e9ba1ed0916f948119d5c6a66747274",
+              "recorded_at": "2026-12-19T13:27:58.842Z",
+              "pr": null
             }
           ]
         },
@@ -10780,6 +10828,42 @@
               "artifact_digest": "sha256:a899aed94f0931b537d3805b29c18d80f841b7ef8dead8bb57769a22959e0f14",
               "input_fingerprint": "sha256:c791e028867c636ad1551c627ac669f1b62c514485409d7f745fb97e40e77636",
               "recorded_at": "2026-12-19T01:17:13.611Z",
+              "pr": null
+            },
+            {
+              "source_sha": "800c0a35137e6a4777253a04f4512193ea08c65d",
+              "command": "node scripts/acceptance/noise-audit.mjs",
+              "test_entry": "scripts/acceptance/noise-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:c7cb88f3c4fa6ea761265568b5d091d0e2485e330dd5de0b33bb2996ce865684",
+              "input_fingerprint": "sha256:c791e028867c636ad1551c627ac669f1b62c514485409d7f745fb97e40e77636",
+              "recorded_at": "2026-12-19T13:28:34.432Z",
+              "pr": null
+            },
+            {
+              "source_sha": "800c0a35137e6a4777253a04f4512193ea08c65d",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts --reporter=dot",
+              "test_entry": "scripts/acceptance/noise-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:cd75f9262e65a99ea4a46f7a9167ea2265607dea5e91b6e4ba54bdd2bed24efa",
+              "input_fingerprint": "sha256:c791e028867c636ad1551c627ac669f1b62c514485409d7f745fb97e40e77636",
+              "recorded_at": "2026-12-19T13:28:37.270Z",
+              "pr": null
+            },
+            {
+              "source_sha": "800c0a35137e6a4777253a04f4512193ea08c65d",
+              "command": "pnpm run typecheck",
+              "test_entry": "scripts/acceptance/noise-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:36dbe8fbe77dfe1ab24e798adf409ffe71b2deb49ff064692f7caaf2a46e22e8",
+              "input_fingerprint": "sha256:c791e028867c636ad1551c627ac669f1b62c514485409d7f745fb97e40e77636",
+              "recorded_at": "2026-12-19T13:28:54.601Z",
               "pr": null
             }
           ]
