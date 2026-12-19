@@ -1,6 +1,6 @@
 /** Packaged runtime HTTP authentication and Office skill probe results. */
 
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
@@ -95,7 +95,7 @@ it('uses the private readiness Cookie for every packaged runtime HTTP probe', as
       const installed = join(home, 'profiles', 'desktop', 'node_modules', 'desktop-installed-smoke-plugin')
       if (args.includes('add')) cpSync(join(home, 'desktop-installed-smoke-plugin'), installed, { recursive: true })
       else {
-        if (!args.includes('remove') || !isAbsolute(home) || dirname(home) !== resolve(tmpdir())
+        if (!args.includes('remove') || !isAbsolute(home) || dirname(home) !== realpathSync.native(tmpdir())
           || !basename(home).startsWith('dsh-desktop-smoke-')) throw new Error('unexpected package-manager fixture operation')
         expect(readFileSync(join(installed, 'index.js'), 'utf8')).toContain('installed plugin ready')
         rmSync(installed, { recursive: true })
