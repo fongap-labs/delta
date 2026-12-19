@@ -286,7 +286,8 @@ export class ToolExecutionPipeline {
       if (!tool) throw new ToolNotFoundError(exec.name)
       state.bodyInvoked = true
       const returned = await tool.execute(exec.arguments, exec)
-      const result = this.createSuccessResult(exec, tool, returned)
+      const candidate = this.createSuccessResult(exec, tool, returned)
+      const result = candidate instanceof Promise ? await candidate : candidate
       return isAborted(signal)
         ? toolAbortedResult(result)
         : result
@@ -319,7 +320,8 @@ export class ToolExecutionPipeline {
         carrier, 'tools/execute', mutableExec,
         () => this.dispatchToolBody(mutableExec),
       )
-      const normalized = this.normalizeDispatchResult(exec, result)
+      const normalizedCandidate = this.normalizeDispatchResult(exec, result)
+      const normalized = normalizedCandidate instanceof Promise ? await normalizedCandidate : normalizedCandidate
       const deferredContexts = this.deferredContexts.get(exec)
       /* v8 ignore next -- dispatch only receives executions minted by this registry's prepare stage */
       if (deferredContexts === undefined) throw new Error('tool registry scheduler invariant violated: unprepared execution')
@@ -412,7 +414,8 @@ export class ToolExecutionPipeline {
     } catch (error: unknown) {
       finalResult = this.materializeFinalResult(toolErrorResult(error))
     }
-    if (exec.agent !== undefined) this.ctx.get('approval')?.finishToolCall?.(exec.agent.session, exec.callId)
+    const approval: { finishToolCall?(session: unknown, callId: unknown): void } | undefined = this.ctx.get('approval')
+    if (exec.agent !== undefined) approval?.finishToolCall?.(exec.agent.session, exec.callId)
     this.notifyResult(exec, finalResult)
     return finalResult
   }
@@ -554,7 +557,8 @@ export class ToolExecutionPipeline {
       }
       const tool = this.resolveExecution(exec.name, exec.agent, exec.parent !== undefined, exec.toolSet)
       if (tool === undefined) throw new ToolNotFoundError(exec.name)
-      const replaced = this.createSuccessResult(exec, tool, decision.value)
+      const replacement = this.createSuccessResult(exec, tool, decision.value)
+      const replaced = replacement instanceof Promise ? await replacement : replacement
       return this.markCanonical(exec, {
         ...replaced,
         ...additionalContexts.length > 0 ? { additionalContexts } : {},
@@ -577,28 +581,84 @@ export class ToolExecutionPipeline {
   }
 
   /** Snapshot, validate, render, and optionally project one successful body value. */
-  private createSuccessResult(exec: ToolExecution, tool: ToolDefinition, candidate: unknown): ToolExecutionSuccess {
+  private createSuccessResult(
+    exec: ToolExecution, tool: ToolDefinition, candidate: unknown,
+  ): ToolExecutionSuccess | Promise<ToolExecutionSuccess> {
     const detached = snapshotToolValue(tool.name, candidate)
     const violations = validateJsonSchemaValue(tool.output.schema, detached, 'value')
     if (violations.length > 0) throw new ToolOutputError(tool.name, violations)
     const value = deepFreeze(detached)
-    let rendered: ContentBlock[]
+    let renderedCandidate: unknown
     try {
-      rendered = tool.output.render(exec.arguments, value)
+      renderedCandidate = tool.output.render(exec.arguments, value)
     } catch (error: unknown) {
       throw projectionError(tool.name, 'render', error)
     }
-    const content = snapshotProjection(tool.name, 'render', rendered)
-    let meta: JsonValue | undefined
+    if (isPromiseLike(renderedCandidate)) {
+      return this.resolveAsyncRenderProjection(exec, tool, value, renderedCandidate)
+    }
+    const content = snapshotProjection(tool.name, 'render', renderedCandidate as ContentBlock[])
+    if (tool.output.presentationMeta === undefined) {
+      return this.buildSuccessResult(exec, value, content, undefined)
+    }
+    let projectedCandidate: unknown
+    try {
+      projectedCandidate = tool.output.presentationMeta(exec.arguments, value)
+    } catch (error: unknown) {
+      throw projectionError(tool.name, 'presentationMeta', error)
+    }
+    if (isPromiseLike(projectedCandidate)) {
+      return this.resolveAsyncMetaProjection(exec, tool, value, content, projectedCandidate)
+    }
+    const meta = snapshotProjection(tool.name, 'presentationMeta', projectedCandidate as JsonValue)
+    return this.buildSuccessResult(exec, value, content, meta)
+  }
+
+  /** Resolve an isolated or otherwise asynchronous render projection before materializing success. */
+  private async resolveAsyncRenderProjection(
+    exec: ToolExecution, tool: ToolDefinition, value: JsonValue, renderedCandidate: PromiseLike<unknown>,
+  ): Promise<ToolExecutionSuccess> {
+    let rendered: unknown
+    try {
+      rendered = await renderedCandidate
+    } catch (error: unknown) {
+      throw projectionError(tool.name, 'render', error)
+    }
+    const content = snapshotProjection(tool.name, 'render', rendered as ContentBlock[])
     if (tool.output.presentationMeta !== undefined) {
-      let projected: JsonValue
+      let projectedCandidate: unknown
       try {
-        projected = tool.output.presentationMeta(exec.arguments, value)
+        projectedCandidate = tool.output.presentationMeta(exec.arguments, value)
       } catch (error: unknown) {
         throw projectionError(tool.name, 'presentationMeta', error)
       }
-      meta = snapshotProjection(tool.name, 'presentationMeta', projected)
+      if (isPromiseLike(projectedCandidate)) {
+        return await this.resolveAsyncMetaProjection(exec, tool, value, content, projectedCandidate)
+      }
+      const meta = snapshotProjection(tool.name, 'presentationMeta', projectedCandidate as JsonValue)
+      return this.buildSuccessResult(exec, value, content, meta)
     }
+    return this.buildSuccessResult(exec, value, content, undefined)
+  }
+
+  /** Resolve an asynchronous presentation projection after a completed render. */
+  private async resolveAsyncMetaProjection(
+    exec: ToolExecution, tool: ToolDefinition, value: JsonValue, content: ContentBlock[], projectedCandidate: PromiseLike<unknown>,
+  ): Promise<ToolExecutionSuccess> {
+    let projected: unknown
+    try {
+      projected = await projectedCandidate
+    } catch (error: unknown) {
+      throw projectionError(tool.name, 'presentationMeta', error)
+    }
+    const meta = snapshotProjection(tool.name, 'presentationMeta', projected as JsonValue)
+    return this.buildSuccessResult(exec, value, content, meta)
+  }
+
+  /** Materialize and canonicalize one validated success result. */
+  private buildSuccessResult(
+    exec: ToolExecution, value: JsonValue, content: ContentBlock[], meta: JsonValue | undefined,
+  ): ToolExecutionSuccess {
     const concludesTurn = this.concludingExecutions.has(exec)
     return this.markCanonical(exec, this.materializeFinalResult({
       isError: false,
@@ -610,7 +670,7 @@ export class ToolExecutionPipeline {
   }
 
   /** Normalize an around-dispatch wrapper's authored result through the owning output contract. */
-  private normalizeDispatchResult(exec: ToolExecution, result: ToolExecutionResult): ToolExecutionResult {
+  private normalizeDispatchResult(exec: ToolExecution, result: ToolExecutionResult): ToolExecutionResult | Promise<ToolExecutionResult> {
     if (this.canonicalResults.get(result) === exec.token) return result
     if (result.isError) {
       return this.markCanonical(exec, {
@@ -624,10 +684,20 @@ export class ToolExecutionPipeline {
     const tool = this.resolveExecution(exec.name, exec.agent, exec.parent !== undefined, exec.toolSet)
     if (tool === undefined) throw new ToolNotFoundError(exec.name)
     const normalized = this.createSuccessResult(exec, tool, result.value)
-    return this.markCanonical(exec, {
-      ...normalized,
-      ...result.additionalContexts !== undefined ? { additionalContexts: result.additionalContexts } : {},
-    })
+    if (normalized instanceof Promise) {
+      return normalized.then(resolved => this.attachAdditionalContexts(exec, resolved, result.additionalContexts))
+    }
+    return this.attachAdditionalContexts(exec, normalized, result.additionalContexts)
+  }
+
+  /** Re-mark an asynchronously normalized result and restore the wrapper's deferred contexts. */
+  private attachAdditionalContexts(
+    exec: ToolExecution, normalized: ToolExecutionResult, additionalContexts: ToolExecutionResult['additionalContexts'],
+  ): ToolExecutionResult {
+    const attached: ToolExecutionResult = additionalContexts === undefined
+      ? normalized
+      : { ...normalized, additionalContexts }
+    return this.markCanonical(exec, attached)
   }
 
   /** Materialize the authoritative commit outcome once, immediately before `tools/result`. */
@@ -647,6 +717,12 @@ export class ToolExecutionPipeline {
     })
     return deepFreeze({ ...detached, value: result.value })
   }
+}
+
+/** Whether a runtime projection result is thenable; isolated plugin hosts return promises. */
+function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
+  return value !== null && (typeof value === 'object' || typeof value === 'function')
+    && typeof (value as { then?: unknown }).then === 'function'
 }
 
 /** Convert one projector exception into the canonical invalid-output failure. */

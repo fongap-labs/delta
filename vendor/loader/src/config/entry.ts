@@ -263,7 +263,8 @@ export class Entry {
   private async _init() {
     let moduleNamespace: unknown
     try {
-      moduleNamespace = await this.parent.tree.import(this.options.name, this.getOuterStack)
+      const load = () => this.parent.tree.import(this.options.name, this.getOuterStack)
+      moduleNamespace = await (this.loader.importEntry === undefined ? load() : this.loader.importEntry(this, load))
     } catch (error) {
       this._reportImport(error)
       return

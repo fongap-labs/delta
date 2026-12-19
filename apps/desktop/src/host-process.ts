@@ -162,6 +162,7 @@ export class DesktopHostProcess {
    * @param onFailure - Receives the first unexpected child failure, including after readiness.
    * @param primaryRuntime - Optional bundled dependency payload; the Host exposes it to its profile as `DSH_PRIMARY_RUNTIME`.
    * @param packageManager - Bundled pnpm entry and Node launcher directory, scoped to package operations.
+   * @param inspectStartupChunk - Optional packaging probe for classifying startup errors without retaining stderr.
    */
   constructor(
     private readonly node: string,
@@ -173,6 +174,7 @@ export class DesktopHostProcess {
     private readonly primaryRuntime?: string,
     private readonly packageManager?: { readonly pnpm: string; readonly nodeBin: string },
     private readonly resolveNetworkProxy?: (url: URL) => Promise<string | undefined>,
+    private readonly inspectStartupChunk?: (chunk: Buffer) => void,
   ) {}
 
   /**
@@ -198,6 +200,8 @@ export class DesktopHostProcess {
     })
     this.child = child
     // Drain stderr without retaining or attaching potentially sensitive plugin output.
+    const inspect = this.inspectStartupChunk
+    if (inspect !== undefined) child.stderr?.on('data', inspect)
     child.stderr?.resume()
     child.stdout?.pipe(process.stdout)
     child.on('message', (message: unknown) => {
@@ -223,6 +227,7 @@ export class DesktopHostProcess {
         }
       }
       else if (message.type === 'ready') {
+        if (inspect !== undefined) child.stderr?.off('data', inspect)
         void this.#authentication.readyCookie().then((authenticationCookie) => {
           if (this.failureReported || this.stopping) return
           this.readyResolve({ url: message.url, injections: message.injections, authenticationCookie })

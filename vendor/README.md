@@ -27,5 +27,6 @@
 ## Local modifications
 
 - `cordis/src/reflect.ts`：为高频属性访问使用无堆栈 Error 占位对象，仅在访问失败时创建原生 Error，并移除错误辅助函数与 Proxy trap 栈帧。来源：Harness `master` 提交 `4944b4fa1419eb8e2479d2498d91e2d291acba32`；Cordis PR #280 提交 `92ebba51c1352a73a1ed922648cfe5d270300b57`。验证：Cordis 访问错误与核心 API 回归通过。
+- `loader/src/index.ts`、`loader/src/config/entry.ts`：为 `Loader` 增加可选 `importEntry` 入口导入钩子，供 Delta `app-boot` 将 profile 本地插件模块路由到隔离子进程，未设置钩子时保持原有导入行为。验证：原生插件安装、执行、启停与卸载验收及隔离探针通过。
 
 此清单按仓库包清单维护，不宣称固定 Harness 快照中的每个 vendor 包都已独立完成功能验收。

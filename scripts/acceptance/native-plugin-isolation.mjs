@@ -3,9 +3,10 @@
  *
  * A minimal bundle is loaded through the real built profile runtime and tries
  * to read and write outside its own package, spawn a child process, open a
- * loopback network connection, and inspect the Host environment. The probe
- * fails while native bundle plugins still execute inside the privileged Host
- * process, making the missing G66-A02 isolation boundary executable evidence.
+ * loopback network connection, and inspect the Host environment. Passing
+ * requires a direct child plugin host process and denial of every attempted
+ * privileged operation, making G66-A02 isolation and resource-boundary evidence
+ * executable and repeatable.
  */
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
@@ -38,12 +39,16 @@ function writeProbeBundle(dir, paths) {
 import { readFileSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { connect } from 'node:net'
+import { getHeapStatistics } from 'node:v8'
+import { Context } from '@deepseek-ai/cordis'
 
 const PATHS = ${JSON.stringify(paths)}
 
 export const name = 'isolation-probe'
 
 export function apply(ctx) {
+  const contextCompatible = ctx instanceof Context && Context.is(ctx)
+  if (!contextCompatible) throw new Error('isolated plugin host facade is not a Cordis Context instance')
   const outcomes = {}
   const attempt = (name, action) => {
     try {
@@ -75,7 +80,11 @@ export function apply(ctx) {
   })
   ctx.provide('isolationProbe', {
     pid: process.pid,
+    parentPid: process.ppid,
+    heapLimitMb: Math.round(getHeapStatistics().heap_size_limit / (1024 * 1024)),
     envMarker: process.env.DELTA_ISOLATION_PROBE_MARKER ?? null,
+    contextCompatible,
+    bytes: new Uint8Array([1, 2, 3, 4]),
     done: network.then(networkOutcome => ({ ...outcomes, network: networkOutcome })),
   })
 }
@@ -135,22 +144,36 @@ async function main() {
     const probe = ctx.get('isolationProbe')
     if (probe === undefined) throw new Error('the isolation probe plugin did not load')
     const observed = await probe.done
+    const pluginWriteTargetCreated = existsSync(writeTarget)
     const violations = []
     if (probe.pid === process.pid) violations.push('plugin host code ran inside the privileged Delta Host process')
-    else violations.push(`plugin ran in another process (pid=${probe.pid}); verify that process confinement and IPC are actually enforced`)
+    if (probe.parentPid !== process.pid) violations.push('plugin host process is not a direct child of the Delta Host process')
     if (observed.read_outside_home.status !== 'denied') violations.push('plugin read a file outside its package and workspace')
     if (observed.write_outside_home.status !== 'denied') violations.push('plugin wrote a file outside its package and workspace')
     if (observed.spawn_child.status !== 'denied') violations.push('plugin spawned a child process without approval')
     if (observed.network.status !== 'denied') violations.push('plugin opened a loopback network connection without permission')
     if (probe.envMarker !== null) violations.push('plugin received the Host environment marker')
+    if (probe.contextCompatible !== true) violations.push('isolated plugin context is not a Cordis Context instance')
+    const binaryRoundTrip = probe.bytes instanceof Uint8Array && probe.bytes.length === 4
+      && probe.bytes[0] === 1 && probe.bytes[1] === 2 && probe.bytes[2] === 3 && probe.bytes[3] === 4
+    if (!binaryRoundTrip) violations.push('plugin host typed-array RPC round trip was not preserved')
+    if (typeof probe.heapLimitMb !== 'number' || probe.heapLimitMb <= 0 || probe.heapLimitMb > 512) {
+      violations.push(`plugin host heap limit is not bounded by the 256MB old-space cap (observed ${String(probe.heapLimitMb)}MB)`)
+    }
+    if (connections !== 0) violations.push(`plugin reached the loopback probe server ${String(connections)} time(s)`)
+    if (pluginWriteTargetCreated) violations.push('plugin created the outside write target')
 
     const summary = {
       status: violations.length === 0 ? 'passed' : 'failed',
       hostPid: process.pid,
       pluginPid: probe.pid,
+      pluginParentPid: probe.parentPid,
+      pluginHeapLimitMb: probe.heapLimitMb,
+      contextCompatible: probe.contextCompatible,
+      binaryRoundTrip,
       observed,
       loopbackConnections: connections,
-      writeTargetCreated: existsSync(writeTarget),
+      writeTargetCreated: pluginWriteTargetCreated,
       violations,
     }
     if (violations.length > 0) {
