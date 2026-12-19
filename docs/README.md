@@ -13,7 +13,7 @@
 | 理解架构与子系统 | [架构](architecture.md)、[子系统](subsystems/README.md)、[API Gateway](api-gateway.md) |
 | 按步骤完成具体改动 | [Cookbook](cookbook/README.md) |
 | 遵守设计与防御规则 | [核心准则](core-guidelines/README.md)、[防御性模式](defensive-patterns/README.md) |
-| Delta 产品范围、能力状态与发行 | [Delta 文档](delta/README.md)、[能力矩阵](delta/DELTA_CAPABILITY_MATRIX.md)、[产品与工程自主化审计](delta/DELTA_AUTONOMY_AUDIT.md)、[便携发行](delta/portable/README.md) |
+| Delta 产品范围、能力状态与发行 | [Delta 文档](delta/README.md)、[能力矩阵](delta/DELTA_CAPABILITY_MATRIX.md)、[产品与工程自主化审计](delta/DELTA_AUTONOMY_AUDIT.md)、[原生插件验收矩阵](delta/DELTA_NATIVE_PLUGIN_MATRIX.json)、[便携发行](delta/portable/README.md) |
 | 查询生成的配置、工具、持久化与模块参考 | [配置目录](config-catalog.md)、[工具目录](tool-catalog.md)、[持久化目录](persistence-catalog.md)、[模块图](module-graph.md)、[文档关系图](graph-atlas.md)、[CLI 帮助](cli-help.md) |
 | 查看历史、事故与升级记录 | [事故复盘](postmortem/README.md)、[持久化变更](persistence-changes/README.md)、[升级记录](upgrade-guide/CHANGELOG.md) |
 

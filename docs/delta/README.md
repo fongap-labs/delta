@@ -24,6 +24,7 @@
 - [架构治理](DELTA_ARCHITECTURE_GOVERNANCE.md)：产品定位、目标架构、模块边界、隐私、兼容及验收原则。
 - [产品与工程自主化审计](DELTA_AUTONOMY_AUDIT.md)：DSH 依赖分类、解耦前后关系、保留技术、兼容契约及 D01-D08 验收状态。
 - [DSH 依赖审计清单](DELTA_DSH_DEPENDENCY_AUDIT.json)：当前工作区分包分类、兼容契约消费者、已隔离产品依赖与可选外部服务清单。
+- [原生插件验收矩阵](DELTA_NATIVE_PLUGIN_MATRIX.json)：代表性官方及第三方原包版本、注册表完整性、已验证插件合同与尚未验证范围；由真实原包验收入口校验，宿主隔离等未完成项不得据此宣称通过。
 - [品牌与身份治理](DELTA_BRANDING.md)：产品名称、代理身份、提示词覆盖、兼容标识及上游同步要求。
 - [能力矩阵](DELTA_CAPABILITY_MATRIX.md)：产品目标、实现状态、证据和待验收事项。
 - [持续开发计划](DELTA_V1_DEVELOPMENT_PLAN.md)：分阶段审计、重构与验收范围。

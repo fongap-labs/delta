@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "generator": "scripts/acceptance/native-plugins.mjs --write-matrix",
+  "runtime_version": "0.2.3-alpha.2",
+  "environment": {
+    "dsh_installed": false,
+    "profile": "isolated temporary profile booted from built repository with native-plugin-acceptance"
+  },
+  "representative_packages": [
+    {
+      "source": "official",
+      "name": "@deepseek-ai/dsh-subagent-claude-code",
+      "version": "0.2.3-alpha.2",
+      "integrity": "sha512-TyU0AYPO+fN9zJ9BTxbMrbMGRoMiVuiRTkxg+iQTAQdQPBGkgs8Dn0xSTcejEiwDlkPzlr7zbNX7A/2O+W10oQ==",
+      "manifest": {
+        "bundle_patch": "./cordis.patch.yml",
+        "client": null,
+        "engines_dsh": null,
+        "dsh_peer_constraints": [
+          {
+            "name": "@deepseek-ai/dsh-llm",
+            "range": "0.2.3-alpha.2"
+          },
+          {
+            "name": "@deepseek-ai/dsh-session",
+            "range": "0.2.3-alpha.2"
+          },
+          {
+            "name": "@deepseek-ai/dsh-subagent",
+            "range": "0.2.3-alpha.2"
+          },
+          {
+            "name": "@deepseek-ai/dsh-subprocess",
+            "range": "0.2.3-alpha.2"
+          },
+          {
+            "name": "@deepseek-ai/dsh-timeout",
+            "range": "0.2.3-alpha.2"
+          }
+        ]
+      },
+      "verified_tool": "subagent_claude_code"
+    },
+    {
+      "source": "third-party",
+      "name": "dsh-plugin-trim",
+      "version": "0.5.11",
+      "integrity": "sha512-29TyFHJKKTOZmok8lNF2dwZRpzdhJpAzAwJOZzoR8VrO0yK7j7ATKV0U6Uz8VDBGC3fAZg1DeDlWDnLIS02/bQ==",
+      "manifest": {
+        "bundle_patch": "./cordis.patch.yml",
+        "client": {
+          "platform": "web",
+          "inject": [
+            "@deepseek-ai/dsh-client-ui-settings-plugins"
+          ]
+        },
+        "engines_dsh": ">=0.2.2-rc.1 <0.3.0",
+        "dsh_peer_constraints": [
+          {
+            "name": "@deepseek-ai/dsh",
+            "range": "^0.2.2-rc.1"
+          },
+          {
+            "name": "@deepseek-ai/dsh-agent",
+            "range": "^0.2.2-rc.1"
+          },
+          {
+            "name": "@deepseek-ai/dsh-app-boot",
+            "range": "^0.2.2-rc.1"
+          },
+          {
+            "name": "@deepseek-ai/dsh-host-plugin-inventory",
+            "range": "^0.2.2-rc.1"
+          },
+          {
+            "name": "@deepseek-ai/dsh-llm",
+            "range": "^0.2.2-rc.1"
+          },
+          {
+            "name": "@deepseek-ai/dsh-plugin-manager",
+            "range": "^0.2.2-rc.1"
+          },
+          {
+            "name": "@deepseek-ai/dsh-scope",
+            "range": "^0.2.2-rc.1"
+          },
+          {
+            "name": "@deepseek-ai/dsh-session",
+            "range": "^0.2.2-rc.1"
+          },
+          {
+            "name": "@deepseek-ai/dsh-system-prompt",
+            "range": "^0.2.2-rc.1"
+          },
+          {
+            "name": "@deepseek-ai/dsh-tools",
+            "range": "^0.2.2-rc.1"
+          }
+        ]
+      },
+      "verified_tool": "trim_scan_plugins"
+    }
+  ],
+  "supported_and_verified": [
+    "bundle manifest inspection and dsh.bundle.patch loading",
+    "registry compatibility preflight and exact-version original package installation through bundled pnpm",
+    "profile bundle selection and live activation through the shared plugin manager and HMR",
+    "host plugin row loading and tool schema registration",
+    "real tool execution for dsh-plugin-trim trim_scan_plugins through the tool runtime",
+    "disable and enable without uninstalling the original package",
+    "uninstall removes dependency, selection, live contribution, and registered tool",
+    "registry lockfile sha512 integrity recorded for each representative package"
+  ],
+  "not_verified": [
+    "host plugin process, file, network, and resource isolation: native bundle host plugins still execute inside the Delta Host process with user privileges; G66-A02 remains unfinished",
+    "client UI extension loading and interaction for dsh.client packages: dsh-plugin-trim declares a web client, but this base-profile acceptance does not boot the Web client",
+    "Skills, MCP, and Hooks registration: not exercised by these two representative packages",
+    "plugin configuration updates, update/rollback, and crash or timeout resource cleanup",
+    "cross-platform verification outside win32-x64"
+  ],
+  "contract_matrix": [
+    {
+      "contract": "manifest, discovery, and distribution format",
+      "status": "verified",
+      "detail": "both original registry packages inspected and installed without local edits"
+    },
+    {
+      "contract": "bundle patch and profile composition",
+      "status": "verified",
+      "detail": "both packages selected, loaded, and contributed live Loader rows"
+    },
+    {
+      "contract": "dsh.client UI extension",
+      "status": "not_verified",
+      "detail": "dsh-plugin-trim declares dsh.client; Web client is not booted by this acceptance"
+    },
+    {
+      "contract": "tools",
+      "status": "verified",
+      "detail": "subagent_claude_code registered; trim_scan_plugins registered and executed"
+    },
+    {
+      "contract": "Skills, MCP, and Hooks",
+      "status": "not_verified",
+      "detail": "not exercised by the representative packages"
+    },
+    {
+      "contract": "configuration, events, and state",
+      "status": "partial",
+      "detail": "profile dependency and bundle selection persisted; plugin-specific configuration changes are not exercised"
+    },
+    {
+      "contract": "permissions and approval",
+      "status": "partial",
+      "detail": "existing plugin_manager tool tests cover approval; host plugin execution itself is not isolated"
+    },
+    {
+      "contract": "sandbox, file, process, and network isolation",
+      "status": "not_verified",
+      "detail": "host plugins run in process with user privileges; G66-A02 remains unfinished"
+    },
+    {
+      "contract": "resource limits and exception isolation",
+      "status": "partial",
+      "detail": "disable and remove unregister tools; crash, timeout, and resource caps are not verified"
+    },
+    {
+      "contract": "plugin dependencies and version constraints",
+      "status": "verified",
+      "detail": "engines.dsh and DSH peer constraints were accepted by preflight for both packages"
+    },
+    {
+      "contract": "update and rollback",
+      "status": "not_verified",
+      "detail": "install, remove, disable, and enable are verified; upgrade and failed-upgrade restoration are not"
+    },
+    {
+      "contract": "independent operation without DSH installation",
+      "status": "verified",
+      "detail": "built repository runtime and bundled pnpm ran with an isolated Delta home and no external DSH installation"
+    }
+  ]
+}
