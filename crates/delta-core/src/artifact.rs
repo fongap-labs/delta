@@ -520,8 +520,7 @@ mod tests {
         std::fs::write(ws.join("a.md"), "goodbye world").unwrap();
 
         let conn = new_test_ledger();
-        let payload =
-            r#"{"path":"a.md","kind":"markdown","size":13,"sha256":"deadbeef","incomplete":false,"status":"finalized"}"#;
+        let payload = r#"{"path":"a.md","kind":"markdown","size":13,"sha256":"deadbeef","incomplete":false,"status":"finalized"}"#;
         insert_event(&conn, "run_1", 1, "artifact.registered", payload);
         let r = ArtifactReader::open_in_memory_for_test(conn);
 
