@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-19T00:26:48.538Z",
+  "last_updated": "2026-12-19T00:32:56.878Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -9483,16 +9483,72 @@
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
-      "notes": "对应统一架构指令第 10 节 P1.07；UI 不承担权威业务状态，专业能力不依赖桌面容器或引擎内部实现。 2026-12-19 审计重开：原证据仅为客户端领域导入静态图，未通过行为测试证明 UI 不持有权威状态及专业能力独立于 UI 容器；补齐真实验收前不得标记通过。",
+      "notes": "对应统一架构指令第 10 节 P1.07；UI 不承担权威业务状态，专业能力不依赖桌面容器或引擎内部实现。2026-12-19 审计重开后补齐真实行为验收：客户端领域边界与产品中立静态门禁、Host 权威投影持久化重建与客户端投影代际校验，以及无 UI 的 headless 运行时和 Office、工作流、Skills、MCP、自动化、记忆/知识工具的公共合同运行。",
       "phase": "P1",
       "acceptance": [
         {
           "id": "G67-A01",
-          "description": "专业能力经公共合同独立于具体 UI 容器",
-          "commands": [],
-          "inputs": [],
-          "evidence": [],
-          "test_entry": null
+          "description": "客户端 UI 仅通过合同层与公共边界协作，不跨域直接持有专业能力实现，Runtime 与能力包不依赖 Product 层。",
+          "test_entry": "scripts/verify-client-domain-graph.ts",
+          "commands": [
+            "pnpm exec tsx scripts/verify-client-domain-graph.ts",
+            "pnpm exec tsx scripts/verify-product-neutrality.ts",
+            "pnpm exec tsx scripts/verify-package-boundaries.ts"
+          ],
+          "inputs": [
+            "scripts/verify-client-domain-graph.ts",
+            "scripts/verify-product-neutrality.ts",
+            "scripts/verify-package-boundaries.ts",
+            "packages/client",
+            "packages/*/*/package.json",
+            "packages/*/*/src"
+          ],
+          "evidence": []
+        },
+        {
+          "id": "G67-A02",
+          "description": "UI 关闭或客户端会话重建后从 Host 权威状态与事件重建投影，缓存提示和旧代际事件不能覆盖权威状态。",
+          "test_entry": "packages/api/session-controller/tests/manager.client.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/api/session-controller/tests/projection-discovery.host.spec.ts packages/api/session-controller/tests/manager.client.spec.ts"
+          ],
+          "inputs": [
+            "packages/api/session-controller/src",
+            "packages/api/session-controller/tests",
+            "packages/session/session-projection/src",
+            "packages/session/session-projection/tests",
+            "packages/session/session-persistence-jsonl/src"
+          ],
+          "evidence": []
+        },
+        {
+          "id": "G67-A03",
+          "description": "专业能力在无 UI 与桌面容器的 headless 运行时中通过公共合同实际运行，覆盖工作流、Office、Skills、MCP、自动化及记忆/知识工具。",
+          "test_entry": "apps/cli/tests/profiles/headless/tests/keyless-smoke.e2e.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run --config vitest.e2e.config.ts apps/cli/tests/profiles/headless/tests/keyless-smoke.e2e.ts",
+            "node node_modules/vitest/vitest.mjs run packages/workflow/workflow/tests/workflow.spec.ts packages/document/tool-office/tests/tool-office.spec.ts packages/skill/skill-office/tests/skill-office.spec.ts packages/mcp/mcp-client/tests/mcp-client.spec.ts packages/schedule/schedule/tests/management.spec.ts packages/core/tools/tests/tools.spec.ts"
+          ],
+          "inputs": [
+            "apps/cli/src",
+            "apps/cli/tests/profiles/headless",
+            "packages/bundle/headless/src",
+            "packages/bundle/headless/cordis.patch.yml",
+            "packages/workflow/workflow/src",
+            "packages/workflow/workflow/tests",
+            "packages/document/tool-office/src",
+            "packages/document/tool-office/tests",
+            "packages/skill/skill-office/src",
+            "packages/skill/skill-office/tests",
+            "packages/mcp/mcp-client/src",
+            "packages/mcp/mcp-client/tests",
+            "packages/schedule/schedule/src",
+            "packages/schedule/schedule/tests",
+            "packages/core/tools/src",
+            "packages/core/tools/tests",
+            "packages/delta/memory/src"
+          ],
+          "evidence": []
         }
       ]
     },
