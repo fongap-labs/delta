@@ -473,14 +473,14 @@ mod tests {
             "run_1",
             1,
             "artifact.registered",
-            r#"{"path":"a.md","kind":"markdown","size":10,"sha256":"abc","incomplete":false}"#,
+            r#"{"path":"a.md","kind":"markdown","size":10,"sha256":"abc","incomplete":false,"status":"finalized"}"#,
         );
         insert_event(
             &conn,
             "run_2",
             1,
             "artifact.registered",
-            r#"{"path":"b.md","kind":"markdown","size":20,"sha256":"def","incomplete":false}"#,
+            r#"{"path":"b.md","kind":"markdown","size":20,"sha256":"def","incomplete":false,"status":"finalized"}"#,
         );
         insert_event(&conn, "run_1", 2, "run.started", r#"{"kind":"started"}"#);
         let r = ArtifactReader::open_in_memory_for_test(conn);
@@ -500,7 +500,7 @@ mod tests {
 
         let conn = new_test_ledger();
         let payload = format!(
-            r#"{{"path":"a.md","kind":"markdown","size":11,"sha256":"{expected}","incomplete":false}}"#
+            r#"{{"path":"a.md","kind":"markdown","size":11,"sha256":"{expected}","incomplete":false,"status":"finalized"}}"#
         );
         insert_event(&conn, "run_1", 1, "artifact.registered", &payload);
         let r = ArtifactReader::open_in_memory_for_test(conn);
@@ -521,7 +521,7 @@ mod tests {
 
         let conn = new_test_ledger();
         let payload =
-            r#"{"path":"a.md","kind":"markdown","size":13,"sha256":"deadbeef","incomplete":false}"#;
+            r#"{"path":"a.md","kind":"markdown","size":13,"sha256":"deadbeef","incomplete":false,"status":"finalized"}"#;
         insert_event(&conn, "run_1", 1, "artifact.registered", payload);
         let r = ArtifactReader::open_in_memory_for_test(conn);
 
@@ -539,7 +539,7 @@ mod tests {
         // No on-disk file; the artifact is marked incomplete so verify
         // should skip it (no false-positive mismatch).
         let conn = new_test_ledger();
-        let payload = r#"{"path":"a.md","kind":"markdown","size":0,"sha256":"","incomplete":true}"#;
+        let payload = r#"{"path":"a.md","kind":"markdown","size":0,"sha256":"","incomplete":true,"status":"drafting"}"#;
         insert_event(&conn, "run_1", 1, "artifact.registered", payload);
         let r = ArtifactReader::open_in_memory_for_test(conn);
 
