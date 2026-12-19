@@ -9222,7 +9222,10 @@
       "name": "P1.01 开发基线同步与状态核对",
       "depends_on": [],
       "status": "verification_pending",
-      "pr": null,
+      "pr": {
+        "number": 431,
+        "state": "open"
+      },
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.01；直接同步最新远程 custom，核对任务记录、有效证据与 PR，保护用户修改，不重做分支迁移。",
       "phase": "P1",
