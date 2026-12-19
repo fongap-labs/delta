@@ -2,9 +2,9 @@
   <style>text{font:12px -apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif;fill:#57606a}@media (prefers-color-scheme:dark){text{fill:#9198a1}}</style>
   <defs><clipPath id="bar"><rect width="460" height="8" rx="4"/></clipPath></defs>
   <g clip-path="url(#bar)">
-    <rect x="0" y="0" width="441.6" height="8" fill="#3178c6"/>
-    <rect x="441.6" y="0" width="7.97" height="8" fill="#563d7c"/>
-    <rect x="449.56" y="0" width="5.69" height="8" fill="#f1e05a"/>
+    <rect x="0" y="0" width="441.55" height="8" fill="#3178c6"/>
+    <rect x="441.55" y="0" width="7.97" height="8" fill="#563d7c"/>
+    <rect x="449.52" y="0" width="5.74" height="8" fill="#f1e05a"/>
     <rect x="455.26" y="0" width="2.15" height="8" fill="#012456"/>
     <rect x="457.4" y="0" width="0.71" height="8" fill="#555555"/>
     <rect x="458.11" y="0" width="0.63" height="8" fill="#f34b7d"/>
