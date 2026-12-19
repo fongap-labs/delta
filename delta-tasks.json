@@ -9694,7 +9694,10 @@
         "G62"
       ],
       "status": "verification_pending",
-      "pr": null,
+      "pr": {
+        "number": 434,
+        "state": "open"
+      },
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.04；消除非法跨层调用、循环依赖、重复状态与非必要共享可变状态。",
       "phase": "P1",
