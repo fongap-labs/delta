@@ -1,7 +1,5 @@
 /** Product-facing experience tools that only persist verified, evidence-backed outcomes. */
-import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { Context } from '@deepseek-ai/cordis'
-import type { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-user-approval'
 import en from './locale/en-US.json' with { type: 'json' }
@@ -15,60 +13,7 @@ import {
   type ExperienceTable,
   type VerifiedTaskRecord,
 } from './experience.ts'
-
-type DisplayReason = { en: string; zh: string }
-type ApprovalExec = { agent: Agent; callId?: ToolCallId; signal: AbortSignal }
-type ApprovalOutcome = 'allowed-once' | 'denied' | 'cancelled' | 'unavailable'
-
-/** Interpolate a bilingual approval reason. */
-function approvalText(english: string, chinese: string, values: Readonly<Record<string, string>>): DisplayReason {
-  const interpolate = (template: string) => template.replace(
-    /\{([^{}]+)\}/gu,
-    (match, key: string) => values[key] ?? match,
-  )
-  return { en: interpolate(english), zh: interpolate(chinese) }
-}
-
-/** Normalize the approval service outcome into the tool's closed status set. */
-function deniedStatus(outcome: string): ApprovalOutcome {
-  if (outcome === 'cancelled') return 'cancelled'
-  if (outcome === 'unavailable') return 'unavailable'
-  return 'denied'
-}
-
-/** Ask for one-time approval. */
-async function requestApproval(
-  ctx: Context,
-  exec: ApprovalExec,
-  toolName: string,
-  reason: string,
-  displayReason: DisplayReason,
-): Promise<ApprovalOutcome> {
-  const outcome = await ctx.approval.request({
-    agent: exec.agent,
-    toolName,
-    ...(exec.callId === undefined ? {} : { callId: exec.callId }),
-    reason,
-    displayReason,
-    signal: exec.signal,
-  }) as string
-  return outcome === 'allowed-once' ? 'allowed-once' : deniedStatus(outcome)
-}
-
-/** Serialize writes so approval-time and commit-time checks cannot interleave. */
-function serialize<T>(operation: () => Promise<T>, writeTail: { value: Promise<void> }): Promise<T> {
-  const result = writeTail.value.then(operation)
-  writeTail.value = result.then(() => undefined, () => undefined)
-  return result
-}
-
-/** Validate and bound a caller-supplied string. */
-function boundedString(value: unknown, field: string, maximum: number): string {
-  if (typeof value !== 'string' || value.trim().length === 0 || value.length > maximum) {
-    throw new Error(`Invalid ${field}`)
-  }
-  return value
-}
+import { approvalExec, approvalText, boundedString, requestApproval, serialize } from './guards.ts'
 
 /** Validate an optional string that may be empty, such as a success reason. */
 function optionalText(value: unknown, field: string, maximum: number): string {
@@ -87,16 +32,6 @@ function entryView(entry: ExperienceEntry) {
     evidence_refs: [...entry.evidenceRefs],
     reuse_count: entry.reuseCount,
     created_at: new Date(entry.createdAt).toISOString(),
-  }
-}
-
-/** Resolve the live caller and optional call identity. */
-function approvalExec(exec: { agent?: Agent; callId?: ToolCallId; signal: AbortSignal }): ApprovalExec {
-  if (exec.agent === undefined) throw new Error('Experience tools require an active agent')
-  return {
-    agent: exec.agent,
-    ...(exec.callId === undefined ? {} : { callId: exec.callId }),
-    signal: exec.signal,
   }
 }
 
