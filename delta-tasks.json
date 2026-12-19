@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-19T05:25:42.093Z",
+  "last_updated": "2026-12-19T10:19:30.814Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -6898,6 +6898,18 @@
               "input_fingerprint": "sha256:859e616c67bc128255c1313cef588008b111c681776a949aa49b93c074eb9f3f",
               "recorded_at": "2026-12-19T04:47:38.233Z",
               "pr": null
+            },
+            {
+              "source_sha": "03d90bdb60adc280a7a6c146ea548c3d7ec9e985",
+              "command": "node node_modules/vitest/vitest.mjs run packages/boot/plugin-manager/tests/operations.spec.ts packages/boot/app-boot/tests/profile-compatibility.spec.ts",
+              "test_entry": "packages/boot/plugin-manager/tests/operations.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:d7b68542d0f19a4da8fe2686003eae7e9dbe54a9b088e667f1a7b5b8733ef0ed",
+              "input_fingerprint": "sha256:edb16a22169ead056692e7b9c1ac781762d568dacf268388b180c14dbc5c0330",
+              "recorded_at": "2026-12-19T10:10:37.730Z",
+              "pr": null
             }
           ]
         }
@@ -9210,7 +9222,10 @@
       "name": "P1.01 开发基线同步与状态核对",
       "depends_on": [],
       "status": "verification_pending",
-      "pr": null,
+      "pr": {
+        "number": 431,
+        "state": "open"
+      },
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.01；直接同步最新远程 custom，核对任务记录、有效证据与 PR，保护用户修改，不重做分支迁移。",
       "phase": "P1",
@@ -9338,6 +9353,42 @@
               "artifact_digest": "sha256:70491c6f6e9f99cecfdb9e28cbad77f9e178f10b4f39f98c1b90838c4176a9fb",
               "input_fingerprint": "sha256:f03096a79ef6eed95bbb89bc779a4c10e8464ba26990cf99616a70343d7bc903",
               "recorded_at": "2026-12-18T19:37:54.788Z",
+              "pr": null
+            },
+            {
+              "source_sha": "03d90bdb60adc280a7a6c146ea548c3d7ec9e985",
+              "command": "node scripts/delta-task-verify.mjs --validate",
+              "test_entry": "scripts/delta-task-verify.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:2ca558e14275c26ab24ed5ffb3414864178d4c971fc5b625a80a2afd44a0ee38",
+              "input_fingerprint": "sha256:27efd882543d0cecc3fc7f96b75d74128fae1b9579e6adb5000f37823b9dff90",
+              "recorded_at": "2026-12-19T10:18:13.937Z",
+              "pr": null
+            },
+            {
+              "source_sha": "03d90bdb60adc280a7a6c146ea548c3d7ec9e985",
+              "command": "node scripts/delta-task-select.mjs --validate",
+              "test_entry": "scripts/delta-task-verify.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:28eb60b7cb9d4d564f4bcad4b6a394f2461a7392ea0dcc663b535afc2d122c2e",
+              "input_fingerprint": "sha256:27efd882543d0cecc3fc7f96b75d74128fae1b9579e6adb5000f37823b9dff90",
+              "recorded_at": "2026-12-19T10:19:27.048Z",
+              "pr": null
+            },
+            {
+              "source_sha": "03d90bdb60adc280a7a6c146ea548c3d7ec9e985",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts",
+              "test_entry": "scripts/delta-task-verify.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:a1ea02347ff81121ea99a67142b2d37d5ee07109200f0d361dbee51a26e9ef79",
+              "input_fingerprint": "sha256:27efd882543d0cecc3fc7f96b75d74128fae1b9579e6adb5000f37823b9dff90",
+              "recorded_at": "2026-12-19T10:19:30.814Z",
               "pr": null
             }
           ]
