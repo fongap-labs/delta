@@ -9803,7 +9803,10 @@
         "G64"
       ],
       "status": "verification_pending",
-      "pr": null,
+      "pr": {
+        "number": 437,
+        "state": "open"
+      },
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.05；修复引擎私有类型泄漏、隐式依赖与无价值包装层，不重建第二套 Runtime。",
       "phase": "P1",
