@@ -9512,7 +9512,10 @@
         "G61"
       ],
       "status": "verification_pending",
-      "pr": null,
+      "pr": {
+        "number": 433,
+        "state": "open"
+      },
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.03；统一产品身份归属，保留必要兼容标识、版权与许可，不机械替换 DSH 字符串。",
       "phase": "P1",
