@@ -10321,7 +10321,10 @@
         "G64"
       ],
       "status": "verification_pending",
-      "pr": null,
+      "pr": {
+        "number": 438,
+        "state": "open"
+      },
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.07；UI 不承担权威业务状态，专业能力不依赖桌面容器或引擎内部实现。2026-12-19 审计重开后补齐真实行为验收：客户端领域边界与产品中立静态门禁、Host 权威投影持久化重建与客户端投影代际校验，以及无 UI 的 headless 运行时和 Office、工作流、Skills、MCP、自动化、记忆/知识工具的公共合同运行。",
       "phase": "P1",
