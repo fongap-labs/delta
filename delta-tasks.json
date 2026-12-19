@@ -9402,7 +9402,10 @@
         "G61"
       ],
       "status": "verification_pending",
-      "pr": null,
+      "pr": {
+        "number": 432,
+        "state": "open"
+      },
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.02；依赖门禁覆盖全部工作区成员的运行时依赖并检测循环，已知 Cordis 兼容环按精确签名固定。",
       "phase": "P1",
