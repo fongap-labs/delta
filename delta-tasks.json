@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-19T00:35:25.056Z",
+  "last_updated": "2026-12-19T00:55:08.870Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -9636,16 +9636,56 @@
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
-      "notes": "对应统一架构指令第 10 节 P1.08；解除关联仓库与供应商预绑定，保留真实开放协议与可配置替换。 2026-12-19 审计重开：原证据仅为静态自治、隔离与中立门禁，未验证未接入或断开外部业务服务时核心能力实际不受影响；补齐真实验收前不得标记通过。",
+      "notes": "对应统一架构指令第 10 节 P1.08；解除关联仓库与供应商预绑定，保留真实开放协议与可配置替换。2026-12-19 审计重开后补齐真实验收：静态自治、默认产品隔离与产品中立方门禁，以及无模型凭据且外部 HTTP(S) 代理不可达时 headless 产品入口与本地确定性能力的实际运行。",
       "phase": "P1",
       "acceptance": [
         {
           "id": "G68-A01",
-          "description": "未接入外部业务服务时核心能力不受影响",
-          "commands": [],
-          "inputs": [],
-          "evidence": [],
-          "test_entry": null
+          "description": "关联仓库与供应商预绑定清理通过静态自治、默认产品隔离与产品中立方门禁，未侵入核心合同。",
+          "test_entry": "scripts/verify-delta-autonomy.ts",
+          "commands": [
+            "pnpm exec tsx scripts/verify-delta-autonomy.ts",
+            "pnpm exec tsx scripts/verify-delta-autonomy.ts --self-test",
+            "pnpm exec tsx scripts/verify-default-product-isolation.ts",
+            "pnpm exec tsx scripts/verify-product-neutrality.ts",
+            "node scripts/delta-verify.mjs --ci"
+          ],
+          "inputs": [
+            "scripts/verify-delta-autonomy.ts",
+            "scripts/verify-default-product-isolation.ts",
+            "scripts/verify-product-neutrality.ts",
+            "scripts/delta-verify.mjs",
+            "docs/delta/DELTA_DSH_DEPENDENCY_AUDIT.json",
+            "upstream.lock.json",
+            "packages/*/*/package.json",
+            "packages/*/*/src",
+            "apps/web"
+          ],
+          "evidence": []
+        },
+        {
+          "id": "G68-A02",
+          "description": "未配置模型凭据且外部 HTTP(S) 代理不可达时，真实 headless 产品入口及本地确定性工作流、文件和 Office 工具仍正常运行。",
+          "test_entry": "scripts/acceptance/external-independence.mjs",
+          "commands": [
+            "node scripts/acceptance/external-independence.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/external-independence.mjs",
+            "apps/cli/src",
+            "apps/cli/tests/profiles/headless",
+            "packages/test-support/loader-smoke",
+            "packages/bundle/headless",
+            "packages/workflow/workflow/src",
+            "packages/workflow/workflow/tests",
+            "packages/fs/tool-fs/src",
+            "packages/fs/tool-fs/tests",
+            "packages/document/tool-office/src",
+            "packages/document/tool-office/tests",
+            "packages/core/tools/src",
+            "packages/core/tools/tests"
+          ],
+          "evidence": []
         }
       ]
     },
