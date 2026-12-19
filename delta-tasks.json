@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-19T03:14:16.519Z",
+  "last_updated": "2026-12-19T03:17:06.657Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -6980,6 +6980,42 @@
               "artifact_digest": "sha256:ef7c43e5b1bc8e14fdc6350541da6a6f3d25cfb64b351d011446301eee1b6026",
               "input_fingerprint": "sha256:ff1b64478f74f5e0d1e4ba7c701c6830d5d2982f6e44b3abc199936241599be6",
               "recorded_at": "2026-12-16T21:34:21.082Z",
+              "pr": null
+            },
+            {
+              "source_sha": "6ed36a3e723ffee4b2ba5587ac3c0d0e34d92a82",
+              "command": "node node_modules/vitest/vitest.mjs run apps/desktop/tests/pack-local-packages.spec.ts --testTimeout=120000",
+              "test_entry": "apps/desktop/tests/pack-local-packages.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:50ec9d644c2657e12cc57fa10334ded1bab936edbfd4d808e9c0d8d42ea721e8",
+              "input_fingerprint": "sha256:01837c9f08ed7477be57df654ff1b38f29202dbf34e53c32c071d9d92eb7b12f",
+              "recorded_at": "2026-12-19T03:16:05.006Z",
+              "pr": null
+            },
+            {
+              "source_sha": "6ed36a3e723ffee4b2ba5587ac3c0d0e34d92a82",
+              "command": "node node_modules/vitest/vitest.mjs run packages/client/ui-settings-account/tests/sign-out-dialog.client.spec.tsx",
+              "test_entry": "apps/desktop/tests/pack-local-packages.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:c9f7c757e6645e796301afa1fff07e666e5c2c956a10f0425a5b04cb2e8a2a2b",
+              "input_fingerprint": "sha256:01837c9f08ed7477be57df654ff1b38f29202dbf34e53c32c071d9d92eb7b12f",
+              "recorded_at": "2026-12-19T03:16:21.622Z",
+              "pr": null
+            },
+            {
+              "source_sha": "6ed36a3e723ffee4b2ba5587ac3c0d0e34d92a82",
+              "command": "node node_modules/vitest/vitest.mjs run packages/client/ui-settings-account/tests/apply.client.spec.ts --testTimeout=60000",
+              "test_entry": "apps/desktop/tests/pack-local-packages.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:5389a6cce8a57d72e3b68be5159edb3d1fa2ec57274fa4738275226eb8bba47e",
+              "input_fingerprint": "sha256:01837c9f08ed7477be57df654ff1b38f29202dbf34e53c32c071d9d92eb7b12f",
+              "recorded_at": "2026-12-19T03:17:06.657Z",
               "pr": null
             }
           ]
