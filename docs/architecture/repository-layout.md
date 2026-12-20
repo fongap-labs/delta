@@ -100,9 +100,7 @@ delta-artifact
 
 ## `apps/desktop/`
 
-当前桌面端已通过 Tauri Commands / Events 直接连接进程内的 Rust `RuntimeHost`。PR #203 已移除 Tauri 主路径对 Python `delta-server` sidecar、localhost 反向代理以及随包 sidecar 资源的依赖。
-
-浏览器开发和部分兼容路径仍可能使用 Python server；但它已不再是桌面端的主产品路径。
+桌面端通过 Tauri Commands / Events 直接连接进程内的 Rust `RuntimeHost`。Python `delta-server` sidecar、localhost 反向代理与随包 sidecar 资源已完全退出；`scripts/check_architecture_boundary.py` 会拒绝重新引入它们。
 
 TypeScript 只负责 Experience / UI，不拥有业务权威。
 
