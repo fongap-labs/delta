@@ -8,6 +8,7 @@
  */
 
 import { requireKoffi, type Koffi } from './koffi.ts'
+import { startupInfoSharedFields } from './ffi.ts'
 
 /** Native pointer as Koffi represents it. */
 type Ptr = ReturnType<Koffi['pointer']>
@@ -69,10 +70,7 @@ function appContainerBindings(): AppContainerBindings {
     lpReserved: koffi.pointer('uint16'),
     lpDesktop: koffi.pointer('uint16'),
     lpTitle: koffi.pointer('uint16'),
-    dwX: 'uint32', dwY: 'uint32', dwXSize: 'uint32', dwYSize: 'uint32',
-    dwXCountChars: 'uint32', dwYCountChars: 'uint32', dwFillAttribute: 'uint32', dwFlags: 'uint32',
-    wShowWindow: 'uint16', cbReserved2: 'uint16',
-    lpReserved2: koffi.pointer('uint8'), hStdInput: PVOID, hStdOutput: PVOID, hStdError: PVOID,
+    ...startupInfoSharedFields(PVOID),
   })
   const SECURITY_CAPABILITIES = koffi.struct('DSH_APPCONTAINER_SECURITY_CAPABILITIES', {
     AppContainerSid: PVOID, Capabilities: PVOID, CapabilityCount: 'uint32', Reserved: 'uint32',

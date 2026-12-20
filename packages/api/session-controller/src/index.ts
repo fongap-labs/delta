@@ -443,12 +443,7 @@ export class SessionController extends TypertRemoteService {
    */
   @Remote('createSideChat')
   createSideChat(request: SessionSideChatCreateRequest): Promise<SessionSideChatCreateValue> {
-    if (!this.ctx.remoteAccess.allows({ kind: 'session', id: request.parentSessionId })) {
-      throw new RemoteError('session/not-found', `session "${request.parentSessionId}" not found`, {
-        sessionId: request.parentSessionId,
-      })
-    }
-    this.assertUnlocked(request.parentSessionId)
+    this.assertSessionAccess(request.parentSessionId)
     return this.commands.createSideChat(request)
   }
 
@@ -459,12 +454,7 @@ export class SessionController extends TypertRemoteService {
    */
   @Remote('updateSideChatContext')
   updateSideChatContext(request: SessionSideChatContextUpdateRequest): Promise<SessionSideChatContextUpdateValue> {
-    if (!this.ctx.remoteAccess.allows({ kind: 'session', id: request.sessionId })) {
-      throw new RemoteError('session/not-found', `session "${request.sessionId}" not found`, {
-        sessionId: request.sessionId,
-      })
-    }
-    this.assertUnlocked(request.sessionId)
+    this.assertSessionAccess(request.sessionId)
     return this.commands.updateSideChatContext(request)
   }
 
@@ -475,12 +465,7 @@ export class SessionController extends TypertRemoteService {
    */
   @Remote('promoteSideChat')
   promoteSideChat(request: SessionSideChatPromoteRequest): Promise<SessionSideChatPromoteValue> {
-    if (!this.ctx.remoteAccess.allows({ kind: 'session', id: request.sessionId })) {
-      throw new RemoteError('session/not-found', `session "${request.sessionId}" not found`, {
-        sessionId: request.sessionId,
-      })
-    }
-    this.assertUnlocked(request.sessionId)
+    this.assertSessionAccess(request.sessionId)
     return this.commands.promoteSideChat(request)
   }
 
@@ -870,6 +855,14 @@ export class SessionController extends TypertRemoteService {
   private assertUnlocked(sessionId: SessionId): void {
     if (!this.isLocked(sessionId)) return
     throw new RemoteError('session/locked', `session "${sessionId}" is locked`, { sessionId })
+  }
+
+  /** Reject a request whose Session is not remotely visible or is locked. */
+  private assertSessionAccess(sessionId: SessionId): void {
+    if (!this.ctx.remoteAccess.allows({ kind: 'session', id: sessionId })) {
+      throw new RemoteError('session/not-found', `session "${sessionId}" not found`, { sessionId })
+    }
+    this.assertUnlocked(sessionId)
   }
 
   private async requireAuthenticatorCode(code: string): Promise<void> {

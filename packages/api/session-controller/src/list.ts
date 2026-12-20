@@ -33,19 +33,33 @@ const imageLimitsSchema = z.object({
   mediaTypes: z.array(z.string()),
 }) as unknown as z.ZodType<ImageAttachmentLimits>
 
+/** Fields shared by every Side Chat source anchor. */
+const sideChatSourceAnchorBaseSchema = z.object({
+  sourceSessionId: z.string(),
+  sourceMessageId: z.string().optional(),
+  sourceEventSeq: z.number().int().nonnegative(),
+  sourceKind: z.enum(['message', 'event-snapshot', 'stream-snapshot']),
+  startOffset: z.number().int().nonnegative(),
+  endOffset: z.number().int().positive(),
+})
+
+/** Lifecycle fields shared by Side Chat relation and summary projections. */
+const sideChatLifecycleShape = {
+  contextMode: z.enum(['local-reference', 'related-discussion', 'full-branch', 'independent']),
+  permissionPolicy: z.literal('discussion-only'),
+  createdAt: z.number().int().nonnegative(),
+  updatedAt: z.number().int().nonnegative(),
+  promotedAt: z.number().int().nonnegative().optional(),
+  status: z.literal('active'),
+}
+
 const sideChatRelationShapeSchema = z.object({
   id: z.string(),
   sessionId: z.string(),
   parentSessionId: z.string(),
-  sourceAnchor: z.object({
-    sourceSessionId: z.string(),
-    sourceMessageId: z.string().optional(),
-    sourceEventSeq: z.number().int().nonnegative(),
-    sourceKind: z.enum(['message', 'event-snapshot', 'stream-snapshot']),
+  sourceAnchor: sideChatSourceAnchorBaseSchema.extend({
     sourceContentHash: z.string().regex(/^[0-9a-f]{64}$/u),
     selectedText: z.string(),
-    startOffset: z.number().int().nonnegative(),
-    endOffset: z.number().int().positive(),
     snapshotHash: z.string().regex(/^[0-9a-f]{64}$/u),
     createdAt: z.number().int().nonnegative(),
   }).optional(),
@@ -61,12 +75,7 @@ const sideChatRelationShapeSchema = z.object({
     truncated: z.boolean(),
     snapshotHash: z.string().regex(/^[0-9a-f]{64}$/u),
   }).optional(),
-  contextMode: z.enum(['local-reference', 'related-discussion', 'full-branch', 'independent']),
-  permissionPolicy: z.literal('discussion-only'),
-  createdAt: z.number().int().nonnegative(),
-  updatedAt: z.number().int().nonnegative(),
-  promotedAt: z.number().int().nonnegative().optional(),
-  status: z.literal('active'),
+  ...sideChatLifecycleShape,
 })
 const sideChatRelationObjectSchema = z.custom<SideChatRelation>(
   value => sideChatRelationShapeSchema.safeParse(value).success,
@@ -77,20 +86,8 @@ const sideChatSummaryShapeSchema = z.object({
   id: z.string(),
   sessionId: z.string(),
   parentSessionId: z.string(),
-  sourceAnchor: z.object({
-    sourceSessionId: z.string(),
-    sourceMessageId: z.string().optional(),
-    sourceEventSeq: z.number().int().nonnegative(),
-    sourceKind: z.enum(['message', 'event-snapshot', 'stream-snapshot']),
-    startOffset: z.number().int().nonnegative(),
-    endOffset: z.number().int().positive(),
-  }).optional(),
-  contextMode: z.enum(['local-reference', 'related-discussion', 'full-branch', 'independent']),
-  permissionPolicy: z.literal('discussion-only'),
-  createdAt: z.number().int().nonnegative(),
-  updatedAt: z.number().int().nonnegative(),
-  promotedAt: z.number().int().nonnegative().optional(),
-  status: z.literal('active'),
+  sourceAnchor: sideChatSourceAnchorBaseSchema.optional(),
+  ...sideChatLifecycleShape,
 })
 const sideChatSummarySchema = z.custom<SideChatSummary>(
   value => sideChatSummaryShapeSchema.safeParse(value).success,
