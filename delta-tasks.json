@@ -155,7 +155,8 @@
         "delta-core 集成测试：contract_wire 23、redaction_golden 4、headless_serve 1、tool_loop_e2e 2、native_recovery_e2e 1，全部通过",
         "全量 Playwright E2E 在无并发负载时 196 passed（并发运行 Rust 测试时有 5 项时序抖动，复跑通过）",
         "完整 delta-core 测试套件在本机超过单命令 1 小时上限（既有规模问题，非 workspace 引入），因此按模块分组验证",
-        "delta-stt 测试无法执行：sherpa-onnx 构建脚本需从 GitHub Releases 下载原生库，本机网络连接超时（WinError 10060）；scripts/fetch_sherpa_archive.py 同样失败，属于环境阻塞",
+        "sherpa-onnx 原生库：直连 GitHub Releases 超时（WinError 10060），通过本机系统代理 127.0.0.1:7890 运行 scripts/fetch_sherpa_archive.py 成功并按钉住的 SHA-256 校验",
+        "cargo test -p delta-stt --locked: 7 passed / 1 ignored",
         "依赖对齐：delta-stt 的 sherpa-onnx 由解析出的 2.0.4 固定为 =2.0.1，与 .github/sherpa-archives.json 的钉子及桌面壳锁文件一致，避免 rust-crates 分片回退到未校验的 2.0.4 下载；cargo metadata --locked 通过"
       ],
       "blocker": null
@@ -165,7 +166,7 @@
       "phase": "P0",
       "title": "业务状态从 WebView localStorage 迁入 Runtime",
       "dependsOn": ["P0-AUDIT-01"],
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "files": [
         "crates/delta-core/src/projects.rs",
         "crates/delta-core/src/core_control_plane.rs",
@@ -183,7 +184,7 @@
         "npx playwright test sidebar-organize.spec.ts: 6 passed（含 reload 后仍保留）",
         "npm run build 通过",
         "全量 E2E: 196 passed",
-        "src-tauri cargo check 被 sherpa-onnx-sys 构建脚本下载原生库失败阻塞（网络超时，与 delta-stt 相同）；命令层已通过 cargo fmt --check，类型检查待 CI 或有网络的环境验证"
+        "apps/desktop/src-tauri cargo check --locked: 通过（使用按钉住 SHA-256 校验的 sherpa-onnx 2.0.1 归档），Tauri 命令层与 invoke 注册全部通过类型检查"
       ],
       "blocker": null
     },
