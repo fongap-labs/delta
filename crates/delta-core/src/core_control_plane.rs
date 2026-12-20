@@ -171,6 +171,9 @@ impl CoreControlPlane {
             eprintln!("Delta extension worker manifest ignored: {error}");
         }
 
+        // Operator-configured OpenAPI sources: each allowlisted operation is its own tool.
+        crate::openapi::register(&capability_host, &state_dir);
+
         let tool_authority = application.clone();
         capability_host.set_execution_gate(move |registration, context| {
             let Some(connector) = registration

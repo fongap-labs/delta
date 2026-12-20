@@ -368,11 +368,19 @@
       "phase": "P1",
       "title": "OpenAPI 业务接口接入",
       "dependsOn": [],
-      "status": "TODO",
-      "files": [],
-      "implementation": "全仓库无 OpenAPI 实现（rg 无命中）。",
+      "status": "DONE",
+      "files": [
+        "crates/delta-core/src/openapi.rs",
+        "crates/delta-core/src/core_control_plane.rs",
+        "crates/delta-core/src/lib.rs"
+      ],
+      "implementation": "新增 OpenAPI 3 适配器：从 <state>/openapi.json 读取源配置，解析 JSON 规范，只为显式 allowlist 中的 operation 各注册一个能力工具。参数（path/query/header/JSON body）转为工具 schema，$ref 有界解析；认证值来自 secret grant；注册声明网络 origin、connector 分类、fixed_public 目的地与审批元数据。执行使用本轮代理、10s 连接/60s 请求超时、拒绝重定向、响应上限 1 MB，并把 HTTP 错误映射为失败结果。",
       "acceptance": "从规范发现并注册接口，统一参数、认证、权限、超时、错误与结果；不自动暴露未授权接口。",
-      "evidence": ["rg 'openapi|OpenAPI' 无命中"],
+      "evidence": [
+        "cargo test -p delta-core --lib openapi: 5 passed",
+        "覆盖：仅 allowlist 注册、$ref 参数解析、spec 路径越界拒绝、未知 operation 拒绝、真实本地 HTTP 服务器的 GET（路径替换/查询/认证头）与 POST（JSON body）",
+        "cargo check -p delta-core --all-targets --locked 通过"
+      ],
       "blocker": null
     },
     {
