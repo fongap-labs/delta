@@ -22,7 +22,7 @@ describe.skipIf(!isWin32)('AppContainer launch', () => {
 
   it('lets the confined child write a directory granted to its container SID', () => {
     const directory = mkdtempSync(join(tmpdir(), 'dsh-appcontainer-grant-'))
-    onTestFinished(() => rmSync(directory, { recursive: true, force: true }))
+    onTestFinished(() =>{  rmSync(directory, { recursive: true, force: true }) })
     const sid = appContainerSid('delta-sandbox-test')
     const grant = spawnSync('icacls', [directory, '/grant', `*${sid}:(OI)(CI)F`], { encoding: 'utf8' })
     expect(grant.status, grant.stdout + grant.stderr).toBe(0)

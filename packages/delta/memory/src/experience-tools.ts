@@ -9,7 +9,6 @@ import {
   queryExperiences,
   recordReuse,
   type ExperienceEntry,
-  type ExperienceOutcome,
   type ExperienceTable,
   type VerifiedTaskRecord,
 } from './experience.ts'
@@ -79,14 +78,14 @@ export function registerExperienceTools(
       const taskRef = boundedString(args.task_ref, 'task reference', 200)
       const method = boundedString(args.method, 'experience method', 2000)
       const reason = optionalText(args.reason, 'failure reason', 2000)
-      const outcome = args.outcome as ExperienceOutcome
+      const outcome = args.outcome as string
       if (outcome !== 'success' && outcome !== 'failure') throw new Error('Invalid experience outcome')
       if (!Array.isArray(args.evidence_refs) || args.evidence_refs.length === 0) {
         return { status: 'rejected_unverified' as const }
       }
       const evidenceRefs = args.evidence_refs.map(ref => boundedString(ref, 'evidence reference', 200))
       const record: VerifiedTaskRecord = {
-        taskRef, verified: args.verified === true, outcome, method, reason, evidenceRefs,
+        taskRef, verified:  args.verified, outcome, method, reason, evidenceRefs,
       }
       const candidate = extractExperience(record, '', now())
       if (candidate === null) return { status: 'rejected_unverified' as const }
@@ -130,8 +129,9 @@ export function registerExperienceTools(
     presentCall: args => ({ card: 'generic', title: en.tools.experienceQuery.title, kind: 'read', rawInput: args }),
     async execute(args, rawExec) {
       const exec = approvalExec(rawExec)
-      const outcome = args.outcome as ExperienceOutcome | undefined
-      if (outcome !== undefined && outcome !== 'success' && outcome !== 'failure') throw new Error('Invalid experience outcome')
+      const rawOutcome: string | undefined = args.outcome
+      if (rawOutcome !== undefined && rawOutcome !== 'success' && rawOutcome !== 'failure') throw new Error('Invalid experience outcome')
+      const outcome = rawOutcome
       const outcomeApproval = await requestApproval(ctx, exec, 'experience_query',
         'The agent wants to read reusable experience from verified tasks.',
         approvalText(en.approval.experienceQuery, zh.approval.experienceQuery, {}))

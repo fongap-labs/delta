@@ -72,12 +72,13 @@ function changelogEntries(source: string): { entries: GuideEntry[]; violations: 
   for (const [index, heading] of nodes.entries()) {
     if (heading.depth === 2) {
       const match = new RegExp(`^## v(${SEMVER})$`, 'u').exec(heading.source)
-      if (match === null || valid(match[1] as string) === null) {
+      const captured = match?.[1]
+      if (captured === undefined || valid(captured) === null) {
         violations.push(`${CHANGELOG_PATH}:${heading.source}: expected a v<semver> section`)
         version = undefined
         continue
       }
-      version = match[1] as string
+      version = captured
       if (seenVersions.has(version)) violations.push(`${CHANGELOG_PATH}: duplicate version v${version}`)
       seenVersions.add(version)
       if (previousVersion !== undefined && rcompare(previousVersion, version) > 0) {

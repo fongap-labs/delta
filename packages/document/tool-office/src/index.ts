@@ -415,12 +415,6 @@ export function apply(ctx: Context, config: Config): void {
       checkParameterNames('office_revise', args, PARAMETER_NAMES)
       const mode = args.mode ?? 'replace'
       const resolution = args.resolve ?? 'none'
-      if (mode !== 'replace' && mode !== 'insert_after' && mode !== 'delete') {
-        throw new ToolArgsError(['invalid arguments: mode must be replace, insert_after, or delete'])
-      }
-      if (resolution !== 'none' && resolution !== 'accept' && resolution !== 'reject') {
-        throw new ToolArgsError(['invalid arguments: resolve must be none, accept, or reject'])
-      }
       if (!args.input.endsWith('.docx') || !args.output.endsWith('.docx')) {
         throw new ToolArgsError(['invalid arguments: input and output must be .docx files'])
       }
@@ -757,7 +751,7 @@ export function apply(ctx: Context, config: Config): void {
       const cwd = await ctx.workingDirectory.ensure(exec.agent, exec.signal)
       const { target, info } = await readableInput(ctx, args.input, { cwd, signal: exec.signal })
       await authorizeContent(ctx, target, info, exec.signal)
-      const extras = (args.extra ?? []) as string[]
+      const extras = (args.extra ?? [])
       for (const extra of extras) {
         const resolved = await readableInput(ctx, extra, { cwd, signal: exec.signal })
         await authorizeContent(ctx, resolved.target, resolved.info, exec.signal)
@@ -914,7 +908,7 @@ export function apply(ctx: Context, config: Config): void {
         throw new ToolContextUnavailableError('cannot cross-check documents: Office tools run only in an Agent step')
       }
       const cwd = await ctx.workingDirectory.ensure(exec.agent, exec.signal)
-      const inputs = args.inputs as string[]
+      const inputs = args.inputs
       for (const input of inputs) {
         const { target, info } = await readableInput(ctx, input, { cwd, signal: exec.signal })
         await authorizeContent(ctx, target, info, exec.signal)
@@ -923,7 +917,7 @@ export function apply(ctx: Context, config: Config): void {
       const displayPath = (path: string): string => absoluteInputs.get(path) ?? path
       const result = await runOfficeCrossCheck(resolveOfficePython(), {
         inputs: inputs.map(input => resolve(cwd, input)),
-        terms: args.terms as string[],
+        terms: args.terms,
       })
       return {
         operation: 'cross_check' as const,

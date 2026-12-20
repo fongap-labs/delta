@@ -26,7 +26,7 @@ export const inject = ['slots', 'locale', 'uiWorkspace']
  * @param ctx - Browser context with slot, locale, and Workspace services, and the optional plugin navigation.
  */
 export function apply(ctx: Context): void {
-  ctx.effect(() => ctx.locale.register('entryCustomization', { en, zh, }))
+  ctx.effect(() => ctx.locale.register('entryCustomization', { en, zh }))
   const t = ctx.locale.bind('entryCustomization')
   // The Plugins page provides its navigation only while the current Peer may use it.
   const pluginNavigation = createSnapshotStore(false)

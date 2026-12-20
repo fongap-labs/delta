@@ -762,7 +762,7 @@ describe('Session security dialog', () => {
 
     expect(
       await screen.findByText((_, element) =>
-        element?.tagName === 'P' && element.textContent?.includes('子会话及其现有内容会保留') === true,
+        element?.tagName === 'P' &&  element.textContent?.includes('子会话及其现有内容会保留'),
       ),
     ).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '永久删除' }))
@@ -771,7 +771,7 @@ describe('Session security dialog', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('操作失败，请检查连接后重试。')
     fireEvent.click(screen.getByRole('button', { name: '永久删除' }))
 
-    await waitFor(() => expect(dialog.settle).toHaveBeenCalledOnce())
+    await waitFor(() =>{  expect(dialog.settle).toHaveBeenCalledOnce() })
     expect(deleteSession).toHaveBeenCalledTimes(3)
     expect(deleteSession).toHaveBeenCalledWith(sid('parent'))
   })
@@ -811,7 +811,7 @@ describe('Session security dialog', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('此会话仍有任务运行。结束任务后再试。')
     fireEvent.change(codeInput, { target: { value: '345678' } })
     fireEvent.click(screen.getByRole('button', { name: '锁定' }))
-    await waitFor(() => expect(dialog.settle).toHaveBeenCalledOnce())
+    await waitFor(() =>{  expect(dialog.settle).toHaveBeenCalledOnce() })
     expect(lockSession).toHaveBeenCalledWith(sid('chat'), '234567')
     expect(lockSession).toHaveBeenLastCalledWith(sid('chat'), '345678')
   })
@@ -855,7 +855,7 @@ describe('Session security dialog', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('验证码无效或已使用，请输入认证器当前显示的 6 位验证码。')
     fireEvent.change(codeInput, { target: { value: '654321' } })
     await act(async () => { fireEvent.keyDown(codeInput, { key: 'Enter' }) })
-    await waitFor(() => expect(screen.queryByText('Saved chat')).toBeNull())
+    await waitFor(() =>{  expect(screen.queryByText('Saved chat')).toBeNull() })
     expect(unlockSession).toHaveBeenCalledWith(sid('with-title'), '654321')
     expect(screen.getByText('fallback-id')).toBeTruthy()
   })
@@ -888,7 +888,7 @@ describe('Session security dialog', () => {
     const beginAuthenticatorSetup = vi.fn(() => setup.promise)
     const dialog = createSecurityDialog({ authenticatorStatus, beginAuthenticatorSetup })
     dialog.open({ kind: 'lock', sessionId: sid('chat'), title: 'Private chat' })
-    await waitFor(() => expect(beginAuthenticatorSetup).toHaveBeenCalledOnce())
+    await waitFor(() =>{  expect(beginAuthenticatorSetup).toHaveBeenCalledOnce() })
     dialog.view.unmount()
     await act(async () => { setup.resolve({ uri: 'otpauth://totp/Delta?secret=SECRET' }) })
   })
@@ -950,11 +950,11 @@ describe('Session security dialog', () => {
     const dialog = createSecurityDialog({ deleteSession })
     dialog.open({ kind: 'delete', sessionId: sid('chat'), title: 'Private chat' })
     fireEvent.click(screen.getByRole('button', { name: '永久删除' }))
-    expect((screen.getByRole('button', { name: '正在处理…' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: '正在处理…' }).disabled).toBe(true)
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(dialog.settle).not.toHaveBeenCalled()
     await act(async () => { pendingDelete.resolve(undefined) })
-    await waitFor(() => expect(dialog.settle).toHaveBeenCalledOnce())
+    await waitFor(() =>{  expect(dialog.settle).toHaveBeenCalledOnce() })
   })
 
   it('requires the enrolled authenticator when locking and ignores Escape while the request is pending', async () => {
@@ -968,11 +968,11 @@ describe('Session security dialog', () => {
     const codeInput = await screen.findByRole<HTMLInputElement>('textbox', { name: '6 位验证码' })
     fireEvent.change(codeInput, { target: { value: '123456' } })
     fireEvent.click(screen.getByRole('button', { name: '锁定' }))
-    expect((screen.getByRole('button', { name: '正在处理…' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: '正在处理…' }).disabled).toBe(true)
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(dialog.settle).not.toHaveBeenCalled()
     await act(async () => { pendingLock.resolve(undefined) })
-    await waitFor(() => expect(dialog.settle).toHaveBeenCalledOnce())
+    await waitFor(() =>{  expect(dialog.settle).toHaveBeenCalledOnce() })
     expect(lockSession).toHaveBeenCalledWith(sid('chat'), '123456')
   })
 
@@ -998,11 +998,11 @@ describe('Session security dialog', () => {
     const codeInput = screen.getByRole<HTMLInputElement>('textbox', { name: '6 位验证码' })
     fireEvent.change(codeInput, { target: { value: '123456' } })
     fireEvent.click(screen.getAllByRole('button', { name: '解锁' })[1]!)
-    expect((screen.getByRole('button', { name: '正在处理…' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: '正在处理…' }).disabled).toBe(true)
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(dialog.settle).not.toHaveBeenCalled()
     await act(async () => { pendingUnlock.resolve(undefined) })
-    await waitFor(() => expect(screen.queryByText('Private chat')).toBeNull())
+    await waitFor(() =>{  expect(screen.queryByText('Private chat')).toBeNull() })
     expect(unlockSession).toHaveBeenCalledWith(sid('chat'), '123456')
   })
 

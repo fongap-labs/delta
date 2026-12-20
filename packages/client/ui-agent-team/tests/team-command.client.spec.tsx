@@ -6,7 +6,7 @@ import type { CommandId } from '@deepseek-ai/dsh-commands/types'
 import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { IconUsersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import { TeamCommandRow, type TeamCommandRowProps } from '../src/client/TeamCommandRow.tsx'
-import { zh, en, } from '../src/client/locales.ts'
+import { zh, en } from '../src/client/locales.ts'
 
 afterEach(cleanup)
 

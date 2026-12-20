@@ -15,7 +15,7 @@ afterEach(cleanup)
 const t = ((key: keyof typeof zh) => zh[key]) as Parameters<typeof CordisActionRow>[0]['t']
 
 it('keeps internal runtime names out of localized plugin copy', () => {
-  for (const dictionary of [zh, en,]) {
+  for (const dictionary of [zh, en]) {
     for (const copy of Object.values(dictionary)) expect(copy).not.toMatch(/\bcordis\b/i)
   }
 })

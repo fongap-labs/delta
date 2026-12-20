@@ -37,7 +37,7 @@ async function prepareElectron({ platform, arch }: DesktopTarget): Promise<strin
       await extractZip(archive, { dir: staging })
       cpSync(staging, BUILD_PATHS.electron, {
         recursive: true,
-        filter: source => {
+        filter: (source) => {
           const path = relative(staging, source).split(sep).join('/')
           return path !== 'resources/default_app.asar'
             && (!path.startsWith('locales/') || ['locales/en-US.pak', 'locales/zh-CN.pak'].includes(path))

@@ -104,7 +104,7 @@ function inputCorrection(error: RemoteFailure): 'host.notFuture' | 'host.invalid
  * @param ctx - browser services used by these contributions.
  */
 export function apply(ctx: ClientContext): void {
-  ctx.effect(() => ctx.locale.register(NS, { zh, en, }), 'ui-schedule: dictionaries')
+  ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-schedule: dictionaries')
   const managerDictionaries = {
     zh: managerZh,
     en: managerEn,

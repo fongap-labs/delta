@@ -1840,7 +1840,7 @@ describe('Task detail metrics', () => {
     const tabStrip = /^\.detailTabsBar\s*\{([^}]*)\}/m.exec(stylesheet)?.[1] ?? ''
     expect(tabStrip).toMatch(/min-height:\s*var\(--delta-size-44\);/)
     const placement = /^\.tabBody > \.detail \.detailTabsBar\s*\{([^}]*)\}/m.exec(stylesheet)?.[1] ?? ''
-    expect(placement).toMatch(/min-height:\s*var\(--delta-size-37\);/) 
+    expect(placement).toMatch(/min-height:\s*var\(--delta-size-37\);/)
     expect(tabStrip).toMatch(/padding:\s*0 var\(--detail-gutter\);/)
     expect(stylesheet).toMatch(/\.detailActions\s*\{[^}]*margin-right:\s*calc\(-1 \* var\(--delta-space-2\)\);/)
     // The mock's `.detail-heading` is the scrolling rule view's first content:
@@ -1945,9 +1945,10 @@ describe('Mock detail metrics shared with the task list', () => {
     expect(heading).toMatch(/margin-bottom:\s*var\(--delta-space-6\);/)
     // The Plugins page's macOS head clearance above that same row inset, so the
     // heading clears the hiddenInset titlebar and keeps the 76px total offset.
-    expect(stylesheet).toMatch(
-      /\[data-platform='darwin'\][^{]*\.pageHeading\s*\{[^}]*padding-top:\s*calc\(var\(--delta-size-28\) \+ var\(--delta-frame-top-clearance, 0px\)\);/,
-    )
+    expect(stylesheet).toMatch(new RegExp(
+      String.raw`\[data-platform='darwin'\][^{]*\.pageHeading\s*\{[^}]*padding-top:\s*`
+      + String.raw`calc\(var\(--delta-size-28\) \+ var\(--delta-frame-top-clearance, 0px\)\);`,
+    ))
     // The column keeps no top inset of its own, on either platform.
     expect(stylesheet).not.toMatch(
       /\[data-platform='darwin'\][^{]*\.pageContent\s*\{/,
@@ -2073,7 +2074,10 @@ describe('Mock detail metrics shared with the task list', () => {
 
   it('steps the detail gutter at the mock breakpoints and drops the retired 18px step', () => {
     expect(stylesheet).toMatch(/@media \(--delta-breakpoint-wide\)\s*\{\s*\.detail\s*\{[^}]*--detail-gutter:\s*var\(--delta-size-20\);/)
-    expect(stylesheet).toMatch(/@media \(--delta-breakpoint-phone-narrow\)\s*\{\s*\.detail\s*\{[^}]*--detail-gutter:\s*var\(--delta-size-16\);/)
+    expect(stylesheet).toMatch(new RegExp(
+      String.raw`@media \(--delta-breakpoint-phone-narrow\)\s*\{\s*\.detail\s*\{[^}]*--detail-gutter:\s*`
+      + String.raw`var\(--delta-size-16\);`,
+    ))
     expect(stylesheet).not.toMatch(/--detail-gutter:\s*18px;/)
     // The footer uses the stepped gutter; feedback inherits the scroller's inset.
     expect(rule('saveFooter')).toMatch(/padding:\s*var\(--delta-space-5\) var\(--detail-gutter\);/)

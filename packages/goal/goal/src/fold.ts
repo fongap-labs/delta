@@ -166,7 +166,7 @@ export function decodeGoalChange(value: unknown): GoalChangeMeta | undefined {
   if (value['version'] !== 1 && value['version'] !== GOAL_CHANGE_VERSION) {
     throw new Error(`unsupported goal change version ${String(value['version'])}`)
   }
-  const version = value['version'] as 1 | 2
+  const version = value['version']
   if (value['operation'] === 'clear') {
     const allowed = ['cleared', 'clearedAt', 'kind', 'operation', 'version']
     if (Object.keys(value).sort().join(',') !== allowed.sort().join(',')) {

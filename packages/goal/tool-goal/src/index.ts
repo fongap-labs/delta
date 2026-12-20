@@ -427,10 +427,10 @@ export function apply(ctx: Context, config: Config): void {
           )
         }
         const record: DeliverableRecord = {
-          path: raw.path as string,
-          bytes: raw.bytes as number,
+          path: raw.path,
+          bytes: raw.bytes,
           format: raw.format as DeliverableRecord['format'],
-          summary: raw.summary as string,
+          summary: raw.summary,
         }
         const verification = verifyDeliverable(record)
         if (!verification.verified) {

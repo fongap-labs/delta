@@ -207,7 +207,7 @@ export function registerKnowledgeTools(
       return serialize(async () => {
         const current = currentWorkspaceEntry(ctx, exec, table, workspaceId, knowledgeId)
         if (current === undefined) return { status: 'not_found' as const }
-        const revised = reviseKnowledge(current, expectedVersion as number, content, { kind: 'user', ref: knowledgeId }, now())
+        const revised = reviseKnowledge(current, expectedVersion, content, { kind: 'user', ref: knowledgeId }, now())
         if (revised === null) return { status: 'conflict' as const }
         await table.put(knowledgeId, revised)
         return { status: 'revised' as const, version: revised.version, verified: revised.verified }

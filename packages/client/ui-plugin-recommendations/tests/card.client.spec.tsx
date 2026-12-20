@@ -51,7 +51,7 @@ function description(element: HTMLElement) {
 }
 
 it('keeps every dictionary aligned', () => {
-  for (const dictionary of [en,]) expect(Object.keys(dictionary).sort()).toEqual(Object.keys(zh).sort())
+  for (const dictionary of [en]) expect(Object.keys(dictionary).sort()).toEqual(Object.keys(zh).sort())
 })
 
 it('shows the catalog title and description as one details target with the official badge, and enables only on click', async () => {

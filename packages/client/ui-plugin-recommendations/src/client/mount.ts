@@ -23,7 +23,7 @@ export const inject = ['locale', 'remote', 'remote.pluginRecommendations', 'acti
 export function apply(ctx: Context): void {
   // Catalog text by plugin name for this plugin lifetime: a revisited card renders it before its own lookup returns.
   const catalog = createSnapshotStore<Readonly<Record<string, CatalogDetails>>>({})
-  ctx.effect(() => ctx.locale.register('pluginRecommendations', { en, zh, }), 'plugin-recommendations: locale')
+  ctx.effect(() => ctx.locale.register('pluginRecommendations', { en, zh }), 'plugin-recommendations: locale')
   // The Plugins page provides its navigation only while the current Peer may use it; without a body the shared frame offers Not now alone.
   ctx.inject(['pluginNavigation'], (scope: Context) => {
     const services: PluginCardServices = {

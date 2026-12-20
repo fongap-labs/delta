@@ -199,7 +199,7 @@ function cssDeclarations(source: string, file: string): DesignAuditFinding[] {
       const nestedRules = 'cssRules' in rule ? (rule as CSSGroupingRule).cssRules : undefined
       if (nestedRules !== undefined) {
         if (rule instanceof dom.window.CSSMediaRule) {
-          const condition = (rule as CSSMediaRule).conditionText
+          const condition = (rule).conditionText
           const mediaMatch = /(?:min|max)-width\s*:\s*([^,)]+)/i.exec(condition)
           if (mediaMatch !== null) {
             const offset = source.indexOf(condition, cursor.offset)
@@ -236,7 +236,7 @@ function markupDeclarations(source: string, file: string): DesignAuditFinding[] 
   const htmlDom = new JSDOM(source, { virtualConsole })
   let styleCursor = 0
   for (const styleElement of Array.from(htmlDom.window.document.querySelectorAll('style'))) {
-    const styleSource = styleElement.textContent ?? ''
+    const styleSource = styleElement.textContent
     const tagOffset = source.indexOf('<style', styleCursor)
     const styleOffset = tagOffset < 0 ? 0 : source.indexOf('>', tagOffset) + 1
     const baseLine = lineAt(source, styleOffset)
@@ -526,7 +526,7 @@ function scriptDeclarations(source: string, file: string): DesignAuditFinding[] 
     if (ts.isPropertyAssignment(node)) {
       const name = propertyName(node.name)
       if (name !== undefined && isVisualProperty(name.replace(/[A-Z]/g, match => `-${match.toLowerCase()}`).toLowerCase())) {
-        if (node.parent !== undefined && ts.isObjectLiteralExpression(node.parent) && isStyleObject(node.parent)) {
+        if (ts.isObjectLiteralExpression(node.parent) && isStyleObject(node.parent)) {
           inspectStyleExpression(node.parent)
         }
       }
@@ -678,7 +678,7 @@ function structuredDeclarations(source: string, file: string, parsed: unknown): 
       if (property !== undefined) {
         findings.push(...classifyDesignValue(file, lineAt(source, offset < 0 ? 0 : offset), property, value))
       }
-    } else if (Array.isArray(value)) value.forEach(item => visit(item, key, designContext))
+    } else if (Array.isArray(value)) value.forEach((item) =>{  visit(item, key, designContext) })
     else if (value !== null && typeof value === 'object') {
       for (const [childKey, child] of Object.entries(value)) visit(child, childKey, designContext)
     }
@@ -952,7 +952,7 @@ function auditSource(
     ...sourceContents.filter(({ file }) => !isTestOnlyPath(file)).flatMap(({ source }) => [...dynamicTokenDefinitionNames(source)]),
   ].map(name => name.toLowerCase()))
   let unresolvedSourceReferences = 0
-  let invalidTokenReferences = registry?.invalidTokenReferences ?? 0
+  let invalidTokenReferences = registry.invalidTokenReferences
   for (const { file, source } of sourceContents) {
     if (isTestOnlyPath(file)) continue
     for (const match of source.matchAll(TOKEN_REFERENCE)) {

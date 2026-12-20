@@ -12,7 +12,7 @@ import { en, zh } from './locales.ts'
  */
 export function apply(ctx: Context, limits: ExcelLimits): void {
   const id = '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/excel'
-  ctx.effect(() => ctx.locale.register('sidebarExcel', { zh, en, }))
+  ctx.effect(() => ctx.locale.register('sidebarExcel', { zh, en }))
   const t = ctx.locale.bind('sidebarExcel')
   ctx.effect(() => ctx.documentPreviews.register({
     id, extensions: ['xlsx', 'xls', 'csv', 'tsv'], binaryExtensions: ['xlsx', 'xls'], priority: 'builtin',

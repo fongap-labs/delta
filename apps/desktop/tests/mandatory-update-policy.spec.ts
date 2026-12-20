@@ -221,6 +221,6 @@ describe('policy deployment and page validation', () => {
   })
 })
 
-it.each(['https://deepseek.com', 'https://harness.deepseek.com', 'https://download.deepseek.com.'])('rejects upstream update policy origin %s', origin => {
+it.each(['https://deepseek.com', 'https://harness.deepseek.com', 'https://download.deepseek.com.'])('rejects upstream update policy origin %s', (origin) => {
   expect(() => resolveDesktopPolicyConfig({ ...deployment, origin })).toThrow('upstream service origins')
 })
