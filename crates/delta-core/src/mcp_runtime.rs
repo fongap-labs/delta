@@ -1408,6 +1408,54 @@ mod tests {
           *tools/list*) printf '{"jsonrpc":"2.0","id":%s,"result":{"resultType":"complete","tools":[{"name":"echo"}]}}\n' "$ID";;
         esac"#;
 
+    /// A real third-party MCP server, when the environment names one:
+    /// `DELTA_MCP_TEST_SERVER='{"command":"cmd","args":["/C","npx","-y","@modelcontextprotocol/server-everything"]}'`.
+    /// Kept opt-in so the normal suite stays hermetic.
+    #[test]
+    #[ignore = "needs a real MCP server: set DELTA_MCP_TEST_SERVER to a JSON server config"]
+    fn a_real_mcp_server_is_discovered_and_called() {
+        let Some(raw) = std::env::var_os("DELTA_MCP_TEST_SERVER") else {
+            eprintln!("skipped: DELTA_MCP_TEST_SERVER is not set");
+            return;
+        };
+        let config: Value =
+            serde_json::from_str(&raw.to_string_lossy()).expect("DELTA_MCP_TEST_SERVER is JSON");
+        let (mut client, tools) =
+            StdioClient::connect(&config).expect("connect to the real MCP server");
+        assert!(!tools.is_empty(), "the server lists no tools");
+        assert!(
+            tools.iter().any(|tool| tool["name"] == "echo"),
+            "the everything server exposes echo: {tools:?}"
+        );
+        let control = CapabilityControl::new(
+            Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            Arc::new(|_| {}),
+        );
+        let result = client
+            .call_tool(
+                "echo",
+                json!({"message": "hello"}),
+                Duration::from_secs(20),
+                &control,
+            )
+            .expect("call echo");
+        assert!(result.to_string().contains("hello"), "{result}");
+        let resources = client
+            .request("resources/list", json!({}), Duration::from_secs(20), None)
+            .expect("resources/list");
+        assert!(resources.get("resources").is_some(), "{resources}");
+        let refused = client.call_tool(
+            "definitely-not-a-tool",
+            json!({}),
+            Duration::from_secs(20),
+            &control,
+        );
+        assert!(
+            refused.is_err(),
+            "an unknown tool must be refused: {refused:?}"
+        );
+    }
+
     #[cfg(unix)]
     #[test]
     fn a_stdio_server_that_prints_bytes_that_are_not_utf8_still_lists_its_tools() {

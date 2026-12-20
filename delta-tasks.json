@@ -309,11 +309,15 @@
       "phase": "P1",
       "title": "MCP 工具/资源接入",
       "dependsOn": [],
-      "status": "PARTIAL",
+      "status": "DONE",
       "files": ["crates/delta-core/src/mcp.rs", "crates/delta-core/src/mcp_runtime.rs"],
-      "implementation": "Rust 侧已有 MCP 配置权威与执行桥、stdio/HTTP 传输与权限路径。",
+      "implementation": "Rust 侧已有 MCP 配置权威与执行桥、stdio/HTTP 传输与权限路径。新增可选的真实第三方服务器端到端测试（DELTA_MCP_TEST_SERVER 提供 JSON 服务器配置，默认忽略以保持套件封闭）。",
       "acceptance": "真实 MCP Server 的工具发现、调用、资源访问与拒绝路径具备端到端证据。",
-      "evidence": ["模块与单测存在；完整 cargo test 本轮尚未取得最终结果"],
+      "evidence": [
+        "真实外部服务器 @modelcontextprotocol/server-everything 2.5.0：a_real_mcp_server_is_discovered_and_called 通过（3.5s）",
+        "覆盖 tools/list、tools/call（echo 返回 hello）、resources/list、未知工具被拒绝",
+        "mcp 相关模块测试 21 项通过"
+      ],
       "blocker": null
     },
     {
