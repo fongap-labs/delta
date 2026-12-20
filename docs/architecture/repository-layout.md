@@ -108,11 +108,10 @@ TypeScript 只负责 Experience / UI，不拥有业务权威。
 
 `core/` 当前仅含少量 Python 辅助代码（`roots.py`）。原先的 Python Runtime / Agent glue（ledger、analyzer、automation 等）已不在此目录中；Rust Runtime 实现位于 `crates/delta-core/`。
 
-迁移期间的约束：
+现行约束：
 
-- 新的控制面默认进入 Rust；
-- Python `TurnEngine` / application glue 属于迁移对象；
-- Python Office / Research / Media 专业能力优先 Worker 化；
+- 新的控制面进入 Rust；
+- Python 只作为受控的专业能力执行语言（Office Worker、Explore Pack）；
 - 调用方完成迁移后删除 facade，不长期保留纯转发链。
 
 ## `crates/`
@@ -127,6 +126,8 @@ Rust workspace crates，每个 crate 对应一个独立的 Rust 边界：
 | `delta-sdk` | Foundation SDK：能力、Worker、连接器、产出物、事件合同 |
 | `delta-connect` | 连接器注册表合同 |
 | `delta-sync` | 中继 / OAuth broker 合同及 Null 实现 |
+
+`crates/Cargo.toml` 是虚拟 workspace：所有 crate 共享一个 `Cargo.lock` 和同一套依赖解析；桌面壳与便携启动器仍是独立构建单元。
 
 `delta-core` 同时提供 `delta-headless` 无界面可执行入口。它只通过 `CoreControlPlane` 公共端口驱动同一 Runtime，不依赖 Tauri、WebView 或前端资源；使用方式见 `Headless 运行`。
 
@@ -145,7 +146,7 @@ Anthropic-compatible
 
 仓库中没有独立的 `providers/` 目录；该边界的实现位于 `crates/delta-core`（`provider.rs`、`model_authority.rs`、`model_catalog.rs`）。
 
-迁移目标是删除不再需要的 Python Provider 控制与 SDK 回退，而不是扩展更多 Provider 系列。复杂的多 Provider 调度外置给兼容端点 / AI 网关。
+模型能力通过配置与能力声明管理，不根据模型名称推断。复杂的多 Provider 调度外置给兼容端点 / AI 网关，不在核心内扩展更多 Provider 系列。
 
 ## `integrations/`
 
