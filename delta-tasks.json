@@ -276,6 +276,22 @@
       "blocker": null
     },
     {
+      "id": "P0-TEST-01",
+      "phase": "P0",
+      "title": "完整 Rust 测试套件在本机无法完成",
+      "dependsOn": ["P0-AUDIT-01"],
+      "status": "BLOCKED",
+      "files": ["crates/delta-core/src/capability/windows_appcontainer_sandbox.rs"],
+      "implementation": "delta-core 的完整 cargo test 超过单命令 1 小时；串行运行 capability 组时，Windows AppContainer 沙箱用例失败且测试进程长时间占用 CPU。需要区分是本机权限/环境限制还是产品缺陷。",
+      "acceptance": "capability 组全部通过，或确认失败仅由本机环境导致并记录；完整套件有可复现的分组执行方式。",
+      "evidence": [
+        "cargo test -p delta-core --lib capability -- --test-threads=1 运行中：appcontainer_limits_filesystem_access、appcontainer_loads_built_in_powershell_modules_read_only、appcontainer_without_network_capability_cannot_connect_to_loopback 三项 FAILED",
+        "同一轮中 job_object_configuration_applies_memory_process_and_time_limits 通过",
+        "runtime 组 227 项、其余 28 个模块组 690 项、agent 组 51 项均通过"
+      ],
+      "blocker": "Windows AppContainer 测试需要本机特定权限/配置；失败详情与应用自身的沙箱设计需进一步确认。"
+    },
+    {
       "id": "P1-MCP-01",
       "phase": "P1",
       "title": "MCP 工具/资源接入",
