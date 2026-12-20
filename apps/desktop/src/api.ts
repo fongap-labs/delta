@@ -14,6 +14,8 @@ import {
   directApproval,
   directCreateAutomation,
   directDeleteAutomation,
+  describeAutomationCron,
+  buildAutomationCron,
   fetchProviderModels,
   directFollowUp,
   directGetProtocols,
@@ -2045,6 +2047,25 @@ export async function updateAutomation(id: string, changes: Record<string, any>)
 
 export async function deleteAutomation(id: string) {
   return await directDeleteAutomation(id);
+}
+
+export interface CronView {
+  time: string;
+  freq: string;
+  custom: boolean;
+  raw?: string;
+}
+
+/** The editor's view of a stored cron expression; custom ones keep their raw text. */
+export async function describeCron(cron?: string | null): Promise<CronView> {
+  return throwOnError(await describeAutomationCron(cron ?? ""));
+}
+
+/** The five-field expression for the editor's time and repeat choice. */
+export async function buildCron(time: string, frequency: string): Promise<string> {
+  const out = throwOnError(await buildAutomationCron(time, frequency));
+  if (!out.ok) throw new Error(String(out.error));
+  return String(out.cron);
 }
 
 export interface PreparedRun {

@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { I18nProvider } from "@delta/i18n/I18nContext";
-import { getConnectors, getRecentChannels, connectConnector } from "../api";
+import { buildCron, getConnectors, getRecentChannels, connectConnector } from "../api";
 import { AutomationQuickstart } from "./AutomationQuickstart";
 
 vi.mock("../api", () => ({
+  buildCron: vi.fn(),
   getConnectors: vi.fn(),
   getRecentChannels: vi.fn(),
   connectConnector: vi.fn(),
@@ -46,6 +47,15 @@ beforeEach(() => {
   vi.mocked(getConnectors).mockResolvedValue([]);
   vi.mocked(getRecentChannels).mockResolvedValue([]);
   vi.mocked(connectConnector).mockResolvedValue({ ok: true } as never);
+  // The real runtime owns cron semantics; the mock only echoes the expected expression.
+  vi.mocked(buildCron).mockImplementation(async (time: string, day: string) => {
+    const [hour, minute] = time.split(":").map(Number);
+    const dow: Record<string, string> = {
+      mon: "1", tue: "2", wed: "3", thu: "4", fri: "5", sat: "6", sun: "0",
+      weekdays: "1-5", daily: "*",
+    };
+    return `${minute || 0} ${hour || 9} * * ${dow[day] ?? "*"}`;
+  });
 });
 afterEach(cleanup);
 
@@ -66,7 +76,7 @@ describe("automation quickstart shared controls", () => {
     expect(create.disabled).toBe(false);
     expect(onCreate).not.toHaveBeenCalled();
     fireEvent.click(create);
-    expect(onCreate).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(onCreate).toHaveBeenCalledWith({
       title: "Morning news briefing",
       instructions: expect.any(String),
@@ -75,7 +85,7 @@ describe("automation quickstart shared controls", () => {
     });
   });
 
-  it("retains scheduling input semantics while using the shared field and button", () => {
+  it("retains scheduling input semantics while using the shared field and button", async () => {
     const onCreate = vi.fn();
     view(onCreate);
     fireEvent.click(screen.getByTestId("qs-template-cleanup"));
@@ -83,6 +93,7 @@ describe("automation quickstart shared controls", () => {
     expect(time.className).toContain("ds-field");
     fireEvent.change(time, { target: { value: "13:15" } });
     fireEvent.click(screen.getByTestId("ob-create"));
+    await waitFor(() => expect(onCreate).toHaveBeenCalled());
     expect(onCreate).toHaveBeenCalledWith({
       title: "Folder cleanup",
       instructions: expect.any(String),
@@ -129,12 +140,18 @@ describe("automation quickstart shared controls", () => {
     fireEvent.click(consent);
     expect(consent.checked).toBe(false);
     fireEvent.click(create);
-    expect(onCreate).toHaveBeenLastCalledWith(expect.objectContaining({ permissions: [] }));
+    await waitFor(() =>
+      expect(onCreate).toHaveBeenLastCalledWith(expect.objectContaining({ permissions: [] })),
+    );
     fireEvent.click(consent);
     fireEvent.click(create);
-    expect(onCreate).toHaveBeenLastCalledWith(expect.objectContaining({
-      permissions: [{ tool: "send_message", target: "slack:C01", access: "write" }],
-    }));
+    await waitFor(() =>
+      expect(onCreate).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          permissions: [{ tool: "send_message", target: "slack:C01", access: "write" }],
+        }),
+      ),
+    );
   });
 
   it("disables the action when parent is already creating an automation", () => {

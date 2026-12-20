@@ -620,6 +620,10 @@ export const directUpdateAutomation = (id: string, changes: Record<string, unkno
   invokeAuthority("automation_update", { id, changes });
 export const directDeleteAutomation = (id: string) =>
   invokeAuthority("automation_delete", { id });
+export const describeAutomationCron = (cron: string) =>
+  invokeAuthority("automation_describe_cron", { cron });
+export const buildAutomationCron = (time: string, frequency: string) =>
+  invokeAuthority("automation_build_cron", { time, frequency });
 export const updateAutomationSeen = (id: string) =>
   invokeAuthority("update_automation_seen", { id });
 export const prepareAutomationRun = (id: string) =>

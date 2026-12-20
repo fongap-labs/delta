@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { I18nProvider } from "@delta/i18n/I18nContext";
 import { ScheduledView } from "./ScheduledView";
 import {
-  createAutomation, deleteAutomation, getAutomation, getAutomations,
+  buildCron, createAutomation, deleteAutomation, describeCron, getAutomation, getAutomations,
   getDenialThreshold, markAutomationSeen, pickWorkspaceFolder,
 } from "../api";
 
@@ -16,6 +16,7 @@ vi.mock("../api", () => ({
   getAutomations: vi.fn(), getDenialThreshold: vi.fn(), markAutomationSeen: vi.fn(),
   setDenialThreshold: vi.fn(), announceAutomationsChanged: vi.fn(),
   pickWorkspaceFolder: vi.fn(), updateAutomation: vi.fn(),
+  describeCron: vi.fn(), buildCron: vi.fn(),
 }));
 
 const TASK = {
@@ -43,6 +44,8 @@ beforeEach(() => {
   vi.mocked(getAutomation).mockResolvedValue({ task: TASK, runs: [] } as never);
   vi.mocked(markAutomationSeen).mockResolvedValue(undefined as never);
   vi.mocked(deleteAutomation).mockResolvedValue(undefined as never);
+  vi.mocked(describeCron).mockResolvedValue({ time: "09:00", freq: "daily", custom: false });
+  vi.mocked(buildCron).mockResolvedValue("0 9 * * *");
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
@@ -99,7 +102,7 @@ describe("ScheduledView shared UI controls", () => {
     expect(onRunNow).toHaveBeenCalledWith("task-1", "Daily report");
 
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-    const title = screen.getByRole("textbox", { name: "Title" }) as HTMLInputElement;
+    const title = (await screen.findByRole("textbox", { name: "Title" })) as HTMLInputElement;
     expect(title.className).toContain("ds-field");
     const save = screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
     expect(save.className).toContain("ds-button-primary");

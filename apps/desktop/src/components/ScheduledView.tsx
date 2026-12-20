@@ -10,6 +10,8 @@ import {
   announceAutomationsChanged,
   pickWorkspaceFolder,
   updateAutomation,
+  buildCron,
+  describeCron,
   type Automation,
   type AutomationRun,
 } from "../api";
@@ -21,7 +23,6 @@ import { LoadError, LoadingRows } from "./ViewStates";
 import { useI18n } from "@delta/i18n/I18nContext";
 import { Button } from "./ui/Button";
 import { FieldInput } from "./ui/FieldInput";
-import { fromCron, toCron } from "../scheduleCron";
 
 // Shared utility strings (the §28 page shell — mirrors IntegrationsView's constants).
 const CARD = "rounded-xl2 border border-line bg-panel";
@@ -418,19 +419,21 @@ function NewAutomationForm({
           size="sm"
           aria-busy={busy}
           disabled={!valid || busy}
-          onClick={() =>
-            onCreate(
-              trigger === "folder"
-                ? {
-                    title: title.trim(),
-                    instructions: instructions.trim(),
-                    workspace: folder,
-                    watch_folder: ".",
-                    ...(pattern.trim() ? { watch_pattern: pattern.trim() } : {}),
-                  }
-                : { title: title.trim(), instructions: instructions.trim(), cron: toCron(time, freq) },
-            )
-          }
+          onClick={async () => {
+            if (trigger === "folder") {
+              onCreate({
+                title: title.trim(),
+                instructions: instructions.trim(),
+                workspace: folder,
+                watch_folder: ".",
+                ...(pattern.trim() ? { watch_pattern: pattern.trim() } : {}),
+              });
+              return;
+            }
+            // Cron semantics live in the runtime; the form only sends its choices.
+            const cron = await buildCron(time, freq).catch(() => null);
+            if (cron) onCreate({ title: title.trim(), instructions: instructions.trim(), cron });
+          }}
         >
           {busy ? t("automation.creating") : t("automation.createAutomation")}
         </Button>
@@ -503,24 +506,32 @@ function TaskDetail({
       </Shell>
     );
 
-  const startEdit = () => {
+  const startEdit = async () => {
     setTitle(task.title);
     setInstructions(task.instructions);
-    const view = fromCron(task.schedule_raw?.cron);
-    setTime(view.time);
-    setFreq(view.freq);
-    setCustomCron(view.custom ? view.raw ?? null : null);
+    // The runtime decides whether the stored expression fits the simple editor.
+    const view = await describeCron(task.schedule_raw?.cron).catch(() => null);
+    if (view) {
+      setTime(view.time);
+      setFreq(view.freq);
+      setCustomCron(view.custom ? view.raw ?? null : null);
+    }
     setEditing(true);
   };
   const saveEdit = async () => {
     setSaving(true);
     try {
-      await updateAutomation(id, {
+      const changes: Record<string, unknown> = {
         title: title.trim(),
         instructions: instructions.trim(),
-        // A folder trigger has no time to change; sending one would turn it into a schedule.
-        ...(isFolderTask(task) ? {} : { cron: customCron ?? toCron(time, freq) }),
-      });
+      };
+      // A folder trigger has no time to change; sending one would turn it into a schedule.
+      if (!isFolderTask(task)) {
+        const cron = customCron ?? (await buildCron(time, freq).catch(() => null));
+        if (!cron) return;
+        changes.cron = cron;
+      }
+      await updateAutomation(id, changes);
       await refresh();
       setEditing(false);
     } finally {

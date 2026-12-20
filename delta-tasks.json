@@ -188,19 +188,20 @@
       "phase": "P0",
       "title": "去除前端复制的 cron 语义",
       "dependsOn": ["P0-AUDIT-01"],
-      "status": "PARTIAL",
+      "status": "DONE",
       "files": [
-        "apps/desktop/src/scheduleCron.ts",
-        "apps/desktop/src/scheduleCron.test.ts",
+        "crates/delta-core/src/automation.rs",
+        "apps/desktop/src-tauri/src/runtime_ipc.rs",
         "apps/desktop/src/components/ScheduledView.tsx",
-        "crates/delta-core/src/automation.rs"
+        "apps/desktop/src/components/AutomationQuickstart.tsx"
       ],
-      "implementation": "已修复最危险的错误行为：旧 fromCron 会对无法识别的表达式静默钳制并回退 09:00/每日，用户保存标题时就会改写 agent 生成的计划。映射抽为 scheduleCron 模块并测试；自定义表达式原样显示并在未修改时原样保存。cron 的解释仍未迁到 Runtime。",
+      "implementation": "cron 的解释与生成移入 Runtime：automation::describe_cron 返回编辑器可精确表示的时间/重复，无法表示时返回 custom 并保留原文；automation::cron_expression 接受 daily/weekdays/weekends 与 mon..sun。桌面端通过 automation_describe_cron / automation_build_cron 调用；ScheduledView 与 AutomationQuickstart 不再解析或拼接 cron，scheduleCron.ts 已删除。旧实现会对无法识别的表达式静默钳制并回退 09:00/每日，保存标题时改写 agent 生成的计划。",
       "acceptance": "UI 不再包含 cron 解析；非法表达式显示明确错误而不是静默回退。",
       "evidence": [
-        "scheduleCron.test.ts：简单表达式、空值、agent 表达式、越界值、round-trip 共 7 组",
-        "npm test: 113 文件 / 648 测试通过；npm run build 通过",
-        "npx playwright test automations.spec.ts automations-manage.spec.ts: 5 passed"
+        "cargo test -p delta-core --lib automation: 26 passed（含 round-trip、custom 保留、越界不钳制、weekday 日键）",
+        "rg -i cron apps/desktop/src：只剩 API 类型与 Rust 命令封装，无解析/拼接",
+        "npm test: 112 文件 / 638 测试通过；npm run build 通过",
+        "自动化相关 E2E（automations、automations-manage、automation-breaker、automation-toast、sidebar-automations）: 14 passed"
       ],
       "blocker": null
     },

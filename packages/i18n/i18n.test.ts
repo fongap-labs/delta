@@ -42,10 +42,12 @@ describe("i18n dictionary integrity", () => {
 
   // Untranslated entries were once left as runs of "?" (e.g. "??????"), which the
   // non-empty check above happily accepted. Two question marks in a row are never
-  // intentional Chinese punctuation, so treat them as a missing translation.
-  it("no zh value contains a question-mark placeholder", () => {
-    for (const [key, value] of Object.entries(zh)) {
-      expect(/\?{2,}/.test(value), key).toBe(false);
+  // intentional punctuation, so treat them as a missing translation in any locale.
+  it("no value contains a question-mark placeholder", () => {
+    for (const [name, dict] of Object.entries({ en, zh })) {
+      for (const [key, value] of Object.entries(dict as Record<string, string>)) {
+        expect(/\?{2,}/.test(value), `${name}:${key}`).toBe(false);
+      }
     }
   });
 
