@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
 import { auditDesignSystem } from './design-system-audit.ts'
-import { requireValue } from './design-system-utils.ts'
+import { primitiveTokenEntries, requireValue } from './design-system-utils.ts'
 
 const root = resolve(import.meta.dirname, '..')
 const themeRoot = join(root, 'packages/client/ui-theme')
@@ -137,8 +137,7 @@ function validateSources(sources: Sources): void {
   for (const theme of ['light', 'dark'] as const) {
     const themeValues = theme === 'light' ? sources.light.tokens : sources.dark.tokens
     const definitions = new Map<string, string>([
-      ...Object.entries(sources.primitive.tokens),
-      ...Object.entries(sources.primitive.colors),
+      ...primitiveTokenEntries(sources),
       ['--delta-color-brand-primary-light', sources.primitive.brand.primary.light],
       ['--delta-color-brand-primary-dark', sources.primitive.brand.primary.dark],
       ...Object.entries(themeValues).map(([name, value]) => [name, cssValue(value, theme)] as const),

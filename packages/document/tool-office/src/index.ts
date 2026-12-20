@@ -37,6 +37,10 @@ export type { OfficeToolErrorCode } from './error.ts'
 /** Render one canonical tool value as raw JSON text. */
 const renderJson = (_args: unknown, value: unknown) => [{ type: 'text' as const, text: JSON.stringify(value) }]
 
+/** Present one Office edit call with its input path. */
+const presentEditCall = (args: { input: string }) =>
+  ({ card: 'generic' as const, title: `Edit ${args.input}`, kind: 'edit' as const, locations: [{ path: args.input }] })
+
 /** Cordis plugin name used by Loader diagnostics. */
 export const name = 'tool-office'
 
@@ -629,7 +633,7 @@ export function apply(ctx: Context, config: Config): void {
         })),
       }
     },
-    presentCall: args => ({ card: 'generic', title: `Edit ${args.input}`, kind: 'edit', locations: [{ path: args.input }] }),
+    presentCall: presentEditCall,
   }), { when })
   ctx.tools.register(defineTool({
     name: 'office_edit_presentation',
@@ -710,7 +714,7 @@ export function apply(ctx: Context, config: Config): void {
         shapes: result.shapes.map(shape => ({ slide: shape.slide, shape: shape.shape, text: shape.text })),
       }
     },
-    presentCall: args => ({ card: 'generic', title: `Edit ${args.input}`, kind: 'edit', locations: [{ path: args.input }] }),
+    presentCall: presentEditCall,
   }), { when })
   ctx.tools.register(defineTool({
     name: 'office_pdf',
