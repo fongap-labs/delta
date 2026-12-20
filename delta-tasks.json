@@ -293,7 +293,9 @@
         "capability 串行运行（终止前）：89 ok / 5 FAILED，全部集中在 Windows AppContainer：host::sandbox_dispatch_tests 2 项与 windows_appcontainer_sandbox::tests 3 项",
         "同一轮中 job_object_configuration_applies_memory_process_and_time_limits 通过",
         "单独运行 appcontainer_limits_filesystem_access 超过 10 分钟仍未结束（挂起），已终止",
-        "runtime 组 227 项、其余 28 个模块组 690 项、agent 组 51 项均通过"
+        "runtime 组 227 项、28 个模块组 690 项、agent 组 51 项、其余 15 组 169 项均通过",
+        "集成测试 contract_wire/redaction_golden/headless_serve/tool_loop_e2e/native_recovery_e2e 全部通过",
+        "唯一未通过的是需要 AppContainer 权限的 5 项；它们同时挂起导致整套超过 1 小时"
       ],
       "blocker": "Windows AppContainer 测试需要本机特定权限/配置；失败详情与应用自身的沙箱设计需进一步确认。"
     },
