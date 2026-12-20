@@ -20,15 +20,16 @@ use windows_sys::Win32::Foundation::{
     WAIT_OBJECT_0, WAIT_TIMEOUT,
 };
 use windows_sys::Win32::Security::Authorization::{
-    ConvertSidToStringSidW, GetNamedSecurityInfoW, SetEntriesInAclW, SetNamedSecurityInfoW,
-    EXPLICIT_ACCESS_W, GRANT_ACCESS, NO_MULTIPLE_TRUSTEE, REVOKE_ACCESS, SE_FILE_OBJECT,
-    TRUSTEE_IS_SID, TRUSTEE_IS_UNKNOWN, TRUSTEE_W,
+    ConvertSidToStringSidW, ConvertStringSidToSidW, GetNamedSecurityInfoW, SetEntriesInAclW,
+    SetNamedSecurityInfoW, EXPLICIT_ACCESS_W, GRANT_ACCESS, NO_MULTIPLE_TRUSTEE, REVOKE_ACCESS,
+    SE_FILE_OBJECT, TRUSTEE_IS_SID, TRUSTEE_IS_UNKNOWN, TRUSTEE_W,
 };
 use windows_sys::Win32::Security::Isolation::{
     CreateAppContainerProfile, DeleteAppContainerProfile, GetAppContainerFolderPath,
 };
 use windows_sys::Win32::Security::{
-    FreeSid, DACL_SECURITY_INFORMATION, SECURITY_ATTRIBUTES, SECURITY_CAPABILITIES,
+    AddAccessAllowedAce, EqualSid, FreeSid, GetAce, InitializeAcl, ACCESS_ALLOWED_ACE, ACL,
+    ACL_REVISION, DACL_SECURITY_INFORMATION, PSID, SECURITY_ATTRIBUTES, SECURITY_CAPABILITIES,
     SUB_CONTAINERS_AND_OBJECTS_INHERIT,
 };
 use windows_sys::Win32::Storage::FileSystem::{
@@ -42,6 +43,7 @@ use windows_sys::Win32::System::JobObjects::{
     JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
 };
 use windows_sys::Win32::System::Pipes::CreatePipe;
+use windows_sys::Win32::System::SystemServices::ACCESS_ALLOWED_ACE_TYPE;
 use windows_sys::Win32::System::Threading::{
     CreateProcessW, DeleteProcThreadAttributeList, GetExitCodeProcess,
     InitializeProcThreadAttributeList, ResumeThread, UpdateProcThreadAttribute,
@@ -347,7 +349,9 @@ impl AclGrants {
                     path.display()
                 ));
             }
-            self.add_acl(path, FILE_TRAVERSE, false)?;
+            if !ancestor_is_traversable(path, self.sid) {
+                self.add_acl(path, FILE_TRAVERSE, false)?;
+            }
             ancestor = path.parent();
         }
         let should_inherit = metadata.is_dir();
@@ -370,6 +374,89 @@ impl Drop for AclGrants {
             let _ = update_acl(path, self.sid, 0, false, REVOKE_ACCESS);
         }
     }
+}
+
+/// Whether this DACL already lets one of `trustees` traverse the directory.
+///
+/// AppContainer tokens carry the package SID and ALL APPLICATION PACKAGES (and
+/// Everyone on most systems), so a directory that already grants traverse to one
+/// of them needs no extra ACE. Not mutating shared ancestors matters twice: the
+/// write can block for minutes behind an ACL filter, and every added ACE must be
+/// revoked later.
+fn acl_grants_traverse(acl: *const ACL, trustees: &[PSID]) -> bool {
+    if acl.is_null() {
+        return false;
+    }
+    // SAFETY: `acl` points at a live ACL owned by the caller.
+    let count = unsafe { (*acl).AceCount };
+    for index in 0..u32::from(count) {
+        let mut raw = null_mut();
+        // SAFETY: the index is below AceCount and `raw` is a valid output.
+        if unsafe { GetAce(acl, index, &mut raw) } == 0 || raw.is_null() {
+            return false;
+        }
+        // SAFETY: GetAce returned a pointer to an ACE inside the ACL.
+        let ace = unsafe { &*(raw as *const ACCESS_ALLOWED_ACE) };
+        if u32::from(ace.Header.AceType) != ACCESS_ALLOWED_ACE_TYPE {
+            continue;
+        }
+        if ace.Mask & FILE_TRAVERSE == 0 {
+            continue;
+        }
+        let sid = std::ptr::addr_of!(ace.SidStart) as PSID;
+        // SAFETY: the SID starts at SidStart and each trustee is a valid SID.
+        if trustees
+            .iter()
+            .any(|trustee| unsafe { EqualSid(sid, *trustee) } != 0)
+        {
+            return true;
+        }
+    }
+    false
+}
+
+/// Whether the directory already grants traverse to this sandbox token.
+/// Reads only; any failure answers `false` so the caller keeps the old
+/// grant-an-ACE behaviour.
+fn ancestor_is_traversable(path: &Path, sid: PSID) -> bool {
+    let mut trustees: Vec<PSID> = vec![sid];
+    let mut allocated: Vec<HLOCAL> = Vec::new();
+    // The well-known SIDs an AppContainer token is expected to carry.
+    for text in ["S-1-1-0", "S-1-15-2-1"] {
+        let text = wide(text);
+        let mut raw = null_mut();
+        // SAFETY: the string is NUL-terminated and `raw` is a valid output.
+        if unsafe { ConvertStringSidToSidW(text.as_ptr(), &mut raw) } != 0 && !raw.is_null() {
+            trustees.push(raw);
+            allocated.push(raw as HLOCAL);
+        }
+    }
+    let path_wide = wide_os(path.as_os_str());
+    let mut acl = null_mut();
+    let mut descriptor = null_mut();
+    // SAFETY: the path is NUL-terminated and the outputs are valid locals.
+    let status = unsafe {
+        GetNamedSecurityInfoW(
+            path_wide.as_ptr(),
+            SE_FILE_OBJECT,
+            DACL_SECURITY_INFORMATION,
+            null_mut(),
+            null_mut(),
+            &mut acl,
+            null_mut(),
+            &mut descriptor,
+        )
+    };
+    let granted = status == 0 && acl_grants_traverse(acl, &trustees);
+    unsafe {
+        if !descriptor.is_null() {
+            LocalFree(descriptor as HLOCAL);
+        }
+        for raw in allocated {
+            LocalFree(raw);
+        }
+    }
+    granted
 }
 
 fn update_acl(
@@ -1206,6 +1293,50 @@ mod tests {
             String::from_utf8_lossy(&stderr)
         );
         (exit.code.unwrap_or(-1), output)
+    }
+
+    fn test_sid(text: &str) -> PSID {
+        let text = wide(text);
+        let mut sid = null_mut();
+        // SAFETY: the string is NUL-terminated and `sid` is a valid output.
+        assert_ne!(
+            unsafe { ConvertStringSidToSidW(text.as_ptr(), &mut sid) },
+            0
+        );
+        sid
+    }
+
+    #[test]
+    fn traverse_detection_only_counts_allow_aces_for_the_trustees() {
+        let mut buffer = vec![0u32; 256];
+        let acl = buffer.as_mut_ptr() as *mut ACL;
+        // SAFETY: the buffer is larger than the ACL we build inside it.
+        assert_ne!(
+            unsafe { InitializeAcl(acl, (buffer.len() * 4) as u32, ACL_REVISION) },
+            0
+        );
+        let everyone = test_sid("S-1-1-0");
+        let packages = test_sid("S-1-15-2-1");
+        // A plain read grant is not traverse.
+        assert_ne!(
+            unsafe { AddAccessAllowedAce(acl, ACL_REVISION, FILE_GENERIC_READ, everyone) },
+            0
+        );
+        assert!(!acl_grants_traverse(acl, &[everyone]));
+        assert!(!acl_grants_traverse(acl, &[packages]));
+        // Adding traverse for the package SID satisfies that trustee only.
+        assert_ne!(
+            unsafe { AddAccessAllowedAce(acl, ACL_REVISION, FILE_TRAVERSE, packages) },
+            0
+        );
+        assert!(acl_grants_traverse(acl, &[packages]));
+        assert!(acl_grants_traverse(acl, &[everyone, packages]));
+        assert!(!acl_grants_traverse(acl, &[everyone]));
+        // SAFETY: both SIDs were allocated by ConvertStringSidToSidW.
+        unsafe {
+            LocalFree(everyone as HLOCAL);
+            LocalFree(packages as HLOCAL);
+        }
     }
 
     #[test]

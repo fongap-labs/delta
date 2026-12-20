@@ -154,7 +154,7 @@
         "cargo test -p delta-core --lib runtime: 227 passed / 1 ignored",
         "delta-core 集成测试：contract_wire 23、redaction_golden 4、headless_serve 1、tool_loop_e2e 2、native_recovery_e2e 1，全部通过",
         "全量 Playwright E2E 在无并发负载时 196 passed（并发运行 Rust 测试时有 5 项时序抖动，复跑通过）",
-        "完整 delta-core 测试套件在本机超过单命令 1 小时上限（既有规模问题，非 workspace 引入），因此按模块分组验证",
+        "修复 AppContainer ACL 阻塞后：cargo test -p delta-core --lib = 1177 passed / 0 failed / 6 ignored（35s）",
         "sherpa-onnx 原生库：直连 GitHub Releases 超时（WinError 10060），通过本机系统代理 127.0.0.1:7890 运行 scripts/fetch_sherpa_archive.py 成功并按钉住的 SHA-256 校验",
         "cargo test -p delta-stt --locked: 7 passed / 1 ignored",
         "依赖对齐：delta-stt 的 sherpa-onnx 由解析出的 2.0.4 固定为 =2.0.1，与 .github/sherpa-archives.json 的钉子及桌面壳锁文件一致，避免 rust-crates 分片回退到未校验的 2.0.4 下载；cargo metadata --locked 通过"
@@ -285,9 +285,9 @@
       "phase": "P0",
       "title": "完整 Rust 测试套件在本机无法完成",
       "dependsOn": ["P0-AUDIT-01"],
-      "status": "BLOCKED",
-      "files": ["crates/delta-core/src/capability/windows_appcontainer_sandbox.rs"],
-      "implementation": "delta-core 的完整 cargo test 超过单命令 1 小时；串行运行 capability 组时，Windows AppContainer 沙箱用例失败并长时间挂起。已用临时诊断标记定位：挂起发生在 AclGrants::grant_path 对祖先目录 C:\\Users\\Fong\\AppData\\Local\\Temp 执行 ACL 更新时，CreateProcessW 从未到达。",
+      "status": "DONE",
+      "files": ["crates/delta-core/src/capability/windows_appcontainer_sandbox.rs", "crates/delta-core/Cargo.toml"],
+      "implementation": "根因：AclGrants::grant_path 对所有祖先目录无条件写入 traverse ACE，对共享目录（用户 Temp、AppData）的 SetNamedSecurityInfoW 长时间阻塞。修复：先只读检查 DACL 是否已对沙箱 SID、Everyone 或 ALL APPLICATION PACKAGES 授予 FILE_TRAVERSE，已授予则跳过 ACL 写入；检查失败时保持原行为。纯判定逻辑新增单测。",
       "acceptance": "capability 组全部通过，或确认失败仅由本机环境导致并记录；完整套件有可复现的分组执行方式。",
       "evidence": [
         "capability 串行运行（终止前）：89 ok / 5 FAILED，全部集中在 Windows AppContainer：host::sandbox_dispatch_tests 2 项与 windows_appcontainer_sandbox::tests 3 项",
@@ -297,9 +297,11 @@
         "因该测试持有 shell 测试互斥锁，其余 AppContainer 用例随之阻塞，表现为整组挂起",
         "runtime 组 227 项、28 个模块组 690 项、agent 组 51 项、其余 15 组 169 项均通过",
         "集成测试 contract_wire/redaction_golden/headless_serve/tool_loop_e2e/native_recovery_e2e 全部通过",
-        "唯一未通过的是需要 AppContainer 权限的 5 项；它们同时挂起导致整套超过 1 小时"
+        "修复后：cargo test -p delta-core --lib = 1177 passed / 0 failed / 6 ignored，35.43 秒完成",
+        "修复后：capability 组 102 passed；AppContainer 相关 11 项全部通过（此前 5 项失败并挂起）",
+        "新增测试 traverse_detection_only_counts_allow_aces_for_the_trustees 通过"
       ],
-      "blocker": "挂起位于对共享祖先目录（用户 Temp）的 ACL 修改调用。需决定是否避免修改共享祖先目录或为其设界；本机可能是安全软件/ACL 环境导致，没有可用的干净沙箱环境无法判定。"
+      "blocker": null
     },
     {
       "id": "P1-MCP-01",
