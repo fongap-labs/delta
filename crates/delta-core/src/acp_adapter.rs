@@ -1006,6 +1006,34 @@ mod tests {
         assert!(saw_cancelled);
     }
 
+    /// A real ACP agent, when the environment names one:
+    /// `DELTA_ACP_TEST_SERVER='{"program":"...opencode-cli.exe","args":["acp"],"env":{...}}'`.
+    /// The agent handshake (initialize + session/new) is the assertion; the prompt turn is
+    /// cancelled because a real agent needs its own model credentials to answer.
+    /// Kept opt-in so the normal suite stays hermetic.
+    #[test]
+    #[ignore = "needs a real ACP agent: set DELTA_ACP_TEST_SERVER to a JSON ProcessCommand"]
+    fn a_real_acp_agent_handshakes() {
+        let Some(raw) = std::env::var_os("DELTA_ACP_TEST_SERVER") else {
+            eprintln!("skipped: DELTA_ACP_TEST_SERVER is not set");
+            return;
+        };
+        let command: ProcessCommand =
+            serde_json::from_str(&raw.to_string_lossy()).expect("DELTA_ACP_TEST_SERVER is JSON");
+        let mut real = descriptor();
+        real.id = "real-acp".to_string();
+        let mut session = AcpAgentAdapter::new(real, command)
+            .start(request(None))
+            .expect("the real ACP agent accepted initialize and session/new");
+        // Started is queued only after both setup requests succeeded.
+        let event = next_until(&mut session, |event| {
+            matches!(event, AgentEvent::Started { .. })
+        });
+        assert!(matches!(event, AgentEvent::Started { .. }));
+        // Do not leave the nested agent running with a prompt it cannot answer.
+        let _ = session.cancel();
+    }
+
     /// The controlled ACP child used by the tests above. It is ignored so a
     /// normal run never executes it, and inert unless the adapter set its marker.
     #[test]

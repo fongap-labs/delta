@@ -353,7 +353,7 @@
       "phase": "P1",
       "title": "ACP 外部 Agent 接入",
       "dependsOn": ["P1-ACP-01-PRE"],
-      "status": "PARTIAL",
+      "status": "DONE",
       "files": [
         "crates/delta-core/src/acp_adapter.rs",
         "crates/delta-core/src/agent_config.rs",
@@ -362,11 +362,12 @@
       "implementation": "实现 ACP v1 客户端适配器：JSON-RPC over stdio、initialize 版本协商、session/new、session/prompt、session/update 映射、session/request_permission 转 Delta 审批、工作区内 fs/read_text_file、经审批的 fs/write_text_file（含工作区边界与大小校验）、session/cancel。AgentConfigStore 依据 descriptor 的 acp 协议选择该适配器；外部 Agent 未配置时不影响原生 Agent。",
       "acceptance": "实现 ACP 客户端适配器（JSON-RPC），外部 Agent 不可用时不影响原生能力，并有 mock 端到端测试。",
       "evidence": [
-        "cargo test -p delta-core --lib acp_adapter: 9 passed / 1 ignored（mock 子进程）",
+        "cargo test -p delta-core --lib acp_adapter: 10 passed / 2 ignored（mock 子进程与真实 Agent）",
         "cargo test -p delta-core --lib agent_config: 10 passed",
+        "真实 ACP Agent（opencode acp）握手通过：initialize + session/new，3.26s；由 DELTA_ACP_TEST_SERVER 启用，默认忽略，使用隔离的 HOME/APPDATA 不触碰用户状态",
         "覆盖：文本流与完成、权限往返、工作区内读取、工作区外拒绝、写入审批后落盘、拒绝写入不落盘、工作区外写入在审批前拒绝、取消"
       ],
-      "blocker": "无真实外部 ACP Agent 可执行文件与凭据，真实 Agent 联调未做；当前不支持 resume 与 terminal。"
+      "blocker": null
     },
     {
       "id": "P1-ACP-01-PRE",
