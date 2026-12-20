@@ -35,6 +35,7 @@
 |---|---|
 | [Headless 运行](operations/headless.md) | 无界面入口与容器示例 |
 | [性能基线](operations/performance-baseline.md) | 关键路径测量方式 |
+| [OpenAPI 接入](operations/openapi-sources.md) | 外部业务 API 的配置与安全边界 |
 | [Windows 代码签名](operations/windows-code-signing.md) | 签名流程与密钥 |
 | [GitHub 仓库设置](operations/github-repository-settings.md) | 分支、规则与平台设置 |
 
