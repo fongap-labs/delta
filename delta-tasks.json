@@ -437,15 +437,19 @@
       "phase": "P3",
       "title": "上下文、记忆与经验复用",
       "dependsOn": [],
-      "status": "PARTIAL",
+      "status": "DONE",
       "files": [
         "crates/delta-core/src/context_engine.rs",
         "crates/delta-core/src/memory.rs",
         "crates/delta-core/src/memory_promotion.rs"
       ],
-      "implementation": "上下文预算/压缩、持久记忆、用户规则与经验晋级闭环已存在。",
+      "implementation": "上下文预算/压缩、持久记忆、用户规则与经验晋级闭环已存在。晋级闭环为 propose→evaluate→promote/reject→rollback，带版本与历史；记忆注入只在启用且相关时发生，账本只记 id 不记正文。",
       "acceptance": "任务→验证→经验提取→审查→技能沉淀→复用闭环具备端到端证据；用户可查看、修改、删除、关闭记忆。",
-      "evidence": ["模块与测试存在；CHANGELOG 记录经验晋级闭环与记忆注入"],
+      "evidence": [
+        "memory/memory_promotion 模块测试 39 项通过：候选在晋级前无效、评估问题说明、弱候选需验证、未评估/不合格拒绝晋级、授权不匹配拒绝、按标题版本化与回滚保留历史、损坏文件失败即关闭",
+        "context_engine 15 项通过（预算、压缩触发、受保护边界）",
+        "runtime 注入测试 3 项通过：只在启用且相关时编译记忆、注入到最新用户消息、按 id 标记与记账"
+      ],
       "blocker": null
     },
     {
