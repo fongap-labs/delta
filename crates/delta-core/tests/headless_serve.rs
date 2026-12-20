@@ -96,15 +96,25 @@ fn serve_answers_the_control_plane_as_a_standalone_process() {
     assert!(body.contains("\"ok\":true"), "{body}");
 
     // The generic control endpoint a Web client uses reaches the same Runtime ports.
-    let payload = r#"{"op":"sessions.list"}"#;
-    let request = format!(
-        "POST /control HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer secret\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{payload}",
-        payload.len()
-    );
-    let (code, _, body) = exchange(&address, &request);
+    let post_control = |payload: &str| {
+        let request = format!(
+            "POST /control HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer secret\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{payload}",
+            payload.len()
+        );
+        exchange(&address, &request)
+    };
+    let (code, _, body) = post_control(r#"{"op":"sessions.list"}"#);
     assert_eq!(code, 200);
     assert!(body.contains("\"ok\":true"), "{body}");
     assert!(body.contains("\"sessions\""), "{body}");
+
+    let (code, _, body) = post_control(r#"{"op":"projects.list"}"#);
+    assert_eq!(code, 200);
+    assert!(body.contains("\"projects\""), "{body}");
+
+    let (code, _, body) = post_control(r#"{"op":"egress.settings"}"#);
+    assert_eq!(code, 200);
+    assert!(body.contains("\"ok\":true"), "{body}");
 
     let (code, _, _) = exchange(
         &address,

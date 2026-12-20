@@ -177,15 +177,17 @@ impl Read for SseStream {
     }
 }
 
+fn with_ok(mut value: Value) -> Value {
+    if let Some(object) = value.as_object_mut() {
+        object.entry("ok").or_insert(json!(true));
+    }
+    value
+}
+
 /// A runtime port that answers with `ok` on success and `error` on failure.
 fn authority(result: Result<Value, String>) -> Value {
     match result {
-        Ok(mut value) => {
-            if let Some(object) = value.as_object_mut() {
-                object.entry("ok").or_insert(json!(true));
-            }
-            value
-        }
+        Ok(value) => with_ok(value),
         Err(error) => json!({"ok": false, "error": error}),
     }
 }
@@ -231,6 +233,41 @@ pub fn control_operation(plane: &CoreControlPlane, request: &Value) -> Value {
             Some(session) => authority(plane.delete_session(session)),
             None => json!({"ok": false, "error": "session is required"}),
         },
+        Some("models.settings") => authority(
+            plane
+                .models()
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .settings(),
+        ),
+        Some("models.providers") => authority(
+            plane
+                .models()
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .providers(),
+        ),
+        Some("models.protocols") => plane
+            .models()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .protocols(),
+        Some("egress.settings") => authority(plane.egress_settings()),
+        Some("skills.list") => match plane.skills().list(text("workspace")) {
+            Ok(skills) => json!({"ok": true, "skills": skills}),
+            Err(error) => json!({"ok": false, "error": error.to_string()}),
+        },
+        Some("mcp.list") => with_ok(plane.mcp_list_runtime()),
+        Some("automations.list") => match plane
+            .automations()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .list()
+        {
+            Ok(tasks) => json!({"ok": true, "tasks": tasks}),
+            Err(error) => json!({"ok": false, "error": error.to_string()}),
+        },
+        Some("projects.list") => authority(plane.projects().list()),
         Some("runtime.state") => match text("session") {
             Some(session) => plane.runtime_state(session),
             None => json!({"ok": false, "error": "session is required"}),
@@ -868,6 +905,24 @@ mod tests {
         assert_eq!(status, 200);
         assert_eq!(body["ok"], true, "{body}");
         assert!(body["sessions"].is_array(), "{body}");
+
+        for op in ["models.settings", "egress.settings"] {
+            let (_, body) = post(&format!(r#"{{"op":"{op}"}}"#));
+            assert_eq!(body["ok"], true, "{op}: {body}");
+        }
+        // Provider rows and protocols keep the array shape the desktop transport expects.
+        let (_, body) = post(r#"{"op":"models.providers"}"#);
+        assert!(body.is_array(), "{body}");
+        let (_, body) = post(r#"{"op":"models.protocols"}"#);
+        assert!(body.is_array(), "{body}");
+        let (_, body) = post(r#"{"op":"skills.list"}"#);
+        assert!(body["skills"].is_array(), "{body}");
+        let (_, body) = post(r#"{"op":"mcp.list"}"#);
+        assert!(body["servers"].is_array(), "{body}");
+        let (_, body) = post(r#"{"op":"automations.list"}"#);
+        assert!(body["tasks"].is_array(), "{body}");
+        let (_, body) = post(r#"{"op":"projects.list"}"#);
+        assert!(body["projects"].is_array(), "{body}");
 
         let (_, body) = post(r#"{"op":"runtime.state","session":"missing"}"#);
         assert_eq!(body["ok"], true, "{body}");

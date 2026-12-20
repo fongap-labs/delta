@@ -154,6 +154,12 @@ curl -X POST -H "Authorization: Bearer $DELTA_HEADLESS_HTTP_TOKEN" \
 | `session.rename` | `session`、`title` | 重命名会话 |
 | `session.flags` | `session`、`pinned?`、`archived?` | 修改会话标记 |
 | `session.delete` | `session` | 删除会话 |
+| `models.settings` / `models.providers` / `models.protocols` | 无 | 模型与提供商设置（只读） |
+| `egress.settings` | 无 | 出境档位设置 |
+| `skills.list` | `workspace?` | 技能列表 |
+| `mcp.list` | 无 | MCP 服务器与状态 |
+| `automations.list` | 无 | 定时任务列表 |
+| `projects.list` | 无 | 项目分组 |
 | `runtime.state` | `session` | 查询运行状态 |
 | `runtime.run` | `input`、`session?`、`workspace?`、`model?`、`mode?`、`skill?`、`maxIterations?`、`maxRetries?` | 启动一轮运行，事件经 `/events` 推送 |
 | `runtime.cancel` | `session` | 取消运行 |

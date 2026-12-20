@@ -482,7 +482,7 @@
       "dependsOn": ["P5-DEPLOY-01"],
       "status": "TODO",
       "files": [],
-      "implementation": "Web 客户端仍未实现。前置命令面已推进：POST /control 暴露 sessions.list、session.messages/rename/flags/delete、runtime.state/run/cancel/steer/followUp 与 inbox 操作，运行事件经 /events SSE 推送。",
+      "implementation": "Web 客户端仍未实现。前置命令面已推进：POST /control 暴露 sessions.list、session.messages/rename/flags/delete、models.settings/providers/protocols、egress.settings、skills.list、mcp.list、automations.list、projects.list、runtime.state/run/cancel/steer/followUp 与 inbox 操作，运行事件经 /events SSE 推送。",
       "acceptance": "复用 Experience 组件与 Runtime 合同，不复制核心业务逻辑。",
       "evidence": [
         "docs/operations/headless.md：通用控制端点与操作表",
