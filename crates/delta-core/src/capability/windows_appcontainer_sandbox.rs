@@ -28,9 +28,8 @@ use windows_sys::Win32::Security::Isolation::{
     CreateAppContainerProfile, DeleteAppContainerProfile, GetAppContainerFolderPath,
 };
 use windows_sys::Win32::Security::{
-    AddAccessAllowedAce, EqualSid, FreeSid, GetAce, InitializeAcl, ACCESS_ALLOWED_ACE, ACL,
-    ACL_REVISION, DACL_SECURITY_INFORMATION, PSID, SECURITY_ATTRIBUTES, SECURITY_CAPABILITIES,
-    SUB_CONTAINERS_AND_OBJECTS_INHERIT,
+    EqualSid, FreeSid, GetAce, ACCESS_ALLOWED_ACE, ACL, DACL_SECURITY_INFORMATION, PSID,
+    SECURITY_ATTRIBUTES, SECURITY_CAPABILITIES, SUB_CONTAINERS_AND_OBJECTS_INHERIT,
 };
 use windows_sys::Win32::Storage::FileSystem::{
     FILE_DELETE_CHILD, FILE_GENERIC_EXECUTE, FILE_GENERIC_READ, FILE_GENERIC_WRITE, FILE_TRAVERSE,
@@ -1294,6 +1293,8 @@ mod tests {
         );
         (exit.code.unwrap_or(-1), output)
     }
+
+    use windows_sys::Win32::Security::{AddAccessAllowedAce, InitializeAcl, ACL_REVISION};
 
     fn test_sid(text: &str) -> PSID {
         let text = wide(text);
