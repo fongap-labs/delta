@@ -871,7 +871,7 @@ it('writes and verifies a document from the product entry with keyless replay', 
       },
     })}\n`)
     expect(await waitForLine(lines, value => value.id === 2, () => stderr)).toMatchObject({
-      id: 2, result: { messageId: expect.any(String) as unknown },
+      id: 2, result: { messageId: expect.any(String) },
     })
     await waitForLine(lines, (value) => {
       const params = value.params as { sessionId?: string; event?: { type?: string } } | undefined

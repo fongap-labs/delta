@@ -67,23 +67,23 @@ function grantThenFailApi(): { api: Win32Bindings; failReads: () => void } {
 
 describe('AclWriteGrant failure paths', () => {
   it('create fails closed: a SID parse failure throws before anything is granted', () => {
-    const api = {
+    const api = stubBindings({
       convertStringSidToSidW: vi.fn(() => 0),
       getLastError: vi.fn(() => 87),
       formatMessageW: vi.fn(() => 0),
-    } as unknown as Win32Bindings
+    })
     expect(() => AclWriteGrant.create('S-1-4-abc-1', api)).toThrow(/ConvertStringSidToSidW/)
   })
 
   it('create fails closed: a null SID pointer is rejected', () => {
-    const api = {
+    const api = stubBindings({
       convertStringSidToSidW: vi.fn((_sid: string, slot: NativePtr) => {
         koffi.encode(slot, PVOID, 0n)
         return 1
       }),
       getLastError: vi.fn(() => 87),
       formatMessageW: vi.fn(() => 0),
-    } as unknown as Win32Bindings
+    })
     expect(() => AclWriteGrant.create('S-1-4-42-42', api)).toThrow(/null SID/)
   })
 
@@ -150,23 +150,23 @@ describe('AclWriteGrant failure paths', () => {
 
 describe('grantReadAccess failure paths', () => {
   it('fails closed when the SID string cannot be parsed', () => {
-    const api = {
+    const api = stubBindings({
       convertStringSidToSidW: vi.fn(() => 0),
       getLastError: vi.fn(() => 87),
       formatMessageW: vi.fn(() => 0),
-    } as unknown as Win32Bindings
+    })
     expect(() => grantReadAccess('C:\\granted', 'S-1-15-2-1', api)).toThrow(/ConvertStringSidToSidW/)
   })
 
   it('rejects a null parsed SID', () => {
-    const api = {
+    const api = stubBindings({
       convertStringSidToSidW: vi.fn((_sid: string, slot: NativePtr) => {
         koffi.encode(slot, PVOID, 0n)
         return 1
       }),
       getLastError: vi.fn(() => 87),
       formatMessageW: vi.fn(() => 0),
-    } as unknown as Win32Bindings
+    })
     expect(() => grantReadAccess('C:\\granted', 'S-1-15-2-1', api)).toThrow(/null SID/)
   })
 })

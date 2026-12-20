@@ -11,6 +11,7 @@ export interface RpcErrorPayload {
   code?: string
 }
 
+/** JSON-safe wire form of one bridged value or handle reference. */
 export type EncodedValue =
   | { t: 'undefined' }
   | { t: 'prim'; v: string | number | boolean | null }
@@ -25,6 +26,7 @@ export type EncodedValue =
   | { t: 'error'; name: string; message: string; stack?: string; code?: string }
   | { t: 'signal'; aborted: boolean }
 
+/** Transport surface of one RPC connection. */
 export interface RpcChannel {
   send(message: unknown): void
   onMessage(listener: (message: unknown) => void): void
@@ -33,6 +35,11 @@ export interface RpcChannel {
 
 type Callable = (...args: unknown[]) => unknown
 
+/**
+ * Serialize a thrown value into the structured RPC error payload.
+ * @param error - thrown value, usually an Error instance
+ * @returns the wire payload carrying name, message, stack, and code
+ */
 export function encodeRpcError(error: unknown): RpcErrorPayload {
   if (error instanceof Error) {
     const payload: RpcErrorPayload = { name: error.name, message: error.message }
@@ -44,6 +51,11 @@ export function encodeRpcError(error: unknown): RpcErrorPayload {
   return { name: 'Error', message: String(error) }
 }
 
+/**
+ * Rebuild an Error from the structured RPC error payload.
+ * @param payload - wire payload produced by encodeRpcError
+ * @returns the reconstructed Error with stack and code restored
+ */
 export function decodeRpcError(payload: RpcErrorPayload): Error {
   const error = new Error(payload.message) as Error & { code?: string }
   error.name = payload.name
@@ -128,10 +140,12 @@ type HandleRecord =
   | { kind: 'promise'; value: Promise<unknown> }
   | { kind: 'object'; value: object }
 
+/** Remote half of the value bridge: invokes handles owned by the peer process. */
 export interface ValueBridgeRemote {
   invokeRemoteHandle(kind: 'function' | 'promise' | 'method', handleId: string, method: string | undefined, args: unknown[]): Promise<unknown>
 }
 
+/** Encodes local values into handle references and decodes peer references back. */
 export class ValueBridge {
   private readonly handles = new Map<string, HandleRecord>()
   private nextHandle = 1
@@ -154,6 +168,11 @@ export class ValueBridge {
     return { t: 'fn', id: this.allocate({ kind: 'function', value: bound }) }
   }
 
+  /**
+   * Encode one local value for transport.
+   * @param value - value to encode
+   * @returns the JSON-safe wire form
+   */
   encode(value: unknown): EncodedValue {
     return this.encodeValue(value, new WeakSet<object>(), true)
   }
@@ -255,6 +274,11 @@ export class ValueBridge {
     return [...methods]
   }
 
+  /**
+   * Decode one wire value into a local value or proxy handle.
+   * @param encoded - wire form produced by the peer bridge
+   * @returns the local value, proxy function, or class shim
+   */
   decode(encoded: EncodedValue): unknown {
     switch (encoded.t) {
       case 'undefined': return undefined
@@ -317,6 +341,14 @@ export class ValueBridge {
     }
   }
 
+  /**
+   * Invoke a handle owned by this bridge on behalf of the peer.
+   * @param kind - handle kind being invoked
+   * @param handleId - local handle identifier
+   * @param method - method name for class handles
+   * @param args - decoded call arguments
+   * @returns the resolved invocation result
+   */
   async invokeLocal(kind: 'function' | 'promise' | 'method', handleId: string, method: string | undefined, args: unknown[]): Promise<unknown> {
     const record = this.handles.get(handleId)
     if (record === undefined) throw new Error(`plugin host RPC handle "${handleId}" is unavailable`)
@@ -355,6 +387,7 @@ interface InvokePayload {
   args: unknown[]
 }
 
+/** Bidirectional request/notify peer over one RpcChannel. */
 export class RpcPeer {
   private readonly channel: RpcChannel
   private readonly bridge: ValueBridge
@@ -379,14 +412,30 @@ export class RpcPeer {
     })
   }
 
+  /**
+   * Register the handler for request operations.
+   * @param op - operation name
+   * @param handler - request handler returning the raw result payload
+   */
   registerHandler(op: string, handler: RequestHandler): void {
     this.handlers.set(op, handler)
   }
 
+  /**
+   * Register the handler for one-way notifications.
+   * @param op - operation name
+   * @param handler - notification handler
+   */
   registerNotifyHandler(op: string, handler: NotifyHandler): void {
     this.notifyHandlers.set(op, handler)
   }
 
+  /**
+   * Send one request and resolve with the peer's decoded result.
+   * @param op - operation name
+   * @param payload - request payload, encoded before sending
+   * @returns the decoded result of the remote handler
+   */
   request<T = unknown>(op: string, payload: unknown): Promise<T> {
     if (this.closedError !== undefined) return Promise.reject(this.closedError)
     const id = `r${String(this.nextRequest++)}`
@@ -412,6 +461,11 @@ export class RpcPeer {
     })
   }
 
+  /**
+   * Send one advisory notification without awaiting a reply.
+   * @param op - operation name
+   * @param payload - notification payload, encoded before sending
+   */
   notify(op: string, payload: unknown): void {
     if (this.closedError !== undefined) return
     try {
@@ -423,6 +477,10 @@ export class RpcPeer {
     }
   }
 
+  /**
+   * Close the peer and reject every pending request.
+   * @param error - rejection reason forwarded to pending callers
+   */
   close(error: Error = new Error('plugin host RPC channel closed')): void {
     if (this.closedError !== undefined) return
     this.closedError = error

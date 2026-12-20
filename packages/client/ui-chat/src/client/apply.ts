@@ -270,6 +270,21 @@ export function apply(ctx: Context): void {
       icon: IconNewChatOutlineRegular,
       title: () => sideChatT('title'),
     }), 'ui-chat: side chat tab type')
+    /** Retain a conversation Session reference, mapping failures for the caller. */
+    const connectConversation = async (
+      sessionId: SessionId, signal: AbortSignal, toFailure: (cause: unknown) => unknown,
+    ): Promise<{ reference: SessionReference; release: () => void }> => {
+      const reference = ctx.sessions.retain(sessionId, {
+        source: 'uiChatSideChat', facets: { conversation: true }, signal,
+      })
+      try {
+        await reference.ready
+        return { reference, release: () => { reference.release() } }
+      } catch (error) {
+        reference.release()
+        throw toFailure(error)
+      }
+    }
     scope.effect(() => scope.slots.inject('sidebar.right.pane.tab', () => scope.slots.register({
       name: 'sidebar.right.pane.tab',
       key: '@delta/ui-chat/side-chat',
@@ -307,30 +322,9 @@ export function apply(ctx: Context): void {
         openSource: (sessionId: SessionId, seq: number) => void
       } => ({
         useSessions,
-        connectSideChat: async (sessionId, signal) => {
-          const reference = ctx.sessions.retain(sessionId, {
-            source: 'uiChatSideChat', facets: { conversation: true }, signal,
-          })
-          try {
-            await reference.ready
-            return { reference, release: () => { reference.release() } }
-          } catch (error) {
-            reference.release()
-            throw new SideChatStartError(sideChatFailureStage(error, 'session-initialize'), sessionId)
-          }
-        },
-        connectMainSession: async (sessionId, signal) => {
-          const reference = ctx.sessions.retain(sessionId, {
-            source: 'uiChatSideChat', facets: { conversation: true }, signal,
-          })
-          try {
-            await reference.ready
-            return { reference, release: () => { reference.release() } }
-          } catch (error) {
-            reference.release()
-            throw error
-          }
-        },
+        connectSideChat: (sessionId, signal) => connectConversation(sessionId, signal,
+          error => new SideChatStartError(sideChatFailureStage(error, 'session-initialize'), sessionId)),
+        connectMainSession: (sessionId, signal) => connectConversation(sessionId, signal, error => error),
         focusSideChatInput: (sessionId) => {
           const sessionContext = ctx.sessions.scope(sessionId)
           sessionContext?.get('conversation')?.input.for(sessionContext).focus()

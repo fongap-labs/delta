@@ -122,13 +122,13 @@ let productionSourceLines = 0
 for (const file of files) {
   try {
     trackedBytes += statSync(file).size
-  } catch { /* deleted working-tree files are counted by git only */ }
+  } catch (error) { void error } // deleted working-tree files are counted by git only
   const ext = extname(file).replace(/^\./u, '') || '(none)'
   languageCounts[ext] = (languageCounts[ext] ?? 0) + 1
   if (isProductionSource(file)) {
     try {
       productionSourceLines += readFileSync(file, 'utf8').split(/\r?\n/u).length
-    } catch { /* ignore files removed in the working tree */ }
+    } catch (error) { void error } // ignore files removed in the working tree
   }
 }
 

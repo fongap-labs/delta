@@ -101,6 +101,7 @@ interface LoaderEntrySnapshot {
   fiber: unknown
 }
 
+/** Snapshot of host-side state forwarded to the isolated child at init. */
 interface HostSnapshot {
   profileContext: unknown
   loaderEntries: LoaderEntrySnapshot[]
@@ -108,6 +109,7 @@ interface HostSnapshot {
   services: string[]
 }
 
+/** Mutable bookkeeping for one running plugin host child. */
 interface PluginHostState {
   snapshot: HostSnapshot
   services: Set<string>

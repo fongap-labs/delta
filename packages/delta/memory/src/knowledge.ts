@@ -1,5 +1,5 @@
 /**
- * Knowledge organization with source provenance, versioned revision,
+ * Knowledge organization with source identity, versioned revision,
  * workspace ownership, and evidence-bound verification.
  *
  * Model-generated content is explicitly untrusted: it can be recorded for
@@ -11,7 +11,7 @@
 /** Where a knowledge entry came from. Model output is not a fact source. */
 export type KnowledgeSourceKind = 'user' | 'workspace-file' | 'tool' | 'model'
 
-/** Provenance of one knowledge entry. */
+/** Source identity of one knowledge entry. */
 export interface KnowledgeSource {
   readonly kind: KnowledgeSourceKind
   /** Stable reference to the originating user statement, file, tool, or model turn. */
@@ -58,7 +58,7 @@ export interface RecordKnowledgeInput {
 /**
  * Create a new version-1 entry. Model output starts unverified and cannot be
  * promoted by the recording act itself.
- * @param input - caller-supplied entry content and provenance
+ * @param input - caller-supplied entry content and source identity
  * @returns the new entry
  */
 export function recordKnowledge(input: RecordKnowledgeInput): KnowledgeEntry {
@@ -81,7 +81,7 @@ export function recordKnowledge(input: RecordKnowledgeInput): KnowledgeEntry {
  * @param current - authoritative entry
  * @param expectedVersion - version the caller based its change on
  * @param content - replacement content
- * @param source - provenance of the revision
+ * @param source - source identity of the revision
  * @param now - revision timestamp
  * @returns the incremented entry, or null on a version conflict
  */

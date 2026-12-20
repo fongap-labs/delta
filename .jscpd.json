@@ -4,7 +4,7 @@
   "mode": "mild",
   "format": ["typescript", "tsx"],
   "pattern": "**/*.{ts,tsx}",
-  "ignore": ["**/tests/**", "**/tsdown.config.ts"],
+  "ignore": ["**/tests/**", "**/tsdown.config.ts", "packages/client/ui-theme/src/generated/**"],
   "ignorePattern": [
     "(?s)/\\* jscpd:ignore-start \\*/.*?/\\* jscpd:ignore-end \\*/"
   ],

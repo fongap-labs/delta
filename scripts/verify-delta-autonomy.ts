@@ -546,7 +546,7 @@ export function buildInventory(rootPath: string = root): AutonomyInventory {
   return {
     schemaVersion: 1,
     product: 'Delta',
-    scope: 'All workspace packages and declared runtime/compatibility boundaries on main; source provenance remains in upstream.lock.json.',
+    scope: 'All workspace packages and declared runtime/compatibility boundaries on main; source identity remains recorded in upstream.lock.json.',
     classificationCounts: counts,
     workspacePackages: packages.map(pkg => ({ name: pkg.name, directory: pkg.directory, category: pkg.category })),
     compatibilityContracts: COMPATIBILITY_CONTRACTS,

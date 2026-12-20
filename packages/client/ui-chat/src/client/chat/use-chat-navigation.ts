@@ -251,6 +251,16 @@ export class ChatNavigation {
     return true
   }
 
+  /** Repage toward the head when a jump target is not covered by the loaded window. */
+  private repageIfUncovered(jump: NonNullable<typeof this.jump>): boolean {
+    const uncovered = this.input.firstSeq === null || this.input.firstSeq > jump.seq
+    if (!uncovered || !this.input.hasMore || jump.repageHead === this.input.firstSeq) return false
+    jump.repageHead = this.input.firstSeq
+    this.viewport.beginPreserving()
+    this.request(jump)
+    return true
+  }
+
   /** Land, retry, or complete the current jump against the committed window. */
   reconcile(): void {
     const jump = this.jump
@@ -265,25 +275,13 @@ export class ChatNavigation {
       if (jump.turn !== null) this.onBusyTurn(jump.turn)
     }
     if (jump.turn === null) {
-      const uncovered = this.input.firstSeq === null || this.input.firstSeq > jump.seq
-      if (uncovered && this.input.hasMore && jump.repageHead !== this.input.firstSeq) {
-        jump.repageHead = this.input.firstSeq
-        this.viewport.beginPreserving()
-        this.request(jump)
-        return
-      }
+      if (this.repageIfUncovered(jump)) return
       jump.onLanded?.()
       this.cancel()
       return
     }
     if (this.landJump(true)) return
-    const uncovered = this.input.firstSeq === null || this.input.firstSeq > jump.seq
-    if (uncovered && this.input.hasMore && jump.repageHead !== this.input.firstSeq) {
-      jump.repageHead = this.input.firstSeq
-      this.viewport.beginPreserving()
-      this.request(jump)
-      return
-    }
+    if (this.repageIfUncovered(jump)) return
     const fallback = this.viewport.scrollToTurnAtOrAfter(jump.turn)
     this.cancel()
     if (fallback !== null) this.reading.acceptNavigation(fallback)

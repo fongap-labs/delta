@@ -62,7 +62,7 @@
     "knowledgeId": "Knowledge ID returned by knowledge_query (1–128 characters).",
     "subject": "Short knowledge subject (1–200 characters).",
     "content": "Knowledge statement to record (1–4,000 characters).",
-    "sourceKind": "Provenance: user, workspace-file, tool, or model. Model output is not treated as a fact.",
+    "sourceKind": "Source: user, workspace-file, tool, or model. Model output is not treated as a fact.",
     "sourceRef": "Stable reference to the originating statement, file, tool call, or model turn (1–200 characters).",
     "expectedVersion": "Current version the revision is based on (positive integer).",
     "includeUnverified": "Include unverified model output for review; never treated as a fact.",

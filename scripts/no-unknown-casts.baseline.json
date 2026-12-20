@@ -1079,10 +1079,6 @@
     "8e2522a76aae2f66b93a2b396ac49bc161ef25df8d0bb7f4046e04c600559c6c": 1,
     "9c749359b9458267505dc9d87b2b4e2a73e874c0e3908d7fa06e4fd4fd11cad4": 1
   },
-  "packages/sandbox/sandbox-windows-acl/tests/grant-failure-paths.spec.ts": {
-    "24defbb8f6adc4ec8ebd3443b233aceadae85ab486413320de0967eaf7d43032": 1,
-    "ff7b125eae197db9cb8866293613a5de2a984d42b4487b2cc37eeacc8c300783": 1
-  },
   "packages/sandbox/sandbox-windows-acl/tests/probe.spec.ts": {
     "d187b3ab8af0b780660e2b764b553ccff82e3af3254598ee18a059e5bd0381f5": 1
   },

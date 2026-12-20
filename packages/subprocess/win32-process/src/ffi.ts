@@ -10,6 +10,20 @@ export type NativePtr = bigint & { readonly [nativePtr]: true }
 
 type Ptr = ReturnType<Koffi['pointer']>
 
+/**
+ * STARTUPINFOW fields shared by the process launcher and the AppContainer launcher.
+ * @param PVOID - platform pointer type for the standard handles.
+ * @returns window metrics, show flags, and standard handle fields.
+ */
+export function startupInfoSharedFields(PVOID: Ptr) {
+  return {
+    dwX: 'uint32', dwY: 'uint32', dwXSize: 'uint32', dwYSize: 'uint32',
+    dwXCountChars: 'uint32', dwYCountChars: 'uint32', dwFillAttribute: 'uint32', dwFlags: 'uint32',
+    wShowWindow: 'uint16', cbReserved2: 'uint16',
+    lpReserved2: requireKoffi().pointer('uint8'), hStdInput: PVOID, hStdOutput: PVOID, hStdError: PVOID,
+  } as const
+}
+
 /** Loaded Win32 libraries and the shared stdcall binder used by process extensions. */
 export interface Win32BindingContext {
   /** Kernel process, handle, pipe, and Job APIs. */
@@ -145,10 +159,7 @@ function win32Types(): Win32Types {
   const PPVOID = koffi.pointer(PVOID)
   const STARTUPINFOW = koffi.struct('DSH_STARTUPINFOW', {
     cb: 'uint32', lpReserved: 'str16', lpDesktop: 'str16', lpTitle: 'str16',
-    dwX: 'uint32', dwY: 'uint32', dwXSize: 'uint32', dwYSize: 'uint32',
-    dwXCountChars: 'uint32', dwYCountChars: 'uint32', dwFillAttribute: 'uint32',
-    dwFlags: 'uint32', wShowWindow: 'uint16', cbReserved2: 'uint16',
-    lpReserved2: koffi.pointer('uint8'), hStdInput: PVOID, hStdOutput: PVOID, hStdError: PVOID,
+    ...startupInfoSharedFields(PVOID),
   })
   const PROCESS_INFORMATION = koffi.struct('DSH_PROCESS_INFORMATION', {
     hProcess: PVOID, hThread: PVOID, dwProcessId: 'uint32', dwThreadId: 'uint32',
