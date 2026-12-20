@@ -45,7 +45,7 @@ assert "true" "rust" "crates/delta-core/src/bin/write_ledger.rs"
 
 # 2. core/* Python helpers stay python
 assert "true" "python" "core/roots.py"
-assert "true" "python" "core/pdf_support.py"
+assert "true" "python" "core/roots.py"
 
 # 3. apps/desktop/* Rust subdirectory
 assert "true" "rust" "apps/desktop/src-tauri/src/main.rs"

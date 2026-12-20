@@ -194,22 +194,30 @@
       "phase": "P0",
       "title": "清理 Python 零调用方模块",
       "dependsOn": ["P0-AUDIT-01"],
-      "status": "PARTIAL",
+      "status": "DONE",
       "files": [
         "packages/state_dir.py",
+        "packages/credential_store.py",
         "integrations/connectors/parked.py",
         "integrations/tools/files.py",
         "integrations/tools/todo.py",
         "integrations/tools/documents.py",
-        "integrations/web/tool.py"
+        "integrations/tools/sheet_preview.py",
+        "integrations/web/fetch.py",
+        "integrations/web/tool.py",
+        "integrations/web/providers.py",
+        "core/pdf_support.py",
+        "packages/tests/test_state_dir.py",
+        "pyproject.toml"
       ],
-      "implementation": "审计发现多处无导入方的 Python 实现；删除前需确认 delta_extension_api 再导出与外部扩展兼容性。state_dir.py 自称公共扩展合同，parked.py 对应尚未接线的功能，暂不删除。",
+      "implementation": "删除无导入方且未被 delta_extension_api 再导出的 Python 实现：parked、files、todo、documents、sheet_preview、web fetch/tool/providers、core/pdf_support。credential_store 自带的 state_dir 实现与 packages/state_dir 重复，改为复用后者（与 Rust default_state_dir 逐项一致）。保留 truly 合同面的 state_dir（现已有调用方）、sanitize（Rust redact 的镜像）、managed/connectors（扩展 API 再导出）。随之移除 pypdf、pypdfium2、ddgs 依赖。",
       "acceptance": "确认无外部合同依赖后删除；pyright/ruff/pytest 通过。",
       "evidence": [
-        "静态引用检查：state_dir、parked.py 等无仓库内调用方",
-        "已删除 integrations/connectors/parked.py（76 行，无导入方、未被 delta_extension_api 再导出）",
-        "保留 packages/state_dir.py：其文档声明属于公共扩展合同，删除需先走合同弃用流程",
-        "本地临时 uv 0.12.3 + Python 3.12.13 环境：ruff 与 pyright 通过；pytest 97 passed"
+        "delta_extension_api 未再导出任何被删模块（只引用 connectors/credentials 等）",
+        "新增 packages/tests/test_state_dir.py：覆盖环境变量、Windows APPDATA、HOME 回退与凭据库路径",
+        "uv lock 移除 pypdf、pypdfium2、ddgs、primp",
+        "ruff 与 pyright 通过；pytest 101 passed",
+        "bash scripts/test-ci-path.sh：全部断言通过"
       ],
       "blocker": null
     },

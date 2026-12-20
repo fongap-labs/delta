@@ -85,7 +85,7 @@ delta-artifact
 | --- | --- |
 | `apps/` | 用户可运行的应用（当前为 `apps/desktop/`） |
 | `contracts/` | 版本化的跨进程 / 跨仓库合同定义（`README.md` 为中文说明，`CONTRACT_RULES.md` 为英文机器读取规则；JSON Schema 位于 `schemas/`） |
-| `core/` | 少量 Python 辅助代码（`roots.py`、`pdf_support.py`），不再承载 Runtime |
+| `core/` | 少量 Python 辅助代码（`roots.py`），不再承载 Runtime |
 | `crates/` | Rust 工作区（workspace）代码包（`delta-core`、`delta-computer`、`delta-stt`、`delta-sdk` 等），承载可信运行时与桌面平台能力 |
 | `delta_extension_api/` | 面向已安装扩展的稳定 Python 扩展 API |
 | `integrations/` | Connector、Tool、Web 等外部能力（当前子目录：`capabilities`、`connectors`、`managed`、`tools`、`web`） |
@@ -106,7 +106,7 @@ TypeScript 只负责 Experience / UI，不拥有业务权威。
 
 ## `core/`
 
-`core/` 当前仅含少量 Python 辅助代码（`roots.py`、`pdf_support.py`）。原先的 Python Runtime / Agent glue（ledger、analyzer、automation 等）已不在此目录中；Rust Runtime 实现位于 `crates/delta-core/`。
+`core/` 当前仅含少量 Python 辅助代码（`roots.py`）。原先的 Python Runtime / Agent glue（ledger、analyzer、automation 等）已不在此目录中；Rust Runtime 实现位于 `crates/delta-core/`。
 
 迁移期间的约束：
 
