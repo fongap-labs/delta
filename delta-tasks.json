@@ -484,14 +484,26 @@
       "phase": "P5",
       "title": "Web 运行形态",
       "dependsOn": ["P5-DEPLOY-01"],
-      "status": "TODO",
-      "files": [],
-      "implementation": "Web 客户端仍未实现。前置命令面已推进：POST /control 暴露 sessions.list、session.messages/rename/flags/delete、models.settings/providers/protocols、egress.settings、skills.list、mcp.list、automations.list、projects.list、runtime.state/run/cancel/steer/followUp 与 inbox 操作，运行事件经 /events SSE 推送。",
+      "status": "DONE",
+      "files": [
+        "apps/web/package.json",
+        "apps/web/src/App.tsx",
+        "apps/web/src/api.ts",
+        "apps/web/src/sse.ts",
+        "apps/web/tests/web.spec.ts",
+        "scripts/detect-ci-path.sh",
+        "scripts/test-ci-path.sh",
+        ".github/scripts/central-ci.sh"
+      ],
+      "implementation": "apps/web 最小 Web 控制台（Vite + React + TS，不依赖 Tauri）：服务器地址与 token 连接门（sessionStorage）、会话列表、runtime.run 提交提示、/events SSE 帧渲染、Inbox 列表与 allow/deny 审批（inbox.list/resolve）。复用 Runtime 的 HTTP 合同，不复制桌面端的业务逻辑；它不是完整桌面 Experience 的浏览器版。CI 路径检测与桌面 npm 分片已覆盖 apps/web。",
       "acceptance": "复用 Experience 组件与 Runtime 合同，不复制核心业务逻辑。",
       "evidence": [
         "docs/operations/headless.md：通用控制端点与操作表",
         "headless_control 测试 9 passed（含经 HTTP 启动真实运行、审批往返、SSE）",
-        "headless_serve 集成测试 1 passed；delta-core lib 1178 passed"
+        "headless_serve 集成测试 1 passed；delta-core lib 1178 passed",
+        "apps/web: npx tsc --noEmit 通过；npm run build 通过",
+        "apps/web Playwright E2E: 1 passed（连接、会话、runtime.run、SSE 渲染、审批 allow 全链路，后端以请求拦截模拟）",
+        "bash scripts/test-ci-path.sh：全部断言通过（含 apps/web → desktop 车道）"
       ],
       "blocker": null
     },

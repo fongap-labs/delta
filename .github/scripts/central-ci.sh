@@ -321,6 +321,12 @@ if run_shard desktop && [ "$desktop_required" = "true" ]; then
     npx playwright install --with-deps chromium
     npm run e2e
   )
+  (
+    cd apps/web
+    npm ci
+    npx tsc --noEmit
+    npm run e2e
+  )
   phase_end
 fi
 

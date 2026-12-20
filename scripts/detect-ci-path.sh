@@ -83,6 +83,11 @@ while IFS= read -r path; do
     apps/desktop/*)
       desktop=true
       ;;
+
+    # Web console: same npm / TypeScript lane as the desktop.
+    apps/web/*)
+      desktop=true
+      ;;
   esac
 done
 
