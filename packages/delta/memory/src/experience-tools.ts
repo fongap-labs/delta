@@ -13,7 +13,7 @@ import {
   type ExperienceTable,
   type VerifiedTaskRecord,
 } from './experience.ts'
-import { approvalExec, approvalText, boundedString, requestApproval, serialize } from './guards.ts'
+import { approvalExec, approvalText, boundedString, entriesEnvelope, requestApproval, serialize } from './guards.ts'
 
 /** Validate an optional string that may be empty, such as a success reason. */
 function optionalText(value: unknown, field: string, maximum: number): string {
@@ -114,30 +114,16 @@ export function registerExperienceTools(
       outcome: { type: 'string', enum: ['success', 'failure'], description: en.parameters.outcome },
     },
     output: {
-      schema: {
-        type: 'object',
-        additionalProperties: false,
-        properties: {
-          status: { type: 'string', enum: ['success', 'denied', 'cancelled', 'unavailable'], required: true },
-          entries: {
-            type: 'array',
-            items: {
-              type: 'object',
-              additionalProperties: false,
-              properties: {
-                experience_id: { type: 'string', required: true },
-                task_ref: { type: 'string', required: true },
-                outcome: { type: 'string', required: true },
-                method: { type: 'string', required: true },
-                reason: { type: 'string', required: true },
-                evidence_refs: { type: 'array', items: { type: 'string' }, required: true },
-                reuse_count: { type: 'integer', required: true },
-                created_at: { type: 'string', required: true },
-              },
-            },
-          },
-        },
-      },
+      schema: entriesEnvelope({
+        experience_id: { type: 'string', required: true },
+        task_ref: { type: 'string', required: true },
+        outcome: { type: 'string', required: true },
+        method: { type: 'string', required: true },
+        reason: { type: 'string', required: true },
+        evidence_refs: { type: 'array', items: { type: 'string' }, required: true },
+        reuse_count: { type: 'integer', required: true },
+        created_at: { type: 'string', required: true },
+      }),
       render: (_args, value) => [{ type: 'text' as const, text: JSON.stringify(value) }],
     },
     isConcurrencySafe: () => true,

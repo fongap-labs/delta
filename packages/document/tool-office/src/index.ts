@@ -34,6 +34,9 @@ import { resolveOfficePython, runOfficeCrossCheck, runOfficeData, runOfficePdf, 
 
 export type { OfficeToolErrorCode } from './error.ts'
 
+/** Render one canonical tool value as raw JSON text. */
+const renderJson = (_args: unknown, value: unknown) => [{ type: 'text' as const, text: JSON.stringify(value) }]
+
 /** Cordis plugin name used by Loader diagnostics. */
 export const name = 'tool-office'
 
@@ -401,7 +404,7 @@ export function apply(ctx: Context, config: Config): void {
           },
         },
       },
-      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+      render: renderJson,
     },
     isConcurrencySafe: () => false,
     async execute(args, exec) {
@@ -570,7 +573,7 @@ export function apply(ctx: Context, config: Config): void {
           },
         },
       },
-      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+      render: renderJson,
     },
     isConcurrencySafe: () => false,
     async execute(args, exec) {
@@ -663,7 +666,7 @@ export function apply(ctx: Context, config: Config): void {
           },
         },
       },
-      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+      render: renderJson,
     },
     isConcurrencySafe: () => false,
     async execute(args, exec) {
@@ -728,7 +731,7 @@ export function apply(ctx: Context, config: Config): void {
           emptyPages: { type: 'array', items: { type: 'integer' } },
         },
       },
-      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+      render: renderJson,
     },
     isConcurrencySafe: () => false,
     async execute(args, exec) {
@@ -807,7 +810,7 @@ export function apply(ctx: Context, config: Config): void {
           },
         },
       },
-      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+      render: renderJson,
     },
     isConcurrencySafe: () => true,
     async execute(args, exec) {
@@ -889,7 +892,7 @@ export function apply(ctx: Context, config: Config): void {
           },
         },
       },
-      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+      render: renderJson,
     },
     isConcurrencySafe: () => true,
     async execute(args, exec) {

@@ -2,6 +2,7 @@
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { Context } from '@deepseek-ai/cordis'
 import type { ToolCallId } from '@deepseek-ai/dsh-llm'
+import type { ParameterSchemaSpec } from '@deepseek-ai/dsh-tools'
 import type { Workspace, WorkspaceId } from '@deepseek-ai/dsh-workspace'
 import type {} from '@deepseek-ai/dsh-user-approval'
 
@@ -59,11 +60,77 @@ export async function requestApproval(
   return outcome === 'allowed-once' ? 'allowed-once' : deniedStatus(outcome)
 }
 
+/**
+ * Re-check workspace ownership under the write lock and return the addressed entry.
+ * @param ctx - host context owning the workspace registry.
+ * @param exec - approval execution identity of the calling agent.
+ * @param table - key-value table backing the tool.
+ * @param workspaceId - bounded workspace identifier from the tool arguments.
+ * @param entryId - bounded entry identifier from the tool arguments.
+ * @returns the current entry when it still belongs to the workspace.
+ */
+export function currentWorkspaceEntry<T extends { workspaceId: string }, K extends string>(
+  ctx: Context, exec: ApprovalExec, table: { get(key: K): T | undefined }, workspaceId: string, entryId: K,
+): T | undefined {
+  exec.signal.throwIfAborted()
+  requireWorkspace(ctx, workspaceId, exec.agent)
+  const current = table.get(entryId)
+  return current === undefined || current.workspaceId !== workspaceId ? undefined : current
+}
+
 /** Serialize writes so approval-time and commit-time ownership checks cannot interleave. */
 export function serialize<T>(operation: () => Promise<T>, writeTail: { value: Promise<void> }): Promise<T> {
   const result = writeTail.value.then(operation)
   writeTail.value = result.then(() => undefined, () => undefined)
   return result
+}
+
+/**
+ * Output envelope shared by the memory and knowledge query tools.
+ * @param properties - per-entry field schemas.
+ * @returns one object schema holding a status and an entries array.
+ */
+export function entriesEnvelope<const P extends ParameterSchemaSpec>(properties: P) {
+  return {
+    type: 'object' as const,
+    additionalProperties: false as const,
+    properties: {
+      status: { type: 'string' as const, enum: ['success', 'denied', 'cancelled', 'unavailable'] as const, required: true as const },
+      entries: {
+        type: 'array' as const,
+        items: { type: 'object' as const, additionalProperties: false as const, properties },
+      },
+    },
+  }
+}
+
+/**
+ * Require the workspace, resolve one existing entry, and request its write approval.
+ * @param ctx - host context owning the workspace registry and approval service.
+ * @param exec - approval execution identity of the calling agent.
+ * @param entry - the addressed entry, or undefined when it does not exist.
+ * @param workspaceId - bounded workspace identifier from the tool arguments.
+ * @param toolName - registered tool name shown to the approver.
+ * @param reason - one-line English purpose shown to the approver.
+ * @param approval - bilingual approval prompt templates.
+ * @returns the approved entry, or the non-approval status to return unchanged.
+ */
+export async function approveExistingEntry<T extends { workspaceId: string; subject: string }>(
+  ctx: Context,
+  exec: ApprovalExec,
+  entry: T | undefined,
+  workspaceId: string,
+  toolName: string,
+  reason: string,
+  approval: { en: string; zh: string },
+): Promise<{ status: 'not_found' | Exclude<ApprovalOutcome, 'allowed-once'> } | { entry: T }> {
+  const workspace = requireWorkspace(ctx, workspaceId, exec.agent)
+  if (entry === undefined || entry.workspaceId !== workspaceId) return { status: 'not_found' }
+  const outcome = await requestApproval(ctx, exec, toolName, reason,
+    approvalText(approval.en, approval.zh, { workspace: workspace.title, subject: entry.subject }))
+  if (outcome !== 'allowed-once') return { status: outcome }
+  exec.signal.throwIfAborted()
+  return { entry }
 }
 
 /** Validate and bound a caller-supplied string. */
