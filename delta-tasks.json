@@ -287,17 +287,19 @@
       "dependsOn": ["P0-AUDIT-01"],
       "status": "BLOCKED",
       "files": ["crates/delta-core/src/capability/windows_appcontainer_sandbox.rs"],
-      "implementation": "delta-core 的完整 cargo test 超过单命令 1 小时；串行运行 capability 组时，Windows AppContainer 沙箱用例失败并长时间挂起。需要区分是本机权限/环境限制还是产品缺陷。",
+      "implementation": "delta-core 的完整 cargo test 超过单命令 1 小时；串行运行 capability 组时，Windows AppContainer 沙箱用例失败并长时间挂起。已用临时诊断标记定位：挂起发生在 AclGrants::grant_path 对祖先目录 C:\\Users\\Fong\\AppData\\Local\\Temp 执行 ACL 更新时，CreateProcessW 从未到达。",
       "acceptance": "capability 组全部通过，或确认失败仅由本机环境导致并记录；完整套件有可复现的分组执行方式。",
       "evidence": [
         "capability 串行运行（终止前）：89 ok / 5 FAILED，全部集中在 Windows AppContainer：host::sandbox_dispatch_tests 2 项与 windows_appcontainer_sandbox::tests 3 项",
         "同一轮中 job_object_configuration_applies_memory_process_and_time_limits 通过",
         "单独运行 appcontainer_limits_filesystem_access 超过 10 分钟仍未结束（挂起），已终止",
+        "诊断标记输出：profile 创建成功、临时目录与 PowerShell 模块就绪，最后一行是 '[diag] acl traverse \\\\?\\C:\\Users\\Fong\\AppData\\Local\\Temp'，随后阻塞；未到达 CreateProcessW",
+        "因该测试持有 shell 测试互斥锁，其余 AppContainer 用例随之阻塞，表现为整组挂起",
         "runtime 组 227 项、28 个模块组 690 项、agent 组 51 项、其余 15 组 169 项均通过",
         "集成测试 contract_wire/redaction_golden/headless_serve/tool_loop_e2e/native_recovery_e2e 全部通过",
         "唯一未通过的是需要 AppContainer 权限的 5 项；它们同时挂起导致整套超过 1 小时"
       ],
-      "blocker": "Windows AppContainer 测试需要本机特定权限/配置；失败详情与应用自身的沙箱设计需进一步确认。"
+      "blocker": "挂起位于对共享祖先目录（用户 Temp）的 ACL 修改调用。需决定是否避免修改共享祖先目录或为其设界；本机可能是安全软件/ACL 环境导致，没有可用的干净沙箱环境无法判定。"
     },
     {
       "id": "P1-MCP-01",
