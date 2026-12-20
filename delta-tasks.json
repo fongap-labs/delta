@@ -179,7 +179,7 @@
       "acceptance": "项目分组只有 Runtime 一个权威来源；前端只渲染与发送意图；多窗口/重启后一致。",
       "evidence": [
         "cargo test -p delta-core --lib projects: 5 passed",
-        "npm test: 113 文件 / 643 测试通过",
+        "npm test: 113 文件 / 643 测试通过；useProjects 另外 3 项 hook 测试通过（挂载加载、create 返回 Runtime id、失败时镜像不变）",
         "npx playwright test sidebar-organize.spec.ts: 6 passed（含 reload 后仍保留）",
         "npm run build 通过",
         "全量 E2E: 196 passed",
