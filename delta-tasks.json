@@ -325,16 +325,23 @@
       "phase": "P1",
       "title": "Agent Skills 体系",
       "dependsOn": [],
-      "status": "PARTIAL",
-      "files": ["crates/delta-core/src/skills.rs", "crates/delta-core/src/memory_promotion.rs"],
-      "implementation": "技能发现、启停、确定性评估与经验晋级已有 Rust 权威。新增 Runtime 级测试：真实创建技能、以 skill 启动一轮运行，验证技能指令进入模型请求；不可用技能在模型请求前被拒绝。技能的捆绑脚本执行尚不存在：合同中的 worker/input_schema 只是元数据。",
+      "status": "DONE",
+      "files": [
+        "crates/delta-core/src/skills.rs",
+        "crates/delta-core/src/skill_runtime.rs",
+        "crates/delta-core/src/memory_promotion.rs",
+        "packages/skill_runtime/runner.py",
+        "packages/python_runtime/runtime_pack.py"
+      ],
+      "implementation": "技能发现、启停、确定性评估与经验晋级已有 Rust 权威，运行时注入技能指令也已验证。新增捆绑脚本执行：SKILL.md 可声明 script（相对 .py 路径，越界/绝对路径/非 py 拒绝）；run_skill_script 工具在 OS 沙箱中经共享 Python 运行时执行脚本，脚本文件夹解析后被限制在技能目录内。权限映射只允许 workspace.read（需读授权）与 workspace.write（需写授权），network/secrets/exec 等一律拒绝。",
       "acceptance": "导入、依赖、版本、权限、执行结果验证形成可验证闭环。",
       "evidence": [
-        "skills 模块测试 28 项通过（CRUD、合同解析失败即关闭、内置技能、确定性检查）",
+        "skills 模块测试 30 项通过（新增 script 解析与目录约束）",
+        "skill_runtime 测试 3 项通过：权限映射、无运行时即不注册、真实脚本在沙箱中执行（写文件并返回 stdout）且 network 技能在执行前被拒绝",
         "headless_control::a_run_can_name_an_active_skill_and_an_unknown_one_is_refused: 1 passed（模型请求体含 'Active skill instructions' 与技能指令；未知技能返回 skill is unavailable）",
         "ADR-0076、ADR-0091"
       ],
-      "blocker": "技能捆绑脚本的执行路径尚未实现（worker 字段仅元数据）；需先决定脚本如何映射到能力、权限与授权，再补执行与结果验证。"
+      "blocker": null
     },
     {
       "id": "P1-MODEL-01",

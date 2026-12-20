@@ -115,6 +115,18 @@ impl CoreControlPlane {
         for registration in crate::skills::lookup_registrations(skills.clone()) {
             capability_host.register(registration)?;
         }
+        let skill_python = crate::skill_runtime::SkillRuntime::from_env().or_else(|| {
+            crate::runtime_install::published_python_pack()
+                .as_ref()
+                .and_then(|pack| {
+                    crate::skill_runtime::SkillRuntime::from_installed(&state_dir, pack)
+                })
+        });
+        if let Some(registration) =
+            crate::skill_runtime::registration(skills.clone(), skill_python.as_ref())
+        {
+            capability_host.register(registration)?;
+        }
         register_python_tools(
             &capability_host,
             &state_dir,

@@ -62,6 +62,7 @@ pub mod reviewer;
 pub mod runtime;
 pub mod runtime_install;
 pub mod runtime_pack;
+pub mod skill_runtime;
 pub mod skills;
 pub mod source_citation;
 pub mod statistics_explore;

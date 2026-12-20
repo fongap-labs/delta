@@ -44,7 +44,7 @@ PLATFORMS: dict[str, tuple[str, str]] = {
 }
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-_WORKER_PACKAGES = ("explore_pack", "office_worker")
+_WORKER_PACKAGES = ("explore_pack", "office_worker", "skill_runtime")
 _EXCLUDED_DIRS = {"tests", "__pycache__"}
 
 Installer = Callable[[str, Path, str], None]
