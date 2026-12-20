@@ -298,6 +298,7 @@
         "runtime 组 227 项、28 个模块组 690 项、agent 组 51 项、其余 15 组 169 项均通过",
         "集成测试 contract_wire/redaction_golden/headless_serve/tool_loop_e2e/native_recovery_e2e 全部通过",
         "修复后：cargo test -p delta-core --lib = 1177 passed / 0 failed / 6 ignored，35.43 秒完成",
+        "修复后：cargo test -p delta-core --locked（全部目标，含 5 个集成测试与 doctest）= lib 1177 + 集成 36 项，全部 0 failed",
         "修复后：capability 组 102 passed；AppContainer 相关 11 项全部通过（此前 5 项失败并挂起）",
         "新增测试 traverse_detection_only_counts_allow_aces_for_the_trustees 通过"
       ],
