@@ -151,6 +151,9 @@
         "cargo test -p delta-sdk -p delta-connect -p delta-sync --locked 通过",
         "cargo test -p delta-computer --locked: 38 passed",
         "cargo test -p delta-core --lib 按 28 个模块组执行: 690 passed / 0 failed（policy、approval、ledger、document、egress、memory、mcp、automation 等）",
+        "cargo test -p delta-core --lib runtime: 227 passed / 1 ignored",
+        "delta-core 集成测试：contract_wire 23、redaction_golden 4、headless_serve 1、tool_loop_e2e 2、native_recovery_e2e 1，全部通过",
+        "全量 Playwright E2E 在无并发负载时 196 passed（并发运行 Rust 测试时有 5 项时序抖动，复跑通过）",
         "完整 delta-core 测试套件在本机超过单命令 1 小时上限（既有规模问题，非 workspace 引入），因此按模块分组验证",
         "delta-stt 测试无法执行：sherpa-onnx 构建脚本需从 GitHub Releases 下载原生库，本机网络连接超时（WinError 10060）；scripts/fetch_sherpa_archive.py 同样失败，属于环境阻塞"
       ],
@@ -377,8 +380,8 @@
       "implementation": "新增 OpenAPI 3 适配器：从 <state>/openapi.json 读取源配置，解析 JSON 规范，只为显式 allowlist 中的 operation 各注册一个能力工具。参数（path/query/header/JSON body）转为工具 schema，$ref 有界解析；认证值来自 secret grant；注册声明网络 origin、connector 分类、fixed_public 目的地与审批元数据。执行使用本轮代理、10s 连接/60s 请求超时、拒绝重定向、响应上限 1 MB，并把 HTTP 错误映射为失败结果。",
       "acceptance": "从规范发现并注册接口，统一参数、认证、权限、超时、错误与结果；不自动暴露未授权接口。",
       "evidence": [
-        "cargo test -p delta-core --lib openapi: 5 passed",
-        "覆盖：仅 allowlist 注册、$ref 参数解析、spec 路径越界拒绝、未知 operation 拒绝、真实本地 HTTP 服务器的 GET（路径替换/查询/认证头）与 POST（JSON body）",
+        "cargo test -p delta-core --lib openapi: 6 passed",
+        "覆盖：仅 allowlist 注册、$ref 参数解析、spec 路径越界拒绝、未知 operation 拒绝、真实本地 HTTP 服务器的 GET（路径替换/查询/认证头）与 POST（JSON body）、含 CR/LF 的 header 值被拒绝且不发请求",
         "cargo check -p delta-core --all-targets --locked 通过"
       ],
       "blocker": null
@@ -465,9 +468,9 @@
       "dependsOn": ["P5-DEPLOY-01"],
       "status": "TODO",
       "files": [],
-      "implementation": "当前只有 apps/desktop；无 Web 客户端。",
+      "implementation": "当前只有 apps/desktop；无 Web 客户端。Web 形态需要把完整 Runtime 命令面通过 HTTP/SSE 暴露，而当前 headless 只有事件流与 Inbox 端点，属于跨阶段架构工作。",
       "acceptance": "复用 Experience 组件与 Runtime 合同，不复制核心业务逻辑。",
-      "evidence": [],
+      "evidence": ["docs/operations/headless.md：HTTP/SSE 端点仅 /healthz、/events、/inbox"],
       "blocker": null
     },
     {
@@ -480,7 +483,7 @@
       "implementation": "仓库中没有 Dockerfile。",
       "acceptance": "容器内运行 Headless 控制面，具备实机验证证据。",
       "evidence": ["CHANGELOG: Docker 实机验证仍未完成"],
-      "blocker": null
+      "blocker": "本机没有 Docker 引擎，无法构建或实机验证镜像；需要具备 Docker 的环境。"
     }
   ]
 }

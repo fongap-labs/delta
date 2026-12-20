@@ -874,7 +874,9 @@ pub fn cron_expression(time: &str, frequency: &str) -> Result<String, String> {
         .split_once(':')
         .ok_or_else(|| format!("invalid time: {time}"))?;
     let hour: u32 = hour.parse().map_err(|_| format!("invalid time: {time}"))?;
-    let minute: u32 = minute.parse().map_err(|_| format!("invalid time: {time}"))?;
+    let minute: u32 = minute
+        .parse()
+        .map_err(|_| format!("invalid time: {time}"))?;
     if hour > 23 || minute > 59 {
         return Err(format!("invalid time: {time}"));
     }
@@ -1635,7 +1637,10 @@ mod tests {
     #[test]
     fn the_editor_schedule_round_trips_and_never_clamps_custom_crons() {
         assert_eq!(cron_expression("09:00", "daily").unwrap(), "0 9 * * *");
-        assert_eq!(cron_expression("18:30", "weekdays").unwrap(), "30 18 * * 1-5");
+        assert_eq!(
+            cron_expression("18:30", "weekdays").unwrap(),
+            "30 18 * * 1-5"
+        );
         assert_eq!(cron_expression("08:05", "weekends").unwrap(), "5 8 * * 0,6");
         assert_eq!(cron_expression("13:15", "fri").unwrap(), "15 13 * * 5");
         assert_eq!(cron_expression("09:00", "sun").unwrap(), "0 9 * * 0");

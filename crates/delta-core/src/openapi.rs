@@ -640,8 +640,15 @@ fn run_operation(
             }
         }
     }
-    if !headers.iter().all(|(name, _)| is_header_name(name)) {
-        return CapabilityResult::failed(&job.job_id, "invalid header name", Some("arguments"));
+    if !headers
+        .iter()
+        .all(|(name, value)| is_header_name(name) && is_header_value(value))
+    {
+        return CapabilityResult::failed(
+            &job.job_id,
+            "invalid header name or value",
+            Some("arguments"),
+        );
     }
 
     let body = if operation.has_body {
@@ -788,6 +795,11 @@ fn is_header_name(name: &str) -> bool {
             .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_'))
 }
 
+/// A header value must not be able to end the header or inject another one.
+fn is_header_value(value: &str) -> bool {
+    !value.chars().any(|ch| matches!(ch, '\r' | '\n' | '\0'))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -808,7 +820,10 @@ mod tests {
                     "get": {
                         "operationId": "getPet",
                         "summary": "Get one pet",
-                        "parameters": [{"name": "verbose", "in": "query", "schema": {"type": "boolean"}}],
+                        "parameters": [
+                            {"name": "verbose", "in": "query", "schema": {"type": "boolean"}},
+                            {"name": "X-Trace", "in": "header", "schema": {"type": "string"}}
+                        ],
                         "responses": {"200": {"description": "ok"}}
                     },
                     "delete": {"operationId": "deletePet", "summary": "Delete one pet", "responses": {"204": {"description": "gone"}}}
@@ -983,6 +998,27 @@ mod tests {
                 .contains("authorization: bearer s3cret"),
             "{request}"
         );
+    }
+
+    #[test]
+    fn a_header_value_cannot_inject_another_header() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let (_dir, registrations) = setup(port);
+        let requests = serve(listener, r#"{"ok":true}"#);
+        let get = registrations
+            .iter()
+            .find(|registration| registration.tool_name == "openapi_pets_getpet")
+            .unwrap();
+        let job = CapabilityJob::new(
+            &get.capability_id,
+            "job-1",
+            json!({"id": "1", "X-Trace": "ok\r\nX-Evil: 1"}),
+        );
+        let control = CapabilityControl::new(Arc::new(AtomicBool::new(false)), Arc::new(|_| {}));
+        let result = get.runner.run(&job, &control);
+        assert_eq!(result.state, crate::capability::CapabilityExitState::Failed);
+        assert!(requests.recv_timeout(Duration::from_millis(500)).is_err());
     }
 
     #[test]
