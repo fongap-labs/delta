@@ -172,9 +172,13 @@ def _describe(root: Path) -> list[dict[str, Any]]:
 
 
 def _tar_bytes(
-    root: Path, entries: Sequence[str], executable_paths: frozenset[str] = frozenset()
+    root: Path,
+    entries: Sequence[str],
+    executable_paths: frozenset[str] = frozenset(),
+    declared_links: dict[str, str] | None = None,
 ) -> bytes:
     """A reproducible gzip'ed tar: fixed mtimes, owners and modes; entries in the given order."""
+    declared_links = declared_links or {}
     raw = io.BytesIO()
     with gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as gz:
         with tarfile.open(fileobj=gz, mode="w", format=tarfile.GNU_FORMAT) as archive:
@@ -187,6 +191,12 @@ def _tar_bytes(
                 if path.is_symlink():
                     info.type = tarfile.SYMTYPE
                     info.linkname = os.readlink(path)
+                    info.mode = 0o777
+                    archive.addfile(info)
+                elif relative in declared_links:
+                    # The archive declared a link but this platform materialized a copy.
+                    info.type = tarfile.SYMTYPE
+                    info.linkname = declared_links[relative]
                     info.mode = 0o777
                     archive.addfile(info)
                 elif path.is_dir():
@@ -252,11 +262,26 @@ def build(
         staging = Path(work) / "pack"
         staging.mkdir()
         with tarfile.open(interpreter_archive, "r:gz") as archive:
+            members = archive.getmembers()
             executable_paths = frozenset(
                 PurePosixPath(member.name).as_posix()
-                for member in archive.getmembers()
+                for member in members
                 if member.isfile() and member.mode & 0o111
             )
+            # Windows extraction cannot always create symlinks (it copies the target
+            # instead), so the declared links are kept from the archive itself and
+            # written back as links when the pack is repacked.
+            links: dict[str, str] = {}
+            for member in members:
+                if not member.issym():
+                    continue
+                name = PurePosixPath(member.name).as_posix()
+                target = os.path.normpath(
+                    str(PurePosixPath(member.name).parent / member.linkname)
+                )
+                if target.startswith("..") or PurePosixPath(target).is_absolute():
+                    raise ValueError(f"the interpreter archive has a link outside it: {name}")
+                links[name] = member.linkname
             archive.extractall(staging, filter="data")
         if not (staging / interpreter_path).exists():
             raise ValueError(f"the interpreter archive has no {interpreter_path}")
@@ -275,7 +300,8 @@ def build(
             json.dumps(internal, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
             encoding="utf-8",
         )
-        archive_bytes = _tar_bytes(staging, _entries(staging), executable_paths)
+        entries = sorted(set(_entries(staging)) | set(links))
+        archive_bytes = _tar_bytes(staging, entries, executable_paths, links)
 
     release = dict(internal)
     release["archive"] = {

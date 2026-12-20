@@ -209,7 +209,7 @@
         "静态引用检查：state_dir、parked.py 等无仓库内调用方",
         "已删除 integrations/connectors/parked.py（76 行，无导入方、未被 delta_extension_api 再导出）",
         "保留 packages/state_dir.py：其文档声明属于公共扩展合同，删除需先走合同弃用流程",
-        "本地临时 uv 0.12.3 + Python 3.12.13 环境：ruff 与 pyright 通过；pytest 96 passed / 1 failed（见 P0-PY-02）"
+        "本地临时 uv 0.12.3 + Python 3.12.13 环境：ruff 与 pyright 通过；pytest 97 passed"
       ],
       "blocker": null
     },
@@ -218,16 +218,16 @@
       "phase": "P0",
       "title": "Windows 上构建运行时包会丢失符号链接",
       "dependsOn": ["P0-AUDIT-01"],
-      "status": "TODO",
+      "status": "DONE",
       "files": [
         "packages/python_runtime/runtime_pack.py",
         "packages/python_runtime/tests/test_runtime_pack.py"
       ],
-      "implementation": "解释器归档中的 python/bin/python -> python3 符号链接在 Windows 解包时被 tarfile 退化为普通文件，重新打包后不再是链接。需要保留原始归档的链接元数据，或明确限定只在支持符号链接的平台构建。",
+      "implementation": "解包解释器归档时记录其声明的符号链接（并校验目标不越界）；重新打包时，即使 Windows 把链接落成了副本，也按原归档写回 SYMTYPE。测试保留对归档的严格断言，Windows 上只对解包结果断言内容等价（创建符号链接需要系统特权）。",
       "acceptance": "在 Windows 上构建的 Linux 运行时包仍保留符号链接；测试在 Windows 上通过。",
       "evidence": [
-        "pytest: test_the_interpreter_keeps_its_mode_and_its_links 失败（assert link.issym() 为 False）",
-        "其余 96 项 Python 测试通过"
+        "修改前：test_the_interpreter_keeps_its_mode_and_its_links 失败（assert link.issym() 为 False）",
+        "修改后：pytest 97 passed；ruff 与 pyright 通过"
       ],
       "blocker": null
     },
@@ -247,7 +247,7 @@
       "evidence": [
         "发布清单 .github/release.manifest.json 只引用 scripts/release-build-runtime.ps1 → scripts/build_python_runtime.py",
         "删除前引用检查：office runtime_pack 仅自身测试；explore runtime_pack 仅 build_explore_runtime.py 与测试",
-        "ruff 与 pyright 通过；pytest 96 passed / 1 known Windows symlink failure（见 P0-PY-02）"
+        "ruff 与 pyright 通过；pytest 97 passed"
       ],
       "blocker": null
     },
