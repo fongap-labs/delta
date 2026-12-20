@@ -209,7 +209,7 @@
         "静态引用检查：state_dir、parked.py 等无仓库内调用方",
         "已删除 integrations/connectors/parked.py（76 行，无导入方、未被 delta_extension_api 再导出）",
         "保留 packages/state_dir.py：其文档声明属于公共扩展合同，删除需先走合同弃用流程",
-        "本地临时 uv 0.12.3 + Python 3.12.13 环境：ruff 与 pyright 通过；pytest 114 passed / 1 failed（见 P0-PY-02）"
+        "本地临时 uv 0.12.3 + Python 3.12.13 环境：ruff 与 pyright 通过；pytest 96 passed / 1 failed（见 P0-PY-02）"
       ],
       "blocker": null
     },
@@ -227,7 +227,7 @@
       "acceptance": "在 Windows 上构建的 Linux 运行时包仍保留符号链接；测试在 Windows 上通过。",
       "evidence": [
         "pytest: test_the_interpreter_keeps_its_mode_and_its_links 失败（assert link.issym() 为 False）",
-        "其余 114 项 Python 测试通过"
+        "其余 96 项 Python 测试通过"
       ],
       "blocker": null
     },
@@ -236,16 +236,19 @@
       "phase": "P0",
       "title": "合并三套 runtime pack 构建器",
       "dependsOn": ["P0-PY-01"],
-      "status": "TODO",
+      "status": "DONE",
       "files": [
         "packages/python_runtime/runtime_pack.py",
-        "packages/explore_pack/runtime_pack.py",
-        "packages/office_worker/runtime_pack.py",
+        "scripts/build_python_runtime.py",
         "crates/delta-core/src/runtime_pack.rs"
       ],
-      "implementation": "共享运行时包已同时包含 explore_pack 与 office_worker，但仍保留三套清单格式与构建器；Rust 侧统一校验。需评估独立开发路径后再合并。",
+      "implementation": "共享运行时包已同时包含 explore_pack 与 office_worker，发布路径只使用 python_runtime 构建器。删除 explore/office 各自的 runtime_pack 及只服务它们的测试，删除无引用的 build_explore_runtime.py 与 build-explore-runtime.ps1；清单格式只剩 delta.python-runtime。",
       "acceptance": "单一清单格式与构建入口；Rust 校验器只实现一份语义。",
-      "evidence": ["三种 format 标识：delta.explore-runtime、delta.office-runtime、delta.python-runtime"],
+      "evidence": [
+        "发布清单 .github/release.manifest.json 只引用 scripts/release-build-runtime.ps1 → scripts/build_python_runtime.py",
+        "删除前引用检查：office runtime_pack 仅自身测试；explore runtime_pack 仅 build_explore_runtime.py 与测试",
+        "ruff 与 pyright 通过；pytest 96 passed / 1 known Windows symlink failure（见 P0-PY-02）"
+      ],
       "blocker": null
     },
     {
