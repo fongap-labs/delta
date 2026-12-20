@@ -1116,4 +1116,99 @@ mod tests {
             "the approved tool wrote its file"
         );
     }
+
+    #[test]
+    fn a_run_can_name_an_active_skill_and_an_unknown_one_is_refused() {
+        use crate::runtime::tests::{RetryMockProvider, RetryReply};
+
+        let temp = tempfile::tempdir().unwrap();
+        let workspace = temp.path().join("workspace");
+        std::fs::create_dir_all(&workspace).unwrap();
+        let provider = RetryMockProvider::start(vec![RetryReply::Complete("done")]);
+        let authority = crate::ModelAuthority::open(temp.path()).unwrap();
+        authority
+            .set_provider(
+                "mock",
+                Some("openai"),
+                &json!({
+                    "base_url": provider.base_url,
+                    "api_key": "test-key",
+                    "api_mode": "chat",
+                }),
+            )
+            .unwrap();
+        authority.add_model("mock:mock-model").unwrap();
+        authority.set_default_model("mock:mock-model").unwrap();
+        crate::egress::set_default_level(temp.path(), crate::egress::EgressLevel::Open, false)
+            .unwrap();
+
+        let plane = Arc::new(CoreControlPlane::open(temp.path()).unwrap());
+        plane
+            .skills()
+            .create(&json!({
+                "name": "brief",
+                "description": "Write a brief",
+                "instructions": "Always cite the source file.",
+            }))
+            .unwrap();
+        let hub = Arc::new(EventHub::default());
+        let server =
+            HeadlessHttpServer::start(plane.clone(), hub, "127.0.0.1:0", "secret".into()).unwrap();
+
+        let body = serde_json::to_string(&json!({
+            "op": "runtime.run",
+            "session": "skill-run",
+            "input": "summarize",
+            "workspace": workspace.to_string_lossy(),
+            "skill": "brief",
+        }))
+        .unwrap();
+        let (status, started) = http_request(
+            &server,
+            "POST",
+            "/control",
+            Some("secret"),
+            Some(body.as_str()),
+        );
+        assert_eq!(status, 200);
+        assert_eq!(started["ok"], true, "{started}");
+        wait_until(
+            || plane.runtime_state("skill-run")["active"] == false,
+            "the skill run to finish",
+        );
+        let bodies = provider.bodies();
+        assert!(
+            bodies
+                .iter()
+                .any(|body| body.contains("Active skill instructions")
+                    && body.contains("Always cite the source file")),
+            "{bodies:?}"
+        );
+
+        // A skill the session cannot use is refused before any model request.
+        let refused = serde_json::to_string(&json!({
+            "op": "runtime.run",
+            "session": "skill-refused",
+            "input": "summarize",
+            "workspace": workspace.to_string_lossy(),
+            "skill": "missing",
+        }))
+        .unwrap();
+        let (status, answer) = http_request(
+            &server,
+            "POST",
+            "/control",
+            Some("secret"),
+            Some(refused.as_str()),
+        );
+        assert_eq!(status, 200);
+        assert_eq!(answer["ok"], false, "{answer}");
+        assert!(
+            answer["error"]
+                .as_str()
+                .unwrap()
+                .contains("skill is unavailable"),
+            "{answer}"
+        );
+    }
 }

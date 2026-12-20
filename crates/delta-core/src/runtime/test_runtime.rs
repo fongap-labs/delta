@@ -2193,6 +2193,11 @@ impl RetryMockProvider {
         self.requests.load(Ordering::SeqCst)
     }
 
+    /// The request bodies received so far, for contract assertions.
+    pub(crate) fn bodies(&self) -> Vec<String> {
+        self.bodies.lock().unwrap().clone()
+    }
+
     pub(crate) fn finish(self) -> usize {
         self.worker.join().expect("retry provider worker");
         self.requests.load(Ordering::SeqCst)

@@ -327,10 +327,14 @@
       "dependsOn": [],
       "status": "PARTIAL",
       "files": ["crates/delta-core/src/skills.rs", "crates/delta-core/src/memory_promotion.rs"],
-      "implementation": "技能发现、启停、确定性评估与经验晋级已有 Rust 权威。",
+      "implementation": "技能发现、启停、确定性评估与经验晋级已有 Rust 权威。新增 Runtime 级测试：真实创建技能、以 skill 启动一轮运行，验证技能指令进入模型请求；不可用技能在模型请求前被拒绝。技能的捆绑脚本执行尚不存在：合同中的 worker/input_schema 只是元数据。",
       "acceptance": "导入、依赖、版本、权限、执行结果验证形成可验证闭环。",
-      "evidence": ["skills.rs 1720 行，含测试", "ADR-0076、ADR-0091"],
-      "blocker": null
+      "evidence": [
+        "skills 模块测试 28 项通过（CRUD、合同解析失败即关闭、内置技能、确定性检查）",
+        "headless_control::a_run_can_name_an_active_skill_and_an_unknown_one_is_refused: 1 passed（模型请求体含 'Active skill instructions' 与技能指令；未知技能返回 skill is unavailable）",
+        "ADR-0076、ADR-0091"
+      ],
+      "blocker": "技能捆绑脚本的执行路径尚未实现（worker 字段仅元数据）；需先决定脚本如何映射到能力、权限与授权，再补执行与结果验证。"
     },
     {
       "id": "P1-MODEL-01",
