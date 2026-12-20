@@ -400,12 +400,12 @@
       "phase": "P1",
       "title": "按需协议：A2A、AG-UI、A2UI、LSP、DAP、OpenTelemetry",
       "dependsOn": [],
-      "status": "TODO",
+      "status": "BLOCKED",
       "files": [],
       "implementation": "当前均无实现，也没有已确认的真实业务场景；不建立占位模块、不引入依赖。",
       "acceptance": "每项先在确有需求时记录场景、规范版本与收益，再实施。",
       "evidence": ["rg 仅命中锁文件中的无关字符串"],
-      "blocker": null
+      "blocker": "需要确认的真实业务场景；指令明确要求按需实施、不建立占位实现。"
     },
     {
       "id": "P2-AGENT-01",
@@ -512,7 +512,7 @@
       "phase": "P5",
       "title": "Docker 部署",
       "dependsOn": ["P5-DEPLOY-01"],
-      "status": "TODO",
+      "status": "BLOCKED",
       "files": [],
       "implementation": "仓库中没有 Dockerfile。",
       "acceptance": "容器内运行 Headless 控制面，具备实机验证证据。",
