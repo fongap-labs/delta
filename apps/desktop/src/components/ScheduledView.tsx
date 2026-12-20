@@ -21,6 +21,7 @@ import { LoadError, LoadingRows } from "./ViewStates";
 import { useI18n } from "@delta/i18n/I18nContext";
 import { Button } from "./ui/Button";
 import { FieldInput } from "./ui/FieldInput";
+import { fromCron, toCron } from "../scheduleCron";
 
 // Shared utility strings (the §28 page shell — mirrors IntegrationsView's constants).
 const CARD = "rounded-xl2 border border-line bg-panel";
@@ -81,18 +82,6 @@ function DenialLimit() {
   );
 }
 
-// Parse a simple "min hour * * dow" cron back into the time + frequency the editor uses.
-// Falls back to 09:00 / daily for anything it doesn't recognize (e.g. agent-written crons).
-function fromCron(cron?: string | null): { time: string; freq: string } {
-  const parts = (cron || "").trim().split(/\s+/);
-  if (parts.length !== 5) return { time: "09:00", freq: "daily" };
-  const [m, h, , , dow] = parts;
-  const hh = String(Math.min(23, Math.max(0, parseInt(h, 10) || 9))).padStart(2, "0");
-  const mm = String(Math.min(59, Math.max(0, parseInt(m, 10) || 0))).padStart(2, "0");
-  const freq = dow === "1-5" ? "weekdays" : dow === "0,6" || dow === "6,0" ? "weekends" : "daily";
-  return { time: `${hh}:${mm}`, freq };
-}
-
 const fmt = (t: number | null) =>
   t ? new Date(t * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—";
 
@@ -113,13 +102,6 @@ const RUN_TRIGGER_KEYS: Record<string, string> = {
 };
 const runStatus = (v: string, t: (k: string) => string) => (RUN_STATUS_KEYS[v] ? t(RUN_STATUS_KEYS[v]) : v);
 const runTrigger = (v: string, t: (k: string) => string) => (RUN_TRIGGER_KEYS[v] ? t(RUN_TRIGGER_KEYS[v]) : v);
-
-// Map a simple time-of-day + frequency selection to a 5-field cron string.
-function toCron(time: string, freq: string): string {
-  const [h, m] = (time || "09:00").split(":").map((x) => parseInt(x, 10) || 0);
-  const dow = freq === "weekdays" ? "1-5" : freq === "weekends" ? "0,6" : "*";
-  return `${m} ${h} * * ${dow}`;
-}
 
 // The §28 page shell: full-bleed main, centered ≤4xl column — same as Connectors/Activity/Inbox.
 function Shell({ children }: { children: React.ReactNode }) {
@@ -481,6 +463,9 @@ function TaskDetail({
   const [instructions, setInstructions] = useState("");
   const [time, setTime] = useState("09:00");
   const [freq, setFreq] = useState("daily");
+  // An expression the simple editor cannot represent: preserved on save unless
+  // the user changes the time or frequency.
+  const [customCron, setCustomCron] = useState<string | null>(null);
   const [isSaving, setSaving] = useState(false);
 
   // The seen mark AS OF opening — the "new" pills compare against this frozen value
@@ -521,9 +506,10 @@ function TaskDetail({
   const startEdit = () => {
     setTitle(task.title);
     setInstructions(task.instructions);
-    const { time: tm, freq: f } = fromCron(task.schedule_raw?.cron);
-    setTime(tm);
-    setFreq(f);
+    const view = fromCron(task.schedule_raw?.cron);
+    setTime(view.time);
+    setFreq(view.freq);
+    setCustomCron(view.custom ? view.raw ?? null : null);
     setEditing(true);
   };
   const saveEdit = async () => {
@@ -533,7 +519,7 @@ function TaskDetail({
         title: title.trim(),
         instructions: instructions.trim(),
         // A folder trigger has no time to change; sending one would turn it into a schedule.
-        ...(isFolderTask(task) ? {} : { cron: toCron(time, freq) }),
+        ...(isFolderTask(task) ? {} : { cron: customCron ?? toCron(time, freq) }),
       });
       await refresh();
       setEditing(false);
@@ -592,20 +578,42 @@ function TaskDetail({
         </div>
 
         {isEditing && !isFolderTask(task) ? (
+          <>
           <div className="tmpl-sched sched-edit-sched">
             <label className="tmpl-field">
               <span>{t("scheduled.at")}</span>
-              <FieldInput type="time" className="tmpl-time" value={time} onChange={(e) => setTime(e.target.value)} />
+              <FieldInput
+                type="time"
+                className="tmpl-time"
+                value={time}
+                onChange={(e) => {
+                  setTime(e.target.value);
+                  setCustomCron(null);
+                }}
+              />
             </label>
             <label className="tmpl-field">
               <span>{t("scheduled.repeat")}</span>
-              <select className="ds-field tmpl-select" value={freq} onChange={(e) => setFreq(e.target.value)}>
+              <select
+                className="ds-field tmpl-select"
+                value={freq}
+                onChange={(e) => {
+                  setFreq(e.target.value);
+                  setCustomCron(null);
+                }}
+              >
                 <option value="daily">{t("automation.dayDaily")}</option>
                 <option value="weekdays">{t("automation.dayWeekdays")}</option>
                 <option value="weekends">{t("automation.dayWeekends")}</option>
               </select>
             </label>
           </div>
+          {customCron && (
+            <div className="dim" data-testid="custom-cron" style={{ marginBottom: 8, fontSize: 12.5 }}>
+              {t("scheduled.customSchedule", { cron: customCron })}
+            </div>
+          )}
+          </>
         ) : (
           <div className="conn-meta">
             <label className="switch">

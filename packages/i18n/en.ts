@@ -125,6 +125,7 @@ export const en = {
   "scheduled.pausedDeniedHelp": "This automation paused itself because you denied {rule} several times in a row. Turn it back on once you have reviewed what it asks for.",
   "scheduled.denialLimit": "Pause an automation after this many denials in a row",
   "scheduled.repeat": "Repeat",
+  "scheduled.customSchedule": "Custom schedule ({cron}). Changing the time or repeat replaces it.",
   "scheduled.revoke": "Revoke",
   "scheduled.revokeWillAskAgain": "This automation will ask for approval again",
   "scheduled.runCount": "{n} run{s}",

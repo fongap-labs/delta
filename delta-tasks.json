@@ -173,11 +173,20 @@
       "phase": "P0",
       "title": "去除前端复制的 cron 语义",
       "dependsOn": ["P0-AUDIT-01"],
-      "status": "TODO",
-      "files": ["apps/desktop/src/components/ScheduledView.tsx", "crates/delta-core/src/automation.rs"],
-      "implementation": "前端 fromCron/toCron 自行理解 cron，无法识别时静默回退 09:00/每日；Runtime 已有调度器。应由 Runtime 提供解析/格式化，前端只编辑结构化字段。",
+      "status": "PARTIAL",
+      "files": [
+        "apps/desktop/src/scheduleCron.ts",
+        "apps/desktop/src/scheduleCron.test.ts",
+        "apps/desktop/src/components/ScheduledView.tsx",
+        "crates/delta-core/src/automation.rs"
+      ],
+      "implementation": "已修复最危险的错误行为：旧 fromCron 会对无法识别的表达式静默钳制并回退 09:00/每日，用户保存标题时就会改写 agent 生成的计划。映射抽为 scheduleCron 模块并测试；自定义表达式原样显示并在未修改时原样保存。cron 的解释仍未迁到 Runtime。",
       "acceptance": "UI 不再包含 cron 解析；非法表达式显示明确错误而不是静默回退。",
-      "evidence": ["ScheduledView.tsx:84-94,117-122,173-177"],
+      "evidence": [
+        "scheduleCron.test.ts：简单表达式、空值、agent 表达式、越界值、round-trip 共 7 组",
+        "npm test: 113 文件 / 648 测试通过；npm run build 通过",
+        "npx playwright test automations.spec.ts automations-manage.spec.ts: 5 passed"
+      ],
       "blocker": null
     },
     {

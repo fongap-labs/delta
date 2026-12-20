@@ -126,6 +126,7 @@ export const zh: Record<TranslationKey, string> = {
   "scheduled.pausedDeniedHelp": "你连续多次拒绝了 {rule}，这项自动化已自动暂停。确认它的请求没有问题后再重新开启。",
   "scheduled.denialLimit": "连续被拒绝多少次后暂停自动化",
   "scheduled.repeat": "重复",
+  "scheduled.customSchedule": "自定义计划（{cron}）。修改时间或重复方式会替换它。",
   "scheduled.revoke": "撤销",
   "scheduled.revokeWillAskAgain": "此自动化将再次请求批准",
   "scheduled.runCount": "{n} 次运行",
