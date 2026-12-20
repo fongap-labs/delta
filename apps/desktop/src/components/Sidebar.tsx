@@ -204,15 +204,17 @@ export function Sidebar(props: Props) {
   const archived = real.filter((session) => session.archived);
   const totalAttention = real.reduce((sum, session) => sum + (session.attention || 0), 0);
   const recentLimit = 4;
-  const commitNewProject = () => {
+  // Async because the project id comes from the runtime. The draft is cleared before awaiting so
+  // the Enter handler and the unmount-triggered blur cannot create the project twice.
+  const commitNewProject = async () => {
     const name = projectDraft.trim();
-    if (name) {
-      const id = projectStore.create(name);
-      if (pendingMoveId) projectStore.move(pendingMoveId, id);
-    }
+    const moveId = pendingMoveId;
     setCreatingProject(false);
     setProjectDraft("");
     setPendingMoveId(null);
+    if (!name) return;
+    const id = await projectStore.create(name);
+    if (moveId) projectStore.move(moveId, id);
   };
 
   const closeRowMenu = () => {

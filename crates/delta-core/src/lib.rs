@@ -52,6 +52,7 @@ pub mod persistent_worker;
 pub mod policy;
 pub mod private_fs;
 mod product_settings;
+pub mod projects;
 pub mod provider;
 pub mod redact;
 pub mod retrieval;

@@ -161,11 +161,26 @@
       "phase": "P0",
       "title": "业务状态从 WebView localStorage 迁入 Runtime",
       "dependsOn": ["P0-AUDIT-01"],
-      "status": "TODO",
-      "files": ["apps/desktop/src/sessionGroups.ts"],
-      "implementation": "项目分组与会话归属保存在 localStorage(\"delta:projects:v1\")，属于用户可见业务状态；主题、列宽等设备偏好可以保留在前端。需由 Runtime 提供权威存储与命令。",
+      "status": "IN_PROGRESS",
+      "files": [
+        "crates/delta-core/src/projects.rs",
+        "crates/delta-core/src/core_control_plane.rs",
+        "apps/desktop/src-tauri/src/runtime_ipc.rs",
+        "apps/desktop/src/sessionGroups.ts",
+        "apps/desktop/src/api.ts",
+        "apps/desktop/src/runtimeTransport.ts",
+        "apps/desktop/src/components/Sidebar.tsx"
+      ],
+      "implementation": "项目分组与会话归属原保存在 localStorage(delta:projects:v1)。新增 Rust ProjectStore（projects.json，原子写入、互斥、读入净化、上限校验）并挂到 CoreControlPlane；桌面命令 projects_get/create/rename/remove/toggle/assign 只做传输；前端 hook 只镜像 Runtime 返回值并发送意图，项目 id 由 Runtime 生成；主题、列宽等设备偏好仍留在前端。",
       "acceptance": "项目分组只有 Runtime 一个权威来源；前端只渲染与发送意图；多窗口/重启后一致。",
-      "evidence": ["sessionGroups.ts:63,89-104 读写 localStorage"],
+      "evidence": [
+        "cargo test -p delta-core --lib projects: 5 passed",
+        "npm test: 113 文件 / 643 测试通过",
+        "npx playwright test sidebar-organize.spec.ts: 6 passed（含 reload 后仍保留）",
+        "npm run build 通过",
+        "全量 E2E: 196 passed",
+        "src-tauri cargo check 被 sherpa-onnx-sys 构建脚本下载原生库失败阻塞（网络超时，与 delta-stt 相同）；命令层已通过 cargo fmt --check，类型检查待 CI 或有网络的环境验证"
+      ],
       "blocker": null
     },
     {

@@ -196,7 +196,10 @@ fn adapter_for(descriptor: &AgentDescriptor, command: &ProcessCommand) -> Arc<dy
     if adapter_kind(descriptor) == "acp" {
         Arc::new(AcpAgentAdapter::new(descriptor.clone(), command.clone()))
     } else {
-        Arc::new(ProcessAgentAdapter::new(descriptor.clone(), command.clone()))
+        Arc::new(ProcessAgentAdapter::new(
+            descriptor.clone(),
+            command.clone(),
+        ))
     }
 }
 

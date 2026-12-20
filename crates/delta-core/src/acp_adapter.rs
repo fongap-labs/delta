@@ -226,10 +226,7 @@ impl AcpSession {
                     .map(|path| path.display().to_string())
                     .unwrap_or_default()
             });
-        let opened = self.request(
-            "session/new",
-            json!({"cwd": cwd, "mcpServers": []}),
-        )?;
+        let opened = self.request("session/new", json!({"cwd": cwd, "mcpServers": []}))?;
         self.acp_session_id = opened
             .get("sessionId")
             .and_then(Value::as_str)
@@ -473,10 +470,7 @@ impl AcpSession {
                     request: AgentApprovalRequest {
                         id: approval_id,
                         tool,
-                        arguments: tool_call
-                            .get("rawInput")
-                            .cloned()
-                            .unwrap_or(Value::Null),
+                        arguments: tool_call.get("rawInput").cloned().unwrap_or(Value::Null),
                         reason: String::new(),
                     },
                 });
@@ -518,7 +512,8 @@ impl AcpSession {
             .get("path")
             .and_then(Value::as_str)
             .ok_or("the ACP file request carries no path")?;
-        let path = std::fs::canonicalize(raw).map_err(|error| format!("cannot read {raw}: {error}"))?;
+        let path =
+            std::fs::canonicalize(raw).map_err(|error| format!("cannot read {raw}: {error}"))?;
         if !path.starts_with(workspace) {
             return Err("the path is outside the session workspace".to_string());
         }
@@ -793,7 +788,10 @@ mod tests {
         let finished = next_until(&mut session, |event| {
             matches!(event, AgentEvent::ToolFinished { .. })
         });
-        assert!(matches!(finished, AgentEvent::ToolFinished { ok: true, .. }));
+        assert!(matches!(
+            finished,
+            AgentEvent::ToolFinished { ok: true, .. }
+        ));
         next_until(&mut session, |event| {
             matches!(event, AgentEvent::Completed { .. })
         });
@@ -887,7 +885,9 @@ mod tests {
             let id = message.get("id").cloned();
             match method.as_str() {
                 "initialize" => {
-                    send(json!({"jsonrpc": "2.0", "id": id, "result": {"protocolVersion": 1, "agentCapabilities": {}}}));
+                    send(
+                        json!({"jsonrpc": "2.0", "id": id, "result": {"protocolVersion": 1, "agentCapabilities": {}}}),
+                    );
                 }
                 "session/new" => {
                     send(json!({"jsonrpc": "2.0", "id": id, "result": {"sessionId": "acp-1"}}));
@@ -895,9 +895,13 @@ mod tests {
                 "session/prompt" => {
                     prompt_id = id;
                     if script == "complete" {
-                        send(json!({"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "acp-1", "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "hello"}}}
-                        }));
-                        send(json!({"jsonrpc": "2.0", "id": prompt_id, "result": {"stopReason": "end_turn"}}));
+                        send(
+                            json!({"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "acp-1", "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "hello"}}}
+                            }),
+                        );
+                        send(
+                            json!({"jsonrpc": "2.0", "id": prompt_id, "result": {"stopReason": "end_turn"}}),
+                        );
                         prompt_id = None;
                     } else if script == "permission" {
                         waiting_for = Some("perm-1".to_string());
@@ -920,14 +924,18 @@ mod tests {
                             cwd.join("notes.txt").display().to_string()
                         };
                         waiting_for = Some("fs-1".to_string());
-                        send(json!({"jsonrpc": "2.0", "id": "fs-1", "method": "fs/read_text_file", "params": {"sessionId": "acp-1", "path": path}}));
+                        send(
+                            json!({"jsonrpc": "2.0", "id": "fs-1", "method": "fs/read_text_file", "params": {"sessionId": "acp-1", "path": path}}),
+                        );
                     } else if script == "hang" {
                         // Wait for session/cancel.
                     }
                 }
                 "session/cancel" => {
                     if let Some(id) = prompt_id.take() {
-                        send(json!({"jsonrpc": "2.0", "id": id, "result": {"stopReason": "cancelled"}}));
+                        send(
+                            json!({"jsonrpc": "2.0", "id": id, "result": {"stopReason": "cancelled"}}),
+                        );
                     }
                     return;
                 }
@@ -937,9 +945,13 @@ mod tests {
                         // so a string id is not confused with its quoted rendering.
                         let matches = id.as_ref() == Some(&Value::String(expected.clone()));
                         if matches && expected == "perm-1" {
-                            send(json!({"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "acp-1", "update": {"sessionUpdate": "tool_call_update", "toolCallId": "tc-1", "status": "completed", "title": "write_file"}}}));
+                            send(
+                                json!({"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "acp-1", "update": {"sessionUpdate": "tool_call_update", "toolCallId": "tc-1", "status": "completed", "title": "write_file"}}}),
+                            );
                             if let Some(id) = prompt_id.take() {
-                                send(json!({"jsonrpc": "2.0", "id": id, "result": {"stopReason": "end_turn"}}));
+                                send(
+                                    json!({"jsonrpc": "2.0", "id": id, "result": {"stopReason": "end_turn"}}),
+                                );
                             }
                         } else if matches && expected == "fs-1" {
                             let text = message
@@ -955,9 +967,13 @@ mod tests {
                                         .map(str::to_string)
                                 })
                                 .unwrap_or_default();
-                            send(json!({"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "acp-1", "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": text}}}}));
+                            send(
+                                json!({"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "acp-1", "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": text}}}}),
+                            );
                             if let Some(id) = prompt_id.take() {
-                                send(json!({"jsonrpc": "2.0", "id": id, "result": {"stopReason": "end_turn"}}));
+                                send(
+                                    json!({"jsonrpc": "2.0", "id": id, "result": {"stopReason": "end_turn"}}),
+                                );
                             }
                         }
                     }

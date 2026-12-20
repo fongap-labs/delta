@@ -29,6 +29,12 @@ import {
   directListInbox,
   directListArtifacts,
   directListMemory,
+  directGetProjects,
+  directCreateProject,
+  directRenameProject,
+  directRemoveProject,
+  directToggleProject,
+  directAssignProject,
   directListAutomations,
   directOpenWorkspace,
   directPickFolder,
@@ -902,6 +908,48 @@ export async function connectMcp(name: string): Promise<{ ok: boolean; started?:
 /** Drop the live MCP connection and unregister its discovered tools. */
 export async function signoutMcp(name: string): Promise<{ ok: boolean }> {
   return await directSignoutMcp(name);
+}
+
+// -- projects -----------------------------------------------------------------
+// Sidebar grouping only: a project never changes a session's folder, approvals or history.
+export interface Project {
+  id: string;
+  name: string;
+  collapsed?: boolean;
+}
+
+export interface ProjectStoreView {
+  projects: Project[];
+  /** session_id → project id. A session belongs to at most one project. */
+  assign: Record<string, string>;
+}
+
+export interface ProjectCreateResult extends ProjectStoreView {
+  id: string;
+}
+
+export async function getProjects(): Promise<ProjectStoreView> {
+  return throwOnError(await directGetProjects());
+}
+
+export async function createProject(name: string): Promise<ProjectCreateResult> {
+  return throwOnError(await directCreateProject(name));
+}
+
+export async function renameProject(id: string, name: string): Promise<ProjectStoreView> {
+  return throwOnError(await directRenameProject(id, name));
+}
+
+export async function removeProject(id: string): Promise<ProjectStoreView> {
+  return throwOnError(await directRemoveProject(id));
+}
+
+export async function toggleProject(id: string): Promise<ProjectStoreView> {
+  return throwOnError(await directToggleProject(id));
+}
+
+export async function assignProject(sessionId: string, projectId: string | null): Promise<ProjectStoreView> {
+  return throwOnError(await directAssignProject(sessionId, projectId));
 }
 
 // -- connectors ---------------------------------------------------------------

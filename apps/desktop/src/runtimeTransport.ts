@@ -595,6 +595,19 @@ export const clearMemory = () => invokeAuthority("clear_memory");
 export const fetchMemorySettings = () => invokeAuthority("memory_settings");
 export const updateMemorySettings = (patch: Record<string, unknown>) =>
   invokeAuthority("update_memory_settings", { patch });
+
+// Project grouping (sidebar organisation), owned by the Rust authority.
+export const directGetProjects = () => invokeAuthority("projects_get");
+export const directCreateProject = (name: string) =>
+  invokeAuthority("projects_create", { name });
+export const directRenameProject = (id: string, name: string) =>
+  invokeAuthority("projects_rename", { id, name });
+export const directRemoveProject = (id: string) =>
+  invokeAuthority("projects_remove", { id });
+export const directToggleProject = (id: string) =>
+  invokeAuthority("projects_toggle", { id });
+export const directAssignProject = (sessionId: string, projectId: string | null) =>
+  invokeAuthority("projects_assign", { sessionId, projectId });
 export const directListAutomations = () => invokeAuthority("automations_list");
 export const fetchDenialThreshold = () => invokeAuthority("automation_denial_threshold");
 export const updateDenialThreshold = (threshold: number) =>

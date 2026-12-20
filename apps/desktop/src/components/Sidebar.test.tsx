@@ -5,13 +5,58 @@ import { Sidebar } from "./Sidebar";
 import { I18nProvider } from "@delta/i18n/I18nContext";
 import type { SessionInfo } from "../types";
 
-const api = vi.hoisted(() => ({
-  getAutomations: vi.fn().mockResolvedValue([]),
-}));
+// In-memory stand-in for the Rust project authority: mutations replace the whole view,
+// exactly like the real commands return the store after each change.
+const api = vi.hoisted(() => {
+  let store: { projects: { id: string; name: string; collapsed?: boolean }[]; assign: Record<string, string> } = {
+    projects: [],
+    assign: {},
+  };
+  let nextId = 0;
+  const view = () => JSON.parse(JSON.stringify(store));
+  return {
+    getAutomations: vi.fn().mockResolvedValue([]),
+    getProjects: vi.fn(() => Promise.resolve(view())),
+    createProject: vi.fn((name: string) => {
+      const id = `p_${++nextId}`;
+      store.projects.push({ id, name: name.trim(), collapsed: false });
+      return Promise.resolve({ ...view(), id });
+    }),
+    renameProject: vi.fn((id: string, name: string) => {
+      const project = store.projects.find((entry) => entry.id === id);
+      if (project) project.name = name.trim();
+      return Promise.resolve(view());
+    }),
+    removeProject: vi.fn((id: string) => {
+      store.projects = store.projects.filter((entry) => entry.id !== id);
+      return Promise.resolve(view());
+    }),
+    toggleProject: vi.fn((id: string) => {
+      const project = store.projects.find((entry) => entry.id === id);
+      if (project) project.collapsed = !project.collapsed;
+      return Promise.resolve(view());
+    }),
+    assignProject: vi.fn((sessionId: string, projectId: string | null) => {
+      if (projectId) store.assign[sessionId] = projectId;
+      else delete store.assign[sessionId];
+      return Promise.resolve(view());
+    }),
+    resetProjects: () => {
+      store = { projects: [], assign: {} };
+      nextId = 0;
+    },
+  };
+});
 
 vi.mock("../api", () => ({
   AUTOMATIONS_CHANGED: "delta:automations-changed",
   getAutomations: api.getAutomations,
+  getProjects: api.getProjects,
+  createProject: api.createProject,
+  renameProject: api.renameProject,
+  removeProject: api.removeProject,
+  toggleProject: api.toggleProject,
+  assignProject: api.assignProject,
 }));
 
 const SESSIONS: SessionInfo[] = [
@@ -213,10 +258,9 @@ describe("Delta sidebar layout", () => {
 
 
 describe("Delta sidebar project controls", () => {
-  beforeEach(() => localStorage.removeItem("delta:projects:v1"));
-  afterEach(() => localStorage.removeItem("delta:projects:v1"));
+  beforeEach(() => api.resetProjects());
 
-  it("creates, renames and collapses a project with shared accessible fields", () => {
+  it("creates, renames and collapses a project with shared accessible fields", async () => {
     renderSidebar();
     const create = screen.getByTestId("new-project");
     expect(create.className).toContain("ds-icon-button");
@@ -226,12 +270,14 @@ describe("Delta sidebar project controls", () => {
     fireEvent.change(name, { target: { value: "Quality review" } });
     fireEvent.keyDown(name, { key: "Enter" });
 
-    const project = screen.getByTestId("projects-band");
+    const project = await screen.findByTestId("projects-band");
     const toggle = within(project).getByRole("button", { name: "Collapse Quality review" });
     expect(toggle.className).toContain("ds-button-ghost");
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     fireEvent.click(toggle);
-    expect(within(project).getByRole("button", { name: "Expand Quality review" }).getAttribute("aria-expanded")).toBe("false");
+    expect(
+      (await within(project).findByRole("button", { name: "Expand Quality review" })).getAttribute("aria-expanded"),
+    ).toBe("false");
 
     const rename = within(project).getByRole("button", { name: "Rename: Quality review" });
     expect(rename.className).toContain("ds-icon-button");
@@ -240,17 +286,17 @@ describe("Delta sidebar project controls", () => {
     expect(edit.className).toContain("ds-field");
     fireEvent.change(edit, { target: { value: "Quality governance" } });
     fireEvent.keyDown(edit, { key: "Enter" });
-    expect(within(project).getByRole("button", { name: "Expand Quality governance" })).toBeTruthy();
+    expect(await within(project).findByRole("button", { name: "Expand Quality governance" })).toBeTruthy();
   });
 
-  it("requires two explicit actions to remove a project and never deletes tasks", () => {
+  it("requires two explicit actions to remove a project and never deletes tasks", async () => {
     renderSidebar();
     fireEvent.click(screen.getByTestId("new-project"));
     const name = screen.getByRole("textbox", { name: "Project name" });
     fireEvent.change(name, { target: { value: "Engineering" } });
     fireEvent.keyDown(name, { key: "Enter" });
 
-    const project = screen.getByTestId("projects-band");
+    const project = await screen.findByTestId("projects-band");
     let remove = within(project).getByRole("button", { name: "Remove project: Engineering" });
     expect(remove.className).toContain("ds-button-danger");
     fireEvent.click(remove);
@@ -258,7 +304,7 @@ describe("Delta sidebar project controls", () => {
     expect(baseProps.onDeleteSession).not.toHaveBeenCalled();
     remove = within(project).getByRole("button", { name: "Remove? Tasks are kept.: Engineering" });
     fireEvent.click(remove);
-    expect(screen.queryByTestId("projects-band")).toBeNull();
+    await vi.waitFor(() => expect(screen.queryByTestId("projects-band")).toBeNull());
     expect(baseProps.onDeleteSession).not.toHaveBeenCalled();
   });
 

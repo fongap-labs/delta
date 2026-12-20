@@ -24,6 +24,7 @@ use crate::memory::MemoryStore;
 use crate::model_authority::ModelAuthority;
 use crate::policy::RiskLevel;
 use crate::policy::{ExecutionMode, ToolMetadata};
+use crate::projects::ProjectStore;
 use crate::runtime::{
     EventSink, RecoveryReport, RuntimeAuthorities, RuntimeConfig, RuntimeHandle, RuntimeHost,
     ToolCall, ToolExecutionContext, ToolExecutor, ToolExitState,
@@ -66,6 +67,7 @@ pub struct CoreControlPlane {
     skills: Arc<SkillStore>,
     library: Arc<crate::retrieval::Library>,
     application: Arc<ApplicationStore>,
+    projects: Arc<ProjectStore>,
 }
 
 /// Registers the Explore and Office tools when a Python runtime is configured for development or
@@ -204,6 +206,7 @@ impl CoreControlPlane {
             skills,
             library,
             application,
+            projects: Arc::new(ProjectStore::open(&state_dir).map_err(|error| error.to_string())?),
             state_dir,
         })
     }
@@ -400,6 +403,11 @@ impl CoreControlPlane {
 
     pub fn memory(&self) -> &Arc<MemoryStore> {
         &self.memory
+    }
+
+    /// The project grouping authority: named groups of sessions.
+    pub fn projects(&self) -> &Arc<ProjectStore> {
+        &self.projects
     }
 
     pub fn automations(&self) -> &Arc<Mutex<AutomationStore>> {
