@@ -22,8 +22,12 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
+use std::sync::Arc;
+
+use crate::acp_adapter::AcpAgentAdapter;
 use crate::agent_adapter::{
-    AgentAdapterRegistry, AgentDescriptor, ProcessAgentAdapter, ProcessCommand,
+    AgentAdapter, AgentAdapterRegistry, AgentDescriptor, AgentProtocol, ProcessAgentAdapter,
+    ProcessCommand,
 };
 use crate::durability::atomic_write_private;
 use crate::ShadowReadError;
@@ -176,6 +180,24 @@ pub fn validate_agent_config(
         }
     }
     Ok(())
+}
+
+/// Which adapter implementation drives this descriptor: ACP when the agent
+/// declares it, the JSON-lines process adapter otherwise.
+pub fn adapter_kind(descriptor: &AgentDescriptor) -> &'static str {
+    if descriptor.protocols.contains(&AgentProtocol::Acp) {
+        "acp"
+    } else {
+        "process"
+    }
+}
+
+fn adapter_for(descriptor: &AgentDescriptor, command: &ProcessCommand) -> Arc<dyn AgentAdapter> {
+    if adapter_kind(descriptor) == "acp" {
+        Arc::new(AcpAgentAdapter::new(descriptor.clone(), command.clone()))
+    } else {
+        Arc::new(ProcessAgentAdapter::new(descriptor.clone(), command.clone()))
+    }
 }
 
 /// The sole authority for external agent configuration.
@@ -345,7 +367,7 @@ impl AgentConfigStore {
     }
 
     /// Build the adapter of an enabled entry.
-    pub fn build_adapter(&self, id: &str) -> Result<ProcessAgentAdapter, String> {
+    pub fn build_adapter(&self, id: &str) -> Result<Arc<dyn AgentAdapter>, String> {
         let authority = self.read_authority().map_err(|error| error.to_string())?;
         let record = authority
             .entries
@@ -354,10 +376,7 @@ impl AgentConfigStore {
         if record.state != AgentConfigState::Enabled {
             return Err(format!("adapter {id} is disabled"));
         }
-        Ok(ProcessAgentAdapter::new(
-            record.descriptor.clone(),
-            record.command.clone(),
-        ))
+        Ok(adapter_for(&record.descriptor, &record.command))
     }
 
     /// Populate a registry with every enabled adapter and return how many were added.
@@ -369,10 +388,7 @@ impl AgentConfigStore {
                 continue;
             }
             registry
-                .register(std::sync::Arc::new(ProcessAgentAdapter::new(
-                    record.descriptor.clone(),
-                    record.command.clone(),
-                )))
+                .register(adapter_for(&record.descriptor, &record.command))
                 .map_err(|error| format!("{id}: {error}"))?;
             count += 1;
         }
@@ -435,6 +451,21 @@ mod tests {
         store.set_enabled("codex", false).unwrap();
         let mut registry = AgentAdapterRegistry::default();
         assert_eq!(store.register_enabled(&mut registry).unwrap(), 0);
+    }
+
+    #[test]
+    fn an_acp_descriptor_selects_and_registers_the_acp_adapter() {
+        let mut acp = descriptor("zed-agent");
+        acp.protocols = vec![AgentProtocol::Acp];
+        assert_eq!(adapter_kind(&acp), "acp");
+        assert_eq!(adapter_kind(&descriptor("codex")), "process");
+
+        let (_temp, store) = store();
+        store.register(acp, command()).unwrap();
+        store.set_enabled("zed-agent", true).unwrap();
+        let mut registry = AgentAdapterRegistry::default();
+        assert_eq!(store.register_enabled(&mut registry).unwrap(), 1);
+        assert_eq!(registry.discover()[0].id, "zed-agent");
     }
 
     #[test]
