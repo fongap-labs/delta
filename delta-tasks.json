@@ -471,7 +471,7 @@
         "docs/operations/headless.md",
         "CHANGELOG: Delta-headless serve 常驻控制面（Docker 实机验证仍未完成）",
         "apps/desktop/src-tauri cargo test --locked: 9 passed（含 native_desktop_e2e 3 项）",
-        "delta-core headless_serve 集成测试通过"
+        "delta-core headless_serve 集成测试通过（含 POST /control 通用操作）"
       ],
       "blocker": null
     },
@@ -482,9 +482,13 @@
       "dependsOn": ["P5-DEPLOY-01"],
       "status": "TODO",
       "files": [],
-      "implementation": "当前只有 apps/desktop；无 Web 客户端。Web 形态需要把完整 Runtime 命令面通过 HTTP/SSE 暴露，而当前 headless 只有事件流与 Inbox 端点，属于跨阶段架构工作。",
+      "implementation": "Web 客户端仍未实现。前置命令面已推进：POST /control 暴露 sessions.list、session.messages/rename/flags/delete、runtime.state/run/cancel/steer/followUp 与 inbox 操作，运行事件经 /events SSE 推送。",
       "acceptance": "复用 Experience 组件与 Runtime 合同，不复制核心业务逻辑。",
-      "evidence": ["docs/operations/headless.md：HTTP/SSE 端点仅 /healthz、/events、/inbox"],
+      "evidence": [
+        "docs/operations/headless.md：通用控制端点与操作表",
+        "headless_control 测试 9 passed（含经 HTTP 启动真实运行、审批往返、SSE）",
+        "headless_serve 集成测试 1 passed；delta-core lib 1178 passed"
+      ],
       "blocker": null
     },
     {

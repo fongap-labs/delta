@@ -120,6 +120,7 @@ delta-headless run \
 | `GET /events` | SSE 事件流，`id` 为单调序号，支持 `Last-Event-ID` 续传 |
 | `GET /inbox?session=<id>&state=pending` | 列出 Inbox 项 |
 | `POST /inbox/<id>/resolve` | 处理 Inbox 项，body 为 `{"resolution":"allow"}` |
+| `POST /control` | 通用 Runtime 操作，body 为 `{"op":"...", ...}`（见下） |
 
 ```bash
 curl -H "Authorization: Bearer $DELTA_HEADLESS_HTTP_TOKEN" \
@@ -134,6 +135,32 @@ curl -N -H "Authorization: Bearer $DELTA_HEADLESS_HTTP_TOKEN" \
 - 绑定 loopback 时只接受 loopback 的 Host 头（防 DNS rebinding）；无请求体的方法带体会被拒绝；JSON 响应附带 `nosniff`、`no-store` 与 `no-referrer`。
 - HTTP 通道与 TCP 控制通道共用同一个 `CoreControlPlane` 操作分发，不存在第二套审批逻辑。
 - 令牌可以放在 `DELTA_HEADLESS_CONTROL_TOKEN`，避免出现在命令行历史中。
+
+### 通用控制端点
+
+`POST /control` 接收一个 JSON 操作对象，与 TCP 控制通道共用同一分发器；Bearer 认证与其余端点相同：
+
+```bash
+curl -X POST -H "Authorization: Bearer $DELTA_HEADLESS_HTTP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"op":"sessions.list"}' \
+  http://127.0.0.1:8766/control
+```
+
+| op | 参数 | 作用 |
+| --- | --- | --- |
+| `sessions.list` | `workspace?` | 列出会话 |
+| `session.messages` | `session` | 读取会话消息 |
+| `session.rename` | `session`、`title` | 重命名会话 |
+| `session.flags` | `session`、`pinned?`、`archived?` | 修改会话标记 |
+| `session.delete` | `session` | 删除会话 |
+| `runtime.state` | `session` | 查询运行状态 |
+| `runtime.run` | `input`、`session?`、`workspace?`、`model?`、`mode?`、`skill?`、`maxIterations?`、`maxRetries?` | 启动一轮运行，事件经 `/events` 推送 |
+| `runtime.cancel` | `session` | 取消运行 |
+| `runtime.steer` / `runtime.followUp` | `session`、`text` | 运行中插话 / 追加消息 |
+| `inbox.list` / `inbox.resolve` | 与 Inbox 端点相同 | 审批 |
+
+所有操作仍由 Runtime 的权限、审批、Inbox 与 Egress 语义约束；`runtime.run` 只是把同一 `start_runtime` 端口暴露给 HTTP，并把事件写入 SSE 事件流。
 
 ## 常驻服务模式
 
