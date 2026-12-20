@@ -455,8 +455,12 @@
       ],
       "implementation": "Office/Explore Worker 由 Rust 运行时注册并以受控子进程执行；自动化与交互式 Agent 共用 Runtime。",
       "acceptance": "打包运行时中的 Worker 真实执行，且 Python 侧测试通过。",
-      "evidence": ["Rust 侧端到端测试需 DELTA_OFFICE_PYTHON 等环境", "Python 测试本机不可运行"],
-      "blocker": "本机无 Python/uv，Worker 的 Python 测试无法执行。"
+      "evidence": [
+        "配置真实 Python 后：office_worker 12 项中 11 项通过，a_docx_call_runs_the_worker_through_the_host 因测试宿主没有 OS 沙箱而失败",
+        "改用 product_defaults 宿主后，Windows 沙箱对仓库祖先目录设置 ACL 返回 Access denied (5)，说明真实 Worker 端到端执行需要可写 ACL 的安装路径或 CI 沙箱环境",
+        "statistics_explore 13 项通过（DELTA_EXPLORE_PYTHON/ROOT 指向本仓库与 .venv）"
+      ],
+      "blocker": "Office Worker 的真实端到端执行需要具备 OS 沙箱且 ACL 可写的环境；本机仓库路径不允许修改祖先 ACL。"
     },
     {
       "id": "P5-DEPLOY-01",
