@@ -3,13 +3,13 @@
 //! ACP is JSON-RPC 2.0 over an agent's stdio. Delta is the client: it starts the
 //! agent, opens one session, sends the prompt turn, and maps the agent's
 //! `session/update` notifications onto [`AgentEvent`]. Permission requests are
-//! surfaced as Delta approvals; filesystem reads are answered only inside the
-//! session workspace and writes are refused. Delta's own Trust authority stays
-//! in charge: the adapter never approves anything by itself.
+//! surfaced as Delta approvals; filesystem access is answered only inside the
+//! session workspace, and writes wait for Delta's approval. Delta's own Trust
+//! authority stays in charge: the adapter never approves anything by itself.
 //!
 //! Current scope (see `docs/architecture/runtime-public-contract.md`):
 //! - one new session per Delta session; resuming an agent session is refused;
-//! - read-only `fs/read_text_file`; no `fs/write_text_file`, no terminals;
+//! - `fs/read_text_file` in the workspace; `fs/write_text_file` after approval; no terminals;
 //! - the protocol version is negotiated as exactly [`ACP_PROTOCOL_VERSION`].
 //!
 //! The wire schema is the published ACP v1 schema
@@ -37,6 +37,8 @@ pub const ACP_PROTOCOL_VERSION: u64 = 1;
 const SETUP_TIMEOUT: Duration = Duration::from_secs(120);
 /// Longest a session waits for the child to exit after a cancel before killing it.
 const CANCEL_GRACE: Duration = Duration::from_secs(2);
+/// Largest file an agent may ask Delta to write after the user approved it.
+const MAX_WRITE_BYTES: usize = 4 * 1024 * 1024;
 
 /// Drives one ACP agent process through the Delta [`AgentAdapter`] contract.
 pub struct AcpAgentAdapter {
@@ -122,6 +124,7 @@ impl AgentAdapter for AcpAgentAdapter {
             reader: Some(reader),
             pending: VecDeque::new(),
             permissions: BTreeMap::new(),
+            writes: BTreeMap::new(),
             next_id: 1,
             prompt_id: None,
             final_text: String::new(),
@@ -168,6 +171,13 @@ struct AcpPermission {
     options: Vec<AcpPermissionOption>,
 }
 
+/// A file write the agent asked for and the user has not decided yet.
+struct AcpWrite {
+    request_id: Value,
+    path: PathBuf,
+    content: String,
+}
+
 struct AcpSession {
     session_id: String,
     acp_session_id: String,
@@ -181,6 +191,7 @@ struct AcpSession {
     reader: Option<JoinHandle<()>>,
     pending: VecDeque<AgentEvent>,
     permissions: BTreeMap<String, AcpPermission>,
+    writes: BTreeMap<String, AcpWrite>,
     next_id: u64,
     prompt_id: Option<u64>,
     final_text: String,
@@ -201,7 +212,8 @@ impl AcpSession {
                 "clientCapabilities": {
                     "fs": {
                         "readTextFile": self.workspace.is_some(),
-                        "writeTextFile": false,
+                        // Writes are accepted only to be routed through Delta's approval.
+                        "writeTextFile": self.workspace.is_some(),
                     },
                     "terminal": false,
                 },
@@ -479,11 +491,33 @@ impl AcpSession {
                 Ok(content) => self.respond(id, json!({"content": content}))?,
                 Err(error) => self.respond_error(id, -32000, error)?,
             },
-            "fs/write_text_file" => self.respond_error(
-                id,
-                -32601,
-                "Delta does not delegate file writes to ACP agents",
-            )?,
+            "fs/write_text_file" => match self.prepare_write(&params) {
+                Ok((path, content)) => {
+                    let approval_id = id
+                        .as_str()
+                        .map(str::to_string)
+                        .unwrap_or_else(|| id.to_string());
+                    let shown = path.display().to_string();
+                    self.writes.insert(
+                        approval_id.clone(),
+                        AcpWrite {
+                            request_id: id,
+                            path,
+                            content,
+                        },
+                    );
+                    self.push(AgentEvent::ApprovalRequired {
+                        request: AgentApprovalRequest {
+                            id: approval_id,
+                            tool: "fs/write_text_file".to_string(),
+                            arguments: json!({"path": shown}),
+                            reason: "The external agent wants to write a file in the workspace."
+                                .to_string(),
+                        },
+                    });
+                }
+                Err(error) => self.respond_error(id, -32000, error)?,
+            },
             "terminal/create"
             | "terminal/output"
             | "terminal/wait_for_exit"
@@ -532,6 +566,48 @@ impl AcpSession {
             .unwrap_or(lines.len())
             .min(lines.len());
         Ok(lines[start..end].join("\n"))
+    }
+
+    /// Validate a write before it can even be offered for approval: inside the
+    /// workspace, bounded, and never through a link that leaves it.
+    fn prepare_write(&self, params: &Value) -> Result<(PathBuf, String), String> {
+        let workspace = self
+            .workspace
+            .as_ref()
+            .ok_or("no workspace is granted to this session")?;
+        let raw = params
+            .get("path")
+            .and_then(Value::as_str)
+            .ok_or("the ACP write request carries no path")?;
+        let content = params
+            .get("content")
+            .and_then(Value::as_str)
+            .ok_or("the ACP write request carries no content")?;
+        if content.len() > MAX_WRITE_BYTES {
+            return Err(format!("a write is limited to {MAX_WRITE_BYTES} bytes"));
+        }
+        let path = PathBuf::from(raw);
+        let name = path
+            .file_name()
+            .ok_or("the ACP write path has no file name")?;
+        let parent = path
+            .parent()
+            .ok_or("the ACP write path has no parent")?
+            .to_path_buf();
+        let parent = std::fs::canonicalize(&parent)
+            .map_err(|error| format!("cannot resolve {}: {error}", parent.display()))?;
+        if !parent.starts_with(workspace) {
+            return Err("the path is outside the session workspace".to_string());
+        }
+        let target = parent.join(name);
+        if target.exists() {
+            let resolved = std::fs::canonicalize(&target)
+                .map_err(|error| format!("cannot resolve {}: {error}", target.display()))?;
+            if !resolved.starts_with(workspace) {
+                return Err("the path is outside the session workspace".to_string());
+            }
+        }
+        Ok((target, content.to_string()))
     }
 }
 
@@ -590,6 +666,14 @@ impl AgentSession for AcpSession {
         approval_id: &str,
         decision: AgentApprovalDecision,
     ) -> Result<(), AgentAdapterError> {
+        if let Some(write) = self.writes.remove(approval_id) {
+            if decision == AgentApprovalDecision::Deny {
+                return self.respond_error(write.request_id, -32001, "the user denied the write");
+            }
+            crate::durability::atomic_write(&write.path, write.content.as_bytes())
+                .map_err(|error| AgentAdapterError::Io(error.to_string()))?;
+            return self.respond(write.request_id, Value::Null);
+        }
         let permission = self.permissions.remove(approval_id).ok_or_else(|| {
             AgentAdapterError::Refused(format!("no pending ACP permission {approval_id}"))
         })?;
@@ -628,6 +712,15 @@ impl AgentSession for AcpSession {
         self.permissions.clear();
         for request_id in pending {
             let _ = self.respond(request_id, json!({"outcome": {"outcome": "cancelled"}}));
+        }
+        let writes: Vec<Value> = self
+            .writes
+            .values()
+            .map(|write| write.request_id.clone())
+            .collect();
+        self.writes.clear();
+        for request_id in writes {
+            let _ = self.respond_error(request_id, -32800, "the prompt was cancelled");
         }
         let deadline = Instant::now() + CANCEL_GRACE;
         while Instant::now() < deadline {
@@ -835,6 +928,64 @@ mod tests {
     }
 
     #[test]
+    fn a_file_write_waits_for_approval_and_then_lands() {
+        let workspace = tempfile::tempdir().unwrap();
+        let mut session = start("write", request(Some(workspace.path().to_path_buf())));
+        let event = next_until(&mut session, |event| {
+            matches!(event, AgentEvent::ApprovalRequired { .. })
+        });
+        let AgentEvent::ApprovalRequired { request } = event else {
+            unreachable!()
+        };
+        assert_eq!(request.tool, "fs/write_text_file");
+        let target = workspace.path().join("out.txt");
+        assert!(!target.exists());
+        session
+            .approve(&request.id, AgentApprovalDecision::AllowOnce)
+            .unwrap();
+        next_until(&mut session, |event| {
+            matches!(event, AgentEvent::Completed { .. })
+        });
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), "hello");
+    }
+
+    #[test]
+    fn a_denied_file_write_never_touches_the_disk() {
+        let workspace = tempfile::tempdir().unwrap();
+        let mut session = start("write", request(Some(workspace.path().to_path_buf())));
+        let event = next_until(&mut session, |event| {
+            matches!(event, AgentEvent::ApprovalRequired { .. })
+        });
+        let AgentEvent::ApprovalRequired { request } = event else {
+            unreachable!()
+        };
+        session
+            .approve(&request.id, AgentApprovalDecision::Deny)
+            .unwrap();
+        next_until(&mut session, |event| {
+            matches!(event, AgentEvent::Completed { .. })
+        });
+        assert!(!workspace.path().join("out.txt").exists());
+    }
+
+    #[test]
+    fn a_write_outside_the_workspace_is_refused_before_approval() {
+        let workspace = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let escape = outside.path().join("escape.txt");
+        let script = format!("write-outside:{}", escape.display());
+        let mut session = start(&script, request(Some(workspace.path().to_path_buf())));
+        let event = next_until(&mut session, |event| {
+            matches!(event, AgentEvent::TextDelta { .. })
+        });
+        let AgentEvent::TextDelta { text } = event else {
+            unreachable!()
+        };
+        assert_eq!(text, "denied");
+        assert!(!escape.exists());
+    }
+
+    #[test]
     fn cancel_is_acknowledged_by_the_agent() {
         let mut session = start("hang", request(None));
         next_until(&mut session, |event| {
@@ -927,6 +1078,20 @@ mod tests {
                         send(
                             json!({"jsonrpc": "2.0", "id": "fs-1", "method": "fs/read_text_file", "params": {"sessionId": "acp-1", "path": path}}),
                         );
+                    } else if script == "write" || script.starts_with("write-outside:") {
+                        let path = if let Some(rest) = script.strip_prefix("write-outside:") {
+                            rest.to_string()
+                        } else {
+                            std::env::current_dir()
+                                .unwrap()
+                                .join("out.txt")
+                                .display()
+                                .to_string()
+                        };
+                        waiting_for = Some("fs-write-1".to_string());
+                        send(
+                            json!({"jsonrpc": "2.0", "id": "fs-write-1", "method": "fs/write_text_file", "params": {"sessionId": "acp-1", "path": path, "content": "hello"}}),
+                        );
                     } else if script == "hang" {
                         // Wait for session/cancel.
                     }
@@ -967,6 +1132,20 @@ mod tests {
                                         .map(str::to_string)
                                 })
                                 .unwrap_or_default();
+                            send(
+                                json!({"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "acp-1", "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": text}}}}),
+                            );
+                            if let Some(id) = prompt_id.take() {
+                                send(
+                                    json!({"jsonrpc": "2.0", "id": id, "result": {"stopReason": "end_turn"}}),
+                                );
+                            }
+                        } else if matches && expected == "fs-write-1" {
+                            let text = if message.get("error").is_some() {
+                                "denied"
+                            } else {
+                                "written"
+                            };
                             send(
                                 json!({"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "acp-1", "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": text}}}}),
                             );

@@ -282,11 +282,12 @@
       "dependsOn": ["P0-AUDIT-01"],
       "status": "BLOCKED",
       "files": ["crates/delta-core/src/capability/windows_appcontainer_sandbox.rs"],
-      "implementation": "delta-core 的完整 cargo test 超过单命令 1 小时；串行运行 capability 组时，Windows AppContainer 沙箱用例失败且测试进程长时间占用 CPU。需要区分是本机权限/环境限制还是产品缺陷。",
+      "implementation": "delta-core 的完整 cargo test 超过单命令 1 小时；串行运行 capability 组时，Windows AppContainer 沙箱用例失败并长时间挂起。需要区分是本机权限/环境限制还是产品缺陷。",
       "acceptance": "capability 组全部通过，或确认失败仅由本机环境导致并记录；完整套件有可复现的分组执行方式。",
       "evidence": [
-        "cargo test -p delta-core --lib capability -- --test-threads=1 运行中：appcontainer_limits_filesystem_access、appcontainer_loads_built_in_powershell_modules_read_only、appcontainer_without_network_capability_cannot_connect_to_loopback 三项 FAILED",
+        "capability 串行运行（终止前）：89 ok / 5 FAILED，全部集中在 Windows AppContainer：host::sandbox_dispatch_tests 2 项与 windows_appcontainer_sandbox::tests 3 项",
         "同一轮中 job_object_configuration_applies_memory_process_and_time_limits 通过",
+        "单独运行 appcontainer_limits_filesystem_access 超过 10 分钟仍未结束（挂起），已终止",
         "runtime 组 227 项、其余 28 个模块组 690 项、agent 组 51 项均通过"
       ],
       "blocker": "Windows AppContainer 测试需要本机特定权限/配置；失败详情与应用自身的沙箱设计需进一步确认。"
@@ -338,14 +339,14 @@
         "crates/delta-core/src/agent_config.rs",
         "crates/delta-core/src/lib.rs"
       ],
-      "implementation": "实现 ACP v1 客户端适配器：JSON-RPC over stdio、initialize 版本协商、session/new、session/prompt、session/update 映射、session/request_permission 转 Delta 审批、工作区内只读 fs/read_text_file、session/cancel。AgentConfigStore 依据 descriptor 的 acp 协议选择该适配器；外部 Agent 未配置时不影响原生 Agent。",
+      "implementation": "实现 ACP v1 客户端适配器：JSON-RPC over stdio、initialize 版本协商、session/new、session/prompt、session/update 映射、session/request_permission 转 Delta 审批、工作区内 fs/read_text_file、经审批的 fs/write_text_file（含工作区边界与大小校验）、session/cancel。AgentConfigStore 依据 descriptor 的 acp 协议选择该适配器；外部 Agent 未配置时不影响原生 Agent。",
       "acceptance": "实现 ACP 客户端适配器（JSON-RPC），外部 Agent 不可用时不影响原生能力，并有 mock 端到端测试。",
       "evidence": [
-        "cargo test -p delta-core --lib acp_adapter: 6 passed / 1 ignored（mock 子进程）",
+        "cargo test -p delta-core --lib acp_adapter: 9 passed / 1 ignored（mock 子进程）",
         "cargo test -p delta-core --lib agent_config: 10 passed",
-        "覆盖：文本流与完成、权限往返、工作区内读取、工作区外拒绝、取消"
+        "覆盖：文本流与完成、权限往返、工作区内读取、工作区外拒绝、写入审批后落盘、拒绝写入不落盘、工作区外写入在审批前拒绝、取消"
       ],
-      "blocker": "无真实外部 ACP Agent 可执行文件与凭据，真实 Agent 联调未做；当前不支持 resume、fs 写入与 terminal。"
+      "blocker": "无真实外部 ACP Agent 可执行文件与凭据，真实 Agent 联调未做；当前不支持 resume 与 terminal。"
     },
     {
       "id": "P1-ACP-01-PRE",
