@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-19T13:25:02.815Z",
+  "last_updated": "2026-12-19T13:44:48.176Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -9694,7 +9694,10 @@
         "G62"
       ],
       "status": "verification_pending",
-      "pr": null,
+      "pr": {
+        "number": 434,
+        "state": "open"
+      },
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.04；消除非法跨层调用、循环依赖、重复状态与非必要共享可变状态。",
       "phase": "P1",
@@ -9764,6 +9767,30 @@
               "input_fingerprint": "sha256:3f4116750dddb3faaaa51b0e2680889370700c1829298b82bd73086e1e80ada1",
               "recorded_at": "2026-12-18T19:41:26.118Z",
               "pr": null
+            },
+            {
+              "source_sha": "800c0a35137e6a4777253a04f4512193ea08c65d",
+              "command": "pnpm exec tsx scripts/verify-package-boundaries.ts",
+              "test_entry": "scripts/verify-package-boundaries.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:aeca8937f5a9b3ef86a6e2b318752a1fd9e0a1e98d0a438f9759213add8cea7b",
+              "input_fingerprint": "sha256:1c1965a3df9741eb88e5280e9b85b527450b4e54a48da1262d3eb87eb8d826e0",
+              "recorded_at": "2026-12-19T13:22:01.954Z",
+              "pr": null
+            },
+            {
+              "source_sha": "800c0a35137e6a4777253a04f4512193ea08c65d",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-package-boundaries.spec.ts scripts/run-gates.spec.ts",
+              "test_entry": "scripts/verify-package-boundaries.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:312f8351514c798b4e934c03a6e8d83d533d20983ff34b1932a77c6895b7412d",
+              "input_fingerprint": "sha256:1c1965a3df9741eb88e5280e9b85b527450b4e54a48da1262d3eb87eb8d826e0",
+              "recorded_at": "2026-12-19T13:22:06.558Z",
+              "pr": null
             }
           ]
         }
@@ -9776,7 +9803,10 @@
         "G64"
       ],
       "status": "verification_pending",
-      "pr": null,
+      "pr": {
+        "number": 437,
+        "state": "open"
+      },
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.05；修复引擎私有类型泄漏、隐式依赖与无价值包装层，不重建第二套 Runtime。",
       "phase": "P1",
@@ -9843,6 +9873,30 @@
               "artifact_digest": "sha256:bdab446f7c0f2b35386e708f2072adbcc67fc41c8b1974b259748011bbff3397",
               "input_fingerprint": "sha256:13a7bdd2e71c18bb3aec52058ac3429b3e93fdc10030f2e14dc81dde69c84b40",
               "recorded_at": "2026-12-18T19:41:28.808Z",
+              "pr": null
+            },
+            {
+              "source_sha": "2761964cfa015ecfd1e573851bee410b0100f6b8",
+              "command": "pnpm exec tsx scripts/verify-engine-contract.ts",
+              "test_entry": "scripts/verify-engine-contract.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:81e005440e46f08eaf9f12f72d6fc69da85a537e2ba206b6eae3cf27f9e473a4",
+              "input_fingerprint": "sha256:13a7bdd2e71c18bb3aec52058ac3429b3e93fdc10030f2e14dc81dde69c84b40",
+              "recorded_at": "2026-12-19T13:44:47.122Z",
+              "pr": null
+            },
+            {
+              "source_sha": "2761964cfa015ecfd1e573851bee410b0100f6b8",
+              "command": "pnpm exec tsx scripts/verify-engine-contract.ts --self-test",
+              "test_entry": "scripts/verify-engine-contract.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:bdab446f7c0f2b35386e708f2072adbcc67fc41c8b1974b259748011bbff3397",
+              "input_fingerprint": "sha256:13a7bdd2e71c18bb3aec52058ac3429b3e93fdc10030f2e14dc81dde69c84b40",
+              "recorded_at": "2026-12-19T13:44:48.175Z",
               "pr": null
             }
           ]
