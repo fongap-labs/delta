@@ -2807,23 +2807,37 @@ it('supplies the accepted entry values and atomic mutation action to a custom pl
   const configurations = createSnapshotStore({ view: { namespaces: [{ ns: 'custom' }] } } as never)
   const selectFrom = <T,>(store: { getSnapshot: () => T }) =>
     <R,>(selector: (value: T) => R): R => selector(store.getSnapshot())
+  const unusedStandardHook = (): never => { throw new Error('Custom plugin page fixture does not provide global state') }
   const pageProps = {
     close: () => {},
     t,
+    usePanelInfo: unusedStandardHook,
+    useWorkspaces: unusedStandardHook,
+    useSessions: unusedStandardHook,
+    useSessionStatus: unusedStandardHook,
+    useSessionRetainInfo: unusedStandardHook,
+    useResource: unusedStandardHook,
+    useContextMenu: contextMenuHook(),
     useAccess: () => true,
     useSessionAccess: () => true,
     useWorkspaceAccess: () => true,
     useRemoteAccess: () => true,
     useConfigLedger: selectFrom(ledger),
     useConfigurations: selectFrom(configurations),
-    configForm: () => ({ getSnapshot: () => form.state, mutate: form.mutate }),
+    configForm: () => ({
+      getSnapshot: () => form.state,
+      subscribe: () => () => {},
+      mutate: form.mutate,
+      set: async () => true,
+      unset: async () => true,
+    }),
     renderSlot: (name: string, props: Record<string, unknown>, options?: { only?: string }) => {
       if (name !== 'plugins.item' || options?.only !== 'custom') return null
       if (props['view'] === 'summary') return 'Custom summary'
       const page = props['form'] as ConfigPageForm
       return <button onClick={() => { void page.mutate([{ op: 'set', path: ['count'], value: 3 }], page.state.revision) }}>Save custom</button>
     },
-  } as unknown as BuiltInPluginSettingsPageProps
+  } as BuiltInPluginSettingsPageProps
   render(<BuiltInPluginSettingsPage {...pageProps} />)
   expect(screen.getByText('Custom')).toBeTruthy()
   expect(screen.getByText('Custom summary')).toBeTruthy()

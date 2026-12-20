@@ -3987,7 +3987,7 @@ export type ApprovalPolicy = 'ask' | 'ask-every' | 'allow' | 'never'
 ## `@deepseek-ai/dsh-web`
 
 - `refs`: `Volatile` (`@deepseek-ai/cordis`)
-- `source`: [`packages/web/web/src/index.ts:91`](../packages/web/web/src/index.ts)
+- `source`: [`packages/web/web/src/index.ts:80`](../packages/web/web/src/index.ts)
 
 ```ts config-catalog
 /**

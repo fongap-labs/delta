@@ -199,6 +199,7 @@
 }
 
 /* Native guest input must not consume a docking gesture's window events. */
+/* css-selector-gate: the pointer attribute is set on whichever element the dock gesture pressed (ui-dockkit pointer.ts), so the anchor is html and the subject .webview cannot be keyed; the webview must stop consuming events for any active dock pointer. */
 :global(html:has([data-dockkit-pointer])) .webview {
   pointer-events: none;
 }

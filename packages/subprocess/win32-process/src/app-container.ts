@@ -83,24 +83,24 @@ function appContainerBindings(): AppContainerBindings {
   const PROCESS_INFORMATION = koffi.struct('DSH_APPCONTAINER_PROCESS_INFORMATION', {
     hProcess: PVOID, hThread: PVOID, dwProcessId: 'uint32', dwThreadId: 'uint32',
   })
-  const createProfile = userenv.func('__stdcall', 'CreateAppContainerProfile', 'int',
-    ['str16', 'str16', 'str16', PVOID, 'uint32', PPVOID]) as unknown as (name: string, displayName: string, description: string, capabilities: null, count: number, sid: Ptr) => number
-  const deriveSid = userenv.func('__stdcall', 'DeriveAppContainerSidFromAppContainerName', 'int',
-    ['str16', PPVOID]) as unknown as (name: string, sid: Ptr) => number
-  const convertSidToString = advapi32.func('__stdcall', 'ConvertSidToStringSidW', 'int',
-    [PVOID, PPVOID]) as unknown as (sid: Ptr, text: Ptr) => number
-  const initializeList = kernel32.func('__stdcall', 'InitializeProcThreadAttributeList', 'int',
-    [PVOID, 'int', 'uint32', koffi.pointer('uint64')]) as unknown as (list: Ptr | null, count: number, flags: number, size: Ptr) => number
-  const updateAttribute = kernel32.func('__stdcall', 'UpdateProcThreadAttribute', 'int',
-    [PVOID, 'uint32', 'uint64', PVOID, 'uint64', PVOID, PVOID]) as unknown as (list: Ptr, flags: number, attribute: number, value: Ptr, size: number, previous: null, returned: null) => number
-  const createProcessW = kernel32.func('__stdcall', 'CreateProcessW', 'int',
-    ['str16', 'str16', PVOID, PVOID, 'int', 'uint32', PVOID, 'str16', koffi.pointer(STARTUPINFOEXW), koffi.pointer(PROCESS_INFORMATION)]) as unknown as (application: null, commandLine: string, processAttributes: null, threadAttributes: null, inheritHandles: number, flags: number, environment: null, currentDirectory: null, startup: Ptr, info: Ptr) => number
-  const waitForSingleObject = kernel32.func('__stdcall', 'WaitForSingleObject', 'uint32',
-    [PVOID, 'uint32']) as unknown as (handle: Ptr, milliseconds: number) => number
-  const getExitCodeProcess = kernel32.func('__stdcall', 'GetExitCodeProcess', 'int',
-    [PVOID, koffi.pointer('uint32')]) as unknown as (handle: Ptr, code: Ptr) => number
-  const closeHandle = kernel32.func('__stdcall', 'CloseHandle', 'int', [PVOID]) as unknown as (handle: Ptr) => number
-  const localFree = kernel32.func('__stdcall', 'LocalFree', PVOID, [PVOID]) as unknown as (memory: Ptr) => Ptr
+  const createProfile: (name: string, displayName: string, description: string, capabilities: null, count: number, sid: Ptr) => number = userenv.func('__stdcall', 'CreateAppContainerProfile', 'int',
+    ['str16', 'str16', 'str16', PVOID, 'uint32', PPVOID])
+  const deriveSid: (name: string, sid: Ptr) => number = userenv.func('__stdcall', 'DeriveAppContainerSidFromAppContainerName', 'int',
+    ['str16', PPVOID])
+  const convertSidToString: (sid: Ptr, text: Ptr) => number = advapi32.func('__stdcall', 'ConvertSidToStringSidW', 'int',
+    [PVOID, PPVOID])
+  const initializeList: (list: Ptr | null, count: number, flags: number, size: Ptr) => number = kernel32.func('__stdcall', 'InitializeProcThreadAttributeList', 'int',
+    [PVOID, 'int', 'uint32', koffi.pointer('uint64')])
+  const updateAttribute: (list: Ptr, flags: number, attribute: number, value: Ptr, size: number, previous: null, returned: null) => number = kernel32.func('__stdcall', 'UpdateProcThreadAttribute', 'int',
+    [PVOID, 'uint32', 'uint64', PVOID, 'uint64', PVOID, PVOID])
+  const createProcessW: (application: null, commandLine: string, processAttributes: null, threadAttributes: null, inheritHandles: number, flags: number, environment: null, currentDirectory: null, startup: Ptr, info: Ptr) => number = kernel32.func('__stdcall', 'CreateProcessW', 'int',
+    ['str16', 'str16', PVOID, PVOID, 'int', 'uint32', PVOID, 'str16', koffi.pointer(STARTUPINFOEXW), koffi.pointer(PROCESS_INFORMATION)])
+  const waitForSingleObject: (handle: Ptr, milliseconds: number) => number = kernel32.func('__stdcall', 'WaitForSingleObject', 'uint32',
+    [PVOID, 'uint32'])
+  const getExitCodeProcess: (handle: Ptr, code: Ptr) => number = kernel32.func('__stdcall', 'GetExitCodeProcess', 'int',
+    [PVOID, koffi.pointer('uint32')])
+  const closeHandle: (handle: Ptr) => number = kernel32.func('__stdcall', 'CloseHandle', 'int', [PVOID])
+  const localFree: (memory: Ptr) => Ptr = kernel32.func('__stdcall', 'LocalFree', PVOID, [PVOID])
 
   const ensureAppContainerProfile = (name: string): void => {
     const slot = koffi.alloc(PVOID, 1)

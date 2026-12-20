@@ -180,7 +180,7 @@ it('reads legacy nightly storage as beta and migrates it on the next save withou
 
 it('normalizes a legacy nightly write to canonical beta', async () => {
   const { file } = await fixture('{}')
-  await file.saveUpdates({ channel: 'nightly' as unknown as 'beta' })
+  await file.saveUpdates({ channel: 'nightly' as 'beta' })
   expect(JSON.parse(await readFile(file.path, 'utf8'))).toEqual({ updates: { channel: 'beta' } })
 })
 

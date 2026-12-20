@@ -3212,7 +3212,19 @@ function deltaMemoryTable(): KvTable<string, MemoryRecord> {
     get size() { return records.size },
     put: async (key: string, value: MemoryRecord) => { records.set(key, value) },
     delete: async (key: string) => records.delete(key),
-  } as unknown as KvTable<string, MemoryRecord>
+    deleteMany: async (keys: readonly string[]) => {
+      let deleted = 0
+      for (const key of keys) if (records.delete(key)) deleted += 1
+      return deleted
+    },
+    update: async (key: string, fn: (current: MemoryRecord) => MemoryRecord) => {
+      const current = records.get(key)
+      if (current === undefined) throw new Error(`delta memory table is missing ${key}`)
+      const next = fn(current)
+      records.set(key, next)
+      return next
+    },
+  }
 }
 
 function deltaKnowledgeTable(): KnowledgeTable {
@@ -3250,7 +3262,7 @@ async function deltaCapabilityHarness(outcome: ApprovalOutcome = 'allowed-once')
     requiresApprovalForEveryTool: () => false,
     request: async () => outcome,
   } as never)
-  const agent = { session: { id: 'session-ws-a' } } as unknown as Agent
+  const agent = { session: { id: 'session-ws-a' } } as Agent
   let call = 0
   const callTool = async (name: string, args: unknown): Promise<ToolExecutionResult> => executeToolFixture(ctx, {
     signal: new AbortController().signal,

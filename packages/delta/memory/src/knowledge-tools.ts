@@ -1,4 +1,4 @@
-/** Product-facing knowledge tools with workspace ownership, approval, and provenance gates. */
+/** Product-facing knowledge tools with workspace ownership, approval, and source-identity gates. */
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-user-approval'
@@ -20,7 +20,7 @@ const MAX_CONTENT_LENGTH = 4000
 const MAX_REF_LENGTH = 200
 const MAX_EVIDENCE_REFS = 20
 
-/** Resolve and validate a provenance kind. */
+/** Resolve and validate a source kind. */
 function sourceKind(value: unknown): KnowledgeSourceKind {
   if (value !== 'user' && value !== 'workspace-file' && value !== 'tool' && value !== 'model') {
     throw new Error('Invalid knowledge source kind')

@@ -820,7 +820,7 @@ describe('deliverable verification gate', () => {
       const record = { path: 'report.md', bytes: Buffer.byteLength(markdown), format: 'markdown' as const, summary: 'A report' }
       expect(verifyRecordedDeliverable(record, root)).toMatchObject({
         verified: true,
-        digest: expect.stringMatching(/^sha256:[a-f0-9]{64}$/u) as unknown,
+        digest: expect.stringMatching(/^sha256:[a-f0-9]{64}$/u),
       })
       expect(verifyRecordedDeliverable({ ...record, bytes: 1 }, root)).toMatchObject({ verified: false })
       expect(verifyRecordedDeliverable({ ...record, path: 'missing.md' }, root)).toMatchObject({ verified: false })

@@ -269,7 +269,9 @@ export function migrateDeltaHome(options: MigrateDeltaHomeOptions): MigrateDelta
   } catch (error) {
     for (const path of created.reverse()) rmSync(path, { force: true })
     for (const path of createdDirectories.reverse()) {
-      try { rmSync(path, { recursive: false, force: true }) } catch { /* Best-effort cleanup of newly created directories only. */ }
+      try { rmSync(path, { recursive: false, force: true }) } catch (error) {
+        void error // Best-effort cleanup of newly created directories only.
+      }
     }
     throw error
   }

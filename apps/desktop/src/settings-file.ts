@@ -173,9 +173,10 @@ export class DesktopSettingsFile {
           ...(document.updates.channel === LEGACY_BETA_CHANNEL ? { channel: 'beta' } : {}),
         }
         const requestedUpdates = request.kind === 'initialize' ? { allowTestAuthPopupWindow: false } : request.updates
+        const requestedChannel: string | undefined = requestedUpdates?.channel
         const updates = requestedUpdates === undefined ? undefined : {
           ...requestedUpdates,
-          ...((requestedUpdates.channel as unknown) === LEGACY_BETA_CHANNEL ? { channel: 'beta' as const } : {}),
+          ...(requestedChannel === LEGACY_BETA_CHANNEL ? { channel: 'beta' as const } : {}),
         }
         const next = {
           ...document,
