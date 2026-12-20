@@ -462,7 +462,12 @@
       "files": ["apps/desktop", "crates/delta-core/src/bin/run_headless_agent.rs", "docs/operations/headless.md"],
       "implementation": "已具备桌面、CLI、Headless（HTTP/SSE）。Web 与 Docker 尚未实现。",
       "acceptance": "各形态共享同一 Runtime、任务契约与权限体系；Headless/Docker 不依赖桌面界面。",
-      "evidence": ["docs/operations/headless.md", "CHANGELOG: Delta-headless serve 常驻控制面（Docker 实机验证仍未完成）"],
+      "evidence": [
+        "docs/operations/headless.md",
+        "CHANGELOG: Delta-headless serve 常驻控制面（Docker 实机验证仍未完成）",
+        "apps/desktop/src-tauri cargo test --locked: 9 passed（含 native_desktop_e2e 3 项）",
+        "delta-core headless_serve 集成测试通过"
+      ],
       "blocker": null
     },
     {
