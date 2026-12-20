@@ -39,6 +39,26 @@ describe("i18n dictionary integrity", () => {
       expect(value.trim(), key).not.toBe("");
     }
   });
+
+  // Untranslated entries were once left as runs of "?" (e.g. "??????"), which the
+  // non-empty check above happily accepted. Two question marks in a row are never
+  // intentional Chinese punctuation, so treat them as a missing translation.
+  it("no zh value contains a question-mark placeholder", () => {
+    for (const [key, value] of Object.entries(zh)) {
+      expect(/\?{2,}/.test(value), key).toBe(false);
+    }
+  });
+
+  // A translation that renames or invents a {token} renders the raw placeholder,
+  // so every zh token must exist in en. Omissions are allowed: Chinese does not
+  // need English plural suffixes such as {s} in "{n} run{s}".
+  it("uses only interpolation tokens that en defines", () => {
+    const tokens = (value: string) => [...value.matchAll(/\{(\w+)\}/g)].map((match) => match[1]);
+    for (const key of Object.keys(en) as (keyof typeof en)[]) {
+      const known = new Set(tokens(en[key]));
+      expect(tokens(zh[key]).filter((token) => !known.has(token)), key).toEqual([]);
+    }
+  });
 });
 
 describe("normalizeLocale", () => {

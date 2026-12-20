@@ -287,7 +287,7 @@ export function AccessSection({
                           {c.title}
                         </span>
                         <span className="block text-[11px] text-faint truncate">
-                          {t("connectors." + c.name + ".blurb", undefined, c.blurb)}
+                          {t(c.name, undefined, c.blurb)}
                         </span>
                       </span>
                       <Icon name="chevronRight" size={11} className="text-faint shrink-0" />
@@ -418,7 +418,7 @@ function ConnectInline({
       </Button>
       {c.blurb && (
         <p className="text-[12px] text-muted mb-1 leading-relaxed">
-          {t("connectors." + c.name + ".blurb", undefined, c.blurb)}
+          {t(c.name, undefined, c.blurb)}
         </p>
       )}
       <div className="-mx-2">

@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { shouldDismissEscape } from "./useEscapeDismiss";
+import { act, renderHook } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { shouldDismissEscape, useEscapeDismiss } from "./useEscapeDismiss";
 
 const press = (over: Record<string, unknown> = {}) =>
   ({ key: "Escape", defaultPrevented: false, isComposing: false, keyCode: 27, target: null, ...over }) as Parameters<typeof shouldDismissEscape>[0];
@@ -25,5 +26,36 @@ describe("shouldDismissEscape", () => {
     const editable = { tagName: "DIV", isContentEditable: true };
     expect(shouldDismissEscape(press({ target: editable }), { shouldIgnoreFields: true })).toBe(false);
     expect(shouldDismissEscape(press({ target: { tagName: "BUTTON", isContentEditable: false } }), { shouldIgnoreFields: true })).toBe(true);
+  });
+});
+
+describe("useEscapeDismiss", () => {
+  const pressEscape = () =>
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
+
+  it("dismisses on Escape while active", () => {
+    const onDismiss = vi.fn();
+    renderHook(() => useEscapeDismiss(true, onDismiss));
+    pressEscape();
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it("does nothing while inactive or for another key", () => {
+    const onDismiss = vi.fn();
+    const { rerender } = renderHook(
+      ({ isActive }: { isActive: boolean }) => useEscapeDismiss(isActive, onDismiss),
+      { initialProps: { isActive: false } },
+    );
+    pressEscape();
+    expect(onDismiss).not.toHaveBeenCalled();
+    rerender({ isActive: true });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    });
+    expect(onDismiss).not.toHaveBeenCalled();
+    pressEscape();
+    expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 });

@@ -61,7 +61,7 @@ import { CENTER_MIN_WIDTH } from "./components/ColumnResizer";
 import { LiveRunStatus, WaitingForAgent } from "./components/LiveRunStatus";
 import { useColumnLayout } from "./features/layout/useColumnLayout";
 import { useViewport } from "./features/layout/viewport";
-import { useEscapeDismiss } from "./features/layout/useEscapeDismiss";
+import { useEscapeDismiss } from "./useEscapeDismiss";
 import { useStreamFollow } from "./features/transcript/useStreamFollow";
 import { useRuntimeEvents } from "./features/session/useRuntimeEvents";
 import { useResumableRun } from "./features/session/useResumableRun";

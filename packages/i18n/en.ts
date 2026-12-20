@@ -1754,7 +1754,7 @@ export const en = {
   "google_calendar": "Read availability, summarize schedules, and create events.",
   "browser": "Let agents navigate, read, and act on websites with approval.",
   "github": "Work with issues, pull requests, repository files, and CI status.",
-  "outlook": "Microsoft 365 mail and calendar: search, draft, and send email; ",
+  "outlook": "Microsoft 365 mail and calendar: search, draft, and send email; read your calendar and create events.",
   "jira": "Search, summarize, create, and update issues.",
   "monday": "Read boards and items, track work, create items and post updates.",
   "confluence": "Search spaces, read pages, and draft documentation.",

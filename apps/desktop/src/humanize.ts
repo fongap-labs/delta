@@ -7,7 +7,18 @@
 // `description` argument is model-written intent and is preferred when present.
 // Fallback: "Used <tool> — <short args>".
 
-import { shortArgs } from "./components/ApprovalCard";
+// One-line rendering of tool arguments, shared by the transcript, approval cards and
+// inbox items. Kept here (not in a component) so utilities never import UI modules.
+export function shortArgs(args: any): string {
+  if (!args || typeof args !== "object") return "";
+  return Object.entries(args)
+    .map(([k, v]) => {
+      let s = typeof v === "string" ? v : JSON.stringify(v);
+      if (s.length > 96) s = s.slice(0, 95) + "...";
+      return `${k}=${s.replace(/\n/g, " ")}`;
+    })
+    .join("  ");
+}
 
 // A one-line sentence in three segments so the UI can emphasize the object:
 // "Read " + <b>runbook.md</b> + " from the shared folder".

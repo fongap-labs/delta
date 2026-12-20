@@ -1,7 +1,6 @@
 import { useId, useState } from "react";
 import type { ApprovalDecision, Item } from "../../types";
-import { shortArgs } from "../../components/ApprovalCard";
-import { humanizeAsk, humanizeTool, resolveHumanLine, type HumanLine } from "../../humanize";
+import { humanizeAsk, humanizeTool, resolveHumanLine, shortArgs, type HumanLine } from "../../humanize";
 import { Markdown } from "../../components/Markdown";
 import { Icon } from "../../components/Icon";
 import { DisclosureTrigger, DisclosureContent } from "../../components/ui/DisclosureControl";
