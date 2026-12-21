@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-21T20:39:55.929Z",
+  "last_updated": "2026-12-21T20:44:33.412Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -15646,7 +15646,7 @@
       "depends_on": [
         "G82"
       ],
-      "status": "in_progress",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应第 2.3/2.4 节：以真实源码导入而非包名清单验证三拆边界。office-kit 不得依赖集成层 tool-office、Electron、客户端或 boot/plugin-manager 内部；tool-office 同样不得依赖 Electron、客户端或 boot/plugin-manager。扫描目录为空视为边界失效。",
@@ -15663,7 +15663,20 @@
             "packages/document/office-kit/src",
             "packages/document/tool-office/src"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "8d36152e66d187f9e1af1356c831bda8641f6fb0",
+              "command": "node scripts/acceptance/office-boundary.mjs",
+              "test_entry": "scripts/acceptance/office-boundary.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:ac74a2395b13c142cb27a15d2b5b6bb9646136dd6ba33acb09770aea36aaf397",
+              "input_fingerprint": "sha256:2cf40f57064f85e2785dcef243b218b7278fe9a7b6d2c1e0a3569eadd3937f1b",
+              "recorded_at": "2026-12-21T20:41:46.013Z",
+              "pr": null
+            }
+          ]
         }
       ]
     }
