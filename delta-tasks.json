@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-21T22:49:53.916Z",
+  "last_updated": "2026-12-21T22:54:28.948Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -16166,7 +16166,7 @@
       "depends_on": [
         "G90"
       ],
-      "status": "in_progress",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P8 数据恢复：复制便携版 home 与备份，最新会话流可读（32 条记录），截断后读取必须失败，恢复备份后会话流与 workspace 存储可读。全程只在临时副本上操作，不修改真实 home。网络与权限边界矩阵仍待补充。",
@@ -16181,7 +16181,20 @@
           "inputs": [
             "scripts/acceptance/data-recovery.mjs"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "c586abfe942b82c5758ee7230f431beceb414a29",
+              "command": "node scripts/acceptance/data-recovery.mjs",
+              "test_entry": "scripts/acceptance/data-recovery.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:ef7049a8f2e215e981373e700413cbd39b4db15b083e4c824423431c6a68050f",
+              "input_fingerprint": "sha256:50756760323c866fd15e97a9aa056138c0a2a49312bb2f85d324256d38746bd4",
+              "recorded_at": "2026-12-21T22:52:14.507Z",
+              "pr": null
+            }
+          ]
         }
       ]
     }
