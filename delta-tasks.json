@@ -15288,6 +15288,28 @@
           ]
         }
       ]
+    },
+    {
+      "id": "G78",
+      "name": "P1 干净目录引擎启动",
+      "depends_on": [
+        "G76",
+        "G77"
+      ],
+      "status": "in_progress",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应 P1 退出条件与第 2.3 节。已实测（2026-12-22）：从仓库外临时目录可用 `pnpm --filter @deepseek-ai/dsh deploy --legacy <dir>` 得到完整闭包（509 包，全部来自 workspace 与本地 store，无仓库挂载），在该目录内 `node lib/bin.js --version` 输出 0.2.3-alpha.2，且模块解析位于目录内（@deepseek-ai/dsh-app-boot 解析到 <dir>/node_modules/.pnpm/...）。阻塞点：deploy 根未提供 @deepseek-ai/dsh-app-boot 的 peer 依赖 @deepseek-ai/cordis-plugin-group，以及 @deepseek-ai/dsh-atomic-write 导入的 @deepseek-ai/dsh-error；严格布局下 profile 启动失败。产品运行时的 runtime root 由 apps/desktop/scripts/prepare-dsh.ts 生成并显式依赖全部本地包，下一步复用该清单机制完成启动与加载路径核验。",
+      "acceptance": [
+        {
+          "id": "G78-A01",
+          "description": "干净目录启动：不挂载旧包与 vendor，profile 启动成功且所有 Loader 条目的模块解析路径位于该目录内",
+          "test_entry": "scripts/acceptance/engine-clean-startup.mjs",
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
     }
   ]
 }
