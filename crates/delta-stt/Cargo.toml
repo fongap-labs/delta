@@ -5,6 +5,7 @@ description = "Local, offline speech-to-text engine for Delta hosts"
 edition = "2021"
 rust-version = "1.85"
 license = "Apache-2.0"
+publish = false
 
 [dependencies]
 cpal = "0.18.2"
@@ -15,4 +16,6 @@ tar = "0.4"
 ureq = "3.4"
 # Local recognition runs SenseVoice through sherpa-onnx (ONNX Runtime, linked statically from
 # the project's prebuilt archive; set SHERPA_ONNX_LIB_DIR to build from a local copy).
-sherpa-onnx = "2.0.0"
+# Pinned to the version the central archive pins (.github/sherpa-archives.json) so a build
+# never falls back to an unchecked download.
+sherpa-onnx = "=2.0.1"

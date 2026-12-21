@@ -1,8 +1,16 @@
-// Sidebar organisation helpers: date buckets for the Recent list and the client-side "projects"
-// (named groups of sessions). Projects are presentation metadata kept on this device, like the
-// collapsed-sidebar flag — the runtime has no project concept, and a session's folder, approvals
-// and history never depend on which project it is filed under.
+// Sidebar organisation helpers: date buckets for the Recent list and the "projects" hook.
+// Projects are named groups of sessions owned by the Rust runtime (projects.json); this module
+// only mirrors the runtime's answer and sends intents, never persisting grouping itself.
 import { useCallback, useEffect, useState } from "react";
+import {
+  assignProject,
+  createProject,
+  getProjects,
+  removeProject,
+  renameProject,
+  toggleProject,
+  type ProjectStoreView,
+} from "./api";
 
 export type DateBucket = "today" | "yesterday" | "last7" | "earlier";
 export const DATE_BUCKETS: DateBucket[] = ["today", "yesterday", "last7", "earlier"];
@@ -48,120 +56,57 @@ export function groupByDate<T extends { updated_at?: string | null }>(
 
 // ---- projects -------------------------------------------------------------------------------
 
-export interface Project {
-  id: string;
-  name: string;
-  collapsed?: boolean;
-}
+const EMPTY: ProjectStoreView = { projects: [], assign: {} };
 
-export interface ProjectStore {
-  projects: Project[];
-  /** session_id → project id. A session belongs to at most one project. */
-  assign: Record<string, string>;
-}
-
-const KEY = "delta:projects:v1";
-const EVENT = "delta:projects-changed";
-const EMPTY: ProjectStore = { projects: [], assign: {} };
-
-export function parseProjectStore(raw: string | null): ProjectStore {
-  if (!raw) return EMPTY;
-  try {
-    const v = JSON.parse(raw);
-    const projects: Project[] = Array.isArray(v?.projects)
-      ? v.projects
-          .filter((p: any) => p && typeof p.id === "string" && typeof p.name === "string" && p.name.trim())
-          .map((p: any) => ({ id: p.id, name: String(p.name), ...(p.collapsed ? { collapsed: true } : {}) }))
-      : [];
-    const ids = new Set(projects.map((p) => p.id));
-    const assign: Record<string, string> = {};
-    if (v?.assign && typeof v.assign === "object") {
-      for (const [sessionId, projectId] of Object.entries(v.assign)) {
-        if (typeof projectId === "string" && ids.has(projectId)) assign[sessionId] = projectId;
-      }
-    }
-    return { projects, assign };
-  } catch {
-    return EMPTY;
-  }
-}
-
-function read(): ProjectStore {
-  try {
-    return parseProjectStore(localStorage.getItem(KEY));
-  } catch {
-    return EMPTY;
-  }
-}
-
-function write(next: ProjectStore) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(next));
-  } catch {
-    /* private mode etc. — still applies for this session via the event below */
-  }
-  window.dispatchEvent(new CustomEvent(EVENT, { detail: next }));
-}
-
-/** Pure reducers, so the behaviour is testable without a DOM. */
-export const projectOps = {
-  create(store: ProjectStore, id: string, name: string): ProjectStore {
-    const clean = name.trim();
-    return clean ? { ...store, projects: [...store.projects, { id, name: clean }] } : store;
-  },
-  rename(store: ProjectStore, id: string, name: string): ProjectStore {
-    const clean = name.trim();
-    if (!clean) return store;
-    return { ...store, projects: store.projects.map((project) => (project.id === id ? { ...project, name: clean } : project)) };
-  },
-  /** Removing a project only ungroups its sessions; nothing else is touched. */
-  remove(store: ProjectStore, id: string): ProjectStore {
-    const assign = Object.fromEntries(Object.entries(store.assign).filter(([, assignedId]) => assignedId !== id));
-    return { projects: store.projects.filter((project) => project.id !== id), assign };
-  },
-  toggle(store: ProjectStore, id: string): ProjectStore {
-    return { ...store, projects: store.projects.map((project) => (project.id === id ? { ...project, collapsed: !project.collapsed } : project)) };
-  },
-  move(store: ProjectStore, sessionId: string, projectId: string | null): ProjectStore {
-    const assign = { ...store.assign };
-    if (projectId && store.projects.some((project) => project.id === projectId)) assign[sessionId] = projectId;
-    else delete assign[sessionId];
-    return { ...store, assign };
-  },
-};
-
-let counter = 0;
-const newProjectId = () => `p_${Date.now().toString(36)}${(counter++).toString(36)}`;
-
+/**
+ * Mirror the runtime's project grouping and expose the same intents the sidebar used to apply
+ * locally. Reads load once on mount; each mutation replaces the mirror with the runtime's answer.
+ */
 export function useProjects() {
-  const [store, setStore] = useState<ProjectStore>(read);
+  const [store, setStore] = useState<ProjectStoreView>(EMPTY);
 
   useEffect(() => {
-    const onChange = (e: Event) => setStore((e as CustomEvent<ProjectStore>).detail ?? read());
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === KEY) setStore(read());
-    };
-    window.addEventListener(EVENT, onChange);
-    window.addEventListener("storage", onStorage);
+    let alive = true;
+    getProjects()
+      .then((next) => {
+        if (alive) setStore(next);
+      })
+      .catch(() => {});
     return () => {
-      window.removeEventListener(EVENT, onChange);
-      window.removeEventListener("storage", onStorage);
+      alive = false;
     };
   }, []);
 
-  const apply = useCallback((fn: (s: ProjectStore) => ProjectStore) => write(fn(read())), []);
+  const apply = useCallback(async (next: Promise<ProjectStoreView>) => {
+    const view = await next;
+    setStore(view);
+    return view;
+  }, []);
 
   return {
     projects: store.projects,
     assign: store.assign,
-    create: (name: string): string => {
-      const id = newProjectId();
-      apply((s) => projectOps.create(s, id, name));
-      return id;
+    /** Creates the project and returns its runtime-assigned id (empty when the call failed). */
+    create: async (name: string): Promise<string> => {
+      try {
+        const created = await createProject(name);
+        setStore(created);
+        return created.id;
+      } catch {
+        return "";
+      }
     },
-    rename: (id: string, name: string) => apply((s) => projectOps.rename(s, id, name)),
-    remove: (id: string) => apply((s) => projectOps.remove(s, id)),
-    toggle: (id: string) => apply((s) => projectOps.toggle(s, id)),
-    move: (sessionId: string, projectId: string | null) => apply((s) => projectOps.move(s, sessionId, projectId)),
+    rename: (id: string, name: string) => {
+      void apply(renameProject(id, name)).catch(() => {});
+    },
+    remove: (id: string) => {
+      void apply(removeProject(id)).catch(() => {});
+    },
+    toggle: (id: string) => {
+      void apply(toggleProject(id)).catch(() => {});
+    },
+    move: (sessionId: string, projectId: string | null) => {
+      void apply(assignProject(sessionId, projectId)).catch(() => {});
+    },
   };
 }

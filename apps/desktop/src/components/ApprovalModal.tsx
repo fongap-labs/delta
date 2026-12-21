@@ -4,17 +4,18 @@
 // copy are the card's own (ApprovalCard exports), so the two never disagree.
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { getEgressSettings, type EgressLevel } from "../api";
-import { humanizeApprovalTitle } from "../humanize";
+import { humanizeApprovalTitle, shortArgs } from "../humanize";
 import { useEscapeDismiss } from "../useEscapeDismiss";
 import type { ApprovalDecision, Item } from "../types";
 import {
   ConfirmCheck,
+  EXTERNAL,
+  FILE_WRITES,
   PreviewBlock,
   SaveSkillPreview,
   TitleText,
   approvalActionLabels,
   scopeNote,
-  shortArgs,
 } from "./ApprovalCard";
 import { Icon } from "./Icon";
 import { DialogSurface } from "./ui/DialogSurface";
@@ -23,9 +24,6 @@ import { useI18n } from "@delta/i18n/I18nContext";
 
 type ApprovalItem = Extract<Item, { kind: "approval" }>;
 
-// Outbound actions: the same set ApprovalCard treats as leaving the computer.
-const OUTBOUND = new Set(["send_message", "send_file"]);
-const FILE_WRITES = new Set(["write_file", "replace_in_file", "apply_patch", "apply_unified_diff"]);
 // A scheduled-task approval carries §25 grant lines the dialog does not draw; it keeps its card.
 const GRANT_CARD = "create_scheduled_task";
 
@@ -76,14 +74,14 @@ export function usesApprovalModal(
   item: ApprovalItem,
   { egressLevel, importantOps }: { egressLevel: EgressLevel | null; importantOps: boolean },
 ): boolean {
-  if (OUTBOUND.has(item.name) && egressLevel === "ask_each_time") return true;
+  if (EXTERNAL.has(item.name) && egressLevel === "ask_each_time") return true;
   if (item.category === "connector") return true;
   return importantOps && item.name !== GRANT_CARD;
 }
 
 /** Mirrors the card's session-wide "always" rule: outbound, connector and shell/skill approvals never get one. */
 export function canRememberChoice(item: ApprovalItem): boolean {
-  return item.category !== "connector" && !OUTBOUND.has(item.name) && item.name !== "run_shell" && item.name !== "save_skill";
+  return item.category !== "connector" && !EXTERNAL.has(item.name) && item.name !== "run_shell" && item.name !== "save_skill";
 }
 
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';

@@ -709,22 +709,17 @@ fn open_search_file(directory: &Dir, name: &OsString) -> io::Result<CapFile> {
 }
 
 fn is_skipped_error(error: &io::Error) -> bool {
-    if matches!(
-        error.kind(),
-        io::ErrorKind::NotFound | io::ErrorKind::PermissionDenied | io::ErrorKind::InvalidInput
-    ) {
+    #[cfg(unix)]
+    if error
+        .raw_os_error()
+        .is_some_and(|code| code == libc::ELOOP || code == libc::ENOTDIR)
+    {
         return true;
     }
-    #[cfg(unix)]
-    {
-        error
-            .raw_os_error()
-            .is_some_and(|code| code == libc::ELOOP || code == libc::ENOTDIR)
-    }
-    #[cfg(not(unix))]
-    {
-        false
-    }
+    matches!(
+        error.kind(),
+        io::ErrorKind::NotFound | io::ErrorKind::PermissionDenied | io::ErrorKind::InvalidInput
+    )
 }
 
 fn file_is_reparse(file: &CapFile) -> io::Result<bool> {

@@ -32,29 +32,12 @@ from pathlib import Path
 from typing import Any
 
 from packages.jsonstate import load_json_state
+from packages.state_dir import default_state_dir
 
 logger = logging.getLogger(__name__)
 
 _ENV_REF = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
 _ON_WINDOWS = sys.platform == "win32"
-
-
-def state_dir() -> Path:
-    """Where Delta keeps its state -- the one cross-platform source of truth.
-
-    Resolution order:
-    1. ``$DELTA_STATE_DIR`` -- explicit override on any OS (used by tests/sidecars).
-    2. Windows: ``%APPDATA%\\delta`` (native per-user app-data location).
-    3. macOS / Linux: ``~/.config/delta`` (XDG-style).
-    """
-    override = os.environ.get("DELTA_STATE_DIR")
-    if override:
-        return Path(override).expanduser()
-    if _ON_WINDOWS:
-        appdata = os.environ.get("APPDATA")
-        if appdata:
-            return Path(appdata) / "delta"
-    return Path.home() / ".config" / "delta"
 
 
 def _parse_env_file(path: Path) -> dict[str, str]:
@@ -258,7 +241,7 @@ class CredentialStore:
     leaks values."""
 
     def __init__(self, path: str | Path | None = None) -> None:
-        self.path = Path(path).expanduser() if path else state_dir() / "secrets.json"
+        self.path = Path(path).expanduser() if path else default_state_dir() / "secrets.json"
         self._env_file = self.path.parent / ".env"
         self._lock = threading.Lock()
 

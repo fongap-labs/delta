@@ -40,7 +40,7 @@ export function AvailableDetail({
         <div className="min-w-0 flex-1">
           <h2 className="text-[20px] font-semibold tracking-tight leading-tight">{c.title}</h2>
           <div className="text-[12.5px] text-muted">
-            {t("connectors." + c.name + ".blurb", undefined, c.blurb)}
+            {t(c.name, undefined, c.blurb)}
           </div>
         </div>
         <button

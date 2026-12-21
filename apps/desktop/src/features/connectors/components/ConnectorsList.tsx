@@ -88,7 +88,7 @@ export function ConnectorsList({
             <span className="min-w-0 flex-1">
               <span className="font-medium text-[13.5px]">{c.title}</span>
               <span className="block text-[12px] text-muted truncate">
-                {t("connectors." + c.name + ".blurb", undefined, c.blurb)}
+                {t(c.name, undefined, c.blurb)}
               </span>
             </span>
             <span

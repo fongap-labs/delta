@@ -1,3 +1,10 @@
+//! Crash-safe file writes for the runtime's durable authorities.
+//!
+//! Every authority writes through a sibling temporary file and a replace, so a
+//! crash leaves either the old file or the new one, never a torn mix. Private
+//! writes additionally restrict the file to the owner and verify that the
+//! restriction took effect before reporting success.
+
 #[cfg(unix)]
 use std::fs::File;
 use std::fs::{self, OpenOptions};

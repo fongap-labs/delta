@@ -8,6 +8,8 @@ const source = resolve(process.cwd(), "src");
 // Normalized to LF so selector matching does not depend on the checkout's line endings.
 const theme = readFileSync(resolve(source, "styles.css"), "utf8").replace(/\r\n/g, "\n");
 const controls = readFileSync(resolve(source, "ui.css"), "utf8").replace(/\r\n/g, "\n");
+const themeModule = readFileSync(resolve(source, "theme.ts"), "utf8");
+const themeInit = readFileSync(resolve(process.cwd(), "public", "theme-init.js"), "utf8");
 
 // Source-level theme contracts, not a substitute for screenshot or contrast audits.
 function rule(source, selector) {
@@ -77,6 +79,16 @@ describe("desktop visual theme contract", () => {
     expect(controls).toContain("--ui-field-focus-color: var(--focus-ring)");
     expect(rule(controls, ".ds-icon-button:focus-visible,\n.ds-disclosure-trigger:focus-visible"))
       .toContain("var(--focus-ring)");
+  });
+
+  // theme-init.js runs before any module loads, so it cannot import theme.ts; both are
+  // hand-maintained and must at least agree on the storage key and the auto semantics.
+  it("keeps the pre-paint theme script in sync with the theme module", () => {
+    for (const sourceText of [themeInit, themeModule]) {
+      expect(sourceText).toContain("delta-theme");
+    }
+    expect(themeInit).toContain('t === "dark"');
+    expect(themeInit).toContain('t !== "light"');
   });
 
   it("retains reduced-motion support for shared interactive surfaces", () => {

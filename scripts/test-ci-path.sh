@@ -45,7 +45,6 @@ assert "true" "rust" "crates/delta-core/src/bin/write_ledger.rs"
 
 # 2. core/* Python helpers stay python
 assert "true" "python" "core/roots.py"
-assert "true" "python" "core/pdf_support.py"
 
 # 3. apps/desktop/* Rust subdirectory
 assert "true" "rust" "apps/desktop/src-tauri/src/main.rs"
@@ -54,6 +53,10 @@ assert "true" "rust" "apps/desktop/src-tauri/Cargo.toml"
 # 4. apps/desktop/* frontend stays desktop (not rust)
 assert "true" "desktop" "apps/desktop/src/App.tsx"
 assert "true" "desktop" "apps/desktop/package.json"
+
+# 4a. apps/web/* runs on the same npm lane
+assert "true" "desktop" "apps/web/src/App.tsx"
+assert "false" "rust" "apps/web/src/App.tsx"
 
 # 5. crates/delta-stt/* Rust
 assert "true" "rust" "crates/delta-stt/src/main.rs"

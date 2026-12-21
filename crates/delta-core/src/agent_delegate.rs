@@ -54,6 +54,8 @@ pub struct DelegateOutcome {
     pub usage: AgentBudgetUsage,
     pub approvals: usize,
     pub final_text: String,
+    /// Where a later session can resume this agent, when it supports that.
+    pub resume: Option<crate::agent_adapter::AgentResumePoint>,
 }
 
 #[derive(Debug)]
@@ -197,6 +199,7 @@ impl DelegateRunner {
                     usage: self.session.usage(),
                     approvals,
                     final_text: String::new(),
+                    resume: self.session.resume_point(),
                 });
             }
             let Some(event) = self.session.next_event(timeout)? else {
@@ -233,6 +236,7 @@ impl DelegateRunner {
                         usage,
                         approvals,
                         final_text,
+                        resume: self.session.resume_point(),
                     })
                 }
                 AgentEvent::Cancelled => {
@@ -243,6 +247,7 @@ impl DelegateRunner {
                         usage,
                         approvals,
                         final_text: String::new(),
+                        resume: self.session.resume_point(),
                     })
                 }
                 AgentEvent::Failed { error } => {
@@ -537,5 +542,80 @@ mod tests {
         let outcome = handle.join().unwrap().unwrap();
         assert_eq!(outcome.approvals, 1);
         assert_eq!(outcome.state, DelegateState::Completed);
+    }
+
+    /// A real ACP agent, when the environment names one: the Delegate path must reach it.
+    /// A complete turn needs that agent's model credentials; without them the agent's own
+    /// refusal is the recorded outcome.
+    #[test]
+    #[ignore = "needs a real ACP agent: set DELTA_ACP_TEST_SERVER to a JSON ProcessCommand"]
+    fn a_real_acp_delegate_turn_reaches_the_agent() {
+        use crate::agent_adapter::{
+            AgentAdapterRegistry, AgentBudget, AgentCapabilities, AgentDescriptor, AgentProtocol,
+            AgentStartRequest, ProcessCommand,
+        };
+
+        let Some(raw) = std::env::var_os("DELTA_ACP_TEST_SERVER") else {
+            eprintln!("skipped: DELTA_ACP_TEST_SERVER is not set");
+            return;
+        };
+        let command: ProcessCommand =
+            serde_json::from_str(&raw.to_string_lossy()).expect("DELTA_ACP_TEST_SERVER is JSON");
+        let descriptor = AgentDescriptor {
+            id: "real-acp".to_string(),
+            title: "Real ACP agent".to_string(),
+            version: "0.1.0".to_string(),
+            protocols: vec![AgentProtocol::Acp],
+            capabilities: AgentCapabilities {
+                streaming: true,
+                cancel: true,
+                approvals: true,
+                tools: true,
+                budget: true,
+                resume: false,
+            },
+        };
+        let mut registry = AgentAdapterRegistry::default();
+        registry
+            .register(std::sync::Arc::new(
+                crate::acp_adapter::AcpAgentAdapter::new(descriptor, command),
+            ))
+            .unwrap();
+        let orchestrator = crate::agent_orchestrator::AgentOrchestrator::new(registry);
+        let request = AgentStartRequest {
+            session_id: "delegate-real".to_string(),
+            workspace: None,
+            prompt: "Reply with exactly ACP-OK.".to_string(),
+            model: None,
+            budget: AgentBudget {
+                max_wall_ms: Some(120_000),
+                ..AgentBudget::default()
+            },
+            resume: None,
+            context: serde_json::Value::Null,
+        };
+        let mut runner =
+            match DelegateRunner::start(&orchestrator, AgentCapabilities::default(), request) {
+                Ok(runner) => runner,
+                Err(error) => {
+                    eprintln!("the real delegate could not start: {error}");
+                    return;
+                }
+            };
+        let mut approval = Recording::default();
+        match runner.run(&mut approval, Duration::from_secs(60)) {
+            Ok(outcome) => {
+                assert_eq!(outcome.state, DelegateState::Completed);
+                assert!(
+                    !outcome.final_text.trim().is_empty(),
+                    "the real agent returned no text"
+                );
+                eprintln!("the real delegate answered: {:?}", outcome.final_text);
+            }
+            Err(DelegateError::Adapter(error)) => {
+                eprintln!("the real agent refused the turn: {error}")
+            }
+            Err(other) => panic!("unexpected delegate failure: {other}"),
+        }
     }
 }

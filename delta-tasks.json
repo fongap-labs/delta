@@ -1,0 +1,556 @@
+{
+  "schemaVersion": 1,
+  "updated": "2026-12-20",
+  "baseline": {
+    "repository": "https://github.com/fongap-labs/delta",
+    "branch": "main",
+    "commit": "4e7bf2e02e43421ba9d656d9ae57d9ac26527210",
+    "governance": "https://github.com/fongap-labs/action-worker/blob/main/docs/AGENT_POLICY.md"
+  },
+  "statusValues": ["DONE", "PARTIAL", "TODO", "BLOCKED", "IN_PROGRESS"],
+  "tasks": [
+    {
+      "id": "P0-AUDIT-01",
+      "phase": "P0",
+      "title": "现状审计与任务标记",
+      "dependsOn": [],
+      "status": "DONE",
+      "files": ["delta-tasks.json"],
+      "implementation": "盘点仓库结构、语言分布、模块职责、测试与文档；确认 crates/ 为 Rust 运行时，apps/desktop 为 Experience 层，packages/integrations 为受控 Worker 与扩展合同面。",
+      "acceptance": "每个任务具备状态、文件、验收条件与证据；不以文件名或文档描述判定完成。",
+      "evidence": [
+        "仓库 839 个文件：Rust 162、TS 191、TSX 166、Python 103、Markdown 99",
+        "delta-core 1200 个 Rust 测试标注（#[test]），crates/delta-core/src 70+ 模块均有职责文档注释",
+        "apps/desktop: 112 个 vitest 文件，72 个 Playwright spec；npm test 641 项通过"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "P0-DESK-01",
+      "phase": "P0",
+      "title": "删除桌面端死代码",
+      "dependsOn": ["P0-AUDIT-01"],
+      "status": "DONE",
+      "files": [
+        "apps/desktop/src/components/TodoPanel.tsx",
+        "apps/desktop/i18n_parity_check.mjs"
+      ],
+      "implementation": "TodoPanel 在全仓库无任何 import；i18n_parity_check.mjs 指向不存在的 apps/desktop/src/packages/i18n，未被 package.json 或 CI 调用，且其键对齐检查已由 i18n.test.ts 与 i18nContract.test.ts 覆盖。两者删除。",
+      "acceptance": "删除后 TypeScript 构建与全部前端测试通过。",
+      "evidence": [
+        "rg 'TodoPanel' 仅命中自身定义",
+        "rg 'i18n_parity_check' 无命中",
+        "npm run build 通过；npm test 112 文件 / 641 测试通过"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "P0-DESK-02",
+      "phase": "P0",
+      "title": "合并桌面端重复实现",
+      "dependsOn": ["P0-AUDIT-01"],
+      "status": "DONE",
+      "files": [
+        "apps/desktop/src/useEscapeDismiss.ts",
+        "apps/desktop/src/useEscapeDismiss.test.ts",
+        "apps/desktop/src/features/layout/useEscapeDismiss.ts",
+        "apps/desktop/src/features/layout/useEscapeDismiss.test.ts",
+        "apps/desktop/src/App.tsx",
+        "apps/desktop/src/components/ApprovalCard.tsx",
+        "apps/desktop/src/components/ApprovalModal.tsx",
+        "apps/desktop/src/features/transcript/turnGroup.tsx",
+        "apps/desktop/src/humanize.ts"
+      ],
+      "implementation": "1) 删除简化版 useEscapeDismiss，App.tsx 改用带 IME 组合、defaultPrevented 与输入框判断的权威实现，并迁移其 hook 测试；2) FILE_WRITES / EXTERNAL 审批策略集合只由 ApprovalCard 导出，ApprovalModal 复用；3) shortArgs 移入 humanize.ts，消除 humanize 与 ApprovalCard 的循环依赖。",
+      "acceptance": "无行为回归，全部前端测试与构建通过。",
+      "evidence": [
+        "npm test: 112 文件 / 641 测试通过",
+        "npm run build (tsc + vite) 通过"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "P0-DESK-03",
+      "phase": "P0",
+      "title": "修复连接器简介的动态 i18n 键",
+      "dependsOn": ["P0-AUDIT-01"],
+      "status": "DONE",
+      "files": [
+        "apps/desktop/src/components/AccessSection.tsx",
+        "apps/desktop/src/features/connectors/components/ConnectorsList.tsx",
+        "apps/desktop/src/features/connectors/components/AvailableDetail.tsx"
+      ],
+      "implementation": "四处调用拼出 connectors.<name>.blurb，但词典中的简介键是不带前缀的 <name>，导致中文界面回退为英文。改为 t(c.name, undefined, c.blurb)。",
+      "acceptance": "连接器页面不再输出 missing key 警告，中文简介正常显示。",
+      "evidence": [
+        "E2E 曾输出 [i18n] missing key: connectors.notion.blurb 等 8 个连接器",
+        "修复后 npx playwright test tests/e2e/connector-page.spec.ts: 4 passed，且无 missing key 输出",
+        "npm test: 112 文件 / 642 测试通过"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "P0-SDK-01",
+      "phase": "P0",
+      "title": "修复 Worker SDK 缺失导出",
+      "dependsOn": ["P0-AUDIT-01"],
+      "status": "DONE",
+      "files": ["packages/delta_worker_sdk/src/delta_worker_sdk/__init__.py"],
+      "implementation": "protocol.CapabilityInputFile 未从包根导出，SDK 自身测试在收集阶段 ImportError。补充导入与 __all__。",
+      "acceptance": "SDK 测试通过。",
+      "evidence": ["uv run --extra dev pytest -q（packages/delta_worker_sdk）: 19 passed"],
+      "blocker": null
+    },
+    {
+      "id": "P0-I18N-01",
+      "phase": "P0",
+      "title": "修复中文占位翻译并加回归测试",
+      "dependsOn": ["P0-AUDIT-01"],
+      "status": "DONE",
+      "files": ["packages/i18n/zh.ts", "packages/i18n/i18n.test.ts"],
+      "implementation": "19 条中文条目原为纯问号占位（如 \"??????\"），按英文原文补全翻译；新增测试拒绝连续两个及以上问号的占位值，原有非空断言无法发现此问题。",
+      "acceptance": "zh.ts 无占位值，键集合仍与 en.ts 完全一致，测试通过。",
+      "evidence": [
+        "node 脚本精确替换 19 条并校验每条唯一",
+        "新增测试 'no zh value contains a question-mark placeholder'",
+        "新增插值 token 合同测试：zh 只能使用 en 定义的 token（允许省略复数后缀 {s}）",
+        "补齐 en/zh 中被截断的 outlook 连接器简介",
+        "npm test: 112 文件 / 643 测试通过"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "P0-THEME-01",
+      "phase": "P0",
+      "title": "主题预绘制脚本与主题模块的契约测试",
+      "dependsOn": ["P0-AUDIT-01"],
+      "status": "DONE",
+      "files": ["apps/desktop/src/ThemeContract.test.mjs"],
+      "implementation": "theme-init.js 必须在模块加载前运行，无法 import theme.ts，两者手工保持同步。新增契约测试校验共享存储键 delta-theme 与 auto 判定语义。",
+      "acceptance": "任一侧修改键名或 auto 语义时测试失败。",
+      "evidence": ["npx vitest run src/ThemeContract.test.mjs: 6 项通过"],
+      "blocker": null
+    },
+    {
+      "id": "P0-RUST-WS-01",
+      "phase": "P0",
+      "title": "统一 Rust workspace 与锁文件",
+      "dependsOn": ["P0-AUDIT-01"],
+      "status": "DONE",
+      "files": ["crates/Cargo.toml", "crates/*/Cargo.toml", "crates/Cargo.lock"],
+      "implementation": "crates/ 下 6 个 crate 各自维护 Cargo.lock，同一依赖解析出不同版本；文档 repository-layout.md 已称其为 workspace。计划在 crates/ 建立虚拟 workspace，共享一个锁文件。",
+      "acceptance": "单一 crates/Cargo.lock；每个成员 cargo test --locked 通过；不改变各 crate 的独立边界。",
+      "evidence": [
+        "版本漂移实测（改前）：uuid 1.26.0/1.28.0/1.29.0；zip 9.1.3/9.2.2；ureq 3.4.1/3.5.0/3.6.0；thiserror 2.0.20/2.0.21；sha2 0.11.0/0.11.1",
+        "改前存在 8 个 Cargo.lock（6 个 crates + 桌面端 + 便携启动器）",
+        "已建立 crates/Cargo.toml 虚拟 workspace，删除 6 个成员锁文件；crates/ 下现只有 1 个 Cargo.lock",
+        "统一后：uuid 1.29.3、zip 9.10.0、ureq 3.6.0、serde 1.0.230、thiserror 2.0.21（残留的 ureq 2 / sha2 0.10 / base64 0.22 来自不兼容的传递依赖）",
+        "顺带移除 delta-sync 未使用的 serde_json 依赖（cargo unused_dependencies 警告）",
+        "cargo metadata --locked 通过；crates/ 下仅 1 个 Cargo.lock",
+        "cargo check -p delta-core --locked 与 cargo check -p delta-core --all-targets --locked 均成功（Finished）",
+        "cargo test -p delta-sdk -p delta-connect -p delta-sync --locked 通过",
+        "cargo test -p delta-computer --locked: 38 passed",
+        "cargo test -p delta-core --lib 按 28 个模块组执行: 690 passed / 0 failed（policy、approval、ledger、document、egress、memory、mcp、automation 等）",
+        "cargo test -p delta-core --lib runtime: 227 passed / 1 ignored",
+        "delta-core 集成测试：contract_wire 23、redaction_golden 4、headless_serve 1、tool_loop_e2e 2、native_recovery_e2e 1，全部通过",
+        "全量 Playwright E2E 在无并发负载时 196 passed（并发运行 Rust 测试时有 5 项时序抖动，复跑通过）",
+        "修复 AppContainer ACL 阻塞后：cargo test -p delta-core --lib = 1177 passed / 0 failed / 6 ignored（35s）",
+        "sherpa-onnx 原生库：直连 GitHub Releases 超时（WinError 10060），通过本机系统代理 127.0.0.1:7890 运行 scripts/fetch_sherpa_archive.py 成功并按钉住的 SHA-256 校验",
+        "cargo test -p delta-stt --locked: 7 passed / 1 ignored",
+        "依赖对齐：delta-stt 的 sherpa-onnx 由解析出的 2.0.4 固定为 =2.0.1，与 .github/sherpa-archives.json 的钉子及桌面壳锁文件一致，避免 rust-crates 分片回退到未校验的 2.0.4 下载；cargo metadata --locked 通过"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "P0-UI-STATE-01",
+      "phase": "P0",
+      "title": "业务状态从 WebView localStorage 迁入 Runtime",
+      "dependsOn": ["P0-AUDIT-01"],
+      "status": "DONE",
+      "files": [
+        "crates/delta-core/src/projects.rs",
+        "crates/delta-core/src/core_control_plane.rs",
+        "apps/desktop/src-tauri/src/runtime_ipc.rs",
+        "apps/desktop/src/sessionGroups.ts",
+        "apps/desktop/src/api.ts",
+        "apps/desktop/src/runtimeTransport.ts",
+        "apps/desktop/src/components/Sidebar.tsx"
+      ],
+      "implementation": "项目分组与会话归属原保存在 localStorage(delta:projects:v1)。新增 Rust ProjectStore（projects.json，原子写入、互斥、读入净化、上限校验）并挂到 CoreControlPlane；桌面命令 projects_get/create/rename/remove/toggle/assign 只做传输；前端 hook 只镜像 Runtime 返回值并发送意图，项目 id 由 Runtime 生成；主题、列宽等设备偏好仍留在前端。",
+      "acceptance": "项目分组只有 Runtime 一个权威来源；前端只渲染与发送意图；多窗口/重启后一致。",
+      "evidence": [
+        "cargo test -p delta-core --lib projects: 5 passed",
+        "npm test: 113 文件 / 643 测试通过；useProjects 另外 3 项 hook 测试通过（挂载加载、create 返回 Runtime id、失败时镜像不变）",
+        "npx playwright test sidebar-organize.spec.ts: 6 passed（含 reload 后仍保留）",
+        "npm run build 通过",
+        "全量 E2E: 196 passed",
+        "apps/desktop/src-tauri cargo check --locked: 通过（使用按钉住 SHA-256 校验的 sherpa-onnx 2.0.1 归档），Tauri 命令层与 invoke 注册全部通过类型检查"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "P0-CRON-01",
+      "phase": "P0",
+      "title": "去除前端复制的 cron 语义",
+      "dependsOn": ["P0-AUDIT-01"],
+      "status": "DONE",
+      "files": [
+        "crates/delta-core/src/automation.rs",
+        "apps/desktop/src-tauri/src/runtime_ipc.rs",
+        "apps/desktop/src/components/ScheduledView.tsx",
+        "apps/desktop/src/components/AutomationQuickstart.tsx"
+      ],
+      "implementation": "cron 的解释与生成移入 Runtime：automation::describe_cron 返回编辑器可精确表示的时间/重复，无法表示时返回 custom 并保留原文；automation::cron_expression 接受 daily/weekdays/weekends 与 mon..sun。桌面端通过 automation_describe_cron / automation_build_cron 调用；ScheduledView 与 AutomationQuickstart 不再解析或拼接 cron，scheduleCron.ts 已删除。旧实现会对无法识别的表达式静默钳制并回退 09:00/每日，保存标题时改写 agent 生成的计划。",
+      "acceptance": "UI 不再包含 cron 解析；非法表达式显示明确错误而不是静默回退。",
+      "evidence": [
+        "cargo test -p delta-core --lib automation: 26 passed（含 round-trip、custom 保留、越界不钳制、weekday 日键）",
+        "rg -i cron apps/desktop/src：只剩 API 类型与 Rust 命令封装，无解析/拼接",
+        "npm test: 112 文件 / 638 测试通过；npm run build 通过",
+        "自动化相关 E2E（automations、automations-manage、automation-breaker、automation-toast、sidebar-automations）: 14 passed"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "P0-PY-01",
+      "phase": "P0",
+      "title": "清理 Python 零调用方模块",
+      "dependsOn": ["P0-AUDIT-01"],
+      "status": "DONE",
+      "files": [
+        "packages/state_dir.py",
+        "packages/credential_store.py",
+        "integrations/connectors/parked.py",
+        "integrations/tools/files.py",
+        "integrations/tools/todo.py",
+        "integrations/tools/documents.py",
+        "integrations/tools/sheet_preview.py",
+        "integrations/web/fetch.py",
+        "integrations/web/tool.py",
+        "integrations/web/providers.py",
+        "core/pdf_support.py",
+        "packages/tests/test_state_dir.py",
+        "pyproject.toml"
+      ],
+      "implementation": "结论修正：这些模块在仓库内无调用方，但中央合同测试（action-worker 的 tests/packs/delta）直接导入 core.pdf_support、integrations.web.fetch、integrations.tools.todo 等，因此它们属于外部合同，已全部恢复（含 pypdf/pypdfium2/ddgs 依赖与运行时包构建器、parked 存储）。保留的有效清理：credential_store 复用 packages/state_dir（与 Rust default_state_dir 一致），以及 Worker SDK 导出修复。",
+      "acceptance": "确认无外部合同依赖后删除；pyright/ruff/pytest 通过。",
+      "evidence": [
+        "中央 CI（PR #447）失败日志：action-worker tests/packs/delta 导入 pdf_support、integrations.web.fetch、integrations.tools.todo",
+        "已从删除前的提交恢复全部相关模块与依赖；uv lock 重新加入 pypdf、pypdfium2、ddgs、primp",
+        "新增 packages/tests/test_state_dir.py：覆盖环境变量、Windows APPDATA、HOME 回退与凭据库路径",
+        "ruff 与 pyright 通过；pytest 119 passed",
+        "bash scripts/test-ci-path.sh：全部断言通过"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "P0-PY-02",
+      "phase": "P0",
+      "title": "Windows 上构建运行时包会丢失符号链接",
+      "dependsOn": ["P0-AUDIT-01"],
+      "status": "DONE",
+      "files": [
+        "packages/python_runtime/runtime_pack.py",
+        "packages/python_runtime/tests/test_runtime_pack.py"
+      ],
+      "implementation": "解包解释器归档时记录其声明的符号链接（并校验目标不越界）；重新打包时，即使 Windows 把链接落成了副本，也按原归档写回 SYMTYPE。测试保留对归档的严格断言，Windows 上只对解包结果断言内容等价（创建符号链接需要系统特权）。",
+      "acceptance": "在 Windows 上构建的 Linux 运行时包仍保留符号链接；测试在 Windows 上通过。",
+      "evidence": [
+        "修改前：test_the_interpreter_keeps_its_mode_and_its_links 失败（assert link.issym() 为 False）",
+        "修改后：pytest 97 passed；ruff 与 pyright 通过"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "P0-PACK-01",
+      "phase": "P0",
+      "title": "合并三套 runtime pack 构建器",
+      "dependsOn": ["P0-PY-01"],
+      "status": "DONE",
+      "files": [
+        "packages/python_runtime/runtime_pack.py",
+        "scripts/build_python_runtime.py",
+        "crates/delta-core/src/runtime_pack.rs"
+      ],
+      "implementation": "共享运行时包已同时包含 explore_pack 与 office_worker，发布路径只使用 python_runtime 构建器。删除 explore/office 各自的 runtime_pack 及只服务它们的测试，删除无引用的 build_explore_runtime.py 与 build-explore-runtime.ps1；清单格式只剩 delta.python-runtime。",
+      "acceptance": "单一清单格式与构建入口；Rust 校验器只实现一份语义。",
+      "evidence": [
+        "发布清单 .github/release.manifest.json 只引用 scripts/release-build-runtime.ps1 → scripts/build_python_runtime.py",
+        "删除前引用检查：office runtime_pack 仅自身测试；explore runtime_pack 仅 build_explore_runtime.py 与测试",
+        "ruff 与 pyright 通过；pytest 97 passed"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "P0-TEST-01",
+      "phase": "P0",
+      "title": "完整 Rust 测试套件在本机无法完成",
+      "dependsOn": ["P0-AUDIT-01"],
+      "status": "DONE",
+      "files": ["crates/delta-core/src/capability/windows_appcontainer_sandbox.rs", "crates/delta-core/Cargo.toml"],
+      "implementation": "根因：AclGrants::grant_path 对所有祖先目录无条件写入 traverse ACE，对共享目录（用户 Temp、AppData）的 SetNamedSecurityInfoW 长时间阻塞。修复：先只读检查 DACL 是否已对沙箱 SID、Everyone 或 ALL APPLICATION PACKAGES 授予 FILE_TRAVERSE，已授予则跳过 ACL 写入；检查失败时保持原行为。纯判定逻辑新增单测。",
+      "acceptance": "capability 组全部通过，或确认失败仅由本机环境导致并记录；完整套件有可复现的分组执行方式。",
+      "evidence": [
+        "capability 串行运行（终止前）：89 ok / 5 FAILED，全部集中在 Windows AppContainer：host::sandbox_dispatch_tests 2 项与 windows_appcontainer_sandbox::tests 3 项",
+        "同一轮中 job_object_configuration_applies_memory_process_and_time_limits 通过",
+        "单独运行 appcontainer_limits_filesystem_access 超过 10 分钟仍未结束（挂起），已终止",
+        "诊断标记输出：profile 创建成功、临时目录与 PowerShell 模块就绪，最后一行是 '[diag] acl traverse \\\\?\\C:\\Users\\Fong\\AppData\\Local\\Temp'，随后阻塞；未到达 CreateProcessW",
+        "因该测试持有 shell 测试互斥锁，其余 AppContainer 用例随之阻塞，表现为整组挂起",
+        "runtime 组 227 项、28 个模块组 690 项、agent 组 51 项、其余 15 组 169 项均通过",
+        "集成测试 contract_wire/redaction_golden/headless_serve/tool_loop_e2e/native_recovery_e2e 全部通过",
+        "修复后：cargo test -p delta-core --lib = 1177 passed / 0 failed / 6 ignored，35.43 秒完成",
+        "修复后：cargo test -p delta-core --locked（全部目标，含 5 个集成测试与 doctest）= lib 1177 + 集成 36 项，全部 0 failed",
+        "修复后：capability 组 102 passed；AppContainer 相关 11 项全部通过（此前 5 项失败并挂起）",
+        "新增测试 traverse_detection_only_counts_allow_aces_for_the_trustees 通过"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "P1-MCP-01",
+      "phase": "P1",
+      "title": "MCP 工具/资源接入",
+      "dependsOn": [],
+      "status": "DONE",
+      "files": ["crates/delta-core/src/mcp.rs", "crates/delta-core/src/mcp_runtime.rs"],
+      "implementation": "Rust 侧已有 MCP 配置权威与执行桥、stdio/HTTP 传输与权限路径。新增可选的真实第三方服务器端到端测试（DELTA_MCP_TEST_SERVER 提供 JSON 服务器配置，默认忽略以保持套件封闭）。",
+      "acceptance": "真实 MCP Server 的工具发现、调用、资源访问与拒绝路径具备端到端证据。",
+      "evidence": [
+        "真实外部服务器 @modelcontextprotocol/server-everything 2.5.0：a_real_mcp_server_is_discovered_and_called 通过（3.5s）",
+        "覆盖 tools/list、tools/call（echo 返回 hello）、resources/list、未知工具被拒绝",
+        "mcp 相关模块测试 21 项通过"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "P1-SKILL-01",
+      "phase": "P1",
+      "title": "Agent Skills 体系",
+      "dependsOn": [],
+      "status": "DONE",
+      "files": [
+        "crates/delta-core/src/skills.rs",
+        "crates/delta-core/src/skill_runtime.rs",
+        "crates/delta-core/src/memory_promotion.rs",
+        "packages/skill_runtime/runner.py",
+        "packages/python_runtime/runtime_pack.py"
+      ],
+      "implementation": "技能发现、启停、确定性评估与经验晋级已有 Rust 权威，运行时注入技能指令也已验证。新增捆绑脚本执行：SKILL.md 可声明 script（相对 .py 路径，越界/绝对路径/非 py 拒绝）；run_skill_script 工具在 OS 沙箱中经共享 Python 运行时执行脚本，脚本文件夹解析后被限制在技能目录内。权限映射只允许 workspace.read（需读授权）与 workspace.write（需写授权），network/secrets/exec 等一律拒绝。",
+      "acceptance": "导入、依赖、版本、权限、执行结果验证形成可验证闭环。",
+      "evidence": [
+        "skills 模块测试 30 项通过（新增 script 解析与目录约束）",
+        "skill_runtime 测试 4 项通过：权限映射、授权收窄（未声明 read/write 时清空对应 roots，network/secrets 始终清空）、无运行时即不注册、真实脚本在沙箱中执行（写文件并返回 stdout）且 network 技能在执行前被拒绝",
+        "headless_control::a_run_can_name_an_active_skill_and_an_unknown_one_is_refused: 1 passed（模型请求体含 'Active skill instructions' 与技能指令；未知技能返回 skill is unavailable）",
+        "ADR-0076、ADR-0091"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "P1-MODEL-01",
+      "phase": "P1",
+      "title": "OpenAI / Anthropic 兼容模型接口",
+      "dependsOn": [],
+      "status": "PARTIAL",
+      "files": ["crates/delta-core/src/provider.rs", "crates/delta-core/src/model_authority.rs"],
+      "implementation": "Provider 传输层支持 OpenAI Chat Completions、Responses 与 Anthropic 兼容接口。",
+      "acceptance": "真实端点上的流式输出、工具调用、取消、重试与错误映射具备端到端证据。",
+      "evidence": ["provider.rs 2013 行；目标架构第 8 节固定两种兼容边界"],
+      "blocker": null
+    },
+    {
+      "id": "P1-ACP-01",
+      "phase": "P1",
+      "title": "ACP 外部 Agent 接入",
+      "dependsOn": ["P1-ACP-01-PRE"],
+      "status": "DONE",
+      "files": [
+        "crates/delta-core/src/acp_adapter.rs",
+        "crates/delta-core/src/agent_config.rs",
+        "crates/delta-core/src/lib.rs"
+      ],
+      "implementation": "实现 ACP v1 客户端适配器：JSON-RPC over stdio、initialize 版本协商、session/new、session/prompt、session/update 映射、session/request_permission 转 Delta 审批、工作区内 fs/read_text_file（4 MB 上限）、经审批的 fs/write_text_file（含工作区边界与大小校验）、session/cancel。工具调用数计入预算；ACP v1 不提供 token/成本用量，因此只支持时间与工具数上限。Drop 不等待 reader 线程，避免孙进程持有管道时永久阻塞。AgentConfigStore 依据 descriptor 的 acp 协议选择该适配器；外部 Agent 未配置时不影响原生 Agent。",
+      "acceptance": "实现 ACP 客户端适配器（JSON-RPC），外部 Agent 不可用时不影响原生能力，并有 mock 端到端测试。",
+      "evidence": [
+        "cargo test -p delta-core --lib acp_adapter: 10 passed / 2 ignored（mock 子进程与真实 Agent）",
+        "cargo test -p delta-core --lib agent_config: 10 passed",
+        "真实 ACP Agent（opencode acp）握手通过：initialize + session/new，3.26s；由 DELTA_ACP_TEST_SERVER 启用，默认忽略，使用隔离的 HOME/APPDATA 不触碰用户状态",
+        "覆盖：文本流与完成、权限往返、工作区内读取、工作区外拒绝、写入审批后落盘、拒绝写入不落盘、工作区外写入在审批前拒绝、取消"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "P1-ACP-01-PRE",
+      "phase": "P1",
+      "title": "确认 ACP 规范版本与真实使用场景",
+      "dependsOn": [],
+      "status": "DONE",
+      "files": [],
+      "implementation": "使用官方 agent-client-protocol 仓库的 schema/v1：协议版本 1 为当前稳定版本，通过 initialize 的 protocolVersion 协商；场景是用户自行配置的外部 Coding Agent（Zed/JetBrains 等客户端生态同一协议）。",
+      "acceptance": "记录规范版本、目标外部 Agent 与验收场景。",
+      "evidence": [
+        "官方 README：The current stable ACP protocol version is 1",
+        "schema/v1/schema.json 中确认 initialize、session/new、session/prompt、session/update、session/request_permission、fs/read_text_file、session/cancel 等方法"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "P1-OPENAPI-01",
+      "phase": "P1",
+      "title": "OpenAPI 业务接口接入",
+      "dependsOn": [],
+      "status": "DONE",
+      "files": [
+        "crates/delta-core/src/openapi.rs",
+        "crates/delta-core/src/core_control_plane.rs",
+        "crates/delta-core/src/lib.rs"
+      ],
+      "implementation": "新增 OpenAPI 3 适配器：从 <state>/openapi.json 读取源配置，解析 JSON 规范，只为显式 allowlist 中的 operation 各注册一个能力工具。参数（path/query/header/JSON body）转为工具 schema，$ref 有界解析；认证值来自 secret grant；注册声明网络 origin、connector 分类、fixed_public 目的地与审批元数据。执行使用本轮代理、10s 连接/60s 请求超时、拒绝重定向、响应上限 1 MB，并把 HTTP 错误映射为失败结果。",
+      "acceptance": "从规范发现并注册接口，统一参数、认证、权限、超时、错误与结果；不自动暴露未授权接口。",
+      "evidence": [
+        "cargo test -p delta-core --lib openapi: 10 passed",
+        "覆盖：仅 allowlist 注册、$ref 参数解析、spec 路径越界拒绝、未知 operation 拒绝、真实本地 HTTP 服务器的 GET（路径替换/查询/认证头）与 POST（JSON body）、含 CR/LF 的 header 值被拒绝且不发请求、必需的 body 缺失时在发请求前失败、路径参数 . / .. 拒绝、规范不能覆盖传输层 header、IPv6 origin、metadata 不含 connector 门禁键",
+        "cargo check -p delta-core --all-targets --locked 通过"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "P1-OPTIONAL-01",
+      "phase": "P1",
+      "title": "按需协议：A2A、AG-UI、A2UI、LSP、DAP、OpenTelemetry",
+      "dependsOn": [],
+      "status": "BLOCKED",
+      "files": [],
+      "implementation": "当前均无实现，也没有已确认的真实业务场景；不建立占位模块、不引入依赖。",
+      "acceptance": "每项先在确有需求时记录场景、规范版本与收益，再实施。",
+      "evidence": ["rg 仅命中锁文件中的无关字符串"],
+      "blocker": "需要确认的真实业务场景；指令明确要求按需实施、不建立占位实现。"
+    },
+    {
+      "id": "P2-AGENT-01",
+      "phase": "P2",
+      "title": "统一 Agent 执行体系（Native/Direct/Auto/Delegate/Team）",
+      "dependsOn": [],
+      "status": "DONE",
+      "files": [
+        "crates/delta-core/src/agent_orchestrator.rs",
+        "crates/delta-core/src/agent_delegate.rs",
+        "crates/delta-core/src/agent_team.rs",
+        "crates/delta-core/src/agent_adapter.rs",
+        "crates/delta-core/src/acp_adapter.rs"
+      ],
+      "implementation": "五种模式共用任务、权限、上下文与审批体系，含预算中止、Inbox 审批与有界并行。RuntimeHost::run_delegate_or_native 与 begin_turn 共享同一 Run 与用户消息：外部 Agent 失败时发出 delegate_fallback 并在同一 Run 内继续原生轮次；用户取消则以 interrupted 结束、不回退。已通过 RuntimeHandle::run_delegate 接入产品路径（mode=\"delegate\"）。ACP 会话支持从 resume point 重新打开（session/resume），DelegateOutcome 与运行结果携带该点，RuntimeStartRequest.resume 与 /control 的 runtime.run 可把它传回。",
+      "acceptance": "真实外部 Agent 的失败回退、取消/恢复与交叉验证具备端到端证据。",
+      "evidence": [
+        "agent 相关模块测试 51 项通过（选择、预算、审批、团队并行、取消、失败路径均有 mock 覆盖）",
+        "a_real_acp_delegate_turn_reaches_the_agent: 1 passed（真实 opencode acp，Delegate 模式完整轮次返回 \"ACP-OK\"，5.66s）",
+        "a_failed_delegate_falls_back_to_the_native_turn: 1 passed（失败后原生轮次完成，mock provider 收到同一提示）",
+        "a_cancelled_delegate_does_not_fall_back: 1 passed（取消后以 interrupted 结束，无原生轮次）",
+        "a_real_acp_delegate_failure_falls_back_to_native: 1 passed（真实 opencode acp 因预算失败 → 原生回退，3.8s）",
+        "delegate_mode_runs_the_configured_agent_and_falls_back_to_native: 1 passed（产品路径：CoreControlPlane mode=delegate → RuntimeHandle → 已配置 Agent 失败 → 原生回退，turn_start/assistant_message/turn_end 均持久化）",
+        "a_real_team_cross_validates_two_acp_agents: 1 passed（两个真实 opencode acp 成员并行完成；交叉验证如实报告 agree=false、2 answers、2 distinct）",
+        "a_real_acp_session_resumes_with_its_history: 1 passed（真实 opencode acp：第二轮经 session/resume 记起第一轮的 ORANGE，11.08s）",
+        "a_resume_point_reopens_the_agent_session: 1 passed（mock：session/resume 携带 acp-7，未重新 session/new）",
+        "delegate_mode_resumes_an_agent_session_from_a_point: 1 passed（产品路径：mode=delegate + resume → session/resume → assistant_message 持久化）"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "P3-MEM-01",
+      "phase": "P3",
+      "title": "上下文、记忆与经验复用",
+      "dependsOn": [],
+      "status": "DONE",
+      "files": [
+        "crates/delta-core/src/context_engine.rs",
+        "crates/delta-core/src/memory.rs",
+        "crates/delta-core/src/memory_promotion.rs"
+      ],
+      "implementation": "上下文预算/压缩、持久记忆、用户规则与经验晋级闭环已存在。晋级闭环为 propose→evaluate→promote/reject→rollback，带版本与历史；记忆注入只在启用且相关时发生，账本只记 id 不记正文。",
+      "acceptance": "任务→验证→经验提取→审查→技能沉淀→复用闭环具备端到端证据；用户可查看、修改、删除、关闭记忆。",
+      "evidence": [
+        "memory/memory_promotion 模块测试 39 项通过：候选在晋级前无效、评估问题说明、弱候选需验证、未评估/不合格拒绝晋级、授权不匹配拒绝、按标题版本化与回滚保留历史、损坏文件失败即关闭",
+        "context_engine 15 项通过（预算、压缩触发、受保护边界）",
+        "runtime 注入测试 3 项通过：只在启用且相关时编译记忆、注入到最新用户消息、按 id 标记与记账"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "P4-WORK-01",
+      "phase": "P4",
+      "title": "办公、统计与自动化能力",
+      "dependsOn": [],
+      "status": "DONE",
+      "files": [
+        "packages/office_worker",
+        "packages/explore_pack",
+        "crates/delta-core/src/office_worker.rs",
+        "crates/delta-core/src/statistics_explore.rs",
+        "crates/delta-core/src/automation.rs"
+      ],
+      "implementation": "Office/Explore Worker 由 Rust 运行时注册并以受控子进程执行；自动化与交互式 Agent 共用 Runtime。Office 的真实端到端测试改为在工作区内运行 Worker 副本、使用产品沙箱宿主，因此可以在可写 ACL 的路径上执行。",
+      "acceptance": "打包运行时中的 Worker 真实执行，且 Python 侧测试通过。",
+      "evidence": [
+        "a_docx_call_runs_the_worker_through_the_host 通过（178s）：自包含 Python 3.12 + Office 库，经 product_defaults 的 Windows AppContainer 沙箱执行真实 Worker，生成并验证 DOCX（verification passed、tables=1）",
+        "statistics_explore 13 项通过（DELTA_EXPLORE_PYTHON/ROOT 指向本仓库与 .venv）",
+        "Python 侧 pytest 101 passed"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "P5-DEPLOY-01",
+      "phase": "P5",
+      "title": "跨平台与部署形态",
+      "dependsOn": [],
+      "status": "PARTIAL",
+      "files": ["apps/desktop", "crates/delta-core/src/bin/run_headless_agent.rs", "docs/operations/headless.md"],
+      "implementation": "已具备桌面、CLI、Headless（HTTP/SSE）。Web 与 Docker 尚未实现。",
+      "acceptance": "各形态共享同一 Runtime、任务契约与权限体系；Headless/Docker 不依赖桌面界面。",
+      "evidence": [
+        "docs/operations/headless.md",
+        "CHANGELOG: Delta-headless serve 常驻控制面（Docker 实机验证仍未完成）",
+        "apps/desktop/src-tauri cargo test --locked: 9 passed（含 native_desktop_e2e 3 项）",
+        "delta-core headless_serve 集成测试通过（含 POST /control 通用操作）"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "P5-WEB-01",
+      "phase": "P5",
+      "title": "Web 运行形态",
+      "dependsOn": ["P5-DEPLOY-01"],
+      "status": "DONE",
+      "files": [
+        "apps/web/package.json",
+        "apps/web/src/App.tsx",
+        "apps/web/src/api.ts",
+        "apps/web/src/sse.ts",
+        "apps/web/tests/web.spec.ts",
+        "scripts/detect-ci-path.sh",
+        "scripts/test-ci-path.sh",
+        ".github/scripts/central-ci.sh"
+      ],
+      "implementation": "apps/web 最小 Web 控制台（Vite + React + TS，不依赖 Tauri）：服务器地址与 token 连接门（sessionStorage）、会话列表、runtime.run 提交提示、/events SSE 帧渲染、Inbox 列表与 allow/deny 审批（inbox.list/resolve）。复用 Runtime 的 HTTP 合同，不复制桌面端的业务逻辑；它不是完整桌面 Experience 的浏览器版。CI 路径检测与桌面 npm 分片已覆盖 apps/web。",
+      "acceptance": "复用 Experience 组件与 Runtime 合同，不复制核心业务逻辑。",
+      "evidence": [
+        "docs/operations/headless.md：通用控制端点与操作表",
+        "headless_control 测试 9 passed（含经 HTTP 启动真实运行、审批往返、SSE）",
+        "headless_serve 集成测试 1 passed；delta-core lib 1178 passed",
+        "apps/web: npx tsc --noEmit 通过；npm run build 通过",
+        "apps/web Playwright E2E: 1 passed（连接、会话、runtime.run、SSE 渲染、审批 allow 全链路，后端以请求拦截模拟）",
+        "apps/web 真实集成: 1 passed（对真实 delta-headless serve，经 Vite 同源代理；错误 token 得到 401，正确 token 加载 Sessions/Inbox）",
+        "bash scripts/test-ci-path.sh：全部断言通过（含 apps/web → desktop 车道）"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "P5-DOCKER-01",
+      "phase": "P5",
+      "title": "Docker 部署",
+      "dependsOn": ["P5-DEPLOY-01"],
+      "status": "BLOCKED",
+      "files": [],
+      "implementation": "仓库中没有 Dockerfile。",
+      "acceptance": "容器内运行 Headless 控制面，具备实机验证证据。",
+      "evidence": ["CHANGELOG: Docker 实机验证仍未完成"],
+      "blocker": "本机没有 Docker 引擎，无法构建或实机验证镜像；需要具备 Docker 的环境。"
+    }
+  ]
+}

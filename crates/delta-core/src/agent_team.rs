@@ -476,4 +476,77 @@ mod tests {
         .unwrap_err();
         assert!(matches!(error, DelegateError::Selection(_)), "{error:?}");
     }
+
+    /// Two real ACP agents, when the environment names one:
+    /// `DELTA_ACP_TEST_SERVER='{"program":"...","args":["acp"],"env":{...},"event_stream":"stdout"}'`.
+    /// Each adapter owns its own agent process; the team runs them in parallel and
+    /// cross-validates their answers. Opt-in so the normal suite stays hermetic.
+    #[test]
+    #[ignore = "needs a real ACP agent: set DELTA_ACP_TEST_SERVER to a JSON ProcessCommand"]
+    fn a_real_team_cross_validates_two_acp_agents() {
+        use crate::agent_adapter::{
+            AgentAdapterRegistry, AgentDescriptor, AgentProtocol, ProcessCommand,
+        };
+
+        let Some(raw) = std::env::var_os("DELTA_ACP_TEST_SERVER") else {
+            eprintln!("skipped: DELTA_ACP_TEST_SERVER is not set");
+            return;
+        };
+        let command: ProcessCommand =
+            serde_json::from_str(&raw.to_string_lossy()).expect("DELTA_ACP_TEST_SERVER is JSON");
+        let mut registry = AgentAdapterRegistry::default();
+        for id in ["real-acp-a", "real-acp-b"] {
+            let descriptor = AgentDescriptor {
+                id: id.to_string(),
+                title: id.to_string(),
+                version: "0.1.0".to_string(),
+                protocols: vec![AgentProtocol::Acp],
+                capabilities: AgentCapabilities {
+                    streaming: true,
+                    cancel: true,
+                    approvals: true,
+                    tools: true,
+                    budget: true,
+                    resume: false,
+                },
+            };
+            registry
+                .register(Arc::new(crate::acp_adapter::AcpAgentAdapter::new(
+                    descriptor,
+                    command.clone(),
+                )))
+                .unwrap();
+        }
+        let orchestrator = crate::agent_orchestrator::AgentOrchestrator::new(registry);
+        let runner = TeamRunner::start(
+            &orchestrator,
+            AgentCapabilities::default(),
+            request("real-team"),
+            Some(3),
+        )
+        .unwrap();
+        let outcome = runner.run(|_| Box::new(AlwaysAllow), Duration::from_secs(180));
+        eprintln!(
+            "members={:?} agree={} answers={} distinct={}",
+            outcome
+                .members
+                .iter()
+                .map(|member| (&member.agent_id, member.state, &member.error))
+                .collect::<Vec<_>>(),
+            outcome.cross_validation.agree,
+            outcome.cross_validation.answers,
+            outcome.cross_validation.distinct_answers
+        );
+        assert_eq!(outcome.members.len(), 2);
+        assert!(
+            outcome.members.iter().all(|member| member.error.is_none()),
+            "{:?}",
+            outcome.members
+        );
+        assert!(outcome.cross_validation.answers >= 2, "{outcome:?}");
+        assert!(outcome
+            .board
+            .iter()
+            .all(|task| task.state == TeamTaskState::Done));
+    }
 }

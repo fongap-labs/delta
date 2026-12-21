@@ -24,6 +24,7 @@ use crate::memory::MemoryStore;
 use crate::model_authority::ModelAuthority;
 use crate::policy::RiskLevel;
 use crate::policy::{ExecutionMode, ToolMetadata};
+use crate::projects::ProjectStore;
 use crate::runtime::{
     EventSink, RecoveryReport, RuntimeAuthorities, RuntimeConfig, RuntimeHandle, RuntimeHost,
     ToolCall, ToolExecutionContext, ToolExecutor, ToolExitState,
@@ -49,6 +50,8 @@ pub struct RuntimeStartRequest {
     pub max_iterations: Option<usize>,
     pub max_retries: Option<u32>,
     pub source: Option<Value>,
+    /// Reopen an external agent session from this point (delegate runs).
+    pub resume: Option<crate::agent_adapter::AgentResumePoint>,
 }
 
 /// Single product authority root for Runtime, durable state and capability
@@ -66,6 +69,7 @@ pub struct CoreControlPlane {
     skills: Arc<SkillStore>,
     library: Arc<crate::retrieval::Library>,
     application: Arc<ApplicationStore>,
+    projects: Arc<ProjectStore>,
 }
 
 /// Registers the Explore and Office tools when a Python runtime is configured for development or
@@ -111,6 +115,18 @@ impl CoreControlPlane {
         let skills = Arc::new(SkillStore::open(&state_dir).map_err(|error| error.to_string())?);
         capability_host.register(crate::skills::save_registration(skills.clone()))?;
         for registration in crate::skills::lookup_registrations(skills.clone()) {
+            capability_host.register(registration)?;
+        }
+        let skill_python = crate::skill_runtime::SkillRuntime::from_env().or_else(|| {
+            crate::runtime_install::published_python_pack()
+                .as_ref()
+                .and_then(|pack| {
+                    crate::skill_runtime::SkillRuntime::from_installed(&state_dir, pack)
+                })
+        });
+        if let Some(registration) =
+            crate::skill_runtime::registration(skills.clone(), skill_python.as_ref())
+        {
             capability_host.register(registration)?;
         }
         register_python_tools(
@@ -169,6 +185,9 @@ impl CoreControlPlane {
             eprintln!("Delta extension worker manifest ignored: {error}");
         }
 
+        // Operator-configured OpenAPI sources: each allowlisted operation is its own tool.
+        crate::openapi::register(&capability_host, &state_dir);
+
         let tool_authority = application.clone();
         capability_host.set_execution_gate(move |registration, context| {
             let Some(connector) = registration
@@ -204,6 +223,7 @@ impl CoreControlPlane {
             skills,
             library,
             application,
+            projects: Arc::new(ProjectStore::open(&state_dir).map_err(|error| error.to_string())?),
             state_dir,
         })
     }
@@ -402,6 +422,11 @@ impl CoreControlPlane {
         &self.memory
     }
 
+    /// The project grouping authority: named groups of sessions.
+    pub fn projects(&self) -> &Arc<ProjectStore> {
+        &self.projects
+    }
+
     pub fn automations(&self) -> &Arc<Mutex<AutomationStore>> {
         &self.automations
     }
@@ -423,6 +448,16 @@ impl CoreControlPlane {
     pub fn agent_config(&self) -> Result<crate::agent_config::AgentConfigStore, String> {
         crate::agent_config::AgentConfigStore::open(&self.state_dir)
             .map_err(|error| error.to_string())
+    }
+
+    /// The adapters the user enabled, as one orchestrator for delegate runs.
+    fn delegate_orchestrator(
+        &self,
+    ) -> Result<crate::agent_orchestrator::AgentOrchestrator, String> {
+        let config = self.agent_config()?;
+        let mut registry = crate::agent_adapter::AgentAdapterRegistry::default();
+        config.register_enabled(&mut registry)?;
+        Ok(crate::agent_orchestrator::AgentOrchestrator::new(registry))
     }
 
     fn refresh_dynamic_tools(&self) {
@@ -603,6 +638,7 @@ impl CoreControlPlane {
                     "automation_id": run.get("task_id"),
                     "trigger": run.get("trigger").and_then(Value::as_str).unwrap_or("scheduled"),
                 })),
+                resume: None,
             },
             sink,
         );
@@ -700,6 +736,7 @@ impl CoreControlPlane {
                 max_iterations: None,
                 max_retries: None,
                 source: None,
+                resume: None,
             },
             sink,
             true,
@@ -723,7 +760,12 @@ impl CoreControlPlane {
             max_iterations,
             max_retries,
             source,
+            resume,
         } = request;
+
+        // "delegate" selects the run mode (external agent first, native fallback); it is not
+        // an interaction mode and is not persisted as one.
+        let is_delegate = mode.as_deref() == Some("delegate");
 
         let mut config = match self
             .models
@@ -741,6 +783,7 @@ impl CoreControlPlane {
         let workspace = workspace
             .filter(|value| !value.is_empty())
             .or(persisted_workspace);
+        let delegate_workspace = workspace.clone();
         if let Some(effort) = control_plane::get_reasoning_effort(&self.state_dir, &session_id)
             .ok()
             .filter(|value| value != "auto")
@@ -863,7 +906,7 @@ impl CoreControlPlane {
         ) {
             return json!({"ok": false, "error": error.to_string()});
         }
-        if let Some(mode) = mode.as_deref() {
+        if let Some(mode) = mode.as_deref().filter(|mode| *mode != "delegate") {
             match control_plane::set_session_mode(&self.state_dir, &session_id, mode) {
                 Ok(value) if value.get("ok").and_then(Value::as_bool) == Some(false) => {
                     return value
@@ -934,6 +977,23 @@ impl CoreControlPlane {
         };
         let accepted = if is_resume {
             handle.resume()
+        } else if is_delegate {
+            match self.delegate_orchestrator() {
+                Ok(orchestrator) => handle.run_delegate(
+                    orchestrator,
+                    crate::agent_adapter::AgentStartRequest {
+                        session_id: session_id.clone(),
+                        workspace: delegate_workspace.map(std::path::PathBuf::from),
+                        prompt: user_input,
+                        model: Some(model_id),
+                        budget: crate::agent_adapter::AgentBudget::default(),
+                        resume,
+                        context: Value::Null,
+                    },
+                    std::time::Duration::from_secs(900),
+                ),
+                Err(error) => Err(error),
+            }
         } else {
             handle.run_with_attachments(user_input, attachments.unwrap_or_default(), source)
         };
@@ -1898,5 +1958,237 @@ mod authority_access_tests {
         assert!(extensions.discover().unwrap().is_empty());
         let agents = plane.agent_config().unwrap();
         assert!(agents.list().unwrap().is_empty());
+    }
+}
+
+#[cfg(test)]
+mod delegate_mode_tests {
+    use super::*;
+    use crate::agent_adapter::{AgentDescriptor, EventStream, ProcessCommand};
+    use crate::runtime::tests::{RetryMockProvider, RetryReply};
+    use std::sync::{Arc, Mutex};
+
+    /// A product-like sink: it records every frame and persists it like the desktop shell.
+    struct RecordingSink {
+        plane: Arc<CoreControlPlane>,
+        frames: Mutex<Vec<Value>>,
+    }
+
+    impl crate::EventSink for RecordingSink {
+        fn emit(&self, frame: Value) -> Result<(), String> {
+            self.frames.lock().unwrap().push(frame.clone());
+            self.plane.record_runtime_event(&frame)
+        }
+    }
+
+    #[test]
+    fn delegate_mode_runs_the_configured_agent_and_falls_back_to_native() {
+        let state = tempfile::tempdir().unwrap();
+        let provider = RetryMockProvider::start(vec![RetryReply::Complete("native answer")]);
+        let models = crate::ModelAuthority::open(state.path()).unwrap();
+        models
+            .set_provider(
+                "mock",
+                Some("openai"),
+                &json!({
+                    "base_url": provider.base_url,
+                    "api_key": "test-key",
+                    "api_mode": "chat",
+                }),
+            )
+            .unwrap();
+        models.add_model("mock:mock-model").unwrap();
+        models.set_default_model("mock:mock-model").unwrap();
+        crate::egress::set_default_level(state.path(), crate::egress::EgressLevel::Open, false)
+            .unwrap();
+
+        // One configured external agent: the mock child that crashes immediately.
+        let agents = crate::agent_config::AgentConfigStore::open(state.path()).unwrap();
+        let mut command = ProcessCommand::new(std::env::current_exe().unwrap());
+        command.args = vec![
+            "--exact".to_string(),
+            "agent_adapter::tests::mock_agent_child".to_string(),
+            "--ignored".to_string(),
+            "--quiet".to_string(),
+            "--nocapture".to_string(),
+        ];
+        command
+            .env
+            .insert("DELTA_MOCK_AGENT_CHILD".to_string(), "1".to_string());
+        command
+            .env
+            .insert("DELTA_MOCK_SCRIPT".to_string(), "crash".to_string());
+        command.event_stream = EventStream::Stderr;
+        agents
+            .register(
+                AgentDescriptor {
+                    id: "mock-process".to_string(),
+                    title: "Mock agent".to_string(),
+                    version: "0.1.0".to_string(),
+                    protocols: Vec::new(),
+                    capabilities: Default::default(),
+                },
+                command,
+            )
+            .unwrap();
+        agents.set_enabled("mock-process", true).unwrap();
+
+        let plane = Arc::new(CoreControlPlane::open(state.path()).unwrap());
+        let sink = Arc::new(RecordingSink {
+            plane: plane.clone(),
+            frames: Mutex::new(Vec::new()),
+        });
+        let workspace = state.path().join("ws");
+        std::fs::create_dir_all(&workspace).unwrap();
+        let session = "delegate-plane";
+        let started = plane.start_runtime(
+            RuntimeStartRequest {
+                session_id: session.to_string(),
+                model_id: "mock:mock-model".to_string(),
+                user_input: "do the task".to_string(),
+                workspace: Some(workspace.to_string_lossy().to_string()),
+                attachments: None,
+                skill: None,
+                mode: Some("delegate".to_string()),
+                max_iterations: Some(2),
+                max_retries: Some(0),
+                source: None,
+                resume: None,
+            },
+            sink.clone(),
+        );
+        assert_eq!(started["ok"], true, "{started}");
+
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+        loop {
+            let value = plane.runtime_state(session);
+            if value["active"] == false {
+                break;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "the run did not finish: {value}"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        let frames = sink.frames.lock().unwrap();
+        let types: Vec<&str> = frames
+            .iter()
+            .filter_map(|frame| frame["type"].as_str())
+            .collect();
+        assert!(types.contains(&"delegate_fallback"), "{types:?}");
+        assert!(types.contains(&"assistant_message"), "{types:?}");
+        assert!(types.contains(&"turn_end"), "{types:?}");
+        drop(frames);
+        let messages = serde_json::to_string(&plane.session_messages(session).unwrap()).unwrap();
+        assert!(messages.contains("do the task"), "{messages}");
+        assert!(messages.contains("native answer"), "{messages}");
+    }
+
+    #[test]
+    fn delegate_mode_resumes_an_agent_session_from_a_point() {
+        use crate::agent_adapter::AgentProtocol;
+
+        let state = tempfile::tempdir().unwrap();
+        let provider = RetryMockProvider::start(Vec::new());
+        let models = crate::ModelAuthority::open(state.path()).unwrap();
+        models
+            .set_provider(
+                "mock",
+                Some("openai"),
+                &json!({
+                    "base_url": provider.base_url,
+                    "api_key": "test-key",
+                    "api_mode": "chat",
+                }),
+            )
+            .unwrap();
+        models.add_model("mock:mock-model").unwrap();
+        models.set_default_model("mock:mock-model").unwrap();
+        crate::egress::set_default_level(state.path(), crate::egress::EgressLevel::Open, false)
+            .unwrap();
+
+        let agents = crate::agent_config::AgentConfigStore::open(state.path()).unwrap();
+        let mut command = ProcessCommand::new(std::env::current_exe().unwrap());
+        command.args = vec![
+            "--exact".to_string(),
+            "acp_adapter::tests::mock_acp_child".to_string(),
+            "--ignored".to_string(),
+            "--quiet".to_string(),
+            "--nocapture".to_string(),
+        ];
+        command
+            .env
+            .insert("DELTA_MOCK_ACP_CHILD".to_string(), "1".to_string());
+        command
+            .env
+            .insert("DELTA_MOCK_ACP_SCRIPT".to_string(), "resume".to_string());
+        command.event_stream = EventStream::Stderr;
+        agents
+            .register(
+                AgentDescriptor {
+                    id: "mock-acp".to_string(),
+                    title: "Mock ACP agent".to_string(),
+                    version: "0.1.0".to_string(),
+                    protocols: vec![AgentProtocol::Acp],
+                    capabilities: Default::default(),
+                },
+                command,
+            )
+            .unwrap();
+        agents.set_enabled("mock-acp", true).unwrap();
+
+        let plane = Arc::new(CoreControlPlane::open(state.path()).unwrap());
+        let sink = Arc::new(RecordingSink {
+            plane: plane.clone(),
+            frames: Mutex::new(Vec::new()),
+        });
+        let workspace = state.path().join("ws");
+        std::fs::create_dir_all(&workspace).unwrap();
+        let session = "delegate-resume";
+        let started = plane.start_runtime(
+            RuntimeStartRequest {
+                session_id: session.to_string(),
+                model_id: "mock:mock-model".to_string(),
+                user_input: "continue the task".to_string(),
+                workspace: Some(workspace.to_string_lossy().to_string()),
+                attachments: None,
+                skill: None,
+                mode: Some("delegate".to_string()),
+                max_iterations: Some(2),
+                max_retries: Some(0),
+                source: None,
+                resume: Some(crate::agent_adapter::AgentResumePoint {
+                    session_id: "acp-7".to_string(),
+                    checkpoint: Value::Null,
+                }),
+            },
+            sink.clone(),
+        );
+        assert_eq!(started["ok"], true, "{started}");
+
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+        loop {
+            let value = plane.runtime_state(session);
+            if value["active"] == false {
+                break;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "the run did not finish: {value}"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        let frames = sink.frames.lock().unwrap();
+        let types: Vec<&str> = frames
+            .iter()
+            .filter_map(|frame| frame["type"].as_str())
+            .collect();
+        assert!(types.contains(&"assistant_message"), "{types:?}");
+        assert!(types.contains(&"turn_end"), "{types:?}");
+        drop(frames);
+        let messages = serde_json::to_string(&plane.session_messages(session).unwrap()).unwrap();
+        // The mock only sends this text when it was reopened with session/resume acp-7.
+        assert!(messages.contains("resumed"), "{messages}");
     }
 }

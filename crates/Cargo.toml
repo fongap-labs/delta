@@ -1,0 +1,13 @@
+# One resolved dependency graph for every Rust crate that ships in the Delta
+# runtime. The crates stay independent packages and build units; the workspace
+# only removes the duplicate lockfiles that had drifted to different versions.
+[workspace]
+resolver = "2"
+members = [
+    "delta-computer",
+    "delta-connect",
+    "delta-core",
+    "delta-sdk",
+    "delta-stt",
+    "delta-sync",
+]

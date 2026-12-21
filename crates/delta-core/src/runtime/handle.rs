@@ -124,6 +124,24 @@ impl RuntimeHandle {
         Ok(run_id)
     }
 
+    /// Run one delegate turn on the worker thread, falling back to the native
+    /// turn if the external agent fails. Returns the run id like [`Self::run`].
+    pub fn run_delegate(
+        &self,
+        orchestrator: crate::agent_orchestrator::AgentOrchestrator,
+        request: crate::agent_adapter::AgentStartRequest,
+        timeout: Duration,
+    ) -> Result<String, String> {
+        let run_id = uuid_v4();
+        self.enqueue_operation(RuntimeOperation::Delegate(Box::new(QueuedDelegate {
+            orchestrator,
+            request,
+            timeout,
+            run_id: run_id.clone(),
+        })))?;
+        Ok(run_id)
+    }
+
     /// Resume the session's interrupted run under its own `run_id` (ADR-0053). The runtime chooses
     /// the run: the one in the session's latest checkpoint, and only if the ledger says its last
     /// lifecycle state is `interrupted`. Otherwise this is rejected; it never starts a new run.
@@ -166,7 +184,7 @@ impl RuntimeHandle {
         *state = RuntimeState::Running;
         if self
             .command_tx
-            .send(RuntimeCommand::Execute(operation))
+            .send(RuntimeCommand::Execute(Box::new(operation)))
             .is_err()
         {
             *state = RuntimeState::Failed;
@@ -332,7 +350,7 @@ fn runtime_worker(
         match command {
             RuntimeCommand::Execute(operation) => execute_operation_chain(
                 &mut host,
-                operation,
+                *operation,
                 &state,
                 &follow_ups,
                 &messages,
@@ -424,6 +442,11 @@ fn run_contained(host: &mut RuntimeHost, operation: RuntimeOperation) -> Result<
         RuntimeOperation::Retry { run_id } => {
             host.set_run_id(run_id);
             host.retry()
+        }
+        RuntimeOperation::Delegate(delegate) => {
+            let delegate = *delegate;
+            host.set_run_id(delegate.run_id);
+            host.run_delegate_or_native(&delegate.orchestrator, delegate.request, delegate.timeout)
         }
     }));
     outcome.unwrap_or_else(|payload| {

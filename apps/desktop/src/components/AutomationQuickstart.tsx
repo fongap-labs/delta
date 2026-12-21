@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  buildCron,
   getConnectors,
   getRecentChannels,
   connectConnector,
@@ -20,28 +21,24 @@ import { FieldInput } from "./ui/FieldInput";
 // sign-in pane), channel-by-name, day × time, and the §25 hasConsent line for write recipes.
 // The `ob-*` testids moved here with the machinery.
 
-// "When" = day choice × free time (owner call 2026-07-11); the cron assembles from the two.
-const DAYS: Record<string, { label: string; dow: string }> = {
-  mon: { label: "automation.dayMon", dow: "1" },
-  tue: { label: "automation.dayTue", dow: "2" },
-  wed: { label: "automation.dayWed", dow: "3" },
-  thu: { label: "automation.dayThu", dow: "4" },
-  fri: { label: "automation.dayFri", dow: "5" },
-  sat: { label: "automation.daySat", dow: "6" },
-  sun: { label: "automation.daySun", dow: "0" },
-  weekdays: { label: "automation.dayWeekdays", dow: "1-5" },
-  daily: { label: "automation.dayDaily", dow: "*" },
+// "When" = day choice × free time (owner call 2026-07-11). The labels live here; the
+// cron semantics belong to the runtime, which turns the two choices into an expression.
+const DAYS: Record<string, { label: string }> = {
+  mon: { label: "automation.dayMon" },
+  tue: { label: "automation.dayTue" },
+  wed: { label: "automation.dayWed" },
+  thu: { label: "automation.dayThu" },
+  fri: { label: "automation.dayFri" },
+  sat: { label: "automation.daySat" },
+  sun: { label: "automation.daySun" },
+  weekdays: { label: "automation.dayWeekdays" },
+  daily: { label: "automation.dayDaily" },
 };
 // §30 connect-state spinner (the app has no other spinner — waits elsewhere are label swaps).
 // Exported for Onboarding page 2's sign-in button (same states, same look).
 export const Spinner = () => (
   <span className="inline-block w-3 h-3 rounded-full border-[1.5px] border-line border-t-primary animate-spin" />
 );
-
-const cronFor = (dayKey: string, hhmm: string) => {
-  const [h, m] = hhmm.split(":");
-  return `${Number(m) || 0} ${Number(h) || 9} * * ${DAYS[dayKey]?.dow ?? "*"}`;
-};
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
 
@@ -233,12 +230,14 @@ export function AutomationQuickstart({
     setConnFlow(null);
   };
 
-  const create = () => {
+  const create = async () => {
     if (!picked) return;
+    const cron = await buildCron(time, day).catch(() => null);
+    if (!cron) return;
     onCreate({
       title: t(picked.tk + ".title"),
       instructions: picked.instructions(t, { repo, channel, deliver }),
-      cron: cronFor(day, time),
+      cron,
       permissions:
         picked.hasConsent && hasConsent && channel
           ? [{ tool: "send_message", target: channel, access: "write" }]

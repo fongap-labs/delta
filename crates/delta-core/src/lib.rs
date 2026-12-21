@@ -12,6 +12,7 @@
 //!   - docs/architecture/adr/README.md (index of the ADR numbers cited in code, incl. ADR-009 and ADR-051)
 //!   - docs/architecture/runtime-public-contract.md
 
+pub mod acp_adapter;
 pub mod agent;
 pub mod agent_adapter;
 pub mod agent_config;
@@ -47,10 +48,12 @@ mod model_catalog;
 pub mod net;
 pub mod numeric_trace;
 pub mod office_worker;
+pub mod openapi;
 pub mod persistent_worker;
 pub mod policy;
 pub mod private_fs;
 mod product_settings;
+pub mod projects;
 pub mod provider;
 pub mod redact;
 pub mod retrieval;
@@ -59,6 +62,7 @@ pub mod reviewer;
 pub mod runtime;
 pub mod runtime_install;
 pub mod runtime_pack;
+pub mod skill_runtime;
 pub mod skills;
 pub mod source_citation;
 pub mod statistics_explore;

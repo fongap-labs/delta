@@ -835,6 +835,67 @@ fn next_run(cron: Option<&str>, fire_at: Option<&str>) -> Option<f64> {
         .map(|date| date.timestamp_millis() as f64 / 1000.0)
 }
 
+/// The simple editor's view of a cron expression.
+///
+/// The editor represents a time of day plus daily / weekdays / weekends only.
+/// Anything else comes back as `custom` with the original expression, so the UI
+/// never clamps or rewrites a schedule it does not understand.
+pub fn describe_cron(expression: &str) -> Value {
+    let raw = expression.trim();
+    if raw.is_empty() {
+        return json!({"time": "09:00", "freq": "daily", "custom": false});
+    }
+    let fields: Vec<&str> = raw.split_whitespace().collect();
+    if fields.len() != 5 {
+        return json!({"time": "09:00", "freq": "daily", "custom": true, "raw": raw});
+    }
+    let (minute, hour, day_of_month, month, day_of_week) =
+        (fields[0], fields[1], fields[2], fields[3], fields[4]);
+    let minute: Option<u32> = minute.parse().ok().filter(|value| *value <= 59);
+    let hour: Option<u32> = hour.parse().ok().filter(|value| *value <= 23);
+    let simple_day = matches!(day_of_week, "*" | "1-5" | "0,6" | "6,0");
+    let (Some(minute), Some(hour)) = (minute, hour) else {
+        return json!({"time": "09:00", "freq": "daily", "custom": true, "raw": raw});
+    };
+    if day_of_month != "*" || month != "*" || !simple_day {
+        return json!({"time": "09:00", "freq": "daily", "custom": true, "raw": raw});
+    }
+    let freq = match day_of_week {
+        "1-5" => "weekdays",
+        "*" => "daily",
+        _ => "weekends",
+    };
+    json!({"time": format!("{hour:02}:{minute:02}"), "freq": freq, "custom": false})
+}
+
+/// Build the five-field expression for the editor's time and repeat choice.
+pub fn cron_expression(time: &str, frequency: &str) -> Result<String, String> {
+    let (hour, minute) = time
+        .split_once(':')
+        .ok_or_else(|| format!("invalid time: {time}"))?;
+    let hour: u32 = hour.parse().map_err(|_| format!("invalid time: {time}"))?;
+    let minute: u32 = minute
+        .parse()
+        .map_err(|_| format!("invalid time: {time}"))?;
+    if hour > 23 || minute > 59 {
+        return Err(format!("invalid time: {time}"));
+    }
+    let day_of_week = match frequency {
+        "daily" => "*",
+        "weekdays" => "1-5",
+        "weekends" => "0,6",
+        "mon" => "1",
+        "tue" => "2",
+        "wed" => "3",
+        "thu" => "4",
+        "fri" => "5",
+        "sat" => "6",
+        "sun" => "0",
+        other => return Err(format!("invalid repeat: {other}")),
+    };
+    Ok(format!("{minute} {hour} * * {day_of_week}"))
+}
+
 fn next_task_run(task: &Value, is_scheduled_tick: bool) -> Option<f64> {
     let scheduled_tick = is_scheduled_tick;
     let raw = task.get("schedule_raw").unwrap_or(&Value::Null);
@@ -1571,5 +1632,39 @@ mod tests {
         assert_eq!(registration.metadata["requires_approval"], json!(true));
         assert!(!registration.grants.exec);
         assert!(!registration.workspace_write);
+    }
+
+    #[test]
+    fn the_editor_schedule_round_trips_and_never_clamps_custom_crons() {
+        assert_eq!(cron_expression("09:00", "daily").unwrap(), "0 9 * * *");
+        assert_eq!(
+            cron_expression("18:30", "weekdays").unwrap(),
+            "30 18 * * 1-5"
+        );
+        assert_eq!(cron_expression("08:05", "weekends").unwrap(), "5 8 * * 0,6");
+        assert_eq!(cron_expression("13:15", "fri").unwrap(), "15 13 * * 5");
+        assert_eq!(cron_expression("09:00", "sun").unwrap(), "0 9 * * 0");
+        for (time, frequency) in [
+            ("09:00", "daily"),
+            ("18:30", "weekdays"),
+            ("08:05", "weekends"),
+        ] {
+            let view = describe_cron(&cron_expression(time, frequency).unwrap());
+            assert_eq!(view["time"], time);
+            assert_eq!(view["freq"], frequency);
+            assert_eq!(view["custom"], false);
+        }
+
+        let custom = describe_cron("15 7 * * 3");
+        assert_eq!(custom["custom"], true);
+        assert_eq!(custom["raw"], "15 7 * * 3");
+        // Out-of-range and unsupported fields stay custom instead of being clamped.
+        assert_eq!(describe_cron("0 25 * * *")["custom"], true);
+        assert_eq!(describe_cron("0 9 1 * *")["custom"], true);
+        assert_eq!(describe_cron("0 9 * *")["raw"], "0 9 * *");
+        assert_eq!(describe_cron("")["freq"], "daily");
+
+        assert!(cron_expression("24:00", "daily").is_err());
+        assert!(cron_expression("09:00", "hourly").is_err());
     }
 }

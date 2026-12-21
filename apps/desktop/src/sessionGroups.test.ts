@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateBucket, groupByDate, parseProjectStore, projectOps, type ProjectStore } from "./sessionGroups";
+import { dateBucket, groupByDate } from "./sessionGroups";
 
 // A fixed "now": Wednesday 2026-10-14 15:00 local.
 const NOW = new Date(2026, 9, 14, 15, 0, 0).getTime();
@@ -32,51 +32,3 @@ describe("groupByDate", () => {
   });
 });
 
-describe("projectOps", () => {
-  const base: ProjectStore = { projects: [], assign: {} };
-
-  it("creates, trims and ignores empty names", () => {
-    const s1 = projectOps.create(base, "p1", "  Q3 planning ");
-    expect(s1.projects).toEqual([{ id: "p1", name: "Q3 planning" }]);
-    expect(projectOps.create(s1, "p2", "   ")).toBe(s1);
-  });
-
-  it("moves a session into one project at a time, and out again", () => {
-    let s = projectOps.create(projectOps.create(base, "p1", "A"), "p2", "B");
-    s = projectOps.move(s, "s1", "p1");
-    s = projectOps.move(s, "s1", "p2");
-    expect(s.assign).toEqual({ s1: "p2" });
-    s = projectOps.move(s, "s1", null);
-    expect(s.assign).toEqual({});
-    // Moving into a project that does not exist ungroups instead of dangling.
-    expect(projectOps.move(s, "s1", "ghost").assign).toEqual({});
-  });
-
-  it("removing a project ungroups its sessions and keeps the others", () => {
-    let s = projectOps.create(projectOps.create(base, "p1", "A"), "p2", "B");
-    s = projectOps.move(projectOps.move(s, "s1", "p1"), "s2", "p2");
-    s = projectOps.remove(s, "p1");
-    expect(s.projects.map((p) => p.id)).toEqual(["p2"]);
-    expect(s.assign).toEqual({ s2: "p2" });
-  });
-
-  it("renames and toggles collapse", () => {
-    let s = projectOps.create(base, "p1", "A");
-    s = projectOps.rename(s, "p1", "Alpha");
-    s = projectOps.toggle(s, "p1");
-    expect(s.projects[0]).toEqual({ id: "p1", name: "Alpha", collapsed: true });
-    expect(projectOps.rename(s, "p1", " ")).toBe(s);
-  });
-});
-
-describe("parseProjectStore", () => {
-  it("survives garbage and drops assignments to unknown projects", () => {
-    expect(parseProjectStore("{oops")).toEqual({ projects: [], assign: {} });
-    expect(parseProjectStore(null)).toEqual({ projects: [], assign: {} });
-    const raw = JSON.stringify({
-      projects: [{ id: "p1", name: "A" }, { id: 7, name: "bad" }, { id: "p3", name: " " }],
-      assign: { s1: "p1", s2: "p9", s3: 4 },
-    });
-    expect(parseProjectStore(raw)).toEqual({ projects: [{ id: "p1", name: "A" }], assign: { s1: "p1" } });
-  });
-});

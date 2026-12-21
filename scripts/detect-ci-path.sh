@@ -10,7 +10,7 @@
 #
 # Usage:
 #   echo "crates/delta-core/src/lib.rs" | bash scripts/detect-ci-path.sh
-#   printf "core/pdf_support.py\napps/desktop/src/App.tsx\n" | bash scripts/detect-ci-path.sh
+#   printf "core/roots.py\napps/desktop/src/App.tsx\n" | bash scripts/detect-ci-path.sh
 
 set -euo pipefail
 
@@ -81,6 +81,11 @@ while IFS= read -r path; do
 
     # Desktop frontend.
     apps/desktop/*)
+      desktop=true
+      ;;
+
+    # Web console: same npm / TypeScript lane as the desktop.
+    apps/web/*)
       desktop=true
       ;;
   esac

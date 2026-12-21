@@ -82,11 +82,6 @@ impl EventHub {
         self.ready.notify_all();
     }
 
-    /// Wake waiting subscribers without ending the feed (used on server shutdown).
-    fn wake(&self) {
-        self.ready.notify_all();
-    }
-
     /// The id the next published event will get.
     fn head(&self) -> u64 {
         self.state
@@ -177,30 +172,207 @@ impl Read for SseStream {
     }
 }
 
+fn with_ok(mut value: Value) -> Value {
+    if let Some(object) = value.as_object_mut() {
+        object.entry("ok").or_insert(json!(true));
+    }
+    value
+}
+
+/// A runtime port that answers with `ok` on success and `error` on failure.
+fn authority(result: Result<Value, String>) -> Value {
+    match result {
+        Ok(value) => with_ok(value),
+        Err(error) => json!({"ok": false, "error": error}),
+    }
+}
+
 /// The one operation dispatcher shared by the TCP and HTTP transports.
+///
+/// It is a thin transport over [`CoreControlPlane`] ports: no policy or state
+/// lives here. Starting a run is the one operation that needs a sink for its
+/// events, so it lives in [`control_operation_with_hub`].
 pub fn control_operation(plane: &CoreControlPlane, request: &Value) -> Value {
-    match request.get("op").and_then(Value::as_str) {
+    let text = |name: &str| request.get(name).and_then(Value::as_str);
+    match text("op") {
         Some("inbox.list") => {
-            let session = request.get("session").and_then(Value::as_str);
-            let state = request.get("state").and_then(Value::as_str);
-            let listed = plane.list_inbox(session, state);
+            let listed = plane.list_inbox(text("session"), text("state"));
             json!({
                 "ok": true,
                 "items": listed.get("items").cloned().unwrap_or_else(|| json!([])),
             })
         }
-        Some("inbox.resolve") => {
-            let Some(id) = request.get("id").and_then(Value::as_str) else {
-                return json!({"ok": false, "error": "id is required"});
-            };
-            let Some(resolution) = request.get("resolution").and_then(Value::as_str) else {
-                return json!({"ok": false, "error": "resolution is required"});
-            };
-            plane.resolve_inbox(id, resolution)
-        }
+        Some("inbox.resolve") => match (text("id"), text("resolution")) {
+            (Some(id), Some(resolution)) => plane.resolve_inbox(id, resolution),
+            (None, _) => json!({"ok": false, "error": "id is required"}),
+            _ => json!({"ok": false, "error": "resolution is required"}),
+        },
+        Some("sessions.list") => authority(plane.list_sessions(text("workspace"))),
+        Some("session.messages") => match text("session") {
+            Some(session) => authority(plane.session_messages(session)),
+            None => json!({"ok": false, "error": "session is required"}),
+        },
+        Some("session.rename") => match (text("session"), text("title")) {
+            (Some(session), Some(title)) => authority(plane.rename_session(session, title)),
+            _ => json!({"ok": false, "error": "session and title are required"}),
+        },
+        Some("session.flags") => match text("session") {
+            Some(session) => authority(plane.set_session_flags(
+                session,
+                request.get("pinned").and_then(Value::as_bool),
+                request.get("archived").and_then(Value::as_bool),
+            )),
+            None => json!({"ok": false, "error": "session is required"}),
+        },
+        Some("session.delete") => match text("session") {
+            Some(session) => authority(plane.delete_session(session)),
+            None => json!({"ok": false, "error": "session is required"}),
+        },
+        Some("models.settings") => authority(
+            plane
+                .models()
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .settings(),
+        ),
+        Some("models.providers") => authority(
+            plane
+                .models()
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .providers(),
+        ),
+        Some("models.protocols") => plane
+            .models()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .protocols(),
+        Some("egress.settings") => authority(plane.egress_settings()),
+        Some("skills.list") => match plane.skills().list(text("workspace")) {
+            Ok(skills) => json!({"ok": true, "skills": skills}),
+            Err(error) => json!({"ok": false, "error": error.to_string()}),
+        },
+        Some("mcp.list") => with_ok(plane.mcp_list_runtime()),
+        Some("automations.list") => match plane
+            .automations()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .list()
+        {
+            Ok(tasks) => json!({"ok": true, "tasks": tasks}),
+            Err(error) => json!({"ok": false, "error": error.to_string()}),
+        },
+        Some("projects.list") => authority(plane.projects().list()),
+        Some("runtime.state") => match text("session") {
+            Some(session) => plane.runtime_state(session),
+            None => json!({"ok": false, "error": "session is required"}),
+        },
+        Some("runtime.cancel") => match text("session") {
+            Some(session) => plane.runtime_cancel(session),
+            None => json!({"ok": false, "error": "session is required"}),
+        },
+        Some("runtime.steer") => match (text("session"), text("text")) {
+            (Some(session), Some(message)) => plane.runtime_steer(session, message, None),
+            _ => json!({"ok": false, "error": "session and text are required"}),
+        },
+        Some("runtime.followUp") => match (text("session"), text("text")) {
+            (Some(session), Some(message)) => plane.runtime_follow_up(session, message, None),
+            _ => json!({"ok": false, "error": "session and text are required"}),
+        },
         Some(other) => json!({"ok": false, "error": format!("unknown operation: {other}")}),
         None => json!({"ok": false, "error": "op is required"}),
     }
+}
+
+/// The HTTP dispatcher: [`control_operation`] plus `runtime.run`, whose events go to the SSE hub.
+pub fn control_operation_with_hub(
+    plane: &CoreControlPlane,
+    hub: &Arc<EventHub>,
+    request: &Value,
+) -> Value {
+    if request.get("op").and_then(Value::as_str) == Some("runtime.run") {
+        return start_run_over_http(plane, hub, request);
+    }
+    control_operation(plane, request)
+}
+
+struct HubSink {
+    hub: Arc<EventHub>,
+}
+
+impl crate::EventSink for HubSink {
+    fn emit(&self, frame: Value) -> Result<(), String> {
+        self.hub.publish(frame);
+        Ok(())
+    }
+}
+
+/// Start one prompt turn whose events reach SSE subscribers. The run itself is owned by the
+/// Runtime; this is the same `start_runtime` port the desktop and CLI use.
+fn start_run_over_http(plane: &CoreControlPlane, hub: &Arc<EventHub>, request: &Value) -> Value {
+    let Some(input) = request
+        .get("input")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+    else {
+        return json!({"ok": false, "error": "input is required"});
+    };
+    let model = match request.get("model").and_then(Value::as_str) {
+        Some(model) => model.to_string(),
+        None => match plane.default_model_id() {
+            Ok(model) => model,
+            Err(error) => return json!({"ok": false, "error": error}),
+        },
+    };
+    let session = request
+        .get("session")
+        .and_then(Value::as_str)
+        .filter(|id| !id.is_empty())
+        .map(str::to_string)
+        .unwrap_or_else(|| format!("headless-{}", uuid::Uuid::new_v4().simple()));
+    let workspace = request
+        .get("workspace")
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    if let Err(error) = plane.ensure_session(&session, workspace.as_deref(), &model) {
+        return json!({"ok": false, "error": error});
+    }
+    let mut started = plane.start_runtime(
+        crate::RuntimeStartRequest {
+            session_id: session.clone(),
+            model_id: model,
+            user_input: input.to_string(),
+            workspace,
+            attachments: None,
+            skill: request
+                .get("skill")
+                .and_then(Value::as_str)
+                .map(str::to_string),
+            mode: request
+                .get("mode")
+                .and_then(Value::as_str)
+                .map(str::to_string),
+            max_iterations: request
+                .get("maxIterations")
+                .and_then(Value::as_u64)
+                .map(|value| value as usize),
+            max_retries: request
+                .get("maxRetries")
+                .and_then(Value::as_u64)
+                .map(|value| value as u32),
+            source: Some(json!({"transport": "http"})),
+            // A delegate run may reopen an agent session at a point it returned earlier.
+            resume: request
+                .get("resume")
+                .and_then(|value| serde_json::from_value(value.clone()).ok()),
+        },
+        Arc::new(HubSink { hub: hub.clone() }),
+    );
+    if let Some(object) = started.as_object_mut() {
+        object.insert("session".to_string(), json!(session));
+    }
+    started
 }
 
 /// A loopback-first HTTP/SSE front over [`CoreControlPlane`].
@@ -257,15 +429,19 @@ impl HeadlessHttpServer {
                                 let hub = hub.clone();
                                 let token = token.clone();
                                 let shutdown = shutdown.clone();
-                                let active = active.clone();
-                                let _ = thread::Builder::new()
+                                let request_active = active.clone();
+                                let spawned = thread::Builder::new()
                                     .name("delta-headless-http-request".to_string())
                                     .spawn(move || {
                                         handle_request(
                                             request, &plane, &hub, &token, &shutdown, address,
                                         );
-                                        active.fetch_sub(1, Ordering::Relaxed);
+                                        request_active.fetch_sub(1, Ordering::Relaxed);
                                     });
+                                if spawned.is_err() {
+                                    // The request was dropped with the failed thread; free its slot.
+                                    active.fetch_sub(1, Ordering::Relaxed);
+                                }
                             }
                             Ok(None) => {}
                             Err(_) => break,
@@ -291,7 +467,8 @@ impl HeadlessHttpServer {
 impl Drop for HeadlessHttpServer {
     fn drop(&mut self) {
         self.shutdown.store(true, Ordering::Relaxed);
-        self.hub.wake();
+        // Closing the hub ends SSE bodies at once instead of waiting out their keep-alive.
+        self.hub.close();
         self.server.unblock();
         if let Some(join) = self.join.take() {
             let _ = join.join();
@@ -390,6 +567,13 @@ fn handle_request(
             );
             respond_json(request, 200, response);
         }
+        (Method::Post, "/control") => match read_json_body(&mut request) {
+            Ok(body) => {
+                let response = control_operation_with_hub(plane, hub, &body);
+                respond_json(request, 200, response);
+            }
+            Err(error) => respond_json(request, 400, json!({"ok": false, "error": error})),
+        },
         (Method::Post, path) if path.starts_with("/inbox/") && path.ends_with("/resolve") => {
             let id = &path["/inbox/".len()..path.len() - "/resolve".len()];
             match read_json_body(&mut request) {
@@ -716,6 +900,56 @@ mod tests {
     }
 
     #[test]
+    fn control_operations_reach_runtime_ports() {
+        let (server, _, _temp) = start();
+        let post =
+            |body: &str| http_request(&server, "POST", "/control", Some("secret"), Some(body));
+
+        let (status, body) = post(r#"{"op":"sessions.list"}"#);
+        assert_eq!(status, 200);
+        assert_eq!(body["ok"], true, "{body}");
+        assert!(body["sessions"].is_array(), "{body}");
+
+        for op in ["models.settings", "egress.settings"] {
+            let (_, body) = post(&format!(r#"{{"op":"{op}"}}"#));
+            assert_eq!(body["ok"], true, "{op}: {body}");
+        }
+        // Provider rows and protocols keep the array shape the desktop transport expects.
+        let (_, body) = post(r#"{"op":"models.providers"}"#);
+        assert!(body.is_array(), "{body}");
+        let (_, body) = post(r#"{"op":"models.protocols"}"#);
+        assert!(body.is_array(), "{body}");
+        let (_, body) = post(r#"{"op":"skills.list"}"#);
+        assert!(body["skills"].is_array(), "{body}");
+        let (_, body) = post(r#"{"op":"mcp.list"}"#);
+        assert!(body["servers"].is_array(), "{body}");
+        let (_, body) = post(r#"{"op":"automations.list"}"#);
+        assert!(body["tasks"].is_array(), "{body}");
+        let (_, body) = post(r#"{"op":"projects.list"}"#);
+        assert!(body["projects"].is_array(), "{body}");
+
+        let (_, body) = post(r#"{"op":"runtime.state","session":"missing"}"#);
+        assert_eq!(body["ok"], true, "{body}");
+        assert_eq!(body["active"], false);
+
+        let (_, body) = post(r#"{"op":"runtime.cancel","session":"missing"}"#);
+        assert_eq!(body["ok"], false, "{body}");
+
+        let (_, body) = post(r#"{"op":"session.messages"}"#);
+        assert_eq!(body["ok"], false, "{body}");
+
+        let (_, body) = post(r#"{"op":"nope"}"#);
+        assert_eq!(body["ok"], false, "{body}");
+        assert!(body["error"]
+            .as_str()
+            .unwrap()
+            .contains("unknown operation"));
+
+        let (status, _) = post("not json");
+        assert_eq!(status, 400);
+    }
+
+    #[test]
     fn sse_streams_published_events_and_stops_on_shutdown() {
         let (server, hub, _temp) = start();
         let mut stream = TcpStream::connect(server.address()).unwrap();
@@ -761,15 +995,6 @@ mod tests {
         assert!(!secrets_match("abc", "abd"));
         assert!(!secrets_match("abc", "ab"));
         assert!(!secrets_match("", "x"));
-    }
-
-    struct HubSink(Arc<EventHub>);
-
-    impl crate::EventSink for HubSink {
-        fn emit(&self, frame: Value) -> Result<(), String> {
-            self.0.publish(frame);
-            Ok(())
-        }
     }
 
     fn wait_until(mut condition: impl FnMut() -> bool, what: &str) {
@@ -826,22 +1051,26 @@ mod tests {
         let server =
             HeadlessHttpServer::start(plane.clone(), hub.clone(), "127.0.0.1:0", "secret".into())
                 .unwrap();
-        let started = plane.start_runtime(
-            crate::RuntimeStartRequest {
-                session_id: session.to_string(),
-                model_id: "mock:mock-model".to_string(),
-                user_input: "write the report".to_string(),
-                workspace: Some(workspace.to_string_lossy().to_string()),
-                attachments: None,
-                skill: None,
-                mode: None,
-                max_iterations: Some(4),
-                max_retries: Some(0),
-                source: None,
-            },
-            Arc::new(HubSink(hub.clone())),
+        // The run itself is started over the same HTTP control surface a Web client uses.
+        let body = serde_json::to_string(&json!({
+            "op": "runtime.run",
+            "session": session,
+            "input": "write the report",
+            "workspace": workspace.to_string_lossy(),
+            "maxIterations": 4,
+            "maxRetries": 0,
+        }))
+        .unwrap();
+        let (status, started) = http_request(
+            &server,
+            "POST",
+            "/control",
+            Some("secret"),
+            Some(body.as_str()),
         );
+        assert_eq!(status, 200);
         assert_eq!(started["ok"], true, "{started}");
+        assert_eq!(started["session"], session);
 
         // The unattended run parks its approval in the Inbox; HTTP is how this test answers it.
         let mut id = String::new();
@@ -889,6 +1118,101 @@ mod tests {
         assert!(
             workspace.join("approved.txt").exists(),
             "the approved tool wrote its file"
+        );
+    }
+
+    #[test]
+    fn a_run_can_name_an_active_skill_and_an_unknown_one_is_refused() {
+        use crate::runtime::tests::{RetryMockProvider, RetryReply};
+
+        let temp = tempfile::tempdir().unwrap();
+        let workspace = temp.path().join("workspace");
+        std::fs::create_dir_all(&workspace).unwrap();
+        let provider = RetryMockProvider::start(vec![RetryReply::Complete("done")]);
+        let authority = crate::ModelAuthority::open(temp.path()).unwrap();
+        authority
+            .set_provider(
+                "mock",
+                Some("openai"),
+                &json!({
+                    "base_url": provider.base_url,
+                    "api_key": "test-key",
+                    "api_mode": "chat",
+                }),
+            )
+            .unwrap();
+        authority.add_model("mock:mock-model").unwrap();
+        authority.set_default_model("mock:mock-model").unwrap();
+        crate::egress::set_default_level(temp.path(), crate::egress::EgressLevel::Open, false)
+            .unwrap();
+
+        let plane = Arc::new(CoreControlPlane::open(temp.path()).unwrap());
+        plane
+            .skills()
+            .create(&json!({
+                "name": "brief",
+                "description": "Write a brief",
+                "instructions": "Always cite the source file.",
+            }))
+            .unwrap();
+        let hub = Arc::new(EventHub::default());
+        let server =
+            HeadlessHttpServer::start(plane.clone(), hub, "127.0.0.1:0", "secret".into()).unwrap();
+
+        let body = serde_json::to_string(&json!({
+            "op": "runtime.run",
+            "session": "skill-run",
+            "input": "summarize",
+            "workspace": workspace.to_string_lossy(),
+            "skill": "brief",
+        }))
+        .unwrap();
+        let (status, started) = http_request(
+            &server,
+            "POST",
+            "/control",
+            Some("secret"),
+            Some(body.as_str()),
+        );
+        assert_eq!(status, 200);
+        assert_eq!(started["ok"], true, "{started}");
+        wait_until(
+            || plane.runtime_state("skill-run")["active"] == false,
+            "the skill run to finish",
+        );
+        let bodies = provider.bodies();
+        assert!(
+            bodies
+                .iter()
+                .any(|body| body.contains("Active skill instructions")
+                    && body.contains("Always cite the source file")),
+            "{bodies:?}"
+        );
+
+        // A skill the session cannot use is refused before any model request.
+        let refused = serde_json::to_string(&json!({
+            "op": "runtime.run",
+            "session": "skill-refused",
+            "input": "summarize",
+            "workspace": workspace.to_string_lossy(),
+            "skill": "missing",
+        }))
+        .unwrap();
+        let (status, answer) = http_request(
+            &server,
+            "POST",
+            "/control",
+            Some("secret"),
+            Some(refused.as_str()),
+        );
+        assert_eq!(status, 200);
+        assert_eq!(answer["ok"], false, "{answer}");
+        assert!(
+            answer["error"]
+                .as_str()
+                .unwrap()
+                .contains("skill is unavailable"),
+            "{answer}"
         );
     }
 }

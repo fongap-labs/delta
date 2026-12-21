@@ -327,6 +327,11 @@ pub trait AgentSession: Send {
     ) -> Result<(), AgentAdapterError>;
     fn cancel(&mut self) -> Result<(), AgentAdapterError>;
     fn resume(&mut self) -> Result<(), AgentAdapterError>;
+
+    /// A point another session can resume from, when the agent supports it.
+    fn resume_point(&self) -> Option<AgentResumePoint> {
+        None
+    }
     fn budget(&self) -> &AgentBudget;
     fn usage(&self) -> AgentBudgetUsage;
 }

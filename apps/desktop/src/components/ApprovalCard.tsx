@@ -1,23 +1,12 @@
 import { useWorkspace } from "../workspaceContext";
 import { useId, useState } from "react";
 import type { ApprovalDecision, Item } from "../types";
-import { humanizeApprovalTitle, resolveHumanLine, type HumanLine } from "../humanize";
+import { humanizeApprovalTitle, resolveHumanLine, shortArgs, type HumanLine } from "../humanize";
 import { Icon } from "./Icon";
 import { Button } from "./ui/Button";
 import { useI18n } from "@delta/i18n/I18nContext";
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
-
-export function shortArgs(args: any): string {
-  if (!args || typeof args !== "object") return "";
-  return Object.entries(args)
-    .map(([k, v]) => {
-      let s = typeof v === "string" ? v : JSON.stringify(v);
-      if (s.length > 96) s = s.slice(0, 95) + "...";
-      return `${k}=${s.replace(/\n/g, " ")}`;
-    })
-    .join("  ");
-}
 
 // Human verbs kept for the §25 grant lines (the card title now comes from humanize.ts).
 const TOOL_VERBS: Record<string, string> = {
@@ -31,9 +20,10 @@ const TOOL_VERBS: Record<string, string> = {
 };
 
 // §35: routine workspace writes render as a compact ROW; everything else is a full card.
-const FILE_WRITES = new Set(["write_file", "replace_in_file", "apply_patch", "apply_unified_diff"]);
-// Actions that leave the Mac get the warm border + explicit destination note.
-const EXTERNAL = new Set(["send_message", "send_file"]);
+// Shared with the approval dialog so the two surfaces cannot drift apart.
+export const FILE_WRITES = new Set(["write_file", "replace_in_file", "apply_patch", "apply_unified_diff"]);
+// Actions that leave the computer get the warm border + explicit destination note.
+export const EXTERNAL = new Set(["send_message", "send_file"]);
 
 type ApprovalItem = Extract<Item, { kind: "approval" }>;
 

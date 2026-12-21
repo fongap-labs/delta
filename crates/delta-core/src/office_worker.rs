@@ -379,7 +379,9 @@ mod tests {
 
     /// The worker run through the host, with a real Python runtime. It needs an interpreter that
     /// has the Office libraries installed, so it runs only when DELTA_OFFICE_PYTHON names one. The
-    /// repository checkout has no manifest, so it runs under the development switch.
+    /// interpreter must be self-contained (its standard library under the same tree): the OS
+    /// sandbox grants access to the interpreter path it is given, not to a venv's base install.
+    /// The copied checkout has no manifest, so it runs under the development switch.
     #[test]
     fn a_docx_call_runs_the_worker_through_the_host() {
         let Some(python) = std::env::var_os(PYTHON_ENV).map(PathBuf::from) else {
@@ -391,15 +393,32 @@ mod tests {
             .find(|path| path.join("packages").join("office_worker").is_dir())
             .expect("repository root")
             .to_path_buf();
+        let workspace = tempfile::tempdir().unwrap();
+        // Run the worker from a copy inside the workspace: the OS sandbox has to grant
+        // access to it, and it can only change ACLs of paths the user can write.
+        let copied = workspace.path().join("packages").join("office_worker");
+        std::fs::create_dir_all(&copied).unwrap();
+        for entry in std::fs::read_dir(repository.join("packages").join("office_worker")).unwrap() {
+            let entry = entry.unwrap();
+            if entry.path().extension().and_then(|ext| ext.to_str()) == Some("py") {
+                std::fs::copy(entry.path(), copied.join(entry.file_name())).unwrap();
+            }
+        }
+        std::fs::copy(
+            repository.join("packages").join("__init__.py"),
+            workspace.path().join("packages").join("__init__.py"),
+        )
+        .unwrap();
+        let root = workspace.path().to_path_buf();
         let runtime = OfficeRuntime::from_lookup(|name| match name {
             PYTHON_ENV => Some(python.clone().into_os_string()),
-            ROOT_ENV => Some(repository.clone().into_os_string()),
+            ROOT_ENV => Some(root.clone().into_os_string()),
             DEVELOPMENT_ENV => Some(OsString::from("1")),
             _ => None,
         })
-        .expect("the unpacked checkout runs under the development switch");
-        let workspace = tempfile::tempdir().unwrap();
-        let host = crate::capability::CapabilityHost::new();
+        .expect("the copied checkout runs under the development switch");
+        let host = crate::capability::CapabilityHost::product_defaults()
+            .expect("the product sandbox backend");
         for registration in registrations(Some(&runtime)) {
             host.register(registration).unwrap();
         }
@@ -430,7 +449,12 @@ mod tests {
 
         let result = crate::runtime::ToolExecutor::execute(&host, &call, &context);
 
-        assert!(result.error.is_none(), "{:?}", result.error);
+        assert!(
+            result.error.is_none(),
+            "{:?} {:?}",
+            result.error,
+            result.output
+        );
         assert_eq!(result.output["format"], "docx");
         assert_eq!(result.output["verification"]["status"], "passed");
         assert_eq!(result.output["counts"]["tables"], 1);

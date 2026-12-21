@@ -117,8 +117,19 @@ pub struct SkillContract {
     pub timeout_secs: Option<u64>,
     pub cancellable: bool,
     pub worker: Option<String>,
+    /// Relative `.py` path of a bundled script, run only through the sandboxed skill runner.
+    pub script: Option<String>,
     pub input_schema: Option<Value>,
     pub output_schema: Option<Value>,
+}
+
+/// One enabled skill's bundled script, already confined to its folder.
+#[derive(Debug, Clone)]
+pub struct SkillScript {
+    pub name: String,
+    pub folder: PathBuf,
+    pub script: PathBuf,
+    pub permissions: Vec<String>,
 }
 
 pub struct SkillStore {
@@ -204,6 +215,7 @@ impl SkillStore {
                         "timeout_secs": contract.timeout_secs,
                         "cancellable": contract.cancellable,
                         "worker": contract.worker,
+                        "script": contract.script,
                         "input_schema": contract.input_schema,
                         "output_schema": contract.output_schema,
                     }),
@@ -230,12 +242,64 @@ impl SkillStore {
                     "timeout_secs": contract.timeout_secs,
                     "cancellable": contract.cancellable,
                     "worker": contract.worker,
+                    "script": contract.script,
                     "input_schema": contract.input_schema,
                     "output_schema": contract.output_schema,
                 })
             });
         }
         Ok(rows.into_values().collect())
+    }
+
+    /// Resolve the bundled script of an enabled skill. The script must stay inside the skill
+    /// folder, so a crafted front-matter path cannot reach the rest of the state directory.
+    pub fn resolve_script(
+        &self,
+        name: &str,
+        workspace: Option<&str>,
+    ) -> Result<SkillScript, ShadowReadError> {
+        let rows = self.list(workspace)?;
+        let row = rows
+            .iter()
+            .find(|row| row["name"] == name)
+            .ok_or_else(|| ShadowReadError::Parse(format!("unknown skill: {name}")))?;
+        if row["enabled"] != json!(true) {
+            return Err(ShadowReadError::Parse(format!("skill is disabled: {name}")));
+        }
+        let relative = row["script"].as_str().ok_or_else(|| {
+            ShadowReadError::Parse(format!("skill has no bundled script: {name}"))
+        })?;
+        let folder = row["path"]
+            .as_str()
+            .ok_or_else(|| ShadowReadError::Parse(format!("skill has no folder: {name}")))?;
+        let folder = PathBuf::from(folder)
+            .canonicalize()
+            .map_err(|error| ShadowReadError::Parse(error.to_string()))?;
+        let script = folder
+            .join(relative)
+            .canonicalize()
+            .map_err(|error| ShadowReadError::Parse(error.to_string()))?;
+        if !script.starts_with(&folder) || !script.is_file() {
+            return Err(ShadowReadError::Parse(format!(
+                "skill script is outside its folder: {relative}"
+            )));
+        }
+        let permissions = row["permissions"]
+            .as_array()
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default();
+        Ok(SkillScript {
+            name: name.to_string(),
+            folder,
+            script,
+            permissions,
+        })
     }
 
     /// Whether `name` is a built-in skill the user has not replaced with one of their own.
@@ -713,6 +777,9 @@ fn parse_contract(text: &str, fallback: &str) -> Result<SkillContract, ShadowRea
                         validate_name(value)?;
                         contract.worker = Some(value.to_string());
                     }
+                    "script" => {
+                        contract.script = Some(validate_script_path(value)?);
+                    }
                     "input_schema" => contract.input_schema = Some(parse_json_value(value)?),
                     "output_schema" => contract.output_schema = Some(parse_json_value(value)?),
                     _ => {}
@@ -902,6 +969,32 @@ pub fn lookup_registrations(store: Arc<SkillStore>) -> Vec<CapabilityRegistratio
         })),
     };
     vec![find, read]
+}
+
+/// A bundled script is a relative `.py` path inside the skill folder.
+fn validate_script_path(value: &str) -> Result<String, ShadowReadError> {
+    let text = value.trim();
+    let path = Path::new(text);
+    // `contains(':')` keeps a Windows drive prefix (or an NTFS stream) out on every platform:
+    // on Linux "C:/main.py" would otherwise look like a plain relative path.
+    if text.is_empty()
+        || text.contains(':')
+        || path.is_absolute()
+        || path.components().any(|part| {
+            matches!(
+                part,
+                std::path::Component::ParentDir
+                    | std::path::Component::RootDir
+                    | std::path::Component::Prefix(_)
+            )
+        })
+        || path.extension().and_then(|ext| ext.to_str()) != Some("py")
+    {
+        return Err(ShadowReadError::Parse(format!(
+            "skill script must be a relative .py path inside the skill: {value}"
+        )));
+    }
+    Ok(path.to_string_lossy().replace('\\', "/"))
 }
 
 fn validate_name(name: &str) -> Result<String, ShadowReadError> {
@@ -1435,6 +1528,54 @@ mod tests {
         assert!(contract.cancellable);
         assert_eq!(contract.worker, None);
         assert_eq!(contract.input_schema, None);
+    }
+
+    #[test]
+    fn the_script_field_stays_a_relative_python_path() {
+        let contract = parse_contract(
+            "---\nname: brief\nscript: scripts/main.py\n---\nDo it",
+            "brief",
+        )
+        .unwrap();
+        assert_eq!(contract.script.as_deref(), Some("scripts/main.py"));
+        for bad in [
+            "../main.py",
+            "C:/main.py",
+            "main.sh",
+            "scripts/../../x.py",
+            "/main.py",
+        ] {
+            assert!(
+                parse_contract(
+                    &format!("---\nname: brief\nscript: {bad}\n---\nDo it"),
+                    "brief"
+                )
+                .is_err(),
+                "{bad}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_script_resolves_only_inside_an_enabled_skill_folder() {
+        let temp = tempfile::tempdir().unwrap();
+        let store = SkillStore::open(temp.path()).unwrap();
+        store
+            .create(&json!({"name": "brief", "instructions": "Say it briefly."}))
+            .unwrap();
+        assert!(store.resolve_script("brief", None).is_err());
+        let folder = temp.path().join("skills").join("brief");
+        std::fs::create_dir_all(folder.join("scripts")).unwrap();
+        std::fs::write(folder.join("scripts").join("main.py"), "print(1)\n").unwrap();
+        std::fs::write(
+            folder.join("SKILL.md"),
+            "---\nname: brief\npermissions: workspace.read\nscript: scripts/main.py\n---\nSay it briefly.\n",
+        )
+        .unwrap();
+        let script = store.resolve_script("brief", None).unwrap();
+        assert!(script.script.ends_with("main.py"));
+        assert_eq!(script.permissions, vec!["workspace.read"]);
+        assert!(store.resolve_script("missing", None).is_err());
     }
 
     #[test]

@@ -175,6 +175,7 @@ pub fn runtime_run(
             max_iterations,
             max_retries,
             source,
+            resume: None,
         },
         Arc::new(TauriEventSink {
             app,
@@ -1055,6 +1056,40 @@ pub fn artifact_open(
 }
 
 #[tauri::command]
+pub fn projects_get(state: State<'_, RuntimeRegistry>) -> Value {
+    authority_result(state.projects().list())
+}
+
+#[tauri::command]
+pub fn projects_create(state: State<'_, RuntimeRegistry>, name: String) -> Value {
+    authority_result(state.projects().create(&name))
+}
+
+#[tauri::command]
+pub fn projects_rename(state: State<'_, RuntimeRegistry>, id: String, name: String) -> Value {
+    authority_result(state.projects().rename(&id, &name))
+}
+
+#[tauri::command]
+pub fn projects_remove(state: State<'_, RuntimeRegistry>, id: String) -> Value {
+    authority_result(state.projects().remove(&id))
+}
+
+#[tauri::command]
+pub fn projects_toggle(state: State<'_, RuntimeRegistry>, id: String) -> Value {
+    authority_result(state.projects().toggle(&id))
+}
+
+#[tauri::command]
+pub fn projects_assign(
+    state: State<'_, RuntimeRegistry>,
+    session_id: String,
+    project_id: Option<String>,
+) -> Value {
+    authority_result(state.projects().assign(&session_id, project_id.as_deref()))
+}
+
+#[tauri::command]
 pub fn memory_list(state: State<'_, RuntimeRegistry>) -> Value {
     match state.memory().list() {
         Ok(memory) => json!({"memory": memory}),
@@ -1174,6 +1209,19 @@ pub fn automation_delete(state: State<'_, RuntimeRegistry>, id: String) -> Value
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .delete(&id),
     )
+}
+
+#[tauri::command]
+pub fn automation_describe_cron(cron: String) -> Value {
+    delta_core::automation::describe_cron(&cron)
+}
+
+#[tauri::command]
+pub fn automation_build_cron(time: String, frequency: String) -> Value {
+    match delta_core::automation::cron_expression(&time, &frequency) {
+        Ok(cron) => json!({"ok": true, "cron": cron}),
+        Err(error) => json!({"ok": false, "error": error}),
+    }
 }
 
 #[tauri::command]

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import tarfile
 from pathlib import Path
 
@@ -98,10 +99,14 @@ def test_the_interpreter_keeps_its_mode_and_its_links(
         assert link.issym()
         assert link.linkname == "python3"
 
-    assert (root / "python/bin/python").is_symlink()
-    assert (root / "python/bin/python").resolve() == (
-        root / "python/bin/python3"
-    ).resolve()
+    extracted = root / "python/bin/python"
+    if os.name == "nt":
+        # Creating a symlink on Windows needs a privilege; tarfile copies the target
+        # instead. The archive above is the shipping artifact and is already checked.
+        assert extracted.read_bytes() == (root / "python/bin/python3").read_bytes()
+    else:
+        assert extracted.is_symlink()
+        assert extracted.resolve() == (root / "python/bin/python3").resolve()
 
 
 def test_the_same_inputs_give_the_same_bytes(tmp_path: Path) -> None:
