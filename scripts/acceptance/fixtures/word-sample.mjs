@@ -31,7 +31,7 @@ function documentXml(lines) {
 }
 
 /** One stored ZIP entry with its local header, data, and central directory record. */
-function zipEntry(name, data) {
+function zipEntry(name, data, offset) {
   const nameBytes = Buffer.from(name, 'utf8')
   const checksum = crc32(data) >>> 0
   const local = Buffer.alloc(30)
@@ -63,7 +63,7 @@ function zipEntry(name, data) {
   central.writeUInt16LE(0, 34)
   central.writeUInt16LE(0, 36)
   central.writeUInt32LE(0, 38)
-  central.writeUInt32LE(0, 42)
+  central.writeUInt32LE(offset, 42)
   return { local: Buffer.concat([local, nameBytes, data]), central: Buffer.concat([central, nameBytes]) }
 }
 
@@ -74,16 +74,25 @@ function zipEntry(name, data) {
  */
 export function buildDocx(lines) {
   const entries = [
-    zipEntry('[Content_Types].xml', Buffer.from(CONTENT_TYPES, 'utf8')),
-    zipEntry('_rels/.rels', Buffer.from(PACKAGE_RELS, 'utf8')),
-    zipEntry('word/document.xml', Buffer.from(documentXml(lines), 'utf8')),
+    ['[Content_Types].xml', Buffer.from(CONTENT_TYPES, 'utf8')],
+    ['_rels/.rels', Buffer.from(PACKAGE_RELS, 'utf8')],
+    ['word/document.xml', Buffer.from(documentXml(lines), 'utf8')],
   ]
-  const central = Buffer.concat(entries.map(entry => entry.central))
+  const locals = []
+  const centrals = []
+  let offset = 0
+  for (const [name, data] of entries) {
+    const entry = zipEntry(name, data, offset)
+    locals.push(entry.local)
+    centrals.push(entry.central)
+    offset += entry.local.length
+  }
+  const central = Buffer.concat(centrals)
   const end = Buffer.alloc(22)
   end.writeUInt32LE(0x06054b50, 0)
   end.writeUInt16LE(entries.length, 8)
   end.writeUInt16LE(entries.length, 10)
   end.writeUInt32LE(central.length, 12)
-  end.writeUInt32LE(entries.reduce((total, entry) => total + entry.local.length, 0), 16)
-  return Buffer.concat([...entries.map(entry => entry.local), central, end])
+  end.writeUInt32LE(offset, 16)
+  return Buffer.concat([...locals, central, end])
 }
