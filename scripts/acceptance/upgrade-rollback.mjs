@@ -9,11 +9,21 @@
  * matrix are added by later slices.
  */
 import { spawnSync } from 'node:child_process'
+import { readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url))
 const TSX = `${REPO_ROOT}node_modules/tsx/dist/cli.mjs`.replace(/\\/gu, '/')
 const VITEST = `${REPO_ROOT}node_modules/vitest/vitest.mjs`.replace(/\\/gu, '/')
+const MIGRATION_TESTS = 'packages/session/session-format-v3-to-v4/tests'
+
+// corpus.spec.ts replays the recorded snapshots/ corpus, which this repository
+// does not ship (snapshots/sdk is absent); it is excluded explicitly rather
+// than edited or silently passing.
+const migrationSpecs = readdirSync(`${REPO_ROOT}${MIGRATION_TESTS}`)
+  .filter(name => name.endsWith('.spec.ts') && name !== 'corpus.spec.ts')
+  .sort()
+  .map(name => `${MIGRATION_TESTS}/${name}`)
 
 const steps = [
   {
@@ -22,7 +32,7 @@ const steps = [
   },
   {
     id: 'session-migration',
-    args: [VITEST, 'run', 'packages/session/session-format-v3-to-v4', '--reporter=dot'],
+    args: [VITEST, 'run', ...migrationSpecs, '--reporter=dot'],
   },
 ]
 
