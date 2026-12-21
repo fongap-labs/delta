@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-21T17:53:18.413Z",
+  "last_updated": "2026-12-21T18:31:31.359Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -15296,7 +15296,7 @@
         "G76",
         "G77"
       ],
-      "status": "in_progress",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P1 退出条件与第 2.3 节。已实测（2026-12-22）：从仓库外临时目录可用 `pnpm --filter @deepseek-ai/dsh deploy --legacy <dir>` 得到完整闭包（509 包，全部来自 workspace 与本地 store，无仓库挂载），在该目录内 `node lib/bin.js --version` 输出 0.2.3-alpha.2，且模块解析位于目录内（@deepseek-ai/dsh-app-boot 解析到 <dir>/node_modules/.pnpm/...）。阻塞点：deploy 根未提供 @deepseek-ai/dsh-app-boot 的 peer 依赖 @deepseek-ai/cordis-plugin-group，以及 @deepseek-ai/dsh-atomic-write 导入的 @deepseek-ai/dsh-error；严格布局下 profile 启动失败。产品运行时的 runtime root 由 apps/desktop/scripts/prepare-dsh.ts 生成并显式依赖全部本地包，下一步复用该清单机制完成启动与加载路径核验。2026-12-22 已按 runtime root 补全机制解决：验收脚本在 deploy 后从同一提交的工作区复制缺失的 19 个本地包，引擎在仓库外目录成功启动，14 个包条目全部解析在目录内、15 个条目全部激活（G78-A01）。",
@@ -15310,8 +15310,53 @@
           ],
           "inputs": [
             "scripts/acceptance/engine-clean-startup.mjs",
+            "scripts/acceptance/engine-clean-room.mjs",
             "apps/cli/package.json",
             "package.json",
+            "pnpm-lock.yaml"
+          ],
+          "evidence": [
+            {
+              "source_sha": "ceeda99615487fde6d62833a78180bd2d3fa1667",
+              "command": "node scripts/acceptance/engine-clean-startup.mjs",
+              "test_entry": "scripts/acceptance/engine-clean-startup.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:3defb81ae8886602029f47599ff2ac82da2a0eb76e72cdbd3b05de0e3c50c022",
+              "input_fingerprint": "sha256:fb15df408bbcef9cc79c996bfe8f78c557f608fe3b4be67c10af92c129d24386",
+              "recorded_at": "2026-12-21T18:29:38.737Z",
+              "pr": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G79",
+      "name": "P2 引擎进程契约与权限边界",
+      "depends_on": [
+        "G78"
+      ],
+      "status": "in_progress",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应 P2 与 5.2：以官方 SDK 客户端（唯一适配器）驱动干净目录中的独立 DSH 进程。2026-12-22 实测：initialize 握手返回 serverInfo deepseek-harness-sdk-runtime 0.0.1；未知方法与缺少必需参数的请求均返回结构化 JSON-RPC 错误；close 幂等回收进程；注入启动期崩溃（NODE_OPTIONS）时宿主不受影响并收到 TransportClosedError。类型样例完全隔离：临时干净目录、临时 Harness home、擦除凭据的子进程环境，未接入真实数据或凭据。",
+      "acceptance": [
+        {
+          "id": "G79-A01",
+          "description": "独立引擎进程的最小契约、拒绝、异常退出与清理：initialize 握手成功，非法请求得到结构化拒绝，进程崩溃以类型化错误上报，close 回收进程且幂等",
+          "test_entry": "scripts/acceptance/engine-process-contract.mjs",
+          "commands": [
+            "node scripts/acceptance/engine-process-contract.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/engine-process-contract.mjs",
+            "scripts/acceptance/engine-clean-room.mjs",
+            "packages/sdk/client",
+            "packages/sdk/protocol",
+            "packages/sdk/server",
+            "apps/cli/package.json",
             "pnpm-lock.yaml"
           ],
           "evidence": []
