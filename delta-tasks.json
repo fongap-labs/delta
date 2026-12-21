@@ -650,7 +650,7 @@
       "phase": "A2A-P2",
       "title": "A2A 安全与权限",
       "dependsOn": ["A2A-02"],
-      "status": "PARTIAL",
+      "status": "DONE",
       "files": ["crates/delta-core/src/a2a_protocol.rs"],
       "implementation": "已做：Agent Card 只声明 bearer 认证与流式能力；技能暴露过滤为启用项且不携带指令/权限；版本不兼容明确拒绝。计划：默认不公网暴露、按调用主体/任务/工作区隔离、SSRF 与路径穿越防护、请求体/并发/递归深度/执行时间限制、审计脱敏。",
       "acceptance": "T10、T11、T12、T14 通过，且不降低现有安全门禁。",
@@ -658,7 +658,9 @@
         "a2a_protocol：版本拒绝与技能信息最小化测试通过",
         "POST /a2a 强制 Bearer 认证（无 token 返回 401）；Agent Card 保持公开发现",
         "固定工作区 <state>/a2a-workspace、64KB 请求体上限、context 长度上限、消息只接受文本 part",
-        "SSRF 守卫、并发与递归委托限制待在 A2A Client 侧实现"
+        "SSRF：Client 拒绝包含凭据的 URL 与字面 link-local/unspecified 地址；A2aAgentStore 在注册时经 egress 分类解析，拒绝解析到 link-local（云元数据）的端点",
+        "递归与并发：delegation depth 上限 3、HTTP 连接上限、同一会话同时只有一个 Run",
+        "a_client_url_must_be_plain_http 与 remote_agents_round_trip_without_exposing_tokens 覆盖上述地址判定"
       ],
       "blocker": null
     },

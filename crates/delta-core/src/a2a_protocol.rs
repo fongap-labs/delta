@@ -751,6 +751,36 @@ impl crate::EventSink for A2aSink {
     }
 }
 
+/// Addresses no agent ever runs on: link-local (cloud metadata) and unspecified.
+fn is_never_an_agent(ip: std::net::IpAddr) -> bool {
+    match ip {
+        std::net::IpAddr::V4(address) => address.is_link_local() || address.is_unspecified(),
+        std::net::IpAddr::V6(address) => {
+            (address.segments()[0] & 0xffc0) == 0xfe80 || address.is_unspecified()
+        }
+    }
+}
+
+/// The egress class of an A2A endpoint ("public", "private", …), refusing
+/// resolved addresses that can never be a legitimate agent. Callers use it
+/// when an endpoint is configured, before anything connects.
+pub fn classify_a2a_endpoint(state_dir: &Path, url: &str) -> Result<String, String> {
+    let info = crate::egress::classify_endpoint(state_dir, url)?;
+    if info.addrs.iter().any(|addr| is_never_an_agent(addr.ip())) {
+        return Err(format!(
+            "the A2A endpoint {} resolves to an address no agent runs on",
+            info.host
+        ));
+    }
+    Ok(match info.class {
+        crate::egress::EndpointClass::Private => "private",
+        crate::egress::EndpointClass::MarkedPrivate => "marked_private",
+        crate::egress::EndpointClass::Approved => "approved",
+        crate::egress::EndpointClass::Public => "public",
+    }
+    .to_string())
+}
+
 fn media_type(path: &Path) -> &'static str {
     match path
         .extension()
@@ -817,6 +847,17 @@ impl A2aClient {
         }
         if !parsed.username().is_empty() || parsed.password().is_some() {
             return Err("the A2A base URL must not carry credentials; use the token".to_string());
+        }
+        // A literal metadata / link-local address is never an agent, whatever the config says.
+        // host_str() keeps IPv6 brackets, so strip them before parsing.
+        if let Some(ip) = parsed
+            .host_str()
+            .map(|host| host.trim_start_matches('[').trim_end_matches(']'))
+            .and_then(|host| host.parse().ok())
+        {
+            if is_never_an_agent(ip) {
+                return Err("the A2A base URL points at a link-local address".to_string());
+            }
         }
         let mut builder = ureq::Agent::config_builder()
             .user_agent(concat!("Delta/", env!("CARGO_PKG_VERSION")))
@@ -1030,6 +1071,7 @@ impl Default for RemoteAgentsFile {
 /// credential-bearing authorities, and a token leaves it only to build a client.
 pub struct A2aAgentStore {
     path: PathBuf,
+    state_dir: PathBuf,
     lock: std::sync::Mutex<()>,
 }
 
@@ -1038,6 +1080,7 @@ impl A2aAgentStore {
         std::fs::create_dir_all(state_dir.as_ref())?;
         Ok(Self {
             path: state_dir.as_ref().join(A2A_AGENTS_FILENAME),
+            state_dir: state_dir.as_ref().to_path_buf(),
             lock: std::sync::Mutex::new(()),
         })
     }
@@ -1116,8 +1159,10 @@ impl A2aAgentStore {
                 "an A2A agent title is required and limited to {MAX_TITLE_CHARS} characters"
             ));
         }
-        // Validates scheme, host and that no credential hides in the URL.
+        // Validates scheme, host and that no credential hides in the URL, then the
+        // egress class of where it resolves (a metadata address is refused).
         A2aClient::new(url, token, None)?;
+        classify_a2a_endpoint(&self.state_dir, url)?;
         let token = token.trim();
         if token.is_empty() || token.chars().count() > MAX_TOKEN_CHARS {
             return Err(format!(
@@ -1644,6 +1689,8 @@ mod tests {
     fn a_client_url_must_be_plain_http() {
         assert!(A2aClient::new("http://user:pass@127.0.0.1:1", "t", None).is_err());
         assert!(A2aClient::new("ftp://127.0.0.1", "t", None).is_err());
+        assert!(A2aClient::new("http://169.254.169.254/latest", "t", None).is_err());
+        assert!(A2aClient::new("http://[::]:80", "t", None).is_err());
         assert!(A2aClient::new("http://127.0.0.1:1", "t", None).is_ok());
     }
 
@@ -1716,6 +1763,17 @@ mod tests {
             assert!(store
                 .register("bad", "Bad", "http://127.0.0.1", "")
                 .is_err());
+            let metadata = store
+                .register("meta", "Metadata", "http://169.254.169.254/latest", "token")
+                .unwrap_err();
+            assert!(
+                metadata.contains("link-local") || metadata.contains("no agent runs on"),
+                "{metadata}"
+            );
+            assert_eq!(
+                classify_a2a_endpoint(temp.path(), "http://127.0.0.1:9").unwrap(),
+                "private"
+            );
         }
         let reopened = A2aAgentStore::open(temp.path()).unwrap();
         assert_eq!(reopened.list().unwrap()["agents"][0]["enabled"], true);
