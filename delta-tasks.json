@@ -231,13 +231,13 @@
         "packages/tests/test_state_dir.py",
         "pyproject.toml"
       ],
-      "implementation": "删除无导入方且未被 delta_extension_api 再导出的 Python 实现：parked、files、todo、documents、sheet_preview、web fetch/tool/providers、core/pdf_support。credential_store 自带的 state_dir 实现与 packages/state_dir 重复，改为复用后者（与 Rust default_state_dir 逐项一致）。保留 truly 合同面的 state_dir（现已有调用方）、sanitize（Rust redact 的镜像）、managed/connectors（扩展 API 再导出）。随之移除 pypdf、pypdfium2、ddgs 依赖。",
+      "implementation": "结论修正：这些模块在仓库内无调用方，但中央合同测试（action-worker 的 tests/packs/delta）直接导入 core.pdf_support、integrations.web.fetch、integrations.tools.todo 等，因此它们属于外部合同，已全部恢复（含 pypdf/pypdfium2/ddgs 依赖与运行时包构建器、parked 存储）。保留的有效清理：credential_store 复用 packages/state_dir（与 Rust default_state_dir 一致），以及 Worker SDK 导出修复。",
       "acceptance": "确认无外部合同依赖后删除；pyright/ruff/pytest 通过。",
       "evidence": [
-        "delta_extension_api 未再导出任何被删模块（只引用 connectors/credentials 等）",
+        "中央 CI（PR #447）失败日志：action-worker tests/packs/delta 导入 pdf_support、integrations.web.fetch、integrations.tools.todo",
+        "已从删除前的提交恢复全部相关模块与依赖；uv lock 重新加入 pypdf、pypdfium2、ddgs、primp",
         "新增 packages/tests/test_state_dir.py：覆盖环境变量、Windows APPDATA、HOME 回退与凭据库路径",
-        "uv lock 移除 pypdf、pypdfium2、ddgs、primp",
-        "ruff 与 pyright 通过；pytest 101 passed",
+        "ruff 与 pyright 通过；pytest 119 passed",
         "bash scripts/test-ci-path.sh：全部断言通过"
       ],
       "blocker": null

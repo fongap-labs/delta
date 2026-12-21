@@ -1,19 +1,28 @@
-"""Web request guard shared by connector and browser capability code."""
+"""Web search — a keyless DuckDuckGo default + configurable third-party providers."""
 
 from __future__ import annotations
 
-from integrations.web.guard import (
-    check_url,
-    checked_connection_address,
-    get_checked,
-    request_checked,
-    stream_checked,
+from integrations.web.fetch import build_fetch_tool
+from integrations.web.providers import (
+    BraveProvider,
+    DuckDuckGoProvider,
+    SearchResult,
+    TavilyProvider,
+    WebSearchProvider,
+    build_provider,
+    provider_names,
 )
+from integrations.web.tool import build_search_tool, resolve_provider
 
 __all__ = [
-    "check_url",
-    "checked_connection_address",
-    "get_checked",
-    "request_checked",
-    "stream_checked",
+    "BraveProvider",
+    "DuckDuckGoProvider",
+    "SearchResult",
+    "TavilyProvider",
+    "WebSearchProvider",
+    "build_provider",
+    "build_fetch_tool",
+    "build_search_tool",
+    "provider_names",
+    "resolve_provider",
 ]
