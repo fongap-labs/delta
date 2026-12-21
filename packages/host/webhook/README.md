@@ -13,8 +13,8 @@ kind: "package-reference"
 
 - [使用本包](#use-this-package)
 - [理解实现](#understand-the-implementation)
-- [模型体验](#model-experience)
 - [已知限制 / 待办 / 后续工作](#known-limitations-and-deferred-work)
+- [开发备注](#dev-note)
 
 -----
 
@@ -45,14 +45,14 @@ if (matchesWebhookEvent(event, subscriptions)) await trigger(event)
 - `WebhookReplayGuard`：按过期时间清理，容量满时淘汰最旧条目，避免内存无界增长。
 - `matchesWebhookEvent`：`*` 匹配任意片段（如 `issues.*`），其余字符按字面匹配。
 
-<a id="model-experience"></a>
-## 模型体验
-
-本包不向模型暴露任何内容：不注册工具、不贡献提示词。
-
 <a id="known-limitations-and-deferred-work"></a>
 ## 已知限制 / 待办 / 后续工作
 
 - 仅支持 HMAC-SHA256；其他签名方案（如 Ed25519、RSA）暂不支持。
 - 不提供 HTTP 服务、事件队列、工作流触发与出站回调（后续切片）。
 - 重放防护以进程内存为界；多进程部署需要共享存储的支持版本。
+
+<a id="dev-note"></a>
+## 开发备注
+
+校验原语在 `verify.ts`（常量时间 HMAC、时间窗口、有界重放守卫）；请求处理在 `handler.ts`（纯值接口，传输由调用方负责）。测试覆盖签名/时间戳/重放/事件过滤与失败重试路径。
