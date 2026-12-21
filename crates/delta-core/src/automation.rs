@@ -105,6 +105,27 @@ impl AutomationStore {
                 }));
             }
         }
+        // Optional parallel branches: each branch starts its own run on the same schedule.
+        let branches: Vec<String> = payload
+            .get("workflow")
+            .and_then(|workflow| workflow.get("branches"))
+            .and_then(Value::as_array)
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(str::trim)
+                    .filter(|text| !text.is_empty())
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default();
+        if branches.len() > MAX_WORKFLOW_BRANCHES {
+            return Ok(json!({
+                "ok": false,
+                "error": format!("at most {MAX_WORKFLOW_BRANCHES} workflow branches are supported"),
+            }));
+        }
         let workspace_text = payload
             .get("workspace")
             .and_then(Value::as_str)
@@ -146,6 +167,11 @@ impl AutomationStore {
             "schedule_raw": schedule_raw,
             "workspace": payload.get("workspace").and_then(Value::as_str).unwrap_or_default(),
             "run_if_file": run_if_file,
+            "workflow": if branches.is_empty() {
+                Value::Null
+            } else {
+                json!({"branches": branches})
+            },
             "enabled": true,
             "next_run": next_run,
             "last_run": null,
@@ -343,15 +369,8 @@ impl AutomationStore {
             );
             let task_data = serde_json::to_string(&Value::Object(task))?;
 
-            let run_id = uuid::Uuid::new_v4().to_string();
-            let session_id = format!("__run__{run_id}");
             let workspace = data
                 .get("workspace")
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_string();
-            let prompt = data
-                .get("instructions")
                 .and_then(Value::as_str)
                 .unwrap_or_default()
                 .to_string();
@@ -360,29 +379,53 @@ impl AutomationStore {
                 .and_then(Value::as_str)
                 .unwrap_or("Automation")
                 .to_string();
-            let started_at = now();
-            let run = json!({
-                "run_id": run_id, "task_id": task_id, "session_id": session_id,
-                "started_at": started_at, "finished_at": null, "status": "running",
-                "result_text": null, "artifacts": [], "error": null, "trigger": "scheduled",
-            });
-            let run_data = serde_json::to_string(&run)?;
+            // One run per workflow branch, or one run of the task's own instructions.
+            let prompts: Vec<String> = data
+                .get("workflow")
+                .and_then(|workflow| workflow.get("branches"))
+                .and_then(Value::as_array)
+                .map(|items| {
+                    items
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_string)
+                        .collect::<Vec<_>>()
+                })
+                .filter(|items| !items.is_empty())
+                .unwrap_or_else(|| {
+                    vec![data
+                        .get("instructions")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .to_string()]
+                });
 
+            // The task row is advanced once, before any of its runs is inserted.
             tx.execute(
                 "UPDATE scheduled_tasks SET enabled = ?, next_run = ?, data = ? WHERE id = ?",
                 params![enabled as i64, next, task_data, task_id],
             )?;
-            tx.execute(
-                "INSERT INTO task_runs (run_id, task_id, started_at, data, workspace) \
-                 VALUES (?, ?, ?, ?, ?)",
-                params![run_id, task_id, started_at, run_data, workspace],
-            )?;
-
-            prepared.push(json!({
-                "ok": true, "run_id": run_id, "session_id": session_id,
-                "workspace": workspace, "prompt": prompt,
-                "task_id": task_id, "task_title": task_title,
-            }));
+            for prompt in prompts {
+                let run_id = uuid::Uuid::new_v4().to_string();
+                let session_id = format!("__run__{run_id}");
+                let started_at = now();
+                let run = json!({
+                    "run_id": run_id, "task_id": task_id, "session_id": session_id,
+                    "started_at": started_at, "finished_at": null, "status": "running",
+                    "result_text": null, "artifacts": [], "error": null, "trigger": "scheduled",
+                });
+                let run_data = serde_json::to_string(&run)?;
+                tx.execute(
+                    "INSERT INTO task_runs (run_id, task_id, started_at, data, workspace) \
+                     VALUES (?, ?, ?, ?, ?)",
+                    params![run_id, task_id, started_at, run_data, workspace],
+                )?;
+                prepared.push(json!({
+                    "ok": true, "run_id": run_id, "session_id": session_id,
+                    "workspace": workspace.clone(), "prompt": prompt,
+                    "task_id": task_id.clone(), "task_title": task_title.clone(),
+                }));
+            }
         }
         tx.commit()?;
         Ok(prepared)
@@ -826,6 +869,9 @@ fn terminal_status(recovery: &Value) -> Option<String> {
 fn object_or_empty(value: Value) -> Map<String, Value> {
     value.as_object().cloned().unwrap_or_default()
 }
+
+/// Most branches one automation may fan out into.
+const MAX_WORKFLOW_BRANCHES: usize = 4;
 
 fn now() -> f64 {
     std::time::SystemTime::now()
@@ -1698,6 +1744,41 @@ mod tests {
             }))
             .unwrap();
         assert_eq!(refused["ok"], false, "{refused}");
+    }
+
+    #[test]
+    fn workflow_branches_each_start_a_run() {
+        let temp = tempfile::tempdir().unwrap();
+        let workspace = temp.path().join("ws");
+        std::fs::create_dir_all(&workspace).unwrap();
+        let store = AutomationStore::open(temp.path()).unwrap();
+        let created = store
+            .create(&json!({
+                "title": "Fan out", "instructions": "base",
+                "fire_at": "2000-01-01T00:00:00Z",
+                "workspace": workspace.to_string_lossy(),
+                "workflow": {"branches": ["first branch", "second branch"]},
+            }))
+            .unwrap();
+        assert_eq!(created["ok"], true, "{created}");
+        let claimed = store.claim_due_runs().unwrap();
+        assert_eq!(claimed.len(), 2, "{claimed:?}");
+        let prompts: Vec<&str> = claimed
+            .iter()
+            .filter_map(|run| run["prompt"].as_str())
+            .collect();
+        assert!(prompts.contains(&"first branch") && prompts.contains(&"second branch"));
+        assert_ne!(claimed[0]["run_id"], claimed[1]["run_id"]);
+        // The schedule advanced once, so the next tick has nothing.
+        assert!(store.claim_due_runs().unwrap().is_empty());
+        let too_many = store
+            .create(&json!({
+                "title": "Too many", "instructions": "base",
+                "cron": "0 9 * * *",
+                "workflow": {"branches": ["a", "b", "c", "d", "e"]},
+            }))
+            .unwrap();
+        assert_eq!(too_many["ok"], false, "{too_many}");
     }
 
     #[test]
