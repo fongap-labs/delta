@@ -337,7 +337,7 @@
       "acceptance": "导入、依赖、版本、权限、执行结果验证形成可验证闭环。",
       "evidence": [
         "skills 模块测试 30 项通过（新增 script 解析与目录约束）",
-        "skill_runtime 测试 3 项通过：权限映射、无运行时即不注册、真实脚本在沙箱中执行（写文件并返回 stdout）且 network 技能在执行前被拒绝",
+        "skill_runtime 测试 4 项通过：权限映射、授权收窄（未声明 read/write 时清空对应 roots，network/secrets 始终清空）、无运行时即不注册、真实脚本在沙箱中执行（写文件并返回 stdout）且 network 技能在执行前被拒绝",
         "headless_control::a_run_can_name_an_active_skill_and_an_unknown_one_is_refused: 1 passed（模型请求体含 'Active skill instructions' 与技能指令；未知技能返回 skill is unavailable）",
         "ADR-0076、ADR-0091"
       ],
@@ -405,8 +405,8 @@
       "implementation": "新增 OpenAPI 3 适配器：从 <state>/openapi.json 读取源配置，解析 JSON 规范，只为显式 allowlist 中的 operation 各注册一个能力工具。参数（path/query/header/JSON body）转为工具 schema，$ref 有界解析；认证值来自 secret grant；注册声明网络 origin、connector 分类、fixed_public 目的地与审批元数据。执行使用本轮代理、10s 连接/60s 请求超时、拒绝重定向、响应上限 1 MB，并把 HTTP 错误映射为失败结果。",
       "acceptance": "从规范发现并注册接口，统一参数、认证、权限、超时、错误与结果；不自动暴露未授权接口。",
       "evidence": [
-        "cargo test -p delta-core --lib openapi: 6 passed",
-        "覆盖：仅 allowlist 注册、$ref 参数解析、spec 路径越界拒绝、未知 operation 拒绝、真实本地 HTTP 服务器的 GET（路径替换/查询/认证头）与 POST（JSON body）、含 CR/LF 的 header 值被拒绝且不发请求",
+        "cargo test -p delta-core --lib openapi: 7 passed",
+        "覆盖：仅 allowlist 注册、$ref 参数解析、spec 路径越界拒绝、未知 operation 拒绝、真实本地 HTTP 服务器的 GET（路径替换/查询/认证头）与 POST（JSON body）、含 CR/LF 的 header 值被拒绝且不发请求、必需的 body 缺失时在发请求前失败",
         "cargo check -p delta-core --all-targets --locked 通过"
       ],
       "blocker": null

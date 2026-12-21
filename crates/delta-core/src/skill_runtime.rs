@@ -101,8 +101,9 @@ struct SkillScriptRunner {
 }
 
 impl SkillScriptRunner {
-    /// Resolve the skill, enforce its declared permissions, and build the sandboxed runner.
-    fn inner(&self, job: &CapabilityJob) -> Result<WorkerProcessRunner, String> {
+    /// Resolve the skill, enforce its declared permissions, and build the sandboxed runner
+    /// together with the grants the script is actually allowed to see.
+    fn prepare(&self, job: &CapabilityJob) -> Result<(WorkerProcessRunner, CapabilityJob), String> {
         let name = job
             .arguments
             .get("name")
@@ -139,14 +140,36 @@ impl SkillScriptRunner {
                 runner = runner.with_bootstrap_path(root.to_path_buf());
             }
         }
-        Ok(runner)
+        Ok((runner, restricted_job(job, &script.permissions)))
     }
+}
+
+/// The job the script receives: only what the skill declared, never more. The host's
+/// effective grants are workspace-wide, so this is what actually narrows them.
+fn restricted_job(job: &CapabilityJob, permissions: &[String]) -> CapabilityJob {
+    let declared = |permission: &str| permissions.iter().any(|item| item == permission);
+    let mut restricted = job.clone();
+    if !declared("workspace.read") {
+        restricted.grants.read_roots.clear();
+        restricted.boundary.read_roots.clear();
+    }
+    if !declared("workspace.write") {
+        restricted.grants.write_roots.clear();
+        restricted.boundary.write_roots.clear();
+    }
+    // A skill script never carries network, secrets or extra exec grants.
+    restricted.grants.network.clear();
+    restricted.boundary.network.clear();
+    restricted.grants.secrets.clear();
+    restricted.boundary.secrets.clear();
+    restricted.secret_values.clear();
+    restricted
 }
 
 impl CapabilityRunner for SkillScriptRunner {
     fn run(&self, job: &CapabilityJob, control: &CapabilityControl) -> CapabilityResult {
-        match self.inner(job) {
-            Ok(inner) => inner.run(job, control),
+        match self.prepare(job) {
+            Ok((inner, restricted)) => inner.run(&restricted, control),
             Err(error) => CapabilityResult::failed(&job.job_id, &error, Some("skill_script")),
         }
     }
@@ -156,8 +179,8 @@ impl CapabilityRunner for SkillScriptRunner {
         job: &CapabilityJob,
         control: &CapabilityControl,
     ) -> Option<CapabilityResult> {
-        match self.inner(job) {
-            Ok(inner) => inner.run_sandboxed(job, control),
+        match self.prepare(job) {
+            Ok((inner, restricted)) => inner.run_sandboxed(&restricted, control),
             Err(error) => Some(CapabilityResult::failed(
                 &job.job_id,
                 &error,
@@ -224,6 +247,28 @@ mod tests {
             let error = enforce_permissions(&[refused.to_string()], &grants()).unwrap_err();
             assert!(error.contains("cannot have"), "{refused}: {error}");
         }
+    }
+
+    #[test]
+    fn a_script_sees_only_the_grants_it_declared() {
+        let mut job = CapabilityJob::new("skill.script.run", "j", json!({}));
+        job.grants.read_roots = vec!["/ws".to_string()];
+        job.grants.write_roots = vec!["/ws".to_string()];
+        job.grants.network = vec!["https://api.example.com:443".to_string()];
+        job.boundary = crate::capability::CapabilityBoundary::from_grants(&job.grants, "test");
+        job.secret_values.insert("k".to_string(), "v".to_string());
+
+        let read_only = restricted_job(&job, &["workspace.read".to_string()]);
+        assert_eq!(read_only.grants.read_roots, vec!["/ws"]);
+        assert!(read_only.grants.write_roots.is_empty());
+        assert!(read_only.boundary.write_roots.is_empty());
+        assert!(read_only.grants.network.is_empty());
+        assert!(read_only.grants.secrets.is_empty());
+        assert!(read_only.secret_values.is_empty());
+
+        let nothing = restricted_job(&job, &[]);
+        assert!(nothing.grants.read_roots.is_empty());
+        assert!(nothing.boundary.read_roots.is_empty());
     }
 
     #[test]

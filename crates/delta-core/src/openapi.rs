@@ -94,6 +94,7 @@ struct Operation {
     parameters: Vec<Parameter>,
     request_schema: Value,
     has_body: bool,
+    body_required: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -338,6 +339,7 @@ fn parse_operation(
     }
 
     let mut has_body = false;
+    let mut body_required = false;
     if let Some(body) = operation.get("requestBody") {
         let body = resolve_ref(spec, body, 0);
         if let Some(media) = json_media(&body) {
@@ -351,11 +353,11 @@ fn parse_operation(
                 ));
             }
             properties.insert("body".to_string(), schema);
-            if body
+            body_required = body
                 .get("required")
                 .and_then(Value::as_bool)
-                .unwrap_or(false)
-            {
+                .unwrap_or(false);
+            if body_required {
                 required.push(Value::String("body".to_string()));
             }
             has_body = true;
@@ -371,8 +373,13 @@ fn parse_operation(
         .filter(|text| !text.is_empty())
         .unwrap_or_else(|| format!("{} {path}", method.to_uppercase()));
     let summary = truncate(&summary, 500);
+    let sanitized = sanitize_tool_name(&format!("openapi_{}_{}", config.name, operation_id));
     let tool_name = truncate(
-        &sanitize_tool_name(&format!("openapi_{}_{}", config.name, operation_id)),
+        if sanitized.is_empty() {
+            "openapi_operation"
+        } else {
+            &sanitized
+        },
         64,
     );
     Ok(Operation {
@@ -389,6 +396,7 @@ fn parse_operation(
             "additionalProperties": false,
         }),
         has_body,
+        body_required,
     })
 }
 
@@ -651,6 +659,9 @@ fn run_operation(
         );
     }
 
+    if operation.body_required && arguments.get("body").is_none() {
+        return CapabilityResult::failed(&job.job_id, "body is required", Some("arguments"));
+    }
     let body = if operation.has_body {
         match arguments.get("body").cloned() {
             Some(body) => match serde_json::to_string(&body) {
@@ -1019,6 +1030,25 @@ mod tests {
         let result = get.runner.run(&job, &control);
         assert_eq!(result.state, crate::capability::CapabilityExitState::Failed);
         assert!(requests.recv_timeout(Duration::from_millis(500)).is_err());
+    }
+
+    #[test]
+    fn a_required_body_is_refused_before_the_request() {
+        let (_dir, registrations) = setup(9);
+        let create = registrations
+            .iter()
+            .find(|registration| registration.tool_name == "openapi_pets_createpet")
+            .unwrap();
+        let mut job = CapabilityJob::new(&create.capability_id, "job-1", json!({}));
+        job.secret_values
+            .insert("pets.auth".to_string(), "s3cret".to_string());
+        let control = CapabilityControl::new(Arc::new(AtomicBool::new(false)), Arc::new(|_| {}));
+        let result = create.runner.run(&job, &control);
+        assert_eq!(result.state, crate::capability::CapabilityExitState::Failed);
+        assert!(result
+            .diagnostics
+            .and_then(|diagnostics| diagnostics.error_message)
+            .is_some_and(|message| message.contains("body is required")));
     }
 
     #[test]
