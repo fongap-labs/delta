@@ -9,12 +9,14 @@
     ".": {
       "types": "./lib/types/index.d.ts",
       "default": "./lib/index.js"
-    }
+    },
+    "./locale/*.json": "./locale/*.json"
   },
   "files": [
     "lib/**/*.js",
     "lib/types/**/*.d.ts",
-    "README.md"
+    "README.md",
+    "locale/*.json"
   ],
   "license": "Apache-2.0",
   "peerDependencies": {
