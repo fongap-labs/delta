@@ -435,10 +435,14 @@
         "crates/delta-core/src/agent_team.rs",
         "crates/delta-core/src/agent_adapter.rs"
       ],
-      "implementation": "五种模式共用任务、权限、上下文与审批体系，含预算中止、Inbox 审批与有界并行。",
+      "implementation": "五种模式共用任务、权限、上下文与审批体系，含预算中止、Inbox 审批与有界并行。真实 Delegate 轮次已验证，但 run_delegate 尚未被产品 Runtime 调用，失败后的原生回退策略也未实现。",
       "acceptance": "真实外部 Agent 的失败回退、取消/恢复与交叉验证具备端到端证据。",
-      "evidence": ["agent_orchestrator/agent_delegate/agent_team 均有单测；完整 cargo test 待确认"],
-      "blocker": null
+      "evidence": [
+        "agent 相关模块测试 51 项通过（选择、预算、审批、团队并行、取消、失败路径均有 mock 覆盖）",
+        "a_real_acp_delegate_turn_reaches_the_agent: 1 passed（真实 opencode acp，Delegate 模式完整轮次返回 \"ACP-OK\"，5.66s）",
+        "真实 Agent 的失败回退未验证"
+      ],
+      "blocker": "Delegate 执行路径尚未接入产品 Runtime（run_delegate 仅测试调用）；外部 Agent 失败后的原生回退策略需要产品决策后实现。"
     },
     {
       "id": "P3-MEM-01",
