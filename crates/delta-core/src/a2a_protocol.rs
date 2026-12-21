@@ -982,6 +982,228 @@ impl A2aClient {
     }
 }
 
+// ---- remote agent configuration --------------------------------------------------------------
+
+pub const A2A_AGENTS_FILENAME: &str = "a2a-agents.json";
+const A2A_AGENTS_VERSION: u32 = 1;
+const MAX_A2A_AGENTS: usize = 32;
+const MAX_TOKEN_CHARS: usize = 4096;
+const MAX_TITLE_CHARS: usize = 120;
+
+fn agents_version() -> u32 {
+    A2A_AGENTS_VERSION
+}
+
+fn default_true() -> bool {
+    true
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+struct RemoteAgent {
+    title: String,
+    url: String,
+    /// The bearer token. Never returned by `list`.
+    #[serde(default)]
+    token: String,
+    #[serde(default = "default_true")]
+    enabled: bool,
+}
+
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
+struct RemoteAgentsFile {
+    #[serde(default = "agents_version")]
+    version: u32,
+    #[serde(default)]
+    agents: std::collections::BTreeMap<String, RemoteAgent>,
+}
+
+impl Default for RemoteAgentsFile {
+    fn default() -> Self {
+        Self {
+            version: A2A_AGENTS_VERSION,
+            agents: Default::default(),
+        }
+    }
+}
+
+/// The configured remote A2A agents. The file is owner-only like the other
+/// credential-bearing authorities, and a token leaves it only to build a client.
+pub struct A2aAgentStore {
+    path: PathBuf,
+    lock: std::sync::Mutex<()>,
+}
+
+impl A2aAgentStore {
+    pub fn open(state_dir: impl AsRef<Path>) -> Result<Self, crate::ShadowReadError> {
+        std::fs::create_dir_all(state_dir.as_ref())?;
+        Ok(Self {
+            path: state_dir.as_ref().join(A2A_AGENTS_FILENAME),
+            lock: std::sync::Mutex::new(()),
+        })
+    }
+
+    fn lock(&self) -> Result<std::sync::MutexGuard<'_, ()>, String> {
+        self.lock
+            .lock()
+            .map_err(|_| "the A2A agent store lock is poisoned".to_string())
+    }
+
+    fn read(&self) -> Result<RemoteAgentsFile, String> {
+        if !self.path.exists() {
+            return Ok(RemoteAgentsFile::default());
+        }
+        let text = std::fs::read_to_string(&self.path).map_err(|error| error.to_string())?;
+        let mut file: RemoteAgentsFile =
+            serde_json::from_str(&text).map_err(|error| error.to_string())?;
+        if file.version != A2A_AGENTS_VERSION {
+            return Err(format!(
+                "unsupported A2A agent store version: {}",
+                file.version
+            ));
+        }
+        // A stored entry is only usable when its id, URL and token still make sense.
+        file.agents.retain(|id, agent| {
+            !id.is_empty()
+                && id.len() <= 64
+                && A2aClient::new(&agent.url, &agent.token, None).is_ok()
+        });
+        Ok(file)
+    }
+
+    fn write(&self, file: &RemoteAgentsFile) -> Result<(), String> {
+        let bytes = serde_json::to_vec_pretty(file).map_err(|error| error.to_string())?;
+        crate::durability::atomic_write_private(&self.path, &bytes)
+            .map_err(|error| error.to_string())
+    }
+
+    /// The configured agents, without their tokens.
+    fn view(file: &RemoteAgentsFile) -> Value {
+        let agents: Vec<Value> = file
+            .agents
+            .iter()
+            .map(|(id, agent)| {
+                json!({
+                    "id": id,
+                    "title": agent.title,
+                    "url": agent.url,
+                    "enabled": agent.enabled,
+                    "has_token": !agent.token.is_empty(),
+                })
+            })
+            .collect();
+        json!({"agents": agents})
+    }
+
+    /// The configured agents, without their tokens.
+    pub fn list(&self) -> Result<Value, String> {
+        let _guard = self.lock()?;
+        Ok(Self::view(&self.read()?))
+    }
+
+    pub fn register(&self, id: &str, title: &str, url: &str, token: &str) -> Result<Value, String> {
+        let id = id.trim();
+        if id.is_empty()
+            || id.len() > 64
+            || !id
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_'))
+        {
+            return Err("an A2A agent id is 1-64 letters, digits, '.', '-' or '_'".to_string());
+        }
+        let title = title.trim();
+        if title.is_empty() || title.chars().count() > MAX_TITLE_CHARS {
+            return Err(format!(
+                "an A2A agent title is required and limited to {MAX_TITLE_CHARS} characters"
+            ));
+        }
+        // Validates scheme, host and that no credential hides in the URL.
+        A2aClient::new(url, token, None)?;
+        let token = token.trim();
+        if token.is_empty() || token.chars().count() > MAX_TOKEN_CHARS {
+            return Err(format!(
+                "an A2A agent token is required and limited to {MAX_TOKEN_CHARS} characters"
+            ));
+        }
+        let _guard = self.lock()?;
+        let mut file = self.read()?;
+        if !file.agents.contains_key(id) && file.agents.len() >= MAX_A2A_AGENTS {
+            return Err(format!("at most {MAX_A2A_AGENTS} A2A agents are supported"));
+        }
+        let enabled = file
+            .agents
+            .get(id)
+            .map(|agent| agent.enabled)
+            .unwrap_or(true);
+        file.agents.insert(
+            id.to_string(),
+            RemoteAgent {
+                title: title.to_string(),
+                url: url.trim().to_string(),
+                token: token.to_string(),
+                enabled,
+            },
+        );
+        self.write(&file)?;
+        Ok(Self::view(&file))
+    }
+
+    pub fn remove(&self, id: &str) -> Result<Value, String> {
+        let _guard = self.lock()?;
+        let mut file = self.read()?;
+        if file.agents.remove(id).is_none() {
+            return Err(format!("unknown A2A agent: {id}"));
+        }
+        self.write(&file)?;
+        Ok(Self::view(&file))
+    }
+
+    pub fn set_enabled(&self, id: &str, enabled: bool) -> Result<Value, String> {
+        let _guard = self.lock()?;
+        let mut file = self.read()?;
+        let agent = file
+            .agents
+            .get_mut(id)
+            .ok_or_else(|| format!("unknown A2A agent: {id}"))?;
+        agent.enabled = enabled;
+        self.write(&file)?;
+        Ok(Self::view(&file))
+    }
+
+    /// Register every enabled agent as an adapter for Delegate/Team.
+    pub fn register_enabled(
+        &self,
+        registry: &mut crate::agent_adapter::AgentAdapterRegistry,
+    ) -> Result<usize, String> {
+        let _guard = self.lock()?;
+        let file = self.read()?;
+        let mut count = 0;
+        for (id, agent) in file.agents.iter().filter(|(_, agent)| agent.enabled) {
+            let client = A2aClient::new(&agent.url, &agent.token, None)?;
+            let descriptor = crate::agent_adapter::AgentDescriptor {
+                id: id.clone(),
+                title: agent.title.clone(),
+                version: "0.1.0".to_string(),
+                protocols: vec![crate::agent_adapter::AgentProtocol::A2a],
+                capabilities: crate::agent_adapter::AgentCapabilities {
+                    streaming: true,
+                    cancel: true,
+                    approvals: false,
+                    tools: false,
+                    budget: true,
+                    resume: false,
+                },
+            };
+            registry
+                .register(std::sync::Arc::new(A2aAgentAdapter::new(
+                    descriptor, client,
+                )))
+                .map_err(|error| error.to_string())?;
+            count += 1;
+        }
+        Ok(count)
+    }
+}
+
 // ---- agent adapter ---------------------------------------------------------------------------
 
 /// An external A2A agent as Delta's [`crate::agent_adapter::AgentAdapter`], so the
@@ -1339,6 +1561,47 @@ mod tests {
         assert!(A2aClient::new("http://user:pass@127.0.0.1:1", "t", None).is_err());
         assert!(A2aClient::new("ftp://127.0.0.1", "t", None).is_err());
         assert!(A2aClient::new("http://127.0.0.1:1", "t", None).is_ok());
+    }
+
+    #[test]
+    fn remote_agents_round_trip_without_exposing_tokens() {
+        let temp = tempfile::tempdir().unwrap();
+        {
+            let store = A2aAgentStore::open(temp.path()).unwrap();
+            let listed = store
+                .register(
+                    "local",
+                    "Local agent",
+                    "http://127.0.0.1:9999",
+                    "secret-token",
+                )
+                .unwrap();
+            assert_eq!(listed["agents"][0]["id"], "local");
+            assert_eq!(listed["agents"][0]["has_token"], true);
+            assert!(
+                !listed.to_string().contains("secret-token"),
+                "a token must never be listed: {listed}"
+            );
+            assert!(store
+                .register("bad", "Bad", "ftp://127.0.0.1", "token")
+                .is_err());
+            assert!(store
+                .register("bad", "Bad", "http://user:pass@127.0.0.1", "token")
+                .is_err());
+            assert!(store
+                .register("bad", "Bad", "http://127.0.0.1", "")
+                .is_err());
+        }
+        let reopened = A2aAgentStore::open(temp.path()).unwrap();
+        assert_eq!(reopened.list().unwrap()["agents"][0]["enabled"], true);
+        reopened.set_enabled("local", false).unwrap();
+        let mut registry = crate::agent_adapter::AgentAdapterRegistry::default();
+        assert_eq!(reopened.register_enabled(&mut registry).unwrap(), 0);
+        reopened.set_enabled("local", true).unwrap();
+        assert_eq!(reopened.register_enabled(&mut registry).unwrap(), 1);
+        assert_eq!(registry.discover()[0].id, "local");
+        reopened.remove("local").unwrap();
+        assert_eq!(reopened.list().unwrap()["agents"], json!([]));
     }
 
     #[test]

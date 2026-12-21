@@ -266,6 +266,41 @@ pub fn control_operation(plane: &CoreControlPlane, request: &Value) -> Value {
             Err(error) => json!({"ok": false, "error": error.to_string()}),
         },
         Some("projects.list") => authority(plane.projects().list()),
+        Some("a2aAgents.list") => match plane.a2a_agents().list() {
+            Ok(value) => with_ok(value),
+            Err(error) => json!({"ok": false, "error": error}),
+        },
+        Some("a2aAgents.register") => {
+            match plane.a2a_agents().register(
+                text("id").unwrap_or_default(),
+                text("title").unwrap_or_default(),
+                text("url").unwrap_or_default(),
+                text("token").unwrap_or_default(),
+            ) {
+                Ok(value) => with_ok(value),
+                Err(error) => json!({"ok": false, "error": error}),
+            }
+        }
+        Some("a2aAgents.remove") => match text("id") {
+            Some(id) => match plane.a2a_agents().remove(id) {
+                Ok(value) => with_ok(value),
+                Err(error) => json!({"ok": false, "error": error}),
+            },
+            None => json!({"ok": false, "error": "id is required"}),
+        },
+        Some("a2aAgents.setEnabled") => match text("id") {
+            Some(id) => {
+                let enabled = request
+                    .get("enabled")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                match plane.a2a_agents().set_enabled(id, enabled) {
+                    Ok(value) => with_ok(value),
+                    Err(error) => json!({"ok": false, "error": error}),
+                }
+            }
+            None => json!({"ok": false, "error": "id is required"}),
+        },
         Some("runtime.state") => match text("session") {
             Some(session) => plane.runtime_state(session),
             None => json!({"ok": false, "error": "session is required"}),
@@ -1880,6 +1915,29 @@ mod tests {
                 .contains("delegation depth"),
             "{shallow}"
         );
+    }
+
+    #[test]
+    fn remote_a2a_agents_are_managed_through_control() {
+        let (server, _, _temp) = start();
+        let post =
+            |body: &str| http_request(&server, "POST", "/control", Some("secret"), Some(body));
+
+        let (_, body) = post(
+            r#"{"op":"a2aAgents.register","id":"local","title":"Local","url":"http://127.0.0.1:9","token":"secret-token"}"#,
+        );
+        assert_eq!(body["ok"], true, "{body}");
+        assert_eq!(body["agents"][0]["id"], "local", "{body}");
+        assert!(!body.to_string().contains("secret-token"), "{body}");
+
+        let (_, body) = post(r#"{"op":"a2aAgents.list"}"#);
+        assert_eq!(body["agents"][0]["has_token"], true, "{body}");
+
+        let (_, body) = post(r#"{"op":"a2aAgents.setEnabled","id":"local","enabled":false}"#);
+        assert_eq!(body["agents"][0]["enabled"], false, "{body}");
+
+        let (_, body) = post(r#"{"op":"a2aAgents.remove","id":"local"}"#);
+        assert_eq!(body["agents"], json!([]), "{body}");
     }
 
     #[test]

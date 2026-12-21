@@ -70,6 +70,7 @@ pub struct CoreControlPlane {
     library: Arc<crate::retrieval::Library>,
     application: Arc<ApplicationStore>,
     projects: Arc<ProjectStore>,
+    a2a_agents: Arc<crate::a2a_protocol::A2aAgentStore>,
 }
 
 /// Registers the Explore and Office tools when a Python runtime is configured for development or
@@ -224,6 +225,10 @@ impl CoreControlPlane {
             library,
             application,
             projects: Arc::new(ProjectStore::open(&state_dir).map_err(|error| error.to_string())?),
+            a2a_agents: Arc::new(
+                crate::a2a_protocol::A2aAgentStore::open(&state_dir)
+                    .map_err(|error| error.to_string())?,
+            ),
             state_dir,
         })
     }
@@ -427,6 +432,11 @@ impl CoreControlPlane {
         &self.projects
     }
 
+    /// The configured remote A2A agents (URL + token, token never listed).
+    pub fn a2a_agents(&self) -> &Arc<crate::a2a_protocol::A2aAgentStore> {
+        &self.a2a_agents
+    }
+
     pub fn automations(&self) -> &Arc<Mutex<AutomationStore>> {
         &self.automations
     }
@@ -457,6 +467,7 @@ impl CoreControlPlane {
         let config = self.agent_config()?;
         let mut registry = crate::agent_adapter::AgentAdapterRegistry::default();
         config.register_enabled(&mut registry)?;
+        self.a2a_agents.register_enabled(&mut registry)?;
         Ok(crate::agent_orchestrator::AgentOrchestrator::new(registry))
     }
 
