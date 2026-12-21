@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-21T17:36:30.850Z",
+  "last_updated": "2026-12-21T17:48:13.255Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -15155,7 +15155,7 @@
       "depends_on": [
         "G75"
       ],
-      "status": "in_progress",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应《Delta Custom 架构重构开发指令·内置插件版》P1 与 5.1。engine/lock.json 是上游版本唯一人工选择点，锁定 deepseek-harness 5cbf6b8d614020bb10f4c1343b0f26c61a40767f（2026-12-14，最近一次已分析的上游 master）。engine/build.ts 离线校验锁结构、补丁摘要、引擎工程不得进入根 workspace、上游包面与工作区差异；--refresh-surface 由外部 GitHub tree 清单重写上游包面；--manifest 产出运行时清单。上游面 461 包（正式 380、排除实验 81），工作区 341 包，缺失 50、Delta 独有 11。",
@@ -15174,7 +15174,20 @@
             "package.json",
             "pnpm-workspace.yaml"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "d547c5d88cfb7d0a33adce3cf2c60d7f78b176de",
+              "command": "pnpm exec tsx engine/build.ts",
+              "test_entry": "engine/build.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:26e09d19f3318f30737168713978cdd05db46d98d0033b81dfc25c69f0340edc",
+              "input_fingerprint": "sha256:c821f9c40bf5aac278a5f4243be818ebd9ac4b8937bbf941589759229829a871",
+              "recorded_at": "2026-12-21T17:45:32.014Z",
+              "pr": null
+            }
+          ]
         },
         {
           "id": "G76-A02",
@@ -15192,6 +15205,48 @@
             "tsconfig.client.json",
             "tsconfig.base.client.json",
             "tsdown.config.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "d547c5d88cfb7d0a33adce3cf2c60d7f78b176de",
+              "command": "pnpm run build",
+              "test_entry": "scripts/build.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:9d8ca60e81a294dc1efda0a7f121fa1b6d63047e8239aa6597b0240a78aa130f",
+              "input_fingerprint": "sha256:ab90621f2326d430528bc88800c141ea3122e16f64cb803b73ad4b38dd1a381c",
+              "recorded_at": "2026-12-21T17:46:22.679Z",
+              "pr": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G77",
+      "name": "P1 运行时闭包冻结",
+      "depends_on": [
+        "G75",
+        "G76"
+      ],
+      "status": "in_progress",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应 P1/5.1：产品运行时闭包从 apps/cli 清单递归解析（dependencies/optionalDependencies/peerDependencies，不含 devDependencies），逐成员归类为 upstream、Delta 插件或 Delta 扩展，并冻结于 engine/closure.json；成员必须存在于上游包面或显式 Delta 权属清单，排除上游实验包。当前 301 成员（292 上游、7 Delta 插件、2 Delta 扩展）、49 个外部依赖。",
+      "acceptance": [
+        {
+          "id": "G77-A01",
+          "description": "运行时闭包与冻结基线一致，且每个成员均归类为 upstream、Delta 插件或 Delta 扩展，无未归类成员与实验包",
+          "test_entry": "engine/closure.ts",
+          "commands": [
+            "pnpm exec tsx engine/closure.ts"
+          ],
+          "inputs": [
+            "engine/closure.ts",
+            "engine/closure.json",
+            "engine/lock.json",
+            "engine/upstream-surface.json"
           ],
           "evidence": []
         }
