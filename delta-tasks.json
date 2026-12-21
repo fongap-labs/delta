@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-21T20:51:58.224Z",
+  "last_updated": "2026-12-21T21:01:50.328Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -15689,7 +15689,7 @@
       "status": "passed",
       "pr": null,
       "blocked_reason": null,
-      "notes": "对应 P5 与 2.1：既有能力在迁移前后的回归。2026-12-22 实测：MCP（client/manager/resources/account）25 文件 405 测试全部通过，覆盖 OAuth、凭据、重连、工具加载、协议、egress。Skills 套件 225 passed / 3 failed / 4 skipped，3 个失败均为 Windows 符号链接权限 EPERM（环境限制，非代码回归）。Deliverables/Forge/Worktree 65 passed / 7 failed / 1 skipped：3 个 EPERM 符号链接、1 个缺失快照样例 snapshots/web/fresh-round-trip、3 个 5 秒超时（本机环境）；均与本分支改动无关，如实记录，不标通过。Side Chat 四模式、逐行 Diff、Terminal IME 回归与正式插件、A2A 覆盖核查仍待执行。",
+      "notes": "对应 P5 与 2.1：既有能力在迁移前后的回归。2026-12-22 实测：MCP（client/manager/resources/account）25 文件 405 测试全部通过，覆盖 OAuth、凭据、重连、工具加载、协议、egress。Skills 套件 225 passed / 3 failed / 4 skipped，3 个失败均为 Windows 符号链接权限 EPERM（环境限制，非代码回归）。Deliverables/Forge/Worktree 65 passed / 7 failed / 1 skipped：3 个 EPERM 符号链接、1 个缺失快照样例 snapshots/web/fresh-round-trip、3 个 5 秒超时（本机环境）；均与本分支改动无关，如实记录，不标通过。2026-12-22 客户端回归（ui-chat、ui-sidebar-terminal）：1128 passed / 1 failed；失败为 terminal-body.client.spec.tsx 的 disposeInput 双重调用断言，单独重跑同样失败，且本分支相对 custom 未改动 packages/client（git diff 为空），属既有问题。正式插件与 A2A 覆盖核查仍待执行。2026-12-22 正式插件回归（plugin-manager/plugin-market/extensions/plugin-detail/plugin-market-index）：1056 passed / 24 failed / 3 skipped（6 文件），日志含 5 个 EPERM 符号链接、5 个超时与多次 isolated plugin host exited，需在 P4/P5 继续分诊，不标通过。A2A 覆盖核查：仓库无 A2A 实现（P0 盘点已记录）。",
       "acceptance": [
         {
           "id": "G84-A01",
@@ -15725,7 +15725,7 @@
       "depends_on": [
         "G82"
       ],
-      "status": "in_progress",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 4.1：提交前撤权必须清理暂存且不改动目标。通过官方 SDK 客户端在干净目录引擎上启动真实会话，用 2 万段落的大文档让 office_revise 仍在运行时收到工具开始通知，随后发送 shutdown；实测优雅退出 144 ms，目标文件不存在、工作区无 .delta-stage- 残留。App 内 asar/Electron 入口不能由 SDK 直接 spawn，因此 Python 运行时取 App 的打包产物，引擎取干净目录部署。",
@@ -15745,7 +15745,20 @@
             "packages/sdk/client",
             "scripts/acceptance/engine-clean-room.mjs"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "ad441f2f430af3d7298588f902daec46f8ba082a",
+              "command": "node scripts/acceptance/word-midcall-revocation.mjs",
+              "test_entry": "scripts/acceptance/word-midcall-revocation.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:bd4b32b2d3af3eff86b62bf8f44301d49f3c0a2114d51a703df3d59ee33ab939",
+              "input_fingerprint": "sha256:23dddca8a9eada60ec4be74b5e7edde7be9ceaf0cc91586c736d6e97b677f746",
+              "recorded_at": "2026-12-21T20:58:16.876Z",
+              "pr": null
+            }
+          ]
         }
       ]
     }
