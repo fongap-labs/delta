@@ -975,7 +975,10 @@ pub fn lookup_registrations(store: Arc<SkillStore>) -> Vec<CapabilityRegistratio
 fn validate_script_path(value: &str) -> Result<String, ShadowReadError> {
     let text = value.trim();
     let path = Path::new(text);
+    // `contains(':')` keeps a Windows drive prefix (or an NTFS stream) out on every platform:
+    // on Linux "C:/main.py" would otherwise look like a plain relative path.
     if text.is_empty()
+        || text.contains(':')
         || path.is_absolute()
         || path.components().any(|part| {
             matches!(
