@@ -15468,6 +15468,34 @@
           ]
         }
       ]
+    },
+    {
+      "id": "G81",
+      "name": "P3 Word 试点：真实引擎往返门禁",
+      "depends_on": [
+        "G80"
+      ],
+      "status": "in_progress",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应 P3/W3/W4 的可执行证据：scripts/acceptance/word-pilot-gate.mjs --engine-only 用打包的 Python 运行时（标准桌面运行时目录，缺失时按锁定清单准备）直接运行 office_revision.py，断言单 JSON 回复、源文件摘要不变、输出为携带 w:ins/w:del 的 DOCX 归档。W1/W2/W5/W6/W7 双入口检查由后续切片加入，未实现前一律报告 blocked，不标通过。",
+      "acceptance": [
+        {
+          "id": "G81-A01",
+          "description": "独立办公实现在打包 Python 运行时上完成真实 DOCX 修订往返：单 JSON 回复、源不变、输出归档含修订；无需 Electron 或 DSH",
+          "test_entry": "scripts/acceptance/word-pilot-gate.mjs",
+          "commands": [
+            "node scripts/acceptance/word-pilot-gate.mjs --engine-only"
+          ],
+          "inputs": [
+            "scripts/acceptance/word-pilot-gate.mjs",
+            "scripts/acceptance/fixtures/word-sample.mjs",
+            "packages/document/tool-office/python/office_revision.py",
+            "scripts/primary-runtime/lock.json"
+          ],
+          "evidence": []
+        }
+      ]
     }
   ]
 }
