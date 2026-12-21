@@ -31,3 +31,18 @@ export {
   schemaToValueSpec,
 } from './tool.ts'
 export type { OpenApiToolDefinition } from './tool.ts'
+export {
+  assertAllowedTarget,
+  buildOpenApiRequest,
+  DEFAULT_TIMEOUT_MS,
+  MAX_TIMEOUT_MS,
+  MIN_TIMEOUT_MS,
+  openApiBaseUrl,
+  readOpenApiResponse,
+} from './request.ts'
+export type {
+  OpenApiCredential,
+  OpenApiRequestOptions,
+  OpenApiRequestPlan,
+  OpenApiResponseValue,
+} from './request.ts'
