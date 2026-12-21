@@ -1444,8 +1444,6 @@ pub fn events_for_stream_value(
     value: &Value,
     answer: &mut String,
 ) -> Vec<crate::agent_adapter::AgentEvent> {
-    use crate::agent_adapter::AgentEvent;
-
     let mut events = Vec::new();
     let result = value.get("result").cloned().unwrap_or(Value::Null);
     if let Some(task) = result.get("task") {
@@ -1455,6 +1453,15 @@ pub fn events_for_stream_value(
             task.pointer("/status/message/parts/0/text")
                 .and_then(Value::as_str),
         );
+        // The task snapshot is where registered binary artifacts arrive.
+        for artifact in task
+            .get("artifacts")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            push_parts(answer, &mut events, artifact.get("parts"));
+        }
         push_state(
             answer,
             &mut events,
@@ -1476,32 +1483,38 @@ pub fn events_for_stream_value(
         );
     }
     if let Some(update) = result.get("artifactUpdate") {
-        for part in update
-            .pointer("/artifact/parts")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-        {
-            if let Some(text) = part.get("text").and_then(Value::as_str) {
-                push_text(answer, &mut events, Some(text));
-            } else if let Some(raw) = part.get("raw").and_then(Value::as_str) {
-                events.push(AgentEvent::Artifact {
-                    filename: part
-                        .get("filename")
-                        .and_then(Value::as_str)
-                        .unwrap_or("artifact.bin")
-                        .to_string(),
-                    media_type: part
-                        .get("mediaType")
-                        .and_then(Value::as_str)
-                        .unwrap_or("application/octet-stream")
-                        .to_string(),
-                    data: raw.to_string(),
-                });
-            }
-        }
+        push_parts(answer, &mut events, update.pointer("/artifact/parts"));
     }
     events
+}
+
+/// Text parts append to the answer; binary parts become artifact events.
+fn push_parts(
+    answer: &mut String,
+    events: &mut Vec<crate::agent_adapter::AgentEvent>,
+    parts: Option<&Value>,
+) {
+    use crate::agent_adapter::AgentEvent;
+
+    for part in parts.and_then(Value::as_array).into_iter().flatten() {
+        if let Some(text) = part.get("text").and_then(Value::as_str) {
+            push_text(answer, events, Some(text));
+        } else if let Some(raw) = part.get("raw").and_then(Value::as_str) {
+            events.push(AgentEvent::Artifact {
+                filename: part
+                    .get("filename")
+                    .and_then(Value::as_str)
+                    .unwrap_or("artifact.bin")
+                    .to_string(),
+                media_type: part
+                    .get("mediaType")
+                    .and_then(Value::as_str)
+                    .unwrap_or("application/octet-stream")
+                    .to_string(),
+                data: raw.to_string(),
+            });
+        }
+    }
 }
 
 impl crate::agent_adapter::AgentSession for A2aAgentSession {
@@ -1743,6 +1756,22 @@ mod tests {
                 media_type: "application/x-test".to_string(),
                 data: "UEs=".to_string(),
             }]
+        );
+
+        // A task snapshot carries the registered binary artifacts.
+        let events = events_for_stream_value(
+            &json!({"result": {"task": {"id": "t", "status": {"state": "TASK_STATE_WORKING"},
+            "artifacts": [{"artifactId": "a", "parts": [
+                {"raw": "UEs=", "filename": "r.docx", "mediaType": "application/x-test"}
+            ]}]}}}),
+            &mut answer,
+        );
+        assert!(
+            events.iter().any(|event| matches!(
+                event,
+                AgentEvent::Artifact { filename, .. } if filename == "r.docx"
+            )),
+            "{events:?}"
         );
 
         let events = events_for_stream_value(
