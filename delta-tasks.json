@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-21T12:31:19.420Z",
+  "last_updated": "2026-12-21T12:35:53.997Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -9934,6 +9934,18 @@
               "input_fingerprint": "sha256:a71400c4dc940597ab374d0de97ab9e32e3ef0416a105b9edfab5900afa51de9",
               "recorded_at": "2026-12-18T18:05:32.952Z",
               "pr": null
+            },
+            {
+              "source_sha": "ebce430d466dec4c9321bf46ba2a94a2bf3d1c59",
+              "command": "node node_modules/vitest/vitest.mjs run packages/preset/agent-preset/tests/skills.spec.ts --testTimeout=120000",
+              "test_entry": "packages/preset/agent-preset/tests/skills.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:fefc3bdb290d150c88897180f7f4637e55ea4433c827ff19a946c428568eb7f4",
+              "input_fingerprint": "sha256:c7f63bad362606ee3964c21a8999f4c0de261410ebe0760b83c79749b8f9f580",
+              "recorded_at": "2026-12-21T12:34:45.524Z",
+              "pr": null
             }
           ]
         }
@@ -10219,6 +10231,30 @@
               "artifact_digest": "sha256:040cf5a06cef1f6507d4f18464815c08e2c8111d16995a70186a52641a9943c3",
               "input_fingerprint": "sha256:aa7dcbbf23deb0d5b79bccb60ff04905648f2a3cbca153e19417841aec368b54",
               "recorded_at": "2026-12-20T13:29:50.365Z",
+              "pr": null
+            },
+            {
+              "source_sha": "ebce430d466dec4c9321bf46ba2a94a2bf3d1c59",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/gen-third-party-notices.spec.ts --testTimeout=120000",
+              "test_entry": "scripts/gen-third-party-notices.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:4fe4bcb94cfaffed64a6b4bb8e79659a1b800121e89d1d734e658210b86049c8",
+              "input_fingerprint": "sha256:a78821e55b2117b11f72e00d36ddbf62ab24a8af1e59548a2c87a55e25ab17b5",
+              "recorded_at": "2026-12-21T12:35:02.549Z",
+              "pr": null
+            },
+            {
+              "source_sha": "ebce430d466dec4c9321bf46ba2a94a2bf3d1c59",
+              "command": "node node_modules/vitest/vitest.mjs run packages/typert/generator/tests/cordis-catalog.spec.ts --testTimeout=120000",
+              "test_entry": "scripts/gen-third-party-notices.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:feab1836b84f1911f8bcaefbef63fd8373e4b325f799e8224aa875c57441afac",
+              "input_fingerprint": "sha256:a78821e55b2117b11f72e00d36ddbf62ab24a8af1e59548a2c87a55e25ab17b5",
+              "recorded_at": "2026-12-21T12:35:53.997Z",
               "pr": null
             }
           ]
