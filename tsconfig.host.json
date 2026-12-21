@@ -577,6 +577,7 @@
     { "path": "./packages/host/authentication-desktop" },
     { "path": "./packages/host/open-in-app" },
     { "path": "./packages/host/plugin-inventory" },
+    { "path": "./packages/host/webhook" },
     { "path": "./packages/boot/plugin-manager" },
     { "path": "./packages/boot/plugin-market" },
     { "path": "./packages/host/webserver" },
