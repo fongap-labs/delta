@@ -161,6 +161,7 @@ pub const RPC_PATH: &str = "/a2a";
 pub const METHOD_SEND_MESSAGE: &str = "SendMessage";
 pub const METHOD_SEND_STREAMING_MESSAGE: &str = "SendStreamingMessage";
 pub const METHOD_GET_TASK: &str = "GetTask";
+pub const METHOD_LIST_TASKS: &str = "ListTasks";
 pub const METHOD_CANCEL_TASK: &str = "CancelTask";
 pub const METHOD_SUBSCRIBE_TO_TASK: &str = "SubscribeToTask";
 
@@ -283,6 +284,15 @@ impl TaskIndex {
         Ok(self.read()?.tasks.get(task).cloned())
     }
 
+    /// Every recorded task, newest bounded by `MAX_TASKS`.
+    fn list(&self) -> Result<Vec<(String, TaskEntry)>, String> {
+        let _guard = self
+            .lock
+            .lock()
+            .map_err(|_| "the A2A task index lock is poisoned".to_string())?;
+        Ok(self.read()?.tasks.into_iter().collect())
+    }
+
     /// Point a task at the run of its newest turn (a follow-up keeps the task id).
     fn set_latest_run(&self, task: &str, run: &str) -> Result<(), String> {
         let _guard = self
@@ -352,6 +362,10 @@ impl A2aService {
             }),
             METHOD_CANCEL_TASK => self.cancel_task(request.params.as_ref()).and_then(|task| {
                 serde_json::to_value(task)
+                    .map_err(|error| a2a::A2AError::internal(error.to_string()))
+            }),
+            METHOD_LIST_TASKS => self.list_tasks(request.params.as_ref()).and_then(|tasks| {
+                serde_json::to_value(tasks)
                     .map_err(|error| a2a::A2AError::internal(error.to_string()))
             }),
             other => Err(a2a::A2AError::method_not_found(other)),
@@ -563,6 +577,49 @@ impl A2aService {
         let request: a2a::GetTaskRequest = parse_params(params)?;
         self.task(&request.id)?
             .ok_or_else(|| a2a::A2AError::task_not_found(&request.id))
+    }
+
+    /// The tasks this server knows, newest bounded index, filtered by context or
+    /// state and paged by an opaque offset token.
+    fn list_tasks(&self, params: Option<&Value>) -> Result<a2a::ListTasksResponse, a2a::A2AError> {
+        let request: a2a::ListTasksRequest = parse_params(params)?;
+        let entries = self.index.list().map_err(a2a::A2AError::internal)?;
+        let mut tasks = Vec::new();
+        for (id, entry) in entries {
+            if request
+                .context_id
+                .as_ref()
+                .is_some_and(|context| context != &entry.context)
+            {
+                continue;
+            }
+            if let Ok(Some(task)) = self.task(&id) {
+                tasks.push(task);
+            }
+        }
+        if let Some(status) = request.status {
+            tasks.retain(|task| task.status.state == status);
+        }
+        let total = tasks.len();
+        let page_size = request.page_size.unwrap_or(50).clamp(1, 100) as usize;
+        let offset = request
+            .page_token
+            .as_deref()
+            .and_then(|token| token.parse::<usize>().ok())
+            .unwrap_or(0)
+            .min(total);
+        let page: Vec<a2a::Task> = tasks.into_iter().skip(offset).take(page_size).collect();
+        let next = offset + page.len();
+        Ok(a2a::ListTasksResponse {
+            tasks: page,
+            next_page_token: if next < total {
+                next.to_string()
+            } else {
+                String::new()
+            },
+            page_size: page_size as i32,
+            total_size: total as i32,
+        })
     }
 
     fn cancel_task(&self, params: Option<&Value>) -> Result<a2a::Task, a2a::A2AError> {

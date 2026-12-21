@@ -1353,6 +1353,20 @@ mod tests {
             rpc(&json!({"jsonrpc": "2.0", "id": 9, "method": "GetTask", "params": {"id": "nope"}}));
         assert_eq!(missing["error"]["code"], -32001, "{missing}");
 
+        let listed = rpc(&json!({"jsonrpc": "2.0", "id": 11, "method": "ListTasks", "params": {}}));
+        assert!(
+            listed["result"]["tasks"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|task| task["id"] == task_id),
+            "{listed}"
+        );
+        let filtered = rpc(
+            &json!({"jsonrpc": "2.0", "id": 12, "method": "ListTasks", "params": {"contextId": "no-such-context"}}),
+        );
+        assert_eq!(filtered["result"]["tasks"], json!([]), "{filtered}");
+
         let cancel = rpc(
             &json!({"jsonrpc": "2.0", "id": 10, "method": "CancelTask", "params": {"id": task_id}}),
         );
