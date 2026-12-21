@@ -5691,6 +5691,69 @@ fn a_real_acp_delegate_failure_falls_back_to_native() {
 }
 
 #[test]
+fn a_delegated_artifact_is_registered_in_the_workspace() {
+    let temp = tempfile::tempdir().unwrap();
+    let workspace = temp.path().join("ws");
+    std::fs::create_dir_all(&workspace).unwrap();
+    let sink = Arc::new(CaptureSink::default());
+    let host = RuntimeHost::new(
+        "delegate-artifact",
+        RuntimeConfig {
+            workspace: Some(workspace.to_string_lossy().to_string()),
+            ..RuntimeConfig::default()
+        },
+    )
+    .with_authorities(authorities_at(temp.path()))
+    .with_event_sink(sink.clone())
+    .with_run_id("run-artifact".to_string());
+    let mut registry = crate::agent_adapter::AgentAdapterRegistry::default();
+    registry
+        .register(Arc::new(crate::acp_adapter::tests::mock_acp_adapter(
+            "artifact",
+        )))
+        .unwrap();
+    let orchestrator = crate::agent_orchestrator::AgentOrchestrator::new(registry);
+    let outcome = host
+        .run_delegate(
+            &orchestrator,
+            crate::agent_adapter::AgentStartRequest {
+                session_id: String::new(),
+                workspace: None,
+                prompt: "make it".to_string(),
+                model: None,
+                budget: crate::agent_adapter::AgentBudget::default(),
+                resume: None,
+                context: Value::Null,
+            },
+            std::time::Duration::from_secs(5),
+        )
+        .unwrap();
+    assert_eq!(
+        outcome.state,
+        crate::agent_delegate::DelegateState::Completed
+    );
+    let target = workspace
+        .join("a2a")
+        .join("run-artifact")
+        .join("report.docx");
+    let frames = sink.frames.lock().unwrap();
+    assert!(
+        target.exists(),
+        "the delegated artifact was not stored: {:?}",
+        frames
+            .iter()
+            .filter_map(|frame| frame.get("type").and_then(Value::as_str))
+            .collect::<Vec<_>>()
+    );
+    drop(frames);
+    assert_eq!(std::fs::read(&target).unwrap(), b"PK");
+    let reader = crate::artifact::ArtifactReader::open(temp.path().join("run_events.db")).unwrap();
+    let records = reader.list_for_run("run-artifact").unwrap();
+    assert_eq!(records.len(), 1, "{records:?}");
+    assert_eq!(records[0].path, "a2a/run-artifact/report.docx");
+}
+
+#[test]
 fn memory_is_compiled_only_when_enabled_and_relevant() {
     let temp = tempfile::tempdir().unwrap();
     let memory = Arc::new(crate::memory::MemoryStore::open(temp.path()).unwrap());

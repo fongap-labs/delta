@@ -246,6 +246,12 @@ pub enum AgentEvent {
         #[serde(default)]
         preview: Option<String>,
     },
+    /// A binary artifact produced by the agent; `data` is base64.
+    Artifact {
+        filename: String,
+        media_type: String,
+        data: String,
+    },
     /// Cumulative usage reported by the agent process.
     Usage {
         usage: AgentBudgetUsage,

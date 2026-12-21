@@ -1321,60 +1321,122 @@ impl A2aAgentSession {
         if self.is_terminal {
             return;
         }
-        let result = value.get("result").cloned().unwrap_or(Value::Null);
-        if let Some(task) = result.get("task") {
-            self.note_text(task.pointer("/status/message/parts/0/text"));
-            self.note_state(task.pointer("/status/state"));
-        }
-        if let Some(update) = result.get("statusUpdate") {
-            self.note_text(update.pointer("/status/message/parts/0/text"));
-            self.note_state(update.pointer("/status/state"));
-        }
-        if let Some(update) = result.get("artifactUpdate") {
-            self.note_text(update.pointer("/artifact/parts/0/text"));
-        }
-    }
-
-    fn note_text(&mut self, text: Option<&Value>) {
-        let Some(text) = text.and_then(Value::as_str).filter(|text| !text.is_empty()) else {
-            return;
-        };
-        if self.answer.ends_with(text) {
-            return;
-        }
-        self.answer.push_str(text);
-        self.pending
-            .push_back(crate::agent_adapter::AgentEvent::TextDelta {
-                text: text.to_string(),
-            });
-    }
-
-    fn note_state(&mut self, state: Option<&Value>) {
-        use crate::agent_adapter::AgentEvent;
-
-        let Some(state) = state.and_then(Value::as_str) else {
-            return;
-        };
-        match state {
-            "TASK_STATE_COMPLETED" => {
+        for event in events_for_stream_value(&value, &mut self.answer) {
+            if matches!(
+                event,
+                crate::agent_adapter::AgentEvent::Completed { .. }
+                    | crate::agent_adapter::AgentEvent::Failed { .. }
+                    | crate::agent_adapter::AgentEvent::Cancelled
+            ) {
                 self.is_terminal = true;
-                self.pending.push_back(AgentEvent::Completed {
-                    final_text: std::mem::take(&mut self.answer),
+            }
+            self.pending.push_back(event);
+        }
+    }
+}
+
+fn push_text(
+    answer: &mut String,
+    events: &mut Vec<crate::agent_adapter::AgentEvent>,
+    text: Option<&str>,
+) {
+    let Some(text) = text.filter(|text| !text.is_empty()) else {
+        return;
+    };
+    if answer.ends_with(text) {
+        return;
+    }
+    answer.push_str(text);
+    events.push(crate::agent_adapter::AgentEvent::TextDelta {
+        text: text.to_string(),
+    });
+}
+
+fn push_state(
+    answer: &mut String,
+    events: &mut Vec<crate::agent_adapter::AgentEvent>,
+    state: Option<&str>,
+) {
+    use crate::agent_adapter::AgentEvent;
+
+    match state {
+        Some("TASK_STATE_COMPLETED") => events.push(AgentEvent::Completed {
+            final_text: std::mem::take(answer),
+        }),
+        Some(state @ ("TASK_STATE_FAILED" | "TASK_STATE_REJECTED")) => {
+            events.push(AgentEvent::Failed {
+                error: format!("the remote A2A task ended: {state}"),
+            })
+        }
+        Some("TASK_STATE_CANCELED") => events.push(AgentEvent::Cancelled),
+        _ => {}
+    }
+}
+
+/// The Delta events one A2A `StreamResponse` carries. Text accumulates in
+/// `answer`; binary artifact parts become [`crate::agent_adapter::AgentEvent::Artifact`].
+pub fn events_for_stream_value(
+    value: &Value,
+    answer: &mut String,
+) -> Vec<crate::agent_adapter::AgentEvent> {
+    use crate::agent_adapter::AgentEvent;
+
+    let mut events = Vec::new();
+    let result = value.get("result").cloned().unwrap_or(Value::Null);
+    if let Some(task) = result.get("task") {
+        push_text(
+            answer,
+            &mut events,
+            task.pointer("/status/message/parts/0/text")
+                .and_then(Value::as_str),
+        );
+        push_state(
+            answer,
+            &mut events,
+            task.pointer("/status/state").and_then(Value::as_str),
+        );
+    }
+    if let Some(update) = result.get("statusUpdate") {
+        push_text(
+            answer,
+            &mut events,
+            update
+                .pointer("/status/message/parts/0/text")
+                .and_then(Value::as_str),
+        );
+        push_state(
+            answer,
+            &mut events,
+            update.pointer("/status/state").and_then(Value::as_str),
+        );
+    }
+    if let Some(update) = result.get("artifactUpdate") {
+        for part in update
+            .pointer("/artifact/parts")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            if let Some(text) = part.get("text").and_then(Value::as_str) {
+                push_text(answer, &mut events, Some(text));
+            } else if let Some(raw) = part.get("raw").and_then(Value::as_str) {
+                events.push(AgentEvent::Artifact {
+                    filename: part
+                        .get("filename")
+                        .and_then(Value::as_str)
+                        .unwrap_or("artifact.bin")
+                        .to_string(),
+                    media_type: part
+                        .get("mediaType")
+                        .and_then(Value::as_str)
+                        .unwrap_or("application/octet-stream")
+                        .to_string(),
+                    data: raw.to_string(),
                 });
             }
-            "TASK_STATE_FAILED" | "TASK_STATE_REJECTED" => {
-                self.is_terminal = true;
-                self.pending.push_back(AgentEvent::Failed {
-                    error: format!("the remote A2A task ended: {state}"),
-                });
-            }
-            "TASK_STATE_CANCELED" => {
-                self.is_terminal = true;
-                self.pending.push_back(AgentEvent::Cancelled);
-            }
-            _ => {}
         }
     }
+    events
 }
 
 impl crate::agent_adapter::AgentSession for A2aAgentSession {
@@ -1583,6 +1645,47 @@ mod tests {
         assert!(A2aClient::new("http://user:pass@127.0.0.1:1", "t", None).is_err());
         assert!(A2aClient::new("ftp://127.0.0.1", "t", None).is_err());
         assert!(A2aClient::new("http://127.0.0.1:1", "t", None).is_ok());
+    }
+
+    #[test]
+    fn a_stream_value_maps_to_delta_events() {
+        use crate::agent_adapter::AgentEvent;
+
+        let mut answer = String::new();
+        let events = events_for_stream_value(
+            &json!({"result": {"artifactUpdate": {"artifact": {"parts": [{"text": "hello"}]}}}}),
+            &mut answer,
+        );
+        assert_eq!(
+            events,
+            vec![AgentEvent::TextDelta {
+                text: "hello".to_string()
+            }]
+        );
+
+        let events = events_for_stream_value(
+            &json!({"result": {"artifactUpdate": {"artifact": {"parts": [
+                {"raw": "UEs=", "filename": "a.docx", "mediaType": "application/x-test"}
+            ]}}}}),
+            &mut answer,
+        );
+        assert_eq!(
+            events,
+            vec![AgentEvent::Artifact {
+                filename: "a.docx".to_string(),
+                media_type: "application/x-test".to_string(),
+                data: "UEs=".to_string(),
+            }]
+        );
+
+        let events = events_for_stream_value(
+            &json!({"result": {"statusUpdate": {"status": {"state": "TASK_STATE_COMPLETED"}}}}),
+            &mut answer,
+        );
+        assert!(
+            matches!(events.as_slice(), [AgentEvent::Completed { .. }]),
+            "{events:?}"
+        );
     }
 
     #[test]
