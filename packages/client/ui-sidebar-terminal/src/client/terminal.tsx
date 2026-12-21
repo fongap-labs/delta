@@ -12,6 +12,7 @@ import '@xterm/xterm/css/xterm.css'
 import css from './terminal.module.css'
 import { TerminalTheme } from './terminal-theme.ts'
 import { observeTerminalCursor } from './terminal-cursor.ts'
+import { observeImeCommits } from './terminal-ime.ts'
 
 /** Standard sidebar owner share plus terminal model and localized copy. */
 export type TerminalBodyProps = PropsRuntime<'sidebar.right.pane.tab'> & PropsLocale<'sidebarTerminal'> & InjectFace<TerminalBodyInjected>
@@ -106,6 +107,7 @@ function TerminalScreen({ state, model, visible, label, theme }: {
     const addon = new FitAddon()
     xterm.loadAddon(addon)
     xterm.open(node)
+    const ime = observeImeCommits(xterm, node)
     const palette = new TerminalTheme(xterm)
     colors.current = palette
     const cursor = observeTerminalCursor(xterm, node, () => palette.cursor)
@@ -129,6 +131,7 @@ function TerminalScreen({ state, model, visible, label, theme }: {
       observer.disconnect()
       for (const type of INPUT_GESTURES) node.removeEventListener(type, gesture, { capture: true })
       input.dispose()
+      ime.dispose()
       cursor.dispose()
       palette.dispose()
       xterm.dispose()
