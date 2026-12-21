@@ -785,14 +785,20 @@ impl CoreControlPlane {
                 .models
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            match authority.resolve_runtime_config(&model_id) {
-                Ok(config) => (model_id, config, None),
+            // Background execution may run under its own model role.
+            let requested = if mode.as_deref() == Some("unattended") {
+                authority.execution_model().unwrap_or(model_id)
+            } else {
+                model_id
+            };
+            match authority.resolve_runtime_config(&requested) {
+                Ok(config) => (requested, config, None),
                 Err(primary) => match authority.backup_model() {
-                    Some(backup) if backup != model_id => {
+                    Some(backup) if backup != requested => {
                         match authority.resolve_runtime_config(&backup) {
                             Ok(config) => {
                                 let notice = format!(
-                                    "Model {model_id} is unavailable ({primary}); this run uses the backup model {backup}."
+                                    "Model {requested} is unavailable ({primary}); this run uses the backup model {backup}."
                                 );
                                 (backup, config, Some(notice))
                             }
@@ -2318,5 +2324,45 @@ mod delegate_mode_tests {
         let (_state, plane, _provider) = backup_plane(false);
         let started = start_with_model(&plane, "nope:missing");
         assert_eq!(started["ok"], false, "{started}");
+    }
+
+    #[test]
+    fn an_unattended_run_uses_the_execution_model() {
+        let (state, plane, provider) = backup_plane(true);
+        plane
+            .models()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .set_execution_model("mock:exec")
+            .unwrap();
+        let started = plane.start_runtime(
+            RuntimeStartRequest {
+                session_id: "execution-run".to_string(),
+                model_id: "mock:mock-model".to_string(),
+                user_input: "hi".to_string(),
+                workspace: None,
+                attachments: None,
+                skill: None,
+                mode: Some("unattended".to_string()),
+                max_iterations: Some(1),
+                max_retries: Some(0),
+                source: None,
+                resume: None,
+            },
+            Arc::new(crate::NullSink),
+        );
+        assert_eq!(started["ok"], true, "{started}");
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+        while plane.runtime_state("execution-run")["active"] != false {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "the run did not finish"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        let (model, _) =
+            crate::control_plane::session_model_mode(state.path(), "execution-run").unwrap();
+        assert_eq!(model, "mock:exec");
+        assert_eq!(provider.bodies().len(), 1);
     }
 }
