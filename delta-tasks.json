@@ -862,9 +862,14 @@
       "dependsOn": ["NAT-01"],
       "status": "PARTIAL",
       "files": ["crates/delta-core/src/automation.rs", "crates/delta-core/src/taskstore.rs"],
-      "implementation": "KEEP：定时/一次性/文件夹触发、后台运行、Inbox、恢复、幂等与副作用记录、执行历史。IMPROVE：条件分支（已实现 run_if_file 门控：工作区相对路径存在才运行，due 与 claim_due_runs 同时求值）、并行分支（已实现 workflow.branches：一个任务扇出多个 Run）、失败回退的可复用工作流模板。",
+      "implementation": "KEEP：定时/一次性/文件夹触发、后台运行、Inbox、恢复、幂等与副作用记录、执行历史。IMPROVE：条件分支（已实现 run_if_file 门控：工作区相对路径存在才运行，due 与 claim_due_runs 同时求值）、并行分支（已实现 workflow.branches：一个任务扇出多个 Run）、失败回退（已实现 workflow.fallback_state = idle/pending/done：分支失败置 pending，下一个计划 tick 只领取一个回退 Run 并置 done，正常领取分支时重置 idle）。",
       "acceptance": "复用现有调度组合，不建第二套工作流引擎。",
-      "evidence": ["automation 26 项通过", "folder_trigger 4 项通过", "headless_serve 集成测试通过"],
+      "evidence": [
+        "automation 31 项通过（含 a_failed_workflow_branch_arms_one_fallback_run、a_completed_workflow_branch_arms_no_fallback、a_pending_workflow_claims_its_fallback_and_a_done_one_returns_to_branches）",
+        "folder_trigger 4 项通过",
+        "headless_serve 集成测试通过",
+        "delta-core lib 1229 passed / 0 failed / 14 ignored"
+      ],
       "blocker": null
     },
     {
