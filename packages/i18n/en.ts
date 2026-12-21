@@ -153,6 +153,8 @@ export const en = {
   "nav.projectName": "Project name",
   "nav.projectInstructions": "Project instructions",
   "nav.projectInstructionsPlaceholder": "Standing instructions added to every task in this project.",
+  "nav.projectFiles": "Project files",
+  "nav.projectFilePlaceholder": "notes/brief.md",
   "nav.projectEmpty": "Move a task here from its ⋯ menu.",
   "nav.moveToProject": "Project",
   "nav.noProject": "No project",

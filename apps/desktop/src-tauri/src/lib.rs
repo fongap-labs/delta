@@ -640,6 +640,8 @@ pub fn run() {
             runtime_ipc::projects_toggle,
             runtime_ipc::projects_assign,
             runtime_ipc::projects_set_instructions,
+            runtime_ipc::projects_add_file,
+            runtime_ipc::projects_remove_file,
             runtime_ipc::a2a_agents_list,
             runtime_ipc::a2a_agent_register,
             runtime_ipc::a2a_agent_remove,

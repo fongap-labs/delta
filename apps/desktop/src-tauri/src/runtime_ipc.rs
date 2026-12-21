@@ -1090,6 +1090,16 @@ pub fn projects_assign(
 }
 
 #[tauri::command]
+pub fn projects_add_file(state: State<'_, RuntimeRegistry>, id: String, path: String) -> Value {
+    authority_result(state.projects().add_file(&id, &path))
+}
+
+#[tauri::command]
+pub fn projects_remove_file(state: State<'_, RuntimeRegistry>, id: String, path: String) -> Value {
+    authority_result(state.projects().remove_file(&id, &path))
+}
+
+#[tauri::command]
 pub fn a2a_agents_list(state: State<'_, RuntimeRegistry>) -> Value {
     match state.a2a_agents().list() {
         Ok(value) => value,

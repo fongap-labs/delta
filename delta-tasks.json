@@ -798,7 +798,8 @@
         "memory/memory_promotion 39 项通过",
         "projects 6 项通过（含指令持久化、按会话查找、上限拒绝）",
         "the_project_instructions_ride_the_model_request: 1 passed（模型请求体含项目指令）",
-        "Sidebar 单测 14 项通过（含项目指令编辑）；sidebar E2E 6 项通过"
+        "Sidebar 单测 14 项通过（含项目指令与项目文件编辑）；sidebar E2E 6 项通过",
+        "项目文件：ProjectStore 校验/去重/上限，运行提示注入，projects_add_file/remove_file 命令与侧栏文件编辑，桌面壳 cargo check 通过"
       ],
       "blocker": null
     },
