@@ -630,6 +630,37 @@ impl ModelAuthority {
         self.settings().map(with_ok)
     }
 
+    /// The model background and delegated work should execute with, when set.
+    pub fn execution_model(&self) -> Option<String> {
+        self.read_authority()
+            .ok()
+            .and_then(|file| {
+                file.prefs
+                    .get("execution_model")
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
+            })
+            .filter(|model| !is_nameless_model(model))
+    }
+
+    /// Set the execution model, or clear it with an empty string.
+    pub fn set_execution_model(&self, model: &str) -> Result<Value, String> {
+        let model = model.trim();
+        let mut file = self.read_authority()?;
+        if model.is_empty() {
+            file.prefs.remove("execution_model");
+        } else {
+            if is_nameless_model(model) {
+                return Err("empty model".to_string());
+            }
+            self.add_model_pref(&mut file.prefs, model);
+            file.prefs
+                .insert("execution_model".to_string(), json!(model));
+        }
+        self.write_authority(&file)?;
+        self.settings().map(with_ok)
+    }
+
     pub fn add_model(&self, model: &str) -> Result<Value, String> {
         let model = model.trim();
         if is_nameless_model(model) {
@@ -1552,6 +1583,19 @@ mod tests {
 #[cfg(test)]
 mod nameless_model_tests {
     use super::*;
+
+    #[test]
+    fn the_execution_model_persists_and_can_be_cleared() {
+        let temp = tempfile::tempdir().unwrap();
+        let authority = ModelAuthority::open(temp.path()).unwrap();
+        assert_eq!(authority.execution_model(), None);
+        authority.set_execution_model("mock:exec").unwrap();
+        assert_eq!(authority.execution_model().as_deref(), Some("mock:exec"));
+        let reopened = ModelAuthority::open(temp.path()).unwrap();
+        assert_eq!(reopened.execution_model().as_deref(), Some("mock:exec"));
+        reopened.set_execution_model("").unwrap();
+        assert_eq!(reopened.execution_model(), None);
+    }
 
     #[test]
     fn the_backup_model_persists_and_can_be_cleared() {
