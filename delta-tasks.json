@@ -15887,6 +15887,33 @@
           ]
         }
       ]
+    },
+    {
+      "id": "G87",
+      "name": "P5 能力迁移回归：办公与长期记忆",
+      "depends_on": [
+        "G84"
+      ],
+      "status": "in_progress",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应 P5：办公（office-kit、tool-office）与长期记忆增强（packages/delta/memory）回归。2026-12-22 实测 13 文件 278 passed / 12 skipped。",
+      "acceptance": [
+        {
+          "id": "G87-A01",
+          "description": "办公与长期记忆增强的既有测试套件全部通过",
+          "test_entry": "packages/document",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/document packages/delta/memory --reporter=dot"
+          ],
+          "inputs": [
+            "packages/document",
+            "packages/delta/memory",
+            "pnpm-lock.yaml"
+          ],
+          "evidence": []
+        }
+      ]
     }
   ]
 }
