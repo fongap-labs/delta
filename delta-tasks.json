@@ -15387,6 +15387,49 @@
           ]
         }
       ]
+    },
+    {
+      "id": "G80",
+      "name": "P3 Word 试点：受控输出提交与取消传播",
+      "depends_on": [
+        "G79"
+      ],
+      "status": "in_progress",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应 P3/4.1 与第 2.4 节办公三拆的写入面。office_revise 现在先单独授权目标（工作区内、父目录存在、已存在目标必须是普通文件、拒绝符号链接、不得与源为同一文件或硬链接），引擎只写目标旁暂存文件，校验 OOXML 归档后在未取消时一次重命名提交；提交前取消/失败删除暂存且目标不变。Python 桥接输出有界（1 MiB），超时与取消终止进程树（Windows taskkill /T）。修复 office_revision.py 连续输出四个 JSON 对象的真实缺陷。W1–W7 双入口门禁仍需真实打包 Python 运行时后执行。",
+      "acceptance": [
+        {
+          "id": "G80-A01",
+          "description": "受控输出提交的单元契约：目标授权（越界/链接/同源文件/缺失目录拒绝）、成功提交、非归档拒绝、已取消不发布、引擎失败保持原目标不变",
+          "test_entry": "packages/document/tool-office/tests/output.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/document/tool-office/tests/output.spec.ts"
+          ],
+          "inputs": [
+            "packages/document/tool-office/src/output.ts",
+            "packages/document/tool-office/tests/output.spec.ts",
+            "packages/document/tool-office/src/error.ts"
+          ],
+          "evidence": []
+        },
+        {
+          "id": "G80-A02",
+          "description": "Office 工具回归与全仓类型检查通过",
+          "test_entry": "packages/document/tool-office/tests/tool-office.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/document/tool-office/tests/tool-office.spec.ts",
+            "pnpm run typecheck"
+          ],
+          "inputs": [
+            "packages/document/tool-office/src",
+            "packages/document/tool-office/tests",
+            "packages/document/tool-office/python/office_revision.py",
+            "pnpm-lock.yaml"
+          ],
+          "evidence": []
+        }
+      ]
     }
   ]
 }

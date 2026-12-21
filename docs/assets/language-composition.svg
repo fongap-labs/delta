@@ -4,11 +4,11 @@
   <g clip-path="url(#bar)">
     <rect x="0" y="0" width="441.44" height="8" fill="#3178c6"/>
     <rect x="441.44" y="0" width="7.93" height="8" fill="#563d7c"/>
-    <rect x="449.37" y="0" width="5.91" height="8" fill="#f1e05a"/>
+    <rect x="449.38" y="0" width="5.91" height="8" fill="#f1e05a"/>
     <rect x="455.28" y="0" width="2.14" height="8" fill="#012456"/>
     <rect x="457.42" y="0" width="0.7" height="8" fill="#555555"/>
     <rect x="458.12" y="0" width="0.62" height="8" fill="#f34b7d"/>
-    <rect x="458.74" y="0" width="1.26" height="8" fill="#8b949e"/>
+    <rect x="458.75" y="0" width="1.25" height="8" fill="#8b949e"/>
   </g>
   <circle cx="4" cy="24" r="4" fill="#3178c6"/>
   <text x="12" y="28">TypeScript 96.0%</text>
