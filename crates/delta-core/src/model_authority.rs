@@ -600,6 +600,36 @@ impl ModelAuthority {
         self.settings().map(with_ok)
     }
 
+    /// The backup model a run falls back to when the requested one cannot be resolved.
+    pub fn backup_model(&self) -> Option<String> {
+        self.read_authority()
+            .ok()
+            .and_then(|file| {
+                file.prefs
+                    .get("backup_model")
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
+            })
+            .filter(|model| !is_nameless_model(model))
+    }
+
+    /// Set the backup model, or clear it with an empty string.
+    pub fn set_backup_model(&self, model: &str) -> Result<Value, String> {
+        let model = model.trim();
+        let mut file = self.read_authority()?;
+        if model.is_empty() {
+            file.prefs.remove("backup_model");
+        } else {
+            if is_nameless_model(model) {
+                return Err("empty model".to_string());
+            }
+            self.add_model_pref(&mut file.prefs, model);
+            file.prefs.insert("backup_model".to_string(), json!(model));
+        }
+        self.write_authority(&file)?;
+        self.settings().map(with_ok)
+    }
+
     pub fn add_model(&self, model: &str) -> Result<Value, String> {
         let model = model.trim();
         if is_nameless_model(model) {
@@ -1522,6 +1552,19 @@ mod tests {
 #[cfg(test)]
 mod nameless_model_tests {
     use super::*;
+
+    #[test]
+    fn the_backup_model_persists_and_can_be_cleared() {
+        let temp = tempfile::tempdir().unwrap();
+        let authority = ModelAuthority::open(temp.path()).unwrap();
+        assert_eq!(authority.backup_model(), None);
+        authority.set_backup_model("mock:backup").unwrap();
+        assert_eq!(authority.backup_model().as_deref(), Some("mock:backup"));
+        let reopened = ModelAuthority::open(temp.path()).unwrap();
+        assert_eq!(reopened.backup_model().as_deref(), Some("mock:backup"));
+        reopened.set_backup_model("").unwrap();
+        assert_eq!(reopened.backup_model(), None);
+    }
 
     #[test]
     fn an_alias_with_no_model_name_is_not_a_model() {
