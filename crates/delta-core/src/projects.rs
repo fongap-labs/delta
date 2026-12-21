@@ -24,6 +24,38 @@ const MAX_NAME_CHARS: usize = 120;
 const MAX_ASSIGNMENTS: usize = 10_000;
 /// Standing project instructions ride every prompt of the project's sessions.
 const MAX_INSTRUCTIONS_CHARS: usize = 8_000;
+const MAX_PROJECT_FILES: usize = 100;
+const MAX_FILE_CHARS: usize = 400;
+
+/// A project file is a relative path inside the workspace: no absolute paths,
+/// no `..`, no drive prefix.
+fn valid_project_file(path: &str) -> bool {
+    let path = Path::new(path.trim());
+    !path.as_os_str().is_empty()
+        && !path.is_absolute()
+        && !path.components().any(|part| {
+            matches!(
+                part,
+                std::path::Component::ParentDir
+                    | std::path::Component::RootDir
+                    | std::path::Component::Prefix(_)
+            )
+        })
+}
+
+fn sanitized_files(files: &[String]) -> Vec<String> {
+    let mut seen = BTreeSet::new();
+    files
+        .iter()
+        .map(|file| file.trim().to_string())
+        .filter(|file| {
+            valid_project_file(file)
+                && file.chars().count() <= MAX_FILE_CHARS
+                && seen.insert(file.clone())
+        })
+        .take(MAX_PROJECT_FILES)
+        .collect()
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Project {
@@ -34,6 +66,9 @@ pub struct Project {
     /// Standing instructions added to the system prompt of the project's sessions.
     #[serde(default)]
     pub instructions: String,
+    /// Workspace-relative files that belong to the project.
+    #[serde(default)]
+    pub files: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -105,6 +140,7 @@ impl ProjectStore {
         });
         authority.projects.truncate(MAX_PROJECTS);
         for project in &mut authority.projects {
+            project.files = sanitized_files(&project.files);
             if project.instructions.chars().count() > MAX_INSTRUCTIONS_CHARS {
                 project.instructions = project
                     .instructions
@@ -159,6 +195,7 @@ impl ProjectStore {
             name: clean.to_string(),
             collapsed: false,
             instructions: String::new(),
+            files: Vec::new(),
         });
         self.write(&authority)?;
         let mut view = Self::view(&authority);
@@ -229,6 +266,51 @@ impl ProjectStore {
             .find(|project| project.id == id)
             .ok_or_else(|| format!("unknown project: {id}"))?;
         project.instructions = clean.to_string();
+        self.write(&authority)?;
+        Ok(Self::view(&authority))
+    }
+
+    /// Add one workspace-relative file to a project.
+    pub fn add_file(&self, id: &str, path: &str) -> Result<Value, String> {
+        let clean = path.trim();
+        if !valid_project_file(clean) {
+            return Err("a project file is a relative path inside the workspace".to_string());
+        }
+        if clean.chars().count() > MAX_FILE_CHARS {
+            return Err(format!(
+                "a project file path is limited to {MAX_FILE_CHARS} characters"
+            ));
+        }
+        let _guard = self.lock()?;
+        let mut authority = self.read()?;
+        let project = authority
+            .projects
+            .iter_mut()
+            .find(|project| project.id == id)
+            .ok_or_else(|| format!("unknown project: {id}"))?;
+        if !project.files.iter().any(|file| file == clean) {
+            if project.files.len() >= MAX_PROJECT_FILES {
+                return Err(format!(
+                    "at most {MAX_PROJECT_FILES} files per project are supported"
+                ));
+            }
+            project.files.push(clean.to_string());
+        }
+        self.write(&authority)?;
+        Ok(Self::view(&authority))
+    }
+
+    /// Remove one file from a project.
+    pub fn remove_file(&self, id: &str, path: &str) -> Result<Value, String> {
+        let clean = path.trim();
+        let _guard = self.lock()?;
+        let mut authority = self.read()?;
+        let project = authority
+            .projects
+            .iter_mut()
+            .find(|project| project.id == id)
+            .ok_or_else(|| format!("unknown project: {id}"))?;
+        project.files.retain(|file| file != clean);
         self.write(&authority)?;
         Ok(Self::view(&authority))
     }
@@ -323,6 +405,10 @@ mod tests {
                 .set_instructions(&id, "  Always answer in Chinese.  ")
                 .unwrap();
             store.assign("session-1", Some(&id)).unwrap();
+            store.add_file(&id, " docs/brief.md ").unwrap();
+            store.add_file(&id, "docs/brief.md").unwrap();
+            assert!(store.add_file(&id, "../escape.md").is_err());
+            assert!(store.add_file(&id, "C:/x.md").is_err());
             let too_long = "x".repeat(MAX_INSTRUCTIONS_CHARS + 1);
             assert!(store.set_instructions(&id, &too_long).is_err());
             assert!(store.set_instructions("missing", "x").is_err());
@@ -330,7 +416,15 @@ mod tests {
         let reopened = ProjectStore::open(temp.path()).unwrap();
         let project = reopened.project_for_session("session-1").unwrap().unwrap();
         assert_eq!(project.instructions, "Always answer in Chinese.");
+        assert_eq!(project.files, vec!["docs/brief.md"]);
         assert!(reopened.project_for_session("other").unwrap().is_none());
+        reopened.remove_file(&project.id, "docs/brief.md").unwrap();
+        assert!(reopened
+            .project_for_session("session-1")
+            .unwrap()
+            .unwrap()
+            .files
+            .is_empty());
     }
 
     #[test]

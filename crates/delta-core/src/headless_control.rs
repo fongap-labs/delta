@@ -2447,6 +2447,7 @@ mod tests {
             .projects()
             .set_instructions(id, "Always cite the source file.")
             .unwrap();
+        plane.projects().add_file(id, "notes/brief.md").unwrap();
         plane.projects().assign("project-run", Some(id)).unwrap();
         let hub = Arc::new(EventHub::default());
         let server =
@@ -2476,7 +2477,8 @@ mod tests {
             bodies
                 .iter()
                 .any(|body| body.contains("Project instructions")
-                    && body.contains("Always cite the source file")),
+                    && body.contains("Always cite the source file")
+                    && body.contains("notes/brief.md")),
             "{bodies:?}"
         );
     }

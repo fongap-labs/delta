@@ -908,6 +908,16 @@ impl CoreControlPlane {
                 prompt.push_str("\n\nProject instructions (standing, from the user's project):\n");
                 prompt.push_str(instructions);
             }
+            if !project.files.is_empty() {
+                prompt.push_str(
+                    "\n\nProject files (read one with read_file when a task needs it):\n",
+                );
+                for file in &project.files {
+                    prompt.push_str("- ");
+                    prompt.push_str(file);
+                    prompt.push('\n');
+                }
+            }
         }
         if mode.as_deref() == Some("plan") {
             prompt.push_str("\n\nPlan mode is active. Inspect and reason, but do not perform writes until the user explicitly approves the plan.");
