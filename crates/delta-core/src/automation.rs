@@ -91,6 +91,20 @@ impl AutomationStore {
             .and_then(Value::as_str)
             .map(str::trim)
             .filter(|pattern| !pattern.is_empty());
+        // An optional condition: the run starts only once this workspace file exists.
+        let run_if_file = payload
+            .get("run_if_file")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|path| !path.is_empty());
+        if let Some(path) = run_if_file {
+            if !valid_condition_path(path) {
+                return Ok(json!({
+                    "ok": false,
+                    "error": "run_if_file must be a relative path inside the workspace",
+                }));
+            }
+        }
         let workspace_text = payload
             .get("workspace")
             .and_then(Value::as_str)
@@ -131,6 +145,7 @@ impl AutomationStore {
             },
             "schedule_raw": schedule_raw,
             "workspace": payload.get("workspace").and_then(Value::as_str).unwrap_or_default(),
+            "run_if_file": run_if_file,
             "enabled": true,
             "next_run": next_run,
             "last_run": null,
@@ -274,6 +289,7 @@ impl AutomationStore {
             .tasks
             .due_tasks(now())?
             .into_iter()
+            .filter(|entry| condition_met(&entry.data))
             .map(|entry| {
                 let mut data = object_or_empty(entry.data);
                 data.remove("agent");
@@ -313,6 +329,10 @@ impl AutomationStore {
 
         let mut prepared = Vec::with_capacity(due.len());
         for (task_id, data) in due {
+            // The condition is re-checked every tick; an unmet one leaves the schedule untouched.
+            if !condition_met(&data) {
+                continue;
+            }
             let next = next_task_run(&data, true);
             let enabled = next.is_some();
             let mut task = object_or_empty(data.clone());
@@ -812,6 +832,36 @@ fn now() -> f64 {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|duration| duration.as_secs_f64())
         .unwrap_or_default()
+}
+
+/// A condition path is relative to the workspace: no absolute path, no `..`.
+fn valid_condition_path(path: &str) -> bool {
+    let path = std::path::Path::new(path);
+    !path.as_os_str().is_empty()
+        && !path.is_absolute()
+        && !path.components().any(|part| {
+            matches!(
+                part,
+                std::path::Component::ParentDir
+                    | std::path::Component::RootDir
+                    | std::path::Component::Prefix(_)
+            )
+        })
+}
+
+/// Whether a task's optional condition is met (a workspace file exists).
+fn condition_met(data: &Value) -> bool {
+    let Some(path) = data.get("run_if_file").and_then(Value::as_str) else {
+        return true;
+    };
+    let workspace = data
+        .get("workspace")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    if workspace.trim().is_empty() {
+        return false;
+    }
+    std::path::Path::new(workspace).join(path).is_file()
 }
 
 fn next_run(cron: Option<&str>, fire_at: Option<&str>) -> Option<f64> {
@@ -1619,6 +1669,35 @@ mod tests {
             .error_message
             .unwrap_or_default();
         assert!(message.contains("title and instructions are required"));
+    }
+
+    #[test]
+    fn a_condition_file_gates_a_due_run() {
+        let temp = tempfile::tempdir().unwrap();
+        let workspace = temp.path().join("ws");
+        std::fs::create_dir_all(&workspace).unwrap();
+        let store = AutomationStore::open(temp.path()).unwrap();
+        let created = store
+            .create(&json!({
+                "title": "Gated", "instructions": "Run",
+                "fire_at": "2000-01-01T00:00:00Z",
+                "workspace": workspace.to_string_lossy(),
+                "run_if_file": "ready.txt",
+            }))
+            .unwrap();
+        assert_eq!(created["ok"], true, "{created}");
+        assert!(store.due().unwrap().is_empty());
+        assert!(store.claim_due_runs().unwrap().is_empty());
+        std::fs::write(workspace.join("ready.txt"), "go").unwrap();
+        assert_eq!(store.due().unwrap().len(), 1);
+        assert_eq!(store.claim_due_runs().unwrap().len(), 1);
+        let refused = store
+            .create(&json!({
+                "title": "Bad", "instructions": "Run",
+                "cron": "0 9 * * *", "run_if_file": "../x",
+            }))
+            .unwrap();
+        assert_eq!(refused["ok"], false, "{refused}");
     }
 
     #[test]

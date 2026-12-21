@@ -862,7 +862,7 @@
       "dependsOn": ["NAT-01"],
       "status": "PARTIAL",
       "files": ["crates/delta-core/src/automation.rs", "crates/delta-core/src/taskstore.rs"],
-      "implementation": "KEEP：定时/一次性/文件夹触发、后台运行、Inbox、恢复、幂等与副作用记录、执行历史。IMPROVE：条件分支、并行与失败回退的可复用工作流模板。",
+      "implementation": "KEEP：定时/一次性/文件夹触发、后台运行、Inbox、恢复、幂等与副作用记录、执行历史。IMPROVE：条件分支（已实现 run_if_file 门控：工作区相对路径存在才运行，due 与 claim_due_runs 同时求值）、并行与失败回退的可复用工作流模板。",
       "acceptance": "复用现有调度组合，不建第二套工作流引擎。",
       "evidence": ["automation 26 项通过", "folder_trigger 4 项通过", "headless_serve 集成测试通过"],
       "blocker": null
