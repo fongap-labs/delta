@@ -623,9 +623,11 @@
         "a_delegate_turn_runs_through_the_a2a_client: 1 passed（DelegateRunner 选中 A2A Agent，完成任务并返回 the answer）",
         "a_delegate_resume_point_continues_the_a2a_task: 1 passed（resume point 携带 context 与 task_id，下一轮继续同一 A2A 任务并得到第二个回答）",
         "a_delegated_artifact_is_registered_in_the_workspace: 1 passed（ACP/A2A artifactUpdate 的二进制 part → AgentEvent::Artifact → Runtime 写入工作区 a2a/<run>/<file> 并登记 Artifact）",
-        "A2A SSE 改为 chunked 结束，客户端能正常读到 EOF（此前订阅会等待 120s 超时）"
+        "A2A SSE 改为 chunked 结束，客户端能正常读到 EOF（此前订阅会等待 120s 超时）",
+        "a_delegated_a2a_artifact_is_registered_in_the_workspace: 1 passed（完整链路：A2A Server 的 Task 快照 artifact → A2aAgentSession → DelegateOutcome → Runtime 写入外部工作区并登记 Artifact 账本）",
+        "官方 SDK 双向互操作见 A2A-09"
       ],
-      "blocker": "与独立 A2A 实现的互操作测试需要外部实现（A2A-09）。"
+      "blocker": null
     },
     {
       "id": "A2A-05",
