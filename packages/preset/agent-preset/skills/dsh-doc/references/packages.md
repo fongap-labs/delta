@@ -172,6 +172,7 @@
 | `@deepseek-ai/dsh-agent-instructions` | 是 |
 | `@deepseek-ai/dsh-file-reference-local` | 是 |
 | `@deepseek-ai/dsh-harness-dev-context` | 否 |
+| `@deepseek-ai/dsh-latest-reminder` | 是 |
 | `@deepseek-ai/dsh-session-reference` | 是 |
 | `@deepseek-ai/dsh-time-context` | 是 |
 | `@deepseek-ai/dsh-tmux-context` | 是 |
@@ -428,6 +429,7 @@
 | `@deepseek-ai/dsh-storage` | 否 |
 | `@deepseek-ai/dsh-storage-domain` | 是 |
 | `@deepseek-ai/dsh-storage-json` | 是 |
+| `@deepseek-ai/dsh-storage-sqlite` | 是 |
 
 ## subagent
 

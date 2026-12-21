@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterAll, describe, expect, it } from 'vitest'
 import { runKvBackendContract } from '../../storage/tests/contract.ts'
-import { SqliteStorageBackend } from '../src/index.ts'
+import { SqliteStorageBackend } from '../src/backend.ts'
 
 const roots: string[] = []
 

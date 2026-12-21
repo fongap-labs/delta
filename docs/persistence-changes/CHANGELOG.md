@@ -7,6 +7,49 @@ kind: persistence-change-changelog
 
 本时间线按日期倒序排列。每条记录保留兼容性决策和验证证据，并对应同 ID 的机器 schema 快照。
 
+## 2026-12-21-context-source-kinds
+
+### 概述
+
+新增 latest-reminder 与 plugin-reference 两种 user 消息来源，均为宿主侧上下文插件在真人输入之后追加的 user 角色消息。
+
+### 声明
+
+```yaml persistence-change
+schemaVersion: 1
+id: 2026-12-21-context-source-kinds
+baseline: false
+changes:
+  - root: "event:agent/inbox/spliced"
+    previous: "2026-12-11-side-chat-return-source"
+    after: "9f1e0377c463d5b0bcbfd03feceb185fbc1a3f9292349fdc95187c37a7f4df94"
+    decision: same-version
+  - root: "event:developer/message"
+    previous: "2026-12-11-side-chat-return-source"
+    after: "4b5c9bc00d1a2127a0016612b5e1228a33162af8bf479ffc4f777c32a141c79b"
+    decision: same-version
+  - root: "event:session/title-llm-request"
+    previous: "2026-12-11-side-chat-return-source"
+    after: "fc78dbd77be10cbec7453bd05335b4ead29d5faabd5dab93264056d839765e46"
+    decision: same-version
+  - root: "event:user/message"
+    previous: "2026-12-11-side-chat-return-source"
+    after: "776a0b66cc7acee9ff513942cf7fbdfef6c9b380c04c46183d23b07d408c9df8"
+    decision: same-version
+```
+
+### 兼容性
+
+旧读取方把未知来源当作普通用户文本处理，不会丢失或误解已有事件；本轮没有字段删除、重命名或类型收窄，因此选择同版本兼容（same-version）。
+
+### 验证
+
+node scripts/delta-task-verify.mjs --validate 通过；pnpm run verify-persistence-changes 通过；相关包测试（latest-reminder 14/14、plugin-manager 含 plugin-reference 15/16，唯一失败为符号链接权限）。
+
+### 开发备注
+
+无。
+
 ## 2026-12-11-side-chat-return-source
 
 ### 概述
