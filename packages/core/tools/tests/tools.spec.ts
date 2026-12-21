@@ -22,8 +22,9 @@ import { registerExperienceTools } from '../../../delta/memory/src/experience-to
 import { queryKnowledge, recordKnowledge, reviseKnowledge, verifyKnowledge, type KnowledgeEntry, type KnowledgeTable } from '../../../delta/memory/src/knowledge.ts'
 import { registerKnowledgeTools } from '../../../delta/memory/src/knowledge-tools.ts'
 import { registerMemoryTools, type MemoryRecord } from '../../../delta/memory/src/workspace-memory-tools.ts'
-import { isCorroborated, queryClaims, recordEvidence, type ResearchClaim, type ResearchTable } from '../../../delta/memory/src/research.ts'
-import { registerResearchTools } from '../../../delta/memory/src/research-tools.ts'
+import { isCorroborated, queryClaims, recordEvidence, type ResearchClaim, type ResearchTable } from '../../../delta/research/src/research.ts'
+import { registerResearchTools } from '../../../delta/research/src/research-tools.ts'
+import DeltaResearch from '../../../delta/research/src/index.ts'
 
 declare module '@deepseek-ai/dsh-llm' {
   interface MessageSourceMap {
@@ -3464,7 +3465,7 @@ describe('Delta research evidence capability', () => {
       ctx.provide('workspaceRegistry', { get: () => ({ title: 'A', sessionIds: ['session-ws-a'] }) } as never)
       ctx.provide('approval', { requiresApprovalForEveryTool: () => false, request: async () => 'allowed-once' } as never)
       ctx.provide('storageDomain', { open: async () => ({ table: () => deltaResearchTable(), close: async () => {} }) } as never)
-      const fiber = await ctx.plugin(DeltaMemory, { enableResearch: enable })
+      const fiber = await ctx.plugin(DeltaResearch, { enableResearch: enable })
       expect(ctx.tools.get('research_evidence') !== undefined).toBe(enable)
       await fiber.dispose()
     }

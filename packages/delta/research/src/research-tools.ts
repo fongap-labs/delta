@@ -2,8 +2,8 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-user-approval'
-import en from './locale/en-US.json' with { type: 'json' }
-import zh from './locale/zh-CN.json' with { type: 'json' }
+import en from '@delta/memory/locale/en-US.json' with { type: 'json' }
+import zh from '@delta/memory/locale/zh-CN.json' with { type: 'json' }
 import {
   forgetClaim,
   normalizeStatement,
@@ -13,7 +13,7 @@ import {
   type ResearchClaim,
   type ResearchTable,
 } from './research.ts'
-import { approvalExec, approvalText, boundedString, requireWorkspace, requestApproval, serialize } from './guards.ts'
+import { approvalExec, approvalText, boundedString, requireWorkspace, requestApproval, serialize } from '@delta/memory/guards'
 
 const MAX_STATEMENT_LENGTH = 4000
 const MAX_URL_LENGTH = 2048

@@ -16216,6 +16216,43 @@
           "commands": [],
           "inputs": [],
           "evidence": []
+        },
+        {
+          "id": "G93-A02",
+          "description": "R-A01 源码边界：Memory 不依赖 Research，Research 只使用 Memory 公开子路径（guards、locale），无私有实现跨包导入",
+          "test_entry": "scripts/acceptance/research-boundary.mjs",
+          "commands": [
+            "node scripts/acceptance/research-boundary.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/research-boundary.mjs",
+            "packages/delta/memory/src",
+            "packages/delta/research/src"
+          ],
+          "evidence": []
+        },
+        {
+          "id": "G93-A03",
+          "description": "R02 后回归：类型检查、核心工具测试（含迁移后的 research 工具）、办公与 Delta 包测试、DSH 自主性清单、运行时闭包基线均通过",
+          "test_entry": "packages/core/tools/tests/tools.spec.ts",
+          "commands": [
+            "pnpm run typecheck",
+            "node node_modules/vitest/vitest.mjs run packages/core/tools --reporter=dot",
+            "node node_modules/vitest/vitest.mjs run packages/document packages/delta --reporter=dot",
+            "pnpm exec tsx scripts/verify-delta-autonomy.ts",
+            "pnpm exec tsx engine/closure.ts"
+          ],
+          "inputs": [
+            "packages/delta/memory",
+            "packages/delta/research",
+            "packages/core/tools/tests/tools.spec.ts",
+            "packages/bundle/web-app",
+            "tsconfig.base.json",
+            "tsconfig.host.json",
+            "engine/closure.json",
+            "pnpm-lock.yaml"
+          ],
+          "evidence": []
         }
       ]
     }
