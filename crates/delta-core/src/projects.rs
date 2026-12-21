@@ -408,6 +408,8 @@ mod tests {
             store.add_file(&id, " docs/brief.md ").unwrap();
             store.add_file(&id, "docs/brief.md").unwrap();
             assert!(store.add_file(&id, "../escape.md").is_err());
+            assert!(store.add_file(&id, "/absolute.md").is_err());
+            #[cfg(windows)]
             assert!(store.add_file(&id, "C:/x.md").is_err());
             let too_long = "x".repeat(MAX_INSTRUCTIONS_CHARS + 1);
             assert!(store.set_instructions(&id, &too_long).is_err());
