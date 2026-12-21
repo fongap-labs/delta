@@ -740,6 +740,219 @@ impl A2aClient {
     }
 }
 
+// ---- agent adapter ---------------------------------------------------------------------------
+
+/// An external A2A agent as Delta's [`crate::agent_adapter::AgentAdapter`], so the
+/// existing Delegate and Team machinery can drive it without an A2A-specific
+/// orchestrator.
+pub struct A2aAgentAdapter {
+    descriptor: crate::agent_adapter::AgentDescriptor,
+    client: std::sync::Arc<A2aClient>,
+}
+
+impl A2aAgentAdapter {
+    pub fn new(descriptor: crate::agent_adapter::AgentDescriptor, client: A2aClient) -> Self {
+        Self {
+            descriptor,
+            client: std::sync::Arc::new(client),
+        }
+    }
+}
+
+impl crate::agent_adapter::AgentAdapter for A2aAgentAdapter {
+    fn descriptor(&self) -> &crate::agent_adapter::AgentDescriptor {
+        &self.descriptor
+    }
+
+    fn start(
+        &self,
+        request: crate::agent_adapter::AgentStartRequest,
+    ) -> Result<Box<dyn crate::agent_adapter::AgentSession>, crate::agent_adapter::AgentAdapterError>
+    {
+        use crate::agent_adapter::AgentAdapterError;
+
+        let message = a2a::Message {
+            message_id: format!("m_{}", uuid::Uuid::new_v4().simple()),
+            context_id: Some(request.session_id.clone()),
+            task_id: None,
+            role: a2a::Role::User,
+            parts: vec![a2a::Part::text(request.prompt)],
+            metadata: None,
+            extensions: None,
+            reference_task_ids: None,
+        };
+        let task = self
+            .client
+            .send_message(message)
+            .map_err(AgentAdapterError::Protocol)?;
+        let (sender, events) = std::sync::mpsc::channel();
+        let client = self.client.clone();
+        let streamed = task.id.clone();
+        std::thread::Builder::new()
+            .name("delta-a2a-subscribe".to_string())
+            .spawn(move || {
+                let _ = client.subscribe(&streamed, |value| sender.send(value).is_ok());
+            })
+            .map_err(|error| AgentAdapterError::Spawn(error.to_string()))?;
+        Ok(Box::new(A2aAgentSession {
+            session_id: request.session_id,
+            task_id: task.id,
+            client: self.client.clone(),
+            budget: request.budget,
+            started: std::time::Instant::now(),
+            usage: crate::agent_adapter::AgentBudgetUsage::default(),
+            events,
+            pending: std::collections::VecDeque::new(),
+            answer: String::new(),
+            is_terminal: false,
+        }))
+    }
+}
+
+struct A2aAgentSession {
+    session_id: String,
+    task_id: String,
+    client: std::sync::Arc<A2aClient>,
+    budget: crate::agent_adapter::AgentBudget,
+    started: std::time::Instant,
+    usage: crate::agent_adapter::AgentBudgetUsage,
+    events: std::sync::mpsc::Receiver<Value>,
+    pending: std::collections::VecDeque<crate::agent_adapter::AgentEvent>,
+    answer: String,
+    is_terminal: bool,
+}
+
+impl A2aAgentSession {
+    fn observe(&mut self, value: Value) {
+        if self.is_terminal {
+            return;
+        }
+        let result = value.get("result").cloned().unwrap_or(Value::Null);
+        if let Some(task) = result.get("task") {
+            self.note_text(task.pointer("/status/message/parts/0/text"));
+            self.note_state(task.pointer("/status/state"));
+        }
+        if let Some(update) = result.get("statusUpdate") {
+            self.note_text(update.pointer("/status/message/parts/0/text"));
+            self.note_state(update.pointer("/status/state"));
+        }
+        if let Some(update) = result.get("artifactUpdate") {
+            self.note_text(update.pointer("/artifact/parts/0/text"));
+        }
+    }
+
+    fn note_text(&mut self, text: Option<&Value>) {
+        let Some(text) = text.and_then(Value::as_str).filter(|text| !text.is_empty()) else {
+            return;
+        };
+        if self.answer.ends_with(text) {
+            return;
+        }
+        self.answer.push_str(text);
+        self.pending
+            .push_back(crate::agent_adapter::AgentEvent::TextDelta {
+                text: text.to_string(),
+            });
+    }
+
+    fn note_state(&mut self, state: Option<&Value>) {
+        use crate::agent_adapter::AgentEvent;
+
+        let Some(state) = state.and_then(Value::as_str) else {
+            return;
+        };
+        match state {
+            "TASK_STATE_COMPLETED" => {
+                self.is_terminal = true;
+                self.pending.push_back(AgentEvent::Completed {
+                    final_text: std::mem::take(&mut self.answer),
+                });
+            }
+            "TASK_STATE_FAILED" | "TASK_STATE_REJECTED" => {
+                self.is_terminal = true;
+                self.pending.push_back(AgentEvent::Failed {
+                    error: format!("the remote A2A task ended: {state}"),
+                });
+            }
+            "TASK_STATE_CANCELED" => {
+                self.is_terminal = true;
+                self.pending.push_back(AgentEvent::Cancelled);
+            }
+            _ => {}
+        }
+    }
+}
+
+impl crate::agent_adapter::AgentSession for A2aAgentSession {
+    fn session_id(&self) -> &str {
+        &self.session_id
+    }
+
+    fn next_event(
+        &mut self,
+        timeout: std::time::Duration,
+    ) -> Result<Option<crate::agent_adapter::AgentEvent>, crate::agent_adapter::AgentAdapterError>
+    {
+        use crate::agent_adapter::AgentAdapterError;
+
+        let deadline = std::time::Instant::now() + timeout;
+        loop {
+            if let Some(event) = self.pending.pop_front() {
+                return Ok(Some(event));
+            }
+            if self.is_terminal {
+                return Ok(None);
+            }
+            let left = deadline.saturating_duration_since(std::time::Instant::now());
+            if left.is_zero() {
+                return Ok(None);
+            }
+            match self.events.recv_timeout(left) {
+                // A frame that maps to no Delta event (for example the first Task
+                // replay in `working`) is not the end of the wait.
+                Ok(value) => self.observe(value),
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => return Ok(None),
+                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                    return Err(AgentAdapterError::Exited(None))
+                }
+            }
+        }
+    }
+
+    fn approve(
+        &mut self,
+        approval_id: &str,
+        _decision: crate::agent_adapter::AgentApprovalDecision,
+    ) -> Result<(), crate::agent_adapter::AgentAdapterError> {
+        Err(crate::agent_adapter::AgentAdapterError::Refused(format!(
+            "the A2A task has no Delta approval {approval_id}; answer it on the remote agent"
+        )))
+    }
+
+    fn cancel(&mut self) -> Result<(), crate::agent_adapter::AgentAdapterError> {
+        self.client
+            .cancel_task(&self.task_id)
+            .map(|_| ())
+            .map_err(crate::agent_adapter::AgentAdapterError::Protocol)
+    }
+
+    fn resume(&mut self) -> Result<(), crate::agent_adapter::AgentAdapterError> {
+        Err(crate::agent_adapter::AgentAdapterError::Refused(
+            "an A2A session cannot be resumed; send a new message to the context".to_string(),
+        ))
+    }
+
+    fn budget(&self) -> &crate::agent_adapter::AgentBudget {
+        &self.budget
+    }
+
+    fn usage(&self) -> crate::agent_adapter::AgentBudgetUsage {
+        let mut usage = self.usage;
+        usage.wall_ms = self.started.elapsed().as_millis() as u64;
+        usage
+    }
+}
+
 fn now_seconds() -> f64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)

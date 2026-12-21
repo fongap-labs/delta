@@ -1458,6 +1458,97 @@ mod tests {
         assert!(client.cancel_task(&task.id).is_err());
     }
 
+    struct AllowAll;
+
+    impl crate::agent_delegate::DelegateApproval for AllowAll {
+        fn decide(
+            &mut self,
+            _request: &crate::agent_adapter::AgentApprovalRequest,
+        ) -> Result<crate::agent_adapter::AgentApprovalDecision, String> {
+            Ok(crate::agent_adapter::AgentApprovalDecision::AllowOnce)
+        }
+    }
+
+    #[test]
+    fn a_delegate_turn_runs_through_the_a2a_client() {
+        use crate::agent_adapter::{
+            AgentAdapterRegistry, AgentBudget, AgentCapabilities, AgentDescriptor, AgentProtocol,
+            AgentStartRequest,
+        };
+        use crate::agent_delegate::{DelegateRunner, DelegateState};
+        use crate::agent_orchestrator::AgentOrchestrator;
+        use crate::runtime::tests::{RetryMockProvider, RetryReply};
+
+        let temp = tempfile::tempdir().unwrap();
+        let provider = RetryMockProvider::start(vec![RetryReply::Complete("the answer")]);
+        let authority = crate::ModelAuthority::open(temp.path()).unwrap();
+        authority
+            .set_provider(
+                "mock",
+                Some("openai"),
+                &json!({
+                    "base_url": provider.base_url,
+                    "api_key": "test-key",
+                    "api_mode": "chat",
+                }),
+            )
+            .unwrap();
+        authority.add_model("mock:mock-model").unwrap();
+        authority.set_default_model("mock:mock-model").unwrap();
+        crate::egress::set_default_level(temp.path(), crate::egress::EgressLevel::Open, false)
+            .unwrap();
+        let plane = Arc::new(CoreControlPlane::open(temp.path()).unwrap());
+        let hub = Arc::new(EventHub::default());
+        let server =
+            HeadlessHttpServer::start(plane, hub, "127.0.0.1:0", "secret".into()).unwrap();
+
+        let client = crate::a2a_protocol::A2aClient::new(
+            &format!("http://{}", server.address()),
+            "secret",
+            None,
+        )
+        .unwrap();
+        let descriptor = AgentDescriptor {
+            id: "a2a-local".to_string(),
+            title: "Local A2A agent".to_string(),
+            version: "0.1.0".to_string(),
+            protocols: vec![AgentProtocol::A2a],
+            capabilities: AgentCapabilities {
+                streaming: true,
+                cancel: true,
+                approvals: false,
+                tools: false,
+                budget: true,
+                resume: false,
+            },
+        };
+        let mut registry = AgentAdapterRegistry::default();
+        registry
+            .register(Arc::new(crate::a2a_protocol::A2aAgentAdapter::new(
+                descriptor, client,
+            )))
+            .unwrap();
+        let orchestrator = AgentOrchestrator::new(registry);
+        let request = AgentStartRequest {
+            session_id: "delegate-a2a".to_string(),
+            workspace: None,
+            prompt: "hello".to_string(),
+            model: None,
+            budget: AgentBudget::default(),
+            resume: None,
+            context: Value::Null,
+        };
+        let mut runner =
+            DelegateRunner::start(&orchestrator, AgentCapabilities::default(), request).unwrap();
+        let outcome = runner.run(&mut AllowAll, Duration::from_secs(60)).unwrap();
+        assert_eq!(outcome.state, DelegateState::Completed, "{outcome:?}");
+        assert!(
+            outcome.final_text.contains("the answer"),
+            "{}",
+            outcome.final_text
+        );
+    }
+
     #[test]
     fn the_a2a_client_retries_reads_but_gives_up() {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
