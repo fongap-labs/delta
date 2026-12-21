@@ -33,6 +33,8 @@ export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolic
   'packages/delta/forge': { category: 'optional', reason: 'Delta-owned Forge integration enabled by an explicitly selected bundle patch.' },
   'packages/delta/memory': { category: 'optional', reason: 'Delta-owned memory capability enabled by an explicitly selected bundle patch.' },
   'packages/delta/worktree': { category: 'optional', reason: 'Delta-owned worktree integration enabled by an explicitly selected bundle patch.' },
+  'packages/context/latest-reminder': { category: 'optional', reason: 'Opt-in user metadata context line mounted by profiles that want it.' },
+  'packages/storage/storage-sqlite': { category: 'optional', reason: 'Selected through profile patches when a deployment wants a SQLite-backed storage medium.' },
   'packages/subagent/subagent-acp': { category: 'optional', reason: 'Requires a configured external ACP agent command.' },
   'packages/subagent/subagent-claude-code': { category: 'optional', reason: 'Separately installed native Claude Code agent integration.' },
   'packages/subagent/subagent-codex': { category: 'optional', reason: 'Separately installed native Codex agent integration.' },

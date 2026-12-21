@@ -6,7 +6,7 @@
     "retained-mature-technology": 8,
     "delta-owned-product": 4,
     "delta-owned-capability": 6,
-    "delta-managed-runtime-and-capability-source": 297,
+    "delta-managed-runtime-and-capability-source": 299,
     "optional-integration-or-compatibility": 20,
     "test-support": 8
   },
@@ -664,6 +664,11 @@
     {
       "name": "@deepseek-ai/dsh-harness-dev-context",
       "directory": "packages/context/harness-dev-context",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-latest-reminder",
+      "directory": "packages/context/latest-reminder",
       "category": "delta-managed-runtime-and-capability-source"
     },
     {
@@ -1369,6 +1374,11 @@
     {
       "name": "@deepseek-ai/dsh-storage-json",
       "directory": "packages/storage/storage-json",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-storage-sqlite",
+      "directory": "packages/storage/storage-sqlite",
       "category": "delta-managed-runtime-and-capability-source"
     },
     {
