@@ -52,6 +52,9 @@ name = "delta-bench"
 path = "src/bin/delta_bench.rs"
 
 [dependencies]
+# Official A2A v1 protocol types (a2aproject/a2a-rs, crate `a2a-lf`). The async
+# client/server crates are not used: Delta keeps its own sync transports.
+a2a-lf = "0.4.4"
 base64 = "0.22"
 cap-fs-ext = "=4.0.3"
 cap-std = "=4.0.3"
