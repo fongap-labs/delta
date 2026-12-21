@@ -30,6 +30,7 @@ import { checkParameterNames, checkRenderArguments, checkConversionArguments, ex
 import { renderFileContent, renderImagesContent, type OfficeFileFormats, type OfficeFileValue,
   type OfficeRenderValue } from './content.ts'
 import { OFFICE_KIT_FAILURE_CODES, OfficeToolError } from './error.ts'
+import { commitStagedOutput, discardStaged, resolveOutputTarget, stagePath } from './output.ts'
 import { resolveOfficePython, runOfficeCrossCheck, runOfficeData, runOfficePdf, runOfficePresentation, runOfficeRevision, runOfficeWorkbook, type RevisionOperation } from './revision.ts'
 
 export type { OfficeToolErrorCode } from './error.ts'
@@ -500,12 +501,21 @@ export function apply(ctx: Context, config: Config): void {
                           ? { op: 'insert_after', find: args.find as string, text: args.replace as string }
                           : { op: mode, find: args.find as string, ...args.replace === undefined ? {} : { replace: args.replace } }]
                         : [{ op: resolution === 'accept' ? 'accept_all' : 'reject_all' }]
-      const result = await runOfficeRevision(resolveOfficePython(), {
-        input: resolve(cwd, args.input),
-        output: resolve(cwd, args.output),
-        author: args.author ?? 'Delta',
-        operations,
-      })
+      const output = resolveOutputTarget(ctx.fs.processPath(target), args.output, cwd)
+      const staged = stagePath(output)
+      let result
+      try {
+        result = await runOfficeRevision(resolveOfficePython(), {
+          input: resolve(cwd, args.input),
+          output: staged,
+          author: args.author ?? 'Delta',
+          operations,
+        }, exec.signal)
+        commitStagedOutput(staged, output, exec.signal)
+      } catch (error) {
+        discardStaged(staged)
+        throw error
+      }
       return {
         operation: 'revise' as const,
         input: args.input,

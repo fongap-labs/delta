@@ -1,6 +1,6 @@
 /** Packaged-Python bridge for tracked-change Word revisions. */
 
-import { spawn } from 'node:child_process'
+import { spawn, type ChildProcess } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -9,21 +9,60 @@ import { OfficeToolError } from './error.ts'
 
 const REVISION_TIMEOUT_MS = 120_000
 
+/** Largest combined engine output kept in memory; beyond it the engine is stopped. */
+const MAX_CAPTURE_BYTES = 1024 * 1024
+
+/** Stop one engine process and its descendants. */
+function killTree(child: ChildProcess): void {
+  if (child.pid === undefined) return
+  if (process.platform === 'win32') {
+    spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' })
+  } else {
+    child.kill('SIGKILL')
+  }
+}
+
 /** Run the interpreter with a JSON request on stdin and bounded output. */
-function runPython(python: string, args: readonly string[], input: string): Promise<string> {
+function runPython(python: string, args: readonly string[], input: string, signal?: AbortSignal): Promise<string> {
   return new Promise((resolveOutput, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason ?? new Error('The operation was cancelled.'))
+      return
+    }
     const child = spawn(python, [...args], { windowsHide: true })
-    let stdout = ''
-    let stderr = ''
-    const timer = setTimeout(() => child.kill(), REVISION_TIMEOUT_MS)
-    child.stdout.on('data', (chunk: Buffer) => { stdout += chunk.toString('utf8') })
-    child.stderr.on('data', (chunk: Buffer) => { stderr += chunk.toString('utf8') })
-    child.on('error', (error) => { clearTimeout(timer); reject(error) })
-    child.on('close', (code) => {
+    const stdout: Buffer[] = []
+    const stderr: Buffer[] = []
+    let captured = 0
+    let settled = false
+    const settle = (action: () => void) => {
+      if (settled) return
+      settled = true
       clearTimeout(timer)
-      if (code === 0) resolveOutput(stdout)
-      else reject(new Error(`exit ${String(code)}: ${stderr.trim().slice(0, 2000)}`))
-    })
+      signal?.removeEventListener('abort', onAbort)
+      action()
+    }
+    const stop = (error: Error) => {
+      killTree(child)
+      settle(() => reject(error))
+    }
+    const timer = setTimeout(() => stop(new Error(`the engine timed out after ${REVISION_TIMEOUT_MS} ms`)), REVISION_TIMEOUT_MS)
+    const onAbort = () => stop(signal?.reason instanceof Error ? signal.reason : new Error('The operation was cancelled.'))
+    signal?.addEventListener('abort', onAbort, { once: true })
+    const collect = (chunks: Buffer[], chunk: Buffer) => {
+      captured += chunk.length
+      if (captured > MAX_CAPTURE_BYTES) {
+        stop(new Error(`the engine output exceeded ${MAX_CAPTURE_BYTES} bytes`))
+        return
+      }
+      chunks.push(chunk)
+    }
+    child.stdout.on('data', (chunk: Buffer) => collect(stdout, chunk))
+    child.stderr.on('data', (chunk: Buffer) => collect(stderr, chunk))
+    child.on('error', error => settle(() => reject(error)))
+    child.on('close', code => settle(() => {
+      if (code === 0) resolveOutput(Buffer.concat(stdout).toString('utf8'))
+      else reject(new Error(`exit ${String(code)}: ${Buffer.concat(stderr).toString('utf8').trim().slice(0, 2000)}`))
+    }))
     child.stdin.end(input)
   })
 }
@@ -206,17 +245,21 @@ export function resolveOfficePython(primaryRuntime = process.env.DSH_PRIMARY_RUN
  * Apply tracked-change operations to one Word document through the packaged Python.
  * @param python - bundled interpreter path.
  * @param request - input, output, author, and operations.
+ * @param signal - caller cancellation; an aborted call rejects with its reason.
  * @returns the engine's per-operation report.
  * @throws OfficeToolError when the engine rejects the request or fails.
  */
 export async function runOfficeRevision(
   python: string,
   request: { readonly input: string; readonly output: string; readonly author: string; readonly operations: readonly RevisionOperation[] },
+  signal?: AbortSignal,
 ): Promise<RevisionResult> {
   try {
-    const stdout = await runPython(python, [REVISION_SCRIPT], JSON.stringify(request))
+    const stdout = await runPython(python, [REVISION_SCRIPT], JSON.stringify(request), signal)
     return JSON.parse(stdout.trim()) as RevisionResult
   } catch (error) {
+    // Cancellation is the caller's own state, not an engine failure.
+    if (signal?.aborted) throw signal.reason ?? error
     const detail = error instanceof Error ? error.message : String(error)
     throw new OfficeToolError(`Word revision failed: ${detail}`, 'OFFICE_CONVERSION_FAILED', { cause: error })
   }

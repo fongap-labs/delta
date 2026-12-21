@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-21T17:36:30.850Z",
+  "last_updated": "2026-12-21T18:59:59.898Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -7169,7 +7169,7 @@
         "G10.05",
         "G10.08"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -7636,7 +7636,7 @@
         "G11",
         "G13"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -8677,7 +8677,7 @@
         "G11",
         "G19"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -8756,7 +8756,7 @@
         "G19",
         "G20"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -8846,7 +8846,7 @@
       "depends_on": [
         "G21"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -8993,7 +8993,7 @@
       "depends_on": [
         "G22"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -11790,7 +11790,7 @@
       "id": "G48",
       "name": "Office ?????????",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "baseline": "main?Office ????????????????????????????????????????????? Windows ??????",
@@ -15146,6 +15146,354 @@
               "pr": null
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "G76",
+      "name": "P1 引擎锁与隔离构建基线",
+      "depends_on": [
+        "G75"
+      ],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应《Delta Custom 架构重构开发指令·内置插件版》P1 与 5.1。engine/lock.json 是上游版本唯一人工选择点，锁定 deepseek-harness 5cbf6b8d614020bb10f4c1343b0f26c61a40767f（2026-12-14，最近一次已分析的上游 master）。engine/build.ts 离线校验锁结构、补丁摘要、引擎工程不得进入根 workspace、上游包面与工作区差异；--refresh-surface 由外部 GitHub tree 清单重写上游包面；--manifest 产出运行时清单。上游面 461 包（正式 380、排除实验 81），工作区 341 包，缺失 50、Delta 独有 11。",
+      "acceptance": [
+        {
+          "id": "G76-A01",
+          "description": "engine/lock.json 离线校验通过：锁结构有效、补丁摘要一致、engine 不属于根 workspace、upstream-surface.json 与锁定提交一致，并输出上游与工作区差异清单",
+          "test_entry": "engine/build.ts",
+          "commands": [
+            "pnpm exec tsx engine/build.ts"
+          ],
+          "inputs": [
+            "engine/build.ts",
+            "engine/lock.json",
+            "engine/upstream-surface.json",
+            "package.json",
+            "pnpm-workspace.yaml"
+          ],
+          "evidence": [
+            {
+              "source_sha": "d547c5d88cfb7d0a33adce3cf2c60d7f78b176de",
+              "command": "pnpm exec tsx engine/build.ts",
+              "test_entry": "engine/build.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:26e09d19f3318f30737168713978cdd05db46d98d0033b81dfc25c69f0340edc",
+              "input_fingerprint": "sha256:c821f9c40bf5aac278a5f4243be818ebd9ac4b8937bbf941589759229829a871",
+              "recorded_at": "2026-12-21T17:45:32.014Z",
+              "pr": null
+            },
+            {
+              "source_sha": "d5b030d3f541db75d44f06a0c6640e17b2306061",
+              "command": "pnpm exec tsx engine/build.ts",
+              "test_entry": "engine/build.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:26e09d19f3318f30737168713978cdd05db46d98d0033b81dfc25c69f0340edc",
+              "input_fingerprint": "sha256:bc610f987f25e879810f692400582cc21fc34a6a5ab07ef0e0e26d7e1cbad74d",
+              "recorded_at": "2026-12-21T17:50:14.531Z",
+              "pr": null
+            }
+          ]
+        },
+        {
+          "id": "G76-A02",
+          "description": "旧工程按基线完整构建通过（与 P0 基线同一命令）",
+          "test_entry": "scripts/build.ts",
+          "commands": [
+            "pnpm run build"
+          ],
+          "inputs": [
+            "package.json",
+            "pnpm-lock.yaml",
+            "tsconfig.json",
+            "tsconfig.base.json",
+            "tsconfig.host.json",
+            "tsconfig.client.json",
+            "tsconfig.base.client.json",
+            "tsdown.config.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "d547c5d88cfb7d0a33adce3cf2c60d7f78b176de",
+              "command": "pnpm run build",
+              "test_entry": "scripts/build.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:9d8ca60e81a294dc1efda0a7f121fa1b6d63047e8239aa6597b0240a78aa130f",
+              "input_fingerprint": "sha256:ab90621f2326d430528bc88800c141ea3122e16f64cb803b73ad4b38dd1a381c",
+              "recorded_at": "2026-12-21T17:46:22.679Z",
+              "pr": null
+            },
+            {
+              "source_sha": "d5b030d3f541db75d44f06a0c6640e17b2306061",
+              "command": "pnpm run build",
+              "test_entry": "scripts/build.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:1b58ba087b991bb4b07ef2276d7ae69007312960ae1930651e45380a8633e2c5",
+              "input_fingerprint": "sha256:ab90621f2326d430528bc88800c141ea3122e16f64cb803b73ad4b38dd1a381c",
+              "recorded_at": "2026-12-21T17:51:06.721Z",
+              "pr": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G77",
+      "name": "P1 运行时闭包冻结",
+      "depends_on": [
+        "G75",
+        "G76"
+      ],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应 P1/5.1：产品运行时闭包从 apps/cli 清单递归解析（dependencies/optionalDependencies/peerDependencies，不含 devDependencies），逐成员归类为 upstream、Delta 插件或 Delta 扩展，并冻结于 engine/closure.json；成员必须存在于上游包面或显式 Delta 权属清单，排除上游实验包。当前 301 成员（292 上游、7 Delta 插件、2 Delta 扩展）、49 个外部依赖。",
+      "acceptance": [
+        {
+          "id": "G77-A01",
+          "description": "运行时闭包与冻结基线一致，且每个成员均归类为 upstream、Delta 插件或 Delta 扩展，无未归类成员与实验包",
+          "test_entry": "engine/closure.ts",
+          "commands": [
+            "pnpm exec tsx engine/closure.ts"
+          ],
+          "inputs": [
+            "engine/closure.ts",
+            "engine/closure.json",
+            "engine/lock.json",
+            "engine/upstream-surface.json"
+          ],
+          "evidence": [
+            {
+              "source_sha": "d5b030d3f541db75d44f06a0c6640e17b2306061",
+              "command": "pnpm exec tsx engine/closure.ts",
+              "test_entry": "engine/closure.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:5b25e1208e9bdfe393f0da5a1428f7d8bacff60a034edfb83fb65289f784accf",
+              "input_fingerprint": "sha256:d9e1f4e1e46b20bebfb8c6f3e2c58fe91d45c800782968992af79f450054a221",
+              "recorded_at": "2026-12-21T17:51:07.714Z",
+              "pr": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G78",
+      "name": "P1 干净目录引擎启动",
+      "depends_on": [
+        "G76",
+        "G77"
+      ],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应 P1 退出条件与第 2.3 节。已实测（2026-12-22）：从仓库外临时目录可用 `pnpm --filter @deepseek-ai/dsh deploy --legacy <dir>` 得到完整闭包（509 包，全部来自 workspace 与本地 store，无仓库挂载），在该目录内 `node lib/bin.js --version` 输出 0.2.3-alpha.2，且模块解析位于目录内（@deepseek-ai/dsh-app-boot 解析到 <dir>/node_modules/.pnpm/...）。阻塞点：deploy 根未提供 @deepseek-ai/dsh-app-boot 的 peer 依赖 @deepseek-ai/cordis-plugin-group，以及 @deepseek-ai/dsh-atomic-write 导入的 @deepseek-ai/dsh-error；严格布局下 profile 启动失败。产品运行时的 runtime root 由 apps/desktop/scripts/prepare-dsh.ts 生成并显式依赖全部本地包，下一步复用该清单机制完成启动与加载路径核验。2026-12-22 已按 runtime root 补全机制解决：验收脚本在 deploy 后从同一提交的工作区复制缺失的 19 个本地包，引擎在仓库外目录成功启动，14 个包条目全部解析在目录内、15 个条目全部激活（G78-A01）。",
+      "acceptance": [
+        {
+          "id": "G78-A01",
+          "description": "干净目录启动：不挂载旧包与 vendor，profile 启动成功且所有 Loader 条目的模块解析路径位于该目录内",
+          "test_entry": "scripts/acceptance/engine-clean-startup.mjs",
+          "commands": [
+            "node scripts/acceptance/engine-clean-startup.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/engine-clean-startup.mjs",
+            "scripts/acceptance/engine-clean-room.mjs",
+            "apps/cli/package.json",
+            "package.json",
+            "pnpm-lock.yaml"
+          ],
+          "evidence": [
+            {
+              "source_sha": "ceeda99615487fde6d62833a78180bd2d3fa1667",
+              "command": "node scripts/acceptance/engine-clean-startup.mjs",
+              "test_entry": "scripts/acceptance/engine-clean-startup.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:3defb81ae8886602029f47599ff2ac82da2a0eb76e72cdbd3b05de0e3c50c022",
+              "input_fingerprint": "sha256:fb15df408bbcef9cc79c996bfe8f78c557f608fe3b4be67c10af92c129d24386",
+              "recorded_at": "2026-12-21T18:29:38.737Z",
+              "pr": null
+            },
+            {
+              "source_sha": "704374a30dee073dc7145dcc922e14749d5e2a25",
+              "command": "node scripts/acceptance/engine-clean-startup.mjs",
+              "test_entry": "scripts/acceptance/engine-clean-startup.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:3665b5797b4ebe24f08eb426390f6026262edade6580c54878ab946cdd4552d4",
+              "input_fingerprint": "sha256:63fa4d235f35635fd608ecd7afd417aee39ade4bc0a6a2f45814ac631321085c",
+              "recorded_at": "2026-12-21T18:43:17.760Z",
+              "pr": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G79",
+      "name": "P2 引擎进程契约与权限边界",
+      "depends_on": [
+        "G78"
+      ],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应 P2 与 5.2：以官方 SDK 客户端（唯一适配器）驱动干净目录中的独立 DSH 进程。2026-12-22 实测：initialize 握手返回 serverInfo deepseek-harness-sdk-runtime 0.0.1；未知方法与缺少必需参数的请求均返回结构化 JSON-RPC 错误；close 幂等回收进程；注入启动期崩溃（NODE_OPTIONS）时宿主不受影响并收到 TransportClosedError。类型样例完全隔离：临时干净目录、临时 Harness home、擦除凭据的子进程环境，未接入真实数据或凭据。",
+      "acceptance": [
+        {
+          "id": "G79-A01",
+          "description": "独立引擎进程的最小契约、拒绝、异常退出与清理：initialize 握手成功，非法请求得到结构化拒绝，进程崩溃以类型化错误上报，close 回收进程且幂等",
+          "test_entry": "scripts/acceptance/engine-process-contract.mjs",
+          "commands": [
+            "node scripts/acceptance/engine-process-contract.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/engine-process-contract.mjs",
+            "scripts/acceptance/engine-clean-room.mjs",
+            "packages/sdk/client",
+            "packages/sdk/protocol",
+            "packages/sdk/server",
+            "apps/cli/package.json",
+            "pnpm-lock.yaml"
+          ],
+          "evidence": [
+            {
+              "source_sha": "704374a30dee073dc7145dcc922e14749d5e2a25",
+              "command": "node scripts/acceptance/engine-process-contract.mjs",
+              "test_entry": "scripts/acceptance/engine-process-contract.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:fea6e238cb2f9cca058de4c790ad186184dfcd909f1165fdd21a8dcb4be2d7c7",
+              "input_fingerprint": "sha256:d9ddb2a5c71b7007f58e441b10f0f072f387b5a36d95be60e921796756e54cad",
+              "recorded_at": "2026-12-21T18:44:48.706Z",
+              "pr": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G80",
+      "name": "P3 Word 试点：受控输出提交与取消传播",
+      "depends_on": [
+        "G79"
+      ],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应 P3/4.1 与第 2.4 节办公三拆的写入面。office_revise 现在先单独授权目标（工作区内、父目录存在、已存在目标必须是普通文件、拒绝符号链接、不得与源为同一文件或硬链接），引擎只写目标旁暂存文件，校验 OOXML 归档后在未取消时一次重命名提交；提交前取消/失败删除暂存且目标不变。Python 桥接输出有界（1 MiB），超时与取消终止进程树（Windows taskkill /T）。修复 office_revision.py 连续输出四个 JSON 对象的真实缺陷。W1–W7 双入口门禁仍需真实打包 Python 运行时后执行。",
+      "acceptance": [
+        {
+          "id": "G80-A01",
+          "description": "受控输出提交的单元契约：目标授权（越界/链接/同源文件/缺失目录拒绝）、成功提交、非归档拒绝、已取消不发布、引擎失败保持原目标不变",
+          "test_entry": "packages/document/tool-office/tests/output.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/document/tool-office/tests/output.spec.ts"
+          ],
+          "inputs": [
+            "packages/document/tool-office/src/output.ts",
+            "packages/document/tool-office/tests/output.spec.ts",
+            "packages/document/tool-office/src/error.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "b920eeb562e10b4b66baed33f5322fd5f6912553",
+              "command": "node node_modules/vitest/vitest.mjs run packages/document/tool-office/tests/output.spec.ts",
+              "test_entry": "packages/document/tool-office/tests/output.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:0398bedfe6f897f834ed36041fca2be8e029a902848a17679e7b017d0f9d86e0",
+              "input_fingerprint": "sha256:f3686e3e63f680d3f43d0cdeeb9783befb039b95284828a54807ee10499d9d54",
+              "recorded_at": "2026-12-21T18:57:35.242Z",
+              "pr": null
+            }
+          ]
+        },
+        {
+          "id": "G80-A02",
+          "description": "Office 工具回归与全仓类型检查通过",
+          "test_entry": "packages/document/tool-office/tests/tool-office.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/document/tool-office/tests/tool-office.spec.ts",
+            "pnpm run typecheck"
+          ],
+          "inputs": [
+            "packages/document/tool-office/src",
+            "packages/document/tool-office/tests",
+            "packages/document/tool-office/python/office_revision.py",
+            "pnpm-lock.yaml"
+          ],
+          "evidence": [
+            {
+              "source_sha": "b920eeb562e10b4b66baed33f5322fd5f6912553",
+              "command": "node node_modules/vitest/vitest.mjs run packages/document/tool-office/tests/tool-office.spec.ts",
+              "test_entry": "packages/document/tool-office/tests/tool-office.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:04b57a7fbba39fd7228846bfb86f157f29c120c3b9a46b3a8034fbf81fdaf19c",
+              "input_fingerprint": "sha256:7121d15026560487a18326c8b089459a9a83b9994e46e145d063b681a7fb7a8a",
+              "recorded_at": "2026-12-21T18:57:41.298Z",
+              "pr": null
+            },
+            {
+              "source_sha": "b920eeb562e10b4b66baed33f5322fd5f6912553",
+              "command": "pnpm run typecheck",
+              "test_entry": "packages/document/tool-office/tests/tool-office.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:312b1be8733e3f402370f4e05e7abd0358e98807c5685ff42e22230964fee91a",
+              "input_fingerprint": "sha256:7121d15026560487a18326c8b089459a9a83b9994e46e145d063b681a7fb7a8a",
+              "recorded_at": "2026-12-21T18:57:57.425Z",
+              "pr": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G81",
+      "name": "P3 Word 试点：真实引擎往返门禁",
+      "depends_on": [
+        "G80"
+      ],
+      "status": "in_progress",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应 P3/W3/W4 的可执行证据：scripts/acceptance/word-pilot-gate.mjs --engine-only 用打包的 Python 运行时（标准桌面运行时目录，缺失时按锁定清单准备）直接运行 office_revision.py，断言单 JSON 回复、源文件摘要不变、输出为携带 w:ins/w:del 的 DOCX 归档。W1/W2/W5/W6/W7 双入口检查由后续切片加入，未实现前一律报告 blocked，不标通过。",
+      "acceptance": [
+        {
+          "id": "G81-A01",
+          "description": "独立办公实现在打包 Python 运行时上完成真实 DOCX 修订往返：单 JSON 回复、源不变、输出归档含修订；无需 Electron 或 DSH",
+          "test_entry": "scripts/acceptance/word-pilot-gate.mjs",
+          "commands": [
+            "node scripts/acceptance/word-pilot-gate.mjs --engine-only"
+          ],
+          "inputs": [
+            "scripts/acceptance/word-pilot-gate.mjs",
+            "scripts/acceptance/fixtures/word-sample.mjs",
+            "packages/document/tool-office/python/office_revision.py",
+            "scripts/primary-runtime/lock.json"
+          ],
+          "evidence": []
         }
       ]
     }

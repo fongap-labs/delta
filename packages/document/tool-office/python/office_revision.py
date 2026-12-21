@@ -469,10 +469,10 @@ def main() -> int:
         "applied": applied,
         "revisions": _revisions(document),
         "diff": _diff(before, after),
+        "paragraphs": _paragraphs(document),
+        "tables": _tables(document),
+        "comments": _comments(document),
     }, sys.stdout)
-    json.dump({"status": "ok", "author": author, "applied": applied, "paragraphs": _paragraphs(document)}, sys.stdout)
-    json.dump({"status": "ok", "author": author, "applied": applied, "tables": _tables(document)}, sys.stdout)
-    json.dump({"status": "ok", "author": author, "applied": applied, "comments": _comments(document)}, sys.stdout)
     sys.stdout.write("\n")
     return 0
 

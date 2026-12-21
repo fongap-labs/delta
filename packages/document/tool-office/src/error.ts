@@ -17,6 +17,9 @@ import type { OfficeKitErrorCode } from '@deepseek-ai/dsh-office-kit'
  * - `OFFICE_INVALID_OUTPUT`: the engine produced an unreadable or incomplete output.
  * - `OFFICE_TIMEOUT`: the conversion exceeded its deadline.
  * - `OFFICE_SOURCE_CHANGED`: the source changed after its read was authorized; retry on the current file.
+ * - `OFFICE_OUTPUT_DENIED`: the requested destination was refused before the engine ran (outside the workspace,
+ *   a symlink or non-regular file, an existing destination equal to the source document, or a missing directory);
+ *   choose a different in-workspace output path.
  * - `OFFICE_CONVERSION_FAILED`: the engine failed without a more specific class.
  * - `OFFICE_UNSUPPORTED_REMOTE_WORKSPACE`: `office_convert` and `office_recalculate` cannot return a file the
  *   execution world reads, because the workspace is on a remote host.
@@ -35,6 +38,7 @@ export const OFFICE_TOOL_ERROR_CODES = [
   'OFFICE_INVALID_OUTPUT',
   'OFFICE_TIMEOUT',
   'OFFICE_SOURCE_CHANGED',
+  'OFFICE_OUTPUT_DENIED',
   'OFFICE_CONVERSION_FAILED',
   'OFFICE_UNSUPPORTED_REMOTE_WORKSPACE',
   'MODEL_DOES_NOT_SUPPORT_IMAGES',
