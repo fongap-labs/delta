@@ -157,8 +157,13 @@ pub const AGENT_CARD_PATH: &str = "/.well-known/agent-card.json";
 pub const RPC_PATH: &str = "/a2a";
 /// JSON-RPC methods implemented by this server (A2A v1 uses PascalCase names).
 pub const METHOD_SEND_MESSAGE: &str = "SendMessage";
+pub const METHOD_SEND_STREAMING_MESSAGE: &str = "SendStreamingMessage";
 pub const METHOD_GET_TASK: &str = "GetTask";
 pub const METHOD_CANCEL_TASK: &str = "CancelTask";
+pub const METHOD_SUBSCRIBE_TO_TASK: &str = "SubscribeToTask";
+
+/// Where the service publishes Runtime frames for streaming subscribers.
+pub type FramePublisher = std::sync::Arc<dyn Fn(Value) + Send + Sync>;
 
 const TASKS_FILENAME: &str = "a2a-tasks.json";
 const TASKS_VERSION: u32 = 1;
@@ -270,10 +275,14 @@ pub struct A2aService {
     plane: std::sync::Arc<crate::CoreControlPlane>,
     index: TaskIndex,
     workspace: std::path::PathBuf,
+    publish: FramePublisher,
 }
 
 impl A2aService {
-    pub fn open(plane: std::sync::Arc<crate::CoreControlPlane>) -> Result<Self, String> {
+    pub fn open(
+        plane: std::sync::Arc<crate::CoreControlPlane>,
+        publish: FramePublisher,
+    ) -> Result<Self, String> {
         let state = plane.state_dir().to_path_buf();
         let workspace = state.join(A2A_WORKSPACE);
         std::fs::create_dir_all(&workspace).map_err(|error| error.to_string())?;
@@ -281,6 +290,7 @@ impl A2aService {
             index: TaskIndex::open(&state)?,
             workspace,
             plane,
+            publish,
         })
     }
 
@@ -320,6 +330,12 @@ impl A2aService {
     }
 
     fn send_message(&self, params: Option<&Value>) -> Result<a2a::Task, a2a::A2AError> {
+        let (task, _) = self.start_task(params)?;
+        Ok(task)
+    }
+
+    /// Start a task and return it with its context id; streaming callers need both.
+    pub fn start_task(&self, params: Option<&Value>) -> Result<(a2a::Task, String), a2a::A2AError> {
         let request: a2a::SendMessageRequest = parse_params(params)?;
         if request
             .message
@@ -364,6 +380,7 @@ impl A2aService {
             },
             std::sync::Arc::new(A2aSink {
                 plane: self.plane.clone(),
+                publish: self.publish.clone(),
             }),
         );
         if started.get("ok").and_then(Value::as_bool) != Some(true) {
@@ -385,13 +402,15 @@ impl A2aService {
                 &task,
                 TaskEntry {
                     session: context.clone(),
-                    context,
+                    context: context.clone(),
                     created_at: now_seconds(),
                 },
             )
             .map_err(a2a::A2AError::internal)?;
-        self.task(&task)?
-            .ok_or_else(|| a2a::A2AError::task_not_found(&task))
+        let task = self
+            .task(&task)?
+            .ok_or_else(|| a2a::A2AError::task_not_found(&task))?;
+        Ok((task, context))
     }
 
     fn get_task(&self, params: Option<&Value>) -> Result<a2a::Task, a2a::A2AError> {
@@ -420,7 +439,7 @@ impl A2aService {
     }
 
     /// The task as the Runtime knows it, or `None` for an unknown id.
-    fn task(&self, id: &str) -> Result<Option<a2a::Task>, a2a::A2AError> {
+    pub fn task(&self, id: &str) -> Result<Option<a2a::Task>, a2a::A2AError> {
         let Some(entry) = self.index.get(id).map_err(a2a::A2AError::internal)? else {
             return Ok(None);
         };
@@ -500,14 +519,17 @@ impl A2aService {
     }
 }
 
-/// Relays Runtime frames into the durable session transcript.
+/// Relays Runtime frames into the durable session transcript and to stream subscribers.
 struct A2aSink {
     plane: std::sync::Arc<crate::CoreControlPlane>,
+    publish: FramePublisher,
 }
 
 impl crate::EventSink for A2aSink {
     fn emit(&self, frame: Value) -> Result<(), String> {
-        self.plane.record_runtime_event(&frame)
+        let recorded = self.plane.record_runtime_event(&frame);
+        (self.publish)(frame);
+        recorded
     }
 }
 
@@ -535,6 +557,70 @@ fn now_seconds() -> f64 {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|duration| duration.as_secs_f64())
         .unwrap_or_default()
+}
+
+/// One Runtime frame as an A2A stream response, with whether it ends the task stream.
+///
+/// A2A v1 status updates carry no `final` flag: the stream ends when the task
+/// reaches a terminal state.
+pub fn stream_event(frame: &Value, task_id: &str, context_id: &str) -> Option<(Value, bool)> {
+    let event_type = frame.get("type").and_then(Value::as_str)?;
+    let payload = frame.get("payload").cloned().unwrap_or(Value::Null);
+    let status = |state: a2a::TaskState| {
+        a2a::StreamResponse::StatusUpdate(a2a::TaskStatusUpdateEvent {
+            task_id: task_id.to_string(),
+            context_id: context_id.to_string(),
+            status: a2a::TaskStatus {
+                state,
+                message: None,
+                timestamp: None,
+            },
+            metadata: None,
+        })
+    };
+    let (response, terminal) = match event_type {
+        "turn_start" => (status(a2a::TaskState::Working), false),
+        "assistant_message" => {
+            let text = payload
+                .get("text")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            if text.is_empty() {
+                return None;
+            }
+            let event = a2a::StreamResponse::ArtifactUpdate(a2a::TaskArtifactUpdateEvent {
+                task_id: task_id.to_string(),
+                context_id: context_id.to_string(),
+                artifact: a2a::Artifact {
+                    artifact_id: format!("{task_id}-answer"),
+                    name: Some("answer".to_string()),
+                    description: None,
+                    parts: vec![a2a::Part::text(text)],
+                    metadata: None,
+                    extensions: None,
+                },
+                append: Some(false),
+                last_chunk: Some(true),
+                metadata: None,
+            });
+            (event, false)
+        }
+        "turn_end" => {
+            let state = match payload.get("status").and_then(Value::as_str) {
+                Some("completed") => a2a::TaskState::Completed,
+                Some("interrupted") => a2a::TaskState::Canceled,
+                _ => a2a::TaskState::Failed,
+            };
+            let terminal = state.is_terminal();
+            (status(state), terminal)
+        }
+        "interrupted" => (status(a2a::TaskState::Canceled), true),
+        "error" if payload.get("terminal").and_then(Value::as_bool) == Some(true) => {
+            (status(a2a::TaskState::Failed), true)
+        }
+        _ => return None,
+    };
+    Some((serde_json::to_value(response).ok()?, terminal))
 }
 
 #[cfg(test)]

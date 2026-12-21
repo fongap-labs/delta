@@ -23,6 +23,8 @@ const MAX_REQUEST_BODY: usize = 64 * 1024;
 const MAX_RETAINED_EVENTS: usize = 512;
 const MAX_CONNECTIONS: usize = 32;
 const SSE_KEEPALIVE: Duration = Duration::from_secs(15);
+/// A2A streams also re-check the task state this often, so a missed terminal frame ends them.
+const A2A_POLL: Duration = Duration::from_secs(1);
 const ACCEPT_TIMEOUT: Duration = Duration::from_millis(200);
 
 /// Compare two secrets without an early exit on the first differing byte.
@@ -407,7 +409,11 @@ impl HeadlessHttpServer {
         let token = Arc::new(token);
         let active = Arc::new(AtomicUsize::new(0));
         let a2a = Arc::new(
-            A2aService::open(plane.clone()).map_err(|error| format!("A2A service: {error}"))?,
+            A2aService::open(plane.clone(), {
+                let hub = hub.clone();
+                Arc::new(move |frame: Value| hub.publish(frame))
+            })
+            .map_err(|error| format!("A2A service: {error}"))?,
         );
         let join = {
             let server = server.clone();
@@ -561,10 +567,52 @@ fn handle_request(
             }
             match read_json_body(&mut request) {
                 Ok(body) => match a2a_protocol::parse_request(body) {
-                    Ok(call) => {
-                        let response = a2a.handle(&call);
-                        respond_json(request, 200, a2a_protocol::response_value(&response));
-                    }
+                    Ok(call) => match call.method.as_str() {
+                        a2a_protocol::METHOD_SEND_STREAMING_MESSAGE => {
+                            // Subscribe before the run starts so no event is missed.
+                            let from = hub.head();
+                            match a2a.start_task(call.params.as_ref()) {
+                                Ok((task, _context)) => respond_a2a_stream(
+                                    request, hub, shutdown, a2a, task, call.id, from,
+                                ),
+                                Err(error) => {
+                                    respond_json(request, 200, a2a_protocol::error_value(error))
+                                }
+                            }
+                        }
+                        a2a_protocol::METHOD_SUBSCRIBE_TO_TASK => {
+                            let id = call
+                                .params
+                                .as_ref()
+                                .and_then(|params| params.get("id"))
+                                .and_then(Value::as_str)
+                                .unwrap_or_default()
+                                .to_string();
+                            match a2a.task(&id) {
+                                Ok(Some(task)) => respond_a2a_stream(
+                                    request,
+                                    hub,
+                                    shutdown,
+                                    a2a,
+                                    task,
+                                    call.id,
+                                    hub.head(),
+                                ),
+                                Ok(None) => respond_json(
+                                    request,
+                                    200,
+                                    a2a_protocol::error_value(a2a::A2AError::task_not_found(&id)),
+                                ),
+                                Err(error) => {
+                                    respond_json(request, 200, a2a_protocol::error_value(error))
+                                }
+                            }
+                        }
+                        _ => {
+                            let response = a2a.handle(&call);
+                            respond_json(request, 200, a2a_protocol::response_value(&response));
+                        }
+                    },
                     Err(error) => respond_json(request, 200, a2a_protocol::error_value(error)),
                 },
                 Err(error) => respond_json(
@@ -674,6 +722,142 @@ fn respond_sse(
         }
     }
     let _ = writer.flush();
+}
+
+/// Stream one A2A task as Server-Sent Events of JSON-RPC responses.
+///
+/// The first event is always the current Task (A2A requires it for
+/// `SubscribeToTask`), then every Runtime frame of that session is converted to
+/// a `StreamResponse` until the task reaches a terminal state.
+#[allow(clippy::too_many_arguments)]
+fn respond_a2a_stream(
+    request: Request,
+    hub: &Arc<EventHub>,
+    shutdown: &Arc<AtomicBool>,
+    a2a: &Arc<A2aService>,
+    task: a2a::Task,
+    request_id: a2a::JsonRpcId,
+    from: u64,
+) {
+    let task_id = task.id.clone();
+    // The A2A context id is the Delta session id.
+    let session = task.context_id.clone();
+    let terminal = |state: a2a::TaskState| {
+        matches!(
+            state,
+            a2a::TaskState::Completed
+                | a2a::TaskState::Failed
+                | a2a::TaskState::Canceled
+                | a2a::TaskState::Rejected
+        )
+    };
+    let mut writer = request.into_writer();
+    if writer
+        .write_all(
+            b"HTTP/1.1 200 OK\r\n\
+              Content-Type: text/event-stream\r\n\
+              Cache-Control: no-cache\r\n\
+              Connection: close\r\n\
+              X-Content-Type-Options: nosniff\r\n\
+              X-Accel-Buffering: no\r\n\r\n",
+        )
+        .and_then(|()| writer.flush())
+        .is_err()
+    {
+        return;
+    }
+    let initial = json!({
+        "jsonrpc": "2.0",
+        "id": request_id.clone(),
+        "result": {"task": task.clone()},
+    });
+    if writeln!(writer, "data: {initial}\n")
+        .and_then(|()| writer.flush())
+        .is_err()
+    {
+        return;
+    }
+    if terminal(task.status.state) {
+        return;
+    }
+    let mut next = from;
+    // A run may finish between the task read and the subscription; do not wait
+    // for an event that already happened.
+    if let Ok(Some(current)) = a2a.task(&task_id) {
+        if terminal(current.status.state.clone()) {
+            let final_frame = json!({
+                "jsonrpc": "2.0",
+                "id": request_id,
+                "result": {"statusUpdate": {
+                    "taskId": task_id, "contextId": session,
+                    "status": {"state": current.status.state},
+                }},
+            });
+            let _ = writeln!(writer, "data: {final_frame}\n").and_then(|()| writer.flush());
+            return;
+        }
+    }
+    loop {
+        if shutdown.load(Ordering::Relaxed) {
+            break;
+        }
+        let (events, closed) = hub.events_from(next, A2A_POLL);
+        if events.is_empty() {
+            if closed {
+                break;
+            }
+            // A run may end without a frame this stream could map; the task is
+            // the authority, so re-read it before waiting again.
+            if let Ok(Some(current)) = a2a.task(&task_id) {
+                let state = current.status.state;
+                if terminal(state.clone()) {
+                    let frame = json!({
+                        "jsonrpc": "2.0", "id": request_id.clone(),
+                        "result": {"statusUpdate": {
+                            "taskId": task_id.clone(), "contextId": session.clone(),
+                            "status": {"state": state},
+                        }},
+                    });
+                    let _ = writeln!(writer, "data: {frame}\n").and_then(|()| writer.flush());
+                    break;
+                }
+            }
+            if writer
+                .write_all(b": keep-alive\n\n")
+                .and_then(|()| writer.flush())
+                .is_err()
+            {
+                break;
+            }
+            continue;
+        }
+        let mut finished = false;
+        for (seq, event) in events {
+            next = seq + 1;
+            if event.get("sessionId").and_then(Value::as_str) != Some(session.as_str()) {
+                continue;
+            }
+            let Some((response, is_terminal)) =
+                a2a_protocol::stream_event(&event, &task_id, &session)
+            else {
+                continue;
+            };
+            let frame = json!({"jsonrpc": "2.0", "id": request_id.clone(), "result": response});
+            if writeln!(writer, "id: {seq}\ndata: {frame}\n")
+                .and_then(|()| writer.flush())
+                .is_err()
+            {
+                return;
+            }
+            if is_terminal {
+                finished = true;
+                break;
+            }
+        }
+        if finished {
+            break;
+        }
+    }
 }
 
 fn query_value(url: &url::Url, key: &str) -> Option<String> {
@@ -1113,6 +1297,100 @@ mod tests {
             &json!({"jsonrpc": "2.0", "id": 10, "method": "CancelTask", "params": {"id": task_id}}),
         );
         assert_eq!(cancel["error"]["code"], -32002, "{cancel}");
+    }
+
+    fn sse_values(text: &str) -> Vec<Value> {
+        text.lines()
+            .filter_map(|line| line.strip_prefix("data: "))
+            .filter_map(|data| serde_json::from_str(data).ok())
+            .collect()
+    }
+
+    #[test]
+    fn a_streaming_message_emits_a2a_events_and_subscribe_replays_the_task() {
+        use crate::runtime::tests::{RetryMockProvider, RetryReply};
+
+        let temp = tempfile::tempdir().unwrap();
+        let provider = RetryMockProvider::start(vec![RetryReply::Complete("the answer")]);
+        let authority = crate::ModelAuthority::open(temp.path()).unwrap();
+        authority
+            .set_provider(
+                "mock",
+                Some("openai"),
+                &json!({
+                    "base_url": provider.base_url,
+                    "api_key": "test-key",
+                    "api_mode": "chat",
+                }),
+            )
+            .unwrap();
+        authority.add_model("mock:mock-model").unwrap();
+        authority.set_default_model("mock:mock-model").unwrap();
+        crate::egress::set_default_level(temp.path(), crate::egress::EgressLevel::Open, false)
+            .unwrap();
+        let plane = Arc::new(CoreControlPlane::open(temp.path()).unwrap());
+        let hub = Arc::new(EventHub::default());
+        let server =
+            HeadlessHttpServer::start(plane.clone(), hub, "127.0.0.1:0", "secret".into()).unwrap();
+
+        let message = a2a::Message::new(a2a::Role::User, vec![a2a::Part::text("hello")]);
+        let params = a2a::SendMessageRequest {
+            message,
+            configuration: None,
+            metadata: None,
+            tenant: None,
+        };
+        let payload = json!({
+            "jsonrpc": "2.0", "id": 21, "method": "SendStreamingMessage",
+            "params": serde_json::to_value(params).unwrap(),
+        })
+        .to_string();
+        let request = format!(
+            "POST /a2a HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer secret\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{payload}",
+            payload.len()
+        );
+        let (code, _, text) = raw_exchange(&server, &request);
+        assert_eq!(code, 200);
+        let frames = sse_values(&text);
+        let task_id = frames
+            .iter()
+            .find_map(|frame| frame["result"]["task"]["id"].as_str())
+            .expect("the initial task event")
+            .to_string();
+        assert!(
+            frames.iter().any(
+                |frame| frame["result"]["artifactUpdate"]["artifact"]["parts"][0]["text"]
+                    == "the answer"
+            ),
+            "{frames:?}"
+        );
+        assert!(
+            frames
+                .iter()
+                .any(|frame| frame["result"]["statusUpdate"]["status"]["state"]
+                    == "TASK_STATE_COMPLETED"),
+            "{frames:?}"
+        );
+
+        // Subscribing to a finished task replays the task once and closes.
+        let payload = format!(
+            r#"{{"jsonrpc":"2.0","id":22,"method":"SubscribeToTask","params":{{"id":"{task_id}"}}}}"#
+        );
+        let request = format!(
+            "POST /a2a HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer secret\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{payload}",
+            payload.len()
+        );
+        let (code, _, text) = raw_exchange(&server, &request);
+        assert_eq!(code, 200);
+        let frames = sse_values(&text);
+        assert!(!frames.is_empty(), "{frames:?}");
+        // The first event is always the task; the stream then ends on a terminal state.
+        assert_eq!(frames[0]["result"]["task"]["id"], task_id);
+        let last = frames.last().unwrap();
+        let state = last["result"]["statusUpdate"]["status"]["state"]
+            .as_str()
+            .or_else(|| last["result"]["task"]["status"]["state"].as_str());
+        assert_eq!(state, Some("TASK_STATE_COMPLETED"), "{frames:?}");
     }
 
     #[test]

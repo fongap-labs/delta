@@ -592,13 +592,14 @@
       "dependsOn": ["A2A-02"],
       "status": "PARTIAL",
       "files": ["crates/delta-core/src/a2a_protocol.rs", "crates/delta-core/src/headless_control.rs"],
-      "implementation": "已实现：公开 Agent Card 发现端点、Bearer 认证的 JSON-RPC SendMessage/GetTask/CancelTask。请求映射到 CoreControlPlane 的会话与运行（task id = run id，context id = session id），事件写入会话记录；固定工作区为 <state>/a2a-workspace，调用方不能指定本地路径。待实现：SendStreamingMessage/SubscribeToTask、多轮任务、Artifact 交付。",
+      "implementation": "已实现：公开 Agent Card 发现端点、Bearer 认证的 JSON-RPC SendMessage/GetTask/CancelTask，以及 SendStreamingMessage/SubscribeToTask（SSE：Runtime 帧映射为 StreamResponse，首个事件为当前 Task，终态关闭）。请求映射到 CoreControlPlane 的会话与运行（task id = run id，context id = session id），事件写入会话记录；固定工作区为 <state>/a2a-workspace，调用方不能指定本地路径。待实现：多轮任务与 Artifact 交付。",
       "acceptance": "T01、T02、T04、T05、T06、T07、T10、T11 通过。",
       "evidence": [
         "headless_control 测试 13 项通过，其中 A2A 3 项：Card 公开且 RPC 需 token；版本不兼容返回 -32009；SendMessage 启动真实任务、GetTask 返回 completed 与回答、未知任务 -32001、完成后再取消 -32002",
-        "headless_serve 集成测试通过：真实进程中 Card 可公开读取、GetTask 未知任务返回 -32001"
+        "headless_serve 集成测试通过：真实进程中 Card 可公开读取、GetTask 未知任务返回 -32001",
+        "流式：SendStreamingMessage 输出 artifactUpdate（the answer）与 TASK_STATE_COMPLETED；SubscribeToTask 先返回当前 Task，并在终态关闭（a_streaming_message_emits_a2a_events_and_subscribe_replays_the_task 通过）"
       ],
-      "blocker": "流式（SendStreamingMessage/SubscribeToTask）、多轮任务与 Artifact 交付尚未实现。"
+      "blocker": "多轮任务与 Artifact 交付尚未实现。"
     },
     {
       "id": "A2A-04",
