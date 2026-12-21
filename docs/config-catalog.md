@@ -2971,7 +2971,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-storage-sqlite`
 
 - `inject`: `storage`
-- `source`: [`packages/storage/storage-sqlite/src/index.ts:24`](../packages/storage/storage-sqlite/src/index.ts)
+- `source`: [`packages/storage/storage-sqlite/src/backend.ts:19`](../packages/storage/storage-sqlite/src/backend.ts)
 
 ```ts config-catalog
 /** Plugin configuration. */
