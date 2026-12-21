@@ -15148,6 +15148,54 @@
           ]
         }
       ]
+    },
+    {
+      "id": "G76",
+      "name": "P1 引擎锁与隔离构建基线",
+      "depends_on": [
+        "G75"
+      ],
+      "status": "in_progress",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应《Delta Custom 架构重构开发指令·内置插件版》P1 与 5.1。engine/lock.json 是上游版本唯一人工选择点，锁定 deepseek-harness 5cbf6b8d614020bb10f4c1343b0f26c61a40767f（2026-12-14，最近一次已分析的上游 master）。engine/build.ts 离线校验锁结构、补丁摘要、引擎工程不得进入根 workspace、上游包面与工作区差异；--refresh-surface 由外部 GitHub tree 清单重写上游包面；--manifest 产出运行时清单。上游面 461 包（正式 380、排除实验 81），工作区 341 包，缺失 50、Delta 独有 11。",
+      "acceptance": [
+        {
+          "id": "G76-A01",
+          "description": "engine/lock.json 离线校验通过：锁结构有效、补丁摘要一致、engine 不属于根 workspace、upstream-surface.json 与锁定提交一致，并输出上游与工作区差异清单",
+          "test_entry": "engine/build.ts",
+          "commands": [
+            "pnpm exec tsx engine/build.ts"
+          ],
+          "inputs": [
+            "engine/build.ts",
+            "engine/lock.json",
+            "engine/upstream-surface.json",
+            "package.json",
+            "pnpm-workspace.yaml"
+          ],
+          "evidence": []
+        },
+        {
+          "id": "G76-A02",
+          "description": "旧工程按基线完整构建通过（与 P0 基线同一命令）",
+          "test_entry": "scripts/build.ts",
+          "commands": [
+            "pnpm run build"
+          ],
+          "inputs": [
+            "package.json",
+            "pnpm-lock.yaml",
+            "tsconfig.json",
+            "tsconfig.base.json",
+            "tsconfig.host.json",
+            "tsconfig.client.json",
+            "tsconfig.base.client.json",
+            "tsdown.config.ts"
+          ],
+          "evidence": []
+        }
+      ]
     }
   ]
 }

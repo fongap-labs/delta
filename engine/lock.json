@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "engine": {
+    "repository": "https://github.com/deepseek-ai/deepseek-harness",
+    "ref": "master",
+    "commit": "5cbf6b8d614020bb10f4c1343b0f26c61a40767f",
+    "version": "0.2.3-alpha.2",
+    "contract_version": "0.2",
+    "selected_at": "2026-12-22",
+    "selection": "Latest analyzed upstream master recorded in upstream.lock.json upstreamSync.analyzedMasterCommit; change only together with a reconciliation run."
+  },
+  "source": {
+    "mode": "fixed-commit",
+    "tarball_integrity": null
+  },
+  "excluded": [
+    "packages/experimental"
+  ],
+  "bundled_plugin_bundles": [
+    "packages/bundle/base",
+    "packages/bundle/headless",
+    "packages/bundle/web-app",
+    "packages/bundle/acp-app",
+    "packages/bundle/sdk-app",
+    "packages/bundle/sdk-minimal"
+  ],
+  "delta_plugin_groups": [
+    "packages/delta",
+    "packages/document/tool-office"
+  ],
+  "patches": []
+}
