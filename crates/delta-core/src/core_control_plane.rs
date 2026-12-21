@@ -437,6 +437,27 @@ impl CoreControlPlane {
         &self.a2a_agents
     }
 
+    /// Token usage and cost of one session, priced by its model when a price is set.
+    pub fn session_usage(&self, session_id: &str) -> Value {
+        let messages = self
+            .session_messages(session_id)
+            .ok()
+            .and_then(|value| value.get("messages").cloned())
+            .and_then(|value| value.as_array().cloned())
+            .unwrap_or_default();
+        let model = control_plane::session_model_mode(&self.state_dir, session_id)
+            .map(|(model, _)| model)
+            .unwrap_or_default();
+        let price = self
+            .models
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .model_price(&model);
+        let mut summary = crate::model_authority::summarize_usage(&messages, price);
+        summary["model"] = json!(model);
+        summary
+    }
+
     pub fn automations(&self) -> &Arc<Mutex<AutomationStore>> {
         &self.automations
     }

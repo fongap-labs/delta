@@ -266,6 +266,10 @@ pub fn control_operation(plane: &CoreControlPlane, request: &Value) -> Value {
             Err(error) => json!({"ok": false, "error": error.to_string()}),
         },
         Some("projects.list") => authority(plane.projects().list()),
+        Some("session.usage") => match text("session") {
+            Some(session) => with_ok(plane.session_usage(session)),
+            None => json!({"ok": false, "error": "session is required"}),
+        },
         Some("a2aAgents.list") => match plane.a2a_agents().list() {
             Ok(value) => with_ok(value),
             Err(error) => json!({"ok": false, "error": error}),
