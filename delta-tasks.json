@@ -535,6 +535,7 @@
         "headless_serve 集成测试 1 passed；delta-core lib 1178 passed",
         "apps/web: npx tsc --noEmit 通过；npm run build 通过",
         "apps/web Playwright E2E: 1 passed（连接、会话、runtime.run、SSE 渲染、审批 allow 全链路，后端以请求拦截模拟）",
+        "apps/web 真实集成: 1 passed（对真实 delta-headless serve，经 Vite 同源代理；错误 token 得到 401，正确 token 加载 Sessions/Inbox）",
         "bash scripts/test-ci-path.sh：全部断言通过（含 apps/web → desktop 车道）"
       ],
       "blocker": null

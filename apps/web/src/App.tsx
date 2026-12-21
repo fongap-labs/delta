@@ -29,7 +29,8 @@ function frameLine(data: string): Line {
 }
 
 export function App() {
-  const [base, setBase] = useState(() => sessionStorage.getItem("delta-web-base") ?? "http://127.0.0.1:8766");
+  // Empty means this page's own origin: same-origin deployment, or the Vite dev proxy.
+  const [base, setBase] = useState(() => sessionStorage.getItem("delta-web-base") ?? "");
   const [token, setToken] = useState(() => sessionStorage.getItem("delta-web-token") ?? "");
   const [client, setClient] = useState<HeadlessClient | null>(null);
   const [sessions, setSessions] = useState<SessionInfo[]>([]);
@@ -130,7 +131,12 @@ export function App() {
         <p>Connect to the Headless control plane.</p>
         <label>
           Server
-          <input aria-label="Server" value={base} onChange={(event) => setBase(event.target.value)} />
+          <input
+            aria-label="Server"
+            placeholder="http://127.0.0.1:8766 (empty = this page's origin)"
+            value={base}
+            onChange={(event) => setBase(event.target.value)}
+          />
         </label>
         <label>
           Token
@@ -153,7 +159,7 @@ export function App() {
     <div className="app">
       <header>
         <strong>Delta Web</strong>
-        <span className="muted">{client.base}</span>
+        <span className="muted">{client.base || "same origin"}</span>
         <button onClick={disconnect}>Disconnect</button>
         {error && <span role="alert">{error}</span>}
       </header>
