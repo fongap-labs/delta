@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-21T18:31:31.359Z",
+  "last_updated": "2026-12-21T18:46:46.616Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -15327,6 +15327,18 @@
               "input_fingerprint": "sha256:fb15df408bbcef9cc79c996bfe8f78c557f608fe3b4be67c10af92c129d24386",
               "recorded_at": "2026-12-21T18:29:38.737Z",
               "pr": null
+            },
+            {
+              "source_sha": "704374a30dee073dc7145dcc922e14749d5e2a25",
+              "command": "node scripts/acceptance/engine-clean-startup.mjs",
+              "test_entry": "scripts/acceptance/engine-clean-startup.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:3665b5797b4ebe24f08eb426390f6026262edade6580c54878ab946cdd4552d4",
+              "input_fingerprint": "sha256:63fa4d235f35635fd608ecd7afd417aee39ade4bc0a6a2f45814ac631321085c",
+              "recorded_at": "2026-12-21T18:43:17.760Z",
+              "pr": null
             }
           ]
         }
@@ -15338,7 +15350,7 @@
       "depends_on": [
         "G78"
       ],
-      "status": "in_progress",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P2 与 5.2：以官方 SDK 客户端（唯一适配器）驱动干净目录中的独立 DSH 进程。2026-12-22 实测：initialize 握手返回 serverInfo deepseek-harness-sdk-runtime 0.0.1；未知方法与缺少必需参数的请求均返回结构化 JSON-RPC 错误；close 幂等回收进程；注入启动期崩溃（NODE_OPTIONS）时宿主不受影响并收到 TransportClosedError。类型样例完全隔离：临时干净目录、临时 Harness home、擦除凭据的子进程环境，未接入真实数据或凭据。",
@@ -15359,7 +15371,20 @@
             "apps/cli/package.json",
             "pnpm-lock.yaml"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "704374a30dee073dc7145dcc922e14749d5e2a25",
+              "command": "node scripts/acceptance/engine-process-contract.mjs",
+              "test_entry": "scripts/acceptance/engine-process-contract.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:fea6e238cb2f9cca058de4c790ad186184dfcd909f1165fdd21a8dcb4be2d7c7",
+              "input_fingerprint": "sha256:d9ddb2a5c71b7007f58e441b10f0f072f387b5a36d95be60e921796756e54cad",
+              "recorded_at": "2026-12-21T18:44:48.706Z",
+              "pr": null
+            }
+          ]
         }
       ]
     }
