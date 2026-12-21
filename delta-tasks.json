@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-21T22:23:00.222Z",
+  "last_updated": "2026-12-21T22:39:11.627Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -12152,7 +12152,7 @@
       "id": "G53",
       "name": "????????",
       "depends_on": [],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "baseline": "https://github.com/fongap-labs/delta/commit/ddb2ab46?10 ??????????????????gate?vendor ?????????? 22 ????",
@@ -12271,6 +12271,42 @@
               "artifact_digest": "sha256:3fbd60576e55d20489515c0b7790d86fc998707b0acb5d18b7b259b11d40005c",
               "input_fingerprint": "sha256:4ee1939e6da0720298fa203d54ed0db1c3f146a91c09fcbeba1f8f0486c95a5a",
               "recorded_at": "2026-12-21T00:53:52.099Z",
+              "pr": null
+            },
+            {
+              "source_sha": "a2e8ce9cdef985384a014da4dab8cc6f833e80e8",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/check-workspace-constraints.spec.ts scripts/compile-referenced-projects.spec.ts scripts/doc-standard.spec.ts scripts/lint-rule-fingerprint.spec.ts scripts/npm-baseline-packages.spec.ts scripts/rescope-vendor.spec.ts scripts/release/pack.spec.ts scripts/run-gates.spec.ts scripts/verify-no-top-level-await.spec.ts scripts/verify-upgrade-guides.spec.ts --testTimeout=120000",
+              "test_entry": "scripts/doc-standard.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:400db2ff82127dd17e7cfb58c796492f7046235ec9068c49c22b50a88da3a4ab",
+              "input_fingerprint": "sha256:d1e94e8f52b1570cfd3f59bd4c8d8b8fd590577d31fa358359cc9661fd71725c",
+              "recorded_at": "2026-12-21T22:28:59.590Z",
+              "pr": null
+            },
+            {
+              "source_sha": "0fa9b968de1ed95b6eabd28dbf20b4f66c949b85",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/check-workspace-constraints.spec.ts scripts/compile-referenced-projects.spec.ts scripts/doc-standard.spec.ts scripts/lint-rule-fingerprint.spec.ts scripts/npm-baseline-packages.spec.ts scripts/rescope-vendor.spec.ts scripts/release/pack.spec.ts scripts/run-gates.spec.ts scripts/verify-no-top-level-await.spec.ts scripts/verify-upgrade-guides.spec.ts --testTimeout=120000",
+              "test_entry": "scripts/doc-standard.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:49bc81ea81687003d4a30fa8fb27be25529bfdd6bb13f45a832014821d1321c8",
+              "input_fingerprint": "sha256:090ee9855a322064d6af80c8eb61bc5c9492848963755a65eb1f7a5cb80cfa3e",
+              "recorded_at": "2026-12-21T22:33:37.909Z",
+              "pr": null
+            },
+            {
+              "source_sha": "b352c99f4eb427a0c069a3e2920e030b06c647d5",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/check-workspace-constraints.spec.ts scripts/compile-referenced-projects.spec.ts scripts/doc-standard.spec.ts scripts/lint-rule-fingerprint.spec.ts scripts/npm-baseline-packages.spec.ts scripts/rescope-vendor.spec.ts scripts/release/pack.spec.ts scripts/run-gates.spec.ts scripts/verify-no-top-level-await.spec.ts scripts/verify-upgrade-guides.spec.ts --testTimeout=120000",
+              "test_entry": "scripts/doc-standard.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:0791e45c027ebd225314960ad1a23e71c932c2ca0710038f425316506dd3c887",
+              "input_fingerprint": "sha256:090ee9855a322064d6af80c8eb61bc5c9492848963755a65eb1f7a5cb80cfa3e",
+              "recorded_at": "2026-12-21T22:36:38.032Z",
               "pr": null
             }
           ]
@@ -15976,7 +16012,7 @@
       "depends_on": [
         "G84"
       ],
-      "status": "in_progress",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P6：Desktop、Docker(Web)、Headless(CLI)、SDK/ACP 入口共用服务与权限。以真实便携版 App 的默认 profile 树实测：headless 108、web 231、sdk 125、acp 108 行，共享 106 个插件 id，核心服务集（session、tools、llm、agent、agent-loop、system-prompt、working-directory、storage、skill、authorization、approval、permission）无缺失；差异为客户端/UI 与传输专属行。标准 A2A 在仓库中不存在，按指令记为后续独立需求。Desktop GUI 入口由 G86 覆盖。",
@@ -15990,6 +16026,46 @@
           ],
           "inputs": [
             "scripts/acceptance/entry-reuse.mjs"
+          ],
+          "evidence": [
+            {
+              "source_sha": "a2e8ce9cdef985384a014da4dab8cc6f833e80e8",
+              "command": "node scripts/acceptance/entry-reuse.mjs",
+              "test_entry": "scripts/acceptance/entry-reuse.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:3cef7e2a658f3fbfeac12309469a980ff9af868935ef1cea38ec7417e38ef3c2",
+              "input_fingerprint": "sha256:6916082296a66a6af21dcf3515fb8684ca6f395cb324182dfa3886c71fc73b0b",
+              "recorded_at": "2026-12-21T22:27:58.325Z",
+              "pr": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G90",
+      "name": "P8 升级与回滚验收（首片）",
+      "depends_on": [
+        "G89"
+      ],
+      "status": "in_progress",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应 P8：复用既有升级证据。upgrade-guides 门禁通过；会话 v3→v4 迁移套件 404 passed / 1 failed，失败为 corpus.spec.ts 缺少 snapshots/sdk 语料目录（仓库状态缺口，与本分支无关）。真实 home 备份/恢复演练、网络与权限边界矩阵由后续切片补充。",
+      "acceptance": [
+        {
+          "id": "G90-A01",
+          "description": "升级与回滚首片：升级指南门禁与会话格式迁移套件在同一入口下运行并如实报告结果",
+          "test_entry": "scripts/acceptance/upgrade-rollback.mjs",
+          "commands": [
+            "node scripts/acceptance/upgrade-rollback.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/upgrade-rollback.mjs",
+            "docs/upgrade-guide",
+            "packages/session/session-format-v3-to-v4"
           ],
           "evidence": []
         }
