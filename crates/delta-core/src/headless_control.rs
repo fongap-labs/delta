@@ -1643,7 +1643,9 @@ mod tests {
         assert_eq!(bodies.len(), 2);
         assert!(bodies[1].contains("hello"), "{}", bodies[1]);
 
-        let missing = send("again", Some("nope"));
+        // A fresh message id (an "again" retry would replay the earlier task) reaches the
+        // task lookup, which refuses the unknown id.
+        let missing = send("probe", Some("nope"));
         assert_eq!(missing["error"]["code"], -32001, "{missing}");
     }
 
@@ -1732,6 +1734,152 @@ mod tests {
             .decode(part["raw"].as_str().expect("raw content"))
             .unwrap();
         assert_eq!(&bytes[..2], b"PK", "a real OOXML file");
+    }
+
+    #[test]
+    fn a_retried_message_id_replays_the_same_task() {
+        use crate::runtime::tests::{RetryMockProvider, RetryReply};
+
+        let temp = tempfile::tempdir().unwrap();
+        let provider = RetryMockProvider::start(vec![RetryReply::Complete("the answer")]);
+        let authority = crate::ModelAuthority::open(temp.path()).unwrap();
+        authority
+            .set_provider(
+                "mock",
+                Some("openai"),
+                &json!({
+                    "base_url": provider.base_url,
+                    "api_key": "test-key",
+                    "api_mode": "chat",
+                }),
+            )
+            .unwrap();
+        authority.add_model("mock:mock-model").unwrap();
+        authority.set_default_model("mock:mock-model").unwrap();
+        crate::egress::set_default_level(temp.path(), crate::egress::EgressLevel::Open, false)
+            .unwrap();
+        let plane = Arc::new(CoreControlPlane::open(temp.path()).unwrap());
+        let hub = Arc::new(EventHub::default());
+        let server =
+            HeadlessHttpServer::start(plane.clone(), hub, "127.0.0.1:0", "secret".into()).unwrap();
+        let send = |id: &str, text: &str| {
+            let message = a2a::Message {
+                message_id: id.to_string(),
+                context_id: None,
+                task_id: None,
+                role: a2a::Role::User,
+                parts: vec![a2a::Part::text(text)],
+                metadata: None,
+                extensions: None,
+                reference_task_ids: None,
+            };
+            let params = a2a::SendMessageRequest {
+                message,
+                configuration: None,
+                metadata: None,
+                tenant: None,
+            };
+            let body = json!({
+                "jsonrpc": "2.0", "id": 1, "method": "SendMessage",
+                "params": serde_json::to_value(params).unwrap(),
+            })
+            .to_string();
+            http_request(&server, "POST", "/a2a", Some("secret"), Some(body.as_str())).1
+        };
+
+        let first = send("m-1", "hello");
+        let task_id = first["result"]["task"]["id"].as_str().unwrap().to_string();
+        let context = first["result"]["task"]["contextId"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        wait_until(
+            || plane.runtime_state(&context)["active"] == false,
+            "the first run",
+        );
+        let again = send("m-1", "hello");
+        assert_eq!(again["result"]["task"]["id"], task_id, "{again}");
+        assert_eq!(
+            provider.bodies().len(),
+            1,
+            "a retry must not start a second run"
+        );
+        let conflict = send("m-1", "different");
+        assert!(conflict["error"].is_object(), "{conflict}");
+        assert_eq!(provider.bodies().len(), 1);
+
+        // A restarted process still answers from the persisted index and run ledger.
+        drop(server);
+        let restarted_plane = Arc::new(CoreControlPlane::open(temp.path()).unwrap());
+        let restarted = HeadlessHttpServer::start(
+            restarted_plane,
+            Arc::new(EventHub::default()),
+            "127.0.0.1:0",
+            "secret".into(),
+        )
+        .unwrap();
+        let body = format!(
+            r#"{{"jsonrpc":"2.0","id":2,"method":"GetTask","params":{{"id":"{task_id}"}}}}"#
+        );
+        let request = format!(
+            "POST /a2a HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer secret\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        );
+        let (_, _, text) = raw_exchange(&restarted, &request);
+        let value: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(
+            value["result"]["status"]["state"], "TASK_STATE_COMPLETED",
+            "{value}"
+        );
+    }
+
+    #[test]
+    fn a_deep_delegation_is_refused() {
+        let (server, _, _temp) = start();
+        let ask = |depth: u64| {
+            let message = a2a::Message {
+                message_id: format!("m-depth-{depth}"),
+                context_id: None,
+                task_id: None,
+                role: a2a::Role::User,
+                parts: vec![a2a::Part::text("hello")],
+                metadata: Some(std::collections::HashMap::from([(
+                    crate::a2a_protocol::DELEGATION_DEPTH_KEY.to_string(),
+                    json!(depth),
+                )])),
+                extensions: None,
+                reference_task_ids: None,
+            };
+            let params = a2a::SendMessageRequest {
+                message,
+                configuration: None,
+                metadata: None,
+                tenant: None,
+            };
+            let body = json!({
+                "jsonrpc": "2.0", "id": 1, "method": "SendMessage",
+                "params": serde_json::to_value(params).unwrap(),
+            })
+            .to_string();
+            http_request(&server, "POST", "/a2a", Some("secret"), Some(body.as_str())).1
+        };
+        let deep = ask(u64::from(crate::a2a_protocol::MAX_DELEGATION_DEPTH) + 1);
+        assert!(
+            deep["error"]["message"]
+                .as_str()
+                .unwrap_or_default()
+                .contains("delegation depth"),
+            "{deep}"
+        );
+        // Within the limit the request moves on to the model check instead.
+        let shallow = ask(1);
+        assert!(
+            !shallow["error"]["message"]
+                .as_str()
+                .unwrap_or_default()
+                .contains("delegation depth"),
+            "{shallow}"
+        );
     }
 
     #[test]

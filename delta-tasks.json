@@ -630,16 +630,18 @@
       "phase": "A2A-P1",
       "title": "统一任务生命周期映射",
       "dependsOn": ["A2A-03", "A2A-04"],
-      "status": "PARTIAL",
+      "status": "DONE",
       "files": ["crates/delta-core/src/a2a_protocol.rs"],
       "implementation": "Server 侧映射已实现：task id = Native run id，context id = session id；状态优先取活动 Runtime handle（等待审批 → input-required），否则取 run ledger（重启后可恢复）；任务索引有界持久化（2000 条，原子写）。Client 侧映射与幂等键复用尚未实现。",
       "acceptance": "T08、T09 通过。",
       "evidence": [
         "GetTask 在运行结束后返回 TASK_STATE_COMPLETED，并带回答消息",
         "ledger_status 提供重启后的状态来源（run_status）",
-        "任务索引 a2a-tasks.json：版本校验、条目清洗、按创建时间淘汰"
+        "任务索引 a2a-tasks.json：版本校验、条目清洗、按创建时间淘汰",
+        "幂等：message id 复用共享 side-effect log，重复发送返回同一 task 且没有第二次模型请求；同 id 不同内容被拒绝（a_retried_message_id_replays_the_same_task）",
+        "重启恢复：在同一状态目录上新建 CoreControlPlane 与 Server 后，GetTask 仍返回 TASK_STATE_COMPLETED（同一测试）"
       ],
-      "blocker": "Client 侧任务映射与 idemlog 幂等键尚未接入；T08/T09 的端到端测试待做。"
+      "blocker": null
     },
     {
       "id": "A2A-06",

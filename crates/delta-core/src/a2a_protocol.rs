@@ -176,6 +176,13 @@ const MAX_ARTIFACT_BYTES: usize = 256 * 1024;
 const MAX_CONTEXT_CHARS: usize = 128;
 /// The one workspace an A2A caller's runs may touch.
 const A2A_WORKSPACE: &str = "a2a-workspace";
+/// Namespace of A2A sends in the shared side-effect log.
+const A2A_IDEM_RUN: &str = "a2a";
+const A2A_IDEM_TOOL: &str = "a2a.send_message";
+/// How many agent-to-agent hops one task may take before it is refused.
+pub const MAX_DELEGATION_DEPTH: u32 = 3;
+/// Message metadata carrying the hop count between Delta instances.
+pub const DELEGATION_DEPTH_KEY: &str = "delta.delegationDepth";
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 struct TaskEntry {
@@ -299,6 +306,8 @@ pub struct A2aService {
     index: TaskIndex,
     workspace: std::path::PathBuf,
     publish: FramePublisher,
+    /// One send at a time, so the idempotency check and the run start cannot interleave.
+    send_lock: std::sync::Mutex<()>,
 }
 
 impl A2aService {
@@ -314,6 +323,7 @@ impl A2aService {
             workspace,
             plane,
             publish,
+            send_lock: std::sync::Mutex::new(()),
         })
     }
 
@@ -373,6 +383,77 @@ impl A2aService {
             return Err(a2a::A2AError::invalid_params(
                 "the message carries no text part",
             ));
+        }
+        // A delegation chain is bounded: a Delta that is called by a Delta that is called
+        // by a Delta stops instead of recursing.
+        let depth = request
+            .message
+            .metadata
+            .as_ref()
+            .and_then(|metadata| metadata.get(DELEGATION_DEPTH_KEY))
+            .and_then(Value::as_u64)
+            .unwrap_or(0);
+        if depth > u64::from(MAX_DELEGATION_DEPTH) {
+            return Err(a2a::A2AError::invalid_params(format!(
+                "delegation depth {depth} exceeds the limit of {MAX_DELEGATION_DEPTH}"
+            )));
+        }
+        // The message id is the idempotency key shared with the side-effect log: a retried
+        // send replays the first task instead of starting a second run.
+        let message_id = request.message.message_id.trim().to_string();
+        if message_id.is_empty() {
+            return Err(a2a::A2AError::invalid_params(
+                "the message needs a message id",
+            ));
+        }
+        let _send = self
+            .send_lock
+            .lock()
+            .map_err(|_| a2a::A2AError::internal("the A2A send lock is poisoned"))?;
+        let idempotency = self.plane.runtime_authorities().idempotency();
+        let arguments = json!({"text": &text});
+        {
+            let reader = crate::idemlog::IdempotencyReader::open(
+                self.plane.state_dir().join("side_effects.db"),
+            )
+            .map_err(|error| a2a::A2AError::internal(error.to_string()))?;
+            let entries = reader
+                .for_run(A2A_IDEM_RUN)
+                .map_err(|error| a2a::A2AError::internal(error.to_string()))?;
+            if let Some(entry) = entries
+                .iter()
+                .find(|entry| entry.tool_call_id == message_id)
+            {
+                if entry.state == crate::idemlog::SideEffectState::Committed {
+                    if entry.args_sha256 != crate::idemlog::args_sha256(&arguments) {
+                        return Err(a2a::A2AError::invalid_params(format!(
+                            "message id {message_id} was already used with different content"
+                        )));
+                    }
+                    let task_id = entry
+                        .result
+                        .get("task")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .to_string();
+                    let task = self
+                        .task(&task_id)?
+                        .ok_or_else(|| a2a::A2AError::task_not_found(&task_id))?;
+                    let context = task.context_id.clone();
+                    return Ok((task, context));
+                }
+                return Err(a2a::A2AError::invalid_params(format!(
+                    "message id {message_id} is already in flight or failed; use a new id"
+                )));
+            }
+        }
+        {
+            let writer = idempotency
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            writer
+                .record_planned(A2A_IDEM_RUN, &message_id, A2A_IDEM_TOOL, &arguments)
+                .map_err(|error| a2a::A2AError::internal(error.to_string()))?;
         }
         // A message that names a task continues it in its own context; a message that
         // only names a context starts a new task in that session.
@@ -458,6 +539,20 @@ impl A2aService {
                 run
             }
         };
+        {
+            let writer = idempotency
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            writer
+                .commit(
+                    A2A_IDEM_RUN,
+                    &message_id,
+                    A2A_IDEM_TOOL,
+                    &arguments,
+                    &json!({"task": &task, "context": &context}),
+                )
+                .map_err(|error| a2a::A2AError::internal(error.to_string()))?;
+        }
         let task = self
             .task(&task)?
             .ok_or_else(|| a2a::A2AError::task_not_found(&task))?;
@@ -720,6 +815,9 @@ impl A2aClient {
         if !matches!(parsed.scheme(), "http" | "https") || parsed.host_str().is_none() {
             return Err("the A2A base URL must be http(s) with a host".to_string());
         }
+        if !parsed.username().is_empty() || parsed.password().is_some() {
+            return Err("the A2A base URL must not carry credentials; use the token".to_string());
+        }
         let mut builder = ureq::Agent::config_builder()
             .user_agent(concat!("Delta/", env!("CARGO_PKG_VERSION")))
             .max_redirects(0)
@@ -915,13 +1013,29 @@ impl crate::agent_adapter::AgentAdapter for A2aAgentAdapter {
     {
         use crate::agent_adapter::AgentAdapterError;
 
+        // Carry the hop count so a chain of Delta instances terminates.
+        let depth = request
+            .context
+            .pointer("/agent_context/delegation_depth")
+            .and_then(Value::as_u64)
+            .or_else(|| {
+                request
+                    .context
+                    .get("delegation_depth")
+                    .and_then(Value::as_u64)
+            })
+            .unwrap_or(0)
+            + 1;
         let message = a2a::Message {
             message_id: format!("m_{}", uuid::Uuid::new_v4().simple()),
             context_id: Some(request.session_id.clone()),
             task_id: None,
             role: a2a::Role::User,
             parts: vec![a2a::Part::text(request.prompt)],
-            metadata: None,
+            metadata: Some(HashMap::from([(
+                DELEGATION_DEPTH_KEY.to_string(),
+                json!(depth),
+            )])),
             extensions: None,
             reference_task_ids: None,
         };
@@ -1218,6 +1332,13 @@ mod tests {
         let text = value.to_string();
         assert!(!text.contains("SECRET INSTRUCTIONS"), "{text}");
         assert!(!text.contains("workspace.write"), "{text}");
+    }
+
+    #[test]
+    fn a_client_url_must_be_plain_http() {
+        assert!(A2aClient::new("http://user:pass@127.0.0.1:1", "t", None).is_err());
+        assert!(A2aClient::new("ftp://127.0.0.1", "t", None).is_err());
+        assert!(A2aClient::new("http://127.0.0.1:1", "t", None).is_ok());
     }
 
     #[test]
