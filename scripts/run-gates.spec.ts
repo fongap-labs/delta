@@ -1301,7 +1301,8 @@ describe('fail-fast scheduling', () => {
     expect(result.status).toBe('failed')
     expect(result.aborted).toBe(true)
     if (process.platform !== 'win32') expect(result.signalCode).toBe('SIGTERM')
-  })
+    // Windows process termination takes ~3.5s here; the default 5s bound is too tight under suite load.
+  }, 20_000)
 
   it.skipIf(process.platform === 'win32')('marks a zero-exit child as aborted when the signal fired', async () => {
     const marker = 'signal-trap-armed'
