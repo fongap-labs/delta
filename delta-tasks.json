@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-21T19:46:16.045Z",
+  "last_updated": "2026-12-21T20:39:55.929Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -10093,6 +10093,42 @@
               "input_fingerprint": "sha256:541fa4eea76df2f787d880bccbfa96a64afe1e449623d7a12e0ded71ba5b9e83",
               "recorded_at": "2026-12-21T14:06:24.110Z",
               "pr": null
+            },
+            {
+              "source_sha": "dc3676095a7bf92565fcf43629f9bfb68735b4a7",
+              "command": "node node_modules/vitest/vitest.mjs run apps/desktop/tests/installed-update-package-content.spec.ts --testTimeout=30000",
+              "test_entry": "apps/desktop/tests/installed-update-package-content.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:7b8d888d4a5941de04a1ce46c47a96bc8aecc75c4e61758e7b7747116558d2cf",
+              "input_fingerprint": "sha256:29ba249bea995b03fd104949dcc58296a1ac54a09cca5e7d3955a44db3c5c112",
+              "recorded_at": "2026-12-21T20:36:57.442Z",
+              "pr": null
+            },
+            {
+              "source_sha": "dc3676095a7bf92565fcf43629f9bfb68735b4a7",
+              "command": "node node_modules/vitest/vitest.mjs run apps/desktop/tests/installed-update-builder.spec.ts --testTimeout=30000",
+              "test_entry": "apps/desktop/tests/installed-update-package-content.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:cd74cf78454d52baa19f8e420a2da01cdeca999f35d64fd3a8815a7092a56138",
+              "input_fingerprint": "sha256:29ba249bea995b03fd104949dcc58296a1ac54a09cca5e7d3955a44db3c5c112",
+              "recorded_at": "2026-12-21T20:37:03.834Z",
+              "pr": null
+            },
+            {
+              "source_sha": "dc3676095a7bf92565fcf43629f9bfb68735b4a7",
+              "command": "node node_modules/vitest/vitest.mjs run apps/desktop/tests/shell-theme.spec.ts apps/desktop/tests/command-management.spec.ts",
+              "test_entry": "apps/desktop/tests/installed-update-package-content.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:3cd46078849a0a43ca9f7df2214c96836620d1a284c8f388941eceea1a084ba1",
+              "input_fingerprint": "sha256:29ba249bea995b03fd104949dcc58296a1ac54a09cca5e7d3955a44db3c5c112",
+              "recorded_at": "2026-12-21T20:37:11.125Z",
+              "pr": null
             }
           ]
         }
@@ -15423,6 +15459,18 @@
               "input_fingerprint": "sha256:f3686e3e63f680d3f43d0cdeeb9783befb039b95284828a54807ee10499d9d54",
               "recorded_at": "2026-12-21T18:57:35.242Z",
               "pr": null
+            },
+            {
+              "source_sha": "dc3676095a7bf92565fcf43629f9bfb68735b4a7",
+              "command": "node node_modules/vitest/vitest.mjs run packages/document/tool-office/tests/output.spec.ts",
+              "test_entry": "packages/document/tool-office/tests/output.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:1f81f0ec58e0ba11485aa17ce06109bc5a0e197347ce3c415796ad26d9bd96be",
+              "input_fingerprint": "sha256:f3686e3e63f680d3f43d0cdeeb9783befb039b95284828a54807ee10499d9d54",
+              "recorded_at": "2026-12-21T20:35:48.454Z",
+              "pr": null
             }
           ]
         },
@@ -15463,6 +15511,30 @@
               "artifact_digest": "sha256:312b1be8733e3f402370f4e05e7abd0358e98807c5685ff42e22230964fee91a",
               "input_fingerprint": "sha256:7121d15026560487a18326c8b089459a9a83b9994e46e145d063b681a7fb7a8a",
               "recorded_at": "2026-12-21T18:57:57.425Z",
+              "pr": null
+            },
+            {
+              "source_sha": "dc3676095a7bf92565fcf43629f9bfb68735b4a7",
+              "command": "node node_modules/vitest/vitest.mjs run packages/document/tool-office/tests/tool-office.spec.ts",
+              "test_entry": "packages/document/tool-office/tests/tool-office.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:ecd8fd8af8fc1acf9ac66ca2edd50ca2cae266823e6a7df92f986fd2d7140e97",
+              "input_fingerprint": "sha256:4bfc65f7a10f19d007ab104f93bd405641fa9a6515e8b4f6842470cd35020ea4",
+              "recorded_at": "2026-12-21T20:35:58.240Z",
+              "pr": null
+            },
+            {
+              "source_sha": "dc3676095a7bf92565fcf43629f9bfb68735b4a7",
+              "command": "pnpm run typecheck",
+              "test_entry": "packages/document/tool-office/tests/tool-office.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:9d3568c26b4ba756b5a8cd11a18d4f645202791499b620ebb85e42a461e7846c",
+              "input_fingerprint": "sha256:4bfc65f7a10f19d007ab104f93bd405641fa9a6515e8b4f6842470cd35020ea4",
+              "recorded_at": "2026-12-21T20:36:19.052Z",
               "pr": null
             }
           ]
@@ -15505,6 +15577,18 @@
               "input_fingerprint": "sha256:4a3a16a0388c125d5a4449e1467dde074071f53d43e187f359568a403e842cb5",
               "recorded_at": "2026-12-21T19:43:27.036Z",
               "pr": null
+            },
+            {
+              "source_sha": "dc3676095a7bf92565fcf43629f9bfb68735b4a7",
+              "command": "node scripts/acceptance/word-pilot-gate.mjs --engine-only",
+              "test_entry": "scripts/acceptance/word-pilot-gate.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:aa90cb496dfb7f6b39a20069b6e45ee19aa37c051141101b44ae51ac04ea1bb0",
+              "input_fingerprint": "sha256:1018790d56f80b30439fd5a54c632ef316885a77af8884e4ccbeaf429ee25ad5",
+              "recorded_at": "2026-12-21T20:36:19.995Z",
+              "pr": null
             }
           ]
         }
@@ -15516,7 +15600,7 @@
       "depends_on": [
         "G81"
       ],
-      "status": "in_progress",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P3/P4 第 4 节。word-pilot-gate --full 在真实便携版 App（outputs/Delta-v1-win-x64/App）上执行：W2 Headless 入口产生受跟踪修订；W5 拒绝越界与覆盖源文件；W6 禁用 Office 后普通任务可用；W6-slim 在干净装配移除 20 份 Office 包副本后仍可启动且无法调用办公工具；W7 替换实现（独立插件、仅插件与装配变化）产生可验证修订。W1 Desktop GUI 入口由 Electron 应用独占，W5 中途撤权需要 abort 注入，二者如实 blocked。已修复便携版 asarUnpack 缺办公 Python 脚本、fixture 运行时解析等真实缺陷。",
@@ -15538,6 +15622,46 @@
             "apps/desktop/delta-electron-builder.config.mjs",
             "apps/desktop/scripts/electron-builder-config.mjs",
             "scripts/acceptance/engine-clean-room.mjs"
+          ],
+          "evidence": [
+            {
+              "source_sha": "dc3676095a7bf92565fcf43629f9bfb68735b4a7",
+              "command": "node scripts/acceptance/word-pilot-gate.mjs --full",
+              "test_entry": "scripts/acceptance/word-pilot-gate.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:427f9a8e4eee706fcaba30d601d1c8ed0e154f6a456a161f583c95a518f9570a",
+              "input_fingerprint": "sha256:711fc655a7244f2651622521c988837813e1dd25d336b0cc18cb951e725cb7a5",
+              "recorded_at": "2026-12-21T20:31:34.725Z",
+              "pr": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G83",
+      "name": "P3 办公三拆：依赖边界验收",
+      "depends_on": [
+        "G82"
+      ],
+      "status": "in_progress",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应第 2.3/2.4 节：以真实源码导入而非包名清单验证三拆边界。office-kit 不得依赖集成层 tool-office、Electron、客户端或 boot/plugin-manager 内部；tool-office 同样不得依赖 Electron、客户端或 boot/plugin-manager。扫描目录为空视为边界失效。",
+      "acceptance": [
+        {
+          "id": "G83-A01",
+          "description": "办公实现与集成层的真实导入不跨越三拆边界（无 Electron、客户端、boot/plugin-manager、集成层反向依赖）",
+          "test_entry": "scripts/acceptance/office-boundary.mjs",
+          "commands": [
+            "node scripts/acceptance/office-boundary.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/office-boundary.mjs",
+            "packages/document/office-kit/src",
+            "packages/document/tool-office/src"
           ],
           "evidence": []
         }
