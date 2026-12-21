@@ -1,0 +1,33 @@
+/**
+ * OpenAPI business API import: parse OpenAPI 3.0/3.1 documents and convert
+ * their operations into Agent-callable tool definitions.
+ * @module @deepseek-ai/dsh-openapi
+ */
+
+export {
+  listOpenApiOperations,
+  OPENAPI_METHODS,
+  parseOpenApiDocument,
+  resolveLocalRef,
+} from './document.ts'
+export type {
+  OpenApiDocument,
+  OpenApiMethod,
+  OpenApiOperation,
+  OpenApiOperationEntry,
+  OpenApiParameter,
+  OpenApiPathItem,
+  OpenApiRequestBody,
+  OpenApiResponse,
+  OpenApiSchema,
+  OpenApiSecurityRequirement,
+  OpenApiSecurityScheme,
+} from './document.ts'
+export {
+  openApiToolDefinition,
+  openApiToolDescription,
+  openApiToolName,
+  openApiToolParameters,
+  schemaToValueSpec,
+} from './tool.ts'
+export type { OpenApiToolDefinition } from './tool.ts'

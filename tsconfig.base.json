@@ -460,6 +460,7 @@
       "@deepseek-ai/dsh-notion": ["./packages/connector/notion/src"],
       "@deepseek-ai/dsh-office-kit": ["./packages/document/office-kit/src"],
       "@deepseek-ai/dsh-official-bundles": ["./packages/util/official-bundles/src"],
+      "@deepseek-ai/dsh-openapi": ["./packages/connector/openapi/src"],
       "@deepseek-ai/dsh-output-retention": ["./packages/util/output-retention/src"],
       "@deepseek-ai/dsh-package-manifest": ["./packages/util/package-manifest/src"],
       "@deepseek-ai/dsh-permission-presets": ["./packages/interaction/permission-presets/src"],

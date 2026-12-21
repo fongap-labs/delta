@@ -7942,6 +7942,12 @@ importers:
         specifier: workspace:*
         version: link:../../test-support/tool-testkit
 
+  packages/connector/openapi:
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+
   packages/connector/tencent-docs:
     dependencies:
       '@deepseek-ai/schemastery':
