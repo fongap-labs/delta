@@ -152,6 +152,8 @@ export const zh: Record<TranslationKey, string> = {
   "nav.group.last7": "过去 7 天",
   "nav.group.earlier": "更早",
   "nav.projectName": "项目名称",
+  "nav.projectInstructions": "项目指令",
+  "nav.projectInstructionsPlaceholder": "添加到该项目中每个任务的标准指令。",
   "nav.projectEmpty": "从任务的 ⋯ 菜单把任务移到这里。",
   "nav.moveToProject": "项目",
   "nav.noProject": "不放入项目",

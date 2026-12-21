@@ -1090,6 +1090,15 @@ pub fn projects_assign(
 }
 
 #[tauri::command]
+pub fn projects_set_instructions(
+    state: State<'_, RuntimeRegistry>,
+    id: String,
+    instructions: String,
+) -> Value {
+    authority_result(state.projects().set_instructions(&id, &instructions))
+}
+
+#[tauri::command]
 pub fn memory_list(state: State<'_, RuntimeRegistry>) -> Value {
     match state.memory().list() {
         Ok(memory) => json!({"memory": memory}),

@@ -378,6 +378,7 @@ function commandSources(): Record<string, string> {
     projects_remove: `(args) => { $state.projects = ($state.projects || []).filter((x) => x.id !== args.id); $state.projectAssign = Object.fromEntries(Object.entries($state.projectAssign || {}).filter(([, pid]) => pid !== args.id)); return { projects: $state.projects, assign: $state.projectAssign }; }`,
     projects_toggle: `(args) => { const p = ($state.projects || []).find((x) => x.id === args.id); if (p) p.collapsed = !p.collapsed; return { projects: $state.projects || [], assign: $state.projectAssign || {} }; }`,
     projects_assign: `(args) => { $state.projectAssign = { ...($state.projectAssign || {}) }; if (args.projectId) $state.projectAssign[args.sessionId] = args.projectId; else delete $state.projectAssign[args.sessionId]; return { projects: $state.projects || [], assign: $state.projectAssign }; }`,
+    projects_set_instructions: `(args) => { const p = ($state.projects || []).find((x) => x.id === args.id); if (p) p.instructions = String(args.instructions || "").trim(); return { projects: $state.projects || [], assign: $state.projectAssign || {} }; }`,
 
     automations_list: `(args) => ({ tasks: $state.automations })`,
     automation_get: `(args) => { const t = $state.automations.find((x) => x.id === args.id) || $state.automations[0]; return { task: t, runs: $state.automationRuns.filter((r) => r.task_id === t.id) }; }`,

@@ -168,6 +168,8 @@ export function Sidebar(props: Props) {
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
   const [projectEditValue, setProjectEditValue] = useState("");
   const [confirmRemoveProjectId, setConfirmRemoveProjectId] = useState<string | null>(null);
+  const [editingProjectInstructionsId, setEditingProjectInstructionsId] = useState<string | null>(null);
+  const [projectInstructionsValue, setProjectInstructionsValue] = useState("");
   // ⌘/Ctrl+K opens search from anywhere in the window.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -554,6 +556,17 @@ export function Sidebar(props: Props) {
                               setProjectEditValue(p.name);
                             }}
                           />
+                          <IconButton
+                            icon="file"
+                            iconSize={12}
+                            className="w-5 h-5 grid place-items-center rounded hover:bg-bg text-faint hover:text-ink"
+                            label={`${t("nav.projectInstructions", undefined, "Project instructions")}: ${p.name}`}
+                            data-testid={"project-instructions-" + p.id}
+                            onClick={() => {
+                              setEditingProjectInstructionsId(p.id);
+                              setProjectInstructionsValue(p.instructions ?? "");
+                            }}
+                          />
                           <Button
                             variant="danger"
                             size="sm"
@@ -574,6 +587,39 @@ export function Sidebar(props: Props) {
                         </span>
                       )}
                     </div>
+                    {editingProjectInstructionsId === p.id && (
+                      <div className="px-2 pb-2 space-y-1.5">
+                        <textarea
+                          className="ds-field w-full text-[13px] min-h-20"
+                          aria-label={t("nav.projectInstructions", undefined, "Project instructions")}
+                          placeholder={t(
+                            "nav.projectInstructionsPlaceholder",
+                            undefined,
+                            "Standing instructions added to every task in this project.",
+                          )}
+                          value={projectInstructionsValue}
+                          onChange={(event) => setProjectInstructionsValue(event.target.value)}
+                        />
+                        <div className="flex justify-end gap-1.5">
+                          <Button
+                            size="sm"
+                            onClick={() => {
+                              projectStore.setInstructions(p.id, projectInstructionsValue);
+                              setEditingProjectInstructionsId(null);
+                            }}
+                          >
+                            {t("common.save")}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setEditingProjectInstructionsId(null)}
+                          >
+                            {t("common.cancel")}
+                          </Button>
+                        </div>
+                      </div>
+                    )}
                     {!p.collapsed && (
                       <div className="space-y-0.5 pl-3">
                         {members.length === 0 ? (

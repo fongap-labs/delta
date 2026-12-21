@@ -151,6 +151,8 @@ export const en = {
   "nav.group.last7": "Previous 7 days",
   "nav.group.earlier": "Earlier",
   "nav.projectName": "Project name",
+  "nav.projectInstructions": "Project instructions",
+  "nav.projectInstructionsPlaceholder": "Standing instructions added to every task in this project.",
   "nav.projectEmpty": "Move a task here from its ⋯ menu.",
   "nav.moveToProject": "Project",
   "nav.noProject": "No project",

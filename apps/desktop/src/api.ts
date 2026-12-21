@@ -37,6 +37,7 @@ import {
   directRemoveProject,
   directToggleProject,
   directAssignProject,
+  directSetProjectInstructions,
   directListAutomations,
   directOpenWorkspace,
   directPickFolder,
@@ -918,6 +919,8 @@ export interface Project {
   id: string;
   name: string;
   collapsed?: boolean;
+  /** Standing instructions added to every task filed under the project. */
+  instructions?: string;
 }
 
 export interface ProjectStoreView {
@@ -952,6 +955,10 @@ export async function toggleProject(id: string): Promise<ProjectStoreView> {
 
 export async function assignProject(sessionId: string, projectId: string | null): Promise<ProjectStoreView> {
   return throwOnError(await directAssignProject(sessionId, projectId));
+}
+
+export async function setProjectInstructions(id: string, instructions: string): Promise<ProjectStoreView> {
+  return throwOnError(await directSetProjectInstructions(id, instructions));
 }
 
 // -- connectors ---------------------------------------------------------------

@@ -639,6 +639,7 @@ pub fn run() {
             runtime_ipc::projects_remove,
             runtime_ipc::projects_toggle,
             runtime_ipc::projects_assign,
+            runtime_ipc::projects_set_instructions,
             runtime_ipc::automation_describe_cron,
             runtime_ipc::automation_build_cron,
             runtime_ipc::memory_list,

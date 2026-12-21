@@ -755,9 +755,14 @@
       "dependsOn": ["NAT-01"],
       "status": "PARTIAL",
       "files": ["crates/delta-core/src/projects.rs", "crates/delta-core/src/memory.rs"],
-      "implementation": "KEEP：长期记忆、用户规则、经验晋级/回滚、记忆注入开关、项目分组（已迁入 Rust）。ADD：项目级指令、项目文件与工作区知识、项目间隔离的显式检索。",
+      "implementation": "KEEP：长期记忆、用户规则、经验晋级/回滚、记忆注入开关、项目分组（已迁入 Rust）。已实现项目级指令：ProjectStore 持久化（8k 上限、读入截断）、运行开始时注入系统提示、Tauri 命令、侧栏编辑 UI。待实现：项目文件与工作区知识、项目间隔离的显式检索。",
       "acceptance": "区分临时会话、长期记忆、项目知识与任务状态。",
-      "evidence": ["memory/memory_promotion 39 项通过", "projects 5 项通过（仅分组能力）"],
+      "evidence": [
+        "memory/memory_promotion 39 项通过",
+        "projects 6 项通过（含指令持久化、按会话查找、上限拒绝）",
+        "the_project_instructions_ride_the_model_request: 1 passed（模型请求体含项目指令）",
+        "Sidebar 单测 14 项通过（含项目指令编辑）；sidebar E2E 6 项通过"
+      ],
       "blocker": null
     },
     {

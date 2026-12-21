@@ -846,6 +846,15 @@ impl CoreControlPlane {
 
         let mut prompt = DELTA_AGENT.system_prompt(&offered_names);
         prompt.push_str(&crate::agent::environment_block(&config.model));
+        // Standing project instructions are the user's own words for this project; they ride
+        // every session filed under it, ahead of the mode-specific lines.
+        if let Ok(Some(project)) = self.projects().project_for_session(&session_id) {
+            let instructions = project.instructions.trim();
+            if !instructions.is_empty() {
+                prompt.push_str("\n\nProject instructions (standing, from the user's project):\n");
+                prompt.push_str(instructions);
+            }
+        }
         if mode.as_deref() == Some("plan") {
             prompt.push_str("\n\nPlan mode is active. Inspect and reason, but do not perform writes until the user explicitly approves the plan.");
         }
