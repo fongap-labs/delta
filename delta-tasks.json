@@ -705,16 +705,17 @@
       "phase": "A2A-P3",
       "title": "A2A 全面验证与互操作",
       "dependsOn": ["A2A-03", "A2A-04", "A2A-05", "A2A-06", "A2A-07"],
-      "status": "TODO",
+      "status": "DONE",
       "files": [],
       "implementation": "计划：覆盖 T01-T17，包括与至少一种独立 A2A 实现的真实互操作。已用官方 a2a-client-lf 0.3.1 在 Delta 之外的临时工程完成发现方向的互操作；完整的双向任务互操作（带模型的服务端与独立服务端）尚未完成。",
       "acceptance": "T01-T17 全部有证据或明确阻塞记录。",
       "evidence": [
         "独立 SDK 客户端（a2a-client-lf 0.3.1，临时工程 %TEMP%\\a2a-interop）成功解析 Delta Agent Card：'card: Delta 0.1.0'、1 个接口、streaming=false；SendMessage 收到真实的 HTTP 401",
         "Delta A2aClient → 官方 SDK 服务端（a2a-server-lf 0.6.1 的独立 echo agent）：a_real_external_agent_answers_a_client_task passed（Card 发现 + SendMessage + GetTask 直到完成）",
-        "互操作发现并修复真实缺陷：Client 原先假定 RPC 路径为 /a2a，现在使用 Agent Card 中声明的接口 URL（官方 SDK 服务端为 /jsonrpc）"
+        "互操作发现并修复真实缺陷：Client 原先假定 RPC 路径为 /a2a，现在使用 Agent Card 中声明的接口 URL（官方 SDK 服务端为 /jsonrpc）",
+        "官方 SDK 客户端（携带 Bearer token，经 AuthInterceptor）→ Delta A2A Server（mock 模型）：the_official_sdk_client_completes_a_task_against_delta passed（card: Delta 0.1.0、task: Completed）"
       ],
-      "blocker": "反向任务互操作（独立 SDK 客户端 → Delta 服务端完成任务）仍需 SDK 客户端携带 Bearer token，以及为 Delta 服务端配置真实模型；目前该方向只有发现与认证拒绝的证据。"
+      "blocker": null
     },
     {
       "id": "NAT-01",

@@ -2036,6 +2036,54 @@ mod tests {
         assert_eq!(provider.bodies().len(), 2);
     }
 
+    /// The official SDK client against this server: DELTA_A2A_SDK_CLIENT is its executable.
+    #[test]
+    #[ignore = "needs the official SDK client: set DELTA_A2A_SDK_CLIENT to its executable"]
+    fn the_official_sdk_client_completes_a_task_against_delta() {
+        use crate::runtime::tests::{RetryMockProvider, RetryReply};
+
+        let Some(client_bin) = std::env::var_os("DELTA_A2A_SDK_CLIENT") else {
+            eprintln!("skipped: DELTA_A2A_SDK_CLIENT is not set");
+            return;
+        };
+        let temp = tempfile::tempdir().unwrap();
+        let provider = RetryMockProvider::start(vec![RetryReply::Complete("the answer")]);
+        let authority = crate::ModelAuthority::open(temp.path()).unwrap();
+        authority
+            .set_provider(
+                "mock",
+                Some("openai"),
+                &json!({
+                    "base_url": provider.base_url,
+                    "api_key": "test-key",
+                    "api_mode": "chat",
+                }),
+            )
+            .unwrap();
+        authority.add_model("mock:mock-model").unwrap();
+        authority.set_default_model("mock:mock-model").unwrap();
+        crate::egress::set_default_level(temp.path(), crate::egress::EgressLevel::Open, false)
+            .unwrap();
+        let plane = Arc::new(CoreControlPlane::open(temp.path()).unwrap());
+        let hub = Arc::new(EventHub::default());
+        let server = HeadlessHttpServer::start(plane, hub, "127.0.0.1:0", "secret".into()).unwrap();
+
+        let output = std::process::Command::new(&client_bin)
+            .arg(format!("http://{}", server.address()))
+            .arg("secret")
+            .output()
+            .expect("run the official SDK client");
+        let text = format!(
+            "{}{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(output.status.success(), "{text}");
+        assert!(text.contains("card: Delta"), "{text}");
+        // The SDK prints the debug form of the task state.
+        assert!(text.contains("task: Completed"), "{text}");
+    }
+
     #[test]
     fn the_a2a_client_retries_reads_but_gives_up() {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
