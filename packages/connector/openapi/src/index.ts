@@ -46,3 +46,5 @@ export type {
   OpenApiRequestPlan,
   OpenApiResponseValue,
 } from './request.ts'
+export { executeOpenApiOperation } from './execute.ts'
+export type { OpenApiExecuteOptions, OpenApiExecutionResult } from './execute.ts'
