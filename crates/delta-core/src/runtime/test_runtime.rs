@@ -5531,6 +5531,155 @@ fn a_cancelled_delegate_run_stops_before_reading_more_events() {
     assert_eq!(finished["payload"]["state"], "cancelled");
 }
 
+fn fallback_host(temp: &std::path::Path, base_url: String, sink: Arc<CaptureSink>) -> RuntimeHost {
+    RuntimeHost::new(
+        "fallback-session",
+        RuntimeConfig {
+            model: "test-model".to_string(),
+            protocol: "openai_chat".to_string(),
+            api_key: "test-key".to_string(),
+            base_url,
+            max_iterations: 2,
+            ..RuntimeConfig::default()
+        },
+    )
+    .with_authorities(authorities_at(temp))
+    .with_event_sink(sink)
+}
+
+fn delegate_request(
+    budget: crate::agent_adapter::AgentBudget,
+) -> crate::agent_adapter::AgentStartRequest {
+    crate::agent_adapter::AgentStartRequest {
+        session_id: String::new(),
+        workspace: None,
+        prompt: "do the task".to_string(),
+        model: None,
+        budget,
+        resume: None,
+        context: Value::Null,
+    }
+}
+
+#[test]
+fn a_failed_delegate_falls_back_to_the_native_turn() {
+    let temp = tempfile::tempdir().unwrap();
+    let provider = RetryMockProvider::start(vec![RetryReply::Complete("native fallback answer")]);
+    let sink = Arc::new(CaptureSink::default());
+    let mut host = fallback_host(temp.path(), provider.base_url.clone(), sink.clone());
+    let mut registry = crate::agent_adapter::AgentAdapterRegistry::default();
+    registry
+        .register(Arc::new(crate::agent_adapter::tests::mock_adapter("crash")))
+        .unwrap();
+    let orchestrator = crate::agent_orchestrator::AgentOrchestrator::new(registry);
+
+    let result = host.run_delegate_or_native(
+        &orchestrator,
+        delegate_request(crate::agent_adapter::AgentBudget::default()),
+        std::time::Duration::from_secs(5),
+    );
+
+    assert_eq!(result["mode"], "native", "{result}");
+    assert_eq!(result["ok"], true, "{result}");
+    assert!(
+        result["fallback"].as_str().unwrap().contains("exited"),
+        "{result}"
+    );
+    let bodies = provider.bodies();
+    assert_eq!(bodies.len(), 1);
+    assert!(bodies[0].contains("do the task"), "{}", bodies[0]);
+    let frames = sink.frames.lock().unwrap();
+    assert!(frames
+        .iter()
+        .any(|frame| frame["type"] == "delegate_fallback"));
+    assert!(frames.iter().any(|frame| frame["type"] == "turn_start"));
+}
+
+#[test]
+fn a_cancelled_delegate_does_not_fall_back() {
+    let temp = tempfile::tempdir().unwrap();
+    let provider = RetryMockProvider::start(Vec::new());
+    let sink = Arc::new(CaptureSink::default());
+    let mut host = fallback_host(temp.path(), provider.base_url.clone(), sink.clone());
+    let mut registry = crate::agent_adapter::AgentAdapterRegistry::default();
+    registry
+        .register(Arc::new(crate::agent_adapter::tests::mock_adapter("hang")))
+        .unwrap();
+    let orchestrator = crate::agent_orchestrator::AgentOrchestrator::new(registry);
+
+    host.cancel();
+    let result = host.run_delegate_or_native(
+        &orchestrator,
+        delegate_request(crate::agent_adapter::AgentBudget::default()),
+        std::time::Duration::from_secs(5),
+    );
+
+    assert_eq!(result["cancelled"], true, "{result}");
+    assert!(
+        provider.bodies().is_empty(),
+        "a cancelled delegate must not run natively"
+    );
+    let frames = sink.frames.lock().unwrap();
+    assert!(!frames.iter().any(|frame| frame["type"] == "turn_start"));
+}
+
+/// A real ACP agent whose delegate turn exceeds its budget, then the native fallback.
+#[test]
+#[ignore = "needs a real ACP agent: set DELTA_ACP_TEST_SERVER to a JSON ProcessCommand"]
+fn a_real_acp_delegate_failure_falls_back_to_native() {
+    use crate::agent_adapter::{
+        AgentAdapterRegistry, AgentBudget, AgentCapabilities, AgentDescriptor, AgentProtocol,
+        ProcessCommand,
+    };
+
+    let Some(raw) = std::env::var_os("DELTA_ACP_TEST_SERVER") else {
+        eprintln!("skipped: DELTA_ACP_TEST_SERVER is not set");
+        return;
+    };
+    let command: ProcessCommand =
+        serde_json::from_str(&raw.to_string_lossy()).expect("DELTA_ACP_TEST_SERVER is JSON");
+    let temp = tempfile::tempdir().unwrap();
+    let provider = RetryMockProvider::start(vec![RetryReply::Complete("native fallback answer")]);
+    let sink = Arc::new(CaptureSink::default());
+    let mut host = fallback_host(temp.path(), provider.base_url.clone(), sink.clone());
+    let descriptor = AgentDescriptor {
+        id: "real-acp".to_string(),
+        title: "Real ACP agent".to_string(),
+        version: "0.1.0".to_string(),
+        protocols: vec![AgentProtocol::Acp],
+        capabilities: AgentCapabilities {
+            streaming: true,
+            cancel: true,
+            approvals: true,
+            tools: true,
+            budget: true,
+            resume: false,
+        },
+    };
+    let mut registry = AgentAdapterRegistry::default();
+    registry
+        .register(Arc::new(crate::acp_adapter::AcpAgentAdapter::new(
+            descriptor, command,
+        )))
+        .unwrap();
+    let orchestrator = crate::agent_orchestrator::AgentOrchestrator::new(registry);
+
+    // A one-millisecond wall budget is exceeded by the agent's own startup, so the
+    // delegate fails deterministically after the real handshake.
+    let result = host.run_delegate_or_native(
+        &orchestrator,
+        delegate_request(AgentBudget {
+            max_wall_ms: Some(1),
+            ..AgentBudget::default()
+        }),
+        std::time::Duration::from_secs(60),
+    );
+
+    assert_eq!(result["mode"], "native", "{result}");
+    assert_eq!(result["ok"], true, "{result}");
+    assert_eq!(provider.bodies().len(), 1);
+}
+
 #[test]
 fn memory_is_compiled_only_when_enabled_and_relevant() {
     let temp = tempfile::tempdir().unwrap();

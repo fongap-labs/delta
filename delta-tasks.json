@@ -435,14 +435,16 @@
         "crates/delta-core/src/agent_team.rs",
         "crates/delta-core/src/agent_adapter.rs"
       ],
-      "implementation": "五种模式共用任务、权限、上下文与审批体系，含预算中止、Inbox 审批与有界并行。真实 Delegate 轮次已验证，但 run_delegate 尚未被产品 Runtime 调用，失败后的原生回退策略也未实现。",
+      "implementation": "五种模式共用任务、权限、上下文与审批体系，含预算中止、Inbox 审批与有界并行。新增 RuntimeHost::run_delegate_or_native：外部 Agent 失败时发出 delegate_fallback 并执行同一 Runtime 的原生轮次；用户取消时不回退。真实 Delegate 轮次与真实失败回退已验证，但该方法尚未接入产品 RuntimeHandle 的运行路径。",
       "acceptance": "真实外部 Agent 的失败回退、取消/恢复与交叉验证具备端到端证据。",
       "evidence": [
         "agent 相关模块测试 51 项通过（选择、预算、审批、团队并行、取消、失败路径均有 mock 覆盖）",
         "a_real_acp_delegate_turn_reaches_the_agent: 1 passed（真实 opencode acp，Delegate 模式完整轮次返回 \"ACP-OK\"，5.66s）",
-        "真实 Agent 的失败回退未验证"
+        "a_failed_delegate_falls_back_to_the_native_turn: 1 passed（失败后原生轮次完成，mock provider 收到同一提示）",
+        "a_cancelled_delegate_does_not_fall_back: 1 passed（用户取消后不执行原生轮次）",
+        "a_real_acp_delegate_failure_falls_back_to_native: 1 passed（真实 opencode acp 因预算失败 → 原生回退，3.8s）"
       ],
-      "blocker": "Delegate 执行路径尚未接入产品 Runtime（run_delegate 仅测试调用）；外部 Agent 失败后的原生回退策略需要产品决策后实现。"
+      "blocker": "Delegate 尚未接入产品 RuntimeHandle 的运行路径（RuntimeHandle 只暴露 run/resume，需要把 delegate 设计为一等运行模式）；当前回退策略在 RuntimeHost API 层可用并已验证。"
     },
     {
       "id": "P3-MEM-01",

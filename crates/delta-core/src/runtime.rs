@@ -2034,6 +2034,62 @@ impl RuntimeHost {
         outcome
     }
 
+    /// Run one delegate turn and fall back to this Runtime's native turn when the
+    /// external agent fails.
+    ///
+    /// A user cancellation is not a failure: the delegate stops and nothing runs
+    /// in its place, because the user asked to stop. The native fallback is the
+    /// same [`Self::run`] the product uses, so the session, ledger and approvals
+    /// stay consistent; the returned document says which path answered.
+    pub fn run_delegate_or_native(
+        &mut self,
+        orchestrator: &crate::agent_orchestrator::AgentOrchestrator,
+        request: crate::agent_adapter::AgentStartRequest,
+        timeout: std::time::Duration,
+    ) -> Value {
+        let prompt = request.prompt.clone();
+        match self.run_delegate(orchestrator, request, timeout) {
+            Ok(outcome) if outcome.state == crate::agent_delegate::DelegateState::Completed => {
+                json!({
+                    "ok": true,
+                    "mode": "delegate",
+                    "final_text": outcome.final_text,
+                    "approvals": outcome.approvals,
+                    "usage": outcome.usage,
+                })
+            }
+            Ok(outcome) => json!({
+                "ok": false,
+                "mode": "delegate",
+                "cancelled": true,
+                "approvals": outcome.approvals,
+            }),
+            Err(error) => {
+                let _ = self.sink.emit(json!({
+                    "type": "delegate_fallback",
+                    "payload": {"reason": error.to_string()},
+                }));
+                // A native turn needs one stable run identity for its ledger transitions;
+                // the product sets it before the run, a direct call may not.
+                if self.run_id.is_none() {
+                    self.set_run_id(uuid_v4());
+                }
+                match self.run(&prompt, Some(json!({"transport": "delegate-fallback"}))) {
+                    Ok(result) => json!({
+                        "ok": true,
+                        "mode": "native",
+                        "fallback": error.to_string(),
+                        "result": result,
+                    }),
+                    Err(native) => json!({
+                        "ok": false,
+                        "error": format!("delegate: {error}; native: {native}"),
+                    }),
+                }
+            }
+        }
+    }
+
     pub fn resume(&mut self) -> Result<Value, String> {
         self.clear_event_error();
         self.emit_event(RuntimeEvent::TurnStart {
