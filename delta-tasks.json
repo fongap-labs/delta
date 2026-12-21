@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-21T22:09:22.003Z",
+  "last_updated": "2026-12-21T22:23:00.222Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -12152,7 +12152,7 @@
       "id": "G53",
       "name": "????????",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "baseline": "https://github.com/fongap-labs/delta/commit/ddb2ab46?10 ??????????????????gate?vendor ?????????? 22 ????",
@@ -15935,7 +15935,7 @@
         "G86",
         "G85"
       ],
-      "status": "in_progress",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应第 4.3 节：把 W 门禁接入既有 CI/gate 流程。scripts/run-gates.ts 新增 word-pilot 聚合，顺序执行 word-pilot-gate --full、word-desktop-entry、word-midcall-revocation（共享同一便携版 App，故串行）。run-gates.spec.ts 175 passed / 1 failed / 5 skipped，唯一失败为既有的 kills the child when the abort signal fires 5 秒超时（Windows 进程终止时序，与新聚合无关）。中央 Linux CI 无法运行 GUI/便携版检查，因此该聚合为真实机器验收入口。",
@@ -15953,7 +15953,20 @@
             "scripts/acceptance/word-desktop-entry.mjs",
             "scripts/acceptance/word-midcall-revocation.mjs"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "d4ff017f7656df2e7be37c0457c83e333ae2a7e6",
+              "command": "pnpm exec tsx scripts/run-gates.ts word-pilot",
+              "test_entry": "scripts/run-gates.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:47f00f31204a224696f6290e9a658bf99fa29765701e647777fe1d4ba8f56c29",
+              "input_fingerprint": "sha256:788133adf520f67c393d53f272ff10f024f86d71a084465d6df184bee2dc946e",
+              "recorded_at": "2026-12-21T22:18:26.318Z",
+              "pr": null
+            }
+          ]
         }
       ]
     }
