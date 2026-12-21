@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-21T22:45:49.729Z",
+  "last_updated": "2026-12-21T22:49:53.916Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -15185,6 +15185,18 @@
               "input_fingerprint": "sha256:ed8677f2484fcc298b5b5fca825cc3b102a9c8bb5e1eed9fda88a63b8a189f11",
               "recorded_at": "2026-12-21T17:34:20.198Z",
               "pr": null
+            },
+            {
+              "source_sha": "5bf5450ad168ed5670689c4c55a844df8fd3e77c",
+              "command": "node scripts/acceptance/custom-plugin-inventory.mjs",
+              "test_entry": "scripts/acceptance/custom-plugin-inventory.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:be980db5519348c6c9e841b7aa6b34d29efe28955591a0f2f3022a42b0854b28",
+              "input_fingerprint": "sha256:ac57de0d5d62ae34740ff674bc693791a3471a7377b84e46b3ac6d3c6bfb4cdc",
+              "recorded_at": "2026-12-21T22:47:16.496Z",
+              "pr": null
             }
           ]
         },
@@ -15215,6 +15227,18 @@
               "artifact_digest": "sha256:bd159b6f45034e08d1187c3f22879d6916af719ceacf32a77ac6ebfe239f418c",
               "input_fingerprint": "sha256:fb33ca75be9ccd75289d744c3257457bbb8c6d19791647afb3159a0b39205c0f",
               "recorded_at": "2026-12-21T17:34:37.521Z",
+              "pr": null
+            },
+            {
+              "source_sha": "5bf5450ad168ed5670689c4c55a844df8fd3e77c",
+              "command": "pnpm run typecheck",
+              "test_entry": "scripts/build.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:5b814ef3c1cf3b69ef27995fd1316cfe78044c9ebed9930de79d615adc5c5348",
+              "input_fingerprint": "sha256:fb33ca75be9ccd75289d744c3257457bbb8c6d19791647afb3159a0b39205c0f",
+              "recorded_at": "2026-12-21T22:47:38.015Z",
               "pr": null
             }
           ]
@@ -16102,7 +16126,7 @@
       "depends_on": [
         "G90"
       ],
-      "status": "in_progress",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P7：替代已接管、生产引用为零、许可证保留前不得删除旧包。engine/cleanup-registry.json 为唯一替换登记表（当前为空），scripts/acceptance/cleanup-readiness.mjs 校验每个候选的 legacy/replacement/phase/evidence 与状态，并以冻结的 P0 盘点作为未登记删除的兜底。实测输出 registry=0 ready=0 removed=0 且盘点完整。",
@@ -16119,7 +16143,20 @@
             "engine/cleanup-registry.json",
             "scripts/acceptance/custom-plugin-inventory.json"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "5bf5450ad168ed5670689c4c55a844df8fd3e77c",
+              "command": "node scripts/acceptance/cleanup-readiness.mjs",
+              "test_entry": "scripts/acceptance/cleanup-readiness.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:237b09b61e09f576247df7e21dbc4790546c9f330d611b300bd8de4573ed62fc",
+              "input_fingerprint": "sha256:82c8319cf0c275ed95149bc3ed0ef781a064b1b70069af537f3f7fc66175ba0a",
+              "recorded_at": "2026-12-21T22:47:40.571Z",
+              "pr": null
+            }
+          ]
         }
       ]
     }
