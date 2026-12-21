@@ -16327,6 +16327,21 @@
               "pr": null
             }
           ]
+        },
+        {
+          "id": "G93-A04",
+          "description": "R-A02/R-A03/R-A05/R-A06 装配矩阵：both、memory-only、research-only、neither 四种组合的服务与工具注册符合预期，且移除全部 Research 包副本后仍能启动",
+          "test_entry": "scripts/acceptance/research-assembly.mjs",
+          "commands": [
+            "node scripts/acceptance/research-assembly.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/research-assembly.mjs",
+            "scripts/acceptance/engine-clean-room.mjs",
+            "packages/delta/memory/src",
+            "packages/delta/research/src"
+          ],
+          "evidence": []
         }
       ]
     }

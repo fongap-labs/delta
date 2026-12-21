@@ -13,7 +13,7 @@ import {
   type ResearchClaim,
   type ResearchTable,
 } from './research.ts'
-import { approvalExec, approvalText, boundedString, requireWorkspace, requestApproval, serialize } from '@delta/memory/guards'
+import { approvalExec, approvalText, boundedString, requireWorkspace, requestApproval, serialize } from '@delta/memory'
 
 const MAX_STATEMENT_LENGTH = 4000
 const MAX_URL_LENGTH = 2048

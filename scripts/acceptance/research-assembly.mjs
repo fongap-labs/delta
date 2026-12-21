@@ -6,16 +6,22 @@
  * then removes every Research package copy and proves the engine still starts
  * with Memory alone. Run `pnpm run build` first.
  */
+import { spawnSync } from 'node:child_process'
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { prepareCleanEngine, run } from './engine-clean-room.mjs'
+import { prepareCleanEngine } from './engine-clean-room.mjs'
+
+/** Run one probe capturing both streams, so Loader errors on stderr stay visible. */
+function runBoth(args, cwd, env) {
+  const result = spawnSync(process.execPath, args, {
+    cwd, env: { ...process.env, ...env }, encoding: 'utf8', windowsHide: true, timeout: 10 * 60 * 1000,
+  })
+  return `${result.stdout ?? ''}\n${result.stderr ?? ''}`
+}
 
 const PROBE = `
-import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const rows = JSON.parse(process.env.GATE_ROWS)
-writeFileSync(join(process.cwd(), 'cordis.yml'), rows.map(row => "- name: '" + row.name + "'" + (row.disabled ? '\\n  disabled: true' : '')).join('\\n') + '\\n')
 const { boot } = await import('@deepseek-ai/dsh-app-boot')
 const ctx = await boot('assembly-gate', join(process.cwd(), 'cordis.yml'), [], async (host) => {
   host.provide('appReady', { onReady: listener => { listener(); return () => {} } })
@@ -29,32 +35,45 @@ console.log('assembly ' + JSON.stringify(report))
 await ctx.fiber.dispose()
 `
 
-const ENGINE = [
-  '@deepseek-ai/cordis-plugin-timer',
-  '@deepseek-ai/dsh-session',
-  '@deepseek-ai/dsh-session-projection',
-  '@deepseek-ai/dsh-tools',
-  '@deepseek-ai/dsh-system-prompt',
-  '@deepseek-ai/dsh-storage',
-  '@deepseek-ai/dsh-storage-json',
-  '@deepseek-ai/dsh-storage-domain',
-  '@deepseek-ai/dsh-workspace',
-  '@deepseek-ai/dsh-user-approval',
-  '@deepseek-ai/dsh-agent',
-]
+/** Engine rows every assembly needs, with the configs the base profile gives them. */
+function engineRows(home) {
+  const path = name => join(home, name).replace(/\\/gu, '/')
+  return [
+    `- name: '@deepseek-ai/cordis-plugin-timer'`,
+    `- name: '@deepseek-ai/dsh-session'`,
+    `- name: '@deepseek-ai/dsh-session-projection'`,
+    `- name: '@deepseek-ai/dsh-session-persistence-jsonl'`,
+    '  config:',
+    `    root: '${path('sessions')}'`,
+    `- name: '@deepseek-ai/dsh-tools'`,
+    `- name: '@deepseek-ai/dsh-system-prompt'`,
+    `- name: '@deepseek-ai/dsh-storage'`,
+    `- name: '@deepseek-ai/dsh-storage-json'`,
+    '  config:',
+    `    root: '${path('storages')}'`,
+    `- name: '@deepseek-ai/dsh-storage-domain'`,
+    '  config:',
+    '    backend: json',
+    `- name: '@deepseek-ai/dsh-workspace'`,
+    `- name: '@deepseek-ai/dsh-user-approval'`,
+    `- name: '@deepseek-ai/dsh-agent'`,
+  ]
+}
 
-/** Boot one assembly and return the probe report. */
+/** Boot one assembly and return the probe report together with its output lines. */
 function assemble(root, label, { memory, research }) {
   const home = join(root, `home-${label}`)
   const workspace = join(root, `workspace-${label}`)
   mkdirSync(workspace, { recursive: true })
   const rows = [
-    ...ENGINE.map(name => ({ name })),
-    { name: '@delta/memory', disabled: !memory },
-    { name: '@delta/research', disabled: !research },
+    ...engineRows(home),
+    `- name: '@delta/memory'`,
+    ...memory ? [] : ['  disabled: true'],
+    `- name: '@delta/research'`,
+    ...research ? [] : ['  disabled: true'],
   ]
-  const result = run(process.execPath, [join(root, 'assembly-probe.mjs')], workspace, {
-    GATE_ROWS: JSON.stringify(rows),
+  writeFileSync(join(workspace, 'cordis.yml'), `${rows.join('\n')}\n`)
+  const result = runBoth([join(root, 'assembly-probe.mjs')], workspace, {
     DELTA_HOME: home,
     DSH_HOME: home,
     DSH_AGENTS_HOME: join(home, 'agents'),
