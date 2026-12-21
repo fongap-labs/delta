@@ -1,0 +1,114 @@
+/**
+ * Memory/Research independent assembly acceptance (R-A02, R-A03, R-A05, R-A06).
+ *
+ * Boots the clean-room engine with each Memory/Research enable combination and
+ * asserts the mounted services and the `research_evidence` tool registration,
+ * then removes every Research package copy and proves the engine still starts
+ * with Memory alone. Run `pnpm run build` first.
+ */
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { prepareCleanEngine, run } from './engine-clean-room.mjs'
+
+const PROBE = `
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+const rows = JSON.parse(process.env.GATE_ROWS)
+writeFileSync(join(process.cwd(), 'cordis.yml'), rows.map(row => "- name: '" + row.name + "'" + (row.disabled ? '\\n  disabled: true' : '')).join('\\n') + '\\n')
+const { boot } = await import('@deepseek-ai/dsh-app-boot')
+const ctx = await boot('assembly-gate', join(process.cwd(), 'cordis.yml'), [], async (host) => {
+  host.provide('appReady', { onReady: listener => { listener(); return () => {} } })
+})
+const report = {
+  memory: ctx.get('delta-memory') !== undefined,
+  research: ctx.get('delta-research') !== undefined,
+  researchTool: ctx.get('tools')?.schemas().some(schema => schema.name === 'research_evidence') ?? false,
+}
+console.log('assembly ' + JSON.stringify(report))
+await ctx.fiber.dispose()
+`
+
+const ENGINE = [
+  '@deepseek-ai/cordis-plugin-timer',
+  '@deepseek-ai/dsh-session',
+  '@deepseek-ai/dsh-session-projection',
+  '@deepseek-ai/dsh-tools',
+  '@deepseek-ai/dsh-system-prompt',
+  '@deepseek-ai/dsh-storage',
+  '@deepseek-ai/dsh-storage-json',
+  '@deepseek-ai/dsh-storage-domain',
+  '@deepseek-ai/dsh-workspace',
+  '@deepseek-ai/dsh-user-approval',
+  '@deepseek-ai/dsh-agent',
+]
+
+/** Boot one assembly and return the probe report. */
+function assemble(root, label, { memory, research }) {
+  const home = join(root, `home-${label}`)
+  const workspace = join(root, `workspace-${label}`)
+  mkdirSync(workspace, { recursive: true })
+  const rows = [
+    ...ENGINE.map(name => ({ name })),
+    { name: '@delta/memory', disabled: !memory },
+    { name: '@delta/research', disabled: !research },
+  ]
+  const result = run(process.execPath, [join(root, 'assembly-probe.mjs')], workspace, {
+    GATE_ROWS: JSON.stringify(rows),
+    DELTA_HOME: home,
+    DSH_HOME: home,
+    DSH_AGENTS_HOME: join(home, 'agents'),
+    DSH_TELEMETRY_DISABLED: '1',
+    DEEPSEEK_API_KEY: '',
+  })
+  const line = result.split(/\r?\n/u).find(candidate => candidate.startsWith('assembly '))
+  if (line === undefined) throw new Error(`${label}: the probe reported no assembly result\n${result.slice(-1500)}`)
+  return JSON.parse(line.slice('assembly '.length))
+}
+
+const root = prepareCleanEngine()
+try {
+  writeFileSync(join(root, 'assembly-probe.mjs'), PROBE)
+  const combinations = [
+    { label: 'both', memory: true, research: true, expected: { memory: true, research: true, researchTool: true } },
+    { label: 'memory-only', memory: true, research: false, expected: { memory: true, research: false, researchTool: false } },
+    { label: 'research-only', memory: false, research: true, expected: { memory: false, research: true, researchTool: true } },
+    { label: 'neither', memory: false, research: false, expected: { memory: false, research: false, researchTool: false } },
+  ]
+  let failures = 0
+  for (const combination of combinations) {
+    const report = assemble(root, combination.label, combination)
+    const mismatches = Object.entries(combination.expected).filter(([key, value]) => report[key] !== value)
+    if (mismatches.length === 0) {
+      console.log(`research-assembly: ${combination.label} passed ${JSON.stringify(report)}`)
+    } else {
+      failures += 1
+      console.log(`research-assembly: ${combination.label} FAILED expected ${JSON.stringify(combination.expected)} got ${JSON.stringify(report)}`)
+    }
+  }
+
+  // R-A06 physical trim: no Research package copy remains, Memory alone still starts.
+  const modules = join(root, 'node_modules')
+  const stack = [modules]
+  let removed = 0
+  while (stack.length > 0) {
+    const dir = stack.pop()
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name)
+      if (entry.name === 'research' && dir.endsWith(join('@delta'))) {
+        rmSync(full, { recursive: true, force: true })
+        removed += 1
+        continue
+      }
+      if (entry.isDirectory()) stack.push(full)
+    }
+  }
+  if (removed === 0) throw new Error('no @delta/research package copy was found to remove')
+  const trimmed = assemble(root, 'trimmed', { memory: true, research: false })
+  if (trimmed.memory !== true || trimmed.research !== false) throw new Error(`trimmed assembly failed: ${JSON.stringify(trimmed)}`)
+  console.log(`research-assembly: physical trim passed after removing ${removed} Research copy(ies)`)
+  if (failures > 0) process.exitCode = 1
+  else console.log('research-assembly ok')
+} finally {
+  rmSync(root, { recursive: true, force: true })
+}
