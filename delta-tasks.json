@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-21T18:59:59.898Z",
+  "last_updated": "2026-12-21T19:46:16.045Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -15475,7 +15475,7 @@
       "depends_on": [
         "G80"
       ],
-      "status": "in_progress",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P3/W3/W4 的可执行证据：scripts/acceptance/word-pilot-gate.mjs --engine-only 用打包的 Python 运行时（标准桌面运行时目录，缺失时按锁定清单准备）直接运行 office_revision.py，断言单 JSON 回复、源文件摘要不变、输出为携带 w:ins/w:del 的 DOCX 归档。W1/W2/W5/W6/W7 双入口检查由后续切片加入，未实现前一律报告 blocked，不标通过。",
@@ -15493,7 +15493,20 @@
             "packages/document/tool-office/python/office_revision.py",
             "scripts/primary-runtime/lock.json"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "958e6ab44a6680261bbc223a19f9631b3ea7e9e1",
+              "command": "node scripts/acceptance/word-pilot-gate.mjs --engine-only",
+              "test_entry": "scripts/acceptance/word-pilot-gate.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:aa90cb496dfb7f6b39a20069b6e45ee19aa37c051141101b44ae51ac04ea1bb0",
+              "input_fingerprint": "sha256:4a3a16a0388c125d5a4449e1467dde074071f53d43e187f359568a403e842cb5",
+              "recorded_at": "2026-12-21T19:43:27.036Z",
+              "pr": null
+            }
+          ]
         }
       ]
     }
