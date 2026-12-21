@@ -15073,6 +15073,55 @@
           "evidence": []
         }
       ]
+    },
+    {
+      "id": "G75",
+      "name": "P0 内置插件架构重构：归档备份与只读盘点",
+      "depends_on": [],
+      "status": "in_progress",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应《Delta Custom 架构重构开发指令·内置插件版》P0。标签触发只读核查（2026-12-22）：本仓 ci.yml 仅 workflow_dispatch；language-stats.yml 仅 custom 分支 push；notify-action-worker.yml 在 push/PR 事件只唤醒中央 CI（run-central-ci-ref / run-pr-governance），不构建、不发布；中央发布只由手动 release-app.yml 或 run-release-build 分发事件启动，tag 是发布产物而非触发器；本仓无 .github/deploy.json，push 不自动部署。归档标签 archive/custom-monorepo-legacy（标签对象 ec2636a2019e2e67a2c5efeecaaabb9209e54be5）已推送，git ls-remote 核验 ^{} 指向 8b9a195e4c439398eaccd138d8be20751561bd0b，与 P0 基线一致。盘点脚本冻结 341 包/63 组、子系统包清单、锁文件摘要、打包入口、插件兼容矩阵摘要与 A2A 缺失事实；组级权属分类见脚本 CLASSIFICATION。",
+      "acceptance": [
+        {
+          "id": "G75-A01",
+          "description": "P0 只读盘点冻结：341 个工作区包、63 组、子系统清单、锁文件摘要、打包入口、插件兼容矩阵摘要、A2A 缺失事实与组级权属分类均可复跑核对，且与冻结基线一致",
+          "test_entry": "scripts/acceptance/custom-plugin-inventory.mjs",
+          "commands": [
+            "node scripts/acceptance/custom-plugin-inventory.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/custom-plugin-inventory.mjs",
+            "scripts/acceptance/custom-plugin-inventory.json",
+            "upstream.lock.json",
+            "pnpm-lock.yaml",
+            "pnpm-workspace.yaml",
+            ".node-version",
+            ".github/release.manifest.json",
+            "apps/desktop/scripts/package-delta-portable.mjs",
+            "docs/delta/DELTA_NATIVE_PLUGIN_MATRIX.json"
+          ],
+          "evidence": []
+        },
+        {
+          "id": "G75-A02",
+          "description": "P0 基线类型检查通过：Host 与 Client 两个 aggregate 编译及仓级 program 检查全部通过",
+          "test_entry": "scripts/build.ts",
+          "commands": [
+            "pnpm run typecheck"
+          ],
+          "inputs": [
+            "package.json",
+            "pnpm-lock.yaml",
+            "tsconfig.json",
+            "tsconfig.base.json",
+            "tsconfig.host.json",
+            "tsconfig.client.json",
+            "tsconfig.base.client.json"
+          ],
+          "evidence": []
+        }
+      ]
     }
   ]
 }
