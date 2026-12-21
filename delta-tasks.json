@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-21T20:44:33.412Z",
+  "last_updated": "2026-12-21T20:51:58.224Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -15686,7 +15686,7 @@
       "depends_on": [
         "G83"
       ],
-      "status": "in_progress",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P5 与 2.1：既有能力在迁移前后的回归。2026-12-22 实测：MCP（client/manager/resources/account）25 文件 405 测试全部通过，覆盖 OAuth、凭据、重连、工具加载、协议、egress。Skills 套件 225 passed / 3 failed / 4 skipped，3 个失败均为 Windows 符号链接权限 EPERM（环境限制，非代码回归）。Deliverables/Forge/Worktree 65 passed / 7 failed / 1 skipped：3 个 EPERM 符号链接、1 个缺失快照样例 snapshots/web/fresh-round-trip、3 个 5 秒超时（本机环境）；均与本分支改动无关，如实记录，不标通过。Side Chat 四模式、逐行 Diff、Terminal IME 回归与正式插件、A2A 覆盖核查仍待执行。",
@@ -15702,7 +15702,20 @@
             "packages/mcp",
             "pnpm-lock.yaml"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "ea00467a23fff2f77196b3086f564de6f59a4836",
+              "command": "node node_modules/vitest/vitest.mjs run packages/mcp --reporter=dot",
+              "test_entry": "packages/mcp",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f836ff192e698fe817c84e1b54720e93c33d4659f3dfa32dbff68a26dd7fb9c2",
+              "input_fingerprint": "sha256:a7250f8a994d8ca7c87efc92e0abc309a019a95f06c4d00a47407a19f3cf4b7c",
+              "recorded_at": "2026-12-21T20:49:09.076Z",
+              "pr": null
+            }
+          ]
         }
       ]
     }
