@@ -67,6 +67,45 @@ pub struct ModelAuthority {
     state_dir: PathBuf,
 }
 
+/// Sum a transcript's token usage and price it. `price` is (input, output)
+/// micros per million tokens; absent means the tokens are counted but unpriced.
+pub fn summarize_usage(messages: &[Value], price: Option<(f64, f64)>) -> Value {
+    let mut input = 0u64;
+    let mut output = 0u64;
+    let mut calls = 0u64;
+    for message in messages {
+        let Some(usage) = message.get("usage") else {
+            continue;
+        };
+        let input_tokens = usage
+            .get("input_tokens")
+            .and_then(Value::as_u64)
+            .unwrap_or(0);
+        let output_tokens = usage
+            .get("output_tokens")
+            .and_then(Value::as_u64)
+            .unwrap_or(0);
+        if input_tokens == 0 && output_tokens == 0 {
+            continue;
+        }
+        input += input_tokens;
+        output += output_tokens;
+        calls += 1;
+    }
+    let cost_micros = price
+        .map(|(input_price, output_price)| {
+            (input as f64 * input_price + output as f64 * output_price) / 1_000_000.0
+        })
+        .unwrap_or(0.0);
+    json!({
+        "input_tokens": input,
+        "output_tokens": output,
+        "model_calls": calls,
+        "cost_micros": cost_micros.round() as u64,
+        "priced": price.is_some(),
+    })
+}
+
 impl ModelAuthority {
     /// Open the sole model authority.
     pub fn open(state_dir: impl Into<PathBuf>) -> Result<Self, String> {
@@ -596,6 +635,101 @@ impl ModelAuthority {
         let mut file = self.read_authority()?;
         self.add_model_pref(&mut file.prefs, model);
         file.prefs.insert("default_model".to_string(), json!(model));
+        self.write_authority(&file)?;
+        self.settings().map(with_ok)
+    }
+
+    /// The backup model a run falls back to when the requested one cannot be resolved.
+    pub fn backup_model(&self) -> Option<String> {
+        self.read_authority()
+            .ok()
+            .and_then(|file| {
+                file.prefs
+                    .get("backup_model")
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
+            })
+            .filter(|model| !is_nameless_model(model))
+    }
+
+    /// Set the backup model, or clear it with an empty string.
+    pub fn set_backup_model(&self, model: &str) -> Result<Value, String> {
+        let model = model.trim();
+        let mut file = self.read_authority()?;
+        if model.is_empty() {
+            file.prefs.remove("backup_model");
+        } else {
+            if is_nameless_model(model) {
+                return Err("empty model".to_string());
+            }
+            self.add_model_pref(&mut file.prefs, model);
+            file.prefs.insert("backup_model".to_string(), json!(model));
+        }
+        self.write_authority(&file)?;
+        self.settings().map(with_ok)
+    }
+
+    /// The model background and delegated work should execute with, when set.
+    pub fn execution_model(&self) -> Option<String> {
+        self.read_authority()
+            .ok()
+            .and_then(|file| {
+                file.prefs
+                    .get("execution_model")
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
+            })
+            .filter(|model| !is_nameless_model(model))
+    }
+
+    /// Set the execution model, or clear it with an empty string.
+    pub fn set_execution_model(&self, model: &str) -> Result<Value, String> {
+        let model = model.trim();
+        let mut file = self.read_authority()?;
+        if model.is_empty() {
+            file.prefs.remove("execution_model");
+        } else {
+            if is_nameless_model(model) {
+                return Err("empty model".to_string());
+            }
+            self.add_model_pref(&mut file.prefs, model);
+            file.prefs
+                .insert("execution_model".to_string(), json!(model));
+        }
+        self.write_authority(&file)?;
+        self.settings().map(with_ok)
+    }
+
+    /// Micros per million tokens for one model: (input, output).
+    pub fn model_price(&self, model: &str) -> Option<(f64, f64)> {
+        let file = self.read_authority().ok()?;
+        let entry = file.prefs.get("model_prices")?.get(model)?;
+        Some((
+            entry.get("input").and_then(Value::as_f64).unwrap_or(0.0),
+            entry.get("output").and_then(Value::as_f64).unwrap_or(0.0),
+        ))
+    }
+
+    /// Store a model's price in micros per million tokens.
+    pub fn set_model_price(&self, model: &str, input: f64, output: f64) -> Result<Value, String> {
+        let model = model.trim();
+        if is_nameless_model(model)
+            || !input.is_finite()
+            || !output.is_finite()
+            || input < 0.0
+            || output < 0.0
+        {
+            return Err("a model and non-negative prices are required".to_string());
+        }
+        let mut file = self.read_authority()?;
+        let prices = file
+            .prefs
+            .entry("model_prices".to_string())
+            .or_insert_with(|| json!({}));
+        let Some(object) = prices.as_object_mut() else {
+            return Err("the stored model prices are not an object".to_string());
+        };
+        object.insert(model.to_string(), json!({"input": input, "output": output}));
         self.write_authority(&file)?;
         self.settings().map(with_ok)
     }
@@ -1522,6 +1656,62 @@ mod tests {
 #[cfg(test)]
 mod nameless_model_tests {
     use super::*;
+
+    #[test]
+    fn a_transcripts_usage_is_summed_and_priced() {
+        let messages = vec![
+            json!({"role": "assistant", "usage": {"input_tokens": 1000, "output_tokens": 500}}),
+            json!({"role": "tool"}),
+            json!({"role": "assistant", "usage": {"input_tokens": 2000, "output_tokens": 1500}}),
+        ];
+        let unpriced = summarize_usage(&messages, None);
+        assert_eq!(unpriced["input_tokens"], 3000);
+        assert_eq!(unpriced["output_tokens"], 2000);
+        assert_eq!(unpriced["model_calls"], 2);
+        assert_eq!(unpriced["priced"], false);
+        // 1000 micros per million tokens: 5000 tokens cost 5 micros.
+        let priced = summarize_usage(&messages, Some((1000.0, 1000.0)));
+        assert_eq!(priced["cost_micros"], 5);
+        assert_eq!(priced["priced"], true);
+    }
+
+    #[test]
+    fn a_model_price_persists() {
+        let temp = tempfile::tempdir().unwrap();
+        let authority = ModelAuthority::open(temp.path()).unwrap();
+        assert_eq!(authority.model_price("mock:model"), None);
+        authority.set_model_price("mock:model", 3.0, 15.0).unwrap();
+        let reopened = ModelAuthority::open(temp.path()).unwrap();
+        assert_eq!(reopened.model_price("mock:model"), Some((3.0, 15.0)));
+        assert!(reopened.set_model_price("", 1.0, 1.0).is_err());
+        assert!(reopened.set_model_price("mock:model", -1.0, 1.0).is_err());
+    }
+
+    #[test]
+    fn the_execution_model_persists_and_can_be_cleared() {
+        let temp = tempfile::tempdir().unwrap();
+        let authority = ModelAuthority::open(temp.path()).unwrap();
+        assert_eq!(authority.execution_model(), None);
+        authority.set_execution_model("mock:exec").unwrap();
+        assert_eq!(authority.execution_model().as_deref(), Some("mock:exec"));
+        let reopened = ModelAuthority::open(temp.path()).unwrap();
+        assert_eq!(reopened.execution_model().as_deref(), Some("mock:exec"));
+        reopened.set_execution_model("").unwrap();
+        assert_eq!(reopened.execution_model(), None);
+    }
+
+    #[test]
+    fn the_backup_model_persists_and_can_be_cleared() {
+        let temp = tempfile::tempdir().unwrap();
+        let authority = ModelAuthority::open(temp.path()).unwrap();
+        assert_eq!(authority.backup_model(), None);
+        authority.set_backup_model("mock:backup").unwrap();
+        assert_eq!(authority.backup_model().as_deref(), Some("mock:backup"));
+        let reopened = ModelAuthority::open(temp.path()).unwrap();
+        assert_eq!(reopened.backup_model().as_deref(), Some("mock:backup"));
+        reopened.set_backup_model("").unwrap();
+        assert_eq!(reopened.backup_model(), None);
+    }
 
     #[test]
     fn an_alias_with_no_model_name_is_not_a_model() {

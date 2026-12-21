@@ -866,6 +866,21 @@ fn uuid_v4() -> String {
     uuid::Uuid::new_v4().to_string()
 }
 
+/// Largest artifact a delegated agent may hand back.
+const MAX_DELEGATE_ARTIFACT_BYTES: usize = 10 * 1024 * 1024;
+
+/// A delivered artifact name must be exactly one normal path component.
+fn safe_artifact_name(name: &str) -> Option<String> {
+    if name.is_empty() || name.chars().count() > 120 {
+        return None;
+    }
+    let mut components = std::path::Path::new(name).components();
+    match (components.next(), components.next()) {
+        (Some(std::path::Component::Normal(_)), None) => Some(name.to_string()),
+        _ => None,
+    }
+}
+
 /// Whether a provider failure is worth retrying.
 ///
 /// The decision is delegated to [`crate::retry::is_retryable_failure`] (ADR-039), which
@@ -2008,6 +2023,8 @@ impl RuntimeHost {
             .workspace
             .clone()
             .or_else(|| self.config.workspace.as_ref().map(std::path::PathBuf::from));
+        // Kept for the artifacts the external agent hands back.
+        let artifact_workspace = workspace.clone();
         let request = crate::agent_adapter::AgentStartRequest {
             session_id: session_id.clone(),
             workspace,
@@ -2035,6 +2052,21 @@ impl RuntimeHost {
             &|| cancel.load(std::sync::atomic::Ordering::Relaxed),
             &mut on_event,
         );
+        if let Ok(finished) = &outcome {
+            match self.register_delegate_artifacts(finished, artifact_workspace.as_deref()) {
+                Ok(0) => {}
+                Ok(count) => {
+                    let _ = sink.emit(
+                        json!({"type": "delegate_artifacts", "payload": {"registered": count}}),
+                    );
+                }
+                Err(error) => {
+                    let _ = sink.emit(
+                        json!({"type": "delegate_artifact_failed", "payload": {"error": error}}),
+                    );
+                }
+            }
+        }
         match &outcome {
             Ok(outcome) => {
                 let _ = sink.emit(json!({
@@ -2054,6 +2086,87 @@ impl RuntimeHost {
             }
         }
         outcome
+    }
+
+    /// Store and register the binary artifacts a delegated agent handed back.
+    /// Names must be single path components, and everything lands under the workspace.
+    fn register_delegate_artifacts(
+        &self,
+        outcome: &crate::agent_delegate::DelegateOutcome,
+        workspace: Option<&std::path::Path>,
+    ) -> Result<usize, String> {
+        use crate::agent_adapter::AgentEvent;
+        use crate::artifact::{ArtifactInput, ArtifactRegistryWriter, ArtifactStatus};
+        use base64::Engine as _;
+
+        let artifacts: Vec<(&String, &String, &String)> = outcome
+            .events
+            .iter()
+            .filter_map(|event| match event {
+                AgentEvent::Artifact {
+                    filename,
+                    media_type,
+                    data,
+                } => Some((filename, media_type, data)),
+                _ => None,
+            })
+            .collect();
+        if artifacts.is_empty() {
+            return Ok(0);
+        }
+        let workspace =
+            workspace.ok_or("no workspace is open, so the delegated artifacts cannot be stored")?;
+        let workspace = std::fs::canonicalize(workspace)
+            .map_err(|error| format!("the workspace is not usable: {error}"))?;
+        let authorities = self
+            .authorities
+            .as_ref()
+            .ok_or("the artifact authority is unavailable")?;
+        let run_id = self.run_id.clone().unwrap_or_else(uuid_v4);
+        let workspace_text = workspace.to_string_lossy().to_string();
+        let mut registered = 0;
+        for (filename, media_type, data) in artifacts {
+            let Some(name) = safe_artifact_name(filename) else {
+                return Err(format!("refused an artifact filename: {filename:?}"));
+            };
+            let bytes = base64::engine::general_purpose::STANDARD
+                .decode(data)
+                .map_err(|error| format!("artifact {name} is not base64: {error}"))?;
+            if bytes.len() > MAX_DELEGATE_ARTIFACT_BYTES {
+                return Err(format!(
+                    "artifact {name} is larger than {MAX_DELEGATE_ARTIFACT_BYTES} bytes"
+                ));
+            }
+            let relative = format!("a2a/{run_id}/{name}");
+            let target = workspace.join(relative.replace('/', std::path::MAIN_SEPARATOR_STR));
+            let parent = target.parent().ok_or("the artifact path has no parent")?;
+            std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+            std::fs::write(&target, &bytes).map_err(|error| error.to_string())?;
+            let (sha256, size) =
+                crate::artifact::file_digest(&target).map_err(|error| error.to_string())?;
+            let artifact = ArtifactInput {
+                path: relative.clone(),
+                name: name.clone(),
+                kind: media_type.clone(),
+                size: size as i64,
+                modified_at: now_ts(),
+                run_id: run_id.clone(),
+                sha256,
+                incomplete: false,
+                registered_at: now_ts(),
+                status: ArtifactStatus::PendingReview,
+                lineage: Vec::new(),
+            };
+            ArtifactRegistryWriter::new(&lock_recovering(&authorities.ledger))
+                .register(&artifact, now_ts(), &workspace_text)
+                .map_err(|error| error.to_string())?;
+            self.emit_event(RuntimeEvent::ArtifactUpdated {
+                tool_call_id: format!("a2a:{run_id}"),
+                artifact: artifact.registered_payload(),
+            });
+            registered += 1;
+        }
+        Ok(registered)
     }
 
     /// Run one delegate turn and fall back to this Runtime's native turn when the

@@ -6,7 +6,9 @@ import {
   assignProject,
   createProject,
   getProjects,
+  addProjectFile,
   removeProject,
+  removeProjectFile,
   renameProject,
   setProjectInstructions,
   toggleProject,
@@ -111,6 +113,12 @@ export function useProjects() {
     },
     setInstructions: (id: string, instructions: string) => {
       void apply(setProjectInstructions(id, instructions)).catch(() => {});
+    },
+    addFile: (id: string, path: string) => {
+      void apply(addProjectFile(id, path)).catch(() => {});
+    },
+    removeFile: (id: string, path: string) => {
+      void apply(removeProjectFile(id, path)).catch(() => {});
     },
   };
 }

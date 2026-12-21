@@ -38,6 +38,8 @@ import {
   directToggleProject,
   directAssignProject,
   directSetProjectInstructions,
+  directAddProjectFile,
+  directRemoveProjectFile,
   directListA2aAgents,
   directRegisterA2aAgent,
   directRemoveA2aAgent,
@@ -925,6 +927,8 @@ export interface Project {
   collapsed?: boolean;
   /** Standing instructions added to every task filed under the project. */
   instructions?: string;
+  /** Workspace-relative files that belong to the project. */
+  files?: string[];
 }
 
 export interface ProjectStoreView {
@@ -963,6 +967,14 @@ export async function assignProject(sessionId: string, projectId: string | null)
 
 export async function setProjectInstructions(id: string, instructions: string): Promise<ProjectStoreView> {
   return throwOnError(await directSetProjectInstructions(id, instructions));
+}
+
+export async function addProjectFile(id: string, path: string): Promise<ProjectStoreView> {
+  return throwOnError(await directAddProjectFile(id, path));
+}
+
+export async function removeProjectFile(id: string, path: string): Promise<ProjectStoreView> {
+  return throwOnError(await directRemoveProjectFile(id, path));
 }
 
 // -- remote A2A agents --------------------------------------------------------

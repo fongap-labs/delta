@@ -437,6 +437,27 @@ impl CoreControlPlane {
         &self.a2a_agents
     }
 
+    /// Token usage and cost of one session, priced by its model when a price is set.
+    pub fn session_usage(&self, session_id: &str) -> Value {
+        let messages = self
+            .session_messages(session_id)
+            .ok()
+            .and_then(|value| value.get("messages").cloned())
+            .and_then(|value| value.as_array().cloned())
+            .unwrap_or_default();
+        let model = control_plane::session_model_mode(&self.state_dir, session_id)
+            .map(|(model, _)| model)
+            .unwrap_or_default();
+        let price = self
+            .models
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .model_price(&model);
+        let mut summary = crate::model_authority::summarize_usage(&messages, price);
+        summary["model"] = json!(model);
+        summary
+    }
+
     pub fn automations(&self) -> &Arc<Mutex<AutomationStore>> {
         &self.automations
     }
@@ -778,14 +799,36 @@ impl CoreControlPlane {
         // an interaction mode and is not persisted as one.
         let is_delegate = mode.as_deref() == Some("delegate");
 
-        let mut config = match self
-            .models
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .resolve_runtime_config(&model_id)
-        {
-            Ok(config) => config,
-            Err(error) => return json!({"ok": false, "error": error}),
+        // A model that cannot be resolved falls back to the persisted backup role. The
+        // switch is written to the transcript instead of happening silently.
+        let (model_id, mut config, model_notice) = {
+            let authority = self
+                .models
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            // Background execution may run under its own model role.
+            let requested = if mode.as_deref() == Some("unattended") {
+                authority.execution_model().unwrap_or(model_id)
+            } else {
+                model_id
+            };
+            match authority.resolve_runtime_config(&requested) {
+                Ok(config) => (requested, config, None),
+                Err(primary) => match authority.backup_model() {
+                    Some(backup) if backup != requested => {
+                        match authority.resolve_runtime_config(&backup) {
+                            Ok(config) => {
+                                let notice = format!(
+                                    "Model {requested} is unavailable ({primary}); this run uses the backup model {backup}."
+                                );
+                                (backup, config, Some(notice))
+                            }
+                            Err(_) => return json!({"ok": false, "error": primary}),
+                        }
+                    }
+                    _ => return json!({"ok": false, "error": primary}),
+                },
+            }
         };
         let persisted_workspace =
             control_plane::get_session_workspace(&self.state_dir, &session_id)
@@ -865,6 +908,16 @@ impl CoreControlPlane {
                 prompt.push_str("\n\nProject instructions (standing, from the user's project):\n");
                 prompt.push_str(instructions);
             }
+            if !project.files.is_empty() {
+                prompt.push_str(
+                    "\n\nProject files (read one with read_file when a task needs it):\n",
+                );
+                for file in &project.files {
+                    prompt.push_str("- ");
+                    prompt.push_str(file);
+                    prompt.push('\n');
+                }
+            }
         }
         if mode.as_deref() == Some("plan") {
             prompt.push_str("\n\nPlan mode is active. Inspect and reason, but do not perform writes until the user explicitly approves the plan.");
@@ -925,6 +978,18 @@ impl CoreControlPlane {
             &model_id,
         ) {
             return json!({"ok": false, "error": error.to_string()});
+        }
+        if let Some(notice) = model_notice {
+            let _ = control_plane::append_session_message(
+                &self.state_dir,
+                &session_id,
+                &json!({
+                    "role": "notice",
+                    "kind": "model_switch",
+                    "text": notice,
+                    "ts": crate::runtime::now_ts(),
+                }),
+            );
         }
         if let Some(mode) = mode.as_deref().filter(|mode| *mode != "delegate") {
             match control_plane::set_session_mode(&self.state_dir, &session_id, mode) {
@@ -2210,5 +2275,125 @@ mod delegate_mode_tests {
         let messages = serde_json::to_string(&plane.session_messages(session).unwrap()).unwrap();
         // The mock only sends this text when it was reopened with session/resume acp-7.
         assert!(messages.contains("resumed"), "{messages}");
+    }
+
+    fn backup_plane(
+        with_backup: bool,
+    ) -> (
+        tempfile::TempDir,
+        Arc<CoreControlPlane>,
+        crate::runtime::tests::RetryMockProvider,
+    ) {
+        use crate::runtime::tests::{RetryMockProvider, RetryReply};
+
+        let state = tempfile::tempdir().unwrap();
+        let provider = RetryMockProvider::start(vec![RetryReply::Complete("hello")]);
+        let models = crate::ModelAuthority::open(state.path()).unwrap();
+        models
+            .set_provider(
+                "mock",
+                Some("openai"),
+                &json!({
+                    "base_url": provider.base_url,
+                    "api_key": "k",
+                    "api_mode": "chat",
+                }),
+            )
+            .unwrap();
+        models.add_model("mock:mock-model").unwrap();
+        models.set_default_model("mock:mock-model").unwrap();
+        if with_backup {
+            models.set_backup_model("mock:mock-model").unwrap();
+        }
+        crate::egress::set_default_level(state.path(), crate::egress::EgressLevel::Open, false)
+            .unwrap();
+        let plane = Arc::new(CoreControlPlane::open(state.path()).unwrap());
+        (state, plane, provider)
+    }
+
+    fn start_with_model(plane: &CoreControlPlane, model: &str) -> Value {
+        plane.start_runtime(
+            RuntimeStartRequest {
+                session_id: "backup-run".to_string(),
+                model_id: model.to_string(),
+                user_input: "hi".to_string(),
+                workspace: None,
+                attachments: None,
+                skill: None,
+                mode: None,
+                max_iterations: Some(1),
+                max_retries: Some(0),
+                source: None,
+                resume: None,
+            },
+            Arc::new(crate::NullSink),
+        )
+    }
+
+    #[test]
+    fn an_unresolvable_model_falls_back_to_the_backup() {
+        let (_state, plane, provider) = backup_plane(true);
+        // An unknown provider cannot resolve; the backup role can.
+        let started = start_with_model(&plane, "nope:missing");
+        assert_eq!(started["ok"], true, "{started}");
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+        while plane.runtime_state("backup-run")["active"] != false {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "the run did not finish"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        let messages =
+            serde_json::to_string(&plane.session_messages("backup-run").unwrap()).unwrap();
+        assert!(messages.contains("backup model"), "{messages}");
+        assert_eq!(provider.bodies().len(), 1);
+    }
+
+    #[test]
+    fn an_unresolvable_model_without_a_backup_fails() {
+        let (_state, plane, _provider) = backup_plane(false);
+        let started = start_with_model(&plane, "nope:missing");
+        assert_eq!(started["ok"], false, "{started}");
+    }
+
+    #[test]
+    fn an_unattended_run_uses_the_execution_model() {
+        let (state, plane, provider) = backup_plane(true);
+        plane
+            .models()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .set_execution_model("mock:exec")
+            .unwrap();
+        let started = plane.start_runtime(
+            RuntimeStartRequest {
+                session_id: "execution-run".to_string(),
+                model_id: "mock:mock-model".to_string(),
+                user_input: "hi".to_string(),
+                workspace: None,
+                attachments: None,
+                skill: None,
+                mode: Some("unattended".to_string()),
+                max_iterations: Some(1),
+                max_retries: Some(0),
+                source: None,
+                resume: None,
+            },
+            Arc::new(crate::NullSink),
+        );
+        assert_eq!(started["ok"], true, "{started}");
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+        while plane.runtime_state("execution-run")["active"] != false {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "the run did not finish"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        let (model, _) =
+            crate::control_plane::session_model_mode(state.path(), "execution-run").unwrap();
+        assert_eq!(model, "mock:exec");
+        assert_eq!(provider.bodies().len(), 1);
     }
 }

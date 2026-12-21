@@ -610,6 +610,10 @@ export const directAssignProject = (sessionId: string, projectId: string | null)
   invokeAuthority("projects_assign", { sessionId, projectId });
 export const directSetProjectInstructions = (id: string, instructions: string) =>
   invokeAuthority("projects_set_instructions", { id, instructions });
+export const directAddProjectFile = (id: string, path: string) =>
+  invokeAuthority("projects_add_file", { id, path });
+export const directRemoveProjectFile = (id: string, path: string) =>
+  invokeAuthority("projects_remove_file", { id, path });
 export const directListA2aAgents = () => invokeAuthority("a2a_agents_list");
 export const directRegisterA2aAgent = (id: string, title: string, url: string, token: string) =>
   invokeAuthority("a2a_agent_register", { id, title, url, token });

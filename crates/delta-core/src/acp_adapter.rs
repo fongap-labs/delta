@@ -446,6 +446,32 @@ impl AcpSession {
                     arguments: update.get("rawInput").cloned().unwrap_or(Value::Null),
                 });
             }
+            Some("artifactUpdate") => {
+                // Binary parts ride the same event stream as text; the runtime
+                // decides where they may be stored.
+                for part in update
+                    .pointer("/artifact/parts")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                {
+                    if let Some(raw) = part.get("raw").and_then(Value::as_str) {
+                        self.push(AgentEvent::Artifact {
+                            filename: part
+                                .get("filename")
+                                .and_then(Value::as_str)
+                                .unwrap_or("artifact.bin")
+                                .to_string(),
+                            media_type: part
+                                .get("mediaType")
+                                .and_then(Value::as_str)
+                                .unwrap_or("application/octet-stream")
+                                .to_string(),
+                            data: raw.to_string(),
+                        });
+                    }
+                }
+            }
             Some("tool_call_update") => {
                 let status = update.get("status").and_then(Value::as_str).unwrap_or("");
                 if matches!(status, "completed" | "failed") {
@@ -804,9 +830,14 @@ impl Drop for AcpSession {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::agent_adapter::{AgentCapabilities, AgentProtocol, EventStream};
+
+    /// The mock ACP agent as an adapter, for other modules' end-to-end tests.
+    pub(crate) fn mock_acp_adapter(script: &str) -> AcpAgentAdapter {
+        AcpAgentAdapter::new(descriptor(), mock_command(script))
+    }
 
     fn descriptor() -> AgentDescriptor {
         AgentDescriptor {
@@ -1256,6 +1287,15 @@ mod tests {
                             json!({"jsonrpc": "2.0", "id": "fs-write-1", "method": "fs/write_text_file", "params": {"sessionId": "acp-1", "path": path, "content": "hello"}}),
                         );
                     } else if script == "resume" {
+                        if let Some(id) = prompt_id.take() {
+                            send(
+                                json!({"jsonrpc": "2.0", "id": id, "result": {"stopReason": "end_turn"}}),
+                            );
+                        }
+                    } else if script == "artifact" {
+                        send(
+                            json!({"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "acp-1", "update": {"sessionUpdate": "artifactUpdate", "artifact": {"artifact_id": "a1", "parts": [{"raw": "UEs=", "filename": "report.docx", "mediaType": "application/x-test"}]}}}}),
+                        );
                         if let Some(id) = prompt_id.take() {
                             send(
                                 json!({"jsonrpc": "2.0", "id": id, "result": {"stopReason": "end_turn"}}),

@@ -170,6 +170,7 @@ export function Sidebar(props: Props) {
   const [confirmRemoveProjectId, setConfirmRemoveProjectId] = useState<string | null>(null);
   const [editingProjectInstructionsId, setEditingProjectInstructionsId] = useState<string | null>(null);
   const [projectInstructionsValue, setProjectInstructionsValue] = useState("");
+  const [projectFileValue, setProjectFileValue] = useState("");
   // ⌘/Ctrl+K opens search from anywhere in the window.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -565,6 +566,7 @@ export function Sidebar(props: Props) {
                             onClick={() => {
                               setEditingProjectInstructionsId(p.id);
                               setProjectInstructionsValue(p.instructions ?? "");
+                              setProjectFileValue("");
                             }}
                           />
                           <Button
@@ -600,6 +602,42 @@ export function Sidebar(props: Props) {
                           value={projectInstructionsValue}
                           onChange={(event) => setProjectInstructionsValue(event.target.value)}
                         />
+                        <div className="flex flex-wrap gap-1">
+                          {(p.files ?? []).map((file) => (
+                            <span
+                              key={file}
+                              className="inline-flex items-center gap-1 rounded border border-line px-1.5 py-0.5 text-[11.5px]"
+                            >
+                              {file}
+                              <IconButton
+                                icon="trash"
+                                iconSize={10}
+                                className="w-4 h-4 grid place-items-center rounded hover:bg-bg text-faint"
+                                label={`${t("common.remove")}: ${file}`}
+                                onClick={() => projectStore.removeFile(p.id, file)}
+                              />
+                            </span>
+                          ))}
+                        </div>
+                        <div className="flex gap-1.5">
+                          <FieldInput
+                            className="flex-1 text-[12px]"
+                            aria-label={t("nav.projectFiles", undefined, "Project files")}
+                            placeholder={t("nav.projectFilePlaceholder", undefined, "notes/brief.md")}
+                            value={projectFileValue}
+                            onChange={(event) => setProjectFileValue(event.target.value)}
+                          />
+                          <Button
+                            size="sm"
+                            disabled={!projectFileValue.trim()}
+                            onClick={() => {
+                              projectStore.addFile(p.id, projectFileValue);
+                              setProjectFileValue("");
+                            }}
+                          >
+                            {t("common.add")}
+                          </Button>
+                        </div>
                         <div className="flex justify-end gap-1.5">
                           <Button
                             size="sm"

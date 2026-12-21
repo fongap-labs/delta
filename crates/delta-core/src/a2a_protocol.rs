@@ -161,6 +161,7 @@ pub const RPC_PATH: &str = "/a2a";
 pub const METHOD_SEND_MESSAGE: &str = "SendMessage";
 pub const METHOD_SEND_STREAMING_MESSAGE: &str = "SendStreamingMessage";
 pub const METHOD_GET_TASK: &str = "GetTask";
+pub const METHOD_LIST_TASKS: &str = "ListTasks";
 pub const METHOD_CANCEL_TASK: &str = "CancelTask";
 pub const METHOD_SUBSCRIBE_TO_TASK: &str = "SubscribeToTask";
 
@@ -283,6 +284,15 @@ impl TaskIndex {
         Ok(self.read()?.tasks.get(task).cloned())
     }
 
+    /// Every recorded task, newest bounded by `MAX_TASKS`.
+    fn list(&self) -> Result<Vec<(String, TaskEntry)>, String> {
+        let _guard = self
+            .lock
+            .lock()
+            .map_err(|_| "the A2A task index lock is poisoned".to_string())?;
+        Ok(self.read()?.tasks.into_iter().collect())
+    }
+
     /// Point a task at the run of its newest turn (a follow-up keeps the task id).
     fn set_latest_run(&self, task: &str, run: &str) -> Result<(), String> {
         let _guard = self
@@ -352,6 +362,10 @@ impl A2aService {
             }),
             METHOD_CANCEL_TASK => self.cancel_task(request.params.as_ref()).and_then(|task| {
                 serde_json::to_value(task)
+                    .map_err(|error| a2a::A2AError::internal(error.to_string()))
+            }),
+            METHOD_LIST_TASKS => self.list_tasks(request.params.as_ref()).and_then(|tasks| {
+                serde_json::to_value(tasks)
                     .map_err(|error| a2a::A2AError::internal(error.to_string()))
             }),
             other => Err(a2a::A2AError::method_not_found(other)),
@@ -565,6 +579,49 @@ impl A2aService {
             .ok_or_else(|| a2a::A2AError::task_not_found(&request.id))
     }
 
+    /// The tasks this server knows, newest bounded index, filtered by context or
+    /// state and paged by an opaque offset token.
+    fn list_tasks(&self, params: Option<&Value>) -> Result<a2a::ListTasksResponse, a2a::A2AError> {
+        let request: a2a::ListTasksRequest = parse_params(params)?;
+        let entries = self.index.list().map_err(a2a::A2AError::internal)?;
+        let mut tasks = Vec::new();
+        for (id, entry) in entries {
+            if request
+                .context_id
+                .as_ref()
+                .is_some_and(|context| context != &entry.context)
+            {
+                continue;
+            }
+            if let Ok(Some(task)) = self.task(&id) {
+                tasks.push(task);
+            }
+        }
+        if let Some(status) = request.status {
+            tasks.retain(|task| task.status.state == status);
+        }
+        let total = tasks.len();
+        let page_size = request.page_size.unwrap_or(50).clamp(1, 100) as usize;
+        let offset = request
+            .page_token
+            .as_deref()
+            .and_then(|token| token.parse::<usize>().ok())
+            .unwrap_or(0)
+            .min(total);
+        let page: Vec<a2a::Task> = tasks.into_iter().skip(offset).take(page_size).collect();
+        let next = offset + page.len();
+        Ok(a2a::ListTasksResponse {
+            tasks: page,
+            next_page_token: if next < total {
+                next.to_string()
+            } else {
+                String::new()
+            },
+            page_size: page_size as i32,
+            total_size: total as i32,
+        })
+    }
+
     fn cancel_task(&self, params: Option<&Value>) -> Result<a2a::Task, a2a::A2AError> {
         let request: a2a::CancelTaskRequest = parse_params(params)?;
         let Some(entry) = self
@@ -751,6 +808,36 @@ impl crate::EventSink for A2aSink {
     }
 }
 
+/// Addresses no agent ever runs on: link-local (cloud metadata) and unspecified.
+fn is_never_an_agent(ip: std::net::IpAddr) -> bool {
+    match ip {
+        std::net::IpAddr::V4(address) => address.is_link_local() || address.is_unspecified(),
+        std::net::IpAddr::V6(address) => {
+            (address.segments()[0] & 0xffc0) == 0xfe80 || address.is_unspecified()
+        }
+    }
+}
+
+/// The egress class of an A2A endpoint ("public", "private", …), refusing
+/// resolved addresses that can never be a legitimate agent. Callers use it
+/// when an endpoint is configured, before anything connects.
+pub fn classify_a2a_endpoint(state_dir: &Path, url: &str) -> Result<String, String> {
+    let info = crate::egress::classify_endpoint(state_dir, url)?;
+    if info.addrs.iter().any(|addr| is_never_an_agent(addr.ip())) {
+        return Err(format!(
+            "the A2A endpoint {} resolves to an address no agent runs on",
+            info.host
+        ));
+    }
+    Ok(match info.class {
+        crate::egress::EndpointClass::Private => "private",
+        crate::egress::EndpointClass::MarkedPrivate => "marked_private",
+        crate::egress::EndpointClass::Approved => "approved",
+        crate::egress::EndpointClass::Public => "public",
+    }
+    .to_string())
+}
+
 fn media_type(path: &Path) -> &'static str {
     match path
         .extension()
@@ -805,6 +892,9 @@ pub struct A2aClient {
     base_url: String,
     token: String,
     agent: ureq::Agent,
+    /// The JSON-RPC endpoint from the Agent Card, once it has been read. A card may
+    /// advertise any path, so the client never assumes `/a2a`.
+    endpoint: std::sync::Mutex<String>,
 }
 
 impl A2aClient {
@@ -818,6 +908,17 @@ impl A2aClient {
         if !parsed.username().is_empty() || parsed.password().is_some() {
             return Err("the A2A base URL must not carry credentials; use the token".to_string());
         }
+        // A literal metadata / link-local address is never an agent, whatever the config says.
+        // host_str() keeps IPv6 brackets, so strip them before parsing.
+        if let Some(ip) = parsed
+            .host_str()
+            .map(|host| host.trim_start_matches('[').trim_end_matches(']'))
+            .and_then(|host| host.parse().ok())
+        {
+            if is_never_an_agent(ip) {
+                return Err("the A2A base URL points at a link-local address".to_string());
+            }
+        }
         let mut builder = ureq::Agent::config_builder()
             .user_agent(concat!("Delta/", env!("CARGO_PKG_VERSION")))
             .max_redirects(0)
@@ -827,10 +928,18 @@ impl A2aClient {
             builder = builder.proxy(Some(proxy));
         }
         Ok(Self {
+            endpoint: std::sync::Mutex::new(format!("{base_url}{RPC_PATH}")),
             base_url,
             token: token.to_string(),
             agent: builder.build().into(),
         })
+    }
+
+    fn endpoint(&self) -> String {
+        self.endpoint
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
     }
 
     pub fn base_url(&self) -> &str {
@@ -852,6 +961,7 @@ impl A2aClient {
     }
 
     /// The remote card must offer one JSON-RPC interface speaking a supported version.
+    /// Its advertised URL becomes the endpoint for every later call.
     pub fn validate_card(&self, card: &a2a::AgentCard) -> Result<(), String> {
         let interface = card
             .supported_interfaces
@@ -862,6 +972,14 @@ impl A2aClient {
             })?;
         check_version(Some(&interface.protocol_version))
             .map_err(|error| error.to_jsonrpc_error().message)?;
+        let url = interface.url.trim();
+        if !url.starts_with("http://") && !url.starts_with("https://") {
+            return Err("the A2A Agent Card interface URL must be absolute http(s)".to_string());
+        }
+        *self
+            .endpoint
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = url.to_string();
         Ok(())
     }
 
@@ -907,7 +1025,7 @@ impl A2aClient {
         .to_string();
         let response = self
             .agent
-            .post(&format!("{}{}", self.base_url, RPC_PATH))
+            .post(self.endpoint())
             .header("Authorization", &self.authorization())
             .header("Content-Type", "application/json")
             .header(VERSION_PARAM, PROTOCOL_VERSION)
@@ -963,7 +1081,7 @@ impl A2aClient {
         let body = json!({"jsonrpc": "2.0", "id": 1, "method": method, "params": params});
         let response = self
             .agent
-            .post(&format!("{}{}", self.base_url, RPC_PATH))
+            .post(self.endpoint())
             .header("Authorization", self.authorization())
             .header("Content-Type", "application/json")
             .header(VERSION_PARAM, PROTOCOL_VERSION)
@@ -1030,6 +1148,7 @@ impl Default for RemoteAgentsFile {
 /// credential-bearing authorities, and a token leaves it only to build a client.
 pub struct A2aAgentStore {
     path: PathBuf,
+    state_dir: PathBuf,
     lock: std::sync::Mutex<()>,
 }
 
@@ -1038,6 +1157,7 @@ impl A2aAgentStore {
         std::fs::create_dir_all(state_dir.as_ref())?;
         Ok(Self {
             path: state_dir.as_ref().join(A2A_AGENTS_FILENAME),
+            state_dir: state_dir.as_ref().to_path_buf(),
             lock: std::sync::Mutex::new(()),
         })
     }
@@ -1116,8 +1236,10 @@ impl A2aAgentStore {
                 "an A2A agent title is required and limited to {MAX_TITLE_CHARS} characters"
             ));
         }
-        // Validates scheme, host and that no credential hides in the URL.
+        // Validates scheme, host and that no credential hides in the URL, then the
+        // egress class of where it resolves (a metadata address is refused).
         A2aClient::new(url, token, None)?;
+        classify_a2a_endpoint(&self.state_dir, url)?;
         let token = token.trim();
         if token.is_empty() || token.chars().count() > MAX_TOKEN_CHARS {
             return Err(format!(
@@ -1321,58 +1443,133 @@ impl A2aAgentSession {
         if self.is_terminal {
             return;
         }
-        let result = value.get("result").cloned().unwrap_or(Value::Null);
-        if let Some(task) = result.get("task") {
-            self.note_text(task.pointer("/status/message/parts/0/text"));
-            self.note_state(task.pointer("/status/state"));
-        }
-        if let Some(update) = result.get("statusUpdate") {
-            self.note_text(update.pointer("/status/message/parts/0/text"));
-            self.note_state(update.pointer("/status/state"));
-        }
-        if let Some(update) = result.get("artifactUpdate") {
-            self.note_text(update.pointer("/artifact/parts/0/text"));
+        for event in events_for_stream_value(&value, &mut self.answer) {
+            if matches!(
+                event,
+                crate::agent_adapter::AgentEvent::Completed { .. }
+                    | crate::agent_adapter::AgentEvent::Failed { .. }
+                    | crate::agent_adapter::AgentEvent::Cancelled
+            ) {
+                self.is_terminal = true;
+            }
+            self.pending.push_back(event);
         }
     }
+}
 
-    fn note_text(&mut self, text: Option<&Value>) {
-        let Some(text) = text.and_then(Value::as_str).filter(|text| !text.is_empty()) else {
-            return;
-        };
-        if self.answer.ends_with(text) {
-            return;
+fn push_text(
+    answer: &mut String,
+    events: &mut Vec<crate::agent_adapter::AgentEvent>,
+    text: Option<&str>,
+) {
+    let Some(text) = text.filter(|text| !text.is_empty()) else {
+        return;
+    };
+    if answer.ends_with(text) {
+        return;
+    }
+    answer.push_str(text);
+    events.push(crate::agent_adapter::AgentEvent::TextDelta {
+        text: text.to_string(),
+    });
+}
+
+fn push_state(
+    answer: &mut String,
+    events: &mut Vec<crate::agent_adapter::AgentEvent>,
+    state: Option<&str>,
+) {
+    use crate::agent_adapter::AgentEvent;
+
+    match state {
+        Some("TASK_STATE_COMPLETED") => events.push(AgentEvent::Completed {
+            final_text: std::mem::take(answer),
+        }),
+        Some(state @ ("TASK_STATE_FAILED" | "TASK_STATE_REJECTED")) => {
+            events.push(AgentEvent::Failed {
+                error: format!("the remote A2A task ended: {state}"),
+            })
         }
-        self.answer.push_str(text);
-        self.pending
-            .push_back(crate::agent_adapter::AgentEvent::TextDelta {
-                text: text.to_string(),
+        Some("TASK_STATE_CANCELED") => events.push(AgentEvent::Cancelled),
+        _ => {}
+    }
+}
+
+/// The Delta events one A2A `StreamResponse` carries. Text accumulates in
+/// `answer`; binary artifact parts become [`crate::agent_adapter::AgentEvent::Artifact`].
+pub fn events_for_stream_value(
+    value: &Value,
+    answer: &mut String,
+) -> Vec<crate::agent_adapter::AgentEvent> {
+    let mut events = Vec::new();
+    let result = value.get("result").cloned().unwrap_or(Value::Null);
+    if let Some(task) = result.get("task") {
+        push_text(
+            answer,
+            &mut events,
+            task.pointer("/status/message/parts/0/text")
+                .and_then(Value::as_str),
+        );
+        // The task snapshot is where registered binary artifacts arrive.
+        for artifact in task
+            .get("artifacts")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            push_parts(answer, &mut events, artifact.get("parts"));
+        }
+        push_state(
+            answer,
+            &mut events,
+            task.pointer("/status/state").and_then(Value::as_str),
+        );
+    }
+    if let Some(update) = result.get("statusUpdate") {
+        push_text(
+            answer,
+            &mut events,
+            update
+                .pointer("/status/message/parts/0/text")
+                .and_then(Value::as_str),
+        );
+        push_state(
+            answer,
+            &mut events,
+            update.pointer("/status/state").and_then(Value::as_str),
+        );
+    }
+    if let Some(update) = result.get("artifactUpdate") {
+        push_parts(answer, &mut events, update.pointer("/artifact/parts"));
+    }
+    events
+}
+
+/// Text parts append to the answer; binary parts become artifact events.
+fn push_parts(
+    answer: &mut String,
+    events: &mut Vec<crate::agent_adapter::AgentEvent>,
+    parts: Option<&Value>,
+) {
+    use crate::agent_adapter::AgentEvent;
+
+    for part in parts.and_then(Value::as_array).into_iter().flatten() {
+        if let Some(text) = part.get("text").and_then(Value::as_str) {
+            push_text(answer, events, Some(text));
+        } else if let Some(raw) = part.get("raw").and_then(Value::as_str) {
+            events.push(AgentEvent::Artifact {
+                filename: part
+                    .get("filename")
+                    .and_then(Value::as_str)
+                    .unwrap_or("artifact.bin")
+                    .to_string(),
+                media_type: part
+                    .get("mediaType")
+                    .and_then(Value::as_str)
+                    .unwrap_or("application/octet-stream")
+                    .to_string(),
+                data: raw.to_string(),
             });
-    }
-
-    fn note_state(&mut self, state: Option<&Value>) {
-        use crate::agent_adapter::AgentEvent;
-
-        let Some(state) = state.and_then(Value::as_str) else {
-            return;
-        };
-        match state {
-            "TASK_STATE_COMPLETED" => {
-                self.is_terminal = true;
-                self.pending.push_back(AgentEvent::Completed {
-                    final_text: std::mem::take(&mut self.answer),
-                });
-            }
-            "TASK_STATE_FAILED" | "TASK_STATE_REJECTED" => {
-                self.is_terminal = true;
-                self.pending.push_back(AgentEvent::Failed {
-                    error: format!("the remote A2A task ended: {state}"),
-                });
-            }
-            "TASK_STATE_CANCELED" => {
-                self.is_terminal = true;
-                self.pending.push_back(AgentEvent::Cancelled);
-            }
-            _ => {}
         }
     }
 }
@@ -1582,7 +1779,66 @@ mod tests {
     fn a_client_url_must_be_plain_http() {
         assert!(A2aClient::new("http://user:pass@127.0.0.1:1", "t", None).is_err());
         assert!(A2aClient::new("ftp://127.0.0.1", "t", None).is_err());
+        assert!(A2aClient::new("http://169.254.169.254/latest", "t", None).is_err());
+        assert!(A2aClient::new("http://[::]:80", "t", None).is_err());
         assert!(A2aClient::new("http://127.0.0.1:1", "t", None).is_ok());
+    }
+
+    #[test]
+    fn a_stream_value_maps_to_delta_events() {
+        use crate::agent_adapter::AgentEvent;
+
+        let mut answer = String::new();
+        let events = events_for_stream_value(
+            &json!({"result": {"artifactUpdate": {"artifact": {"parts": [{"text": "hello"}]}}}}),
+            &mut answer,
+        );
+        assert_eq!(
+            events,
+            vec![AgentEvent::TextDelta {
+                text: "hello".to_string()
+            }]
+        );
+
+        let events = events_for_stream_value(
+            &json!({"result": {"artifactUpdate": {"artifact": {"parts": [
+                {"raw": "UEs=", "filename": "a.docx", "mediaType": "application/x-test"}
+            ]}}}}),
+            &mut answer,
+        );
+        assert_eq!(
+            events,
+            vec![AgentEvent::Artifact {
+                filename: "a.docx".to_string(),
+                media_type: "application/x-test".to_string(),
+                data: "UEs=".to_string(),
+            }]
+        );
+
+        // A task snapshot carries the registered binary artifacts.
+        let events = events_for_stream_value(
+            &json!({"result": {"task": {"id": "t", "status": {"state": "TASK_STATE_WORKING"},
+            "artifacts": [{"artifactId": "a", "parts": [
+                {"raw": "UEs=", "filename": "r.docx", "mediaType": "application/x-test"}
+            ]}]}}}),
+            &mut answer,
+        );
+        assert!(
+            events.iter().any(|event| matches!(
+                event,
+                AgentEvent::Artifact { filename, .. } if filename == "r.docx"
+            )),
+            "{events:?}"
+        );
+
+        let events = events_for_stream_value(
+            &json!({"result": {"statusUpdate": {"status": {"state": "TASK_STATE_COMPLETED"}}}}),
+            &mut answer,
+        );
+        assert!(
+            matches!(events.as_slice(), [AgentEvent::Completed { .. }]),
+            "{events:?}"
+        );
     }
 
     #[test]
@@ -1613,6 +1869,17 @@ mod tests {
             assert!(store
                 .register("bad", "Bad", "http://127.0.0.1", "")
                 .is_err());
+            let metadata = store
+                .register("meta", "Metadata", "http://169.254.169.254/latest", "token")
+                .unwrap_err();
+            assert!(
+                metadata.contains("link-local") || metadata.contains("no agent runs on"),
+                "{metadata}"
+            );
+            assert_eq!(
+                classify_a2a_endpoint(temp.path(), "http://127.0.0.1:9").unwrap(),
+                "private"
+            );
         }
         let reopened = A2aAgentStore::open(temp.path()).unwrap();
         assert_eq!(reopened.list().unwrap()["agents"][0]["enabled"], true);
@@ -1624,6 +1891,35 @@ mod tests {
         assert_eq!(registry.discover()[0].id, "local");
         reopened.remove("local").unwrap();
         assert_eq!(reopened.list().unwrap()["agents"], json!([]));
+    }
+
+    /// A real external A2A agent: DELTA_A2A_TEST_SERVER is its base URL.
+    #[test]
+    #[ignore = "needs an independent A2A server: set DELTA_A2A_TEST_SERVER"]
+    fn a_real_external_agent_answers_a_client_task() {
+        let Some(url) = std::env::var_os("DELTA_A2A_TEST_SERVER") else {
+            eprintln!("skipped: DELTA_A2A_TEST_SERVER is not set");
+            return;
+        };
+        let client = A2aClient::new(&url.to_string_lossy(), "unused", None).unwrap();
+        let card = client.fetch_agent_card().unwrap();
+        assert!(!card.name.is_empty());
+        let task = client
+            .send_message(a2a::Message::new(
+                a2a::Role::User,
+                vec![a2a::Part::text("hello")],
+            ))
+            .unwrap();
+        assert!(!task.id.is_empty());
+        let mut state = task.status.state;
+        for _ in 0..100 {
+            if state == a2a::TaskState::Completed {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            state = client.get_task(&task.id).unwrap().status.state;
+        }
+        panic!("the external agent did not complete the task: {state:?}");
     }
 
     #[test]

@@ -9,7 +9,7 @@ import type { SessionInfo } from "../types";
 // exactly like the real commands return the store after each change.
 const api = vi.hoisted(() => {
   let store: {
-    projects: { id: string; name: string; collapsed?: boolean; instructions?: string }[];
+    projects: { id: string; name: string; collapsed?: boolean; instructions?: string; files?: string[] }[];
     assign: Record<string, string>;
   } = {
     projects: [],
@@ -49,6 +49,16 @@ const api = vi.hoisted(() => {
       if (project) project.instructions = instructions.trim();
       return Promise.resolve(view());
     }),
+    addProjectFile: vi.fn((id: string, path: string) => {
+      const project = store.projects.find((entry) => entry.id === id);
+      if (project) project.files = [...(project.files ?? []), path.trim()];
+      return Promise.resolve(view());
+    }),
+    removeProjectFile: vi.fn((id: string, path: string) => {
+      const project = store.projects.find((entry) => entry.id === id);
+      if (project) project.files = (project.files ?? []).filter((file) => file !== path);
+      return Promise.resolve(view());
+    }),
     resetProjects: () => {
       store = { projects: [], assign: {} };
       nextId = 0;
@@ -66,6 +76,8 @@ vi.mock("../api", () => ({
   toggleProject: api.toggleProject,
   assignProject: api.assignProject,
   setProjectInstructions: api.setProjectInstructions,
+  addProjectFile: api.addProjectFile,
+  removeProjectFile: api.removeProjectFile,
 }));
 
 const SESSIONS: SessionInfo[] = [
@@ -308,6 +320,12 @@ describe("Delta sidebar project controls", () => {
     fireEvent.click(within(project).getByTestId(/project-instructions-/));
     const field = screen.getByRole("textbox", { name: "Project instructions" });
     fireEvent.change(field, { target: { value: "Always cite sources." } });
+    const file = screen.getByRole("textbox", { name: "Project files" });
+    fireEvent.change(file, { target: { value: "notes/brief.md" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    await vi.waitFor(() =>
+      expect(api.addProjectFile).toHaveBeenCalledWith(expect.any(String), "notes/brief.md"),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await vi.waitFor(() =>
       expect(api.setProjectInstructions).toHaveBeenCalledWith(expect.any(String), "Always cite sources."),

@@ -91,6 +91,41 @@ impl AutomationStore {
             .and_then(Value::as_str)
             .map(str::trim)
             .filter(|pattern| !pattern.is_empty());
+        // An optional condition: the run starts only once this workspace file exists.
+        let run_if_file = payload
+            .get("run_if_file")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|path| !path.is_empty());
+        if let Some(path) = run_if_file {
+            if !valid_condition_path(path) {
+                return Ok(json!({
+                    "ok": false,
+                    "error": "run_if_file must be a relative path inside the workspace",
+                }));
+            }
+        }
+        // Optional parallel branches: each branch starts its own run on the same schedule.
+        let branches: Vec<String> = payload
+            .get("workflow")
+            .and_then(|workflow| workflow.get("branches"))
+            .and_then(Value::as_array)
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(str::trim)
+                    .filter(|text| !text.is_empty())
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default();
+        if branches.len() > MAX_WORKFLOW_BRANCHES {
+            return Ok(json!({
+                "ok": false,
+                "error": format!("at most {MAX_WORKFLOW_BRANCHES} workflow branches are supported"),
+            }));
+        }
         let workspace_text = payload
             .get("workspace")
             .and_then(Value::as_str)
@@ -131,6 +166,12 @@ impl AutomationStore {
             },
             "schedule_raw": schedule_raw,
             "workspace": payload.get("workspace").and_then(Value::as_str).unwrap_or_default(),
+            "run_if_file": run_if_file,
+            "workflow": if branches.is_empty() {
+                Value::Null
+            } else {
+                json!({"branches": branches, "fallback_state": FALLBACK_IDLE})
+            },
             "enabled": true,
             "next_run": next_run,
             "last_run": null,
@@ -274,6 +315,7 @@ impl AutomationStore {
             .tasks
             .due_tasks(now())?
             .into_iter()
+            .filter(|entry| condition_met(&entry.data))
             .map(|entry| {
                 let mut data = object_or_empty(entry.data);
                 data.remove("agent");
@@ -313,6 +355,10 @@ impl AutomationStore {
 
         let mut prepared = Vec::with_capacity(due.len());
         for (task_id, data) in due {
+            // The condition is re-checked every tick; an unmet one leaves the schedule untouched.
+            if !condition_met(&data) {
+                continue;
+            }
             let next = next_task_run(&data, true);
             let enabled = next.is_some();
             let mut task = object_or_empty(data.clone());
@@ -321,17 +367,9 @@ impl AutomationStore {
                 "next_run".to_string(),
                 next.map(Value::from).unwrap_or(Value::Null),
             );
-            let task_data = serde_json::to_string(&Value::Object(task))?;
 
-            let run_id = uuid::Uuid::new_v4().to_string();
-            let session_id = format!("__run__{run_id}");
             let workspace = data
                 .get("workspace")
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_string();
-            let prompt = data
-                .get("instructions")
                 .and_then(Value::as_str)
                 .unwrap_or_default()
                 .to_string();
@@ -340,29 +378,68 @@ impl AutomationStore {
                 .and_then(Value::as_str)
                 .unwrap_or("Automation")
                 .to_string();
-            let started_at = now();
-            let run = json!({
-                "run_id": run_id, "task_id": task_id, "session_id": session_id,
-                "started_at": started_at, "finished_at": null, "status": "running",
-                "result_text": null, "artifacts": [], "error": null, "trigger": "scheduled",
-            });
-            let run_data = serde_json::to_string(&run)?;
+            let instructions = data
+                .get("instructions")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_string();
+            // A workflow fans out its branches; a pending fallback replaces the
+            // whole fan-out with one run of the task's own instructions.
+            let workflow = data.get("workflow").cloned().unwrap_or(Value::Null);
+            let branches = workflow_branches(&workflow);
+            let (prompts, workflow_role, next_fallback) = if branches.is_empty() {
+                (vec![instructions], None, None)
+            } else if fallback_state(&workflow) == FALLBACK_PENDING {
+                (
+                    vec![instructions],
+                    Some(RUN_ROLE_FALLBACK),
+                    Some(FALLBACK_DONE),
+                )
+            } else {
+                (branches, Some(RUN_ROLE_BRANCH), Some(FALLBACK_IDLE))
+            };
+            if let Some(state) = next_fallback {
+                // The state is written together with the schedule advance, in
+                // this transaction: going through `update` here would recompute
+                // `next_run` and could make a finished one-shot due again.
+                let mut workflow = object_or_empty(workflow);
+                workflow.insert(
+                    "fallback_state".to_string(),
+                    Value::String(state.to_string()),
+                );
+                task.insert("workflow".to_string(), Value::Object(workflow));
+            }
+            let task_data = serde_json::to_string(&Value::Object(task))?;
 
+            // The task row is advanced once, before any of its runs is inserted.
             tx.execute(
                 "UPDATE scheduled_tasks SET enabled = ?, next_run = ?, data = ? WHERE id = ?",
                 params![enabled as i64, next, task_data, task_id],
             )?;
-            tx.execute(
-                "INSERT INTO task_runs (run_id, task_id, started_at, data, workspace) \
-                 VALUES (?, ?, ?, ?, ?)",
-                params![run_id, task_id, started_at, run_data, workspace],
-            )?;
-
-            prepared.push(json!({
-                "ok": true, "run_id": run_id, "session_id": session_id,
-                "workspace": workspace, "prompt": prompt,
-                "task_id": task_id, "task_title": task_title,
-            }));
+            for prompt in prompts {
+                let run_id = uuid::Uuid::new_v4().to_string();
+                let session_id = format!("__run__{run_id}");
+                let started_at = now();
+                let mut run = json!({
+                    "run_id": run_id, "task_id": task_id, "session_id": session_id,
+                    "started_at": started_at, "finished_at": null, "status": "running",
+                    "result_text": null, "artifacts": [], "error": null, "trigger": "scheduled",
+                });
+                if let Some(role) = workflow_role {
+                    run["workflow_role"] = Value::String(role.to_string());
+                }
+                let run_data = serde_json::to_string(&run)?;
+                tx.execute(
+                    "INSERT INTO task_runs (run_id, task_id, started_at, data, workspace) \
+                     VALUES (?, ?, ?, ?, ?)",
+                    params![run_id, task_id, started_at, run_data, workspace],
+                )?;
+                prepared.push(json!({
+                    "ok": true, "run_id": run_id, "session_id": session_id,
+                    "workspace": workspace.clone(), "prompt": prompt,
+                    "task_id": task_id.clone(), "task_title": task_title.clone(),
+                }));
+            }
         }
         tx.commit()?;
         Ok(prepared)
@@ -762,6 +839,17 @@ impl AutomationStore {
             return Ok(json!({"ok": false, "error": "automation run not found"}));
         };
         let task_id = run.task_id.clone();
+        let workflow_role = run
+            .data
+            .get("workflow_role")
+            .and_then(Value::as_str)
+            .map(str::to_string);
+        // Restart reconciliation may observe a run that is already terminal;
+        // the fallback must not be armed twice for the same failure.
+        let already_finished = run
+            .data
+            .get("finished_at")
+            .is_some_and(|value| !value.is_null());
         let mut data = object_or_empty(run.data);
         data.insert("finished_at".to_string(), Value::from(now()));
         data.insert("status".to_string(), Value::String(status.to_string()));
@@ -778,7 +866,35 @@ impl AutomationStore {
             now(),
             next,
         )?;
+        // A failed branch asks for one fallback run. This runs after the run is
+        // complete: `update` recomputes `next_run` from the schedule, and
+        // completing the run first would otherwise overwrite that value.
+        if !already_finished
+            && workflow_role.as_deref() == Some(RUN_ROLE_BRANCH)
+            && branch_failed(status)
+        {
+            self.arm_fallback(&task_id)?;
+        }
         Ok(json!({"ok": true, "task_id": task_id, "run_id": run_id}))
+    }
+
+    /// Mark the workflow for one fallback run at its next scheduled tick.
+    fn arm_fallback(&self, task_id: &str) -> Result<(), ShadowReadError> {
+        let Some(entry) = self.tasks.get_task(task_id)? else {
+            return Ok(());
+        };
+        let workflow = entry.data.get("workflow").cloned().unwrap_or(Value::Null);
+        if workflow_branches(&workflow).is_empty() || fallback_state(&workflow) == FALLBACK_PENDING
+        {
+            return Ok(());
+        }
+        let mut workflow = object_or_empty(workflow);
+        workflow.insert(
+            "fallback_state".to_string(),
+            Value::String(FALLBACK_PENDING.to_string()),
+        );
+        self.update(task_id, &json!({"workflow": workflow}))?;
+        Ok(())
     }
 }
 
@@ -807,11 +923,83 @@ fn object_or_empty(value: Value) -> Map<String, Value> {
     value.as_object().cloned().unwrap_or_default()
 }
 
+/// Most branches one automation may fan out into.
+const MAX_WORKFLOW_BRANCHES: usize = 4;
+
+/// Workflow fallback states. `Idle` waits for the branches, `Pending` asks for
+/// one fallback run, and `Done` records that the fallback already ran.
+const FALLBACK_IDLE: &str = "idle";
+const FALLBACK_PENDING: &str = "pending";
+const FALLBACK_DONE: &str = "done";
+
+/// Which part of a workflow a run belongs to.
+const RUN_ROLE_BRANCH: &str = "branch";
+const RUN_ROLE_FALLBACK: &str = "fallback";
+
+/// The non-empty branch prompts of a workflow, in order.
+fn workflow_branches(workflow: &Value) -> Vec<String> {
+    workflow
+        .get("branches")
+        .and_then(Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::trim)
+                .filter(|text| !text.is_empty())
+                .map(str::to_string)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn fallback_state(workflow: &Value) -> &str {
+    workflow
+        .get("fallback_state")
+        .and_then(Value::as_str)
+        .unwrap_or(FALLBACK_IDLE)
+}
+
+/// Whether a finished branch calls for the fallback. A user stop does not.
+fn branch_failed(status: &str) -> bool {
+    !matches!(status, "completed" | "interrupted")
+}
+
 fn now() -> f64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|duration| duration.as_secs_f64())
         .unwrap_or_default()
+}
+
+/// A condition path is relative to the workspace: no absolute path, no `..`.
+fn valid_condition_path(path: &str) -> bool {
+    let path = std::path::Path::new(path);
+    !path.as_os_str().is_empty()
+        && !path.is_absolute()
+        && !path.components().any(|part| {
+            matches!(
+                part,
+                std::path::Component::ParentDir
+                    | std::path::Component::RootDir
+                    | std::path::Component::Prefix(_)
+            )
+        })
+}
+
+/// Whether a task's optional condition is met (a workspace file exists).
+fn condition_met(data: &Value) -> bool {
+    let Some(path) = data.get("run_if_file").and_then(Value::as_str) else {
+        return true;
+    };
+    let workspace = data
+        .get("workspace")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    if workspace.trim().is_empty() {
+        return false;
+    }
+    std::path::Path::new(workspace).join(path).is_file()
 }
 
 fn next_run(cron: Option<&str>, fire_at: Option<&str>) -> Option<f64> {
@@ -1619,6 +1807,170 @@ mod tests {
             .error_message
             .unwrap_or_default();
         assert!(message.contains("title and instructions are required"));
+    }
+
+    #[test]
+    fn a_condition_file_gates_a_due_run() {
+        let temp = tempfile::tempdir().unwrap();
+        let workspace = temp.path().join("ws");
+        std::fs::create_dir_all(&workspace).unwrap();
+        let store = AutomationStore::open(temp.path()).unwrap();
+        let created = store
+            .create(&json!({
+                "title": "Gated", "instructions": "Run",
+                "fire_at": "2000-01-01T00:00:00Z",
+                "workspace": workspace.to_string_lossy(),
+                "run_if_file": "ready.txt",
+            }))
+            .unwrap();
+        assert_eq!(created["ok"], true, "{created}");
+        assert!(store.due().unwrap().is_empty());
+        assert!(store.claim_due_runs().unwrap().is_empty());
+        std::fs::write(workspace.join("ready.txt"), "go").unwrap();
+        assert_eq!(store.due().unwrap().len(), 1);
+        assert_eq!(store.claim_due_runs().unwrap().len(), 1);
+        let refused = store
+            .create(&json!({
+                "title": "Bad", "instructions": "Run",
+                "cron": "0 9 * * *", "run_if_file": "../x",
+            }))
+            .unwrap();
+        assert_eq!(refused["ok"], false, "{refused}");
+    }
+
+    #[test]
+    fn workflow_branches_each_start_a_run() {
+        let temp = tempfile::tempdir().unwrap();
+        let workspace = temp.path().join("ws");
+        std::fs::create_dir_all(&workspace).unwrap();
+        let store = AutomationStore::open(temp.path()).unwrap();
+        let created = store
+            .create(&json!({
+                "title": "Fan out", "instructions": "base",
+                "fire_at": "2000-01-01T00:00:00Z",
+                "workspace": workspace.to_string_lossy(),
+                "workflow": {"branches": ["first branch", "second branch"]},
+            }))
+            .unwrap();
+        assert_eq!(created["ok"], true, "{created}");
+        let claimed = store.claim_due_runs().unwrap();
+        assert_eq!(claimed.len(), 2, "{claimed:?}");
+        let prompts: Vec<&str> = claimed
+            .iter()
+            .filter_map(|run| run["prompt"].as_str())
+            .collect();
+        assert!(prompts.contains(&"first branch") && prompts.contains(&"second branch"));
+        assert_ne!(claimed[0]["run_id"], claimed[1]["run_id"]);
+        // The schedule advanced once, so the next tick has nothing.
+        assert!(store.claim_due_runs().unwrap().is_empty());
+        let too_many = store
+            .create(&json!({
+                "title": "Too many", "instructions": "base",
+                "cron": "0 9 * * *",
+                "workflow": {"branches": ["a", "b", "c", "d", "e"]},
+            }))
+            .unwrap();
+        assert_eq!(too_many["ok"], false, "{too_many}");
+    }
+
+    #[test]
+    fn a_failed_workflow_branch_arms_one_fallback_run() {
+        let temp = tempfile::tempdir().unwrap();
+        let mut store = AutomationStore::open(temp.path()).unwrap();
+        let created = store
+            .create(&json!({
+                "title": "Fallback", "instructions": "base",
+                "fire_at": "2000-01-01T00:00:00Z",
+                "workflow": {"branches": ["first branch", "second branch"]},
+            }))
+            .unwrap();
+        let task_id = created["task"]["id"].as_str().unwrap().to_string();
+        let branched = store.claim_due_runs().unwrap();
+        assert_eq!(branched.len(), 2, "{branched:?}");
+        let failed_session = branched[0]["session_id"].as_str().unwrap().to_string();
+        store.finalize_session(&failed_session, "failed").unwrap();
+        assert_eq!(
+            store.get(&task_id).unwrap()["task"]["workflow"]["fallback_state"],
+            "pending"
+        );
+        let fallback = store.claim_due_runs().unwrap();
+        assert_eq!(fallback.len(), 1, "{fallback:?}");
+        assert_eq!(fallback[0]["prompt"], "base");
+        let task = store.get(&task_id).unwrap()["task"].clone();
+        assert_eq!(task["workflow"]["fallback_state"], "done");
+        assert_eq!(
+            task["workflow"]["branches"],
+            json!(["first branch", "second branch"])
+        );
+        let runs = store.get(&task_id).unwrap()["runs"]
+            .as_array()
+            .unwrap()
+            .clone();
+        assert_eq!(runs[0]["workflow_role"], "fallback");
+        // Re-finalizing the same terminal run arms nothing new.
+        store.finalize_session(&failed_session, "failed").unwrap();
+        assert!(store.claim_due_runs().unwrap().is_empty());
+        // A failing fallback is not a branch, so it requests no second fallback.
+        let fallback_session = fallback[0]["session_id"].as_str().unwrap().to_string();
+        store.finalize_session(&fallback_session, "failed").unwrap();
+        assert!(store.claim_due_runs().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_completed_workflow_branch_arms_no_fallback() {
+        let temp = tempfile::tempdir().unwrap();
+        let mut store = AutomationStore::open(temp.path()).unwrap();
+        let created = store
+            .create(&json!({
+                "title": "No fallback", "instructions": "base",
+                "fire_at": "2000-01-01T00:00:00Z",
+                "workflow": {"branches": ["first branch", "second branch"]},
+            }))
+            .unwrap();
+        let task_id = created["task"]["id"].as_str().unwrap().to_string();
+        let branched = store.claim_due_runs().unwrap();
+        store
+            .finalize_session(branched[0]["session_id"].as_str().unwrap(), "completed")
+            .unwrap();
+        assert!(store.claim_due_runs().unwrap().is_empty());
+        assert_eq!(
+            store.get(&task_id).unwrap()["task"]["workflow"]["fallback_state"],
+            "idle"
+        );
+    }
+
+    #[test]
+    fn a_pending_workflow_claims_its_fallback_and_a_done_one_returns_to_branches() {
+        let temp = tempfile::tempdir().unwrap();
+        let store = AutomationStore::open(temp.path()).unwrap();
+        let created = store
+            .create(&json!({
+                "title": "States", "instructions": "base",
+                "fire_at": "2000-01-01T00:00:00Z",
+                "workflow": {"branches": ["a", "b"]},
+            }))
+            .unwrap();
+        let task_id = created["task"]["id"].as_str().unwrap().to_string();
+        store
+            .update(
+                &task_id,
+                &json!({"workflow": {"branches": ["a", "b"], "fallback_state": "pending"}}),
+            )
+            .unwrap();
+        let fallback = store.claim_due_runs().unwrap();
+        assert_eq!(fallback.len(), 1, "{fallback:?}");
+        assert_eq!(
+            store.get(&task_id).unwrap()["task"]["workflow"]["fallback_state"],
+            "done"
+        );
+        // Done records a finished fallback: the next scheduled claim goes back to the branches.
+        store.update(&task_id, &json!({"enabled": true})).unwrap();
+        let branched = store.claim_due_runs().unwrap();
+        assert_eq!(branched.len(), 2, "{branched:?}");
+        assert_eq!(
+            store.get(&task_id).unwrap()["task"]["workflow"]["fallback_state"],
+            "idle"
+        );
     }
 
     #[test]

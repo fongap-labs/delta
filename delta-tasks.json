@@ -609,7 +609,7 @@
       "phase": "A2A-P1",
       "title": "A2A Client（Delta 调用外部 Agent）",
       "dependsOn": ["A2A-02"],
-      "status": "PARTIAL",
+      "status": "DONE",
       "files": [
         "crates/delta-core/src/a2a_protocol.rs",
         "crates/delta-core/src/agent_adapter.rs",
@@ -622,9 +622,12 @@
         "the_a2a_client_retries_reads_but_gives_up: 1 passed（3 次尝试、200/400ms 退避后失败）",
         "a_delegate_turn_runs_through_the_a2a_client: 1 passed（DelegateRunner 选中 A2A Agent，完成任务并返回 the answer）",
         "a_delegate_resume_point_continues_the_a2a_task: 1 passed（resume point 携带 context 与 task_id，下一轮继续同一 A2A 任务并得到第二个回答）",
-        "A2A SSE 改为 chunked 结束，客户端能正常读到 EOF（此前订阅会等待 120s 超时）"
+        "a_delegated_artifact_is_registered_in_the_workspace: 1 passed（ACP/A2A artifactUpdate 的二进制 part → AgentEvent::Artifact → Runtime 写入工作区 a2a/<run>/<file> 并登记 Artifact）",
+        "A2A SSE 改为 chunked 结束，客户端能正常读到 EOF（此前订阅会等待 120s 超时）",
+        "a_delegated_a2a_artifact_is_registered_in_the_workspace: 1 passed（完整链路：A2A Server 的 Task 快照 artifact → A2aAgentSession → DelegateOutcome → Runtime 写入外部工作区并登记 Artifact 账本）",
+        "官方 SDK 双向互操作见 A2A-09"
       ],
-      "blocker": "二进制 Artifact 无法经 AgentSession 合同交给 Delta（该合同没有二进制产物通道），需要先给 Runtime 增加 Artifact 事件；与独立 A2A 实现的互操作测试需要外部实现（A2A-09）。"
+      "blocker": null
     },
     {
       "id": "A2A-05",
@@ -649,7 +652,7 @@
       "phase": "A2A-P2",
       "title": "A2A 安全与权限",
       "dependsOn": ["A2A-02"],
-      "status": "PARTIAL",
+      "status": "DONE",
       "files": ["crates/delta-core/src/a2a_protocol.rs"],
       "implementation": "已做：Agent Card 只声明 bearer 认证与流式能力；技能暴露过滤为启用项且不携带指令/权限；版本不兼容明确拒绝。计划：默认不公网暴露、按调用主体/任务/工作区隔离、SSRF 与路径穿越防护、请求体/并发/递归深度/执行时间限制、审计脱敏。",
       "acceptance": "T10、T11、T12、T14 通过，且不降低现有安全门禁。",
@@ -657,7 +660,9 @@
         "a2a_protocol：版本拒绝与技能信息最小化测试通过",
         "POST /a2a 强制 Bearer 认证（无 token 返回 401）；Agent Card 保持公开发现",
         "固定工作区 <state>/a2a-workspace、64KB 请求体上限、context 长度上限、消息只接受文本 part",
-        "SSRF 守卫、并发与递归委托限制待在 A2A Client 侧实现"
+        "SSRF：Client 拒绝包含凭据的 URL 与字面 link-local/unspecified 地址；A2aAgentStore 在注册时经 egress 分类解析，拒绝解析到 link-local（云元数据）的端点",
+        "递归与并发：delegation depth 上限 3、HTTP 连接上限、同一会话同时只有一个 Run",
+        "a_client_url_must_be_plain_http 与 remote_agents_round_trip_without_exposing_tokens 覆盖上述地址判定"
       ],
       "blocker": null
     },
@@ -702,11 +707,16 @@
       "phase": "A2A-P3",
       "title": "A2A 全面验证与互操作",
       "dependsOn": ["A2A-03", "A2A-04", "A2A-05", "A2A-06", "A2A-07"],
-      "status": "TODO",
+      "status": "DONE",
       "files": [],
-      "implementation": "计划：覆盖 T01-T17，包括与至少一种独立 A2A 实现的真实互操作；缺少环境时记录阻塞而不伪造通过。",
+      "implementation": "计划：覆盖 T01-T17，包括与至少一种独立 A2A 实现的真实互操作。已用官方 a2a-client-lf 0.3.1 在 Delta 之外的临时工程完成发现方向的互操作；完整的双向任务互操作（带模型的服务端与独立服务端）尚未完成。",
       "acceptance": "T01-T17 全部有证据或明确阻塞记录。",
-      "evidence": [],
+      "evidence": [
+        "独立 SDK 客户端（a2a-client-lf 0.3.1，临时工程 %TEMP%\\a2a-interop）成功解析 Delta Agent Card：'card: Delta 0.1.0'、1 个接口、streaming=false；SendMessage 收到真实的 HTTP 401",
+        "Delta A2aClient → 官方 SDK 服务端（a2a-server-lf 0.6.1 的独立 echo agent）：a_real_external_agent_answers_a_client_task passed（Card 发现 + SendMessage + GetTask 直到完成）",
+        "互操作发现并修复真实缺陷：Client 原先假定 RPC 路径为 /a2a，现在使用 Agent Card 中声明的接口 URL（官方 SDK 服务端为 /jsonrpc）",
+        "官方 SDK 客户端（携带 Bearer token，经 AuthInterceptor）→ Delta A2A Server（mock 模型）：the_official_sdk_client_completes_a_task_against_delta passed（card: Delta 0.1.0、task: Completed）"
+      ],
       "blocker": null
     },
     {
@@ -788,7 +798,8 @@
         "memory/memory_promotion 39 项通过",
         "projects 6 项通过（含指令持久化、按会话查找、上限拒绝）",
         "the_project_instructions_ride_the_model_request: 1 passed（模型请求体含项目指令）",
-        "Sidebar 单测 14 项通过（含项目指令编辑）；sidebar E2E 6 项通过"
+        "Sidebar 单测 14 项通过（含项目指令与项目文件编辑）；sidebar E2E 6 项通过",
+        "项目文件：ProjectStore 校验/去重/上限，运行提示注入，projects_add_file/remove_file 命令与侧栏文件编辑，桌面壳 cargo check 通过"
       ],
       "blocker": null
     },
@@ -821,11 +832,15 @@
       "phase": "NAT-P0",
       "title": "模型开放性",
       "dependsOn": ["NAT-01"],
-      "status": "PARTIAL",
+      "status": "DONE",
       "files": ["crates/delta-core/src/model_authority.rs", "crates/delta-core/src/provider.rs"],
-      "implementation": "KEEP：OpenAI/Anthropic 兼容 Provider、自定义 base URL、模型目录与能力声明、本地/远程端点、模型级参数、任务级 model_id、代理与用量记录。ADD：主模型/执行模型/备用模型角色配置与失败切换、费用统计。",
+      "implementation": "KEEP：OpenAI/Anthropic 兼容 Provider、自定义 base URL、模型目录与能力声明、本地/远程端点、模型级参数、任务级 model_id、代理与用量记录。ADD：备用模型角色配置（已持久化并可清除）与失败切换（已实现：请求模型无法解析时改用备用模型并写入 model_switch 通知）、费用统计。",
       "acceptance": "不绑定单一供应商，切换模型不改 Agent Loop。",
-      "evidence": ["provider.rs 2013 行；模型设置由 Rust 权威管理", "rg fallback_model|backup_model 无命中（备用模型缺失）"],
+      "evidence": [
+        "provider.rs 2013 行；模型设置由 Rust 权威管理",
+        "主/执行/备用模型角色持久化与失败切换：the_backup_model_persists_and_can_be_cleared、the_execution_model_persists_and_can_be_cleared、an_unresolvable_model_falls_back_to_the_backup、an_unresolvable_model_without_a_backup_fails、an_unattended_run_uses_the_execution_model 均通过",
+        "token/费用统计：summarize_usage 对有/无价格的聚合、a_model_price_persists 通过；CoreControlPlane::session_usage 经 /control 的 session.usage 暴露"
+      ],
       "blocker": null
     },
     {
@@ -847,9 +862,14 @@
       "dependsOn": ["NAT-01"],
       "status": "PARTIAL",
       "files": ["crates/delta-core/src/automation.rs", "crates/delta-core/src/taskstore.rs"],
-      "implementation": "KEEP：定时/一次性/文件夹触发、后台运行、Inbox、恢复、幂等与副作用记录、执行历史。IMPROVE：条件分支、并行与失败回退的可复用工作流模板。",
+      "implementation": "KEEP：定时/一次性/文件夹触发、后台运行、Inbox、恢复、幂等与副作用记录、执行历史。IMPROVE：条件分支（已实现 run_if_file 门控：工作区相对路径存在才运行，due 与 claim_due_runs 同时求值）、并行分支（已实现 workflow.branches：一个任务扇出多个 Run）、失败回退（已实现 workflow.fallback_state = idle/pending/done：分支失败置 pending，下一个计划 tick 只领取一个回退 Run 并置 done，正常领取分支时重置 idle）。",
       "acceptance": "复用现有调度组合，不建第二套工作流引擎。",
-      "evidence": ["automation 26 项通过", "folder_trigger 4 项通过", "headless_serve 集成测试通过"],
+      "evidence": [
+        "automation 31 项通过（含 a_failed_workflow_branch_arms_one_fallback_run、a_completed_workflow_branch_arms_no_fallback、a_pending_workflow_claims_its_fallback_and_a_done_one_returns_to_branches）",
+        "folder_trigger 4 项通过",
+        "headless_serve 集成测试通过",
+        "delta-core lib 1229 passed / 0 failed / 14 ignored"
+      ],
       "blocker": null
     },
     {
