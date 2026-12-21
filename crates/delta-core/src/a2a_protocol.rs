@@ -835,6 +835,9 @@ pub struct A2aClient {
     base_url: String,
     token: String,
     agent: ureq::Agent,
+    /// The JSON-RPC endpoint from the Agent Card, once it has been read. A card may
+    /// advertise any path, so the client never assumes `/a2a`.
+    endpoint: std::sync::Mutex<String>,
 }
 
 impl A2aClient {
@@ -868,10 +871,18 @@ impl A2aClient {
             builder = builder.proxy(Some(proxy));
         }
         Ok(Self {
+            endpoint: std::sync::Mutex::new(format!("{base_url}{RPC_PATH}")),
             base_url,
             token: token.to_string(),
             agent: builder.build().into(),
         })
+    }
+
+    fn endpoint(&self) -> String {
+        self.endpoint
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
     }
 
     pub fn base_url(&self) -> &str {
@@ -893,6 +904,7 @@ impl A2aClient {
     }
 
     /// The remote card must offer one JSON-RPC interface speaking a supported version.
+    /// Its advertised URL becomes the endpoint for every later call.
     pub fn validate_card(&self, card: &a2a::AgentCard) -> Result<(), String> {
         let interface = card
             .supported_interfaces
@@ -903,6 +915,14 @@ impl A2aClient {
             })?;
         check_version(Some(&interface.protocol_version))
             .map_err(|error| error.to_jsonrpc_error().message)?;
+        let url = interface.url.trim();
+        if !url.starts_with("http://") && !url.starts_with("https://") {
+            return Err("the A2A Agent Card interface URL must be absolute http(s)".to_string());
+        }
+        *self
+            .endpoint
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = url.to_string();
         Ok(())
     }
 
@@ -948,7 +968,7 @@ impl A2aClient {
         .to_string();
         let response = self
             .agent
-            .post(&format!("{}{}", self.base_url, RPC_PATH))
+            .post(self.endpoint())
             .header("Authorization", &self.authorization())
             .header("Content-Type", "application/json")
             .header(VERSION_PARAM, PROTOCOL_VERSION)
@@ -1004,7 +1024,7 @@ impl A2aClient {
         let body = json!({"jsonrpc": "2.0", "id": 1, "method": method, "params": params});
         let response = self
             .agent
-            .post(&format!("{}{}", self.base_url, RPC_PATH))
+            .post(self.endpoint())
             .header("Authorization", self.authorization())
             .header("Content-Type", "application/json")
             .header(VERSION_PARAM, PROTOCOL_VERSION)
@@ -1785,6 +1805,35 @@ mod tests {
         assert_eq!(registry.discover()[0].id, "local");
         reopened.remove("local").unwrap();
         assert_eq!(reopened.list().unwrap()["agents"], json!([]));
+    }
+
+    /// A real external A2A agent: DELTA_A2A_TEST_SERVER is its base URL.
+    #[test]
+    #[ignore = "needs an independent A2A server: set DELTA_A2A_TEST_SERVER"]
+    fn a_real_external_agent_answers_a_client_task() {
+        let Some(url) = std::env::var_os("DELTA_A2A_TEST_SERVER") else {
+            eprintln!("skipped: DELTA_A2A_TEST_SERVER is not set");
+            return;
+        };
+        let client = A2aClient::new(&url.to_string_lossy(), "unused", None).unwrap();
+        let card = client.fetch_agent_card().unwrap();
+        assert!(!card.name.is_empty());
+        let task = client
+            .send_message(a2a::Message::new(
+                a2a::Role::User,
+                vec![a2a::Part::text("hello")],
+            ))
+            .unwrap();
+        assert!(!task.id.is_empty());
+        let mut state = task.status.state;
+        for _ in 0..100 {
+            if state == a2a::TaskState::Completed {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            state = client.get_task(&task.id).unwrap().status.state;
+        }
+        panic!("the external agent did not complete the task: {state:?}");
     }
 
     #[test]
