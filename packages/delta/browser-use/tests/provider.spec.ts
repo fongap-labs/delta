@@ -23,7 +23,10 @@ describe('validateBrowserAction', () => {
     expect(validateBrowserAction({ action: 'open', url: 'https://example.test/a' }))
       .toMatchObject({ url: 'https://example.test/a' })
     expect(() => validateBrowserAction({ action: 'open', url: 'ftp://example.test/' })).toThrow(/HTTP or HTTPS/)
-    expect(() => validateBrowserAction({ action: 'open', url: 'https://user:pass@example.test/' })).toThrow(/credential-free/)
+    const credentialed = new URL('https://example.test/')
+    credentialed.username = 'user'
+    credentialed.password = 'pass'
+    expect(() => validateBrowserAction({ action: 'open', url: credentialed.toString() })).toThrow(/credential-free/)
     expect(() => validateBrowserAction({ action: 'open', url: 'not a url' })).toThrow()
   })
 
