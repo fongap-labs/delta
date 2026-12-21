@@ -796,14 +796,23 @@ struct QueuedRun {
     run_id: String,
 }
 
+/// One delegate turn queued for the worker thread.
+struct QueuedDelegate {
+    orchestrator: crate::agent_orchestrator::AgentOrchestrator,
+    request: crate::agent_adapter::AgentStartRequest,
+    timeout: std::time::Duration,
+    run_id: String,
+}
+
 enum RuntimeOperation {
     Run(QueuedRun),
     Resume { run_id: String },
     Retry { run_id: String },
+    Delegate(Box<QueuedDelegate>),
 }
 
 enum RuntimeCommand {
-    Execute(RuntimeOperation),
+    Execute(Box<RuntimeOperation>),
     SwitchModel {
         change: ModelChange,
         reply: mpsc::Sender<Result<Option<String>, String>>,
@@ -1919,6 +1928,27 @@ impl RuntimeHost {
         attachments: &[Value],
         source: Option<Value>,
     ) -> Result<Value, String> {
+        self.begin_turn(user_input, attachments, source)?;
+        let result = self.loop_turn();
+        if result.is_err() {
+            self.emit_event(RuntimeEvent::TurnEnd {
+                status: "failed".to_string(),
+                iterations: 0,
+            });
+        }
+        self.finish_run_ledger(&result)?;
+        result.map(|s| json!({"status": s}))
+    }
+
+    /// Open one turn: memory compilation, the visible turn start, the user message and
+    /// the run's ledger entry. A delegate turn shares it, so the transcript holds one
+    /// user message whichever path answers.
+    fn begin_turn(
+        &mut self,
+        user_input: &str,
+        attachments: &[Value],
+        source: Option<Value>,
+    ) -> Result<(), String> {
         self.clear_event_error();
         self.turn_memory = self.compile_memory(user_input);
         self.turn_memory_ids = self
@@ -1953,15 +1983,7 @@ impl RuntimeHost {
         }
         self.messages.push(message);
         self.ledger_transition("run.started", "user", json!({"kind": "run"}))?;
-        let result = self.loop_turn();
-        if result.is_err() {
-            self.emit_event(RuntimeEvent::TurnEnd {
-                status: "failed".to_string(),
-                iterations: 0,
-            });
-        }
-        self.finish_run_ledger(&result)?;
-        result.map(|s| json!({"status": s}))
+        Ok(())
     }
 
     /// Drive one external agent through the orchestrator on behalf of this session.
@@ -2037,54 +2059,79 @@ impl RuntimeHost {
     /// Run one delegate turn and fall back to this Runtime's native turn when the
     /// external agent fails.
     ///
-    /// A user cancellation is not a failure: the delegate stops and nothing runs
-    /// in its place, because the user asked to stop. The native fallback is the
-    /// same [`Self::run`] the product uses, so the session, ledger and approvals
-    /// stay consistent; the returned document says which path answered.
+    /// The delegate attempt and the native continuation share one Run and one
+    /// user message: the Run is opened once, a failed delegate is recorded as a
+    /// fallback, and the native loop finishes the same Run. A user cancellation
+    /// is not a failure: the Run ends interrupted and nothing runs in its place.
     pub fn run_delegate_or_native(
         &mut self,
         orchestrator: &crate::agent_orchestrator::AgentOrchestrator,
         request: crate::agent_adapter::AgentStartRequest,
         timeout: std::time::Duration,
-    ) -> Value {
+    ) -> Result<Value, String> {
+        if self.run_id.is_none() {
+            self.set_run_id(uuid_v4());
+        }
         let prompt = request.prompt.clone();
+        self.begin_turn(&prompt, &[], Some(json!({"transport": "delegate"})))?;
         match self.run_delegate(orchestrator, request, timeout) {
             Ok(outcome) if outcome.state == crate::agent_delegate::DelegateState::Completed => {
-                json!({
-                    "ok": true,
+                let message = self.assistant_message(Some(&outcome.final_text), None, &[]);
+                self.messages.push(message.clone());
+                self.emit_event(RuntimeEvent::AssistantMessage {
+                    message,
+                    text: Some(outcome.final_text),
+                    tool_calls: Vec::new(),
+                    reasoning: None,
+                    usage: Some(json!({
+                        "input_tokens": outcome.usage.input_tokens,
+                        "output_tokens": outcome.usage.output_tokens,
+                        "cost_micros": outcome.usage.cost_micros,
+                        "tool_calls": outcome.usage.tool_calls,
+                        "wall_ms": outcome.usage.wall_ms,
+                    })),
+                });
+                self.ensure_event_delivery()?;
+                self.emit_event(RuntimeEvent::TurnEnd {
+                    status: "completed".to_string(),
+                    iterations: 0,
+                });
+                self.finish_run_ledger(&Ok("completed".to_string()))?;
+                Ok(json!({
+                    "status": "completed",
                     "mode": "delegate",
-                    "final_text": outcome.final_text,
                     "approvals": outcome.approvals,
-                    "usage": outcome.usage,
-                })
+                }))
             }
-            Ok(outcome) => json!({
-                "ok": false,
-                "mode": "delegate",
-                "cancelled": true,
-                "approvals": outcome.approvals,
-            }),
+            Ok(outcome) => {
+                self.emit_event(RuntimeEvent::Interrupted { iterations: 0 });
+                self.finish_run_ledger(&Ok("interrupted".to_string()))?;
+                Ok(json!({
+                    "status": "interrupted",
+                    "mode": "delegate",
+                    "approvals": outcome.approvals,
+                }))
+            }
             Err(error) => {
                 let _ = self.sink.emit(json!({
                     "type": "delegate_fallback",
                     "payload": {"reason": error.to_string()},
                 }));
-                // A native turn needs one stable run identity for its ledger transitions;
-                // the product sets it before the run, a direct call may not.
-                if self.run_id.is_none() {
-                    self.set_run_id(uuid_v4());
+                let result = self.loop_turn();
+                if result.is_err() {
+                    self.emit_event(RuntimeEvent::TurnEnd {
+                        status: "failed".to_string(),
+                        iterations: 0,
+                    });
                 }
-                match self.run(&prompt, Some(json!({"transport": "delegate-fallback"}))) {
-                    Ok(result) => json!({
-                        "ok": true,
+                self.finish_run_ledger(&result)?;
+                match result {
+                    Ok(status) => Ok(json!({
+                        "status": status,
                         "mode": "native",
                         "fallback": error.to_string(),
-                        "result": result,
-                    }),
-                    Err(native) => json!({
-                        "ok": false,
-                        "error": format!("delegate: {error}; native: {native}"),
-                    }),
+                    })),
+                    Err(native) => Err(native),
                 }
             }
         }

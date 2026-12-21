@@ -5573,14 +5573,16 @@ fn a_failed_delegate_falls_back_to_the_native_turn() {
         .unwrap();
     let orchestrator = crate::agent_orchestrator::AgentOrchestrator::new(registry);
 
-    let result = host.run_delegate_or_native(
-        &orchestrator,
-        delegate_request(crate::agent_adapter::AgentBudget::default()),
-        std::time::Duration::from_secs(5),
-    );
+    let result = host
+        .run_delegate_or_native(
+            &orchestrator,
+            delegate_request(crate::agent_adapter::AgentBudget::default()),
+            std::time::Duration::from_secs(5),
+        )
+        .unwrap();
 
     assert_eq!(result["mode"], "native", "{result}");
-    assert_eq!(result["ok"], true, "{result}");
+    assert_eq!(result["status"], "completed", "{result}");
     assert!(
         result["fallback"].as_str().unwrap().contains("exited"),
         "{result}"
@@ -5608,19 +5610,25 @@ fn a_cancelled_delegate_does_not_fall_back() {
     let orchestrator = crate::agent_orchestrator::AgentOrchestrator::new(registry);
 
     host.cancel();
-    let result = host.run_delegate_or_native(
-        &orchestrator,
-        delegate_request(crate::agent_adapter::AgentBudget::default()),
-        std::time::Duration::from_secs(5),
-    );
+    let result = host
+        .run_delegate_or_native(
+            &orchestrator,
+            delegate_request(crate::agent_adapter::AgentBudget::default()),
+            std::time::Duration::from_secs(5),
+        )
+        .unwrap();
 
-    assert_eq!(result["cancelled"], true, "{result}");
+    assert_eq!(result["status"], "interrupted", "{result}");
     assert!(
         provider.bodies().is_empty(),
         "a cancelled delegate must not run natively"
     );
     let frames = sink.frames.lock().unwrap();
-    assert!(!frames.iter().any(|frame| frame["type"] == "turn_start"));
+    // The user message is recorded, but no assistant turn follows the stop.
+    assert!(frames.iter().any(|frame| frame["type"] == "turn_start"));
+    assert!(!frames
+        .iter()
+        .any(|frame| frame["type"] == "assistant_message"));
 }
 
 /// A real ACP agent whose delegate turn exceeds its budget, then the native fallback.
@@ -5666,17 +5674,19 @@ fn a_real_acp_delegate_failure_falls_back_to_native() {
 
     // A one-millisecond wall budget is exceeded by the agent's own startup, so the
     // delegate fails deterministically after the real handshake.
-    let result = host.run_delegate_or_native(
-        &orchestrator,
-        delegate_request(AgentBudget {
-            max_wall_ms: Some(1),
-            ..AgentBudget::default()
-        }),
-        std::time::Duration::from_secs(60),
-    );
+    let result = host
+        .run_delegate_or_native(
+            &orchestrator,
+            delegate_request(AgentBudget {
+                max_wall_ms: Some(1),
+                ..AgentBudget::default()
+            }),
+            std::time::Duration::from_secs(60),
+        )
+        .unwrap();
 
     assert_eq!(result["mode"], "native", "{result}");
-    assert_eq!(result["ok"], true, "{result}");
+    assert_eq!(result["status"], "completed", "{result}");
     assert_eq!(provider.bodies().len(), 1);
 }
 
