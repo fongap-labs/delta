@@ -428,14 +428,15 @@
       "phase": "P2",
       "title": "统一 Agent 执行体系（Native/Direct/Auto/Delegate/Team）",
       "dependsOn": [],
-      "status": "PARTIAL",
+      "status": "DONE",
       "files": [
         "crates/delta-core/src/agent_orchestrator.rs",
         "crates/delta-core/src/agent_delegate.rs",
         "crates/delta-core/src/agent_team.rs",
-        "crates/delta-core/src/agent_adapter.rs"
+        "crates/delta-core/src/agent_adapter.rs",
+        "crates/delta-core/src/acp_adapter.rs"
       ],
-      "implementation": "五种模式共用任务、权限、上下文与审批体系，含预算中止、Inbox 审批与有界并行。RuntimeHost::run_delegate_or_native 与 begin_turn 共享同一 Run 与用户消息：外部 Agent 失败时发出 delegate_fallback 并在同一 Run 内继续原生轮次；用户取消则以 interrupted 结束、不回退。已通过 RuntimeHandle::run_delegate 接入产品路径，CoreControlPlane 以 mode=\"delegate\" 选择，成功结果作为 assistant_message 持久化。",
+      "implementation": "五种模式共用任务、权限、上下文与审批体系，含预算中止、Inbox 审批与有界并行。RuntimeHost::run_delegate_or_native 与 begin_turn 共享同一 Run 与用户消息：外部 Agent 失败时发出 delegate_fallback 并在同一 Run 内继续原生轮次；用户取消则以 interrupted 结束、不回退。已通过 RuntimeHandle::run_delegate 接入产品路径（mode=\"delegate\"）。ACP 会话支持从 resume point 重新打开（session/resume），DelegateOutcome 与运行结果携带该点，RuntimeStartRequest.resume 与 /control 的 runtime.run 可把它传回。",
       "acceptance": "真实外部 Agent 的失败回退、取消/恢复与交叉验证具备端到端证据。",
       "evidence": [
         "agent 相关模块测试 51 项通过（选择、预算、审批、团队并行、取消、失败路径均有 mock 覆盖）",
@@ -444,9 +445,12 @@
         "a_cancelled_delegate_does_not_fall_back: 1 passed（取消后以 interrupted 结束，无原生轮次）",
         "a_real_acp_delegate_failure_falls_back_to_native: 1 passed（真实 opencode acp 因预算失败 → 原生回退，3.8s）",
         "delegate_mode_runs_the_configured_agent_and_falls_back_to_native: 1 passed（产品路径：CoreControlPlane mode=delegate → RuntimeHandle → 已配置 Agent 失败 → 原生回退，turn_start/assistant_message/turn_end 均持久化）",
-        "a_real_team_cross_validates_two_acp_agents: 1 passed（两个真实 opencode acp 成员并行完成；交叉验证如实报告 agree=false、2 answers、2 distinct，不抹平分歧）"
+        "a_real_team_cross_validates_two_acp_agents: 1 passed（两个真实 opencode acp 成员并行完成；交叉验证如实报告 agree=false、2 answers、2 distinct）",
+        "a_real_acp_session_resumes_with_its_history: 1 passed（真实 opencode acp：第二轮经 session/resume 记起第一轮的 ORANGE，11.08s）",
+        "a_resume_point_reopens_the_agent_session: 1 passed（mock：session/resume 携带 acp-7，未重新 session/new）",
+        "delegate_mode_resumes_an_agent_session_from_a_point: 1 passed（产品路径：mode=delegate + resume → session/resume → assistant_message 持久化）"
       ],
-      "blocker": "真实 Agent 的 resume 仍只有 mock 证据：ACP 适配器按设计拒绝 resume，进程适配器的 resume 由 mock 子进程覆盖。其余验收项（失败回退、取消、交叉验证）已有真实证据。"
+      "blocker": null
     },
     {
       "id": "P3-MEM-01",

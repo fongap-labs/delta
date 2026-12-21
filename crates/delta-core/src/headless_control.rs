@@ -362,6 +362,10 @@ fn start_run_over_http(plane: &CoreControlPlane, hub: &Arc<EventHub>, request: &
                 .and_then(Value::as_u64)
                 .map(|value| value as u32),
             source: Some(json!({"transport": "http"})),
+            // A delegate run may reopen an agent session at a point it returned earlier.
+            resume: request
+                .get("resume")
+                .and_then(|value| serde_json::from_value(value.clone()).ok()),
         },
         Arc::new(HubSink { hub: hub.clone() }),
     );

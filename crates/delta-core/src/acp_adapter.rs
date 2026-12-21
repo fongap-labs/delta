@@ -212,11 +212,6 @@ struct AcpSession {
 
 impl AcpSession {
     fn open(&mut self, request: &AgentStartRequest) -> Result<(), AgentAdapterError> {
-        if request.resume.is_some() {
-            return Err(AgentAdapterError::Refused(
-                "the ACP adapter cannot resume an agent session".to_string(),
-            ));
-        }
         let initialize = self.request(
             "initialize",
             json!({
@@ -250,14 +245,31 @@ impl AcpSession {
                     .map(|path| path.display().to_string())
                     .unwrap_or_default()
             });
-        let opened = self.request("session/new", json!({"cwd": cwd, "mcpServers": []}))?;
-        self.acp_session_id = opened
-            .get("sessionId")
-            .and_then(Value::as_str)
-            .ok_or_else(|| {
-                AgentAdapterError::Protocol("the agent opened no ACP session".to_string())
-            })?
-            .to_string();
+        match request
+            .resume
+            .as_ref()
+            .filter(|point| !point.session_id.is_empty())
+        {
+            Some(point) => {
+                // Reopen the agent's own session instead of starting a new one;
+                // `session/resume` keeps its history without replaying it.
+                self.request(
+                    "session/resume",
+                    json!({"sessionId": point.session_id, "cwd": cwd, "mcpServers": []}),
+                )?;
+                self.acp_session_id = point.session_id.clone();
+            }
+            None => {
+                let opened = self.request("session/new", json!({"cwd": cwd, "mcpServers": []}))?;
+                self.acp_session_id = opened
+                    .get("sessionId")
+                    .and_then(Value::as_str)
+                    .ok_or_else(|| {
+                        AgentAdapterError::Protocol("the agent opened no ACP session".to_string())
+                    })?
+                    .to_string();
+            }
+        }
         self.pending.push_back(AgentEvent::Started {
             agent_id: self.agent_id.clone(),
             session_id: self.session_id.clone(),
@@ -759,8 +771,16 @@ impl AgentSession for AcpSession {
 
     fn resume(&mut self) -> Result<(), AgentAdapterError> {
         Err(AgentAdapterError::Refused(
-            "the ACP adapter cannot resume an agent session".to_string(),
+            "ACP resume is only available when a session is started with a resume point"
+                .to_string(),
         ))
+    }
+
+    fn resume_point(&self) -> Option<crate::agent_adapter::AgentResumePoint> {
+        (!self.acp_session_id.is_empty()).then(|| crate::agent_adapter::AgentResumePoint {
+            session_id: self.acp_session_id.clone(),
+            checkpoint: json!({"protocol": "acp", "version": ACP_PROTOCOL_VERSION}),
+        })
     }
 
     fn budget(&self) -> &AgentBudget {
@@ -1007,6 +1027,32 @@ mod tests {
     }
 
     #[test]
+    fn a_resume_point_reopens_the_agent_session() {
+        let mut first_request = request(None);
+        first_request.resume = Some(crate::agent_adapter::AgentResumePoint {
+            session_id: "acp-7".to_string(),
+            checkpoint: Value::Null,
+        });
+        let mut session = start("resume", first_request);
+        let event = next_until(&mut session, |event| {
+            matches!(event, AgentEvent::TextDelta { .. })
+        });
+        assert_eq!(
+            event,
+            AgentEvent::TextDelta {
+                text: "resumed".to_string()
+            }
+        );
+        assert_eq!(
+            session.resume_point().map(|point| point.session_id),
+            Some("acp-7".to_string())
+        );
+        next_until(&mut session, |event| {
+            matches!(event, AgentEvent::Completed { .. })
+        });
+    }
+
+    #[test]
     fn cancel_is_acknowledged_by_the_agent() {
         let mut session = start("hang", request(None));
         next_until(&mut session, |event| {
@@ -1055,6 +1101,56 @@ mod tests {
         let _ = session.cancel();
     }
 
+    /// A real ACP agent keeps its session history across a resume:
+    /// `DELTA_ACP_TEST_SERVER` as above.
+    #[test]
+    #[ignore = "needs a real ACP agent: set DELTA_ACP_TEST_SERVER to a JSON ProcessCommand"]
+    fn a_real_acp_session_resumes_with_its_history() {
+        let Some(raw) = std::env::var_os("DELTA_ACP_TEST_SERVER") else {
+            eprintln!("skipped: DELTA_ACP_TEST_SERVER is not set");
+            return;
+        };
+        let command: ProcessCommand =
+            serde_json::from_str(&raw.to_string_lossy()).expect("DELTA_ACP_TEST_SERVER is JSON");
+        let mut real = descriptor();
+        real.id = "real-acp".to_string();
+        let mut first_request = request(None);
+        first_request.prompt =
+            "Remember the word ORANGE. Reply with exactly ACP-ONE and nothing else.".to_string();
+        let mut first = AcpAgentAdapter::new(real.clone(), command.clone())
+            .start(first_request)
+            .expect("start the real ACP agent");
+        next_until(&mut first, |event| {
+            matches!(event, AgentEvent::Completed { .. })
+        });
+        let point = first
+            .resume_point()
+            .expect("the ACP session reports a resume point");
+        drop(first);
+
+        let mut second_request = request(None);
+        second_request.prompt =
+            "What word did I ask you to remember? Reply with the word only.".to_string();
+        second_request.resume = Some(point);
+        let mut second = AcpAgentAdapter::new(real, command)
+            .start(second_request)
+            .expect("resume the real ACP agent");
+        let mut answer = String::new();
+        loop {
+            match second
+                .next_event(Duration::from_secs(60))
+                .expect("ACP event")
+            {
+                Some(AgentEvent::TextDelta { text }) => answer.push_str(&text),
+                Some(AgentEvent::Completed { .. }) => break,
+                Some(AgentEvent::Failed { error }) => panic!("the resumed agent failed: {error}"),
+                Some(_) | None => {}
+            }
+        }
+        eprintln!("the resumed agent answered: {answer:?}");
+        assert!(answer.to_uppercase().contains("ORANGE"), "{answer}");
+    }
+
     /// The controlled ACP child used by the tests above. It is ignored so a
     /// normal run never executes it, and inert unless the adapter set its marker.
     #[test]
@@ -1091,6 +1187,24 @@ mod tests {
                 }
                 "session/new" => {
                     send(json!({"jsonrpc": "2.0", "id": id, "result": {"sessionId": "acp-1"}}));
+                }
+                "session/resume" => {
+                    let session = message
+                        .get("params")
+                        .and_then(|params| params.get("sessionId"))
+                        .and_then(Value::as_str)
+                        .unwrap_or_default();
+                    if session == "acp-7" {
+                        // Prove the resumed session was reopened, not created anew.
+                        send(
+                            json!({"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": session, "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "resumed"}}}}),
+                        );
+                        send(json!({"jsonrpc": "2.0", "id": id, "result": {}}));
+                    } else {
+                        send(
+                            json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32602, "message": "unknown session"}}),
+                        );
+                    }
                 }
                 "session/prompt" => {
                     prompt_id = id;
@@ -1141,6 +1255,12 @@ mod tests {
                         send(
                             json!({"jsonrpc": "2.0", "id": "fs-write-1", "method": "fs/write_text_file", "params": {"sessionId": "acp-1", "path": path, "content": "hello"}}),
                         );
+                    } else if script == "resume" {
+                        if let Some(id) = prompt_id.take() {
+                            send(
+                                json!({"jsonrpc": "2.0", "id": id, "result": {"stopReason": "end_turn"}}),
+                            );
+                        }
                     } else if script == "hang" {
                         // Wait for session/cancel.
                     }

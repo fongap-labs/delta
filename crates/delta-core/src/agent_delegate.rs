@@ -54,6 +54,8 @@ pub struct DelegateOutcome {
     pub usage: AgentBudgetUsage,
     pub approvals: usize,
     pub final_text: String,
+    /// Where a later session can resume this agent, when it supports that.
+    pub resume: Option<crate::agent_adapter::AgentResumePoint>,
 }
 
 #[derive(Debug)]
@@ -197,6 +199,7 @@ impl DelegateRunner {
                     usage: self.session.usage(),
                     approvals,
                     final_text: String::new(),
+                    resume: self.session.resume_point(),
                 });
             }
             let Some(event) = self.session.next_event(timeout)? else {
@@ -233,6 +236,7 @@ impl DelegateRunner {
                         usage,
                         approvals,
                         final_text,
+                        resume: self.session.resume_point(),
                     })
                 }
                 AgentEvent::Cancelled => {
@@ -243,6 +247,7 @@ impl DelegateRunner {
                         usage,
                         approvals,
                         final_text: String::new(),
+                        resume: self.session.resume_point(),
                     })
                 }
                 AgentEvent::Failed { error } => {

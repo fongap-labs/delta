@@ -132,6 +132,7 @@ impl Stack {
                 max_iterations: Some(4),
                 max_retries: Some(0),
                 source: None,
+                resume: None,
             },
             self.frames.clone(),
         );

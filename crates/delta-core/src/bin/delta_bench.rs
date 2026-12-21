@@ -762,6 +762,7 @@ fn cancel_once() -> f64 {
             max_iterations: Some(1),
             max_retries: Some(0),
             source: None,
+            resume: None,
         },
         Arc::new(NullSink),
     );

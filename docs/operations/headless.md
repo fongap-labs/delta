@@ -161,7 +161,7 @@ curl -X POST -H "Authorization: Bearer $DELTA_HEADLESS_HTTP_TOKEN" \
 | `automations.list` | 无 | 定时任务列表 |
 | `projects.list` | 无 | 项目分组 |
 | `runtime.state` | `session` | 查询运行状态 |
-| `runtime.run` | `input`、`session?`、`workspace?`、`model?`、`mode?`、`skill?`、`maxIterations?`、`maxRetries?` | 启动一轮运行，事件经 `/events` 推送 |
+| `runtime.run` | `input`、`session?`、`workspace?`、`model?`、`mode?`、`skill?`、`maxIterations?`、`maxRetries?`、`resume?` | 启动一轮运行，事件经 `/events` 推送；`mode: "delegate"` 可附带 `resume` 重新打开外部 Agent 会话 |
 | `runtime.cancel` | `session` | 取消运行 |
 | `runtime.steer` / `runtime.followUp` | `session`、`text` | 运行中插话 / 追加消息 |
 | `inbox.list` / `inbox.resolve` | 与 Inbox 端点相同 | 审批 |

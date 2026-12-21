@@ -2101,6 +2101,7 @@ impl RuntimeHost {
                     "status": "completed",
                     "mode": "delegate",
                     "approvals": outcome.approvals,
+                    "resume": outcome.resume,
                 }))
             }
             Ok(outcome) => {

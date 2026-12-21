@@ -175,6 +175,7 @@ pub fn runtime_run(
             max_iterations,
             max_retries,
             source,
+            resume: None,
         },
         Arc::new(TauriEventSink {
             app,

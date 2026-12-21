@@ -524,6 +524,7 @@ fn run_task(mut args: RunArgs) -> CliResult<i32> {
             max_iterations: None,
             max_retries: None,
             source: Some(json!({"transport": "headless"})),
+            resume: None,
         },
         sink,
     );
