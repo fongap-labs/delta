@@ -463,6 +463,7 @@ export class WebServer extends Service {
    */
   private readonly tlsConnections = new Set<Duplex>()
   private readonly indexTaps: ((html: string) => string)[] = []
+  private readonly readinessProbes = new Map<string, () => boolean | Promise<boolean>>()
   private fallback: WebFallback | undefined
   private server!: Server
   private listenedPort: number | undefined
@@ -475,6 +476,21 @@ export class WebServer extends Service {
     // Schemastery passes an explicit `tls: null` through; only a real object serves TLS.
     this.tlsConfig = resolved.tls ?? undefined
     this.gzip = resolved.compression === 'gzip' ? createGzipMiddleware(resolved) : undefined
+    this.register({
+      kind: 'exact',
+      path: '/healthz',
+      auth: 'anonymous',
+      handler: (_request, response) => {
+        response.writeHead(200, { 'content-type': 'application/json' })
+        response.end('{"status":"ok"}')
+      },
+    })
+    this.register({
+      kind: 'exact',
+      path: '/readyz',
+      auth: 'anonymous',
+      handler: (_request, response) => this.answerReadiness(response),
+    })
   }
 
   /** The listening port (the OS-assigned value when config.port is 0), or `undefined` before `listen` binds. */
@@ -509,6 +525,38 @@ export class WebServer extends Service {
     }
     if (this.listenedPort === undefined) throw new Error('webserver: origin read before the listener bound a port')
     return `${this.protocol}//${host}:${String(this.listenedPort)}`
+  }
+
+  /**
+   * Register one readiness probe reported by the built-in `/readyz` route.
+   * @param name - probe name shown in the response when it fails.
+   * @param probe - resolves true when the capability is ready.
+   * @returns the disposer removing the probe.
+   */
+  registerReadinessProbe(name: string, probe: () => boolean | Promise<boolean>): () => void {
+    if (this.readinessProbes.has(name)) {
+      throw new Error(`webserver: duplicate readiness probe "${name}"`)
+    }
+    this.readinessProbes.set(name, probe)
+    return () => { this.readinessProbes.delete(name) }
+  }
+
+  /**
+   * Answer one `/readyz` request from the bound listener and every registered probe.
+   * @param response - response owned by this handler.
+   */
+  private async answerReadiness(response: ServerResponse): Promise<void> {
+    const failing: string[] = []
+    for (const [name, probe] of this.readinessProbes) {
+      try {
+        if (!await probe()) failing.push(name)
+      } catch {
+        failing.push(name)
+      }
+    }
+    const isReady = this.listenedPort !== undefined && failing.length === 0
+    response.writeHead(isReady ? 200 : 503, { 'content-type': 'application/json' })
+    response.end(isReady ? '{"status":"ready"}' : JSON.stringify({ status: 'unready', failing }))
   }
 
   /**
