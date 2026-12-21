@@ -15969,6 +15969,31 @@
           ]
         }
       ]
+    },
+    {
+      "id": "G89",
+      "name": "P6 入口复用：四入口共享引擎核心",
+      "depends_on": [
+        "G84"
+      ],
+      "status": "in_progress",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应 P6：Desktop、Docker(Web)、Headless(CLI)、SDK/ACP 入口共用服务与权限。以真实便携版 App 的默认 profile 树实测：headless 108、web 231、sdk 125、acp 108 行，共享 106 个插件 id，核心服务集（session、tools、llm、agent、agent-loop、system-prompt、working-directory、storage、skill、authorization、approval、permission）无缺失；差异为客户端/UI 与传输专属行。标准 A2A 在仓库中不存在，按指令记为后续独立需求。Desktop GUI 入口由 G86 覆盖。",
+      "acceptance": [
+        {
+          "id": "G89-A01",
+          "description": "headless、web、sdk、acp 四个入口的默认装配共享同一核心服务集",
+          "test_entry": "scripts/acceptance/entry-reuse.mjs",
+          "commands": [
+            "node scripts/acceptance/entry-reuse.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/entry-reuse.mjs"
+          ],
+          "evidence": []
+        }
+      ]
     }
   ]
 }
