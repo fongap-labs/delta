@@ -892,6 +892,19 @@ fn stream_task_body(
             else {
                 continue;
             };
+            if is_terminal {
+                // The final task snapshot carries the registered artifacts, which have no
+                // stream event of their own; it must arrive before the terminal status.
+                if let Ok(Some(current)) = a2a.task(&task_id) {
+                    let snapshot = json!({
+                        "jsonrpc": "2.0", "id": request_id.clone(),
+                        "result": {"task": current},
+                    });
+                    if write_block(writer, &format!("data: {snapshot}\n\n")).is_err() {
+                        return;
+                    }
+                }
+            }
             let frame = json!({"jsonrpc": "2.0", "id": request_id.clone(), "result": response});
             if write_block(writer, &format!("id: {seq}\ndata: {frame}\n\n")).is_err() {
                 return;
@@ -2086,6 +2099,126 @@ mod tests {
         assert!(text.contains("card: Delta"), "{text}");
         // The SDK prints the debug form of the task state.
         assert!(text.contains("task: Completed"), "{text}");
+    }
+
+    #[test]
+    fn a_delegated_a2a_artifact_is_registered_in_the_workspace() {
+        use crate::agent_adapter::{
+            AgentAdapterRegistry, AgentBudget, AgentCapabilities, AgentDescriptor, AgentProtocol,
+            AgentStartRequest,
+        };
+        use crate::agent_delegate::DelegateState;
+        use crate::agent_orchestrator::AgentOrchestrator;
+        use crate::runtime::tests::{RetryMockProvider, RetryReply};
+        use crate::runtime::{RuntimeAuthorities, RuntimeConfig, RuntimeHost};
+
+        let temp = tempfile::tempdir().unwrap();
+        // The A2A server's model creates a real binary artifact, then finishes.
+        let provider = RetryMockProvider::start(vec![
+            RetryReply::ToolCall(
+                "create_document",
+                "{\"path\":\"report.docx\",\"title\":\"Q3\",\"blocks\":[{\"type\":\"paragraph\",\"text\":\"hello\"}]}",
+            ),
+            RetryReply::Complete("done"),
+        ]);
+        let authority = crate::ModelAuthority::open(temp.path()).unwrap();
+        authority
+            .set_provider(
+                "mock",
+                Some("openai"),
+                &json!({"base_url": provider.base_url, "api_key": "k", "api_mode": "chat"}),
+            )
+            .unwrap();
+        authority.add_model("mock:mock-model").unwrap();
+        authority.set_default_model("mock:mock-model").unwrap();
+        crate::egress::set_default_level(temp.path(), crate::egress::EgressLevel::Open, false)
+            .unwrap();
+        let plane = Arc::new(CoreControlPlane::open(temp.path()).unwrap());
+        let hub = Arc::new(EventHub::default());
+        let server =
+            HeadlessHttpServer::start(plane.clone(), hub, "127.0.0.1:0", "secret".into()).unwrap();
+
+        // The outer runtime that delegates to the A2A agent.
+        let outer = temp.path().join("outer");
+        std::fs::create_dir_all(&outer).unwrap();
+        let host = RuntimeHost::new(
+            "delegate-a2a-artifact",
+            RuntimeConfig {
+                workspace: Some(outer.to_string_lossy().to_string()),
+                ..RuntimeConfig::default()
+            },
+        )
+        .with_authorities(RuntimeAuthorities::open(temp.path()).unwrap())
+        .with_event_sink(Arc::new(crate::NullSink))
+        .with_run_id("run-a2a-artifact".to_string());
+        let client = crate::a2a_protocol::A2aClient::new(
+            &format!("http://{}", server.address()),
+            "secret",
+            None,
+        )
+        .unwrap();
+        let descriptor = AgentDescriptor {
+            id: "a2a-local".to_string(),
+            title: "Local A2A agent".to_string(),
+            version: "0.1.0".to_string(),
+            protocols: vec![AgentProtocol::A2a],
+            capabilities: AgentCapabilities {
+                streaming: true,
+                cancel: true,
+                approvals: false,
+                tools: false,
+                budget: true,
+                resume: true,
+            },
+        };
+        let mut registry = AgentAdapterRegistry::default();
+        registry
+            .register(Arc::new(crate::a2a_protocol::A2aAgentAdapter::new(
+                descriptor, client,
+            )))
+            .unwrap();
+        let orchestrator = AgentOrchestrator::new(registry);
+        let request = AgentStartRequest {
+            session_id: "delegate-a2a-artifact".to_string(),
+            workspace: None,
+            prompt: "make the report".to_string(),
+            model: None,
+            budget: AgentBudget::default(),
+            resume: None,
+            context: Value::Null,
+        };
+        let handle = std::thread::spawn(move || {
+            host.run_delegate(&orchestrator, request, Duration::from_secs(120))
+        });
+
+        // The inner run parks a consequential tool call; the desktop path answers it here.
+        let deadline = Instant::now() + Duration::from_secs(60);
+        loop {
+            assert!(
+                Instant::now() < deadline,
+                "the inner run never asked for approval: {}",
+                plane.runtime_state("delegate-a2a-artifact")
+            );
+            if plane.runtime_state("delegate-a2a-artifact")["state"] == "waiting_approval" {
+                let resolved =
+                    plane.runtime_resolve_approval("delegate-a2a-artifact", None, "once");
+                assert_eq!(resolved["ok"], true, "{resolved}");
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let outcome = handle.join().unwrap().unwrap();
+        assert_eq!(outcome.state, DelegateState::Completed, "{outcome:?}");
+
+        let target = outer
+            .join("a2a")
+            .join("run-a2a-artifact")
+            .join("report.docx");
+        assert!(target.exists(), "the delegated A2A artifact was not stored");
+        assert_eq!(&std::fs::read(&target).unwrap()[..2], b"PK");
+        let reader =
+            crate::artifact::ArtifactReader::open(temp.path().join("run_events.db")).unwrap();
+        assert_eq!(reader.list_for_run("run-a2a-artifact").unwrap().len(), 1);
     }
 
     #[test]

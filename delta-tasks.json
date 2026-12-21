@@ -609,7 +609,7 @@
       "phase": "A2A-P1",
       "title": "A2A Client（Delta 调用外部 Agent）",
       "dependsOn": ["A2A-02"],
-      "status": "PARTIAL",
+      "status": "DONE",
       "files": [
         "crates/delta-core/src/a2a_protocol.rs",
         "crates/delta-core/src/agent_adapter.rs",
