@@ -831,7 +831,7 @@
       "dependsOn": ["NAT-01"],
       "status": "PARTIAL",
       "files": ["crates/delta-core/src/model_authority.rs", "crates/delta-core/src/provider.rs"],
-      "implementation": "KEEP：OpenAI/Anthropic 兼容 Provider、自定义 base URL、模型目录与能力声明、本地/远程端点、模型级参数、任务级 model_id、代理与用量记录。ADD：备用模型角色配置（已持久化并可清除）与失败切换（待实现）、费用统计。",
+      "implementation": "KEEP：OpenAI/Anthropic 兼容 Provider、自定义 base URL、模型目录与能力声明、本地/远程端点、模型级参数、任务级 model_id、代理与用量记录。ADD：备用模型角色配置（已持久化并可清除）与失败切换（已实现：请求模型无法解析时改用备用模型并写入 model_switch 通知）、费用统计。",
       "acceptance": "不绑定单一供应商，切换模型不改 Agent Loop。",
       "evidence": ["provider.rs 2013 行；模型设置由 Rust 权威管理", "rg fallback_model|backup_model 无命中（备用模型缺失）"],
       "blocker": null
