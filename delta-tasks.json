@@ -443,9 +443,10 @@
         "a_failed_delegate_falls_back_to_the_native_turn: 1 passed（失败后原生轮次完成，mock provider 收到同一提示）",
         "a_cancelled_delegate_does_not_fall_back: 1 passed（取消后以 interrupted 结束，无原生轮次）",
         "a_real_acp_delegate_failure_falls_back_to_native: 1 passed（真实 opencode acp 因预算失败 → 原生回退，3.8s）",
-        "delegate_mode_runs_the_configured_agent_and_falls_back_to_native: 1 passed（产品路径：CoreControlPlane mode=delegate → RuntimeHandle → 已配置 Agent 失败 → 原生回退，turn_start/assistant_message/turn_end 均持久化）"
+        "delegate_mode_runs_the_configured_agent_and_falls_back_to_native: 1 passed（产品路径：CoreControlPlane mode=delegate → RuntimeHandle → 已配置 Agent 失败 → 原生回退，turn_start/assistant_message/turn_end 均持久化）",
+        "a_real_team_cross_validates_two_acp_agents: 1 passed（两个真实 opencode acp 成员并行完成；交叉验证如实报告 agree=false、2 answers、2 distinct，不抹平分歧）"
       ],
-      "blocker": "真实 Agent 的 resume 与多 Agent 交叉验证仍只有 mock 证据；ACP 适配器目前按设计拒绝 resume，Team 的真实多 Agent 验收需要更多外部 Agent 或凭据。"
+      "blocker": "真实 Agent 的 resume 仍只有 mock 证据：ACP 适配器按设计拒绝 resume，进程适配器的 resume 由 mock 子进程覆盖。其余验收项（失败回退、取消、交叉验证）已有真实证据。"
     },
     {
       "id": "P3-MEM-01",
