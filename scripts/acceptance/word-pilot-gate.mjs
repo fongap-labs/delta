@@ -213,6 +213,11 @@ function fixtureResult(run) {
   return run.stdout.split(/\r?\n/u).find(line => line.includes('WORD_FIXTURE_RESULT:')) ?? ''
 }
 
+/** The quote-free `key=value;...` fixture specification the composer can carry unchanged. */
+function specLine(spec) {
+  return Object.entries(spec).map(([key, value]) => `${key}=${value}`).join(';')
+}
+
 /** Run one headless turn from a clean-engine directory, without the App. */
 function runCleanTurn({ root, label, patch, prompt, prepare }) {
   const home = join(root, `home-${label}`)

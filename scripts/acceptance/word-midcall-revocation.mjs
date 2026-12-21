@@ -86,6 +86,7 @@ try {
     console.log(`midcall: initialize ${JSON.stringify(initialized ?? null).slice(0, 160)}`)
     const subscription = client.subscribe()
     const spec = { input: 'sample.docx', output: 'revised.docx', find: 'alpha', replace: 'omega' }
+    const specLine = Object.entries(spec).map(([key, value]) => \=\).join(';')
     await client.prompt(undefined, [{ type: 'text', text: `WORD_FIXTURE:${JSON.stringify(spec)}` }])
     console.log('midcall: prompt queued')
 

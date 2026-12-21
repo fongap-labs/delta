@@ -46,13 +46,31 @@ function textChunks(text) {
   ]
 }
 
-/** The `WORD_FIXTURE:` specification carried by the task text. */
+/** The most recent `WORD_FIXTURE:` specification, as JSON or `key=value;...` pairs. */
 function specification(messages) {
-  const text = messages.flatMap(message => message.role === 'user'
+  const texts = messages.flatMap(message => message.role === 'user'
     ? message.content.filter(block => block.type === 'text').map(block => block.text)
-    : []).join('\n')
-  const line = text.split('\n').find(candidate => candidate.startsWith('WORD_FIXTURE:'))
-  return line === undefined ? undefined : JSON.parse(line.slice('WORD_FIXTURE:'.length))
+    : [])
+  for (const text of [...texts].reverse()) {
+    const index = text.indexOf('WORD_FIXTURE:')
+    if (index === -1) continue
+    const line = text.slice(index + 'WORD_FIXTURE:'.length).split('\n')[0]
+    if (line.startsWith('{')) {
+      try {
+        return JSON.parse(line)
+      } catch {
+        continue
+      }
+    }
+    const spec = {}
+    for (const part of line.split(';')) {
+      const equals = part.indexOf('=')
+      if (equals === -1) continue
+      spec[part.slice(0, equals).trim()] = part.slice(equals + 1).trim()
+    }
+    if (Object.keys(spec).length > 0) return spec
+  }
+  return undefined
 }
 
 /** Last tool result as one line of text. */
@@ -68,12 +86,19 @@ function calledTools(messages) {
     : [])
 }
 
+/** All user-authored text, joined. */
+function userText(messages) {
+  return messages.flatMap(message => message.role === 'user'
+    ? message.content.filter(block => block.type === 'text').map(block => block.text)
+    : []).join('\\n')
+}
+
 class WordFixtureAdapter extends LlmAdapter {
   async * stream(options) {
     const spec = specification(options.messages)
     const calls = calledTools(options.messages)
     let chunks
-    if (spec === undefined) chunks = textChunks('WORD_FIXTURE_PLAIN')
+    if (spec === undefined) chunks = textChunks(`WORD_FIXTURE_PLAIN:${userText(options.messages).slice(0, 120)}`)
     else if (!calls.includes('skill')) chunks = toolChunks([{ name: 'skill', args: { name: 'office' } }])
     else if (!calls.includes('office_revise')) chunks = toolChunks([{ name: 'office_revise', args: spec }])
     else chunks = textChunks(`WORD_FIXTURE_RESULT:${latestToolText(options.messages)}`)
