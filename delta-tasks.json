@@ -15679,6 +15679,32 @@
           ]
         }
       ]
+    },
+    {
+      "id": "G84",
+      "name": "P5 能力迁移回归：MCP/Skills/交付物",
+      "depends_on": [
+        "G83"
+      ],
+      "status": "in_progress",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应 P5 与 2.1：既有能力在迁移前后的回归。2026-12-22 实测：MCP（client/manager/resources/account）25 文件 405 测试全部通过，覆盖 OAuth、凭据、重连、工具加载、协议、egress。Skills 套件 225 passed / 3 failed / 4 skipped，3 个失败均为 Windows 符号链接权限 EPERM（环境限制，非代码回归）。Deliverables/Forge/Worktree 65 passed / 7 failed / 1 skipped：3 个 EPERM 符号链接、1 个缺失快照样例 snapshots/web/fresh-round-trip、3 个 5 秒超时（本机环境）；均与本分支改动无关，如实记录，不标通过。Side Chat 四模式、逐行 Diff、Terminal IME 回归与正式插件、A2A 覆盖核查仍待执行。",
+      "acceptance": [
+        {
+          "id": "G84-A01",
+          "description": "MCP Client 既有能力回归：本地/远程连接、OAuth 与凭据、重连、工具枚举与加载、协议与 egress 测试全部通过",
+          "test_entry": "packages/mcp",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/mcp --reporter=dot"
+          ],
+          "inputs": [
+            "packages/mcp",
+            "pnpm-lock.yaml"
+          ],
+          "evidence": []
+        }
+      ]
     }
   ]
 }
