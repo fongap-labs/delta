@@ -1549,6 +1549,192 @@ mod tests {
     }
 
     #[test]
+    fn a_follow_up_message_continues_the_same_a2a_task() {
+        use crate::runtime::tests::{RetryMockProvider, RetryReply};
+
+        let temp = tempfile::tempdir().unwrap();
+        let provider = RetryMockProvider::start(vec![
+            RetryReply::Complete("first answer"),
+            RetryReply::Complete("second answer"),
+        ]);
+        let authority = crate::ModelAuthority::open(temp.path()).unwrap();
+        authority
+            .set_provider(
+                "mock",
+                Some("openai"),
+                &json!({
+                    "base_url": provider.base_url,
+                    "api_key": "test-key",
+                    "api_mode": "chat",
+                }),
+            )
+            .unwrap();
+        authority.add_model("mock:mock-model").unwrap();
+        authority.set_default_model("mock:mock-model").unwrap();
+        crate::egress::set_default_level(temp.path(), crate::egress::EgressLevel::Open, false)
+            .unwrap();
+        let plane = Arc::new(CoreControlPlane::open(temp.path()).unwrap());
+        let hub = Arc::new(EventHub::default());
+        let server =
+            HeadlessHttpServer::start(plane.clone(), hub, "127.0.0.1:0", "secret".into()).unwrap();
+
+        let rpc = |body: &Value| {
+            let text = body.to_string();
+            http_request(&server, "POST", "/a2a", Some("secret"), Some(text.as_str())).1
+        };
+        let send = |text: &str, task: Option<&str>| {
+            let message = a2a::Message {
+                message_id: format!("m-{text}"),
+                context_id: None,
+                task_id: task.map(str::to_string),
+                role: a2a::Role::User,
+                parts: vec![a2a::Part::text(text)],
+                metadata: None,
+                extensions: None,
+                reference_task_ids: None,
+            };
+            let params = a2a::SendMessageRequest {
+                message,
+                configuration: None,
+                metadata: None,
+                tenant: None,
+            };
+            rpc(&json!({
+                "jsonrpc": "2.0", "id": 1, "method": "SendMessage",
+                "params": serde_json::to_value(params).unwrap(),
+            }))
+        };
+
+        let first = send("hello", None);
+        let task_id = first["result"]["task"]["id"].as_str().unwrap().to_string();
+        let context = first["result"]["task"]["contextId"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        wait_until(|| !provider.bodies().is_empty(), "the first model request");
+        wait_until(
+            || plane.runtime_state(&context)["active"] == false,
+            "the first turn",
+        );
+
+        let second = send("again", Some(&task_id));
+        assert_eq!(second["result"]["task"]["id"], task_id, "{second}");
+        wait_until(|| provider.bodies().len() >= 2, "the second model request");
+        wait_until(
+            || plane.runtime_state(&context)["active"] == false,
+            "the second turn",
+        );
+        let got = rpc(
+            &json!({"jsonrpc": "2.0", "id": 2, "method": "GetTask", "params": {"id": task_id}}),
+        );
+        assert_eq!(
+            got["result"]["status"]["state"], "TASK_STATE_COMPLETED",
+            "{got}"
+        );
+        assert!(
+            got["result"]["status"]["message"]["parts"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("second answer"),
+            "{got}"
+        );
+        // The second turn sees the first one, so the context really continued.
+        let bodies = provider.bodies();
+        assert_eq!(bodies.len(), 2);
+        assert!(bodies[1].contains("hello"), "{}", bodies[1]);
+
+        let missing = send("again", Some("nope"));
+        assert_eq!(missing["error"]["code"], -32001, "{missing}");
+    }
+
+    #[test]
+    fn a_task_delivers_its_registered_artifacts() {
+        use crate::runtime::tests::{RetryMockProvider, RetryReply};
+        use base64::Engine;
+
+        let temp = tempfile::tempdir().unwrap();
+        let provider = RetryMockProvider::start(vec![
+            RetryReply::ToolCall(
+                "create_document",
+                "{\"path\":\"report.docx\",\"title\":\"Q3\",\"blocks\":[{\"type\":\"paragraph\",\"text\":\"hello\"}]}",
+            ),
+            RetryReply::Complete("done"),
+        ]);
+        let authority = crate::ModelAuthority::open(temp.path()).unwrap();
+        authority
+            .set_provider(
+                "mock",
+                Some("openai"),
+                &json!({
+                    "base_url": provider.base_url,
+                    "api_key": "test-key",
+                    "api_mode": "chat",
+                }),
+            )
+            .unwrap();
+        authority.add_model("mock:mock-model").unwrap();
+        authority.set_default_model("mock:mock-model").unwrap();
+        crate::egress::set_default_level(temp.path(), crate::egress::EgressLevel::Open, false)
+            .unwrap();
+        let plane = Arc::new(CoreControlPlane::open(temp.path()).unwrap());
+        let hub = Arc::new(EventHub::default());
+        let server =
+            HeadlessHttpServer::start(plane.clone(), hub, "127.0.0.1:0", "secret".into()).unwrap();
+        let rpc = |body: &Value| {
+            let text = body.to_string();
+            http_request(&server, "POST", "/a2a", Some("secret"), Some(text.as_str())).1
+        };
+
+        let message = a2a::Message::new(a2a::Role::User, vec![a2a::Part::text("make the report")]);
+        let params = a2a::SendMessageRequest {
+            message,
+            configuration: None,
+            metadata: None,
+            tenant: None,
+        };
+        let sent = rpc(&json!({
+            "jsonrpc": "2.0", "id": 1, "method": "SendMessage",
+            "params": serde_json::to_value(params).unwrap(),
+        }));
+        let task_id = sent["result"]["task"]["id"]
+            .as_str()
+            .expect("task id")
+            .to_string();
+        let context = sent["result"]["task"]["contextId"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        // The tool is consequential, so the run waits for the attended approval; an A2A caller
+        // has no channel to grant it, so the test answers it as the desktop UI would.
+        wait_until(
+            || plane.runtime_state(&context)["state"] == "waiting_approval",
+            "the approval request",
+        );
+        let resolved = plane.runtime_resolve_approval(&context, None, "once");
+        assert_eq!(resolved["ok"], true, "{resolved}");
+        wait_until(
+            || plane.runtime_state(&context)["active"] == false,
+            "the artifact run to finish",
+        );
+
+        let got = rpc(
+            &json!({"jsonrpc": "2.0", "id": 2, "method": "GetTask", "params": {"id": task_id}}),
+        );
+        let artifacts = got["result"]["artifacts"].as_array().expect("artifacts");
+        assert_eq!(artifacts.len(), 1, "{got}");
+        let part = &artifacts[0]["parts"][0];
+        assert_eq!(part["filename"], "report.docx");
+        assert_eq!(
+            part["mediaType"],
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        );
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(part["raw"].as_str().expect("raw content"))
+            .unwrap();
+        assert_eq!(&bytes[..2], b"PK", "a real OOXML file");
+    }
+
+    #[test]
     fn the_a2a_client_retries_reads_but_gives_up() {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let port = listener.local_addr().unwrap().port();

@@ -13,6 +13,7 @@
 //! - A2A: agent ↔ agent discovery, delegation and result delivery.
 
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 
 use serde_json::{json, Value};
 use url::Url;
@@ -169,6 +170,9 @@ pub type FramePublisher = std::sync::Arc<dyn Fn(Value) + Send + Sync>;
 const TASKS_FILENAME: &str = "a2a-tasks.json";
 const TASKS_VERSION: u32 = 1;
 const MAX_TASKS: usize = 2000;
+/// Delivered per task, inline, with a size cap: larger files stay in the workspace.
+const MAX_TASK_ARTIFACTS: usize = 16;
+const MAX_ARTIFACT_BYTES: usize = 256 * 1024;
 const MAX_CONTEXT_CHARS: usize = 128;
 /// The one workspace an A2A caller's runs may touch.
 const A2A_WORKSPACE: &str = "a2a-workspace";
@@ -178,6 +182,9 @@ struct TaskEntry {
     session: String,
     context: String,
     created_at: f64,
+    /// The Delta run of the latest turn; a follow-up message keeps the A2A task id.
+    #[serde(default)]
+    latest_run: String,
 }
 
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
@@ -268,6 +275,21 @@ impl TaskIndex {
             .map_err(|_| "the A2A task index lock is poisoned".to_string())?;
         Ok(self.read()?.tasks.get(task).cloned())
     }
+
+    /// Point a task at the run of its newest turn (a follow-up keeps the task id).
+    fn set_latest_run(&self, task: &str, run: &str) -> Result<(), String> {
+        let _guard = self
+            .lock
+            .lock()
+            .map_err(|_| "the A2A task index lock is poisoned".to_string())?;
+        let mut file = self.read()?;
+        let entry = file
+            .tasks
+            .get_mut(task)
+            .ok_or_else(|| format!("unknown A2A task: {task}"))?;
+        entry.latest_run = run.to_string();
+        self.write(&file)
+    }
 }
 
 /// The A2A JSON-RPC service. Every call maps onto a `CoreControlPlane` port:
@@ -352,12 +374,28 @@ impl A2aService {
                 "the message carries no text part",
             ));
         }
-        let context = request
+        // A message that names a task continues it in its own context; a message that
+        // only names a context starts a new task in that session.
+        let continued = request
             .message
-            .context_id
+            .task_id
             .clone()
-            .filter(|id| !id.trim().is_empty())
-            .unwrap_or_else(|| format!("a2a-{}", uuid::Uuid::new_v4().simple()));
+            .filter(|id| !id.trim().is_empty());
+        let context = match &continued {
+            Some(task) => {
+                self.index
+                    .get(task)
+                    .map_err(a2a::A2AError::internal)?
+                    .ok_or_else(|| a2a::A2AError::task_not_found(task))?
+                    .session
+            }
+            None => request
+                .message
+                .context_id
+                .clone()
+                .filter(|id| !id.trim().is_empty())
+                .unwrap_or_else(|| format!("a2a-{}", uuid::Uuid::new_v4().simple())),
+        };
         if context.chars().count() > MAX_CONTEXT_CHARS {
             return Err(a2a::A2AError::invalid_params("the context id is too long"));
         }
@@ -393,21 +431,33 @@ impl A2aService {
                     .to_string(),
             ));
         }
-        let task = started
+        let run = started
             .get("runId")
             .and_then(Value::as_str)
             .ok_or_else(|| a2a::A2AError::internal("the runtime returned no run id"))?
             .to_string();
-        self.index
-            .record(
-                &task,
-                TaskEntry {
-                    session: context.clone(),
-                    context: context.clone(),
-                    created_at: now_seconds(),
-                },
-            )
-            .map_err(a2a::A2AError::internal)?;
+        let task = match continued {
+            Some(task) => {
+                self.index
+                    .set_latest_run(&task, &run)
+                    .map_err(a2a::A2AError::internal)?;
+                task
+            }
+            None => {
+                self.index
+                    .record(
+                        &run,
+                        TaskEntry {
+                            session: context.clone(),
+                            context: context.clone(),
+                            created_at: now_seconds(),
+                            latest_run: run.clone(),
+                        },
+                    )
+                    .map_err(a2a::A2AError::internal)?;
+                run
+            }
+        };
         let task = self
             .task(&task)?
             .ok_or_else(|| a2a::A2AError::task_not_found(&task))?;
@@ -451,7 +501,13 @@ impl A2aService {
             .and_then(Value::as_str)
             .unwrap_or("idle")
             .to_string();
-        let ledger = self.ledger_status(id);
+        // A task may span several turns; the latest run answers for its state.
+        let latest = if entry.latest_run.is_empty() {
+            id
+        } else {
+            entry.latest_run.as_str()
+        };
+        let ledger = self.ledger_status(latest);
         let state = if active {
             match live_state.as_str() {
                 "waiting_approval" | "waiting_user" => a2a::TaskState::InputRequired,
@@ -479,10 +535,76 @@ impl A2aService {
                 message: self.answer_message(&entry),
                 timestamp: None,
             },
-            artifacts: None,
+            artifacts: self.artifacts(&entry),
             history: None,
             metadata: None,
         }))
+    }
+
+    /// The latest run's registered artifacts, inline and hash-verified, bounded by count
+    /// and size. Anything unreadable or outside the session workspace is left out.
+    fn artifacts(&self, entry: &TaskEntry) -> Option<Vec<a2a::Artifact>> {
+        let run = entry.latest_run.as_str();
+        if run.is_empty() {
+            return None;
+        }
+        let workspace =
+            crate::control_plane::get_session_workspace(self.plane.state_dir(), &entry.session)
+                .ok()?;
+        let workspace = Path::new(&workspace).canonicalize().ok()?;
+        let reader =
+            crate::artifact::ArtifactReader::open(self.plane.state_dir().join("run_events.db"))
+                .ok()?;
+        let records = reader.list_for_run(run).ok()?;
+        let mut delivered = Vec::new();
+        for record in records.into_iter().take(MAX_TASK_ARTIFACTS) {
+            if record.incomplete || record.size > MAX_ARTIFACT_BYTES as i64 {
+                continue;
+            }
+            let path = PathBuf::from(&record.path);
+            let path = if path.is_absolute() {
+                path
+            } else {
+                workspace.join(path)
+            };
+            let Ok(path) = path.canonicalize() else {
+                continue;
+            };
+            if !path.starts_with(&workspace) {
+                continue;
+            }
+            let Ok(bytes) = std::fs::read(&path) else {
+                continue;
+            };
+            // The recorded digest is the authority: never deliver different bytes.
+            if crate::runtime_pack::sha256_hex(&bytes) != record.sha256 {
+                continue;
+            }
+            let media = media_type(&path);
+            let content = if media.starts_with("text/") || media == "application/json" {
+                a2a::PartContent::Text(String::from_utf8_lossy(&bytes).to_string())
+            } else {
+                a2a::PartContent::Raw(bytes)
+            };
+            delivered.push(a2a::Artifact {
+                artifact_id: record.sha256.chars().take(16).collect(),
+                name: path
+                    .file_name()
+                    .map(|name| name.to_string_lossy().to_string()),
+                description: Some(record.kind.clone()),
+                parts: vec![a2a::Part {
+                    content,
+                    filename: path
+                        .file_name()
+                        .map(|name| name.to_string_lossy().to_string()),
+                    media_type: Some(media.to_string()),
+                    metadata: None,
+                }],
+                metadata: None,
+                extensions: None,
+            });
+        }
+        (!delivered.is_empty()).then_some(delivered)
     }
 
     /// The run's last lifecycle state from the ledger; it survives a restart.
@@ -531,6 +653,28 @@ impl crate::EventSink for A2aSink {
         let recorded = self.plane.record_runtime_event(&frame);
         (self.publish)(frame);
         recorded
+    }
+}
+
+fn media_type(path: &Path) -> &'static str {
+    match path
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase()
+        .as_str()
+    {
+        "docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "pptx" => "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "pdf" => "application/pdf",
+        "json" => "application/json",
+        "md" => "text/markdown",
+        "csv" => "text/csv",
+        "html" => "text/html",
+        "txt" => "text/plain",
+        "png" => "image/png",
+        _ => "application/octet-stream",
     }
 }
 
