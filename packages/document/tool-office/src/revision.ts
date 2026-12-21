@@ -1,8 +1,8 @@
 /** Packaged-Python bridge for tracked-change Word revisions. */
 
 import { spawn, type ChildProcess } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parsePrimaryRuntime, workspaceDependencyPaths } from '@deepseek-ai/dsh-tool-workspace-dependencies'
 import { OfficeToolError } from './error.ts'
@@ -11,6 +11,18 @@ const REVISION_TIMEOUT_MS = 120_000
 
 /** Largest combined engine output kept in memory; beyond it the engine is stopped. */
 const MAX_CAPTURE_BYTES = 1024 * 1024
+
+/**
+ * Prefer the unpacked sibling of a script shipped inside an Electron asar
+ * archive: the packaged Python interpreter is an external process and cannot
+ * read the archive's virtual paths.
+ */
+function shippedScript(file: string): string {
+  const marker = `${sep}app.asar${sep}`
+  if (!file.includes(marker)) return file
+  const unpacked = file.replace(marker, `${sep}app.asar.unpacked${sep}`)
+  return existsSync(unpacked) ? unpacked : file
+}
 
 /** Stop one engine process and its descendants. */
 function killTree(child: ChildProcess): void {
@@ -68,22 +80,22 @@ function runPython(python: string, args: readonly string[], input: string, signa
 }
 
 /** The revision engine shipped beside the built package. */
-export const REVISION_SCRIPT = fileURLToPath(new URL('../python/office_revision.py', import.meta.url))
+export const REVISION_SCRIPT = shippedScript(fileURLToPath(new URL('../python/office_revision.py', import.meta.url)))
 
 /** The workbook editor shipped beside the built package. */
-export const WORKBOOK_SCRIPT = fileURLToPath(new URL('../python/office_workbook.py', import.meta.url))
+export const WORKBOOK_SCRIPT = shippedScript(fileURLToPath(new URL('../python/office_workbook.py', import.meta.url)))
 
 /** The presentation editor shipped beside the built package. */
-export const PRESENTATION_SCRIPT = fileURLToPath(new URL('../python/office_presentation.py', import.meta.url))
+export const PRESENTATION_SCRIPT = shippedScript(fileURLToPath(new URL('../python/office_presentation.py', import.meta.url)))
 
 /** The PDF page and text engine shipped beside the built package. */
-export const PDF_SCRIPT = fileURLToPath(new URL('../python/office_pdf.py', import.meta.url))
+export const PDF_SCRIPT = shippedScript(fileURLToPath(new URL('../python/office_pdf.py', import.meta.url)))
 
 /** The tabular analysis engine shipped beside the built package. */
-export const DATA_SCRIPT = fileURLToPath(new URL('../python/office_data.py', import.meta.url))
+export const DATA_SCRIPT = shippedScript(fileURLToPath(new URL('../python/office_data.py', import.meta.url)))
 
 /** The cross-document fact checker shipped beside the built package. */
-export const CROSS_CHECK_SCRIPT = fileURLToPath(new URL('../python/office_cross_check.py', import.meta.url))
+export const CROSS_CHECK_SCRIPT = shippedScript(fileURLToPath(new URL('../python/office_cross_check.py', import.meta.url)))
 
 /** Per-file and per-term report of a cross-document check. */
 export interface CrossCheckResult {

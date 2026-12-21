@@ -3,19 +3,25 @@
  *
  * The task text carries one `WORD_FIXTURE:` line with the `office_revise`
  * arguments. The adapter loads the office skill, calls `office_revise` once,
- * and then reports the tool outcome; it never talks to a model service.
+ * and then reports the tool outcome; a task without that line just answers a
+ * plain marker. It resolves the runtime's own `LlmAdapter` from the CLI entry
+ * that launched it, so an isolated profile directory can mount it without a
+ * package installation, and it never talks to a model service.
  */
+import { createRequire } from 'node:module'
+import { pathToFileURL } from 'node:url'
 
-import { brandString } from '@deepseek-ai/dsh-brand'
-import { LlmAdapter } from '@deepseek-ai/dsh-llm'
+// Resolve the runtime's own adapter base from the CLI entry that launched this
+// fixture; the isolated profile has no package installation of its own.
+const require = createRequire(pathToFileURL(process.argv[1] ?? import.meta.url))
+const { LlmAdapter } = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-llm')).href)
 
 let nextCall = 0
 
 function toolChunks(specs) {
   const chunks = []
   for (const [index, spec] of specs.entries()) {
-    /** @type {import('@deepseek-ai/dsh-llm/types').ToolCallId} */
-    const id = brandString(`word-fixture-${++nextCall}`)
+    const id = `word-fixture-${++nextCall}`
     const args = JSON.stringify(spec.args)
     chunks.push(
       { type: 'block-start', index, blockType: 'tool-call' },
@@ -46,8 +52,7 @@ function specification(messages) {
     ? message.content.filter(block => block.type === 'text').map(block => block.text)
     : []).join('\n')
   const line = text.split('\n').find(candidate => candidate.startsWith('WORD_FIXTURE:'))
-  if (line === undefined) throw new Error('Word fixture task is missing a WORD_FIXTURE line')
-  return JSON.parse(line.slice('WORD_FIXTURE:'.length))
+  return line === undefined ? undefined : JSON.parse(line.slice('WORD_FIXTURE:'.length))
 }
 
 /** Last tool result as one line of text. */
@@ -68,7 +73,8 @@ class WordFixtureAdapter extends LlmAdapter {
     const spec = specification(options.messages)
     const calls = calledTools(options.messages)
     let chunks
-    if (!calls.includes('skill')) chunks = toolChunks([{ name: 'skill', args: { name: 'office' } }])
+    if (spec === undefined) chunks = textChunks('WORD_FIXTURE_PLAIN')
+    else if (!calls.includes('skill')) chunks = toolChunks([{ name: 'skill', args: { name: 'office' } }])
     else if (!calls.includes('office_revise')) chunks = toolChunks([{ name: 'office_revise', args: spec }])
     else chunks = textChunks(`WORD_FIXTURE_RESULT:${latestToolText(options.messages)}`)
     for (const chunk of chunks) {

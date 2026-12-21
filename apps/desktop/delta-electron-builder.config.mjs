@@ -47,7 +47,10 @@ export default {
     { from: join(paths.dsh, 'node_modules'), to: 'dsh/node_modules', filter: ['**/*'] },
   ],
   asarUnpack: ['**/*.{node,dll,exe}', '**/*.so.*', '**/spawn-helper', '**/@vscode/ripgrep-*/bin/rg',
-    '**/node_modules/@deepseek-ai/libreoffice-kit-win32-x64/**/*'],
+    '**/node_modules/@deepseek-ai/libreoffice-kit-win32-x64/**/*',
+    // The packaged Python interpreter is an external process and cannot read
+    // scripts from the asar archive, so the Office engines ship unpacked.
+    '**/node_modules/@deepseek-ai/dsh-tool-office/python/**'],
   extraResources: [
     { from: paths.runtime, to: 'runtime' },
     { from: fileURLToPath(new URL('./resources/delta-brand/delta-logo-512x512.png', import.meta.url)), to: 'icon.png' },

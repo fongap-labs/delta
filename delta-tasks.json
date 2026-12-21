@@ -15509,6 +15509,39 @@
           ]
         }
       ]
+    },
+    {
+      "id": "G82",
+      "name": "P3 Word 试点：双入口 W1-W7 门禁",
+      "depends_on": [
+        "G81"
+      ],
+      "status": "in_progress",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应 P3/P4 第 4 节。word-pilot-gate --full 在真实便携版 App（outputs/Delta-v1-win-x64/App）上执行：W2 Headless 入口产生受跟踪修订；W5 拒绝越界与覆盖源文件；W6 禁用 Office 后普通任务可用；W6-slim 在干净装配移除 20 份 Office 包副本后仍可启动且无法调用办公工具；W7 替换实现（独立插件、仅插件与装配变化）产生可验证修订。W1 Desktop GUI 入口由 Electron 应用独占，W5 中途撤权需要 abort 注入，二者如实 blocked。已修复便携版 asarUnpack 缺办公 Python 脚本、fixture 运行时解析等真实缺陷。",
+      "acceptance": [
+        {
+          "id": "G82-A01",
+          "description": "真实便携版上的 Word 双入口门禁：通过的 W 检查均为真实执行，未实现的检查报告 blocked 而非通过",
+          "test_entry": "scripts/acceptance/word-pilot-gate.mjs",
+          "commands": [
+            "node scripts/acceptance/word-pilot-gate.mjs --full"
+          ],
+          "inputs": [
+            "scripts/acceptance/word-pilot-gate.mjs",
+            "scripts/acceptance/fixtures/word-fixture-llm.mjs",
+            "scripts/acceptance/fixtures/word-replacement-tool.mjs",
+            "scripts/acceptance/fixtures/word-sample.mjs",
+            "packages/document/tool-office/src",
+            "packages/document/tool-office/python",
+            "apps/desktop/delta-electron-builder.config.mjs",
+            "apps/desktop/scripts/electron-builder-config.mjs",
+            "scripts/acceptance/engine-clean-room.mjs"
+          ],
+          "evidence": []
+        }
+      ]
     }
   ]
 }
