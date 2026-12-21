@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-21T18:46:46.616Z",
+  "last_updated": "2026-12-21T18:59:59.898Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -7169,7 +7169,7 @@
         "G10.05",
         "G10.08"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -7636,7 +7636,7 @@
         "G11",
         "G13"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -8677,7 +8677,7 @@
         "G11",
         "G19"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -8756,7 +8756,7 @@
         "G19",
         "G20"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -8846,7 +8846,7 @@
       "depends_on": [
         "G21"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -8993,7 +8993,7 @@
       "depends_on": [
         "G22"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -11790,7 +11790,7 @@
       "id": "G48",
       "name": "Office ?????????",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "baseline": "main?Office ????????????????????????????????????????????? Windows ??????",
@@ -15394,7 +15394,7 @@
       "depends_on": [
         "G79"
       ],
-      "status": "in_progress",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P3/4.1 与第 2.4 节办公三拆的写入面。office_revise 现在先单独授权目标（工作区内、父目录存在、已存在目标必须是普通文件、拒绝符号链接、不得与源为同一文件或硬链接），引擎只写目标旁暂存文件，校验 OOXML 归档后在未取消时一次重命名提交；提交前取消/失败删除暂存且目标不变。Python 桥接输出有界（1 MiB），超时与取消终止进程树（Windows taskkill /T）。修复 office_revision.py 连续输出四个 JSON 对象的真实缺陷。W1–W7 双入口门禁仍需真实打包 Python 运行时后执行。",
@@ -15411,7 +15411,20 @@
             "packages/document/tool-office/tests/output.spec.ts",
             "packages/document/tool-office/src/error.ts"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "b920eeb562e10b4b66baed33f5322fd5f6912553",
+              "command": "node node_modules/vitest/vitest.mjs run packages/document/tool-office/tests/output.spec.ts",
+              "test_entry": "packages/document/tool-office/tests/output.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:0398bedfe6f897f834ed36041fca2be8e029a902848a17679e7b017d0f9d86e0",
+              "input_fingerprint": "sha256:f3686e3e63f680d3f43d0cdeeb9783befb039b95284828a54807ee10499d9d54",
+              "recorded_at": "2026-12-21T18:57:35.242Z",
+              "pr": null
+            }
+          ]
         },
         {
           "id": "G80-A02",
@@ -15427,7 +15440,32 @@
             "packages/document/tool-office/python/office_revision.py",
             "pnpm-lock.yaml"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "b920eeb562e10b4b66baed33f5322fd5f6912553",
+              "command": "node node_modules/vitest/vitest.mjs run packages/document/tool-office/tests/tool-office.spec.ts",
+              "test_entry": "packages/document/tool-office/tests/tool-office.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:04b57a7fbba39fd7228846bfb86f157f29c120c3b9a46b3a8034fbf81fdaf19c",
+              "input_fingerprint": "sha256:7121d15026560487a18326c8b089459a9a83b9994e46e145d063b681a7fb7a8a",
+              "recorded_at": "2026-12-21T18:57:41.298Z",
+              "pr": null
+            },
+            {
+              "source_sha": "b920eeb562e10b4b66baed33f5322fd5f6912553",
+              "command": "pnpm run typecheck",
+              "test_entry": "packages/document/tool-office/tests/tool-office.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:312b1be8733e3f402370f4e05e7abd0358e98807c5685ff42e22230964fee91a",
+              "input_fingerprint": "sha256:7121d15026560487a18326c8b089459a9a83b9994e46e145d063b681a7fb7a8a",
+              "recorded_at": "2026-12-21T18:57:57.425Z",
+              "pr": null
+            }
+          ]
         }
       ]
     }
