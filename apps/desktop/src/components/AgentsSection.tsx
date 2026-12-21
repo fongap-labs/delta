@@ -8,6 +8,7 @@ import {
   type ExternalAgent,
 } from "../api";
 import { Button } from "./ui/Button";
+import { A2aAgentsSection } from "./A2aAgentsSection";
 
 const CAPABILITIES = ["streaming", "cancel", "resume", "approvals", "tools", "budget"] as const;
 
@@ -264,6 +265,7 @@ export function AgentsSection() {
           </div>
         </div>
       </div>
+      <A2aAgentsSection />
     </section>
   );
 }

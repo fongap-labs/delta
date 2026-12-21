@@ -608,6 +608,14 @@ export const directToggleProject = (id: string) =>
   invokeAuthority("projects_toggle", { id });
 export const directAssignProject = (sessionId: string, projectId: string | null) =>
   invokeAuthority("projects_assign", { sessionId, projectId });
+export const directSetProjectInstructions = (id: string, instructions: string) =>
+  invokeAuthority("projects_set_instructions", { id, instructions });
+export const directListA2aAgents = () => invokeAuthority("a2a_agents_list");
+export const directRegisterA2aAgent = (id: string, title: string, url: string, token: string) =>
+  invokeAuthority("a2a_agent_register", { id, title, url, token });
+export const directRemoveA2aAgent = (id: string) => invokeAuthority("a2a_agent_remove", { id });
+export const directSetA2aAgentEnabled = (id: string, enabled: boolean) =>
+  invokeAuthority("a2a_agent_set_enabled", { id, enabled });
 export const directListAutomations = () => invokeAuthority("automations_list");
 export const fetchDenialThreshold = () => invokeAuthority("automation_denial_threshold");
 export const updateDenialThreshold = (threshold: number) =>

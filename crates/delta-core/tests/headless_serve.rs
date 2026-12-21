@@ -116,6 +116,23 @@ fn serve_answers_the_control_plane_as_a_standalone_process() {
     assert_eq!(code, 200);
     assert!(body.contains("\"ok\":true"), "{body}");
 
+    // A2A discovery is public; the JSON-RPC endpoint uses the same bearer token.
+    let (code, _, body) = exchange(
+        &address,
+        "GET /.well-known/agent-card.json HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
+    );
+    assert_eq!(code, 200);
+    assert!(body.contains("\"name\":\"Delta\""), "{body}");
+
+    let a2a = r#"{"jsonrpc":"2.0","id":1,"method":"GetTask","params":{"id":"missing"}}"#;
+    let request = format!(
+        "POST /a2a HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer secret\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{a2a}",
+        a2a.len()
+    );
+    let (code, _, body) = exchange(&address, &request);
+    assert_eq!(code, 200);
+    assert!(body.contains("-32001"), "{body}");
+
     let (code, _, _) = exchange(
         &address,
         "GET /healthz HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",

@@ -1090,6 +1090,57 @@ pub fn projects_assign(
 }
 
 #[tauri::command]
+pub fn a2a_agents_list(state: State<'_, RuntimeRegistry>) -> Value {
+    match state.a2a_agents().list() {
+        Ok(value) => value,
+        Err(error) => json!({"agents": [], "error": error}),
+    }
+}
+
+#[tauri::command]
+pub fn a2a_agent_register(
+    state: State<'_, RuntimeRegistry>,
+    id: String,
+    title: String,
+    url: String,
+    token: String,
+) -> Value {
+    match state.a2a_agents().register(&id, &title, &url, &token) {
+        Ok(value) => json!({"ok": true, "agents": value["agents"].clone()}),
+        Err(error) => json!({"ok": false, "error": error}),
+    }
+}
+
+#[tauri::command]
+pub fn a2a_agent_remove(state: State<'_, RuntimeRegistry>, id: String) -> Value {
+    match state.a2a_agents().remove(&id) {
+        Ok(value) => json!({"ok": true, "agents": value["agents"].clone()}),
+        Err(error) => json!({"ok": false, "error": error}),
+    }
+}
+
+#[tauri::command]
+pub fn a2a_agent_set_enabled(
+    state: State<'_, RuntimeRegistry>,
+    id: String,
+    enabled: bool,
+) -> Value {
+    match state.a2a_agents().set_enabled(&id, enabled) {
+        Ok(value) => json!({"ok": true, "agents": value["agents"].clone()}),
+        Err(error) => json!({"ok": false, "error": error}),
+    }
+}
+
+#[tauri::command]
+pub fn projects_set_instructions(
+    state: State<'_, RuntimeRegistry>,
+    id: String,
+    instructions: String,
+) -> Value {
+    authority_result(state.projects().set_instructions(&id, &instructions))
+}
+
+#[tauri::command]
 pub fn memory_list(state: State<'_, RuntimeRegistry>) -> Value {
     match state.memory().list() {
         Ok(memory) => json!({"memory": memory}),

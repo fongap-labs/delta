@@ -41,6 +41,7 @@ pub enum AgentProtocol {
     Cli,
     JsonRpc,
     Acp,
+    A2a,
     Sdk,
 }
 

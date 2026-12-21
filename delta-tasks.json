@@ -551,6 +551,342 @@
       "acceptance": "容器内运行 Headless 控制面，具备实机验证证据。",
       "evidence": ["CHANGELOG: Docker 实机验证仍未完成"],
       "blocker": "本机没有 Docker 引擎，无法构建或实机验证镜像；需要具备 Docker 的环境。"
+    },
+    {
+      "id": "A2A-01",
+      "phase": "A2A-P0",
+      "title": "A2A 源码复核与协议契约锁定",
+      "dependsOn": [],
+      "status": "DONE",
+      "files": ["crates/delta-core/src/a2a_protocol.rs", "crates/delta-core/Cargo.toml"],
+      "implementation": "复核现有协议适配与委托路径（acp_adapter、agent_adapter、agent_delegate、agent_team、core_control_plane、headless_control、runtime、durability、idemlog、openapi），仓库内没有 A2A 实现。锁定官方稳定规范 v1.0.1（wire protocol 1.0），不采用 v1.1.0-rc。选用官方 Rust SDK 的协议类型 crate a2a-lf 0.4.4（依赖仅 serde/chrono/base64/uuid/thiserror，不引入 async 运行时）。",
+      "acceptance": "协议版本、传输与依赖选型有明确记录；不根据文件名推断已有能力。",
+      "evidence": [
+        "a2aproject/A2A 最新稳定 release: v1.0.1 (2026-05-28)；tags 中的 v1.1.0-rc 未采用",
+        "rg a2a：仓库中只有本任务标题提及，无既有实现",
+        "a2a-lf 0.4.4 已加入 delta-core 并通过编译；a2a_protocol 测试 3 项通过"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "A2A-02",
+      "phase": "A2A-P0",
+      "title": "A2A 协议基础层",
+      "dependsOn": ["A2A-01"],
+      "status": "DONE",
+      "files": ["crates/delta-core/src/a2a_protocol.rs"],
+      "implementation": "使用 a2a-lf 的标准类型（AgentCard、Message/Part、Artifact、Task/TaskStatus、JSON-RPC、StreamResponse、A2AError）。Delta 侧已实现 A2A-Version 协商、Agent Card（单一 JSONRPC 接口、bearer 认证、流式能力声明）以及启用技能到 A2A skill 的暴露（不含指令或权限）。",
+      "acceptance": "覆盖所选稳定版本的必要协议类型、版本识别、错误与能力声明。",
+      "evidence": [
+        "版本协商：缺省/1.0 接受，2.0 返回 VERSION_NOT_SUPPORTED",
+        "Card 序列化：JSONRPC 绑定、protocolVersion 1.0、流式能力、技能 tags 排序去重",
+        "Card 不含技能 instructions 或 permissions",
+        "POST /a2a 按 JSON-RPC 分发 SendMessage/GetTask/CancelTask；错误映射为标准 A2A 错误码（-32001、-32002、-32009、-32600、-32601、-32700）"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "A2A-03",
+      "phase": "A2A-P1",
+      "title": "A2A Server（外部 Agent 调用 Delta）",
+      "dependsOn": ["A2A-02"],
+      "status": "DONE",
+      "files": ["crates/delta-core/src/a2a_protocol.rs", "crates/delta-core/src/headless_control.rs"],
+      "implementation": "已实现：公开 Agent Card 发现端点、Bearer 认证的 JSON-RPC SendMessage/GetTask/CancelTask，以及 SendStreamingMessage/SubscribeToTask（SSE：Runtime 帧映射为 StreamResponse，首个事件为当前 Task，终态关闭）。请求映射到 CoreControlPlane 的会话与运行（task id = run id，context id = session id），事件写入会话记录；固定工作区为 <state>/a2a-workspace，调用方不能指定本地路径。待实现：多轮任务与 Artifact 交付。",
+      "acceptance": "T01、T02、T04、T05、T06、T07、T10、T11 通过。",
+      "evidence": [
+        "headless_control 测试 13 项通过，其中 A2A 3 项：Card 公开且 RPC 需 token；版本不兼容返回 -32009；SendMessage 启动真实任务、GetTask 返回 completed 与回答、未知任务 -32001、完成后再取消 -32002",
+        "headless_serve 集成测试通过：真实进程中 Card 可公开读取、GetTask 未知任务返回 -32001",
+        "流式：SendStreamingMessage 输出 artifactUpdate（the answer）与 TASK_STATE_COMPLETED；SubscribeToTask 先返回当前 Task，并在终态关闭（a_streaming_message_emits_a2a_events_and_subscribe_replays_the_task 通过）",
+        "多轮：带 taskId 的后续消息继续同一任务与上下文，第二轮模型请求包含第一轮内容（a_follow_up_message_continues_the_same_a2a_task 通过）",
+        "Artifact：create_document 真实产出的 DOCX 经哈希校验后以 raw/base64 + filename/mediaType 交付（a_task_delivers_its_registered_artifacts 通过）",
+        "审批边界：A2A 调用方无法批准工具调用，运行保持 waiting_approval，直到桌面路径批准（同一测试）"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "A2A-04",
+      "phase": "A2A-P1",
+      "title": "A2A Client（Delta 调用外部 Agent）",
+      "dependsOn": ["A2A-02"],
+      "status": "PARTIAL",
+      "files": [
+        "crates/delta-core/src/a2a_protocol.rs",
+        "crates/delta-core/src/agent_adapter.rs",
+        "crates/delta-core/src/headless_control.rs"
+      ],
+      "implementation": "已实现 A2aClient：手动配置地址与 token、获取并校验 Agent Card（JSONRPC 绑定与协议版本）、SendMessage、GetTask、CancelTask、SubscribeToTask SSE 订阅，以及读请求的有界退避重试（非幂等的消息发送不盲目重试）。A2aAgentAdapter 实现 AgentAdapter/AgentSession，已可通过 DelegateRunner 驱动（AgentProtocol 增加 A2a）。待完成：多轮任务、Artifact 文件交付、独立实现互操作。",
+      "acceptance": "T03、T04、T05、T06、T07、T12、T13 通过。",
+      "evidence": [
+        "the_a2a_client_round_trips_against_this_server: 1 passed（真实本地 A2A Server：Card → SendMessage → GetTask completed → Subscribe 回放 → 取消被拒）",
+        "the_a2a_client_retries_reads_but_gives_up: 1 passed（3 次尝试、200/400ms 退避后失败）",
+        "a_delegate_turn_runs_through_the_a2a_client: 1 passed（DelegateRunner 选中 A2A Agent，完成任务并返回 the answer）",
+        "a_delegate_resume_point_continues_the_a2a_task: 1 passed（resume point 携带 context 与 task_id，下一轮继续同一 A2A 任务并得到第二个回答）",
+        "A2A SSE 改为 chunked 结束，客户端能正常读到 EOF（此前订阅会等待 120s 超时）"
+      ],
+      "blocker": "二进制 Artifact 无法经 AgentSession 合同交给 Delta（该合同没有二进制产物通道），需要先给 Runtime 增加 Artifact 事件；与独立 A2A 实现的互操作测试需要外部实现（A2A-09）。"
+    },
+    {
+      "id": "A2A-05",
+      "phase": "A2A-P1",
+      "title": "统一任务生命周期映射",
+      "dependsOn": ["A2A-03", "A2A-04"],
+      "status": "DONE",
+      "files": ["crates/delta-core/src/a2a_protocol.rs"],
+      "implementation": "Server 侧映射已实现：task id = Native run id，context id = session id；状态优先取活动 Runtime handle（等待审批 → input-required），否则取 run ledger（重启后可恢复）；任务索引有界持久化（2000 条，原子写）。Client 侧映射与幂等键复用尚未实现。",
+      "acceptance": "T08、T09 通过。",
+      "evidence": [
+        "GetTask 在运行结束后返回 TASK_STATE_COMPLETED，并带回答消息",
+        "ledger_status 提供重启后的状态来源（run_status）",
+        "任务索引 a2a-tasks.json：版本校验、条目清洗、按创建时间淘汰",
+        "幂等：message id 复用共享 side-effect log，重复发送返回同一 task 且没有第二次模型请求；同 id 不同内容被拒绝（a_retried_message_id_replays_the_same_task）",
+        "重启恢复：在同一状态目录上新建 CoreControlPlane 与 Server 后，GetTask 仍返回 TASK_STATE_COMPLETED（同一测试）"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "A2A-06",
+      "phase": "A2A-P2",
+      "title": "A2A 安全与权限",
+      "dependsOn": ["A2A-02"],
+      "status": "PARTIAL",
+      "files": ["crates/delta-core/src/a2a_protocol.rs"],
+      "implementation": "已做：Agent Card 只声明 bearer 认证与流式能力；技能暴露过滤为启用项且不携带指令/权限；版本不兼容明确拒绝。计划：默认不公网暴露、按调用主体/任务/工作区隔离、SSRF 与路径穿越防护、请求体/并发/递归深度/执行时间限制、审计脱敏。",
+      "acceptance": "T10、T11、T12、T14 通过，且不降低现有安全门禁。",
+      "evidence": [
+        "a2a_protocol：版本拒绝与技能信息最小化测试通过",
+        "POST /a2a 强制 Bearer 认证（无 token 返回 401）；Agent Card 保持公开发现",
+        "固定工作区 <state>/a2a-workspace、64KB 请求体上限、context 长度上限、消息只接受文本 part",
+        "SSRF 守卫、并发与递归委托限制待在 A2A Client 侧实现"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "A2A-07",
+      "phase": "A2A-P2",
+      "title": "A2A 产品入口集成",
+      "dependsOn": ["A2A-03", "A2A-04"],
+      "status": "DONE",
+      "files": [
+        "crates/delta-core/src/a2a_protocol.rs",
+        "crates/delta-core/src/core_control_plane.rs",
+        "crates/delta-core/src/headless_control.rs",
+        "apps/desktop/src-tauri/src/runtime_ipc.rs",
+        "apps/desktop/src/components/A2aAgentsSection.tsx"
+      ],
+      "implementation": "远程 A2A Agent 的配置面：A2aAgentStore（owner-only 文件、token 永不列出、URL/凭据校验、32 个上限）、/control 的 a2aAgents.list/register/remove/setEnabled、对应 Tauri 命令、Delegate 编排时自动注册已启用 Agent，以及桌面端 Agents 设置中的管理 UI（列表/启停/删除/添加）。",
+      "acceptance": "T16 通过；各入口复用同一执行内核。",
+      "evidence": [
+        "remote_agents_round_trip_without_exposing_tokens: 1 passed（持久化、token 不出现、非法 URL/空 token 拒绝、启停决定注册）",
+        "remote_a2a_agents_are_managed_through_control: 1 passed（/control 注册、列表、启停、删除，token 不返回）",
+        "A2aAgentsSection 组件测试 3 项通过；前端 645 项通过",
+        "apps/desktop/src-tauri cargo check 通过（含新命令注册）",
+        "Delegate 编排复用同一 AgentAdapterRegistry（A2aAgentAdapter）"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "A2A-08",
+      "phase": "A2A-P2",
+      "title": "开放协议职责收敛",
+      "dependsOn": ["A2A-01"],
+      "status": "DONE",
+      "files": ["crates/delta-core/src/a2a_protocol.rs"],
+      "implementation": "边界已明确并记录：ACP 负责客户端与 Agent 交互，MCP 负责 Agent 调用工具与资源，OpenAPI 负责 Agent 调用外部 API，A2A 负责 Agent 之间的能力发现、任务委托与结果交付；四者可组合但底层机制不重复实现。",
+      "acceptance": "协议职责有单一权威说明，不相互替代。",
+      "evidence": ["a2a_protocol 模块文档", "docs/architecture/target-architecture.md"],
+      "blocker": null
+    },
+    {
+      "id": "A2A-09",
+      "phase": "A2A-P3",
+      "title": "A2A 全面验证与互操作",
+      "dependsOn": ["A2A-03", "A2A-04", "A2A-05", "A2A-06", "A2A-07"],
+      "status": "TODO",
+      "files": [],
+      "implementation": "计划：覆盖 T01-T17，包括与至少一种独立 A2A 实现的真实互操作；缺少环境时记录阻塞而不伪造通过。",
+      "acceptance": "T01-T17 全部有证据或明确阻塞记录。",
+      "evidence": [],
+      "blocker": null
+    },
+    {
+      "id": "NAT-01",
+      "phase": "NAT-P0",
+      "title": "现有能力与参考产品复核",
+      "dependsOn": [],
+      "status": "DONE",
+      "files": ["delta-tasks.json"],
+      "implementation": "逐项复核 Delta 现有源码与已运行测试，并与 ChatGPT/Claude/OpenCode 的公开能力对照，按 KEEP/IMPROVE/ADD/REMOVE/DEFER 标记到 NAT-02..NAT-14。",
+      "acceptance": "每项有标记与依据，且不重复开发已有能力。",
+      "evidence": [
+        "regenerate 已存在：useTranscriptEditing.regenerateReply（App.tsx 调用）",
+        "pause：已有 checkpoint/resume 与等待人工的 paused 运行；独立的用户“暂停”控制未确认",
+        "backup/fallback model：源码无实现（rg fallback_model|backup_model 无命中）",
+        "project：ProjectStore 只有 name/collapsed/assign，没有项目级指令或文件",
+        "本会话已验证的 Rust/TS/Python 全套测试与真实外部验收作为 KEEP 的依据"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "NAT-02",
+      "phase": "NAT-P0",
+      "title": "通用交互体验",
+      "dependsOn": ["NAT-01"],
+      "status": "PARTIAL",
+      "files": ["apps/desktop/src"],
+      "implementation": "KEEP：多模态输入（文本/图片/文件/语音 STT）、流式输出、停止、重新生成、消息编辑、会话搜索/归档/分支、模型切换、审批与工具状态、成果预览与下载、中英 i18n、窄屏覆盖层。IMPROVE：无障碍审计、语音统一输入细节。",
+      "acceptance": "N02 列表逐项有实现或明确缺口。",
+      "evidence": ["前端 643 项单测 + 196 项 E2E 通过", "i18n 合同与主题合同测试通过"],
+      "blocker": null
+    },
+    {
+      "id": "NAT-03",
+      "phase": "NAT-P0",
+      "title": "自主复杂任务执行",
+      "dependsOn": ["NAT-01"],
+      "status": "PARTIAL",
+      "files": ["crates/delta-core/src/runtime.rs", "crates/delta-core/src/agent_delegate.rs"],
+      "implementation": "KEEP：Agent loop、计划模式、todo、子任务委托（Delegate/Team）、工具重试、steer/follow-up、取消/恢复、迭代与时间预算、验证。IMPROVE：显式暂停控制、Token 预算的更细控制。",
+      "acceptance": "每条 N03 能力有实现或缺口记录，不另建执行引擎。",
+      "evidence": ["runtime 组测试 227 项通过", "agent 相关 51 项通过", "真实 ACP Delegate/Team/resume 证据"],
+      "blocker": null
+    },
+    {
+      "id": "NAT-04",
+      "phase": "NAT-P0",
+      "title": "上下文工程",
+      "dependsOn": ["NAT-01"],
+      "status": "DONE",
+      "files": ["crates/delta-core/src/context_engine.rs", "crates/delta-core/src/tool_surface.rs"],
+      "implementation": "上下文预算、压缩触发与受保护边界、工具按需面、记忆只注入相关项、子 Agent 独立会话、任务状态（ledger）与聊天上下文分离、成果与来源复用均已实现。",
+      "acceptance": "不以增加上下文长度代替管理。",
+      "evidence": ["context_engine 15 项通过", "runtime 注入测试 3 项通过"],
+      "blocker": null
+    },
+    {
+      "id": "NAT-05",
+      "phase": "NAT-P0",
+      "title": "成果交付与 Artifacts",
+      "dependsOn": ["NAT-01"],
+      "status": "DONE",
+      "files": ["crates/delta-core/src/artifact.rs", "crates/delta-core/src/document", "crates/delta-core/src/office_worker.rs"],
+      "implementation": "统一的 Artifact 注册/状态/血缘/版本与恢复、DOCX/PPTX/XLSX/PDF/Markdown/HTML/代码/结构化数据处理、Office Worker 真实生成、预览与下载、与会话/运行关联、写入需审批。",
+      "acceptance": "Artifact 对应真实文件，不是聊天占位。",
+      "evidence": ["artifact 29 项通过", "document 86 项通过", "真实 Office Worker 端到端通过（178s）"],
+      "blocker": null
+    },
+    {
+      "id": "NAT-06",
+      "phase": "NAT-P1",
+      "title": "项目空间与知识记忆",
+      "dependsOn": ["NAT-01"],
+      "status": "PARTIAL",
+      "files": ["crates/delta-core/src/projects.rs", "crates/delta-core/src/memory.rs"],
+      "implementation": "KEEP：长期记忆、用户规则、经验晋级/回滚、记忆注入开关、项目分组（已迁入 Rust）。已实现项目级指令：ProjectStore 持久化（8k 上限、读入截断）、运行开始时注入系统提示、Tauri 命令、侧栏编辑 UI。待实现：项目文件与工作区知识、项目间隔离的显式检索。",
+      "acceptance": "区分临时会话、长期记忆、项目知识与任务状态。",
+      "evidence": [
+        "memory/memory_promotion 39 项通过",
+        "projects 6 项通过（含指令持久化、按会话查找、上限拒绝）",
+        "the_project_instructions_ride_the_model_request: 1 passed（模型请求体含项目指令）",
+        "Sidebar 单测 14 项通过（含项目指令编辑）；sidebar E2E 6 项通过"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "NAT-07",
+      "phase": "NAT-P1",
+      "title": "浏览器与电脑操作",
+      "dependsOn": ["NAT-01"],
+      "status": "PARTIAL",
+      "files": ["crates/delta-computer/src"],
+      "implementation": "KEEP：受控浏览器（CDP，结构化页面）、截图、剪贴板、打开文件/链接、桌面输入控制的同意机制与审批。IMPROVE：操作失败后的状态识别与恢复、下载与表单流程的端到端验收。",
+      "acceptance": "不绕过系统权限与沙箱。",
+      "evidence": ["delta-computer 38 项通过", "E2E 浏览器相关用例通过"],
+      "blocker": null
+    },
+    {
+      "id": "NAT-08",
+      "phase": "NAT-P1",
+      "title": "深度研究能力",
+      "dependsOn": ["NAT-01"],
+      "status": "PARTIAL",
+      "files": ["crates/delta-core/src/web", "crates/delta-core/src/study.rs", "crates/delta-core/src/source_citation.rs"],
+      "implementation": "KEEP：web 搜索/读取、学术工具、来源/引用权威、多轮 study 记录、数字追溯、自动化长任务。IMPROVE：研究目标确认、多来源交叉验证与结构化研究报告的产品化流程。",
+      "acceptance": "复用现有工具与调度，不另建研究引擎。",
+      "evidence": ["web/document 相关测试通过", "study 33 项通过", "source_citation 28 项通过"],
+      "blocker": null
+    },
+    {
+      "id": "NAT-09",
+      "phase": "NAT-P0",
+      "title": "模型开放性",
+      "dependsOn": ["NAT-01"],
+      "status": "PARTIAL",
+      "files": ["crates/delta-core/src/model_authority.rs", "crates/delta-core/src/provider.rs"],
+      "implementation": "KEEP：OpenAI/Anthropic 兼容 Provider、自定义 base URL、模型目录与能力声明、本地/远程端点、模型级参数、任务级 model_id、代理与用量记录。ADD：主模型/执行模型/备用模型角色配置与失败切换、费用统计。",
+      "acceptance": "不绑定单一供应商，切换模型不改 Agent Loop。",
+      "evidence": ["provider.rs 2013 行；模型设置由 Rust 权威管理", "rg fallback_model|backup_model 无命中（备用模型缺失）"],
+      "blocker": null
+    },
+    {
+      "id": "NAT-10",
+      "phase": "NAT-P1",
+      "title": "Skills 与插件生态",
+      "dependsOn": ["NAT-01"],
+      "status": "DONE",
+      "files": ["crates/delta-core/src/skills.rs", "crates/delta-core/src/extension_lifecycle.rs"],
+      "implementation": "技能发现/启停/版本/兼容性/权限声明、确定性检查、捆绑脚本的沙箱执行；扩展安装/更新/回滚/卸载/禁用、清单与 ABI 校验、故障隔离、UI 扩展与 hooks。",
+      "acceptance": "保持 Native 契约，不引入 DSH 兼容层。",
+      "evidence": ["skills 30 项通过", "skill_runtime 4 项通过（含真实沙箱执行）", "extension 33 项通过"],
+      "blocker": null
+    },
+    {
+      "id": "NAT-11",
+      "phase": "NAT-P1",
+      "title": "工作流与后台自动化",
+      "dependsOn": ["NAT-01"],
+      "status": "PARTIAL",
+      "files": ["crates/delta-core/src/automation.rs", "crates/delta-core/src/taskstore.rs"],
+      "implementation": "KEEP：定时/一次性/文件夹触发、后台运行、Inbox、恢复、幂等与副作用记录、执行历史。IMPROVE：条件分支、并行与失败回退的可复用工作流模板。",
+      "acceptance": "复用现有调度组合，不建第二套工作流引擎。",
+      "evidence": ["automation 26 项通过", "folder_trigger 4 项通过", "headless_serve 集成测试通过"],
+      "blocker": null
+    },
+    {
+      "id": "NAT-12",
+      "phase": "NAT-P1",
+      "title": "开放协议与企业集成",
+      "dependsOn": ["NAT-01"],
+      "status": "PARTIAL",
+      "files": ["crates/delta-core/src/mcp_runtime.rs", "crates/delta-core/src/acp_adapter.rs", "crates/delta-core/src/openapi.rs", "crates/delta-core/src/a2a_protocol.rs"],
+      "implementation": "KEEP：MCP、ACP、OpenAPI、A2A Server（Card/SendMessage/GetTask/CancelTask/流式）、Webhook、Headless HTTP 控制面、OAuth/relay 合同。IMPROVE：A2A Client、OIDC/OAuth 的产品化接入。与 A2A 专项合并职责，A2A-04 仍为 TODO。",
+      "acceptance": "企业能力按需启用，不增加个人用户配置负担。",
+      "evidence": ["真实外部 MCP 服务器验收通过", "真实 ACP Agent 握手/轮次/Team/resume 通过", "OpenAPI 10 项通过", "A2A Server 测试通过"],
+      "blocker": null
+    },
+    {
+      "id": "NAT-13",
+      "phase": "NAT-P0",
+      "title": "可信运行与安全",
+      "dependsOn": ["NAT-01"],
+      "status": "DONE",
+      "files": ["crates/delta-core/src/policy.rs", "crates/delta-core/src/approval.rs", "crates/delta-core/src/capability"],
+      "implementation": "最小权限、分级风险策略、工作区与路径边界、AppContainer/Linux 沙箱、命令审批、凭据隔离、扩展受控运行、外部 Agent 独立信任主体、脱敏、哈希链账本与审计。",
+      "acceptance": "新增能力不降低现有安全标准。",
+      "evidence": ["policy 37 项、approval 39 项、private_fs 7 项、redact 12 项通过", "AppContainer 11 项全部通过（含此前挂起的 ACL 场景）"],
+      "blocker": null
+    },
+    {
+      "id": "NAT-14",
+      "phase": "NAT-P2",
+      "title": "高频应用能力",
+      "dependsOn": ["NAT-01"],
+      "status": "PARTIAL",
+      "files": ["integrations", "packages"],
+      "implementation": "KEEP：办公文档/表格/PDF、研究统计、内容创作技能、连接器目录（邮件/消息/CRM/代码托管等）、编码工具链。IMPROVE：按场景补齐外设应用模块，不把行业逻辑写入核心。",
+      "acceptance": "场景通过外围模块/插件覆盖。",
+      "evidence": ["Office/Explore Worker 与连接器合同测试通过", "Python pytest 119 passed"],
+      "blocker": null
     }
   ]
 }

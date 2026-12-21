@@ -8,6 +8,10 @@ const api = vi.hoisted(() => ({
   registerAgent: vi.fn(),
   setAgentEnabled: vi.fn(),
   rollbackAgent: vi.fn(),
+  getA2aAgents: vi.fn().mockResolvedValue([]),
+  registerA2aAgent: vi.fn(),
+  removeA2aAgent: vi.fn(),
+  setA2aAgentEnabled: vi.fn(),
 }));
 vi.mock("../api", () => api);
 

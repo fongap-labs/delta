@@ -8,6 +8,7 @@ import {
   getProjects,
   removeProject,
   renameProject,
+  setProjectInstructions,
   toggleProject,
   type ProjectStoreView,
 } from "./api";
@@ -107,6 +108,9 @@ export function useProjects() {
     },
     move: (sessionId: string, projectId: string | null) => {
       void apply(assignProject(sessionId, projectId)).catch(() => {});
+    },
+    setInstructions: (id: string, instructions: string) => {
+      void apply(setProjectInstructions(id, instructions)).catch(() => {});
     },
   };
 }

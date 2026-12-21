@@ -37,6 +37,11 @@ import {
   directRemoveProject,
   directToggleProject,
   directAssignProject,
+  directSetProjectInstructions,
+  directListA2aAgents,
+  directRegisterA2aAgent,
+  directRemoveA2aAgent,
+  directSetA2aAgentEnabled,
   directListAutomations,
   directOpenWorkspace,
   directPickFolder,
@@ -918,6 +923,8 @@ export interface Project {
   id: string;
   name: string;
   collapsed?: boolean;
+  /** Standing instructions added to every task filed under the project. */
+  instructions?: string;
 }
 
 export interface ProjectStoreView {
@@ -952,6 +959,43 @@ export async function toggleProject(id: string): Promise<ProjectStoreView> {
 
 export async function assignProject(sessionId: string, projectId: string | null): Promise<ProjectStoreView> {
   return throwOnError(await directAssignProject(sessionId, projectId));
+}
+
+export async function setProjectInstructions(id: string, instructions: string): Promise<ProjectStoreView> {
+  return throwOnError(await directSetProjectInstructions(id, instructions));
+}
+
+// -- remote A2A agents --------------------------------------------------------
+// Configured remote agents; the token is write-only and never listed.
+export interface A2aRemoteAgent {
+  id: string;
+  title: string;
+  url: string;
+  enabled: boolean;
+  has_token: boolean;
+}
+
+type A2aAgentsAnswer = { ok?: boolean; error?: string; agents?: A2aRemoteAgent[] };
+
+function a2aAgents(out: A2aAgentsAnswer): A2aRemoteAgent[] {
+  if (out && out.ok === false) throw new Error(String(out.error ?? "the A2A agent change failed"));
+  return out.agents ?? [];
+}
+
+export async function getA2aAgents(): Promise<A2aRemoteAgent[]> {
+  return a2aAgents((await directListA2aAgents()) as A2aAgentsAnswer);
+}
+
+export async function registerA2aAgent(id: string, title: string, url: string, token: string): Promise<A2aRemoteAgent[]> {
+  return a2aAgents((await directRegisterA2aAgent(id, title, url, token)) as A2aAgentsAnswer);
+}
+
+export async function removeA2aAgent(id: string): Promise<A2aRemoteAgent[]> {
+  return a2aAgents((await directRemoveA2aAgent(id)) as A2aAgentsAnswer);
+}
+
+export async function setA2aAgentEnabled(id: string, enabled: boolean): Promise<A2aRemoteAgent[]> {
+  return a2aAgents((await directSetA2aAgentEnabled(id, enabled)) as A2aAgentsAnswer);
 }
 
 // -- connectors ---------------------------------------------------------------

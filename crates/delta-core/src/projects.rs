@@ -22,6 +22,8 @@ pub const PROJECTS_VERSION: u32 = 1;
 const MAX_PROJECTS: usize = 500;
 const MAX_NAME_CHARS: usize = 120;
 const MAX_ASSIGNMENTS: usize = 10_000;
+/// Standing project instructions ride every prompt of the project's sessions.
+const MAX_INSTRUCTIONS_CHARS: usize = 8_000;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Project {
@@ -29,6 +31,9 @@ pub struct Project {
     pub name: String,
     #[serde(default)]
     pub collapsed: bool,
+    /// Standing instructions added to the system prompt of the project's sessions.
+    #[serde(default)]
+    pub instructions: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -99,6 +104,15 @@ impl ProjectStore {
             usable
         });
         authority.projects.truncate(MAX_PROJECTS);
+        for project in &mut authority.projects {
+            if project.instructions.chars().count() > MAX_INSTRUCTIONS_CHARS {
+                project.instructions = project
+                    .instructions
+                    .chars()
+                    .take(MAX_INSTRUCTIONS_CHARS)
+                    .collect();
+            }
+        }
         let ids: BTreeSet<&String> = authority
             .projects
             .iter()
@@ -144,6 +158,7 @@ impl ProjectStore {
             id: id.clone(),
             name: clean.to_string(),
             collapsed: false,
+            instructions: String::new(),
         });
         self.write(&authority)?;
         let mut view = Self::view(&authority);
@@ -196,6 +211,40 @@ impl ProjectStore {
         project.collapsed = !project.collapsed;
         self.write(&authority)?;
         Ok(Self::view(&authority))
+    }
+
+    /// Replace a project's standing instructions (an empty string clears them).
+    pub fn set_instructions(&self, id: &str, instructions: &str) -> Result<Value, String> {
+        let clean = instructions.trim();
+        if clean.chars().count() > MAX_INSTRUCTIONS_CHARS {
+            return Err(format!(
+                "project instructions are limited to {MAX_INSTRUCTIONS_CHARS} characters"
+            ));
+        }
+        let _guard = self.lock()?;
+        let mut authority = self.read()?;
+        let project = authority
+            .projects
+            .iter_mut()
+            .find(|project| project.id == id)
+            .ok_or_else(|| format!("unknown project: {id}"))?;
+        project.instructions = clean.to_string();
+        self.write(&authority)?;
+        Ok(Self::view(&authority))
+    }
+
+    /// The project a session is filed under, with its standing instructions.
+    pub fn project_for_session(&self, session_id: &str) -> Result<Option<Project>, String> {
+        let _guard = self.lock()?;
+        let authority = self.read()?;
+        let Some(project_id) = authority.assign.get(session_id) else {
+            return Ok(None);
+        };
+        Ok(authority
+            .projects
+            .iter()
+            .find(|project| &project.id == project_id)
+            .cloned())
     }
 
     /// File one session under a project, or ungroup it with `None`.
@@ -259,6 +308,29 @@ mod tests {
         assert_eq!(listed["projects"][0]["name"], "Deep research");
         assert_eq!(listed["projects"][0]["collapsed"], true);
         assert_eq!(listed["assign"]["session-1"], listed["projects"][0]["id"]);
+    }
+
+    #[test]
+    fn project_instructions_persist_and_follow_the_session() {
+        let temp = tempfile::tempdir().unwrap();
+        {
+            let store = ProjectStore::open(temp.path()).unwrap();
+            let id = store.create("Work").unwrap()["id"]
+                .as_str()
+                .unwrap()
+                .to_string();
+            store
+                .set_instructions(&id, "  Always answer in Chinese.  ")
+                .unwrap();
+            store.assign("session-1", Some(&id)).unwrap();
+            let too_long = "x".repeat(MAX_INSTRUCTIONS_CHARS + 1);
+            assert!(store.set_instructions(&id, &too_long).is_err());
+            assert!(store.set_instructions("missing", "x").is_err());
+        }
+        let reopened = ProjectStore::open(temp.path()).unwrap();
+        let project = reopened.project_for_session("session-1").unwrap().unwrap();
+        assert_eq!(project.instructions, "Always answer in Chinese.");
+        assert!(reopened.project_for_session("other").unwrap().is_none());
     }
 
     #[test]

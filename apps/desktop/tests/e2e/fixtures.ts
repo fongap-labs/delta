@@ -378,6 +378,11 @@ function commandSources(): Record<string, string> {
     projects_remove: `(args) => { $state.projects = ($state.projects || []).filter((x) => x.id !== args.id); $state.projectAssign = Object.fromEntries(Object.entries($state.projectAssign || {}).filter(([, pid]) => pid !== args.id)); return { projects: $state.projects, assign: $state.projectAssign }; }`,
     projects_toggle: `(args) => { const p = ($state.projects || []).find((x) => x.id === args.id); if (p) p.collapsed = !p.collapsed; return { projects: $state.projects || [], assign: $state.projectAssign || {} }; }`,
     projects_assign: `(args) => { $state.projectAssign = { ...($state.projectAssign || {}) }; if (args.projectId) $state.projectAssign[args.sessionId] = args.projectId; else delete $state.projectAssign[args.sessionId]; return { projects: $state.projects || [], assign: $state.projectAssign }; }`,
+    projects_set_instructions: `(args) => { const p = ($state.projects || []).find((x) => x.id === args.id); if (p) p.instructions = String(args.instructions || "").trim(); return { projects: $state.projects || [], assign: $state.projectAssign || {} }; }`,
+    a2a_agents_list: `(args) => ({ agents: $state.a2aAgents || [] })`,
+    a2a_agent_register: `(args) => { $state.a2aAgents = [...($state.a2aAgents || []).filter((x) => x.id !== args.id), { id: args.id, title: args.title, url: args.url, enabled: true, has_token: true }]; return { ok: true, agents: $state.a2aAgents }; }`,
+    a2a_agent_remove: `(args) => { $state.a2aAgents = ($state.a2aAgents || []).filter((x) => x.id !== args.id); return { ok: true, agents: $state.a2aAgents }; }`,
+    a2a_agent_set_enabled: `(args) => { const a = ($state.a2aAgents || []).find((x) => x.id === args.id); if (a) a.enabled = !!args.enabled; return { ok: true, agents: $state.a2aAgents || [] }; }`,
 
     automations_list: `(args) => ({ tasks: $state.automations })`,
     automation_get: `(args) => { const t = $state.automations.find((x) => x.id === args.id) || $state.automations[0]; return { task: t, runs: $state.automationRuns.filter((r) => r.task_id === t.id) }; }`,

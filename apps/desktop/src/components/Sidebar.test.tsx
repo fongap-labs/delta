@@ -8,7 +8,10 @@ import type { SessionInfo } from "../types";
 // In-memory stand-in for the Rust project authority: mutations replace the whole view,
 // exactly like the real commands return the store after each change.
 const api = vi.hoisted(() => {
-  let store: { projects: { id: string; name: string; collapsed?: boolean }[]; assign: Record<string, string> } = {
+  let store: {
+    projects: { id: string; name: string; collapsed?: boolean; instructions?: string }[];
+    assign: Record<string, string>;
+  } = {
     projects: [],
     assign: {},
   };
@@ -41,6 +44,11 @@ const api = vi.hoisted(() => {
       else delete store.assign[sessionId];
       return Promise.resolve(view());
     }),
+    setProjectInstructions: vi.fn((id: string, instructions: string) => {
+      const project = store.projects.find((entry) => entry.id === id);
+      if (project) project.instructions = instructions.trim();
+      return Promise.resolve(view());
+    }),
     resetProjects: () => {
       store = { projects: [], assign: {} };
       nextId = 0;
@@ -57,6 +65,7 @@ vi.mock("../api", () => ({
   removeProject: api.removeProject,
   toggleProject: api.toggleProject,
   assignProject: api.assignProject,
+  setProjectInstructions: api.setProjectInstructions,
 }));
 
 const SESSIONS: SessionInfo[] = [
@@ -287,6 +296,22 @@ describe("Delta sidebar project controls", () => {
     fireEvent.change(edit, { target: { value: "Quality governance" } });
     fireEvent.keyDown(edit, { key: "Enter" });
     expect(await within(project).findByRole("button", { name: "Expand Quality governance" })).toBeTruthy();
+  });
+
+  it("edits a project's standing instructions", async () => {
+    renderSidebar();
+    fireEvent.click(screen.getByTestId("new-project"));
+    const name = screen.getByRole("textbox", { name: "Project name" });
+    fireEvent.change(name, { target: { value: "Research" } });
+    fireEvent.keyDown(name, { key: "Enter" });
+    const project = await screen.findByTestId("projects-band");
+    fireEvent.click(within(project).getByTestId(/project-instructions-/));
+    const field = screen.getByRole("textbox", { name: "Project instructions" });
+    fireEvent.change(field, { target: { value: "Always cite sources." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await vi.waitFor(() =>
+      expect(api.setProjectInstructions).toHaveBeenCalledWith(expect.any(String), "Always cite sources."),
+    );
   });
 
   it("requires two explicit actions to remove a project and never deletes tasks", async () => {

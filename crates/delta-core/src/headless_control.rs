@@ -16,12 +16,15 @@ use std::time::{Duration, Instant};
 use serde_json::{json, Value};
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 
+use crate::a2a_protocol::{self, A2aService};
 use crate::CoreControlPlane;
 
 const MAX_REQUEST_BODY: usize = 64 * 1024;
 const MAX_RETAINED_EVENTS: usize = 512;
 const MAX_CONNECTIONS: usize = 32;
 const SSE_KEEPALIVE: Duration = Duration::from_secs(15);
+/// A2A streams also re-check the task state this often, so a missed terminal frame ends them.
+const A2A_POLL: Duration = Duration::from_secs(1);
 const ACCEPT_TIMEOUT: Duration = Duration::from_millis(200);
 
 /// Compare two secrets without an early exit on the first differing byte.
@@ -263,6 +266,41 @@ pub fn control_operation(plane: &CoreControlPlane, request: &Value) -> Value {
             Err(error) => json!({"ok": false, "error": error.to_string()}),
         },
         Some("projects.list") => authority(plane.projects().list()),
+        Some("a2aAgents.list") => match plane.a2a_agents().list() {
+            Ok(value) => with_ok(value),
+            Err(error) => json!({"ok": false, "error": error}),
+        },
+        Some("a2aAgents.register") => {
+            match plane.a2a_agents().register(
+                text("id").unwrap_or_default(),
+                text("title").unwrap_or_default(),
+                text("url").unwrap_or_default(),
+                text("token").unwrap_or_default(),
+            ) {
+                Ok(value) => with_ok(value),
+                Err(error) => json!({"ok": false, "error": error}),
+            }
+        }
+        Some("a2aAgents.remove") => match text("id") {
+            Some(id) => match plane.a2a_agents().remove(id) {
+                Ok(value) => with_ok(value),
+                Err(error) => json!({"ok": false, "error": error}),
+            },
+            None => json!({"ok": false, "error": "id is required"}),
+        },
+        Some("a2aAgents.setEnabled") => match text("id") {
+            Some(id) => {
+                let enabled = request
+                    .get("enabled")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                match plane.a2a_agents().set_enabled(id, enabled) {
+                    Ok(value) => with_ok(value),
+                    Err(error) => json!({"ok": false, "error": error}),
+                }
+            }
+            None => json!({"ok": false, "error": "id is required"}),
+        },
         Some("runtime.state") => match text("session") {
             Some(session) => plane.runtime_state(session),
             None => json!({"ok": false, "error": "session is required"}),
@@ -405,6 +443,13 @@ impl HeadlessHttpServer {
         let shutdown = Arc::new(AtomicBool::new(false));
         let token = Arc::new(token);
         let active = Arc::new(AtomicUsize::new(0));
+        let a2a = Arc::new(
+            A2aService::open(plane.clone(), {
+                let hub = hub.clone();
+                Arc::new(move |frame: Value| hub.publish(frame))
+            })
+            .map_err(|error| format!("A2A service: {error}"))?,
+        );
         let join = {
             let server = server.clone();
             let hub = hub.clone();
@@ -427,6 +472,7 @@ impl HeadlessHttpServer {
                                 }
                                 let plane = plane.clone();
                                 let hub = hub.clone();
+                                let a2a = a2a.clone();
                                 let token = token.clone();
                                 let shutdown = shutdown.clone();
                                 let request_active = active.clone();
@@ -434,7 +480,7 @@ impl HeadlessHttpServer {
                                     .name("delta-headless-http-request".to_string())
                                     .spawn(move || {
                                         handle_request(
-                                            request, &plane, &hub, &token, &shutdown, address,
+                                            request, &plane, &hub, &a2a, &token, &shutdown, address,
                                         );
                                         request_active.fetch_sub(1, Ordering::Relaxed);
                                     });
@@ -480,6 +526,7 @@ fn handle_request(
     mut request: Request,
     plane: &CoreControlPlane,
     hub: &Arc<EventHub>,
+    a2a: &Arc<A2aService>,
     token: &str,
     shutdown: &Arc<AtomicBool>,
     address: SocketAddr,
@@ -520,7 +567,8 @@ fn handle_request(
         }
     };
     let path = parsed.path().to_string();
-    if !is_authorized(&request, token) {
+    // The Agent Card is the public discovery document; every other path needs the token.
+    if path != a2a_protocol::AGENT_CARD_PATH && !is_authorized(&request, token) {
         let body = br#"{"ok":false,"error":"unauthorized"}"#.to_vec();
         let length = body.len();
         let mut headers = json_headers();
@@ -536,6 +584,79 @@ fn handle_request(
         return;
     }
     match (&method, path.as_str()) {
+        (Method::Get, a2a_protocol::AGENT_CARD_PATH) => {
+            let host = host_header(&request).unwrap_or_else(|| address.to_string());
+            let url = format!("http://{host}{}", a2a_protocol::RPC_PATH);
+            let card = a2a.agent_card_for(&url, false);
+            respond_json(
+                request,
+                200,
+                serde_json::to_value(card).unwrap_or(Value::Null),
+            );
+        }
+        (Method::Post, a2a_protocol::RPC_PATH) => {
+            let version = header_value(&request, "a2a-version");
+            if let Err(error) = a2a_protocol::check_version(version.as_deref()) {
+                respond_json(request, 200, a2a_protocol::error_value(error));
+                return;
+            }
+            match read_json_body(&mut request) {
+                Ok(body) => match a2a_protocol::parse_request(body) {
+                    Ok(call) => match call.method.as_str() {
+                        a2a_protocol::METHOD_SEND_STREAMING_MESSAGE => {
+                            // Subscribe before the run starts so no event is missed.
+                            let from = hub.head();
+                            match a2a.start_task(call.params.as_ref()) {
+                                Ok((task, _context)) => respond_a2a_stream(
+                                    request, hub, shutdown, a2a, task, call.id, from,
+                                ),
+                                Err(error) => {
+                                    respond_json(request, 200, a2a_protocol::error_value(error))
+                                }
+                            }
+                        }
+                        a2a_protocol::METHOD_SUBSCRIBE_TO_TASK => {
+                            let id = call
+                                .params
+                                .as_ref()
+                                .and_then(|params| params.get("id"))
+                                .and_then(Value::as_str)
+                                .unwrap_or_default()
+                                .to_string();
+                            match a2a.task(&id) {
+                                Ok(Some(task)) => respond_a2a_stream(
+                                    request,
+                                    hub,
+                                    shutdown,
+                                    a2a,
+                                    task,
+                                    call.id,
+                                    hub.head(),
+                                ),
+                                Ok(None) => respond_json(
+                                    request,
+                                    200,
+                                    a2a_protocol::error_value(a2a::A2AError::task_not_found(&id)),
+                                ),
+                                Err(error) => {
+                                    respond_json(request, 200, a2a_protocol::error_value(error))
+                                }
+                            }
+                        }
+                        _ => {
+                            let response = a2a.handle(&call);
+                            respond_json(request, 200, a2a_protocol::response_value(&response));
+                        }
+                    },
+                    Err(error) => respond_json(request, 200, a2a_protocol::error_value(error)),
+                },
+                Err(error) => respond_json(
+                    request,
+                    200,
+                    a2a_protocol::error_value(a2a::A2AError::parse_error(error)),
+                ),
+            }
+        }
         (Method::Get, "/healthz") => respond_json(
             request,
             200,
@@ -638,6 +759,150 @@ fn respond_sse(
     let _ = writer.flush();
 }
 
+/// Stream one A2A task as Server-Sent Events of JSON-RPC responses.
+///
+/// The first event is always the current Task (A2A requires it for
+/// `SubscribeToTask`), then every Runtime frame of that session is converted to
+/// a `StreamResponse` until the task reaches a terminal state.
+#[allow(clippy::too_many_arguments)]
+fn respond_a2a_stream(
+    request: Request,
+    hub: &Arc<EventHub>,
+    shutdown: &Arc<AtomicBool>,
+    a2a: &Arc<A2aService>,
+    task: a2a::Task,
+    request_id: a2a::JsonRpcId,
+    from: u64,
+) {
+    let mut writer = request.into_writer();
+    if writer
+        .write_all(
+            b"HTTP/1.1 200 OK\r\n\
+              Content-Type: text/event-stream\r\n\
+              Cache-Control: no-cache\r\n\
+              Transfer-Encoding: chunked\r\n\
+              Connection: close\r\n\
+              X-Content-Type-Options: nosniff\r\n\
+              X-Accel-Buffering: no\r\n\r\n",
+        )
+        .and_then(|()| writer.flush())
+        .is_ok()
+    {
+        stream_task_body(&mut *writer, hub, shutdown, a2a, task, request_id, from);
+    }
+    // Chunked framing gives the client a clean end of body even if the socket is kept alive.
+    let _ = writer.write_all(b"0\r\n\r\n").and_then(|()| writer.flush());
+}
+
+fn stream_task_body(
+    writer: &mut dyn Write,
+    hub: &Arc<EventHub>,
+    shutdown: &Arc<AtomicBool>,
+    a2a: &Arc<A2aService>,
+    task: a2a::Task,
+    request_id: a2a::JsonRpcId,
+    from: u64,
+) {
+    let task_id = task.id.clone();
+    // The A2A context id is the Delta session id.
+    let session = task.context_id.clone();
+    let terminal = |state: a2a::TaskState| {
+        matches!(
+            state,
+            a2a::TaskState::Completed
+                | a2a::TaskState::Failed
+                | a2a::TaskState::Canceled
+                | a2a::TaskState::Rejected
+        )
+    };
+    let write_block = |writer: &mut dyn Write, text: &str| -> std::io::Result<()> {
+        write!(writer, "{:x}\r\n{text}\r\n", text.len())?;
+        writer.flush()
+    };
+    let initial = json!({
+        "jsonrpc": "2.0",
+        "id": request_id.clone(),
+        "result": {"task": task.clone()},
+    });
+    if write_block(writer, &format!("data: {initial}\n\n")).is_err() {
+        return;
+    }
+    if terminal(task.status.state) {
+        return;
+    }
+    let mut next = from;
+    // A run may finish between the task read and the subscription; do not wait
+    // for an event that already happened.
+    if let Ok(Some(current)) = a2a.task(&task_id) {
+        if terminal(current.status.state.clone()) {
+            let final_frame = json!({
+                "jsonrpc": "2.0",
+                "id": request_id,
+                "result": {"statusUpdate": {
+                    "taskId": task_id, "contextId": session,
+                    "status": {"state": current.status.state},
+                }},
+            });
+            let _ = write_block(writer, &format!("data: {final_frame}\n\n"));
+            return;
+        }
+    }
+    loop {
+        if shutdown.load(Ordering::Relaxed) {
+            break;
+        }
+        let (events, closed) = hub.events_from(next, A2A_POLL);
+        if events.is_empty() {
+            if closed {
+                break;
+            }
+            // A run may end without a frame this stream could map; the task is
+            // the authority, so re-read it before waiting again.
+            if let Ok(Some(current)) = a2a.task(&task_id) {
+                let state = current.status.state;
+                if terminal(state.clone()) {
+                    let frame = json!({
+                        "jsonrpc": "2.0", "id": request_id.clone(),
+                        "result": {"statusUpdate": {
+                            "taskId": task_id.clone(), "contextId": session.clone(),
+                            "status": {"state": state},
+                        }},
+                    });
+                    let _ = write_block(writer, &format!("data: {frame}\n\n"));
+                    break;
+                }
+            }
+            if write_block(writer, ": keep-alive\n\n").is_err() {
+                break;
+            }
+            continue;
+        }
+        let mut finished = false;
+        for (seq, event) in events {
+            next = seq + 1;
+            if event.get("sessionId").and_then(Value::as_str) != Some(session.as_str()) {
+                continue;
+            }
+            let Some((response, is_terminal)) =
+                a2a_protocol::stream_event(&event, &task_id, &session)
+            else {
+                continue;
+            };
+            let frame = json!({"jsonrpc": "2.0", "id": request_id.clone(), "result": response});
+            if write_block(writer, &format!("id: {seq}\ndata: {frame}\n\n")).is_err() {
+                return;
+            }
+            if is_terminal {
+                finished = true;
+                break;
+            }
+        }
+        if finished {
+            break;
+        }
+    }
+}
+
 fn query_value(url: &url::Url, key: &str) -> Option<String> {
     url.query_pairs()
         .find(|(name, _)| name == key)
@@ -692,12 +957,16 @@ fn json_headers() -> Vec<Header> {
     ]
 }
 
-fn host_header(request: &Request) -> Option<String> {
+fn header_value(request: &Request, name: &str) -> Option<String> {
     request
         .headers()
         .iter()
-        .find(|item| item.field.as_str().as_str().eq_ignore_ascii_case("host"))
+        .find(|item| item.field.as_str().as_str().eq_ignore_ascii_case(name))
         .map(|item| item.value.as_str().to_string())
+}
+
+fn host_header(request: &Request) -> Option<String> {
+    header_value(request, "host")
 }
 
 /// The host part of a `Host` value, without an optional port or IPv6 brackets.
@@ -950,6 +1219,846 @@ mod tests {
     }
 
     #[test]
+    fn the_agent_card_is_public_and_the_rpc_needs_the_token() {
+        let (server, _, _temp) = start();
+        let (code, _, text) = raw_exchange(
+            &server,
+            "GET /.well-known/agent-card.json HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
+        );
+        assert_eq!(code, 200);
+        let card: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(card["name"], "Delta");
+        assert_eq!(card["supportedInterfaces"][0]["protocolBinding"], "JSONRPC");
+        assert_eq!(card["supportedInterfaces"][0]["protocolVersion"], "1.0");
+        assert!(card["securitySchemes"]["bearer"].is_object(), "{card}");
+
+        let (code, _, _) = raw_exchange(
+            &server,
+            "POST /a2a HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}",
+        );
+        assert_eq!(code, 401);
+    }
+
+    #[test]
+    fn an_incompatible_a2a_version_is_refused_with_the_protocol_error() {
+        let (server, _, _temp) = start();
+        let body = r#"{"jsonrpc":"2.0","id":1,"method":"GetTask","params":{"id":"x"}}"#;
+        let request = format!(
+            "POST /a2a HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer secret\r\nA2A-Version: 2.0\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        );
+        let (code, _, text) = raw_exchange(&server, &request);
+        assert_eq!(code, 200);
+        let value: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(value["error"]["code"], -32009, "{value}");
+    }
+
+    #[test]
+    fn a_message_starts_a_task_and_get_task_follows_it() {
+        use crate::runtime::tests::{RetryMockProvider, RetryReply};
+
+        let temp = tempfile::tempdir().unwrap();
+        let provider = RetryMockProvider::start(vec![RetryReply::Complete("the answer")]);
+        let authority = crate::ModelAuthority::open(temp.path()).unwrap();
+        authority
+            .set_provider(
+                "mock",
+                Some("openai"),
+                &json!({
+                    "base_url": provider.base_url,
+                    "api_key": "test-key",
+                    "api_mode": "chat",
+                }),
+            )
+            .unwrap();
+        authority.add_model("mock:mock-model").unwrap();
+        authority.set_default_model("mock:mock-model").unwrap();
+        crate::egress::set_default_level(temp.path(), crate::egress::EgressLevel::Open, false)
+            .unwrap();
+        let plane = Arc::new(CoreControlPlane::open(temp.path()).unwrap());
+        let hub = Arc::new(EventHub::default());
+        let server =
+            HeadlessHttpServer::start(plane.clone(), hub, "127.0.0.1:0", "secret".into()).unwrap();
+        let rpc = |body: &Value| {
+            let text = body.to_string();
+            http_request(&server, "POST", "/a2a", Some("secret"), Some(text.as_str())).1
+        };
+
+        let message = a2a::Message::new(a2a::Role::User, vec![a2a::Part::text("hello")]);
+        let params = a2a::SendMessageRequest {
+            message,
+            configuration: None,
+            metadata: None,
+            tenant: None,
+        };
+        let sent = rpc(&json!({
+            "jsonrpc": "2.0", "id": 7, "method": "SendMessage",
+            "params": serde_json::to_value(params).unwrap(),
+        }));
+        assert_eq!(sent["jsonrpc"], "2.0", "{sent}");
+        assert_eq!(sent["id"], 7, "{sent}");
+        let task_id = sent["result"]["task"]["id"]
+            .as_str()
+            .expect("task id")
+            .to_string();
+        let context = sent["result"]["task"]["contextId"]
+            .as_str()
+            .expect("context id")
+            .to_string();
+        assert!(
+            sent["result"]["task"]["status"]["state"]
+                .as_str()
+                .unwrap()
+                .starts_with("TASK_STATE_"),
+            "{sent}"
+        );
+
+        wait_until(
+            || plane.runtime_state(&context)["active"] == false,
+            "the A2A task run to finish",
+        );
+        let got = rpc(
+            &json!({"jsonrpc": "2.0", "id": 8, "method": "GetTask", "params": {"id": task_id}}),
+        );
+        assert_eq!(
+            got["result"]["status"]["state"], "TASK_STATE_COMPLETED",
+            "{got}"
+        );
+        assert!(
+            got["result"]["status"]["message"]["parts"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("the answer"),
+            "{got}"
+        );
+
+        let missing =
+            rpc(&json!({"jsonrpc": "2.0", "id": 9, "method": "GetTask", "params": {"id": "nope"}}));
+        assert_eq!(missing["error"]["code"], -32001, "{missing}");
+
+        let cancel = rpc(
+            &json!({"jsonrpc": "2.0", "id": 10, "method": "CancelTask", "params": {"id": task_id}}),
+        );
+        assert_eq!(cancel["error"]["code"], -32002, "{cancel}");
+    }
+
+    fn sse_values(text: &str) -> Vec<Value> {
+        text.lines()
+            .filter_map(|line| line.strip_prefix("data: "))
+            .filter_map(|data| serde_json::from_str(data).ok())
+            .collect()
+    }
+
+    #[test]
+    fn a_streaming_message_emits_a2a_events_and_subscribe_replays_the_task() {
+        use crate::runtime::tests::{RetryMockProvider, RetryReply};
+
+        let temp = tempfile::tempdir().unwrap();
+        let provider = RetryMockProvider::start(vec![RetryReply::Complete("the answer")]);
+        let authority = crate::ModelAuthority::open(temp.path()).unwrap();
+        authority
+            .set_provider(
+                "mock",
+                Some("openai"),
+                &json!({
+                    "base_url": provider.base_url,
+                    "api_key": "test-key",
+                    "api_mode": "chat",
+                }),
+            )
+            .unwrap();
+        authority.add_model("mock:mock-model").unwrap();
+        authority.set_default_model("mock:mock-model").unwrap();
+        crate::egress::set_default_level(temp.path(), crate::egress::EgressLevel::Open, false)
+            .unwrap();
+        let plane = Arc::new(CoreControlPlane::open(temp.path()).unwrap());
+        let hub = Arc::new(EventHub::default());
+        let server =
+            HeadlessHttpServer::start(plane.clone(), hub, "127.0.0.1:0", "secret".into()).unwrap();
+
+        let message = a2a::Message::new(a2a::Role::User, vec![a2a::Part::text("hello")]);
+        let params = a2a::SendMessageRequest {
+            message,
+            configuration: None,
+            metadata: None,
+            tenant: None,
+        };
+        let payload = json!({
+            "jsonrpc": "2.0", "id": 21, "method": "SendStreamingMessage",
+            "params": serde_json::to_value(params).unwrap(),
+        })
+        .to_string();
+        let request = format!(
+            "POST /a2a HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer secret\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{payload}",
+            payload.len()
+        );
+        let (code, _, text) = raw_exchange(&server, &request);
+        assert_eq!(code, 200);
+        let frames = sse_values(&text);
+        let task_id = frames
+            .iter()
+            .find_map(|frame| frame["result"]["task"]["id"].as_str())
+            .expect("the initial task event")
+            .to_string();
+        assert!(
+            frames.iter().any(
+                |frame| frame["result"]["artifactUpdate"]["artifact"]["parts"][0]["text"]
+                    == "the answer"
+            ),
+            "{frames:?}"
+        );
+        assert!(
+            frames
+                .iter()
+                .any(|frame| frame["result"]["statusUpdate"]["status"]["state"]
+                    == "TASK_STATE_COMPLETED"),
+            "{frames:?}"
+        );
+
+        // Subscribing to a finished task replays the task once and closes.
+        let payload = format!(
+            r#"{{"jsonrpc":"2.0","id":22,"method":"SubscribeToTask","params":{{"id":"{task_id}"}}}}"#
+        );
+        let request = format!(
+            "POST /a2a HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer secret\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{payload}",
+            payload.len()
+        );
+        let (code, _, text) = raw_exchange(&server, &request);
+        assert_eq!(code, 200);
+        let frames = sse_values(&text);
+        assert!(!frames.is_empty(), "{frames:?}");
+        // The first event is always the task; the stream then ends on a terminal state.
+        assert_eq!(frames[0]["result"]["task"]["id"], task_id);
+        let last = frames.last().unwrap();
+        let state = last["result"]["statusUpdate"]["status"]["state"]
+            .as_str()
+            .or_else(|| last["result"]["task"]["status"]["state"].as_str());
+        assert_eq!(state, Some("TASK_STATE_COMPLETED"), "{frames:?}");
+    }
+
+    #[test]
+    fn the_a2a_client_round_trips_against_this_server() {
+        use crate::runtime::tests::{RetryMockProvider, RetryReply};
+
+        let temp = tempfile::tempdir().unwrap();
+        let provider = RetryMockProvider::start(vec![RetryReply::Complete("the answer")]);
+        let authority = crate::ModelAuthority::open(temp.path()).unwrap();
+        authority
+            .set_provider(
+                "mock",
+                Some("openai"),
+                &json!({
+                    "base_url": provider.base_url,
+                    "api_key": "test-key",
+                    "api_mode": "chat",
+                }),
+            )
+            .unwrap();
+        authority.add_model("mock:mock-model").unwrap();
+        authority.set_default_model("mock:mock-model").unwrap();
+        crate::egress::set_default_level(temp.path(), crate::egress::EgressLevel::Open, false)
+            .unwrap();
+        let plane = Arc::new(CoreControlPlane::open(temp.path()).unwrap());
+        let hub = Arc::new(EventHub::default());
+        let server =
+            HeadlessHttpServer::start(plane.clone(), hub, "127.0.0.1:0", "secret".into()).unwrap();
+        let client = crate::a2a_protocol::A2aClient::new(
+            &format!("http://{}", server.address()),
+            "secret",
+            None,
+        )
+        .unwrap();
+
+        let card = client.fetch_agent_card().unwrap();
+        assert_eq!(card.name, "Delta");
+        let message = a2a::Message::new(a2a::Role::User, vec![a2a::Part::text("hello")]);
+        let task = client.send_message(message).unwrap();
+        assert!(!task.id.is_empty());
+        wait_until(
+            || plane.runtime_state(&task.context_id)["active"] == false,
+            "the client task to finish",
+        );
+        let finished = client.get_task(&task.id).unwrap();
+        assert_eq!(finished.status.state, a2a::TaskState::Completed);
+        // A finished task replays once on subscribe and then ends.
+        let mut frames = Vec::new();
+        client
+            .subscribe(&task.id, |value| {
+                frames.push(value);
+                true
+            })
+            .unwrap();
+        assert!(!frames.is_empty(), "the subscription returned nothing");
+        // Cancel is refused once the task is done.
+        assert!(client.cancel_task(&task.id).is_err());
+    }
+
+    struct AllowAll;
+
+    impl crate::agent_delegate::DelegateApproval for AllowAll {
+        fn decide(
+            &mut self,
+            _request: &crate::agent_adapter::AgentApprovalRequest,
+        ) -> Result<crate::agent_adapter::AgentApprovalDecision, String> {
+            Ok(crate::agent_adapter::AgentApprovalDecision::AllowOnce)
+        }
+    }
+
+    #[test]
+    fn a_delegate_turn_runs_through_the_a2a_client() {
+        use crate::agent_adapter::{
+            AgentAdapterRegistry, AgentBudget, AgentCapabilities, AgentDescriptor, AgentProtocol,
+            AgentStartRequest,
+        };
+        use crate::agent_delegate::{DelegateRunner, DelegateState};
+        use crate::agent_orchestrator::AgentOrchestrator;
+        use crate::runtime::tests::{RetryMockProvider, RetryReply};
+
+        let temp = tempfile::tempdir().unwrap();
+        let provider = RetryMockProvider::start(vec![RetryReply::Complete("the answer")]);
+        let authority = crate::ModelAuthority::open(temp.path()).unwrap();
+        authority
+            .set_provider(
+                "mock",
+                Some("openai"),
+                &json!({
+                    "base_url": provider.base_url,
+                    "api_key": "test-key",
+                    "api_mode": "chat",
+                }),
+            )
+            .unwrap();
+        authority.add_model("mock:mock-model").unwrap();
+        authority.set_default_model("mock:mock-model").unwrap();
+        crate::egress::set_default_level(temp.path(), crate::egress::EgressLevel::Open, false)
+            .unwrap();
+        let plane = Arc::new(CoreControlPlane::open(temp.path()).unwrap());
+        let hub = Arc::new(EventHub::default());
+        let server = HeadlessHttpServer::start(plane, hub, "127.0.0.1:0", "secret".into()).unwrap();
+
+        let client = crate::a2a_protocol::A2aClient::new(
+            &format!("http://{}", server.address()),
+            "secret",
+            None,
+        )
+        .unwrap();
+        let descriptor = AgentDescriptor {
+            id: "a2a-local".to_string(),
+            title: "Local A2A agent".to_string(),
+            version: "0.1.0".to_string(),
+            protocols: vec![AgentProtocol::A2a],
+            capabilities: AgentCapabilities {
+                streaming: true,
+                cancel: true,
+                approvals: false,
+                tools: false,
+                budget: true,
+                resume: false,
+            },
+        };
+        let mut registry = AgentAdapterRegistry::default();
+        registry
+            .register(Arc::new(crate::a2a_protocol::A2aAgentAdapter::new(
+                descriptor, client,
+            )))
+            .unwrap();
+        let orchestrator = AgentOrchestrator::new(registry);
+        let request = AgentStartRequest {
+            session_id: "delegate-a2a".to_string(),
+            workspace: None,
+            prompt: "hello".to_string(),
+            model: None,
+            budget: AgentBudget::default(),
+            resume: None,
+            context: Value::Null,
+        };
+        let mut runner =
+            DelegateRunner::start(&orchestrator, AgentCapabilities::default(), request).unwrap();
+        let outcome = runner.run(&mut AllowAll, Duration::from_secs(60)).unwrap();
+        assert_eq!(outcome.state, DelegateState::Completed, "{outcome:?}");
+        assert!(
+            outcome.final_text.contains("the answer"),
+            "{}",
+            outcome.final_text
+        );
+    }
+
+    #[test]
+    fn a_follow_up_message_continues_the_same_a2a_task() {
+        use crate::runtime::tests::{RetryMockProvider, RetryReply};
+
+        let temp = tempfile::tempdir().unwrap();
+        let provider = RetryMockProvider::start(vec![
+            RetryReply::Complete("first answer"),
+            RetryReply::Complete("second answer"),
+        ]);
+        let authority = crate::ModelAuthority::open(temp.path()).unwrap();
+        authority
+            .set_provider(
+                "mock",
+                Some("openai"),
+                &json!({
+                    "base_url": provider.base_url,
+                    "api_key": "test-key",
+                    "api_mode": "chat",
+                }),
+            )
+            .unwrap();
+        authority.add_model("mock:mock-model").unwrap();
+        authority.set_default_model("mock:mock-model").unwrap();
+        crate::egress::set_default_level(temp.path(), crate::egress::EgressLevel::Open, false)
+            .unwrap();
+        let plane = Arc::new(CoreControlPlane::open(temp.path()).unwrap());
+        let hub = Arc::new(EventHub::default());
+        let server =
+            HeadlessHttpServer::start(plane.clone(), hub, "127.0.0.1:0", "secret".into()).unwrap();
+
+        let rpc = |body: &Value| {
+            let text = body.to_string();
+            http_request(&server, "POST", "/a2a", Some("secret"), Some(text.as_str())).1
+        };
+        let send = |text: &str, task: Option<&str>| {
+            let message = a2a::Message {
+                message_id: format!("m-{text}"),
+                context_id: None,
+                task_id: task.map(str::to_string),
+                role: a2a::Role::User,
+                parts: vec![a2a::Part::text(text)],
+                metadata: None,
+                extensions: None,
+                reference_task_ids: None,
+            };
+            let params = a2a::SendMessageRequest {
+                message,
+                configuration: None,
+                metadata: None,
+                tenant: None,
+            };
+            rpc(&json!({
+                "jsonrpc": "2.0", "id": 1, "method": "SendMessage",
+                "params": serde_json::to_value(params).unwrap(),
+            }))
+        };
+
+        let first = send("hello", None);
+        let task_id = first["result"]["task"]["id"].as_str().unwrap().to_string();
+        let context = first["result"]["task"]["contextId"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        wait_until(|| !provider.bodies().is_empty(), "the first model request");
+        wait_until(
+            || plane.runtime_state(&context)["active"] == false,
+            "the first turn",
+        );
+
+        let second = send("again", Some(&task_id));
+        assert_eq!(second["result"]["task"]["id"], task_id, "{second}");
+        wait_until(|| provider.bodies().len() >= 2, "the second model request");
+        wait_until(
+            || plane.runtime_state(&context)["active"] == false,
+            "the second turn",
+        );
+        let got = rpc(
+            &json!({"jsonrpc": "2.0", "id": 2, "method": "GetTask", "params": {"id": task_id}}),
+        );
+        assert_eq!(
+            got["result"]["status"]["state"], "TASK_STATE_COMPLETED",
+            "{got}"
+        );
+        assert!(
+            got["result"]["status"]["message"]["parts"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("second answer"),
+            "{got}"
+        );
+        // The second turn sees the first one, so the context really continued.
+        let bodies = provider.bodies();
+        assert_eq!(bodies.len(), 2);
+        assert!(bodies[1].contains("hello"), "{}", bodies[1]);
+
+        // A fresh message id (an "again" retry would replay the earlier task) reaches the
+        // task lookup, which refuses the unknown id.
+        let missing = send("probe", Some("nope"));
+        assert_eq!(missing["error"]["code"], -32001, "{missing}");
+    }
+
+    #[test]
+    fn a_task_delivers_its_registered_artifacts() {
+        use crate::runtime::tests::{RetryMockProvider, RetryReply};
+        use base64::Engine;
+
+        let temp = tempfile::tempdir().unwrap();
+        let provider = RetryMockProvider::start(vec![
+            RetryReply::ToolCall(
+                "create_document",
+                "{\"path\":\"report.docx\",\"title\":\"Q3\",\"blocks\":[{\"type\":\"paragraph\",\"text\":\"hello\"}]}",
+            ),
+            RetryReply::Complete("done"),
+        ]);
+        let authority = crate::ModelAuthority::open(temp.path()).unwrap();
+        authority
+            .set_provider(
+                "mock",
+                Some("openai"),
+                &json!({
+                    "base_url": provider.base_url,
+                    "api_key": "test-key",
+                    "api_mode": "chat",
+                }),
+            )
+            .unwrap();
+        authority.add_model("mock:mock-model").unwrap();
+        authority.set_default_model("mock:mock-model").unwrap();
+        crate::egress::set_default_level(temp.path(), crate::egress::EgressLevel::Open, false)
+            .unwrap();
+        let plane = Arc::new(CoreControlPlane::open(temp.path()).unwrap());
+        let hub = Arc::new(EventHub::default());
+        let server =
+            HeadlessHttpServer::start(plane.clone(), hub, "127.0.0.1:0", "secret".into()).unwrap();
+        let rpc = |body: &Value| {
+            let text = body.to_string();
+            http_request(&server, "POST", "/a2a", Some("secret"), Some(text.as_str())).1
+        };
+
+        let message = a2a::Message::new(a2a::Role::User, vec![a2a::Part::text("make the report")]);
+        let params = a2a::SendMessageRequest {
+            message,
+            configuration: None,
+            metadata: None,
+            tenant: None,
+        };
+        let sent = rpc(&json!({
+            "jsonrpc": "2.0", "id": 1, "method": "SendMessage",
+            "params": serde_json::to_value(params).unwrap(),
+        }));
+        let task_id = sent["result"]["task"]["id"]
+            .as_str()
+            .expect("task id")
+            .to_string();
+        let context = sent["result"]["task"]["contextId"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        // The tool is consequential, so the run waits for the attended approval; an A2A caller
+        // has no channel to grant it, so the test answers it as the desktop UI would.
+        wait_until(
+            || plane.runtime_state(&context)["state"] == "waiting_approval",
+            "the approval request",
+        );
+        let resolved = plane.runtime_resolve_approval(&context, None, "once");
+        assert_eq!(resolved["ok"], true, "{resolved}");
+        wait_until(
+            || plane.runtime_state(&context)["active"] == false,
+            "the artifact run to finish",
+        );
+
+        let got = rpc(
+            &json!({"jsonrpc": "2.0", "id": 2, "method": "GetTask", "params": {"id": task_id}}),
+        );
+        let artifacts = got["result"]["artifacts"].as_array().expect("artifacts");
+        assert_eq!(artifacts.len(), 1, "{got}");
+        let part = &artifacts[0]["parts"][0];
+        assert_eq!(part["filename"], "report.docx");
+        assert_eq!(
+            part["mediaType"],
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        );
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(part["raw"].as_str().expect("raw content"))
+            .unwrap();
+        assert_eq!(&bytes[..2], b"PK", "a real OOXML file");
+    }
+
+    #[test]
+    fn a_retried_message_id_replays_the_same_task() {
+        use crate::runtime::tests::{RetryMockProvider, RetryReply};
+
+        let temp = tempfile::tempdir().unwrap();
+        let provider = RetryMockProvider::start(vec![RetryReply::Complete("the answer")]);
+        let authority = crate::ModelAuthority::open(temp.path()).unwrap();
+        authority
+            .set_provider(
+                "mock",
+                Some("openai"),
+                &json!({
+                    "base_url": provider.base_url,
+                    "api_key": "test-key",
+                    "api_mode": "chat",
+                }),
+            )
+            .unwrap();
+        authority.add_model("mock:mock-model").unwrap();
+        authority.set_default_model("mock:mock-model").unwrap();
+        crate::egress::set_default_level(temp.path(), crate::egress::EgressLevel::Open, false)
+            .unwrap();
+        let plane = Arc::new(CoreControlPlane::open(temp.path()).unwrap());
+        let hub = Arc::new(EventHub::default());
+        let server =
+            HeadlessHttpServer::start(plane.clone(), hub, "127.0.0.1:0", "secret".into()).unwrap();
+        let send = |id: &str, text: &str| {
+            let message = a2a::Message {
+                message_id: id.to_string(),
+                context_id: None,
+                task_id: None,
+                role: a2a::Role::User,
+                parts: vec![a2a::Part::text(text)],
+                metadata: None,
+                extensions: None,
+                reference_task_ids: None,
+            };
+            let params = a2a::SendMessageRequest {
+                message,
+                configuration: None,
+                metadata: None,
+                tenant: None,
+            };
+            let body = json!({
+                "jsonrpc": "2.0", "id": 1, "method": "SendMessage",
+                "params": serde_json::to_value(params).unwrap(),
+            })
+            .to_string();
+            http_request(&server, "POST", "/a2a", Some("secret"), Some(body.as_str())).1
+        };
+
+        let first = send("m-1", "hello");
+        let task_id = first["result"]["task"]["id"].as_str().unwrap().to_string();
+        let context = first["result"]["task"]["contextId"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        wait_until(
+            || plane.runtime_state(&context)["active"] == false,
+            "the first run",
+        );
+        let again = send("m-1", "hello");
+        assert_eq!(again["result"]["task"]["id"], task_id, "{again}");
+        assert_eq!(
+            provider.bodies().len(),
+            1,
+            "a retry must not start a second run"
+        );
+        let conflict = send("m-1", "different");
+        assert!(conflict["error"].is_object(), "{conflict}");
+        assert_eq!(provider.bodies().len(), 1);
+
+        // A restarted process still answers from the persisted index and run ledger.
+        drop(server);
+        let restarted_plane = Arc::new(CoreControlPlane::open(temp.path()).unwrap());
+        let restarted = HeadlessHttpServer::start(
+            restarted_plane,
+            Arc::new(EventHub::default()),
+            "127.0.0.1:0",
+            "secret".into(),
+        )
+        .unwrap();
+        let body = format!(
+            r#"{{"jsonrpc":"2.0","id":2,"method":"GetTask","params":{{"id":"{task_id}"}}}}"#
+        );
+        let request = format!(
+            "POST /a2a HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer secret\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        );
+        let (_, _, text) = raw_exchange(&restarted, &request);
+        let value: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(
+            value["result"]["status"]["state"], "TASK_STATE_COMPLETED",
+            "{value}"
+        );
+    }
+
+    #[test]
+    fn a_deep_delegation_is_refused() {
+        let (server, _, _temp) = start();
+        let ask = |depth: u64| {
+            let message = a2a::Message {
+                message_id: format!("m-depth-{depth}"),
+                context_id: None,
+                task_id: None,
+                role: a2a::Role::User,
+                parts: vec![a2a::Part::text("hello")],
+                metadata: Some(std::collections::HashMap::from([(
+                    crate::a2a_protocol::DELEGATION_DEPTH_KEY.to_string(),
+                    json!(depth),
+                )])),
+                extensions: None,
+                reference_task_ids: None,
+            };
+            let params = a2a::SendMessageRequest {
+                message,
+                configuration: None,
+                metadata: None,
+                tenant: None,
+            };
+            let body = json!({
+                "jsonrpc": "2.0", "id": 1, "method": "SendMessage",
+                "params": serde_json::to_value(params).unwrap(),
+            })
+            .to_string();
+            http_request(&server, "POST", "/a2a", Some("secret"), Some(body.as_str())).1
+        };
+        let deep = ask(u64::from(crate::a2a_protocol::MAX_DELEGATION_DEPTH) + 1);
+        assert!(
+            deep["error"]["message"]
+                .as_str()
+                .unwrap_or_default()
+                .contains("delegation depth"),
+            "{deep}"
+        );
+        // Within the limit the request moves on to the model check instead.
+        let shallow = ask(1);
+        assert!(
+            !shallow["error"]["message"]
+                .as_str()
+                .unwrap_or_default()
+                .contains("delegation depth"),
+            "{shallow}"
+        );
+    }
+
+    #[test]
+    fn remote_a2a_agents_are_managed_through_control() {
+        let (server, _, _temp) = start();
+        let post =
+            |body: &str| http_request(&server, "POST", "/control", Some("secret"), Some(body));
+
+        let (_, body) = post(
+            r#"{"op":"a2aAgents.register","id":"local","title":"Local","url":"http://127.0.0.1:9","token":"secret-token"}"#,
+        );
+        assert_eq!(body["ok"], true, "{body}");
+        assert_eq!(body["agents"][0]["id"], "local", "{body}");
+        assert!(!body.to_string().contains("secret-token"), "{body}");
+
+        let (_, body) = post(r#"{"op":"a2aAgents.list"}"#);
+        assert_eq!(body["agents"][0]["has_token"], true, "{body}");
+
+        let (_, body) = post(r#"{"op":"a2aAgents.setEnabled","id":"local","enabled":false}"#);
+        assert_eq!(body["agents"][0]["enabled"], false, "{body}");
+
+        let (_, body) = post(r#"{"op":"a2aAgents.remove","id":"local"}"#);
+        assert_eq!(body["agents"], json!([]), "{body}");
+    }
+
+    #[test]
+    fn a_delegate_resume_point_continues_the_a2a_task() {
+        use crate::agent_adapter::{
+            AgentAdapterRegistry, AgentBudget, AgentCapabilities, AgentDescriptor, AgentProtocol,
+            AgentResumePoint, AgentStartRequest,
+        };
+        use crate::agent_delegate::DelegateRunner;
+        use crate::agent_orchestrator::AgentOrchestrator;
+        use crate::runtime::tests::{RetryMockProvider, RetryReply};
+
+        let temp = tempfile::tempdir().unwrap();
+        let provider = RetryMockProvider::start(vec![
+            RetryReply::Complete("first answer"),
+            RetryReply::Complete("second answer"),
+        ]);
+        let authority = crate::ModelAuthority::open(temp.path()).unwrap();
+        authority
+            .set_provider(
+                "mock",
+                Some("openai"),
+                &json!({
+                    "base_url": provider.base_url,
+                    "api_key": "test-key",
+                    "api_mode": "chat",
+                }),
+            )
+            .unwrap();
+        authority.add_model("mock:mock-model").unwrap();
+        authority.set_default_model("mock:mock-model").unwrap();
+        crate::egress::set_default_level(temp.path(), crate::egress::EgressLevel::Open, false)
+            .unwrap();
+        let plane = Arc::new(CoreControlPlane::open(temp.path()).unwrap());
+        let hub = Arc::new(EventHub::default());
+        let server = HeadlessHttpServer::start(plane, hub, "127.0.0.1:0", "secret".into()).unwrap();
+        let client = crate::a2a_protocol::A2aClient::new(
+            &format!("http://{}", server.address()),
+            "secret",
+            None,
+        )
+        .unwrap();
+        let descriptor = AgentDescriptor {
+            id: "a2a-local".to_string(),
+            title: "Local A2A agent".to_string(),
+            version: "0.1.0".to_string(),
+            protocols: vec![AgentProtocol::A2a],
+            capabilities: AgentCapabilities {
+                streaming: true,
+                cancel: true,
+                approvals: false,
+                tools: false,
+                budget: true,
+                resume: true,
+            },
+        };
+        let mut registry = AgentAdapterRegistry::default();
+        registry
+            .register(Arc::new(crate::a2a_protocol::A2aAgentAdapter::new(
+                descriptor, client,
+            )))
+            .unwrap();
+        let orchestrator = AgentOrchestrator::new(registry);
+        let start = |prompt: &str, resume: Option<AgentResumePoint>| {
+            DelegateRunner::start(
+                &orchestrator,
+                AgentCapabilities::default(),
+                AgentStartRequest {
+                    session_id: "delegate-resume".to_string(),
+                    workspace: None,
+                    prompt: prompt.to_string(),
+                    model: None,
+                    budget: AgentBudget::default(),
+                    resume,
+                    context: Value::Null,
+                },
+            )
+            .unwrap()
+        };
+
+        let mut first = start("remember the word orange", None);
+        let first_outcome = first.run(&mut AllowAll, Duration::from_secs(60)).unwrap();
+        let point = first_outcome
+            .resume
+            .expect("the A2A session reports a resume point");
+        assert_eq!(point.checkpoint["protocol"], "a2a");
+
+        let mut second = start("what did I ask you to remember", Some(point));
+        let second_outcome = second.run(&mut AllowAll, Duration::from_secs(60)).unwrap();
+        assert!(
+            second_outcome.final_text.contains("second answer"),
+            "{}",
+            second_outcome.final_text
+        );
+        // Both turns ran as two model requests in the same A2A task.
+        assert_eq!(provider.bodies().len(), 2);
+    }
+
+    #[test]
+    fn the_a2a_client_retries_reads_but_gives_up() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        drop(listener);
+        let client = crate::a2a_protocol::A2aClient::new(
+            &format!("http://127.0.0.1:{port}"),
+            "secret",
+            None,
+        )
+        .unwrap();
+        let started = Instant::now();
+        let error = client.fetch_agent_card().unwrap_err();
+        assert!(error.contains("could not be read"), "{error}");
+        // Three attempts with 200 ms and 400 ms backoff.
+        assert!(
+            started.elapsed() >= Duration::from_millis(500),
+            "{:?}",
+            started.elapsed()
+        );
+    }
+
+    #[test]
     fn sse_streams_published_events_and_stops_on_shutdown() {
         let (server, hub, _temp) = start();
         let mut stream = TcpStream::connect(server.address()).unwrap();
@@ -1118,6 +2227,72 @@ mod tests {
         assert!(
             workspace.join("approved.txt").exists(),
             "the approved tool wrote its file"
+        );
+    }
+
+    #[test]
+    fn the_project_instructions_ride_the_model_request() {
+        use crate::runtime::tests::{RetryMockProvider, RetryReply};
+
+        let temp = tempfile::tempdir().unwrap();
+        let workspace = temp.path().join("workspace");
+        std::fs::create_dir_all(&workspace).unwrap();
+        let provider = RetryMockProvider::start(vec![RetryReply::Complete("done")]);
+        let authority = crate::ModelAuthority::open(temp.path()).unwrap();
+        authority
+            .set_provider(
+                "mock",
+                Some("openai"),
+                &json!({
+                    "base_url": provider.base_url,
+                    "api_key": "test-key",
+                    "api_mode": "chat",
+                }),
+            )
+            .unwrap();
+        authority.add_model("mock:mock-model").unwrap();
+        authority.set_default_model("mock:mock-model").unwrap();
+        crate::egress::set_default_level(temp.path(), crate::egress::EgressLevel::Open, false)
+            .unwrap();
+
+        let plane = Arc::new(CoreControlPlane::open(temp.path()).unwrap());
+        let project = plane.projects().create("Research").unwrap();
+        let id = project["id"].as_str().unwrap();
+        plane
+            .projects()
+            .set_instructions(id, "Always cite the source file.")
+            .unwrap();
+        plane.projects().assign("project-run", Some(id)).unwrap();
+        let hub = Arc::new(EventHub::default());
+        let server =
+            HeadlessHttpServer::start(plane.clone(), hub, "127.0.0.1:0", "secret".into()).unwrap();
+
+        let body = serde_json::to_string(&json!({
+            "op": "runtime.run",
+            "session": "project-run",
+            "input": "summarize",
+            "workspace": workspace.to_string_lossy(),
+        }))
+        .unwrap();
+        let (_, started) = http_request(
+            &server,
+            "POST",
+            "/control",
+            Some("secret"),
+            Some(body.as_str()),
+        );
+        assert_eq!(started["ok"], true, "{started}");
+        wait_until(
+            || plane.runtime_state("project-run")["active"] == false,
+            "the project run to finish",
+        );
+        let bodies = provider.bodies();
+        assert!(
+            bodies
+                .iter()
+                .any(|body| body.contains("Project instructions")
+                    && body.contains("Always cite the source file")),
+            "{bodies:?}"
         );
     }
 
