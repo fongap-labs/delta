@@ -97,6 +97,14 @@ export class WebhookReplayGuard {
   get size(): number {
     return this.seen.size
   }
+
+  /**
+   * Forget one delivery id so a failed dispatch can be retried.
+   * @param deliveryId - id to forget.
+   */
+  forget(deliveryId: string): void {
+    this.seen.delete(deliveryId)
+  }
 }
 
 /**

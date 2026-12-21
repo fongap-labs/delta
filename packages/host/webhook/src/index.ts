@@ -11,3 +11,5 @@ export {
   WebhookReplayGuard,
 } from './verify.ts'
 export type { WebhookSignatureInput, WebhookVerification } from './verify.ts'
+export { handleWebhookRequest } from './handler.ts'
+export type { WebhookHandlerOptions, WebhookHeaders, WebhookResponse } from './handler.ts'
