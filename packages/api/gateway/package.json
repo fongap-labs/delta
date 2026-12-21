@@ -84,5 +84,9 @@
     "@types/ws": "^8.18.1",
     "@deepseek-ai/cordis": "workspace:~",
     "zod": "4.6.6"
-  }
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "sideEffects": false
 }

@@ -13,7 +13,6 @@ kind: "package-reference"
 
 - [使用本包](#use-this-package)
 - [理解实现](#understand-the-implementation)
-- [模型体验](#model-experience)
 - [已知限制 / 待办 / 后续工作](#known-limitations-and-deferred-work)
 
 -----
@@ -45,14 +44,14 @@ kind: "package-reference"
 - `unit.ts` 为一个已打开的单元准备每张表的语句；写入在需要版本戳或批量删除时使用单一事务。
 - 回滚失败会把后端标记为不可用：之后的所有操作都会以同一个错误拒绝，必须关闭并重新打开。
 
-<a id="model-experience"></a>
-## 模型体验
-
-本包不向模型暴露任何内容：不注册工具、不贡献提示词、不改变上下文。
-
 <a id="known-limitations-and-deferred-work"></a>
 ## 已知限制 / 待办 / 后续工作
 
 - 不提供 `backupRecord`：行存储没有可移动的逐记录文档，调用方走自身的显式拒绝路径。
 - 数据库布局只有一个未发布版本，没有迁移机制；不兼容的 `user_version` 直接拒绝。
 - 当其他主体可以替换父目录中的数据库文件时，本后端不保护机密性或完整性。
+
+<a id="dev-note"></a>
+## 开发备注
+
+后端实现位于 `src/backend.ts`（插件入口只导出 Loader 所需表面）；`src/unit.ts` 持有每个单元的语句与事务；`src/schema.ts` 负责打开数据库与布局版本。测试复用存储中心的 KV 契约套件，并在临时数据库文件上验证重开持久化、版本拒绝与双开防护。

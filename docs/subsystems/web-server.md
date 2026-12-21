@@ -279,6 +279,14 @@ getAdvertisedUrl(): string
 getOrigin(): string
 
 /**
+ * Register one readiness probe reported by the built-in `/readyz` route.
+ * @param name - probe name shown in the response when it fails.
+ * @param probe - resolves true when the capability is ready.
+ * @returns the disposer removing the probe.
+ */
+registerReadinessProbe(name: string, probe: () => boolean | Promise<boolean>): () => void
+
+/**
  * Register a named route. Duplicate (kind, path) throws — route patterns are
  * a composition-level contract, so a collision is a misconfiguration.
  * @param route - kind, path, and the owning handler or resource.
