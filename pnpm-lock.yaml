@@ -13742,6 +13742,19 @@ importers:
         specifier: workspace:*
         version: link:../storage
 
+  packages/storage/storage-sqlite:
+    dependencies:
+      '@deepseek-ai/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-storage':
+        specifier: workspace:*
+        version: link:../storage
+
   packages/subagent/subagent:
     dependencies:
       '@deepseek-ai/dsh-brand':
