@@ -15718,6 +15718,36 @@
           ]
         }
       ]
+    },
+    {
+      "id": "G85",
+      "name": "P3 Word 试点：工具运行中撤权",
+      "depends_on": [
+        "G82"
+      ],
+      "status": "in_progress",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应 4.1：提交前撤权必须清理暂存且不改动目标。通过官方 SDK 客户端在干净目录引擎上启动真实会话，用 2 万段落的大文档让 office_revise 仍在运行时收到工具开始通知，随后发送 shutdown；实测优雅退出 144 ms，目标文件不存在、工作区无 .delta-stage- 残留。App 内 asar/Electron 入口不能由 SDK 直接 spawn，因此 Python 运行时取 App 的打包产物，引擎取干净目录部署。",
+      "acceptance": [
+        {
+          "id": "G85-A01",
+          "description": "工具运行中撤权：shutdown 后进程优雅退出，目标未提交且无暂存残留",
+          "test_entry": "scripts/acceptance/word-midcall-revocation.mjs",
+          "commands": [
+            "node scripts/acceptance/word-midcall-revocation.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/word-midcall-revocation.mjs",
+            "scripts/acceptance/fixtures/word-fixture-llm.mjs",
+            "scripts/acceptance/fixtures/word-sample.mjs",
+            "packages/document/tool-office/src",
+            "packages/sdk/client",
+            "scripts/acceptance/engine-clean-room.mjs"
+          ],
+          "evidence": []
+        }
+      ]
     }
   ]
 }
