@@ -16159,6 +16159,31 @@
           ]
         }
       ]
+    },
+    {
+      "id": "G92",
+      "name": "P8 数据备份与恢复演练",
+      "depends_on": [
+        "G90"
+      ],
+      "status": "in_progress",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应 P8 数据恢复：复制便携版 home 与备份，最新会话流可读（32 条记录），截断后读取必须失败，恢复备份后会话流与 workspace 存储可读。全程只在临时副本上操作，不修改真实 home。网络与权限边界矩阵仍待补充。",
+      "acceptance": [
+        {
+          "id": "G92-A01",
+          "description": "真实 home 的备份/恢复演练：损坏被检测，恢复后会话流与工作区存储可读",
+          "test_entry": "scripts/acceptance/data-recovery.mjs",
+          "commands": [
+            "node scripts/acceptance/data-recovery.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/data-recovery.mjs"
+          ],
+          "evidence": []
+        }
+      ]
     }
   ]
 }
