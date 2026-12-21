@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-21T04:04:18.516Z",
+  "last_updated": "2026-12-21T04:41:01.179Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -12903,6 +12903,26 @@
         {
           "id": "G72-A01",
           "description": "DSH 正式能力逐项复核完成：每个缺失/差异能力均有源码证据支持的决策（KEEP/UPDATE/RESTORE/ADOPT/ADAPT/REPLACE/DEFER/REJECT/REMOVE），已决能力按阶段实施并验证。",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G73",
+      "name": "P3.01 企业集成能力专项",
+      "depends_on": [],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应《企业集成能力专项开发指令》G01：现有能力全面复核（源码证据，非目录名判断）。 KEEP：API 控制器（gateway、remotes、remote-access 及 session/settings/terminal/workspace/workspace-files/job 控制器）；Headless（bundle/headless + CLI profile）；Docker/Web（docker 目录、web-app、host/webserver）；ACP（acp、acp-app）；MCP（mcp-client）；Agent Team；Workflow；Sandbox；Storage（含 storage-sqlite）；Plugin Host（app-boot plugin-host、plugin-manager）；运行时日志。 ADAPT：企业身份与权限（现有 OAuth 登录与 Remote 权限可复用，缺 OIDC/服务身份与主体隔离）；企业凭据契约（credentials-* 可复用，缺外部密钥管理对接）；结构化审计（gateway 仅有零散审计字段）；服务化 API（gateway/remotes 已部分具备，缺统一任务生命周期接口）。 ADD：OpenAPI 业务接入（无实现）；A2A 协议（无实现）；Webhook（仅测试夹具引用 @deepseek-ai/dsh-webhook，仓库无该包）。 REMOVE：无。 DEFER：多租户、行业连接器市场（P2，按实际需求单独立项）。 后续按指令阶段实施 G02-G11（临时编号顺延到现有台账编号），安全机制与接口同步实施，最终通过 T01-T20 验收场景与三条真实业务闭环。",
+      "phase": "P3",
+      "acceptance": [
+        {
+          "id": "G73-A01",
+          "description": "企业集成专项完成：G01 复核结论有源码证据；G02-G11 按阶段实施；通过 T01-T20 验收场景与三条真实业务闭环（业务数据处理、跨 Agent 协作、事件驱动自动化），无 Mock 代替真实功能。",
           "test_entry": null,
           "commands": [],
           "inputs": [],
