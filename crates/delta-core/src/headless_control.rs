@@ -1499,8 +1499,7 @@ mod tests {
             .unwrap();
         let plane = Arc::new(CoreControlPlane::open(temp.path()).unwrap());
         let hub = Arc::new(EventHub::default());
-        let server =
-            HeadlessHttpServer::start(plane, hub, "127.0.0.1:0", "secret".into()).unwrap();
+        let server = HeadlessHttpServer::start(plane, hub, "127.0.0.1:0", "secret".into()).unwrap();
 
         let client = crate::a2a_protocol::A2aClient::new(
             &format!("http://{}", server.address()),
