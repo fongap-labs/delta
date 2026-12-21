@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 use serde_json::{json, Value};
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 
+use crate::a2a_protocol::{self, A2aService};
 use crate::CoreControlPlane;
 
 const MAX_REQUEST_BODY: usize = 64 * 1024;
@@ -405,6 +406,9 @@ impl HeadlessHttpServer {
         let shutdown = Arc::new(AtomicBool::new(false));
         let token = Arc::new(token);
         let active = Arc::new(AtomicUsize::new(0));
+        let a2a = Arc::new(
+            A2aService::open(plane.clone()).map_err(|error| format!("A2A service: {error}"))?,
+        );
         let join = {
             let server = server.clone();
             let hub = hub.clone();
@@ -427,6 +431,7 @@ impl HeadlessHttpServer {
                                 }
                                 let plane = plane.clone();
                                 let hub = hub.clone();
+                                let a2a = a2a.clone();
                                 let token = token.clone();
                                 let shutdown = shutdown.clone();
                                 let request_active = active.clone();
@@ -434,7 +439,7 @@ impl HeadlessHttpServer {
                                     .name("delta-headless-http-request".to_string())
                                     .spawn(move || {
                                         handle_request(
-                                            request, &plane, &hub, &token, &shutdown, address,
+                                            request, &plane, &hub, &a2a, &token, &shutdown, address,
                                         );
                                         request_active.fetch_sub(1, Ordering::Relaxed);
                                     });
@@ -480,6 +485,7 @@ fn handle_request(
     mut request: Request,
     plane: &CoreControlPlane,
     hub: &Arc<EventHub>,
+    a2a: &Arc<A2aService>,
     token: &str,
     shutdown: &Arc<AtomicBool>,
     address: SocketAddr,
@@ -520,7 +526,8 @@ fn handle_request(
         }
     };
     let path = parsed.path().to_string();
-    if !is_authorized(&request, token) {
+    // The Agent Card is the public discovery document; every other path needs the token.
+    if path != a2a_protocol::AGENT_CARD_PATH && !is_authorized(&request, token) {
         let body = br#"{"ok":false,"error":"unauthorized"}"#.to_vec();
         let length = body.len();
         let mut headers = json_headers();
@@ -536,6 +543,37 @@ fn handle_request(
         return;
     }
     match (&method, path.as_str()) {
+        (Method::Get, a2a_protocol::AGENT_CARD_PATH) => {
+            let host = host_header(&request).unwrap_or_else(|| address.to_string());
+            let url = format!("http://{host}{}", a2a_protocol::RPC_PATH);
+            let card = a2a.agent_card_for(&url, false);
+            respond_json(
+                request,
+                200,
+                serde_json::to_value(card).unwrap_or(Value::Null),
+            );
+        }
+        (Method::Post, a2a_protocol::RPC_PATH) => {
+            let version = header_value(&request, "a2a-version");
+            if let Err(error) = a2a_protocol::check_version(version.as_deref()) {
+                respond_json(request, 200, a2a_protocol::error_value(error));
+                return;
+            }
+            match read_json_body(&mut request) {
+                Ok(body) => match a2a_protocol::parse_request(body) {
+                    Ok(call) => {
+                        let response = a2a.handle(&call);
+                        respond_json(request, 200, a2a_protocol::response_value(&response));
+                    }
+                    Err(error) => respond_json(request, 200, a2a_protocol::error_value(error)),
+                },
+                Err(error) => respond_json(
+                    request,
+                    200,
+                    a2a_protocol::error_value(a2a::A2AError::parse_error(error)),
+                ),
+            }
+        }
         (Method::Get, "/healthz") => respond_json(
             request,
             200,
@@ -692,12 +730,16 @@ fn json_headers() -> Vec<Header> {
     ]
 }
 
-fn host_header(request: &Request) -> Option<String> {
+fn header_value(request: &Request, name: &str) -> Option<String> {
     request
         .headers()
         .iter()
-        .find(|item| item.field.as_str().as_str().eq_ignore_ascii_case("host"))
+        .find(|item| item.field.as_str().as_str().eq_ignore_ascii_case(name))
         .map(|item| item.value.as_str().to_string())
+}
+
+fn host_header(request: &Request) -> Option<String> {
+    header_value(request, "host")
 }
 
 /// The host part of a `Host` value, without an optional port or IPv6 brackets.
@@ -947,6 +989,130 @@ mod tests {
 
         let (status, _) = post("not json");
         assert_eq!(status, 400);
+    }
+
+    #[test]
+    fn the_agent_card_is_public_and_the_rpc_needs_the_token() {
+        let (server, _, _temp) = start();
+        let (code, _, text) = raw_exchange(
+            &server,
+            "GET /.well-known/agent-card.json HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
+        );
+        assert_eq!(code, 200);
+        let card: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(card["name"], "Delta");
+        assert_eq!(card["supportedInterfaces"][0]["protocolBinding"], "JSONRPC");
+        assert_eq!(card["supportedInterfaces"][0]["protocolVersion"], "1.0");
+        assert!(card["securitySchemes"]["bearer"].is_object(), "{card}");
+
+        let (code, _, _) = raw_exchange(
+            &server,
+            "POST /a2a HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}",
+        );
+        assert_eq!(code, 401);
+    }
+
+    #[test]
+    fn an_incompatible_a2a_version_is_refused_with_the_protocol_error() {
+        let (server, _, _temp) = start();
+        let body = r#"{"jsonrpc":"2.0","id":1,"method":"GetTask","params":{"id":"x"}}"#;
+        let request = format!(
+            "POST /a2a HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer secret\r\nA2A-Version: 2.0\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        );
+        let (code, _, text) = raw_exchange(&server, &request);
+        assert_eq!(code, 200);
+        let value: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(value["error"]["code"], -32009, "{value}");
+    }
+
+    #[test]
+    fn a_message_starts_a_task_and_get_task_follows_it() {
+        use crate::runtime::tests::{RetryMockProvider, RetryReply};
+
+        let temp = tempfile::tempdir().unwrap();
+        let provider = RetryMockProvider::start(vec![RetryReply::Complete("the answer")]);
+        let authority = crate::ModelAuthority::open(temp.path()).unwrap();
+        authority
+            .set_provider(
+                "mock",
+                Some("openai"),
+                &json!({
+                    "base_url": provider.base_url,
+                    "api_key": "test-key",
+                    "api_mode": "chat",
+                }),
+            )
+            .unwrap();
+        authority.add_model("mock:mock-model").unwrap();
+        authority.set_default_model("mock:mock-model").unwrap();
+        crate::egress::set_default_level(temp.path(), crate::egress::EgressLevel::Open, false)
+            .unwrap();
+        let plane = Arc::new(CoreControlPlane::open(temp.path()).unwrap());
+        let hub = Arc::new(EventHub::default());
+        let server =
+            HeadlessHttpServer::start(plane.clone(), hub, "127.0.0.1:0", "secret".into()).unwrap();
+        let rpc = |body: &Value| {
+            let text = body.to_string();
+            http_request(&server, "POST", "/a2a", Some("secret"), Some(text.as_str())).1
+        };
+
+        let message = a2a::Message::new(a2a::Role::User, vec![a2a::Part::text("hello")]);
+        let params = a2a::SendMessageRequest {
+            message,
+            configuration: None,
+            metadata: None,
+            tenant: None,
+        };
+        let sent = rpc(&json!({
+            "jsonrpc": "2.0", "id": 7, "method": "SendMessage",
+            "params": serde_json::to_value(params).unwrap(),
+        }));
+        assert_eq!(sent["jsonrpc"], "2.0", "{sent}");
+        assert_eq!(sent["id"], 7, "{sent}");
+        let task_id = sent["result"]["task"]["id"]
+            .as_str()
+            .expect("task id")
+            .to_string();
+        let context = sent["result"]["task"]["contextId"]
+            .as_str()
+            .expect("context id")
+            .to_string();
+        assert!(
+            sent["result"]["task"]["status"]["state"]
+                .as_str()
+                .unwrap()
+                .starts_with("TASK_STATE_"),
+            "{sent}"
+        );
+
+        wait_until(
+            || plane.runtime_state(&context)["active"] == false,
+            "the A2A task run to finish",
+        );
+        let got = rpc(
+            &json!({"jsonrpc": "2.0", "id": 8, "method": "GetTask", "params": {"id": task_id}}),
+        );
+        assert_eq!(
+            got["result"]["status"]["state"], "TASK_STATE_COMPLETED",
+            "{got}"
+        );
+        assert!(
+            got["result"]["status"]["message"]["parts"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("the answer"),
+            "{got}"
+        );
+
+        let missing =
+            rpc(&json!({"jsonrpc": "2.0", "id": 9, "method": "GetTask", "params": {"id": "nope"}}));
+        assert_eq!(missing["error"]["code"], -32001, "{missing}");
+
+        let cancel = rpc(
+            &json!({"jsonrpc": "2.0", "id": 10, "method": "CancelTask", "params": {"id": task_id}}),
+        );
+        assert_eq!(cancel["error"]["code"], -32002, "{cancel}");
     }
 
     #[test]

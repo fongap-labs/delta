@@ -131,6 +131,412 @@ pub fn skill_entries(rows: &[Value]) -> Vec<a2a::AgentSkill> {
     rows.iter().filter_map(skill_entry).collect()
 }
 
+/// Parse a JSON-RPC request body, mapping a malformed one to the protocol's own error.
+pub fn parse_request(body: Value) -> Result<a2a::JsonRpcRequest, a2a::A2AError> {
+    serde_json::from_value(body).map_err(|error| a2a::A2AError::invalid_request(error.to_string()))
+}
+
+/// An error answer as the JSON value the transport writes.
+pub fn error_value(error: a2a::A2AError) -> Value {
+    response_value(&a2a::JsonRpcResponse::error(
+        a2a::JsonRpcId::Null,
+        error.to_jsonrpc_error(),
+    ))
+}
+
+/// A JSON-RPC response as the JSON value the transport writes.
+pub fn response_value(response: &a2a::JsonRpcResponse) -> Value {
+    serde_json::to_value(response).unwrap_or(Value::Null)
+}
+
+// ---- server ---------------------------------------------------------------------------------
+
+/// The mandated discovery path for the Agent Card.
+pub const AGENT_CARD_PATH: &str = "/.well-known/agent-card.json";
+/// The JSON-RPC endpoint this server advertises in its card.
+pub const RPC_PATH: &str = "/a2a";
+/// JSON-RPC methods implemented by this server (A2A v1 uses PascalCase names).
+pub const METHOD_SEND_MESSAGE: &str = "SendMessage";
+pub const METHOD_GET_TASK: &str = "GetTask";
+pub const METHOD_CANCEL_TASK: &str = "CancelTask";
+
+const TASKS_FILENAME: &str = "a2a-tasks.json";
+const TASKS_VERSION: u32 = 1;
+const MAX_TASKS: usize = 2000;
+const MAX_CONTEXT_CHARS: usize = 128;
+/// The one workspace an A2A caller's runs may touch.
+const A2A_WORKSPACE: &str = "a2a-workspace";
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+struct TaskEntry {
+    session: String,
+    context: String,
+    created_at: f64,
+}
+
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
+struct TaskIndexFile {
+    #[serde(default = "index_version")]
+    version: u32,
+    #[serde(default)]
+    tasks: std::collections::BTreeMap<String, TaskEntry>,
+}
+
+fn index_version() -> u32 {
+    TASKS_VERSION
+}
+
+impl Default for TaskIndexFile {
+    fn default() -> Self {
+        Self {
+            version: TASKS_VERSION,
+            tasks: Default::default(),
+        }
+    }
+}
+
+/// The A2A task id → Delta session mapping. It is an index over the Runtime's
+/// own run state, not a second task engine: status always comes from the
+/// Runtime handle or the run ledger.
+struct TaskIndex {
+    path: std::path::PathBuf,
+    lock: std::sync::Mutex<()>,
+}
+
+impl TaskIndex {
+    fn open(state_dir: &std::path::Path) -> Result<Self, String> {
+        Ok(Self {
+            path: state_dir.join(TASKS_FILENAME),
+            lock: std::sync::Mutex::new(()),
+        })
+    }
+
+    fn read(&self) -> Result<TaskIndexFile, String> {
+        if !self.path.exists() {
+            return Ok(TaskIndexFile::default());
+        }
+        let text = std::fs::read_to_string(&self.path).map_err(|error| error.to_string())?;
+        let mut file: TaskIndexFile =
+            serde_json::from_str(&text).map_err(|error| error.to_string())?;
+        if file.version != TASKS_VERSION {
+            return Err(format!(
+                "unsupported A2A task index version: {}",
+                file.version
+            ));
+        }
+        file.tasks
+            .retain(|id, entry| !id.is_empty() && !entry.session.is_empty());
+        Ok(file)
+    }
+
+    fn write(&self, file: &TaskIndexFile) -> Result<(), String> {
+        let bytes = serde_json::to_vec_pretty(file).map_err(|error| error.to_string())?;
+        crate::durability::atomic_write(&self.path, &bytes).map_err(|error| error.to_string())
+    }
+
+    fn record(&self, task: &str, entry: TaskEntry) -> Result<(), String> {
+        let _guard = self
+            .lock
+            .lock()
+            .map_err(|_| "the A2A task index lock is poisoned".to_string())?;
+        let mut file = self.read()?;
+        file.tasks.insert(task.to_string(), entry);
+        while file.tasks.len() > MAX_TASKS {
+            let oldest = file
+                .tasks
+                .iter()
+                .min_by(|left, right| left.1.created_at.total_cmp(&right.1.created_at))
+                .map(|(id, _)| id.clone());
+            match oldest {
+                Some(id) => file.tasks.remove(&id),
+                None => break,
+            };
+        }
+        self.write(&file)
+    }
+
+    fn get(&self, task: &str) -> Result<Option<TaskEntry>, String> {
+        let _guard = self
+            .lock
+            .lock()
+            .map_err(|_| "the A2A task index lock is poisoned".to_string())?;
+        Ok(self.read()?.tasks.get(task).cloned())
+    }
+}
+
+/// The A2A JSON-RPC service. Every call maps onto a `CoreControlPlane` port:
+/// no policy, model routing or persistence is duplicated here.
+pub struct A2aService {
+    plane: std::sync::Arc<crate::CoreControlPlane>,
+    index: TaskIndex,
+    workspace: std::path::PathBuf,
+}
+
+impl A2aService {
+    pub fn open(plane: std::sync::Arc<crate::CoreControlPlane>) -> Result<Self, String> {
+        let state = plane.state_dir().to_path_buf();
+        let workspace = state.join(A2A_WORKSPACE);
+        std::fs::create_dir_all(&workspace).map_err(|error| error.to_string())?;
+        Ok(Self {
+            index: TaskIndex::open(&state)?,
+            workspace,
+            plane,
+        })
+    }
+
+    /// The discovery card, with `url` as the advertised JSON-RPC endpoint.
+    pub fn agent_card_for(&self, url: &str, supports_streaming: bool) -> a2a::AgentCard {
+        let skills = self
+            .plane
+            .skills()
+            .list(None)
+            .map(|rows| skill_entries(&rows))
+            .unwrap_or_default();
+        agent_card(url, env!("CARGO_PKG_VERSION"), skills, supports_streaming)
+    }
+
+    /// Dispatch one JSON-RPC request.
+    pub fn handle(&self, request: &a2a::JsonRpcRequest) -> a2a::JsonRpcResponse {
+        let id = request.id.clone();
+        let answer = match request.method.as_str() {
+            METHOD_SEND_MESSAGE => self.send_message(request.params.as_ref()).and_then(|task| {
+                serde_json::to_value(a2a::SendMessageResponse::Task(task))
+                    .map_err(|error| a2a::A2AError::internal(error.to_string()))
+            }),
+            METHOD_GET_TASK => self.get_task(request.params.as_ref()).and_then(|task| {
+                serde_json::to_value(task)
+                    .map_err(|error| a2a::A2AError::internal(error.to_string()))
+            }),
+            METHOD_CANCEL_TASK => self.cancel_task(request.params.as_ref()).and_then(|task| {
+                serde_json::to_value(task)
+                    .map_err(|error| a2a::A2AError::internal(error.to_string()))
+            }),
+            other => Err(a2a::A2AError::method_not_found(other)),
+        };
+        match answer {
+            Ok(result) => a2a::JsonRpcResponse::success(id, result),
+            Err(error) => a2a::JsonRpcResponse::error(id, error.to_jsonrpc_error()),
+        }
+    }
+
+    fn send_message(&self, params: Option<&Value>) -> Result<a2a::Task, a2a::A2AError> {
+        let request: a2a::SendMessageRequest = parse_params(params)?;
+        if request
+            .message
+            .parts
+            .iter()
+            .any(|part| !matches!(part.content, a2a::PartContent::Text(_)))
+        {
+            return Err(a2a::A2AError::content_type_not_supported());
+        }
+        let text = message_text(&request.message);
+        if text.trim().is_empty() {
+            return Err(a2a::A2AError::invalid_params(
+                "the message carries no text part",
+            ));
+        }
+        let context = request
+            .message
+            .context_id
+            .clone()
+            .filter(|id| !id.trim().is_empty())
+            .unwrap_or_else(|| format!("a2a-{}", uuid::Uuid::new_v4().simple()));
+        if context.chars().count() > MAX_CONTEXT_CHARS {
+            return Err(a2a::A2AError::invalid_params("the context id is too long"));
+        }
+        let model = self
+            .plane
+            .default_model_id()
+            .map_err(a2a::A2AError::internal)?;
+        let started = self.plane.start_runtime(
+            crate::RuntimeStartRequest {
+                session_id: context.clone(),
+                model_id: model,
+                user_input: text,
+                workspace: Some(self.workspace.to_string_lossy().to_string()),
+                attachments: None,
+                skill: None,
+                mode: None,
+                max_iterations: None,
+                max_retries: None,
+                source: Some(serde_json::json!({"transport": "a2a"})),
+                resume: None,
+            },
+            std::sync::Arc::new(A2aSink {
+                plane: self.plane.clone(),
+            }),
+        );
+        if started.get("ok").and_then(Value::as_bool) != Some(true) {
+            return Err(a2a::A2AError::internal(
+                started
+                    .get("error")
+                    .and_then(Value::as_str)
+                    .unwrap_or("the runtime refused the message")
+                    .to_string(),
+            ));
+        }
+        let task = started
+            .get("runId")
+            .and_then(Value::as_str)
+            .ok_or_else(|| a2a::A2AError::internal("the runtime returned no run id"))?
+            .to_string();
+        self.index
+            .record(
+                &task,
+                TaskEntry {
+                    session: context.clone(),
+                    context,
+                    created_at: now_seconds(),
+                },
+            )
+            .map_err(a2a::A2AError::internal)?;
+        self.task(&task)?
+            .ok_or_else(|| a2a::A2AError::task_not_found(&task))
+    }
+
+    fn get_task(&self, params: Option<&Value>) -> Result<a2a::Task, a2a::A2AError> {
+        let request: a2a::GetTaskRequest = parse_params(params)?;
+        self.task(&request.id)?
+            .ok_or_else(|| a2a::A2AError::task_not_found(&request.id))
+    }
+
+    fn cancel_task(&self, params: Option<&Value>) -> Result<a2a::Task, a2a::A2AError> {
+        let request: a2a::CancelTaskRequest = parse_params(params)?;
+        let Some(entry) = self
+            .index
+            .get(&request.id)
+            .map_err(a2a::A2AError::internal)?
+        else {
+            return Err(a2a::A2AError::task_not_found(&request.id));
+        };
+        let cancelled = self.plane.runtime_cancel(&entry.session);
+        if cancelled.get("ok").and_then(Value::as_bool) != Some(true)
+            || cancelled.get("cancelled").and_then(Value::as_bool) != Some(true)
+        {
+            return Err(a2a::A2AError::task_not_cancelable(&request.id));
+        }
+        self.task(&request.id)?
+            .ok_or_else(|| a2a::A2AError::task_not_found(&request.id))
+    }
+
+    /// The task as the Runtime knows it, or `None` for an unknown id.
+    fn task(&self, id: &str) -> Result<Option<a2a::Task>, a2a::A2AError> {
+        let Some(entry) = self.index.get(id).map_err(a2a::A2AError::internal)? else {
+            return Ok(None);
+        };
+        let live = self.plane.runtime_state(&entry.session);
+        let active = live.get("active").and_then(Value::as_bool).unwrap_or(false);
+        let live_state = live
+            .get("state")
+            .and_then(Value::as_str)
+            .unwrap_or("idle")
+            .to_string();
+        let ledger = self.ledger_status(id);
+        let state = if active {
+            match live_state.as_str() {
+                "waiting_approval" | "waiting_user" => a2a::TaskState::InputRequired,
+                _ => a2a::TaskState::Working,
+            }
+        } else {
+            match ledger.as_deref() {
+                Some("running") => a2a::TaskState::Working,
+                Some("ok") => a2a::TaskState::Completed,
+                Some("failed") => a2a::TaskState::Failed,
+                Some("interrupted") => a2a::TaskState::Canceled,
+                _ => match live_state.as_str() {
+                    "failed" => a2a::TaskState::Failed,
+                    "interrupted" => a2a::TaskState::Canceled,
+                    "completed" => a2a::TaskState::Completed,
+                    _ => a2a::TaskState::Submitted,
+                },
+            }
+        };
+        Ok(Some(a2a::Task {
+            id: id.to_string(),
+            context_id: entry.context.clone(),
+            status: a2a::TaskStatus {
+                state,
+                message: self.answer_message(&entry),
+                timestamp: None,
+            },
+            artifacts: None,
+            history: None,
+            metadata: None,
+        }))
+    }
+
+    /// The run's last lifecycle state from the ledger; it survives a restart.
+    fn ledger_status(&self, task: &str) -> Option<String> {
+        let ledger = self.plane.runtime_authorities().ledger();
+        let guard = ledger
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let reader = guard.reader().ok()?;
+        reader.run_status(task).ok()
+    }
+
+    /// The last assistant answer as an A2A message, for the task status.
+    fn answer_message(&self, entry: &TaskEntry) -> Option<a2a::Message> {
+        let messages = self.plane.session_messages(&entry.session).ok()?;
+        let items = messages.get("messages")?.as_array()?;
+        let last = items
+            .iter()
+            .rev()
+            .find(|item| item.get("role").and_then(Value::as_str) == Some("assistant"))?;
+        let text = last.get("content").and_then(Value::as_str)?;
+        if text.trim().is_empty() {
+            return None;
+        }
+        Some(a2a::Message {
+            message_id: format!("m_{}", uuid::Uuid::new_v4().simple()),
+            context_id: Some(entry.context.clone()),
+            task_id: None,
+            role: a2a::Role::Agent,
+            parts: vec![a2a::Part::text(text)],
+            metadata: None,
+            extensions: None,
+            reference_task_ids: None,
+        })
+    }
+}
+
+/// Relays Runtime frames into the durable session transcript.
+struct A2aSink {
+    plane: std::sync::Arc<crate::CoreControlPlane>,
+}
+
+impl crate::EventSink for A2aSink {
+    fn emit(&self, frame: Value) -> Result<(), String> {
+        self.plane.record_runtime_event(&frame)
+    }
+}
+
+fn parse_params<T: serde::de::DeserializeOwned>(
+    params: Option<&Value>,
+) -> Result<T, a2a::A2AError> {
+    serde_json::from_value(params.cloned().unwrap_or(Value::Null))
+        .map_err(|error| a2a::A2AError::invalid_params(error.to_string()))
+}
+
+fn message_text(message: &a2a::Message) -> String {
+    message
+        .parts
+        .iter()
+        .filter_map(|part| match &part.content {
+            a2a::PartContent::Text(text) => Some(text.as_str()),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn now_seconds() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_secs_f64())
+        .unwrap_or_default()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

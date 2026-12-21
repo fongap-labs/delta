@@ -121,6 +121,8 @@ delta-headless run \
 | `GET /inbox?session=<id>&state=pending` | 列出 Inbox 项 |
 | `POST /inbox/<id>/resolve` | 处理 Inbox 项，body 为 `{"resolution":"allow"}` |
 | `POST /control` | 通用 Runtime 操作，body 为 `{"op":"...", ...}`（见下） |
+| `GET /.well-known/agent-card.json` | A2A Agent Card（公开发现文档） |
+| `POST /a2a` | A2A JSON-RPC：`SendMessage`、`GetTask`、`CancelTask`；Bearer 认证，`A2A-Version` 头 |
 
 ```bash
 curl -H "Authorization: Bearer $DELTA_HEADLESS_HTTP_TOKEN" \
