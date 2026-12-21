@@ -12,14 +12,14 @@
 
 ## 构建
 
-仓库当前按 crate 构建，没有根级 Cargo workspace：
+`crates/` 是虚拟 Cargo workspace（成员共享一个锁文件）：
 
 ```bash
 cargo build --manifest-path crates/delta-core/Cargo.toml \
   --bin delta-headless --release
 ```
 
-产物位于 `crates/delta-core/target/release/delta-headless`（Windows 为 `.exe`）。
+产物位于 `crates/target/release/delta-headless`（Windows 为 `.exe`）。
 
 ## 自检
 
@@ -196,13 +196,14 @@ delta-headless serve --state-dir /data/delta --http-port 8766 \
 ```dockerfile
 FROM rust:1.89-bookworm AS build
 WORKDIR /src
-COPY crates/delta-core ./crates/delta-core
-COPY crates/delta-sdk ./crates/delta-sdk
+# The workspace manifest lists every member, so the whole crates/ tree must be present
+# even though only delta-core is built.
+COPY crates ./crates
 RUN cargo build --manifest-path crates/delta-core/Cargo.toml \
     --bin delta-headless --release
 
 FROM debian:bookworm-slim
-COPY --from=build /src/crates/delta-core/target/release/delta-headless /usr/local/bin/
+COPY --from=build /src/crates/target/release/delta-headless /usr/local/bin/
 ENV DELTA_STATE_DIR=/data
 VOLUME ["/data"]
 ENTRYPOINT ["delta-headless"]

@@ -492,14 +492,37 @@ fn validate_base_url(value: &str) -> Result<String, String> {
 
 fn origin_of(base_url: &str) -> String {
     match Url::parse(base_url) {
-        Ok(url) => format!(
-            "{}://{}:{}",
-            url.scheme(),
-            url.host_str().unwrap_or_default(),
-            url.port_or_known_default().unwrap_or(443)
-        ),
+        Ok(url) => {
+            // host_str() brackets an IPv6 literal already; keep it verbatim then.
+            let host = url.host_str().unwrap_or_default();
+            let host = if host.contains(':') && !host.starts_with('[') {
+                format!("[{host}]")
+            } else {
+                host.to_string()
+            };
+            format!(
+                "{}://{}:{}",
+                url.scheme(),
+                host,
+                url.port_or_known_default().unwrap_or(443)
+            )
+        }
         Err(_) => base_url.to_string(),
     }
+}
+
+/// Headers the transport owns; a spec parameter must not replace them.
+fn is_reserved_header(name: &str) -> bool {
+    matches!(
+        name.to_ascii_lowercase().as_str(),
+        "host"
+            | "content-length"
+            | "transfer-encoding"
+            | "connection"
+            | "authorization"
+            | "proxy-authorization"
+            | "cookie"
+    )
 }
 
 fn sanitize_tool_name(value: &str) -> String {
@@ -569,8 +592,10 @@ pub fn registrations(sources: &[OpenApiSource]) -> Vec<CapabilityRegistration> {
                 metadata: json!({
                     "risk_level": "medium",
                     "requires_approval": true,
+                    // Deliberately no "connector" key: the Runtime's execution gate reads it
+                    // as a connector-catalog name and would refuse this tool unless a
+                    // connector of that name happened to be connected.
                     "category": "connector",
-                    "connector": source.name,
                     "destination": "fixed_public",
                     "destination_url": source.base_url,
                     "openapi_source": source.name,
@@ -621,9 +646,29 @@ fn run_operation(
             other => other.to_string(),
         };
         match parameter.location.as_str() {
-            "path" => path = path.replace(&format!("{{{}}}", parameter.name), &encode(&text)),
+            "path" => {
+                // A dot segment would let a server's path normalization leave the
+                // allowlisted operation while keeping the configured host and credential.
+                if matches!(text.as_str(), "." | "..") {
+                    return CapabilityResult::failed(
+                        &job.job_id,
+                        &format!("{} is not a valid path segment", parameter.name),
+                        Some("arguments"),
+                    );
+                }
+                path = path.replace(&format!("{{{}}}", parameter.name), &encode(&text))
+            }
             "query" => query.push((parameter.name.clone(), text)),
-            "header" => headers.push((parameter.name.clone(), text)),
+            "header" => {
+                if is_reserved_header(&parameter.name) {
+                    return CapabilityResult::failed(
+                        &job.job_id,
+                        &format!("{} is set by the runtime, not by the spec", parameter.name),
+                        Some("arguments"),
+                    );
+                }
+                headers.push((parameter.name.clone(), text))
+            }
             _ => {}
         }
     }
@@ -833,7 +878,8 @@ mod tests {
                         "summary": "Get one pet",
                         "parameters": [
                             {"name": "verbose", "in": "query", "schema": {"type": "boolean"}},
-                            {"name": "X-Trace", "in": "header", "schema": {"type": "string"}}
+                            {"name": "X-Trace", "in": "header", "schema": {"type": "string"}},
+                            {"name": "Authorization", "in": "header", "schema": {"type": "string"}}
                         ],
                         "responses": {"200": {"description": "ok"}}
                     },
@@ -893,6 +939,13 @@ mod tests {
         assert_eq!(get.parameters["required"], json!(["id"]));
         assert_eq!(get.metadata["category"], "connector");
         assert_eq!(get.metadata["destination"], "fixed_public");
+        // The execution gate must not mistake an OpenAPI source for a connector.
+        assert!(
+            get.metadata.get("connector").is_none(),
+            "{:?}",
+            get.metadata
+        );
+        assert_eq!(get.metadata["openapi_source"], "pets");
         assert_eq!(get.grants.secrets, vec!["pets.auth"]);
         assert_eq!(get.grants.network, vec!["http://127.0.0.1:9"]);
     }
@@ -1049,6 +1102,36 @@ mod tests {
             .diagnostics
             .and_then(|diagnostics| diagnostics.error_message)
             .is_some_and(|message| message.contains("body is required")));
+    }
+
+    fn call_without_server(arguments: Value) -> crate::capability::CapabilityResult {
+        let (_dir, registrations) = setup(9);
+        let get = registrations
+            .iter()
+            .find(|registration| registration.tool_name == "openapi_pets_getpet")
+            .unwrap();
+        let mut job = CapabilityJob::new(&get.capability_id, "job-1", arguments);
+        job.secret_values
+            .insert("pets.auth".to_string(), "s3cret".to_string());
+        let control = CapabilityControl::new(Arc::new(AtomicBool::new(false)), Arc::new(|_| {}));
+        get.runner.run(&job, &control)
+    }
+
+    #[test]
+    fn a_dot_segment_path_value_is_refused_before_the_request() {
+        let result = call_without_server(json!({"id": ".."}));
+        assert_eq!(result.state, crate::capability::CapabilityExitState::Failed);
+    }
+
+    #[test]
+    fn a_spec_cannot_replace_a_transport_header() {
+        let result = call_without_server(json!({"id": "1", "Authorization": "stolen"}));
+        assert_eq!(result.state, crate::capability::CapabilityExitState::Failed);
+    }
+
+    #[test]
+    fn an_ipv6_origin_keeps_its_brackets() {
+        assert_eq!(origin_of("http://[::1]:8080/api"), "http://[::1]:8080");
     }
 
     #[test]

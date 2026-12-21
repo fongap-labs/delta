@@ -123,6 +123,9 @@ impl SkillScriptRunner {
             self.runtime.python.clone(),
             vec![
                 "-I".to_string(),
+                // -I ignores PYTHON* variables, so ask for UTF-8 mode explicitly.
+                "-X".to_string(),
+                "utf8".to_string(),
                 self.runtime.runner.to_string_lossy().to_string(),
                 script.script.to_string_lossy().to_string(),
             ],

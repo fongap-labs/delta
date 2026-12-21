@@ -23,6 +23,8 @@ import traceback
 
 ABI_VERSION = 2
 MAX_CAPTURE = 20000
+# The input travels in an environment variable, whose whole block is bounded.
+MAX_INPUT = 16000
 
 
 def _result(job_id: str, code: int, stdout: str, stderr: str) -> dict:
@@ -44,6 +46,10 @@ def _result(job_id: str, code: int, stdout: str, stderr: str) -> dict:
     return document
 
 
+def _emit(document: dict) -> None:
+    sys.stdout.write(json.dumps(document, ensure_ascii=False) + "\n")
+
+
 def main() -> None:
     raw = sys.stdin.readline()
     sys.stdin.read()  # the granted-secrets line; skill scripts get no secrets
@@ -51,12 +57,27 @@ def main() -> None:
         job = json.loads(raw)
     except json.JSONDecodeError:
         job = {}
+    if not isinstance(job, dict):
+        job = {}
     job_id = str(job.get("job_id", ""))
+    if len(sys.argv) < 2:
+        _emit(_result(job_id, 1, "", "the skill script path is missing"))
+        return
     script = sys.argv[1]
-    arguments = job.get("arguments") or {}
-    os.environ["DELTA_SKILL_INPUT"] = json.dumps(
-        arguments.get("input") or {}, ensure_ascii=False
-    )
+    arguments = job.get("arguments")
+    if not isinstance(arguments, dict):
+        arguments = {}
+    input_value = arguments.get("input")
+    if input_value is None:
+        input_value = {}
+    if not isinstance(input_value, dict):
+        _emit(_result(job_id, 1, "", "input must be an object"))
+        return
+    encoded_input = json.dumps(input_value, ensure_ascii=False)
+    if len(encoded_input) > MAX_INPUT:
+        _emit(_result(job_id, 1, "", f"input is larger than {MAX_INPUT} characters"))
+        return
+    os.environ["DELTA_SKILL_INPUT"] = encoded_input
     stdout, stderr = io.StringIO(), io.StringIO()
     code = 0
     try:
@@ -67,17 +88,13 @@ def main() -> None:
     except BaseException:
         traceback.print_exc(file=stderr)
         code = 1
-    sys.stdout.write(
-        json.dumps(
-            _result(
-                job_id,
-                code,
-                stdout.getvalue()[-MAX_CAPTURE:],
-                stderr.getvalue()[-MAX_CAPTURE:],
-            ),
-            ensure_ascii=False,
+    _emit(
+        _result(
+            job_id,
+            code,
+            stdout.getvalue()[-MAX_CAPTURE:],
+            stderr.getvalue()[-MAX_CAPTURE:],
         )
-        + "\n"
     )
 
 

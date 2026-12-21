@@ -82,11 +82,6 @@ impl EventHub {
         self.ready.notify_all();
     }
 
-    /// Wake waiting subscribers without ending the feed (used on server shutdown).
-    fn wake(&self) {
-        self.ready.notify_all();
-    }
-
     /// The id the next published event will get.
     fn head(&self) -> u64 {
         self.state
@@ -430,15 +425,19 @@ impl HeadlessHttpServer {
                                 let hub = hub.clone();
                                 let token = token.clone();
                                 let shutdown = shutdown.clone();
-                                let active = active.clone();
-                                let _ = thread::Builder::new()
+                                let request_active = active.clone();
+                                let spawned = thread::Builder::new()
                                     .name("delta-headless-http-request".to_string())
                                     .spawn(move || {
                                         handle_request(
                                             request, &plane, &hub, &token, &shutdown, address,
                                         );
-                                        active.fetch_sub(1, Ordering::Relaxed);
+                                        request_active.fetch_sub(1, Ordering::Relaxed);
                                     });
+                                if spawned.is_err() {
+                                    // The request was dropped with the failed thread; free its slot.
+                                    active.fetch_sub(1, Ordering::Relaxed);
+                                }
                             }
                             Ok(None) => {}
                             Err(_) => break,
@@ -464,7 +463,8 @@ impl HeadlessHttpServer {
 impl Drop for HeadlessHttpServer {
     fn drop(&mut self) {
         self.shutdown.store(true, Ordering::Relaxed);
-        self.hub.wake();
+        // Closing the hub ends SSE bodies at once instead of waiting out their keep-alive.
+        self.hub.close();
         self.server.unblock();
         if let Some(join) = self.join.take() {
             let _ = join.join();

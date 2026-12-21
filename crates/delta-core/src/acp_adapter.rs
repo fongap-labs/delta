@@ -10,6 +10,8 @@
 //! Current scope (see `docs/architecture/runtime-public-contract.md`):
 //! - one new session per Delta session; resuming an agent session is refused;
 //! - `fs/read_text_file` in the workspace; `fs/write_text_file` after approval; no terminals;
+//! - budget accounting covers wall time and tool calls: ACP v1 reports no model token
+//!   usage or currency-agnostic cost, so token and cost caps cannot be enforced here;
 //! - the protocol version is negotiated as exactly [`ACP_PROTOCOL_VERSION`].
 //!
 //! The wire schema is the published ACP v1 schema
@@ -39,6 +41,8 @@ const SETUP_TIMEOUT: Duration = Duration::from_secs(120);
 const CANCEL_GRACE: Duration = Duration::from_secs(2);
 /// Largest file an agent may ask Delta to write after the user approved it.
 const MAX_WRITE_BYTES: usize = 4 * 1024 * 1024;
+/// Largest file an agent may ask Delta to read into memory.
+const MAX_READ_BYTES: usize = 4 * 1024 * 1024;
 
 /// Drives one ACP agent process through the Delta [`AgentAdapter`] contract.
 pub struct AcpAgentAdapter {
@@ -106,7 +110,14 @@ impl AgentAdapter for AcpAgentAdapter {
                 while matches!(reader.read(&mut sink), Ok(count) if count > 0) {}
             });
         }
-        let (events, reader) = spawn_line_reader(stream);
+        let (events, reader) = match spawn_line_reader(stream) {
+            Ok(pair) => pair,
+            Err(error) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(AgentAdapterError::Spawn(error.to_string()));
+            }
+        };
         // Only a canonical workspace root can be a safe prefix for file reads.
         let workspace = request
             .workspace
@@ -138,7 +149,9 @@ impl AgentAdapter for AcpAgentAdapter {
 
 /// The same line-reader the process adapter uses, kept local until the two
 /// adapters can share it without a cross-module dependency cycle.
-fn spawn_line_reader(stream: Box<dyn Read + Send>) -> (Receiver<String>, JoinHandle<()>) {
+fn spawn_line_reader(
+    stream: Box<dyn Read + Send>,
+) -> std::io::Result<(Receiver<String>, JoinHandle<()>)> {
     let (tx, rx) = mpsc::channel();
     let handle = thread::Builder::new()
         .name("delta-acp-adapter-reader".to_string())
@@ -154,9 +167,8 @@ fn spawn_line_reader(stream: Box<dyn Read + Send>) -> (Receiver<String>, JoinHan
                     Err(_) => break,
                 }
             }
-        })
-        .expect("spawn the ACP adapter reader");
-    (rx, handle)
+        })?;
+    Ok((rx, handle))
 }
 
 /// One choice the agent offered for a permission request.
@@ -408,6 +420,7 @@ impl AcpSession {
                 }
             }
             Some("tool_call") => {
+                self.usage.tool_calls += 1;
                 let tool_call_id = string_field(update, "toolCallId");
                 let name = update
                     .get("name")
@@ -550,6 +563,15 @@ impl AcpSession {
             std::fs::canonicalize(raw).map_err(|error| format!("cannot read {raw}: {error}"))?;
         if !path.starts_with(workspace) {
             return Err("the path is outside the session workspace".to_string());
+        }
+        let size = std::fs::metadata(&path)
+            .map_err(|error| format!("cannot read {}: {error}", path.display()))?
+            .len();
+        if size > MAX_READ_BYTES as u64 {
+            return Err(format!(
+                "{} is larger than the {MAX_READ_BYTES}-byte read limit",
+                path.display()
+            ));
         }
         let text = std::fs::read_to_string(&path)
             .map_err(|error| format!("cannot read {}: {error}", path.display()))?;
@@ -756,9 +778,8 @@ impl Drop for AcpSession {
     fn drop(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
-        if let Some(reader) = self.reader.take() {
-            let _ = reader.join();
-        }
+        // Detach the reader: a grandchild that inherited the pipe must not block drop forever.
+        drop(self.reader.take());
     }
 }
 

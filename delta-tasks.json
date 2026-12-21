@@ -366,7 +366,7 @@
         "crates/delta-core/src/agent_config.rs",
         "crates/delta-core/src/lib.rs"
       ],
-      "implementation": "实现 ACP v1 客户端适配器：JSON-RPC over stdio、initialize 版本协商、session/new、session/prompt、session/update 映射、session/request_permission 转 Delta 审批、工作区内 fs/read_text_file、经审批的 fs/write_text_file（含工作区边界与大小校验）、session/cancel。AgentConfigStore 依据 descriptor 的 acp 协议选择该适配器；外部 Agent 未配置时不影响原生 Agent。",
+      "implementation": "实现 ACP v1 客户端适配器：JSON-RPC over stdio、initialize 版本协商、session/new、session/prompt、session/update 映射、session/request_permission 转 Delta 审批、工作区内 fs/read_text_file（4 MB 上限）、经审批的 fs/write_text_file（含工作区边界与大小校验）、session/cancel。工具调用数计入预算；ACP v1 不提供 token/成本用量，因此只支持时间与工具数上限。Drop 不等待 reader 线程，避免孙进程持有管道时永久阻塞。AgentConfigStore 依据 descriptor 的 acp 协议选择该适配器；外部 Agent 未配置时不影响原生 Agent。",
       "acceptance": "实现 ACP 客户端适配器（JSON-RPC），外部 Agent 不可用时不影响原生能力，并有 mock 端到端测试。",
       "evidence": [
         "cargo test -p delta-core --lib acp_adapter: 10 passed / 2 ignored（mock 子进程与真实 Agent）",
@@ -405,8 +405,8 @@
       "implementation": "新增 OpenAPI 3 适配器：从 <state>/openapi.json 读取源配置，解析 JSON 规范，只为显式 allowlist 中的 operation 各注册一个能力工具。参数（path/query/header/JSON body）转为工具 schema，$ref 有界解析；认证值来自 secret grant；注册声明网络 origin、connector 分类、fixed_public 目的地与审批元数据。执行使用本轮代理、10s 连接/60s 请求超时、拒绝重定向、响应上限 1 MB，并把 HTTP 错误映射为失败结果。",
       "acceptance": "从规范发现并注册接口，统一参数、认证、权限、超时、错误与结果；不自动暴露未授权接口。",
       "evidence": [
-        "cargo test -p delta-core --lib openapi: 7 passed",
-        "覆盖：仅 allowlist 注册、$ref 参数解析、spec 路径越界拒绝、未知 operation 拒绝、真实本地 HTTP 服务器的 GET（路径替换/查询/认证头）与 POST（JSON body）、含 CR/LF 的 header 值被拒绝且不发请求、必需的 body 缺失时在发请求前失败",
+        "cargo test -p delta-core --lib openapi: 10 passed",
+        "覆盖：仅 allowlist 注册、$ref 参数解析、spec 路径越界拒绝、未知 operation 拒绝、真实本地 HTTP 服务器的 GET（路径替换/查询/认证头）与 POST（JSON body）、含 CR/LF 的 header 值被拒绝且不发请求、必需的 body 缺失时在发请求前失败、路径参数 . / .. 拒绝、规范不能覆盖传输层 header、IPv6 origin、metadata 不含 connector 门禁键",
         "cargo check -p delta-core --all-targets --locked 通过"
       ],
       "blocker": null
