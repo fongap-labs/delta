@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-21T02:43:25.118Z",
+  "last_updated": "2026-12-21T04:17:19.485Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -2405,6 +2405,18 @@
               "input_fingerprint": "sha256:05b3b33c6c10a6e5e90d3e9a05d893564dc0ff28a1a0fc835495b883b744ee31",
               "recorded_at": "2026-12-20T13:18:01.492Z",
               "pr": null
+            },
+            {
+              "source_sha": "f98e971dbd4a5a70af14472e0da77febbb9da376",
+              "command": "pnpm exec tsx scripts/verify-subsystem-pages.ts",
+              "test_entry": "scripts/verify-subsystem-pages.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:ba94c5a832cec37bf6608d7c17deb8ebdc7918186e390a2ead19bd5104e6d34d",
+              "input_fingerprint": "sha256:b7884fe96b6a31fcef883beafa8112a3c17652a858cf9f357a4086a8dfcabb13",
+              "recorded_at": "2026-12-21T04:16:43.885Z",
+              "pr": null
             }
           ]
         }
@@ -2715,6 +2727,30 @@
               "artifact_digest": "sha256:5d1b12442565eefb21ad55f53e181c070d3c6c2c26a5ac7b38424f7651484d83",
               "input_fingerprint": "sha256:52523894308776175fd89a2e1a9bc5fcfc471da2949c6cd5800c2a4adbbed7df",
               "recorded_at": "2026-12-20T13:23:37.219Z",
+              "pr": null
+            },
+            {
+              "source_sha": "f98e971dbd4a5a70af14472e0da77febbb9da376",
+              "command": "pnpm exec tsx scripts/verify-dependency-gate.ts",
+              "test_entry": "scripts/verify-dependency-gate.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:25e7a44cc93edca7088f1bc032dea9ae161257c6b4d4a54844822ed5a8fe747f",
+              "input_fingerprint": "sha256:8f3f215e9c275fe9c3c00b031a46bd107eda7d8d163cb1e6e762f775364b6627",
+              "recorded_at": "2026-12-21T04:16:45.608Z",
+              "pr": null
+            },
+            {
+              "source_sha": "f98e971dbd4a5a70af14472e0da77febbb9da376",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/package-graph.spec.ts scripts/verify-dependency-gate.spec.ts",
+              "test_entry": "scripts/verify-dependency-gate.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:08666ebac62fe27135fb2af8362efc96bc315197d20358086c3278e798edec4b",
+              "input_fingerprint": "sha256:8f3f215e9c275fe9c3c00b031a46bd107eda7d8d163cb1e6e762f775364b6627",
+              "recorded_at": "2026-12-21T04:16:47.755Z",
               "pr": null
             }
           ]
@@ -3139,6 +3175,30 @@
               "input_fingerprint": "sha256:d53c23fcb5cc2feb926679e7268cfb786a89420a5b20950bc28f180c177a6db7",
               "recorded_at": "2026-12-20T13:24:07.218Z",
               "pr": null
+            },
+            {
+              "source_sha": "f98e971dbd4a5a70af14472e0da77febbb9da376",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-repository-references.spec.ts",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:2f2aa599ad30d4f7c4ad4cbd7f201679e290af8a4cbccaa1c8123a5c61e37c18",
+              "input_fingerprint": "sha256:d53c23fcb5cc2feb926679e7268cfb786a89420a5b20950bc28f180c177a6db7",
+              "recorded_at": "2026-12-21T04:17:01.156Z",
+              "pr": null
+            },
+            {
+              "source_sha": "f98e971dbd4a5a70af14472e0da77febbb9da376",
+              "command": "pnpm exec tsx scripts/verify-repository-references.ts",
+              "test_entry": "scripts/verify-repository-references.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:44fb7d78c974435b4d0ddfa407f2b3631fba7cd8c7476902f44e7fdbcb3c97a8",
+              "input_fingerprint": "sha256:d53c23fcb5cc2feb926679e7268cfb786a89420a5b20950bc28f180c177a6db7",
+              "recorded_at": "2026-12-21T04:17:06.394Z",
+              "pr": null
             }
           ]
         }
@@ -3312,6 +3372,18 @@
               "input_fingerprint": "sha256:644c7e901c19f4a072905097efb16fc4555f9699d89f346388acf4de48587138",
               "recorded_at": "2026-12-20T13:18:03.564Z",
               "pr": null
+            },
+            {
+              "source_sha": "f98e971dbd4a5a70af14472e0da77febbb9da376",
+              "command": "pnpm exec tsx scripts/verify-product-neutrality.ts",
+              "test_entry": "scripts/verify-product-neutrality.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
+              "input_fingerprint": "sha256:e94c8abbe6605ddc8ef2ee06993ceff4e21687f69bb64b669fe8e4e28d893e44",
+              "recorded_at": "2026-12-21T04:17:07.423Z",
+              "pr": null
             }
           ]
         },
@@ -3471,6 +3543,18 @@
               "input_fingerprint": "sha256:8e8b4570583a3e0ce8fbf2b49a4cb899c66cfa7dabe0c253989a104333f5d2d6",
               "recorded_at": "2026-12-20T13:18:46.875Z",
               "pr": null
+            },
+            {
+              "source_sha": "f98e971dbd4a5a70af14472e0da77febbb9da376",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-product-use.spec.ts",
+              "test_entry": "scripts/verify-product-use.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:1379396ed253e6a05e63769b85f867bcb7e2b0f8e6d30edfdd2ed893672a529d",
+              "input_fingerprint": "sha256:8e8b4570583a3e0ce8fbf2b49a4cb899c66cfa7dabe0c253989a104333f5d2d6",
+              "recorded_at": "2026-12-21T04:17:12.927Z",
+              "pr": null
             }
           ]
         }
@@ -3617,6 +3701,18 @@
               "artifact_digest": "sha256:44fb7d78c974435b4d0ddfa407f2b3631fba7cd8c7476902f44e7fdbcb3c97a8",
               "input_fingerprint": "sha256:bf3d2d670a4769a7e35f043f2a9efde1015eb3a45db4ea4abfb8fd12d2ce962c",
               "recorded_at": "2026-12-20T13:19:21.031Z",
+              "pr": null
+            },
+            {
+              "source_sha": "f98e971dbd4a5a70af14472e0da77febbb9da376",
+              "command": "pnpm exec tsx scripts/verify-repository-references.ts",
+              "test_entry": "scripts/verify-repository-references.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:44fb7d78c974435b4d0ddfa407f2b3631fba7cd8c7476902f44e7fdbcb3c97a8",
+              "input_fingerprint": "sha256:c50587730c41b8be200c420ce6d58f04a56bdd25b4b82786fdc549de439fd524",
+              "recorded_at": "2026-12-21T04:17:19.483Z",
               "pr": null
             }
           ]
@@ -12705,7 +12801,7 @@
       "status": "pending",
       "pr": null,
       "blocked_reason": null,
-      "notes": "对应专项指令《DSH 正式能力复核与选择性吸收》。 审计基线（2026-12-21 固定）：Delta custom e477fc67542ea9fd447ac1bb03f0dea0d6983753；DSH master 9e7a0955611d0ce6ad198b8b750cbb90ee1d120b。 清单（源码枚举 packages/*/*，排除 packages/experimental）：上游正式包 359、Delta 325；缺失 47、Delta 独有 13。 Delta 独有：workflow 栈（workflow、workflow-ptc、tool-workflow、ui-workflow-run）、tool-office、tool-executor-native/ptc，以及 @delta 自有包（memory、product-brand、browser-use、computer-use、forge、worktree）。 P0 结论（S01-S06 包组级源码对比）：无功能缺口，Delta 覆盖上游功能包；差异仅限下列 REJECT 与 KEEP 项。 REJECT（隐私、遥测、官方账号或 API 绑定，或依赖被排除的 Exec Host）：anonymous-user-id、client-product-analytics、host-environment、host-product-telemetry-otel、otel、session-telemetry、session-telemetry-otel、plugin-package-inventory-deepseek、session-log-deepseek、client-ui-settings-session-log、fs-exec-host。 KEEP（Delta 已有等价或更优实现）：session-data、session-store、session-data-persisted、tool-document（tool-office）、tool-registry-native、tool-registry-ptc（tool-executor-native/ptc）、latest-reminder、working-directory-context、util-bwrap、util-file-operations。 ADAPT（已实施）：storage-sqlite（PR #445，存储中心 KV 契约与 SQLite 行为 24 项测试通过）。 DEFER（正式能力但非当前缺口，实施前须逐项读取上游与 Delta 源码确认）：ssh、fs-ssh、sandbox-ssh、subprocess-ssh、ssh-helper-runtime、cua、cua-windows、cua-macos、cua-mcp、cua-animations、app-cast、shared-texture、frame-forwarding、client-ui-react、client-ui-responsive、client-ui-device-info、client-script-realm-iframe、sdk-preset、device-hub、remote-config、progress-updates、client-ui-message-feedback、command-feedback、message-feedback、deepseek-chat-import。 未吸收的实验性能力：以上游 packages/experimental/README.md 与策略文件为准，不引入、不预埋依赖。",
+      "notes": "对应专项指令《DSH 正式能力复核与选择性吸收》。 审计基线（2026-12-21 固定）：Delta custom 与 DSH master 的当日最新提交；上游导入来源记录见 upstream.lock.json。 清单（源码枚举 packages/*/*，排除 packages/experimental）：上游正式包 359、Delta 325；缺失 47、Delta 独有 13。 Delta 独有：workflow 栈（workflow、workflow-ptc、tool-workflow、ui-workflow-run）、tool-office、tool-executor-native/ptc，以及 @delta 自有包（memory、product-brand、browser-use、computer-use、forge、worktree）。 P0 结论（S01-S06 包组级源码对比）：无功能缺口，Delta 覆盖上游功能包；差异仅限下列 REJECT 与 KEEP 项。 REJECT（隐私、遥测、官方账号或 API 绑定，或依赖被排除的 Exec Host）：anonymous-user-id、client-product-analytics、host-environment、host-product-telemetry-otel、otel、session-telemetry、session-telemetry-otel、plugin-package-inventory-deepseek、session-log-deepseek、client-ui-settings-session-log、fs-exec-host。 KEEP（Delta 已有等价或更优实现）：session-data、session-store、session-data-persisted、tool-document（tool-office）、tool-registry-native、tool-registry-ptc（tool-executor-native/ptc）、latest-reminder、working-directory-context、util-bwrap、util-file-operations。 ADAPT（已实施）：storage-sqlite（PR #445，存储中心 KV 契约与 SQLite 行为 24 项测试通过）。 DEFER（正式能力但非当前缺口，实施前须逐项读取上游与 Delta 源码确认）：ssh、fs-ssh、sandbox-ssh、subprocess-ssh、ssh-helper-runtime、cua、cua-windows、cua-macos、cua-mcp、cua-animations、app-cast、shared-texture、frame-forwarding、client-ui-react、client-ui-responsive、client-ui-device-info、client-script-realm-iframe、sdk-preset、device-hub、remote-config、progress-updates、client-ui-message-feedback、command-feedback、message-feedback、deepseek-chat-import。 未吸收的实验性能力：以上游 packages/experimental/README.md 与策略文件为准，不引入、不预埋依赖。 调用方决定（2026-12-21）：此前已裁剪的隐私、账户、内置模型等能力不吸收。",
       "phase": "P2",
       "acceptance": [
         {
