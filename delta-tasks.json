@@ -444,7 +444,7 @@
         "a_cancelled_delegate_does_not_fall_back: 1 passed（用户取消后不执行原生轮次）",
         "a_real_acp_delegate_failure_falls_back_to_native: 1 passed（真实 opencode acp 因预算失败 → 原生回退，3.8s）"
       ],
-      "blocker": "Delegate 尚未接入产品 RuntimeHandle 的运行路径（RuntimeHandle 只暴露 run/resume，需要把 delegate 设计为一等运行模式）；当前回退策略在 RuntimeHost API 层可用并已验证。"
+      "blocker": "Delegate 接入 RuntimeHandle 需要先定义 delegate 轮次的账本语义：RuntimeHost::run 自己写 run.started/run.completed，若在外层再包一层 run 或在同一 run 内回退会产生非法状态转换。需要一次运行生命周期设计（delegate 是否算一个 Run、成功后如何持久化消息与 turn 事件），不是缺凭据；当前回退策略在 RuntimeHost API 层可用并已验证。"
     },
     {
       "id": "P3-MEM-01",
