@@ -51,7 +51,10 @@ describe('assertAllowedTarget', () => {
   it('accepts public http(s) targets only', () => {
     expect(() => { assertAllowedTarget(new URL('https://api.example.test/items')) }).not.toThrow()
     expect(() => { assertAllowedTarget(new URL('ftp://example.test/x')) }).toThrow(/protocol/)
-    expect(() => { assertAllowedTarget(new URL('https://user:pass@example.test/x')) }).toThrow(/credentials in the URL/)
+    const credentialed = new URL('https://example.test/x')
+    credentialed.username = 'user'
+    credentialed.password = 'pass'
+    expect(() => { assertAllowedTarget(credentialed) }).toThrow(/credentials in the URL/)
   })
 
   it('refuses loopback and private-network literals unless allowed', () => {
