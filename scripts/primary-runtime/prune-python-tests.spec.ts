@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
 import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
+import { runInNewContext } from 'node:vm'
 import { zipSync } from 'fflate'
 import { expect, it } from 'vitest'
 import lock from './lock.json' with { type: 'json' }
@@ -30,7 +31,12 @@ it('preserves native ASAR placement beyond the glob pattern size limit', async (
   try {
     const store = resolve('node_modules/.pnpm')
     const installed = (await readdir(store)).find(name => name.startsWith('@electron+asar@'))!
-    const asar = createRequire(import.meta.url)(join(store, installed, 'node_modules/@electron/asar'))
+    const asar = createRequire(import.meta.url)(join(store, installed, 'node_modules/@electron/asar')) as {
+      createPackageWithOptions(source: string, archive: string, options: { unpack: string }): Promise<void>
+      uncacheAll(): void
+      statFile(archive: string, file: string): { unpacked: boolean }
+      extractFile(archive: string, file: string): Buffer
+    }
     const source = join(root, 'source')
     const relative = `node_modules/scoped-native-package/${'nested-resource-directory-'.repeat(3)}`
     const directory = join(source, relative)
@@ -180,7 +186,7 @@ it('removes release metadata without rewriting native bytes', async () => {
     const functional = await readFile(join(root, 'functional.js'), 'utf8')
     expect(functional).not.toContain(marker)
     expect(functional).not.toContain(email)
-    expect(new Function(`${functional}; return [marker, contact]`)()).toEqual([marker, email])
+    expect(runInNewContext(`${functional}\n[marker, contact]`)).toEqual([marker, email])
     expect(await readFile(join(root, 'PIL', 'ImageFont.py'), 'utf8')).toContain('A\\x4bIA')
     await expect(readFile(join(root, 'PIL', '__pycache__', 'ImageFont.pyc'))).rejects.toMatchObject({ code: 'ENOENT' })
     await expect(readFile(join(root, 'demo-1.0.0.dist-info', 'DELVEWHEEL'))).rejects.toMatchObject({ code: 'ENOENT' })

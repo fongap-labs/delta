@@ -98,19 +98,20 @@ function LockSessionDialog({ request, close, authenticatorStatus, beginAuthentic
   const [isPending, setPending] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => {
-    let isCurrent = true
+    const current = { active: true }
+    const isActive = (): boolean => current.active
     void authenticatorStatus().then(async ({ configured: isConfigured }) => {
-      if (!isCurrent) return
+      if (!isActive()) return
       if (isConfigured) {
         setStage('verify')
         return
       }
       const setup = await beginAuthenticatorSetup()
-      if (!isCurrent) return
+      if (!isActive()) return
       setUri(setup.uri)
       setStage('enroll')
-    }).catch((reason: unknown) => { if (isCurrent) setError(errorMessage(reason, t)) })
-    return () => { isCurrent = false }
+    }).catch((reason: unknown) => { if (isActive()) setError(errorMessage(reason, t)) })
+    return () => { current.active = false }
   }, [authenticatorStatus, beginAuthenticatorSetup, t])
   const submit = async (): Promise<void> => {
     if (!/^\d{6}$/.test(code)) {

@@ -210,7 +210,7 @@ export class LocaleRuntime {
    * visibly selected in the settings row.
    * @returns an explicit preference, or the system-following sentinel.
    */
-  getSelection(): LocaleId | typeof SYSTEM_LOCALE_ID {
+  getSelection(): LocaleId {
     return this.preference ?? SYSTEM_LOCALE_ID
   }
 

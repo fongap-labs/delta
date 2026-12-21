@@ -52,7 +52,8 @@ export function connectDesktopBackend(
   const preferences = async (): Promise<DesktopPreferences> => {
     const settings = await invoke({ namespace: 'settings', method: 'describe', args: {} })
     if (!record(settings) || !Array.isArray(settings.namespaces)) throw new Error('desktop bootstrap: settings unavailable')
-    const theme = settings.namespaces.find(item => record(item) && item.ns === 'ui-theme')
+    const namespaces: unknown[] = settings.namespaces
+    const theme = namespaces.find(item => record(item) && item.ns === 'ui-theme')
     const preference = record(theme) && record(theme.value) ? theme.value.preference : undefined
     return {
       localePreference: localePreference(settings.namespaces),

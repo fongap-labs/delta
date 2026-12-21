@@ -52,7 +52,7 @@ async function resolveAddresses(hostname: string, signal: AbortSignal): Promise<
     signal.addEventListener('abort', onAbort, { once: true })
   })
   try {
-    const addresses = await Promise.race([lookup(hostname, { all: true, verbatim: true }), aborted])
+    const addresses = await Promise.race([lookup(hostname, { all: true, order: 'verbatim' }), aborted])
     return addresses.map(({ address }) => address)
   } finally {
     if (onAbort !== undefined) signal.removeEventListener('abort', onAbort)

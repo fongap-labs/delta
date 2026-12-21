@@ -133,6 +133,11 @@ export async function approveExistingEntry<T extends { workspaceId: string; subj
   return { entry }
 }
 
+/** Whether a caller-supplied value is one of the accepted memory kinds. */
+export function isMemoryKind(value: string): value is 'fact' | 'preference' | 'decision' {
+  return value === 'fact' || value === 'preference' || value === 'decision'
+}
+
 /** Validate and bound a caller-supplied string. */
 export function boundedString(value: unknown, field: string, maximum: number): string {
   if (typeof value !== 'string' || value.trim().length === 0 || value.length > maximum) {

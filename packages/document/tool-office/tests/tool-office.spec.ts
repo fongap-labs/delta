@@ -951,7 +951,7 @@ describe('revise', () => {
     expect(JSON.parse(text(listed))).toMatchObject({ paragraphs: [{ index: 1, text: 'same text' }, { index: 2, text: 'same text' }] })
     const edited = await office(ctx, { operation: 'revise', input: 'paragraphs.docx', output: 'paragraphs-edited.docx', paragraph: 2, paragraph_text: 'changed' })
     expect(edited.isError, text(edited)).toBe(false)
-    expect(JSON.parse(text(edited)).applied).toContainEqual({ op: 'set_paragraph', index: 2, matched: true })
+    expect((JSON.parse(text(edited)) as { applied: unknown }).applied).toContainEqual({ op: 'set_paragraph', index: 2, matched: true })
     expect((await office(ctx, { operation: 'revise', input: 'paragraphs-edited.docx', output: 'paragraphs-accepted.docx', resolve: 'accept' })).isError).toBe(false)
     const body = execFileSync(bundledPython!, ['-c', 'from docx import Document\nprint("|".join(p.text for p in Document("paragraphs-accepted.docx").paragraphs))'], { cwd: dir, encoding: 'utf8' })
     expect(body.trim()).toBe('same text|changed')

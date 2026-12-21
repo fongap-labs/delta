@@ -71,6 +71,11 @@ export class AgentTurnBudget {
     return this.outputTokens >= this.options.maxOutputTokensPerTurn ? 'limit' : undefined
   }
 
+  /** Whether a stop reason is recorded, read without control-flow narrowing at the caller. */
+  hasOutputBudgetStop(): boolean {
+    return this.outputBudgetStopReason !== undefined
+  }
+
   /** Whether the next step would exceed the configured per-turn step count. */
   shouldStopBeforeNextStep(completedSteps: number): boolean {
     const limit = this.options.maxStepsPerTurn

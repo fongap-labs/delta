@@ -4,7 +4,7 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-user-approval'
 import en from './locale/en-US.json' with { type: 'json' }
 import zh from './locale/zh-CN.json' with { type: 'json' }
-import { approvalExec, approvalText, boundedString, requestApproval, requireWorkspace, serialize } from './guards.ts'
+import { approvalExec, approvalText, boundedString, isMemoryKind, requestApproval, requireWorkspace, serialize } from './guards.ts'
 
 export type MemoryKind = 'fact' | 'preference' | 'decision'
 
@@ -96,8 +96,8 @@ export function registerMemoryTools(
     async execute(args, rawExec) {
       const exec = approvalExec(rawExec)
       const workspaceId = boundedString(args.workspace_id, 'Workspace ID', 128)
-      const kind = args.kind
-      if (kind !== 'fact' && kind !== 'preference' && kind !== 'decision') {
+      const kind: string = args.kind
+      if (!isMemoryKind(kind)) {
         throw new Error('Memory kind must be fact, preference, or decision')
       }
       const text = validText(args.text)

@@ -840,7 +840,7 @@ function updateDocument(source: string, change: PersistenceChangeRecord, prose?:
   const headings = ['概述', '兼容性', '验证']
   for (const [index, text] of [prose.summary, prose.compatibility, prose.verification].entries()) {
     const lines = source.split('\n')
-    const heading = '### ' + headings[index]
+    const heading = '### ' + (headings[index] ?? '')
     const start = lines.indexOf(heading)
     if (start < 0 || lines.lastIndexOf(heading) !== start) throw new Error('--prose requires one ' + heading + ' section in the existing record')
     let end = lines.findIndex((line, lineIndex) => lineIndex > start && /^### /u.test(line))

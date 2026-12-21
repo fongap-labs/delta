@@ -58,18 +58,18 @@ interface Sources {
   dark: ThemeSource
 }
 
-function readJson<T>(path: string): T {
-  return JSON.parse(readFileSync(path, 'utf8')) as T
+function readJson(path: string): unknown {
+  return JSON.parse(readFileSync(path, 'utf8')) as unknown
 }
 
 function loadSources(): Sources {
   return {
-    primitive: readJson<PrimitiveSource>(paths.primitive),
-    semantic: readJson<TokenSource>(paths.semantic),
-    component: readJson<TokenSource>(paths.component),
-    platform: readJson<PlatformSource>(paths.platform),
-    light: readJson<ThemeSource>(paths.light),
-    dark: readJson<ThemeSource>(paths.dark),
+    primitive: readJson(paths.primitive) as PrimitiveSource,
+    semantic: readJson(paths.semantic) as TokenSource,
+    component: readJson(paths.component) as TokenSource,
+    platform: readJson(paths.platform) as PlatformSource,
+    light: readJson(paths.light) as ThemeSource,
+    dark: readJson(paths.dark) as ThemeSource,
   }
 }
 
@@ -108,9 +108,9 @@ function cssValue(value: string, theme: 'light' | 'dark'): string {
 }
 
 function validateSources(sources: Sources): void {
-  ensure(sources.primitive.schemaVersion === 1, 'Unsupported primitive schema version.')
-  ensure(sources.semantic.schemaVersion === 1 && sources.component.schemaVersion === 1, 'Unsupported token schema version.')
-  ensure(sources.platform.schemaVersion === 1, 'Unsupported platform schema version.')
+  ensure((sources.primitive.schemaVersion as number) === 1, 'Unsupported primitive schema version.')
+  ensure((sources.semantic.schemaVersion as number) === 1 && (sources.component.schemaVersion as number) === 1, 'Unsupported token schema version.')
+  ensure((sources.platform.schemaVersion as number) === 1, 'Unsupported platform schema version.')
   ensure(/^#[\da-f]{6}$/i.test(sources.primitive.brand.primary.light), 'Light brand primary must be a six-digit hex color.')
   ensure(/^#[\da-f]{6}$/i.test(sources.primitive.brand.primary.dark), 'Dark brand primary must be a six-digit hex color.')
   ensure(sources.primitive.brand.iconForeground === undefined
@@ -209,8 +209,14 @@ function quoteTypeScriptString(value: string): string {
   return `'${escaped}'`
 }
 
+/** Stringify JSON while keeping the runtime possibility of an unserializable value visible. */
+function stringifyJson(value: unknown): string | undefined {
+  const result: unknown = JSON.stringify(value, null, 2)
+  return typeof result === 'string' ? result : undefined
+}
+
 function stringifyTypeScript(value: unknown): string {
-  const json = JSON.stringify(value, null, 2)
+  const json = stringifyJson(value)
   ensure(json !== undefined, 'Cannot serialize an undefined TypeScript design output.')
   const serialized = json.replace(/"(?:\\.|[^"\\])*"/g, literal => quoteTypeScriptString(JSON.parse(literal) as string))
   return serialized.replace(/\n(\s*)([\]}])/g, ',\n$1$2')
@@ -295,7 +301,8 @@ function generateOutputs(sources: Sources, layers: Map<string, string>): Record<
     ' * @returns the declared value.',
     ' */',
     'export function getDesignTokenValue(name: DesignTokenName, theme: DesignTokenTheme): string {',
-    '  const value = DESIGN_TOKEN_VALUES[theme][name]',
+    '  const values: Readonly<Partial<Record<DesignTokenName, string>>> = DESIGN_TOKEN_VALUES[theme]',
+    '  const value = values[name]',
     '  if (value === undefined) throw new TypeError(`Design token ${name} is not defined for the ${theme} theme.`)',
     '  return value',
     '}',
@@ -480,7 +487,7 @@ function normalizeColor(value: string): RgbaColor {
   const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(value.trim())
   if (hex !== null) {
     const hexDigits = requireValue(hex[1])
-    const digits = hexDigits.length === 3 ? [...hexDigits].map(digit => `${digit}${digit}`).join('') : hexDigits
+    const digits = hexDigits.length === 3 ? hexDigits.split('').map(digit => `${digit}${digit}`).join('') : hexDigits
     return {
       red: parseInt(digits.slice(0, 2), 16),
       green: parseInt(digits.slice(2, 4), 16),
@@ -553,12 +560,10 @@ function run(): void {
     console.log(`design:verify: ${String(layers.size)} semantic and component tokens pass validation.`)
     return
   }
-  if (command === 'audit') {
-    const audit = auditDesignSystem(root, sources, paths.audit)
-    console.log(`design:audit: scanned ${String(audit.current.counts.sourceFilesScanned)} files; found ${String(audit.current.counts.unauthorizedDesignLiterals)} unauthorized design literals.`)
-    ensure(audit.current.counts.unauthorizedDesignLiterals === 0,
-      'Design audit failed. See packages/client/ui-theme/generated/design-audit.json.')
-  }
+  const audit = auditDesignSystem(root, sources, paths.audit)
+  console.log(`design:audit: scanned ${String(audit.current.counts.sourceFilesScanned)} files; found ${String(audit.current.counts.unauthorizedDesignLiterals)} unauthorized design literals.`)
+  ensure(audit.current.counts.unauthorizedDesignLiterals === 0,
+    'Design audit failed. See packages/client/ui-theme/generated/design-audit.json.')
 }
 
 run()
