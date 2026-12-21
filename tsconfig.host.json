@@ -364,6 +364,7 @@
     { "path": "./packages/client/ui-session-status/tsconfig.host.json" },
     { "path": "./packages/connector/cli-account" },
     { "path": "./packages/connector/upstream-skills" },
+    { "path": "./packages/connector/openapi" },
     { "path": "./packages/util/time" },
     { "path": "./packages/util/timeout" },
     { "path": "./packages/util/crypto" },
