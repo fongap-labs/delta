@@ -63,7 +63,7 @@ function assemble(root, label, { memory, research }) {
   })
   const line = result.split(/\r?\n/u).find(candidate => candidate.startsWith('assembly '))
   if (line === undefined) throw new Error(`${label}: the probe reported no assembly result\n${result.slice(-1500)}`)
-  return JSON.parse(line.slice('assembly '.length))
+  return { report: JSON.parse(line.slice('assembly '.length)), resultLines: result.split(/\r?\n/u) }
 }
 
 const root = prepareCleanEngine()
@@ -77,13 +77,17 @@ try {
   ]
   let failures = 0
   for (const combination of combinations) {
-    const report = assemble(root, combination.label, combination)
+    const { report, resultLines } = assemble(root, combination.label, combination)
     const mismatches = Object.entries(combination.expected).filter(([key, value]) => report[key] !== value)
     if (mismatches.length === 0) {
       console.log(`research-assembly: ${combination.label} passed ${JSON.stringify(report)}`)
     } else {
       failures += 1
-      console.log(`research-assembly: ${combination.label} FAILED expected ${JSON.stringify(combination.expected)} got ${JSON.stringify(report)}`)
+      const diagnostics = resultLines
+        .filter(line => /pending|failed|warning|Error/u.test(line))
+        .slice(-12)
+        .join('\n')
+      console.log(`research-assembly: ${combination.label} FAILED expected ${JSON.stringify(combination.expected)} got ${JSON.stringify(report)}\n${diagnostics}`)
     }
   }
 
@@ -104,7 +108,7 @@ try {
     }
   }
   if (removed === 0) throw new Error('no @delta/research package copy was found to remove')
-  const trimmed = assemble(root, 'trimmed', { memory: true, research: false })
+  const { report: trimmed } = assemble(root, 'trimmed', { memory: true, research: false })
   if (trimmed.memory !== true || trimmed.research !== false) throw new Error(`trimmed assembly failed: ${JSON.stringify(trimmed)}`)
   console.log(`research-assembly: physical trim passed after removing ${removed} Research copy(ies)`)
   if (failures > 0) process.exitCode = 1
