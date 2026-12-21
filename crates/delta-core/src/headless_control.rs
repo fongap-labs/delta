@@ -739,6 +739,35 @@ fn respond_a2a_stream(
     request_id: a2a::JsonRpcId,
     from: u64,
 ) {
+    let mut writer = request.into_writer();
+    if writer
+        .write_all(
+            b"HTTP/1.1 200 OK\r\n\
+              Content-Type: text/event-stream\r\n\
+              Cache-Control: no-cache\r\n\
+              Transfer-Encoding: chunked\r\n\
+              Connection: close\r\n\
+              X-Content-Type-Options: nosniff\r\n\
+              X-Accel-Buffering: no\r\n\r\n",
+        )
+        .and_then(|()| writer.flush())
+        .is_ok()
+    {
+        stream_task_body(&mut *writer, hub, shutdown, a2a, task, request_id, from);
+    }
+    // Chunked framing gives the client a clean end of body even if the socket is kept alive.
+    let _ = writer.write_all(b"0\r\n\r\n").and_then(|()| writer.flush());
+}
+
+fn stream_task_body(
+    writer: &mut dyn Write,
+    hub: &Arc<EventHub>,
+    shutdown: &Arc<AtomicBool>,
+    a2a: &Arc<A2aService>,
+    task: a2a::Task,
+    request_id: a2a::JsonRpcId,
+    from: u64,
+) {
     let task_id = task.id.clone();
     // The A2A context id is the Delta session id.
     let session = task.context_id.clone();
@@ -751,30 +780,16 @@ fn respond_a2a_stream(
                 | a2a::TaskState::Rejected
         )
     };
-    let mut writer = request.into_writer();
-    if writer
-        .write_all(
-            b"HTTP/1.1 200 OK\r\n\
-              Content-Type: text/event-stream\r\n\
-              Cache-Control: no-cache\r\n\
-              Connection: close\r\n\
-              X-Content-Type-Options: nosniff\r\n\
-              X-Accel-Buffering: no\r\n\r\n",
-        )
-        .and_then(|()| writer.flush())
-        .is_err()
-    {
-        return;
-    }
+    let write_block = |writer: &mut dyn Write, text: &str| -> std::io::Result<()> {
+        write!(writer, "{:x}\r\n{text}\r\n", text.len())?;
+        writer.flush()
+    };
     let initial = json!({
         "jsonrpc": "2.0",
         "id": request_id.clone(),
         "result": {"task": task.clone()},
     });
-    if writeln!(writer, "data: {initial}\n")
-        .and_then(|()| writer.flush())
-        .is_err()
-    {
+    if write_block(writer, &format!("data: {initial}\n\n")).is_err() {
         return;
     }
     if terminal(task.status.state) {
@@ -793,7 +808,7 @@ fn respond_a2a_stream(
                     "status": {"state": current.status.state},
                 }},
             });
-            let _ = writeln!(writer, "data: {final_frame}\n").and_then(|()| writer.flush());
+            let _ = write_block(writer, &format!("data: {final_frame}\n\n"));
             return;
         }
     }
@@ -818,15 +833,11 @@ fn respond_a2a_stream(
                             "status": {"state": state},
                         }},
                     });
-                    let _ = writeln!(writer, "data: {frame}\n").and_then(|()| writer.flush());
+                    let _ = write_block(writer, &format!("data: {frame}\n\n"));
                     break;
                 }
             }
-            if writer
-                .write_all(b": keep-alive\n\n")
-                .and_then(|()| writer.flush())
-                .is_err()
-            {
+            if write_block(writer, ": keep-alive\n\n").is_err() {
                 break;
             }
             continue;
@@ -843,10 +854,7 @@ fn respond_a2a_stream(
                 continue;
             };
             let frame = json!({"jsonrpc": "2.0", "id": request_id.clone(), "result": response});
-            if writeln!(writer, "id: {seq}\ndata: {frame}\n")
-                .and_then(|()| writer.flush())
-                .is_err()
-            {
+            if write_block(writer, &format!("id: {seq}\ndata: {frame}\n\n")).is_err() {
                 return;
             }
             if is_terminal {
@@ -1391,6 +1399,85 @@ mod tests {
             .as_str()
             .or_else(|| last["result"]["task"]["status"]["state"].as_str());
         assert_eq!(state, Some("TASK_STATE_COMPLETED"), "{frames:?}");
+    }
+
+    #[test]
+    fn the_a2a_client_round_trips_against_this_server() {
+        use crate::runtime::tests::{RetryMockProvider, RetryReply};
+
+        let temp = tempfile::tempdir().unwrap();
+        let provider = RetryMockProvider::start(vec![RetryReply::Complete("the answer")]);
+        let authority = crate::ModelAuthority::open(temp.path()).unwrap();
+        authority
+            .set_provider(
+                "mock",
+                Some("openai"),
+                &json!({
+                    "base_url": provider.base_url,
+                    "api_key": "test-key",
+                    "api_mode": "chat",
+                }),
+            )
+            .unwrap();
+        authority.add_model("mock:mock-model").unwrap();
+        authority.set_default_model("mock:mock-model").unwrap();
+        crate::egress::set_default_level(temp.path(), crate::egress::EgressLevel::Open, false)
+            .unwrap();
+        let plane = Arc::new(CoreControlPlane::open(temp.path()).unwrap());
+        let hub = Arc::new(EventHub::default());
+        let server =
+            HeadlessHttpServer::start(plane.clone(), hub, "127.0.0.1:0", "secret".into()).unwrap();
+        let client = crate::a2a_protocol::A2aClient::new(
+            &format!("http://{}", server.address()),
+            "secret",
+            None,
+        )
+        .unwrap();
+
+        let card = client.fetch_agent_card().unwrap();
+        assert_eq!(card.name, "Delta");
+        let message = a2a::Message::new(a2a::Role::User, vec![a2a::Part::text("hello")]);
+        let task = client.send_message(message).unwrap();
+        assert!(!task.id.is_empty());
+        wait_until(
+            || plane.runtime_state(&task.context_id)["active"] == false,
+            "the client task to finish",
+        );
+        let finished = client.get_task(&task.id).unwrap();
+        assert_eq!(finished.status.state, a2a::TaskState::Completed);
+        // A finished task replays once on subscribe and then ends.
+        let mut frames = Vec::new();
+        client
+            .subscribe(&task.id, |value| {
+                frames.push(value);
+                true
+            })
+            .unwrap();
+        assert!(!frames.is_empty(), "the subscription returned nothing");
+        // Cancel is refused once the task is done.
+        assert!(client.cancel_task(&task.id).is_err());
+    }
+
+    #[test]
+    fn the_a2a_client_retries_reads_but_gives_up() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        drop(listener);
+        let client = crate::a2a_protocol::A2aClient::new(
+            &format!("http://127.0.0.1:{port}"),
+            "secret",
+            None,
+        )
+        .unwrap();
+        let started = Instant::now();
+        let error = client.fetch_agent_card().unwrap_err();
+        assert!(error.contains("could not be read"), "{error}");
+        // Three attempts with 200 ms and 400 ms backoff.
+        assert!(
+            started.elapsed() >= Duration::from_millis(500),
+            "{:?}",
+            started.elapsed()
+        );
     }
 
     #[test]

@@ -14,7 +14,8 @@
 
 use std::collections::HashMap;
 
-use serde_json::Value;
+use serde_json::{json, Value};
+use url::Url;
 
 /// The A2A specification release this adapter is written against.
 pub const SPEC_RELEASE: &str = "v1.0.1";
@@ -550,6 +551,193 @@ fn message_text(message: &a2a::Message) -> String {
         })
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+// ---- client ---------------------------------------------------------------------------------
+
+/// A synchronous A2A client for one remote agent.
+///
+/// Discovery validates the card before anything is called: exactly the JSON-RPC
+/// interface, a supported protocol version, and no redirects (the credential
+/// stays on the configured origin). Reads retry transport failures a bounded
+/// number of times; a message send never retries blindly, because the remote
+/// side may already have executed it.
+pub struct A2aClient {
+    base_url: String,
+    token: String,
+    agent: ureq::Agent,
+}
+
+impl A2aClient {
+    pub fn new(base_url: &str, token: &str, proxy: Option<ureq::Proxy>) -> Result<Self, String> {
+        let base_url = base_url.trim().trim_end_matches('/').to_string();
+        let parsed =
+            Url::parse(&base_url).map_err(|error| format!("invalid A2A base URL: {error}"))?;
+        if !matches!(parsed.scheme(), "http" | "https") || parsed.host_str().is_none() {
+            return Err("the A2A base URL must be http(s) with a host".to_string());
+        }
+        let mut builder = ureq::Agent::config_builder()
+            .user_agent(concat!("Delta/", env!("CARGO_PKG_VERSION")))
+            .max_redirects(0)
+            .timeout_connect(Some(std::time::Duration::from_secs(10)))
+            .timeout_recv_body(Some(std::time::Duration::from_secs(120)));
+        if let Some(proxy) = proxy {
+            builder = builder.proxy(Some(proxy));
+        }
+        Ok(Self {
+            base_url,
+            token: token.to_string(),
+            agent: builder.build().into(),
+        })
+    }
+
+    pub fn base_url(&self) -> &str {
+        &self.base_url
+    }
+
+    fn authorization(&self) -> String {
+        format!("Bearer {}", self.token)
+    }
+
+    /// Fetch and validate the remote card.
+    pub fn fetch_agent_card(&self) -> Result<a2a::AgentCard, String> {
+        let url = format!("{}{}", self.base_url, AGENT_CARD_PATH);
+        let text = self.read(&url)?;
+        let card: a2a::AgentCard = serde_json::from_str(&text)
+            .map_err(|error| format!("the A2A Agent Card is invalid: {error}"))?;
+        self.validate_card(&card)?;
+        Ok(card)
+    }
+
+    /// The remote card must offer one JSON-RPC interface speaking a supported version.
+    pub fn validate_card(&self, card: &a2a::AgentCard) -> Result<(), String> {
+        let interface = card
+            .supported_interfaces
+            .iter()
+            .find(|interface| interface.protocol_binding == TRANSPORT_PROTOCOL)
+            .ok_or_else(|| {
+                format!("the A2A Agent Card offers no {TRANSPORT_PROTOCOL} interface")
+            })?;
+        check_version(Some(&interface.protocol_version))
+            .map_err(|error| error.to_jsonrpc_error().message)?;
+        Ok(())
+    }
+
+    pub fn send_message(&self, message: a2a::Message) -> Result<a2a::Task, String> {
+        let params = serde_json::to_value(a2a::SendMessageRequest {
+            message,
+            configuration: None,
+            metadata: None,
+            tenant: None,
+        })
+        .map_err(|error| error.to_string())?;
+        let result = self.rpc(METHOD_SEND_MESSAGE, params)?;
+        let task = result
+            .get("task")
+            .cloned()
+            .ok_or_else(|| "the A2A server answered with a bare message, not a task".to_string())?;
+        serde_json::from_value(task)
+            .map_err(|error| format!("the A2A server answered an invalid task: {error}"))
+    }
+
+    pub fn get_task(&self, id: &str) -> Result<a2a::Task, String> {
+        let result = self.rpc(METHOD_GET_TASK, json!({"id": id}))?;
+        serde_json::from_value(result)
+            .map_err(|error| format!("the A2A server answered an invalid task: {error}"))
+    }
+
+    pub fn cancel_task(&self, id: &str) -> Result<a2a::Task, String> {
+        let result = self.rpc(METHOD_CANCEL_TASK, json!({"id": id}))?;
+        serde_json::from_value(result)
+            .map_err(|error| format!("the A2A server answered an invalid task: {error}"))
+    }
+
+    /// Follow one task's SSE stream until it ends or `on_event` returns false.
+    pub fn subscribe(
+        &self,
+        task_id: &str,
+        mut on_event: impl FnMut(Value) -> bool,
+    ) -> Result<(), String> {
+        let body = json!({
+            "jsonrpc": "2.0", "id": 1,
+            "method": METHOD_SUBSCRIBE_TO_TASK, "params": {"id": task_id},
+        })
+        .to_string();
+        let response = self
+            .agent
+            .post(&format!("{}{}", self.base_url, RPC_PATH))
+            .header("Authorization", &self.authorization())
+            .header("Content-Type", "application/json")
+            .header(VERSION_PARAM, PROTOCOL_VERSION)
+            .send(body.as_str())
+            .map_err(|error| format!("the A2A subscription failed: {error}"))?;
+        let mut reader = std::io::BufReader::new(response.into_body().into_reader());
+        let mut line = String::new();
+        loop {
+            line.clear();
+            match std::io::BufRead::read_line(&mut reader, &mut line) {
+                Ok(0) => return Ok(()),
+                Ok(_) => {
+                    if let Some(data) = line.strip_prefix("data: ") {
+                        if let Ok(value) = serde_json::from_str::<Value>(data.trim_end()) {
+                            if !on_event(value) {
+                                return Ok(());
+                            }
+                        }
+                    }
+                }
+                Err(error) => return Err(format!("the A2A stream failed: {error}")),
+            }
+        }
+    }
+
+    /// A bounded, backed-off read: three attempts at most.
+    fn read(&self, url: &str) -> Result<String, String> {
+        let mut attempt = 0_u32;
+        loop {
+            attempt += 1;
+            match self
+                .agent
+                .get(url)
+                .header("Authorization", self.authorization())
+                .call()
+            {
+                Ok(response) => {
+                    return response
+                        .into_body()
+                        .read_to_string()
+                        .map_err(|error| error.to_string())
+                }
+                Err(error) if attempt < 3 => {
+                    std::thread::sleep(std::time::Duration::from_millis(200 * u64::from(attempt)));
+                    let _ = error;
+                }
+                Err(error) => return Err(format!("the A2A Agent Card could not be read: {error}")),
+            }
+        }
+    }
+
+    fn rpc(&self, method: &str, params: Value) -> Result<Value, String> {
+        let body = json!({"jsonrpc": "2.0", "id": 1, "method": method, "params": params});
+        let response = self
+            .agent
+            .post(&format!("{}{}", self.base_url, RPC_PATH))
+            .header("Authorization", self.authorization())
+            .header("Content-Type", "application/json")
+            .header(VERSION_PARAM, PROTOCOL_VERSION)
+            .send(body.to_string().as_str())
+            .map_err(|error| format!("the A2A {method} request failed: {error}"))?;
+        let text = response
+            .into_body()
+            .read_to_string()
+            .map_err(|error| error.to_string())?;
+        let value: Value = serde_json::from_str(&text)
+            .map_err(|error| format!("the A2A server answered invalid JSON: {error}"))?;
+        if let Some(error) = value.get("error") {
+            return Err(format!("the A2A {method} request was refused: {error}"));
+        }
+        Ok(value.get("result").cloned().unwrap_or(Value::Null))
+    }
 }
 
 fn now_seconds() -> f64 {

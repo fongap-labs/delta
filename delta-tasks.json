@@ -606,12 +606,16 @@
       "phase": "A2A-P1",
       "title": "A2A Client（Delta 调用外部 Agent）",
       "dependsOn": ["A2A-02"],
-      "status": "TODO",
-      "files": [],
-      "implementation": "计划：手动配置外部 Agent 地址、获取并校验 Agent Card、按能力选择、发起委托、跟踪进度/结果/Artifact、取消/超时/断线恢复/受控重试。复用 agent_delegate 与 AgentAdapter 合同层，不另建 A2A 专用编排系统。",
+      "status": "PARTIAL",
+      "files": ["crates/delta-core/src/a2a_protocol.rs", "crates/delta-core/src/headless_control.rs"],
+      "implementation": "已实现 A2aClient：手动配置地址与 token、获取并校验 Agent Card（JSONRPC 绑定与协议版本）、SendMessage、GetTask、CancelTask、SubscribeToTask SSE 订阅，以及读请求的有界退避重试（非幂等的消息发送不盲目重试）。待实现：作为 AgentAdapter 接入 agent_delegate/Team，以及与独立 A2A 实现的互操作。",
       "acceptance": "T03、T04、T05、T06、T07、T12、T13 通过。",
-      "evidence": [],
-      "blocker": null
+      "evidence": [
+        "the_a2a_client_round_trips_against_this_server: 1 passed（真实本地 A2A Server：Card → SendMessage → GetTask completed → Subscribe 回放 → 取消被拒）",
+        "the_a2a_client_retries_reads_but_gives_up: 1 passed（3 次尝试、200/400ms 退避后失败）",
+        "A2A SSE 改为 chunked 结束，客户端能正常读到 EOF（此前订阅会等待 120s 超时）"
+      ],
+      "blocker": "尚未实现 A2A AgentAdapter 与 agent_delegate 的接线；与独立 A2A 实现的互操作测试待环境。"
     },
     {
       "id": "A2A-05",
