@@ -40,6 +40,7 @@ kind: "package-reference"
     thresholds: [3, 5, 8]        # remind at 3, 5, and 8 consecutive repeats
     include: []                  # track every tool; list patterns to track only some
     exclude: [todo_write]        # never track these tools
+    restartCountAfter: [job_output] # successful calls that end the chain without counting
     argumentsPreviewChars: 500   # cap on arguments shown in the detailed reminder
 ```
 
@@ -48,6 +49,7 @@ kind: "package-reference"
 | `thresholds` | `[3, 5, 8]` | 触发提醒的重复次数 |
 | `include` | `[]` | 只跟踪这些工具；空表示所有工具 |
 | `exclude` | `[]` | 绝不跟踪这些工具；对它们的调用既不计数也不重置 |
+| `restartCountAfter` | `[]` | 成功调用后结束链条且不计数（如等待、任务读取等观察状态变化的工具）；先于 `include`／`exclude` 匹配，失败调用照常计数 |
 | `argumentsPreviewChars` | `500` | 详细提醒中显示多少字符的重复参数 |
 
 无效配置会在启动时以清晰错误失败——空的 `thresholds` 列表、小于 2 的重复次数或重复值——绝不会静默改变行为。生成的[配置目录](../../../docs/config-catalog.md#deepseek-aidsh-repeat-tool-reminder)记录每个受支持的值。
