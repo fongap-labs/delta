@@ -51,8 +51,8 @@ async function measureDispatch(): Promise<number[]> {
     name: 'benchmark_echo',
     description: 'deterministic dispatch fixture',
     parameters: { text: { type: 'string' } },
-    output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: String(value) }] },
-    async execute(args) { return String(args.text ?? '') },
+    output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
+    execute: args => Promise.resolve(args.text ?? ''),
   }))
   const samples: number[] = []
   for (let index = 0; index < DISPATCH_RUNS; index += 1) {
@@ -63,7 +63,7 @@ async function measureDispatch(): Promise<number[]> {
       name: 'benchmark_echo',
       arguments: { text: `sample-${index}` },
     })
-    if (result.isError) throw new Error(`tool dispatch failed: ${result.error?.message ?? 'unknown'}`)
+    if (result.isError) throw new Error(`tool dispatch failed: ${result.error.message}`)
     samples.push(performance.now() - start)
   }
   await ctx.fiber.dispose()
@@ -80,7 +80,7 @@ function measureSessionGrowth() {
   }
   const after = process.memoryUsage().heapUsed
   return {
-    events: session.snapshotEvents().length,
+    events: Number(session.seq),
     heapGrowthMb: Number(((after - before) / 1024 / 1024).toFixed(2)),
   }
 }

@@ -654,7 +654,7 @@ export class ReactLoopAgent implements Agent {
           )
           signal.throwIfAborted()
           turnBudget.recordOutputTokens(live.usage?.outputTokens)
-          if (turnBudget.outputBudgetStopReason !== undefined) {
+          if (turnBudget.hasOutputBudgetStop()) {
             throw turnBudget.outputTokenBudgetError()
           }
           const action = await this.dispatch.waterfall(
@@ -694,11 +694,11 @@ export class ReactLoopAgent implements Agent {
           }, { surfaceOp: 'append' }).seq,
         )
         turnBudget.recordOutputTokens(live.usage?.outputTokens)
-        const outputBudgetStop = turnBudget.outputBudgetStopReason
+        const outputBudgetStop = turnBudget.hasOutputBudgetStop()
         if (finish.kind === 'max-tokens') return { kind: 'max-tokens' }
 
         const toolCalls = message.content.filter(block => block.type === 'tool-call')
-        if (outputBudgetStop !== undefined) {
+        if (outputBudgetStop) {
           if (toolCalls.length > 0) throw turnBudget.outputTokenBudgetError()
           return { kind: 'max-tokens' }
         }

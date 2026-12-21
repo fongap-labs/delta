@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import type { SettingsNamespaceView } from '@deepseek-ai/dsh-api-remotes/client'
 import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
-import type { ConfigLedger } from './config-ledger.ts'
 import type { PluginManagerFace } from './manager-store.ts'
 import type { ConfigPageForm } from './slot-contract.ts'
 import css from './BuiltInPluginSettingsPage.module.css'
@@ -26,7 +25,7 @@ function formFor(
 }
 
 export function BuiltInPluginSettingsPage(props: BuiltInPluginSettingsPageProps): ReactNode {
-  const ledger = props.useConfigLedger(snapshot => snapshot as ConfigLedger)
+  const ledger = props.useConfigLedger(snapshot => snapshot)
   const configurations = props.useConfigurations(snapshot => snapshot.view?.namespaces)
   const items = ledger.items
 

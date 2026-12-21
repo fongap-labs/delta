@@ -13,7 +13,7 @@ import {
   type KnowledgeSourceKind,
   type KnowledgeTable,
 } from './knowledge.ts'
-import { approvalExec, approvalText, boundedString, requireWorkspace, requestApproval, serialize } from './guards.ts'
+import { approvalExec, approvalText, approveExistingEntry, boundedString, currentWorkspaceEntry, entriesEnvelope, requireWorkspace, requestApproval, serialize } from './guards.ts'
 
 const MAX_SUBJECT_LENGTH = 200
 const MAX_CONTENT_LENGTH = 4000
@@ -137,31 +137,17 @@ export function registerKnowledgeTools(
       include_unverified: { type: 'boolean', description: en.parameters.includeUnverified },
     },
     output: {
-      schema: {
-        type: 'object',
-        additionalProperties: false,
-        properties: {
-          status: { type: 'string', enum: ['success', 'denied', 'cancelled', 'unavailable'], required: true },
-          entries: {
-            type: 'array',
-            items: {
-              type: 'object',
-              additionalProperties: false,
-              properties: {
-                knowledge_id: { type: 'string', required: true },
-                subject: { type: 'string', required: true },
-                content: { type: 'string', required: true },
-                source_kind: { type: 'string', required: true },
-                source_ref: { type: 'string', required: true },
-                version: { type: 'integer', required: true },
-                verified: { type: 'boolean', required: true },
-                evidence_refs: { type: 'array', items: { type: 'string' }, required: true },
-                updated_at: { type: 'string', required: true },
-              },
-            },
-          },
-        },
-      },
+      schema: entriesEnvelope({
+        knowledge_id: { type: 'string', required: true },
+        subject: { type: 'string', required: true },
+        content: { type: 'string', required: true },
+        source_kind: { type: 'string', required: true },
+        source_ref: { type: 'string', required: true },
+        version: { type: 'integer', required: true },
+        verified: { type: 'boolean', required: true },
+        evidence_refs: { type: 'array', items: { type: 'string' }, required: true },
+        updated_at: { type: 'string', required: true },
+      }),
       render: renderResult,
     },
     isConcurrencySafe: () => true,
@@ -214,20 +200,14 @@ export function registerKnowledgeTools(
       const expectedVersion = args.expected_version
       if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1) throw new Error('Invalid expected version')
       const content = boundedString(args.content, 'knowledge content', MAX_CONTENT_LENGTH)
-      const workspace = requireWorkspace(ctx, workspaceId, exec.agent)
-      const existing = table.get(knowledgeId)
-      if (existing === undefined || existing.workspaceId !== workspaceId) return { status: 'not_found' as const }
-      const outcome = await requestApproval(ctx, exec, 'knowledge_revise',
+      const gate = await approveExistingEntry(ctx, exec, table.get(knowledgeId), workspaceId, 'knowledge_revise',
         'The agent wants to revise one knowledge entry in a local workspace.',
-        approvalText(en.approval.knowledgeRevise, zh.approval.knowledgeRevise, { workspace: workspace.title, subject: existing.subject }))
-      if (outcome !== 'allowed-once') return { status: outcome }
-      exec.signal.throwIfAborted()
+        { en: en.approval.knowledgeRevise, zh: zh.approval.knowledgeRevise })
+      if ('status' in gate) return { status: gate.status }
       return serialize(async () => {
-        exec.signal.throwIfAborted()
-        requireWorkspace(ctx, workspaceId, exec.agent)
-        const current = table.get(knowledgeId)
-        if (current === undefined || current.workspaceId !== workspaceId) return { status: 'not_found' as const }
-        const revised = reviseKnowledge(current, expectedVersion as number, content, { kind: 'user', ref: knowledgeId }, now())
+        const current = currentWorkspaceEntry(ctx, exec, table, workspaceId, knowledgeId)
+        if (current === undefined) return { status: 'not_found' as const }
+        const revised = reviseKnowledge(current, expectedVersion, content, { kind: 'user', ref: knowledgeId }, now())
         if (revised === null) return { status: 'conflict' as const }
         await table.put(knowledgeId, revised)
         return { status: 'revised' as const, version: revised.version, verified: revised.verified }
@@ -260,19 +240,13 @@ export function registerKnowledgeTools(
       const workspaceId = boundedString(args.workspace_id, 'Workspace ID', 128)
       const knowledgeId = boundedString(args.knowledge_id, 'knowledge ID', 128)
       const refs = evidenceRefs(args.evidence_refs)
-      const workspace = requireWorkspace(ctx, workspaceId, exec.agent)
-      const existing = table.get(knowledgeId)
-      if (existing === undefined || existing.workspaceId !== workspaceId) return { status: 'not_found' as const }
-      const outcome = await requestApproval(ctx, exec, 'knowledge_verify',
+      const gate = await approveExistingEntry(ctx, exec, table.get(knowledgeId), workspaceId, 'knowledge_verify',
         'The agent wants to attach evidence to one knowledge entry.',
-        approvalText(en.approval.knowledgeVerify, zh.approval.knowledgeVerify, { workspace: workspace.title, subject: existing.subject }))
-      if (outcome !== 'allowed-once') return { status: outcome }
-      exec.signal.throwIfAborted()
+        { en: en.approval.knowledgeVerify, zh: zh.approval.knowledgeVerify })
+      if ('status' in gate) return { status: gate.status }
       return serialize(async () => {
-        exec.signal.throwIfAborted()
-        requireWorkspace(ctx, workspaceId, exec.agent)
-        const current = table.get(knowledgeId)
-        if (current === undefined || current.workspaceId !== workspaceId) return { status: 'not_found' as const }
+        const current = currentWorkspaceEntry(ctx, exec, table, workspaceId, knowledgeId)
+        if (current === undefined) return { status: 'not_found' as const }
         const verified = verifyKnowledge(current, refs, now())
         if (verified === null) return { status: 'invalid' as const }
         await table.put(knowledgeId, verified)
@@ -304,19 +278,13 @@ export function registerKnowledgeTools(
       const exec = approvalExec(rawExec)
       const workspaceId = boundedString(args.workspace_id, 'Workspace ID', 128)
       const knowledgeId = boundedString(args.knowledge_id, 'knowledge ID', 128)
-      const workspace = requireWorkspace(ctx, workspaceId, exec.agent)
-      const existing = table.get(knowledgeId)
-      if (existing === undefined || existing.workspaceId !== workspaceId) return { status: 'not_found' as const }
-      const outcome = await requestApproval(ctx, exec, 'knowledge_forget',
+      const gate = await approveExistingEntry(ctx, exec, table.get(knowledgeId), workspaceId, 'knowledge_forget',
         'The agent wants to permanently delete one knowledge entry.',
-        approvalText(en.approval.knowledgeForget, zh.approval.knowledgeForget, { workspace: workspace.title, subject: existing.subject }))
-      if (outcome !== 'allowed-once') return { status: outcome }
-      exec.signal.throwIfAborted()
+        { en: en.approval.knowledgeForget, zh: zh.approval.knowledgeForget })
+      if ('status' in gate) return { status: gate.status }
       return serialize(async () => {
-        exec.signal.throwIfAborted()
-        requireWorkspace(ctx, workspaceId, exec.agent)
-        const current = table.get(knowledgeId)
-        if (current === undefined || current.workspaceId !== workspaceId) return { status: 'not_found' as const }
+        const current = currentWorkspaceEntry(ctx, exec, table, workspaceId, knowledgeId)
+        if (current === undefined) return { status: 'not_found' as const }
         return await table.delete(knowledgeId)
           ? { status: 'forgotten' as const }
           : { status: 'not_found' as const }

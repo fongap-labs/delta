@@ -378,7 +378,7 @@ function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<H
             const definition = types.find(type => type.kind === tab.kind)
             const Glyph = definition?.icon ?? IconLayersOutlineRegular
             const pane = findTabPane(surface.layout, tab.id)
-            const selected = pane?.activeTabId === tab.id
+            const selected = pane.activeTabId === tab.id
             return <Tooltip key={tab.id} label={tab.title} side="left" delayMs={500}>
               <button type="button" className={css.compactButton} aria-label={tab.title}
                 aria-current={selected ? 'page' : undefined} data-active={selected || undefined}

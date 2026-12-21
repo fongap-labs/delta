@@ -816,7 +816,7 @@ it('writes and verifies a document from the product entry with keyless replay', 
   const modelServer = createServer((request, response) => {
     let body = ''
     request.setEncoding('utf8')
-    request.on('data', (chunk) => { body += chunk })
+    request.on('data', (chunk: string) => { body += chunk })
     request.on('end', () => {
       modelRequests.push(JSON.parse(body) as Record<string, unknown>)
       response.writeHead(200, { 'content-type': 'text/event-stream' })
@@ -871,7 +871,7 @@ it('writes and verifies a document from the product entry with keyless replay', 
       },
     })}\n`)
     expect(await waitForLine(lines, value => value.id === 2, () => stderr)).toMatchObject({
-      id: 2, result: { messageId: expect.any(String) },
+      id: 2, result: { messageId: expect.any(String) as string },
     })
     await waitForLine(lines, (value) => {
       const params = value.params as { sessionId?: string; event?: { type?: string } } | undefined
@@ -893,7 +893,7 @@ it('writes and verifies a document from the product entry with keyless replay', 
   } finally {
     child.kill('SIGKILL')
     await child
-    await modelServer.close()
+    await new Promise<void>(resolve => modelServer.close(() => { resolve() }))
     await rm(root, { recursive: true, force: true })
   }
 }, 90_000)
@@ -916,7 +916,7 @@ it('drives Delta knowledge and experience tools from the product entry', async (
   const modelServer = createServer((request, response) => {
     let body = ''
     request.setEncoding('utf8')
-    request.on('data', (chunk) => { body += chunk })
+    request.on('data', (chunk: string) => { body += chunk })
     request.on('end', () => {
       const index = requests.length
       requests.push(JSON.parse(body) as Record<string, unknown>)
@@ -984,7 +984,7 @@ it('drives Delta knowledge and experience tools from the product entry', async (
   } finally {
     child.kill('SIGKILL')
     await child
-    await modelServer.close()
+    await new Promise<void>(resolve => modelServer.close(() => { resolve() }))
     await rm(root, { recursive: true, force: true })
   }
 }, 90_000)

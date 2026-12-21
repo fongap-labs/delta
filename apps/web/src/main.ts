@@ -10,7 +10,7 @@ interface DesktopBootGlobal {
   }
 }
 const desktop = (globalThis as DesktopBootGlobal).dshDesktopBoot
-const systemLanguage = navigator.languages?.find(language => language.length > 0) ?? navigator.language
+const systemLanguage = navigator.languages.find(language => language.length > 0) ?? navigator.language
 document.documentElement.lang = systemLanguage.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en'
 const reportFailure = (reason: unknown): void => {
   if (desktop === undefined) throw reason

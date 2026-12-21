@@ -63,7 +63,8 @@ export function localeMetadataProblems(root: string): string[] {
       const expected = { ...zh, ...en }
       const translations: [string, Record<string, string>][] = []
       if (existsSync(join(root, directory, 'zh.json'))) translations.push(['zh', zh])
-      for (const language of SHIPPED_LOCALE_IDS.filter(id => id !== 'en' && id !== 'zh')) {
+      const shippedIds: readonly string[] = SHIPPED_LOCALE_IDS
+      for (const language of shippedIds.filter(id => id !== 'en' && id !== 'zh')) {
         translations.push([language, read(language)])
       }
       for (const [language, translated] of translations) {

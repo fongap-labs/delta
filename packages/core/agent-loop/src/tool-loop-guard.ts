@@ -19,7 +19,7 @@ function canonicalJson(value: unknown): string | undefined {
     return entries.some(entry => entry === undefined) ? undefined : `[${entries.join(',')}]`
   }
   if (typeof value !== 'object') return undefined
-  const prototype = Object.getPrototypeOf(value)
+  const prototype: unknown = Object.getPrototypeOf(value)
   if (prototype !== Object.prototype && prototype !== null) return undefined
   const entries = Object.entries(value).sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)
   const fields: string[] = []

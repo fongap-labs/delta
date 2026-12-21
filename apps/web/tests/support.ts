@@ -335,7 +335,7 @@ export async function revealNavigationDrawer(page: Page, locale: 'en' | 'zh'  ):
   const closed = page.locator('[data-sidebar-drawer][data-sidebar-collapsed]')
   if (await closed.count() === 0) return
   await page.locator('[data-shell-leading]').getByRole('button', {
-    name: { en: 'Open sidebar', zh: '打开侧边栏', }[locale], exact: true,
+    name: { en: 'Open sidebar', zh: '打开侧边栏' }[locale], exact: true,
   }).click()
   await closed.waitFor({ state: 'detached' })
 }

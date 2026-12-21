@@ -506,7 +506,7 @@ export function apply(ctx: Context): void {
         && goal !== undefined && goal.id === attempt.goalId && goal.revision === attempt.revision
         && goal.phase === 'active' && goal.activation === 'armed'
       const limits = await next()
-      if (!isAdmittedGoalTurn || signal.aborted || attempt === undefined) return limits
+      if (!isAdmittedGoalTurn || signal.aborted) return limits
       const latest = currentGoal(state)
       if (latest === undefined || latest.id !== attempt.goalId || latest.revision !== attempt.revision
         || latest.phase !== 'active' || latest.activation !== 'armed') return limits

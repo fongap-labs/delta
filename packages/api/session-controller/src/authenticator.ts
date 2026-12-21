@@ -123,7 +123,7 @@ function encodeBase32(value: Uint8Array): string {
     buffer = (buffer << 8) | byte
     bits += 8
     while (bits >= 5) {
-      output += alphabet[(buffer >>> (bits - 5)) & 31]
+      output += alphabet.charAt((buffer >>> (bits - 5)) & 31)
       bits -= 5
     }
   }

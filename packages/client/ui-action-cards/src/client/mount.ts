@@ -38,7 +38,7 @@ export function apply(ctx: Context): void {
   // Built at the plugin's top level: kinds register into it from their own apply.
   const registry = new ActionCardRegistry(ctx)
   ctx.reflect.provide('actionCards', registry)
-  ctx.effect(() => ctx.locale.register('actionCards', { en, zh, }), 'action-cards: locale')
+  ctx.effect(() => ctx.locale.register('actionCards', { en, zh }), 'action-cards: locale')
   ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({
     name: 'conversation.chat.turnTail', id: '@deepseek-ai/dsh-client-ui-action-cards', locale: 'actionCards',
     inject: (sessionId: SessionId): TailInjected => ({

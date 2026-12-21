@@ -78,7 +78,7 @@ export function clientInspectProviders(ctx: Context): ClientCordisInspectProvide
       'Service',
       'Progressive Client Service discovery: compact capability/signature directory, then one exact coding contract.',
       'listService',
-      async input => {
+      async (input) => {
         const { queryServiceApi } = await loadApiCatalog()
         return queryServiceApi(readExact(input, 'service')) as unknown as JsonValue
       },
@@ -89,7 +89,7 @@ export function clientInspectProviders(ctx: Context): ClientCordisInspectProvide
       'Event',
       'Progressive Client Event discovery: compact listener directory, then one exact event contract.',
       'listEvents',
-      async input => {
+      async (input) => {
         const { queryEventApi } = await loadApiCatalog()
         return queryEventApi(readExact(input, 'event')) as unknown as JsonValue
       },

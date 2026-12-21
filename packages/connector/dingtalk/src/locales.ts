@@ -82,4 +82,4 @@ export const en: Record<DingtalkTextKey, string> = {
 }
 
 /** The dictionary of every shipped language. */
-export const dictionaries = { zh, en, }
+export const dictionaries = { zh, en }

@@ -314,6 +314,8 @@ describe('ScheduleCreateCard', () => {
     expect(stylesheet).toMatch(/\.card:has\(\.cardOpen\):hover\s*\{[^}]*background:\s*var\(--card-hover\);/)
     expect(stylesheet).toMatch(/\.row\s*\{[^}]*min-height:\s*var\(--delta-size-44\);/)
     expect(stylesheet).toMatch(/\.cardOpen\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0;/)
-    expect(stylesheet).toMatch(/\.leading\s*\{[^}]*width:\s*var\(--delta-size-40\);[^}]*height:\s*var\(--delta-size-40\);[^}]*border-radius:\s*var\(--delta-radius-2-5\);/)
+    expect(stylesheet).toMatch(new RegExp(
+      String.raw`\.leading\s*\{[^}]*width:\s*var\(--delta-size-40\);[^}]*height:\s*var\(--delta-size-40\);[^}]*`
+      + String.raw`border-radius:\s*var\(--delta-radius-2-5\);`))
   })
 })

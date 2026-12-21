@@ -83,7 +83,9 @@ export function parseGitMarketIndexSource(input: string): GitMarketIndexSource {
 export function gitMarketIndexSource(input: string, path?: string, ref?: string): string {
   const address = input.trim()
   const shorthand = SSH_SHORTHAND.exec(address)
-  const url = new URL(shorthand === null ? address.replace(/^git\+/u, '') : 'ssh://' + GITHUB_SSH_HOST + '/' + shorthand[1])
+  const url = new URL(shorthand === null
+    ? address.replace(/^git\+/u, '')
+    : `ssh://${GITHUB_SSH_HOST}/${shorthand[1] ?? ''}`)
   if (path !== undefined && path !== '') url.searchParams.set('path', path)
   if (ref !== undefined && ref !== '') url.searchParams.set('ref', ref)
   return parseGitMarketIndexSource(`git+${url.href}`).url

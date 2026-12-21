@@ -131,11 +131,24 @@ it.skipIf(process.platform !== 'win32')('resolves portable paths and preserves a
   exits.push(closed)
   let stdout = ''
   let stderr = ''
-  child.stdout.setEncoding('utf8').on('data', (text) => { stdout += text })
-  child.stderr.setEncoding('utf8').on('data', (text) => { stderr += text })
+  child.stdout.setEncoding('utf8').on('data', (text: string) => { stdout += text })
+  child.stderr.setEncoding('utf8').on('data', (text: string) => { stderr += text })
   child.stdin.end()
   expect(await closed, stderr).toBe(23)
-  const result = JSON.parse(stdout)
+  const result = JSON.parse(stdout) as {
+    args: string[]
+    cwd: string
+    portable: string
+    root: string
+    home: string
+    deltaHome: string
+    userData: string
+    appData: string
+    localAppData: string
+    temp: string
+    tmp: string
+    nodeMode: string
+  }
   const expectedUserData = join(portableRoot, 'Data', 'UserData')
   const expectedTemp = join(portableRoot, 'Data', 'Temp')
   expect(result.args).toEqual(args)

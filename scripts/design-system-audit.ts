@@ -4,7 +4,7 @@ import { dirname, extname, join, resolve } from 'node:path'
 import * as ts from 'typescript'
 import { JSDOM, VirtualConsole } from 'jsdom'
 import { load as loadYaml } from 'js-yaml'
-import { requireValue } from './design-system-utils.ts'
+import { primitiveTokenEntries, requireValue } from './design-system-utils.ts'
 
 const SOURCE_ROOTS = ['packages/client/', 'packages/bundle/', 'apps/desktop/', 'apps/web/']
 const SOURCE_EXTENSIONS = new Set(['.css', '.scss', '.less', '.ts', '.tsx', '.js', '.jsx', '.html', '.htm', '.svg', '.json', '.yaml', '.yml', '.nsh', '.cpp', '.h', '.hpp'])
@@ -199,7 +199,7 @@ function cssDeclarations(source: string, file: string): DesignAuditFinding[] {
       const nestedRules = 'cssRules' in rule ? (rule as CSSGroupingRule).cssRules : undefined
       if (nestedRules !== undefined) {
         if (rule instanceof dom.window.CSSMediaRule) {
-          const condition = (rule as CSSMediaRule).conditionText
+          const condition = (rule).conditionText
           const mediaMatch = /(?:min|max)-width\s*:\s*([^,)]+)/i.exec(condition)
           if (mediaMatch !== null) {
             const offset = source.indexOf(condition, cursor.offset)
@@ -236,7 +236,7 @@ function markupDeclarations(source: string, file: string): DesignAuditFinding[] 
   const htmlDom = new JSDOM(source, { virtualConsole })
   let styleCursor = 0
   for (const styleElement of Array.from(htmlDom.window.document.querySelectorAll('style'))) {
-    const styleSource = styleElement.textContent ?? ''
+    const styleSource = styleElement.textContent
     const tagOffset = source.indexOf('<style', styleCursor)
     const styleOffset = tagOffset < 0 ? 0 : source.indexOf('>', tagOffset) + 1
     const baseLine = lineAt(source, styleOffset)
@@ -267,12 +267,39 @@ function markupDeclarations(source: string, file: string): DesignAuditFinding[] 
   return findings
 }
 
+/** Mutable comment-and-quote scanner state shared by the CSS block walkers. */
+interface CssScanState {
+  quote: string
+  isInComment: boolean
+}
+
+/**
+ * Advance the shared CSS comment/quote scanner by one character.
+ * @param state - mutable scanner state.
+ * @param char - current character.
+ * @param next - following character, used to detect comment boundaries.
+ * @returns the number of extra characters the caller must skip.
+ */
+function scanCssTrivia(state: CssScanState, char: string, next: string | undefined): number {
+  if (state.isInComment) {
+    if (char === '*' && next === '/') { state.isInComment = false; return 1 }
+    return 0
+  }
+  if (state.quote !== '') {
+    if (char === '\\') return 1
+    if (char === state.quote) state.quote = ''
+    return 0
+  }
+  if (char === '/' && next === '*') { state.isInComment = true; return 1 }
+  if (char === '"' || char === "'" || char === '`') state.quote = char
+  return 0
+}
+
 function parseDeclarationBlock(block: string): Array<{ property: string; value: string; offset: number }> {
   const declarations: Array<{ property: string; value: string; offset: number }> = []
   let start = 0
   let depth = 0
-  let quote = ''
-  let isInComment = false
+  const scan: CssScanState = { quote: '', isInComment: false }
   const consume = (end: number): void => {
     const chunk = block.slice(start, end)
     let colon = -1
@@ -300,17 +327,9 @@ function parseDeclarationBlock(block: string): Array<{ property: string; value: 
   for (let index = 0; index < block.length; index++) {
     const char = requireValue(block[index])
     const next = block[index + 1]
-    if (isInComment) {
-      if (char === '*' && next === '/') { isInComment = false; index++ }
-      continue
-    }
-    if (quote !== '') {
-      if (char === '\\') { index++; continue }
-      if (char === quote) quote = ''
-      continue
-    }
-    if (char === '/' && next === '*') { isInComment = true; index++; continue }
-    if (char === '"' || char === "'" || char === '`') { quote = char; continue }
+    const skip = scanCssTrivia(scan, char, next)
+    if (skip > 0) { index += skip; continue }
+    if (scan.isInComment || scan.quote !== '') continue
     if (char === '(' || char === '[') depth++
     else if (char === ')' || char === ']') depth--
     else if (char === ';' && depth === 0) { consume(index); start = index + 1 }
@@ -347,22 +366,13 @@ function measurementUsage(root: string, files: string[]): Map<string, number> {
 
 function matchingBrace(source: string, open: number): number {
   let depth = 0
-  let quote = ''
-  let isInComment = false
+  const scan: CssScanState = { quote: '', isInComment: false }
   for (let index = open; index < source.length; index++) {
     const char = requireValue(source[index])
     const next = source[index + 1]
-    if (isInComment) {
-      if (char === '*' && next === '/') { isInComment = false; index++ }
-      continue
-    }
-    if (quote !== '') {
-      if (char === '\\') { index++; continue }
-      if (char === quote) quote = ''
-      continue
-    }
-    if (char === '/' && next === '*') { isInComment = true; index++; continue }
-    if (char === '"' || char === "'" || char === '`') { quote = char; continue }
+    const skip = scanCssTrivia(scan, char, next)
+    if (skip > 0) { index += skip; continue }
+    if (scan.isInComment || scan.quote !== '') continue
     if (char === '{') depth++
     if (char === '}' && --depth === 0) return index
   }
@@ -516,7 +526,7 @@ function scriptDeclarations(source: string, file: string): DesignAuditFinding[] 
     if (ts.isPropertyAssignment(node)) {
       const name = propertyName(node.name)
       if (name !== undefined && isVisualProperty(name.replace(/[A-Z]/g, match => `-${match.toLowerCase()}`).toLowerCase())) {
-        if (node.parent !== undefined && ts.isObjectLiteralExpression(node.parent) && isStyleObject(node.parent)) {
+        if (ts.isObjectLiteralExpression(node.parent) && isStyleObject(node.parent)) {
           inspectStyleExpression(node.parent)
         }
       }
@@ -668,7 +678,7 @@ function structuredDeclarations(source: string, file: string, parsed: unknown): 
       if (property !== undefined) {
         findings.push(...classifyDesignValue(file, lineAt(source, offset < 0 ? 0 : offset), property, value))
       }
-    } else if (Array.isArray(value)) value.forEach(item => visit(item, key, designContext))
+    } else if (Array.isArray(value)) value.forEach((item) =>{  visit(item, key, designContext) })
     else if (value !== null && typeof value === 'object') {
       for (const [childKey, child] of Object.entries(value)) visit(child, childKey, designContext)
     }
@@ -818,8 +828,7 @@ function registryMetrics(sources: AuditSources): Pick<AuditCounts, 'tokenDefinit
   for (const theme of ['light', 'dark'] as const) {
     const themeValues = theme === 'light' ? sources.light.tokens : sources.dark.tokens
     const definitions = new Map<string, string>([
-      ...Object.entries(sources.primitive.tokens),
-      ...Object.entries(sources.primitive.colors),
+      ...primitiveTokenEntries(sources),
       ['--delta-color-value-brand-primary-light', sources.primitive.brand.primary.light],
       ['--delta-color-value-brand-primary-dark', sources.primitive.brand.primary.dark],
       ...Object.entries(themeValues),
@@ -943,7 +952,7 @@ function auditSource(
     ...sourceContents.filter(({ file }) => !isTestOnlyPath(file)).flatMap(({ source }) => [...dynamicTokenDefinitionNames(source)]),
   ].map(name => name.toLowerCase()))
   let unresolvedSourceReferences = 0
-  let invalidTokenReferences = registry?.invalidTokenReferences ?? 0
+  let invalidTokenReferences = registry.invalidTokenReferences
   for (const { file, source } of sourceContents) {
     if (isTestOnlyPath(file)) continue
     for (const match of source.matchAll(TOKEN_REFERENCE)) {

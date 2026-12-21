@@ -27,7 +27,7 @@ export function apply(ctx: Context): void {
   ctx.provide('fileActions', actions)
   ctx.effect(() => () => { actions.dispose() }, 'file actions: lifetime')
   ctx.inject(['contextMenus', 'slots', 'locale', 'remote', 'remote.workspaceFiles', 'remote.session'], (child) => {
-    child.effect(() => child.locale.register('fileActions', { zh, en, }), 'file actions: locale')
+    child.effect(() => child.locale.register('fileActions', { zh, en }), 'file actions: locale')
     child.slots.inject('contextMenu.icon', function* () {
       for (const [key, Icon] of Object.entries({
         'file-actions.copy': IconCopyOutlineRegular, 'file-actions.download': IconDownloadOutlineRegular,

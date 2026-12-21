@@ -34,6 +34,13 @@ import { resolveOfficePython, runOfficeCrossCheck, runOfficeData, runOfficePdf, 
 
 export type { OfficeToolErrorCode } from './error.ts'
 
+/** Render one canonical tool value as raw JSON text. */
+const renderJson = (_args: unknown, value: unknown) => [{ type: 'text' as const, text: JSON.stringify(value) }]
+
+/** Present one Office edit call with its input path. */
+const presentEditCall = (args: { input: string }) =>
+  ({ card: 'generic' as const, title: `Edit ${args.input}`, kind: 'edit' as const, locations: [{ path: args.input }] })
+
 /** Cordis plugin name used by Loader diagnostics. */
 export const name = 'tool-office'
 
@@ -401,19 +408,13 @@ export function apply(ctx: Context, config: Config): void {
           },
         },
       },
-      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+      render: renderJson,
     },
     isConcurrencySafe: () => false,
     async execute(args, exec) {
       checkParameterNames('office_revise', args, PARAMETER_NAMES)
       const mode = args.mode ?? 'replace'
       const resolution = args.resolve ?? 'none'
-      if (mode !== 'replace' && mode !== 'insert_after' && mode !== 'delete') {
-        throw new ToolArgsError(['invalid arguments: mode must be replace, insert_after, or delete'])
-      }
-      if (resolution !== 'none' && resolution !== 'accept' && resolution !== 'reject') {
-        throw new ToolArgsError(['invalid arguments: resolve must be none, accept, or reject'])
-      }
       if (!args.input.endsWith('.docx') || !args.output.endsWith('.docx')) {
         throw new ToolArgsError(['invalid arguments: input and output must be .docx files'])
       }
@@ -570,7 +571,7 @@ export function apply(ctx: Context, config: Config): void {
           },
         },
       },
-      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+      render: renderJson,
     },
     isConcurrencySafe: () => false,
     async execute(args, exec) {
@@ -626,7 +627,7 @@ export function apply(ctx: Context, config: Config): void {
         })),
       }
     },
-    presentCall: args => ({ card: 'generic', title: `Edit ${args.input}`, kind: 'edit', locations: [{ path: args.input }] }),
+    presentCall: presentEditCall,
   }), { when })
   ctx.tools.register(defineTool({
     name: 'office_edit_presentation',
@@ -663,7 +664,7 @@ export function apply(ctx: Context, config: Config): void {
           },
         },
       },
-      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+      render: renderJson,
     },
     isConcurrencySafe: () => false,
     async execute(args, exec) {
@@ -707,7 +708,7 @@ export function apply(ctx: Context, config: Config): void {
         shapes: result.shapes.map(shape => ({ slide: shape.slide, shape: shape.shape, text: shape.text })),
       }
     },
-    presentCall: args => ({ card: 'generic', title: `Edit ${args.input}`, kind: 'edit', locations: [{ path: args.input }] }),
+    presentCall: presentEditCall,
   }), { when })
   ctx.tools.register(defineTool({
     name: 'office_pdf',
@@ -728,7 +729,7 @@ export function apply(ctx: Context, config: Config): void {
           emptyPages: { type: 'array', items: { type: 'integer' } },
         },
       },
-      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+      render: renderJson,
     },
     isConcurrencySafe: () => false,
     async execute(args, exec) {
@@ -750,7 +751,7 @@ export function apply(ctx: Context, config: Config): void {
       const cwd = await ctx.workingDirectory.ensure(exec.agent, exec.signal)
       const { target, info } = await readableInput(ctx, args.input, { cwd, signal: exec.signal })
       await authorizeContent(ctx, target, info, exec.signal)
-      const extras = (args.extra ?? []) as string[]
+      const extras = (args.extra ?? [])
       for (const extra of extras) {
         const resolved = await readableInput(ctx, extra, { cwd, signal: exec.signal })
         await authorizeContent(ctx, resolved.target, resolved.info, exec.signal)
@@ -807,7 +808,7 @@ export function apply(ctx: Context, config: Config): void {
           },
         },
       },
-      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+      render: renderJson,
     },
     isConcurrencySafe: () => true,
     async execute(args, exec) {
@@ -889,7 +890,7 @@ export function apply(ctx: Context, config: Config): void {
           },
         },
       },
-      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+      render: renderJson,
     },
     isConcurrencySafe: () => true,
     async execute(args, exec) {
@@ -907,7 +908,7 @@ export function apply(ctx: Context, config: Config): void {
         throw new ToolContextUnavailableError('cannot cross-check documents: Office tools run only in an Agent step')
       }
       const cwd = await ctx.workingDirectory.ensure(exec.agent, exec.signal)
-      const inputs = args.inputs as string[]
+      const inputs = args.inputs
       for (const input of inputs) {
         const { target, info } = await readableInput(ctx, input, { cwd, signal: exec.signal })
         await authorizeContent(ctx, target, info, exec.signal)
@@ -916,7 +917,7 @@ export function apply(ctx: Context, config: Config): void {
       const displayPath = (path: string): string => absoluteInputs.get(path) ?? path
       const result = await runOfficeCrossCheck(resolveOfficePython(), {
         inputs: inputs.map(input => resolve(cwd, input)),
-        terms: args.terms as string[],
+        terms: args.terms,
       })
       return {
         operation: 'cross_check' as const,
