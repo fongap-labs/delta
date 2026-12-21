@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-21T04:53:14.300Z",
+  "last_updated": "2026-12-21T05:51:18.642Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -13215,6 +13215,26 @@
         {
           "id": "G72-A01",
           "description": "DSH 正式能力逐项复核完成：每个缺失/差异能力均有源码证据支持的决策（KEEP/UPDATE/RESTORE/ADOPT/ADAPT/REPLACE/DEFER/REJECT/REMOVE），已决能力按阶段实施并验证。",
+          "test_entry": null,
+          "commands": [],
+          "inputs": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G74",
+      "name": "P4.01 通用 Agent 能力提升专项",
+      "depends_on": [],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应《通用 Agent 能力提升专项开发指令》C01：全面能力审计（基于最新 custom 实际源码与包清单）。 KEEP／REUSE：C03 复杂任务执行（agent-loop、agent team、workflow）、C04 上下文管理（context 包、compaction）、C05 办公与成果（tool-office 全套 Office）、C10 插件与 Skills（plugin-manager、skill）、C11 工作流与后台（workflow、schedule、jobs）、C13 可信运行与隐私（sandbox、credentials、permissions）。 ADAPT：C02 通用交互体验（已有大量客户端组件，缺语音/统一多模态交互与部分体验闭环）、C06 项目空间与记忆（delta/memory 已有 knowledge/experience/research/workspace-memory）、C07 浏览器与电脑操作（browser-use、computer-use 实现存在，需真实可用性验证）、C08 深度研究（research-tools 已有，需完整研究闭环）、C09 模型与 Agent 配置（llm 适配与 settings 已有）。 ADD：无在审计层面确认的全新能力；逐项实施时按证据补充。 DEFER：C14 高频应用生态（按需插件扩展），以及参考产品中实验性或低价值功能。 去重：C12 企业集成并入 G73；C01 的 DSH 正式能力部分复用 G72 的审计结果，不重复立项。 执行顺序按指令优先级：P0（C01-C05、C13）→ P1（C06-C12）→ P2（C14）；每轮一个最小可验证切片。",
+      "phase": "P4",
+      "acceptance": [
+        {
+          "id": "G74-A01",
+          "description": "通用 Agent 专项完成：C01 审计有源码证据；C02-C14 按优先级实施；通过指令强制验收场景（Excel→Word、多来源研究、浏览器操作、受控电脑操作、多 Agent 分工、长任务恢复、定时/事件工作流、模型切换、DSH 插件兼容、Delta 插件受控运行、四入口统一内核、外部 Agent 集成、未授权拒绝与敏感操作审批），不得以 Mock 或编译通过冒充真实能力。",
           "test_entry": null,
           "commands": [],
           "inputs": [],
