@@ -230,8 +230,25 @@ describe('chain semantics', () => {
     expect(found[0]!.text).toContain('repeating the exact same tool call')
   })
 
-  it('include patterns track only matching tools (wildcard star)', async () => {
-    const ctx = await harness({ include: ['pro*'] })
+  it('restartCountAfter successful calls end the chain without counting', async () => {
+    const ctx = await harness({ exclude: ['other'], restartCountAfter: ['other'] })
+    const adapter = new MockAdapter([
+      toolCallResponse('c1', 'probe', { q: 1 }),
+      toolCallResponse('c2', 'probe', { q: 1 }),
+      toolCallResponse('c3', 'other', {}), // restarts the chain instead of staying transparent
+      toolCallResponse('c4', 'probe', { q: 1 }),
+      toolCallResponse('c5', 'probe', { q: 1 }), // only two since the restart
+      textResponse('done'),
+    ])
+    ctx.llm.registerAdapter(['mock'], adapter)
+    const agent = await ctx.agentLoop.create(brandString<SessionId>('a1'), { provider: 'mock', model: 'mock' })
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
+    await waitForIdle(ctx, agent)
+
+    expect(reminders(agent)).toHaveLength(0)
+  })
+
+  it('include patterns track only matching tools (wildcard star)', async () => {    const ctx = await harness({ include: ['pro*'] })
     const adapter = new MockAdapter([
       toolCallResponse('c1', 'other', {}),
       toolCallResponse('c2', 'other', {}),

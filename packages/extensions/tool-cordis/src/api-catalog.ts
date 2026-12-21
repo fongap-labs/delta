@@ -4016,6 +4016,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         throws: ['before `listen` binds a port, or when the bind address has no URL form.'],
       },
       {
+        signature: 'registerReadinessProbe(name: string, probe: () => boolean | Promise<boolean>): () => void',
+        description: 'Register one readiness probe reported by the built-in `/readyz` route.',
+        parameters: [{ name: 'name', description: 'probe name shown in the response when it fails.' }, { name: 'probe', description: 'resolves true when the capability is ready.' }],
+        returns: 'the disposer removing the probe.',
+      },
+      {
         signature: 'register(route: WebRoute | WebResourceRoute): () => void',
         description: 'Register a named route. Duplicate (kind, path) throws — route patterns are a composition-level contract, so a collision is a misconfiguration.',
         parameters: [{ name: 'route', description: 'kind, path, and the owning handler or resource.' }],

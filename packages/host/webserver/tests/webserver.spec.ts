@@ -1352,3 +1352,27 @@ describe('real Loader composition', () => {
     await expect(fiber?.await()).rejects.toThrow('EADDRINUSE')
   })
 })
+
+describe('built-in health routes', () => {
+  it('answers liveness and readiness without authentication', async () => {
+    const ctx = await loadComposition()
+    expect(await request(ctx.webServer.port, '/healthz')).toMatchObject({ status: 200, body: '{"status":"ok"}' })
+    expect(await request(ctx.webServer.port, '/readyz')).toMatchObject({ status: 200, body: '{"status":"ready"}' })
+  })
+
+  it('reports failing readiness probes by name and recovers after their disposal', async () => {
+    const ctx = await loadComposition()
+    const remove = ctx.webServer.registerReadinessProbe('backend', () => false)
+    expect(await request(ctx.webServer.port, '/readyz'))
+      .toMatchObject({ status: 503, body: '{"status":"unready","failing":["backend"]}' })
+    remove()
+    expect((await request(ctx.webServer.port, '/readyz')).status).toBe(200)
+  })
+
+  it('treats a throwing probe as not ready and rejects duplicate names', async () => {
+    const ctx = await loadComposition()
+    ctx.webServer.registerReadinessProbe('flaky', () => { throw new Error('boom') })
+    expect((await request(ctx.webServer.port, '/readyz')).status).toBe(503)
+    expect(() => ctx.webServer.registerReadinessProbe('flaky', () => true)).toThrow(/duplicate/)
+  })
+})
