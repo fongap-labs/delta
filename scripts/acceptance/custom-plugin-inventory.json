@@ -147,6 +147,7 @@
   "office_tests": [
     "packages/document/tool-office/tests/activation.spec.ts",
     "packages/document/tool-office/tests/fixtures/fake-kit.ts",
+    "packages/document/tool-office/tests/output.spec.ts",
     "packages/document/tool-office/tests/tool-office.spec.ts"
   ],
   "a2a": {
