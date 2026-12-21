@@ -33,7 +33,7 @@ export function apply(ctx: Context): void {
   const desktop = bridge?.protocolVersion === 1 ? bridge.fileDrag : undefined
   const failure = createSnapshotStore<FileDragFailure | null>(null)
   const t = ctx.locale.bind('fileDrag')
-  ctx.effect(() => ctx.locale.register('fileDrag', { zh, en, }))
+  ctx.effect(() => ctx.locale.register('fileDrag', { zh, en }))
   let sequence = 0
   const reportFailure = (): void => { failure.set({ text: t('failed'), sequence: ++sequence }) }
   const transfers = new FileTransfers(desktop, reportFailure)

@@ -49,10 +49,10 @@ describe('the cordis-inspect-providers host entry', () => {
     const queryContext = { agent: undefined as never, signal: new AbortController().signal }
 
     await expect(service.query('listService', undefined, queryContext)).resolves.toMatchObject({
-      mode: 'catalog', services: expect.any(Array),
+      mode: 'catalog', services: expect.any(Array) as unknown[],
     })
     await expect(events.query('listEvents', undefined, queryContext)).resolves.toMatchObject({
-      mode: 'catalog', events: expect.any(Array),
+      mode: 'catalog', events: expect.any(Array) as unknown[],
     })
     await ctx.fiber.dispose()
   })

@@ -42,7 +42,7 @@ export function apply(ctx: ClientContext): void {
   ctx.provide('sessionLogDownload', controller)
   ctx.effect(() => async () => { await controller.dispose() }, 'session-log-download: browser download lifecycle')
   ctx.effect(() => async () => { await copyController.dispose() }, 'session-log-download: browser Markdown copy lifecycle')
-  ctx.effect(() => ctx.locale.register(NS, { zh, en, }), 'session-log-download: browser dictionaries')
+  ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'session-log-download: browser dictionaries')
   const feedbackAvailable = createSnapshotStore(false)
   ctx.inject(['feedbackUi'], (scope: ClientContext) => {
     scope.effect(() => {
@@ -75,7 +75,10 @@ export function apply(ctx: ClientContext): void {
     resolve: ({ sessionId }) => feedbackAvailable.getSnapshot() ? [{
       id: 'feedback', label: t('menu.feedback'), icon: { key: 'session-log-download.feedback' }, separatorBefore: true,
       // The feedback plugin can unload between menu preparation and selection.
-      run: () => { ctx.get('feedbackUi')?.openSession(sessionId) },
+      run: () => {
+        const feedback = ctx.get('feedbackUi') as { openSession(sessionId: string): void } | undefined
+        feedback?.openSession(sessionId)
+      },
     }] : [],
   }), 'session-log-download: Header feedback')
   ctx.on('command/executed', (sessionId, commandName, result) => {

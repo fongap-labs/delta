@@ -15,7 +15,7 @@ type Ptr = ReturnType<Koffi['pointer']>
  * @param PVOID - platform pointer type for the standard handles.
  * @returns window metrics, show flags, and standard handle fields.
  */
-export function startupInfoSharedFields(PVOID: Ptr) {
+export function startupInfoSharedFields(PVOID: Ptr): Record<string, string | Ptr> {
   return {
     dwX: 'uint32', dwY: 'uint32', dwXSize: 'uint32', dwYSize: 'uint32',
     dwXCountChars: 'uint32', dwYCountChars: 'uint32', dwFillAttribute: 'uint32', dwFlags: 'uint32',

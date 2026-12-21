@@ -477,7 +477,7 @@ export async function startAcpRun(request: SubagentStartRequest, spec: AcpRunSpe
           )
         }
         sessionId = returnedSessionId
-          /* v8 ignore next */
+        /* v8 ignore next */
         if (flags.cancelled) throw new Error('subagent cancelled before the ACP session started')
       })(),
       processRejected,

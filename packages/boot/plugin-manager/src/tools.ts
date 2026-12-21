@@ -103,7 +103,8 @@ export function apply(ctx: Context): void {
       render: (_args, value) => [{ type: 'text', text: value }],
     },
     approvalScope(args) {
-      if (typeof args !== 'object' || args === null) return undefined
+      const rawArgs: unknown = args
+      if (typeof rawArgs !== 'object' || rawArgs === null) return undefined
       const action = Reflect.get(args, 'action')
       return typeof action === 'string' ? `action:${action}` : undefined
     },

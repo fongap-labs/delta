@@ -679,7 +679,7 @@ async function main(): Promise<void> {
     // A confirmation on a hidden window would go unseen, so it waits for the next show; the mandatory
     // flow keeps its own taskbar and Dock attention instead.
     if (!isMandatory()) await windowShown()
-    if (quitting) return state
+    if (isQuitting()) return state
     return updates.install(version, revision)
   }
   const windowShown = (): Promise<void> => new Promise((resolve) => {
@@ -1416,7 +1416,7 @@ async function main(): Promise<void> {
       void rendererMounted.promise.then(() => { clearTimeout(timer); resolve() })
     })
     const window = currentMainWindow()
-    if (hasSmokeFatal || !backendReady || !enteredWorkspace || recovery.active || isQuitting()
+    if (hasSmokeFatal || !backendReady || recovery.active || isQuitting()
       || window === undefined || window.isDestroyed() || !window.isVisible()) {
       throw new Error('Delta portable smoke: desktop workspace did not become ready')
     }

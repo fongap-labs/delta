@@ -676,7 +676,8 @@ export const DESIGN_TOKEN_VALUES = {
  * @returns the declared value.
  */
 export function getDesignTokenValue(name: DesignTokenName, theme: DesignTokenTheme): string {
-  const value = DESIGN_TOKEN_VALUES[theme][name]
+  const values: Readonly<Partial<Record<DesignTokenName, string>>> = DESIGN_TOKEN_VALUES[theme]
+  const value = values[name]
   if (value === undefined) throw new TypeError(`Design token ${name} is not defined for the ${theme} theme.`)
   return value
 }

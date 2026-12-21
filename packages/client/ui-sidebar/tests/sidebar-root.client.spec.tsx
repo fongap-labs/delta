@@ -358,8 +358,8 @@ describe('Windows caption New Session navigation', () => {
     document.documentElement.setAttribute('data-windows-titlebar', '')
     mountShell()
 
-    expect((screen.getByRole('button', { name: 'Back' }) as HTMLButtonElement).disabled).toBe(true)
-    expect((screen.getByRole('button', { name: 'Forward' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Back' }).disabled).toBe(true)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Forward' }).disabled).toBe(true)
   })
 
   it('starts a session from the expanded sidebar', () => {

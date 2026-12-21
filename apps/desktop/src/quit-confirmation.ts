@@ -71,7 +71,7 @@ export class DesktopQuitConfirmation {
       console.warn('desktop quit: task inspection unavailable', error)
       return 'unknown' as const
     }))
-    if (this.disposed) return false
+    if (this.isDisposed()) return false
     const { messages } = this.options.locale()
     const windows = (this.options.platform ?? process.platform) === 'win32'
     // Button order follows each platform: macOS lays buttons out right-to-left from index 0, so
@@ -87,7 +87,11 @@ export class DesktopQuitConfirmation {
       cancelId: 1,
       noLink: true,
     })
-    if (this.disposed) return false
+    if (this.isDisposed()) return false
     return result.response === 0
+  }
+
+  private isDisposed(): boolean {
+    return this.disposed
   }
 }

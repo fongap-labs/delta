@@ -131,7 +131,7 @@ export function planMissingDesktopPacks(
 ): WorkspaceDesktopPackage[] {
   const candidates = new Map<string, ManifestPackage>(workspace)
   for (const [name, packed] of available) candidates.set(name, packed)
-  return selectDesktopPackageClosure(candidates, target, workspace).flatMap(entry => {
+  return selectDesktopPackageClosure(candidates, target, workspace).flatMap((entry) => {
     const name = String(entry.manifest.name)
     const source = workspace.get(name)
     return !available.has(name) && source !== undefined ? [source] : []

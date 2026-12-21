@@ -435,7 +435,7 @@ describe('Session authenticator', () => {
       await expect(instance.isConfigured()).resolves.toBe(false)
     }
 
-    records.set(key, { kind: 'grant', payload: { version: 1, secret: '!', lastCounter: -1 } } as CredentialRecord)
+    records.set(key, { kind: 'grant', payload: { version: 1, secret: '!', lastCounter: -1 } })
     await expect(instance.verify('123456')).rejects.toThrow('Authenticator secret is invalid')
   })
 

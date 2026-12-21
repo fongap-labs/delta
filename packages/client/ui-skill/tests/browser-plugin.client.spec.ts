@@ -159,7 +159,7 @@ describe('apply', () => {
           'row.instructions': 'Instructions',
           'row.inspect': 'Inspect',
           'menu.userOnly': 'user-only',
-        }
+        },
       },
     }])
   })

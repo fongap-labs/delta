@@ -155,7 +155,7 @@ describe('grantReadAccess failure paths', () => {
       getLastError: vi.fn(() => 87),
       formatMessageW: vi.fn(() => 0),
     })
-    expect(() => grantReadAccess('C:\\granted', 'S-1-15-2-1', api)).toThrow(/ConvertStringSidToSidW/)
+    expect(() =>{  grantReadAccess('C:\\granted', 'S-1-15-2-1', api) }).toThrow(/ConvertStringSidToSidW/)
   })
 
   it('rejects a null parsed SID', () => {
@@ -167,6 +167,6 @@ describe('grantReadAccess failure paths', () => {
       getLastError: vi.fn(() => 87),
       formatMessageW: vi.fn(() => 0),
     })
-    expect(() => grantReadAccess('C:\\granted', 'S-1-15-2-1', api)).toThrow(/null SID/)
+    expect(() =>{  grantReadAccess('C:\\granted', 'S-1-15-2-1', api) }).toThrow(/null SID/)
   })
 })

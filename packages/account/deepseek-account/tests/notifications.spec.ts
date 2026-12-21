@@ -469,7 +469,7 @@ it('reuses a cached identity for the same credential after a failed query', asyn
   await f.grant('test-account-token')
   expect(await f.account.getProfile(clientMetadata())).toMatchObject({ status: 'ready' })
   f.failProfile()
-  await expect(f.account.getNotifications(clientMetadata('en'))).resolves.toMatchObject({ notifications: expect.any(Array) })
+  await expect(f.account.getNotifications(clientMetadata('en'))).resolves.toMatchObject({ notifications: expect.any(Array) as AccountNotificationBatch['notifications'] })
 })
 
 it('queries notifications independently of a profile without a user ID', async () => {
@@ -478,7 +478,7 @@ it('queries notifications independently of a profile without a user ID', async (
   f.profileId(null)
   expect(await f.account.getProfile(clientMetadata())).toMatchObject({ status: 'ready' })
   f.failProfile()
-  await expect(f.account.getNotifications(clientMetadata())).resolves.toMatchObject({ notifications: expect.any(Array) })
+  await expect(f.account.getNotifications(clientMetadata())).resolves.toMatchObject({ notifications: expect.any(Array) as AccountNotificationBatch['notifications'] })
   expect(f.requests.at(-1)?.url).toBe('/api/v0/users/notifications/list')
 })
 

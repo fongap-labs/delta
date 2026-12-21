@@ -1144,7 +1144,7 @@ describe('coverage seams', () => {
         },
       })
 
-      expect(() => controller.abort('cancel')).not.toThrow()
+      expect(() =>{  controller.abort('cancel') }).not.toThrow()
       handle.terminate()
       expect(signal).toHaveBeenCalledTimes(2)
       expect(signal).toHaveBeenNthCalledWith(1, 'SIGTERM', 'cancel')

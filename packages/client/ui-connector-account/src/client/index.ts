@@ -44,7 +44,7 @@ function registerBundle(ctx: Context, face: ConnectorAccountFace, packageName: s
  * @param ctx - the browser plugin context.
  */
 export function apply(ctx: Context): void {
-  ctx.effect(() => ctx.locale.register(NS, { zh, en, }), 'connector-account: dictionaries')
+  ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'connector-account: dictionaries')
   const remote = ctx.remote.connectorAccounts
   const browser = new BrowserAccounts(ctx, remote)
   ctx.effect(() => async () => { await browser.dispose() }, 'connector-account: stream')

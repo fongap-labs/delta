@@ -557,7 +557,7 @@ export class SqliteStore {
       this.check(); signal?.throwIfAborted()
       if (this.deletingSessions.has(id)) throw new SessionPersistenceNotFoundError(id)
       const pending = this.pendingCreates.get(id)
-      if (pending !== undefined) return this.admit(pending.header, access, pending.inheritedCount)
+      if (pending !== undefined) return await this.admit(pending.header, access, pending.inheritedCount)
       if (!await this.exists()) throw new SessionPersistenceNotFoundError(id)
       const db = await this.database()
       this.check(); signal?.throwIfAborted()

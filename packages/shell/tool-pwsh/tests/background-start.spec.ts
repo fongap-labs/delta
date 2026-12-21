@@ -81,8 +81,8 @@ describe('background job ownership during asynchronous shell startup', () => {
     vi.mocked(child.kill).mockImplementationOnce(() => { throw new Error('termination failed') })
     const hooks = processJob(async () => child.process, processOutcome)
     await Promise.resolve()
-    expect(() => hooks.cancel('first stop')).toThrow('termination failed')
-    expect(() => hooks.cancel('retry stop')).not.toThrow()
+    expect(() =>{  hooks.cancel('first stop') }).toThrow('termination failed')
+    expect(() =>{  hooks.cancel('retry stop') }).not.toThrow()
     await child.killed.promise
     expect(child.kill).toHaveBeenCalledTimes(2)
     child.exited.resolve(undefined)

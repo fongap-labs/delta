@@ -240,7 +240,10 @@ export function ChatView({
     turnForSequence,
     transcriptView,
   })
-  const searchNavigationRequest = useSyncExternalStore(searchNavigation.subscribe, searchNavigation.getSnapshot)
+  const searchNavigationRequest = useSyncExternalStore(
+    useCallback(listener => searchNavigation.subscribe(listener), [searchNavigation]),
+    useCallback(() => searchNavigation.getSnapshot(), [searchNavigation]),
+  )
   const handledSearchNavigation = useRef<number | null>(null)
   const revealSearchMatch = useCallback((seq: number): void => {
     const target = document.querySelector<HTMLElement>(`[data-chat-node-seq="${String(seq)}"]`)

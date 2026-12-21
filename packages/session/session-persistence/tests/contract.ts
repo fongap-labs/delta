@@ -214,9 +214,9 @@ export function runPersistenceContract(name: string, make: () => Promise<Contrac
         const childReader = await persistence.open(child.id, 'read')
         try { expect((await childReader.read()).events).toEqual([...prefix, marker]) }
         finally { await childReader.close() }
-        await expect(persistence.list()).resolves.toEqual([
-          expect.objectContaining({ header: expect.objectContaining({ id: child.id }) }),
-        ])
+        const listed = await persistence.list()
+        expect(listed).toHaveLength(1)
+        expect(listed[0]?.header.id).toBe(child.id)
         await expect(persistence.stat(parent.id)).resolves.toBeUndefined()
       } finally {
         await dispose()

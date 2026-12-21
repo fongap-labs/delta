@@ -289,15 +289,19 @@ export class DeepSeekAccount extends TypertRemoteService {
     this.lastProfile = { token, profile }
   }
 
+  private isClosed(): boolean {
+    return this.closed
+  }
+
   private async getDetail<K extends keyof AccountDetails>(field: K, headers: Record<string, string>,
     captured?: { lifetime: AbortController; stored: z.infer<typeof grant> }): Promise<AccountDetails[K] | null> {
     const lifetime = captured?.lifetime ?? this.detailsLifetime
     const stored = captured?.stored ?? await this.readCurrentGrant(lifetime)
     if (stored === null || lifetime.signal.aborted) return null
-    if (field === 'profile' && this.attempt?.initialProfile?.token === stored.token) {
+    if ((field as string) === 'profile' && this.attempt?.initialProfile?.token === stored.token) {
       const initial = this.attempt.initialProfile.value
       delete this.attempt.initialProfile
-      return initial as AccountDetails[K]
+      return initial
     }
     try {
       const details = await readAccountDetail(field, this.origin, stored.token,
@@ -425,7 +429,7 @@ export class DeepSeekAccount extends TypertRemoteService {
     if (previous !== undefined) {
       await previous.done
       // Disposal can close the provider while the previous attempt settles.
-      if (this.closed) throw new PlatformAuthError('protocol')
+      if (this.isClosed()) throw new PlatformAuthError('protocol')
       if (this.attempt !== previous) return this.getState()
     }
     const attempt: Attempt = {
@@ -557,6 +561,7 @@ export class DeepSeekAccount extends TypertRemoteService {
       wake?.()
     }
     const abort = (): void => { wake?.() }
+    const isAborted = (): boolean => signal.aborted
     this.listeners.add(changed)
     signal.addEventListener('abort', abort, { once: true })
     try {
@@ -567,7 +572,7 @@ export class DeepSeekAccount extends TypertRemoteService {
           const lifetime = this.detailsLifetime
           const state = await this.getState()
           // A credential write during the read owns the next event and its replacement state.
-          if (lifetime !== this.detailsLifetime || signal.aborted || this.closed) continue
+          if (lifetime !== this.detailsLifetime || isAborted() || this.isClosed()) continue
           yield { type, state }
           continue
         }

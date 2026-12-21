@@ -256,7 +256,7 @@ it.each([
   const result = resultText(await call({ action: 'list_bundles' }))
 
   expect(result).not.toContain('fixture-value')
-  expect(JSON.parse(result).entries).toEqual([{
+  expect((JSON.parse(result) as { entries: unknown }).entries).toEqual([{
     name: 'bundle', enabled: true, rows: [{ rowId: 'plugin', moduleName: 'plugin' }],
   }])
 })

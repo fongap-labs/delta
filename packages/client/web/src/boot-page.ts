@@ -21,7 +21,7 @@ export class BootPage {
 
   /** Show a localized recovery action without exposing internal package names or errors. */
   fail(): void {
-    const language = `${document.documentElement.lang || navigator.language}`.toLowerCase()
+    const language = (document.documentElement.lang || navigator.language).toLowerCase()
     const copy = language.startsWith('zh')
       ? { message: 'Delta 无法启动。请重新加载应用。', retry: '重新加载' }
       : { message: 'Delta could not start. Reload the app to try again.', retry: 'Reload app' }

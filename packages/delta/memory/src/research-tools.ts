@@ -117,7 +117,7 @@ export function registerResearchTools(
         if (outcome !== 'allowed-once') return { status: outcome }
         exec.signal.throwIfAborted()
         requireWorkspace(ctx, workspaceId, exec.agent)
-        return { status: 'success' as const, claims: queryClaims(table, workspaceId, args.kind as EvidenceKind | undefined).map(claimView) }
+        return { status: 'success' as const, claims: queryClaims(table, workspaceId, args.kind).map(claimView) }
       }
 
       if (action === 'forget') {

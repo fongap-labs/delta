@@ -30,7 +30,7 @@ export const inject = ['slots', 'locale', 'sessions', 'uiConversation']
  * @param ctx - Client root context owning every Quote contribution.
  */
 export function apply(ctx: Context): void {
-  ctx.effect(() => ctx.locale.register(NS, { zh, en, }), 'message-quotes: dictionaries')
+  ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'message-quotes: dictionaries')
   ctx.effect(() => ctx.uiConversation.userText.register(quoteRule), 'message-quotes: UserText rule')
   ctx.effect(() => ctx.uiConversation.interactions.register({
     id: 'quote',

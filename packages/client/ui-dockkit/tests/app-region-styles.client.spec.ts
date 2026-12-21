@@ -29,7 +29,9 @@ const regionRules = [...css.matchAll(/(?<sel>[^{}]+)\{(?<body>[^{}]*)\}/g)]
 it('keeps Windows floating headers 20px below the caption, including restored positions', () => {
   const captionRule = css.split(':global(html[data-windows-titlebar]) .float')[1]?.split('}')[0]
   expect(captionRule).toContain('--delta-dockkit-float-top: calc(var(--delta-windows-titlebar-height) + var(--delta-size-20));')
-  expect(css).toMatch(/:global\(html\[data-windows-titlebar\]\[data-fullscreen\]\) \.float\s*\{\s*--delta-dockkit-float-top: var\(--delta-size-20\);/)
+  expect(css).toMatch(new RegExp(
+    String.raw`:global\(html\[data-windows-titlebar\]\[data-fullscreen\]\) \.float\s*\{\s*`
+    + String.raw`--delta-dockkit-float-top: var\(--delta-size-20\);`))
 })
 
 it('clamps a resting floating panel\'s position and size into the viewport and below the caption floor', () => {

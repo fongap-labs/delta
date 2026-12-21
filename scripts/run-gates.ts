@@ -1382,7 +1382,7 @@ export async function runGate(gate: Gate, signal?: AbortSignal): Promise<GateRes
       // exited intermediate's table record vanishes and a fresh enumeration
       // cannot cross the gap), so the cache is the source of truth once the
       // child is gone.
-      if (pid !== undefined && child.exitCode === null && child.signalCode === null) {
+      if (child.exitCode === null && child.signalCode === null) {
         descendants = [...new Set([...descendants, ...descendantPids(pid)])]
       }
       treeKill('SIGTERM')

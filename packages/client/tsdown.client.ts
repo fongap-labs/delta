@@ -967,6 +967,19 @@ function clientConfig(
     ? packageRequire.resolve(source)
     : importer === undefined ? source : sourceAssetPath(source, importer)
   const styleMarker = `/*__dshChunkStyles_${randomBytes(16).toString('hex')}__*/`
+  /** Read, rewrite assets, and compile one virtual stylesheet module. */
+  const compileStylesheet = async (context: AssetContext, fileId: string) => {
+    context.addWatchFile(fileId)
+    const source = await readFile(fileId)
+    const stylesheetAssets = assets.urlRewrite(context, fileId)
+    const { code } = transform({
+      filename: fileId,
+      code: expandDesignCustomMedia(source),
+      minify: true,
+      ...stylesheetAssets.options,
+    })
+    return { code: code.toString(), references: stylesheetAssets.references }
+  }
   return {
     name: `${id}/client`,
     entry: { client: entry },
@@ -1102,16 +1115,8 @@ function clientConfig(
       async load(virtualId: string) {
         if (!virtualId.startsWith(INLINE_CSS_VIRTUAL_PREFIX)) return null
         const fileId = virtualId.slice(INLINE_CSS_VIRTUAL_PREFIX.length, -CSS_VIRTUAL_SUFFIX.length)
-        this.addWatchFile(fileId)
-        const source = await readFile(fileId)
-        const stylesheetAssets = assets.urlRewrite(this, fileId)
-        const { code } = transform({
-          filename: fileId,
-          code: expandDesignCustomMedia(source),
-          minify: true,
-          ...stylesheetAssets.options,
-        })
-        return `export default ${stylesheetSource(code.toString(), stylesheetAssets.references)};`
+        const { code, references } = await compileStylesheet(this, fileId)
+        return `export default ${stylesheetSource(code, references)};`
       },
     }, {
       name: 'dsh-css-global-inline',
@@ -1123,12 +1128,9 @@ function clientConfig(
       async load(virtualId: string) {
         if (!virtualId.startsWith(GLOBAL_CSS_VIRTUAL_PREFIX)) return null
         const fileId = virtualId.slice(GLOBAL_CSS_VIRTUAL_PREFIX.length, -CSS_VIRTUAL_SUFFIX.length)
-        this.addWatchFile(fileId)
-        const source = await readFile(fileId)
-        const stylesheetAssets = assets.urlRewrite(this, fileId)
-        const { code } = transform({ filename: fileId, code: expandDesignCustomMedia(source), minify: true, ...stylesheetAssets.options })
+        const { code, references } = await compileStylesheet(this, fileId)
         styles.set(virtualId, compiledClientStyle(id, packageDir, fileId,
-          stylesheetSource(code.toString(), stylesheetAssets.references, 'context.asset')))
+          stylesheetSource(code, references, 'context.asset')))
         return { code: 'export {};', moduleSideEffects: 'no-treeshake' }
       },
     }, assets.plugin],

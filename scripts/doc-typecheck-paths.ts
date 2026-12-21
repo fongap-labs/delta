@@ -18,7 +18,7 @@ export function isFrozenUpgradeGuidePath(file: string, currentVersion: string, s
       if (node.type !== 'heading' || node.depth !== 2 || start === undefined || end === undefined || start.line > line) return
       const heading = source.slice(start.offset, end.offset)
       const match = /^## v(.+)$/u.exec(heading)
-      version = match !== null && valid(match[1] as string) !== null ? match[1] as string : undefined
+      version = match !== null && valid(match[1]) !== null ? match[1] : undefined
     })
   }
   return version !== undefined && valid(version) !== null && lt(version, currentVersion)

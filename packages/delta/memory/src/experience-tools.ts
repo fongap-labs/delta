@@ -9,11 +9,10 @@ import {
   queryExperiences,
   recordReuse,
   type ExperienceEntry,
-  type ExperienceOutcome,
   type ExperienceTable,
   type VerifiedTaskRecord,
 } from './experience.ts'
-import { approvalExec, approvalText, boundedString, requestApproval, serialize } from './guards.ts'
+import { approvalExec, approvalText, boundedString, entriesEnvelope, requestApproval, serialize } from './guards.ts'
 
 /** Validate an optional string that may be empty, such as a success reason. */
 function optionalText(value: unknown, field: string, maximum: number): string {
@@ -79,14 +78,14 @@ export function registerExperienceTools(
       const taskRef = boundedString(args.task_ref, 'task reference', 200)
       const method = boundedString(args.method, 'experience method', 2000)
       const reason = optionalText(args.reason, 'failure reason', 2000)
-      const outcome = args.outcome as ExperienceOutcome
+      const outcome = args.outcome as string
       if (outcome !== 'success' && outcome !== 'failure') throw new Error('Invalid experience outcome')
       if (!Array.isArray(args.evidence_refs) || args.evidence_refs.length === 0) {
         return { status: 'rejected_unverified' as const }
       }
       const evidenceRefs = args.evidence_refs.map(ref => boundedString(ref, 'evidence reference', 200))
       const record: VerifiedTaskRecord = {
-        taskRef, verified: args.verified === true, outcome, method, reason, evidenceRefs,
+        taskRef, verified:  args.verified, outcome, method, reason, evidenceRefs,
       }
       const candidate = extractExperience(record, '', now())
       if (candidate === null) return { status: 'rejected_unverified' as const }
@@ -114,38 +113,25 @@ export function registerExperienceTools(
       outcome: { type: 'string', enum: ['success', 'failure'], description: en.parameters.outcome },
     },
     output: {
-      schema: {
-        type: 'object',
-        additionalProperties: false,
-        properties: {
-          status: { type: 'string', enum: ['success', 'denied', 'cancelled', 'unavailable'], required: true },
-          entries: {
-            type: 'array',
-            items: {
-              type: 'object',
-              additionalProperties: false,
-              properties: {
-                experience_id: { type: 'string', required: true },
-                task_ref: { type: 'string', required: true },
-                outcome: { type: 'string', required: true },
-                method: { type: 'string', required: true },
-                reason: { type: 'string', required: true },
-                evidence_refs: { type: 'array', items: { type: 'string' }, required: true },
-                reuse_count: { type: 'integer', required: true },
-                created_at: { type: 'string', required: true },
-              },
-            },
-          },
-        },
-      },
+      schema: entriesEnvelope({
+        experience_id: { type: 'string', required: true },
+        task_ref: { type: 'string', required: true },
+        outcome: { type: 'string', required: true },
+        method: { type: 'string', required: true },
+        reason: { type: 'string', required: true },
+        evidence_refs: { type: 'array', items: { type: 'string' }, required: true },
+        reuse_count: { type: 'integer', required: true },
+        created_at: { type: 'string', required: true },
+      }),
       render: (_args, value) => [{ type: 'text' as const, text: JSON.stringify(value) }],
     },
     isConcurrencySafe: () => true,
     presentCall: args => ({ card: 'generic', title: en.tools.experienceQuery.title, kind: 'read', rawInput: args }),
     async execute(args, rawExec) {
       const exec = approvalExec(rawExec)
-      const outcome = args.outcome as ExperienceOutcome | undefined
-      if (outcome !== undefined && outcome !== 'success' && outcome !== 'failure') throw new Error('Invalid experience outcome')
+      const rawOutcome: string | undefined = args.outcome
+      if (rawOutcome !== undefined && rawOutcome !== 'success' && rawOutcome !== 'failure') throw new Error('Invalid experience outcome')
+      const outcome = rawOutcome
       const outcomeApproval = await requestApproval(ctx, exec, 'experience_query',
         'The agent wants to read reusable experience from verified tasks.',
         approvalText(en.approval.experienceQuery, zh.approval.experienceQuery, {}))
