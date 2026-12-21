@@ -665,18 +665,21 @@
       "phase": "A2A-P2",
       "title": "A2A 产品入口集成",
       "dependsOn": ["A2A-03", "A2A-04"],
-      "status": "PARTIAL",
+      "status": "DONE",
       "files": [
         "crates/delta-core/src/a2a_protocol.rs",
         "crates/delta-core/src/core_control_plane.rs",
         "crates/delta-core/src/headless_control.rs",
-        "apps/desktop/src-tauri/src/runtime_ipc.rs"
+        "apps/desktop/src-tauri/src/runtime_ipc.rs",
+        "apps/desktop/src/components/A2aAgentsSection.tsx"
       ],
-      "implementation": "已实现远程 A2A Agent 的配置面：A2aAgentStore（owner-only 文件、token 永不列出、URL/凭据校验、32 个上限）、/control 的 a2aAgents.list/register/remove/setEnabled、对应的 Tauri 命令，以及 Delegate 编排时自动注册已启用的 A2A Agent。待实现：桌面端的 A2A Agent 管理 UI 区块。",
+      "implementation": "远程 A2A Agent 的配置面：A2aAgentStore（owner-only 文件、token 永不列出、URL/凭据校验、32 个上限）、/control 的 a2aAgents.list/register/remove/setEnabled、对应 Tauri 命令、Delegate 编排时自动注册已启用 Agent，以及桌面端 Agents 设置中的管理 UI（列表/启停/删除/添加）。",
       "acceptance": "T16 通过；各入口复用同一执行内核。",
       "evidence": [
         "remote_agents_round_trip_without_exposing_tokens: 1 passed（持久化、token 不出现、非法 URL/空 token 拒绝、启停决定注册）",
         "remote_a2a_agents_are_managed_through_control: 1 passed（/control 注册、列表、启停、删除，token 不返回）",
+        "A2aAgentsSection 组件测试 3 项通过；前端 645 项通过",
+        "apps/desktop/src-tauri cargo check 通过（含新命令注册）",
         "Delegate 编排复用同一 AgentAdapterRegistry（A2aAgentAdapter）"
       ],
       "blocker": null
