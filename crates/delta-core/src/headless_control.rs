@@ -1941,6 +1941,102 @@ mod tests {
     }
 
     #[test]
+    fn a_delegate_resume_point_continues_the_a2a_task() {
+        use crate::agent_adapter::{
+            AgentAdapterRegistry, AgentBudget, AgentCapabilities, AgentDescriptor, AgentProtocol,
+            AgentResumePoint, AgentStartRequest,
+        };
+        use crate::agent_delegate::DelegateRunner;
+        use crate::agent_orchestrator::AgentOrchestrator;
+        use crate::runtime::tests::{RetryMockProvider, RetryReply};
+
+        let temp = tempfile::tempdir().unwrap();
+        let provider = RetryMockProvider::start(vec![
+            RetryReply::Complete("first answer"),
+            RetryReply::Complete("second answer"),
+        ]);
+        let authority = crate::ModelAuthority::open(temp.path()).unwrap();
+        authority
+            .set_provider(
+                "mock",
+                Some("openai"),
+                &json!({
+                    "base_url": provider.base_url,
+                    "api_key": "test-key",
+                    "api_mode": "chat",
+                }),
+            )
+            .unwrap();
+        authority.add_model("mock:mock-model").unwrap();
+        authority.set_default_model("mock:mock-model").unwrap();
+        crate::egress::set_default_level(temp.path(), crate::egress::EgressLevel::Open, false)
+            .unwrap();
+        let plane = Arc::new(CoreControlPlane::open(temp.path()).unwrap());
+        let hub = Arc::new(EventHub::default());
+        let server = HeadlessHttpServer::start(plane, hub, "127.0.0.1:0", "secret".into()).unwrap();
+        let client = crate::a2a_protocol::A2aClient::new(
+            &format!("http://{}", server.address()),
+            "secret",
+            None,
+        )
+        .unwrap();
+        let descriptor = AgentDescriptor {
+            id: "a2a-local".to_string(),
+            title: "Local A2A agent".to_string(),
+            version: "0.1.0".to_string(),
+            protocols: vec![AgentProtocol::A2a],
+            capabilities: AgentCapabilities {
+                streaming: true,
+                cancel: true,
+                approvals: false,
+                tools: false,
+                budget: true,
+                resume: true,
+            },
+        };
+        let mut registry = AgentAdapterRegistry::default();
+        registry
+            .register(Arc::new(crate::a2a_protocol::A2aAgentAdapter::new(
+                descriptor, client,
+            )))
+            .unwrap();
+        let orchestrator = AgentOrchestrator::new(registry);
+        let start = |prompt: &str, resume: Option<AgentResumePoint>| {
+            DelegateRunner::start(
+                &orchestrator,
+                AgentCapabilities::default(),
+                AgentStartRequest {
+                    session_id: "delegate-resume".to_string(),
+                    workspace: None,
+                    prompt: prompt.to_string(),
+                    model: None,
+                    budget: AgentBudget::default(),
+                    resume,
+                    context: Value::Null,
+                },
+            )
+            .unwrap()
+        };
+
+        let mut first = start("remember the word orange", None);
+        let first_outcome = first.run(&mut AllowAll, Duration::from_secs(60)).unwrap();
+        let point = first_outcome
+            .resume
+            .expect("the A2A session reports a resume point");
+        assert_eq!(point.checkpoint["protocol"], "a2a");
+
+        let mut second = start("what did I ask you to remember", Some(point));
+        let second_outcome = second.run(&mut AllowAll, Duration::from_secs(60)).unwrap();
+        assert!(
+            second_outcome.final_text.contains("second answer"),
+            "{}",
+            second_outcome.final_text
+        );
+        // Both turns ran as two model requests in the same A2A task.
+        assert_eq!(provider.bodies().len(), 2);
+    }
+
+    #[test]
     fn the_a2a_client_retries_reads_but_gives_up() {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let port = listener.local_addr().unwrap().port();

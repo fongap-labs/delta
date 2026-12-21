@@ -1248,10 +1248,22 @@ impl crate::agent_adapter::AgentAdapter for A2aAgentAdapter {
             })
             .unwrap_or(0)
             + 1;
+        // A resume point from an earlier A2A session continues its task instead of
+        // starting a new one.
+        let resumed = request.resume.as_ref().and_then(|point| {
+            point
+                .checkpoint
+                .get("task_id")
+                .and_then(Value::as_str)
+                .map(|task| (point.session_id.clone(), task.to_string()))
+        });
         let message = a2a::Message {
             message_id: format!("m_{}", uuid::Uuid::new_v4().simple()),
-            context_id: Some(request.session_id.clone()),
-            task_id: None,
+            context_id: resumed
+                .as_ref()
+                .map(|(context, _)| context.clone())
+                .or_else(|| Some(request.session_id.clone())),
+            task_id: resumed.as_ref().map(|(_, task)| task.clone()),
             role: a2a::Role::User,
             parts: vec![a2a::Part::text(request.prompt)],
             metadata: Some(HashMap::from([(
@@ -1276,6 +1288,7 @@ impl crate::agent_adapter::AgentAdapter for A2aAgentAdapter {
             .map_err(|error| AgentAdapterError::Spawn(error.to_string()))?;
         Ok(Box::new(A2aAgentSession {
             session_id: request.session_id,
+            context_id: task.context_id.clone(),
             task_id: task.id,
             client: self.client.clone(),
             budget: request.budget,
@@ -1291,6 +1304,7 @@ impl crate::agent_adapter::AgentAdapter for A2aAgentAdapter {
 
 struct A2aAgentSession {
     session_id: String,
+    context_id: String,
     task_id: String,
     client: std::sync::Arc<A2aClient>,
     budget: crate::agent_adapter::AgentBudget,
@@ -1418,8 +1432,16 @@ impl crate::agent_adapter::AgentSession for A2aAgentSession {
 
     fn resume(&mut self) -> Result<(), crate::agent_adapter::AgentAdapterError> {
         Err(crate::agent_adapter::AgentAdapterError::Refused(
-            "an A2A session cannot be resumed; send a new message to the context".to_string(),
+            "an A2A session cannot be resumed in place; start a new session with its resume point"
+                .to_string(),
         ))
+    }
+
+    fn resume_point(&self) -> Option<crate::agent_adapter::AgentResumePoint> {
+        Some(crate::agent_adapter::AgentResumePoint {
+            session_id: self.context_id.clone(),
+            checkpoint: json!({"protocol": "a2a", "task_id": self.task_id}),
+        })
     }
 
     fn budget(&self) -> &crate::agent_adapter::AgentBudget {

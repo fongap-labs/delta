@@ -621,9 +621,10 @@
         "the_a2a_client_round_trips_against_this_server: 1 passed（真实本地 A2A Server：Card → SendMessage → GetTask completed → Subscribe 回放 → 取消被拒）",
         "the_a2a_client_retries_reads_but_gives_up: 1 passed（3 次尝试、200/400ms 退避后失败）",
         "a_delegate_turn_runs_through_the_a2a_client: 1 passed（DelegateRunner 选中 A2A Agent，完成任务并返回 the answer）",
+        "a_delegate_resume_point_continues_the_a2a_task: 1 passed（resume point 携带 context 与 task_id，下一轮继续同一 A2A 任务并得到第二个回答）",
         "A2A SSE 改为 chunked 结束，客户端能正常读到 EOF（此前订阅会等待 120s 超时）"
       ],
-      "blocker": "多轮任务（T05）与 Artifact 文件交付（T06）尚未实现；与独立 A2A 实现的互操作测试需要外部实现（A2A-09）。"
+      "blocker": "二进制 Artifact 无法经 AgentSession 合同交给 Delta（该合同没有二进制产物通道），需要先给 Runtime 增加 Artifact 事件；与独立 A2A 实现的互操作测试需要外部实现（A2A-09）。"
     },
     {
       "id": "A2A-05",
