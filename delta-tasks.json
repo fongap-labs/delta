@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-21T14:06:24.110Z",
+  "last_updated": "2026-12-21T17:36:30.850Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -15078,7 +15078,7 @@
       "id": "G75",
       "name": "P0 内置插件架构重构：归档备份与只读盘点",
       "depends_on": [],
-      "status": "in_progress",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应《Delta Custom 架构重构开发指令·内置插件版》P0。标签触发只读核查（2026-12-22）：本仓 ci.yml 仅 workflow_dispatch；language-stats.yml 仅 custom 分支 push；notify-action-worker.yml 在 push/PR 事件只唤醒中央 CI（run-central-ci-ref / run-pr-governance），不构建、不发布；中央发布只由手动 release-app.yml 或 run-release-build 分发事件启动，tag 是发布产物而非触发器；本仓无 .github/deploy.json，push 不自动部署。归档标签 archive/custom-monorepo-legacy（标签对象 ec2636a2019e2e67a2c5efeecaaabb9209e54be5）已推送，git ls-remote 核验 ^{} 指向 8b9a195e4c439398eaccd138d8be20751561bd0b，与 P0 基线一致。盘点脚本冻结 341 包/63 组、子系统包清单、锁文件摘要、打包入口、插件兼容矩阵摘要与 A2A 缺失事实；组级权属分类见脚本 CLASSIFICATION。",
@@ -15101,7 +15101,20 @@
             "apps/desktop/scripts/package-delta-portable.mjs",
             "docs/delta/DELTA_NATIVE_PLUGIN_MATRIX.json"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "2cc39be0bea32708b7542339ea6e869f6d7fd7a6",
+              "command": "node scripts/acceptance/custom-plugin-inventory.mjs",
+              "test_entry": "scripts/acceptance/custom-plugin-inventory.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:be980db5519348c6c9e841b7aa6b34d29efe28955591a0f2f3022a42b0854b28",
+              "input_fingerprint": "sha256:ed8677f2484fcc298b5b5fca825cc3b102a9c8bb5e1eed9fda88a63b8a189f11",
+              "recorded_at": "2026-12-21T17:34:20.198Z",
+              "pr": null
+            }
+          ]
         },
         {
           "id": "G75-A02",
@@ -15119,7 +15132,20 @@
             "tsconfig.client.json",
             "tsconfig.base.client.json"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "2cc39be0bea32708b7542339ea6e869f6d7fd7a6",
+              "command": "pnpm run typecheck",
+              "test_entry": "scripts/build.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:bd159b6f45034e08d1187c3f22879d6916af719ceacf32a77ac6ebfe239f418c",
+              "input_fingerprint": "sha256:fb33ca75be9ccd75289d744c3257457bbb8c6d19791647afb3159a0b39205c0f",
+              "recorded_at": "2026-12-21T17:34:37.521Z",
+              "pr": null
+            }
+          ]
         }
       ]
     }
