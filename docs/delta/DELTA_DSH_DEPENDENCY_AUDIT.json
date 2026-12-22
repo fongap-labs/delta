@@ -6,8 +6,8 @@
     "retained-mature-technology": 8,
     "delta-owned-product": 4,
     "delta-owned-capability": 6,
-    "delta-managed-runtime-and-capability-source": 299,
-    "optional-integration-or-compatibility": 20,
+    "delta-managed-runtime-and-capability-source": 300,
+    "optional-integration-or-compatibility": 21,
     "test-support": 8
   },
   "workspacePackages": [
@@ -627,6 +627,11 @@
       "category": "optional-integration-or-compatibility"
     },
     {
+      "name": "@deepseek-ai/dsh-openapi",
+      "directory": "packages/connector/openapi",
+      "category": "optional-integration-or-compatibility"
+    },
+    {
       "name": "@deepseek-ai/dsh-tencent-docs",
       "directory": "packages/connector/tencent-docs",
       "category": "optional-integration-or-compatibility"
@@ -949,6 +954,11 @@
     {
       "name": "@deepseek-ai/dsh-host-plugin-inventory",
       "directory": "packages/host/plugin-inventory",
+      "category": "delta-managed-runtime-and-capability-source"
+    },
+    {
+      "name": "@deepseek-ai/dsh-webhook",
+      "directory": "packages/host/webhook",
       "category": "delta-managed-runtime-and-capability-source"
     },
     {
