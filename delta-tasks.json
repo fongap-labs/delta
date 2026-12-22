@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T08:34:08.071Z",
+  "last_updated": "2026-12-22T08:42:52.232Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -7189,7 +7189,7 @@
         "G10.03"
       ],
       "parent": "G10",
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -7210,7 +7210,44 @@
             "packages/extensions",
             "pnpm-lock.yaml"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "2a804a620457c4ca2a7c08f2a4ff75c1327d0d5c",
+              "command": "pnpm run build:artifacts",
+              "test_entry": "scripts/acceptance/native-plugins.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:1512329cb26eed280629923723c361e339d046b944e4262ef6fbd745ad2cd397",
+              "input_fingerprint": "sha256:f11848666c60f02ad7baf83968ae803212ae667b72a6b4d87229068e3a3e1e8f",
+              "recorded_at": "2026-12-22T08:37:24.649Z",
+              "pr": null
+            },
+            {
+              "source_sha": "2a804a620457c4ca2a7c08f2a4ff75c1327d0d5c",
+              "command": "node scripts/acceptance/native-plugins.mjs",
+              "test_entry": "scripts/acceptance/native-plugins.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:d557b576907bd366fdeb6e12f53093185f8f3f319e9c014028804d847e3d6835",
+              "input_fingerprint": "sha256:f11848666c60f02ad7baf83968ae803212ae667b72a6b4d87229068e3a3e1e8f",
+              "recorded_at": "2026-12-22T08:39:42.457Z",
+              "pr": null
+            },
+            {
+              "source_sha": "2a804a620457c4ca2a7c08f2a4ff75c1327d0d5c",
+              "command": "node scripts/acceptance/native-plugin-isolation.mjs",
+              "test_entry": "scripts/acceptance/native-plugins.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:90e67899ccaf1833ba5b040d8e85de7955075f152e8799d1660abb6855b942a9",
+              "input_fingerprint": "sha256:f11848666c60f02ad7baf83968ae803212ae667b72a6b4d87229068e3a3e1e8f",
+              "recorded_at": "2026-12-22T08:39:46.913Z",
+              "pr": null
+            }
+          ]
         }
       ],
       "notes": "2026-12-19 审计重开：原证据仅覆盖 engines.dsh 版本兼容和通用生命周期单测，未验证真实插件消费者加载、运行、禁用与资源释放；完成真实验收前不得标记通过。 2026-12-22 重建验收入口：以现有真实原包插件生命周期（native-plugins）与宿主隔离/资源限制（native-plugin-isolation）作为消费者证据；不再以版本兼容和通用生命周期单测代替。"
