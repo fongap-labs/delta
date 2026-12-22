@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T14:03:11.789Z",
+  "last_updated": "2026-12-22T14:09:47.259Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -22557,6 +22557,65 @@
               "pr": null
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "G97",
+      "name": "P8 引擎重建干跑",
+      "depends_on": [
+        "G76"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令 R8.04：使用当前锁重新构建引擎，版本不变；运行时闭包成员保持一致。",
+      "acceptance": [
+        {
+          "id": "G97-A01",
+          "description": "P8 引擎重建干跑：使用当前锁重新校验引擎并生成运行时清单，运行时闭包不变且 engine/lock.json 未被修改",
+          "test_entry": "scripts/acceptance/p8-engine-rebuild.mjs",
+          "commands": [
+            "node scripts/acceptance/p8-engine-rebuild.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/p8-engine-rebuild.mjs",
+            "engine/build.ts",
+            "engine/closure.ts",
+            "engine/lock.json",
+            "engine/upstream-surface.json",
+            "engine/closure.json"
+          ],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G98",
+      "name": "P8 中文运维入口与交付",
+      "depends_on": [
+        "G90"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令 R8.09：核实检查更新、重建当前版本、回退上一版三个入口的实际路径与结果；中央自动更新通道未联通，如实记录。",
+      "acceptance": [
+        {
+          "id": "G98-A01",
+          "description": "P8 中文运维入口：重建入口、无更新源守卫、升级指南的备份/校验/回退说明与便携版 README 均核实通过，中央自动更新未联通如实声明",
+          "test_entry": "scripts/acceptance/p8-ops-entry.mjs",
+          "commands": [
+            "node scripts/acceptance/p8-ops-entry.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/p8-ops-entry.mjs",
+            "package.json",
+            "apps/desktop/scripts/package-delta-portable.mjs",
+            "docs/delta/portable/UPGRADE.md",
+            "docs/delta/portable/README.md"
+          ],
+          "evidence": []
         }
       ]
     }
