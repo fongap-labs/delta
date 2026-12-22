@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T02:47:40.734Z",
+  "last_updated": "2026-12-22T02:50:13.545Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -16906,7 +16906,7 @@
       "depends_on": [
         "G90"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P7：替代已接管、生产引用为零、许可证保留前不得删除旧包。engine/cleanup-registry.json 为唯一替换登记表（当前为空），scripts/acceptance/cleanup-readiness.mjs 校验每个候选的 legacy/replacement/phase/evidence 与状态，并以冻结的 P0 盘点作为未登记删除的兜底。实测输出 registry=0 ready=0 removed=0 且盘点完整。",
@@ -16946,6 +16946,18 @@
               "artifact_digest": "sha256:237b09b61e09f576247df7e21dbc4790546c9f330d611b300bd8de4573ed62fc",
               "input_fingerprint": "sha256:b23a2f645d694daf49d6c010ecaa7af360db8957b9aea7d49b8e25c122cbec11",
               "recorded_at": "2026-12-22T01:43:40.237Z",
+              "pr": null
+            },
+            {
+              "source_sha": "d316726b9e6bc5178ea6cf79a015f8c8b241f567",
+              "command": "node scripts/acceptance/cleanup-readiness.mjs",
+              "test_entry": "scripts/acceptance/cleanup-readiness.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:237b09b61e09f576247df7e21dbc4790546c9f330d611b300bd8de4573ed62fc",
+              "input_fingerprint": "sha256:2eac23f575227f222076f7fe643cc7a2e7f97d977752c2310eba846b7a3cecf6",
+              "recorded_at": "2026-12-22T02:47:49.915Z",
               "pr": null
             }
           ]
