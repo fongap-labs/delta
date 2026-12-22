@@ -1,7 +1,7 @@
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import { ToolExecutionPipeline } from '@deepseek-ai/dsh-tools/pipeline'
 import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
-import { describe, expect, expectTypeOf, it } from 'vitest'
+import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import LlmRuntime, { createUserMessage, type ToolCallId, HarnessError, type ContentBlock  } from '@deepseek-ai/dsh-llm'
@@ -3454,6 +3454,14 @@ describe('Delta research evidence capability', () => {
     const denied = await callTool('research_evidence', { workspace_id: 'ws-b', action: 'query' })
     expect(denied.isError).toBe(true)
     expect(denied.error?.message).toContain('Workspace access denied')
+  })
+
+  it('denies research evidence when approval is rejected', async () => {
+    const { ctx, callTool } = await deltaCapabilityHarness()
+    registerResearchTools(ctx, deltaResearchTable(), () => 'claim-1', () => 1)
+    vi.spyOn(ctx.approval, 'request').mockImplementation(async () => 'rejected' as never)
+    expect(deltaValue(await callTool('research_evidence', { workspace_id: 'ws-a', action: 'query' })))
+      .toMatchObject({ status: 'denied' })
   })
 
   it('mounts the research tool only when the product enables it', async () => {
