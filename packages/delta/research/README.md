@@ -1,6 +1,6 @@
 ---
 description: "Delta 研究证据能力：带来源的论断、交叉验证与查询工具，独立于长期记忆插件。"
-kind: "package-library"
+kind: "package-reference"
 ---
 
 # @delta/research
