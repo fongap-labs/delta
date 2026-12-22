@@ -113,4 +113,4 @@ pnpm run typecheck
 
 - 开发与提交规则见[开发指南](docs/development.md)、[测试策略](docs/testing.md)与[仓库约定](AGENT_CONTEXT.md)；分支、提交标题与 PR 门禁遵循中央 [Action Worker 共用治理](https://github.com/fongap-labs/action-worker/blob/main/docs/01_SHARED_GOVERNANCE.md)，变更记入 [CHANGELOG.md](CHANGELOG.md) 的 `[Unreleased]`。
 - 请勿在公开 Issue 或 PR 中披露漏洞细节、凭据或密钥，使用 [SECURITY.md](SECURITY.md) 的 GitHub 私密漏洞报告渠道。
-- Delta 采用 [Apache License 2.0](LICENSE)；导入源码所需 MIT 许可及第三方组件许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md#imported-source-license)；首轮源码来源与锁定基线见 [`upstream.lock.json`](upstream.lock.json)；商标、命名与再发行品牌规则见[品牌与身份治理](docs/delta/DELTA_BRANDING.md)。
+- Delta 采用 [MIT License](LICENSE)；导入源码及第三方组件许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md#imported-source-license)；首轮源码来源与锁定基线见 [`upstream.lock.json`](upstream.lock.json)；商标、命名与再发行品牌规则见[品牌与身份治理](docs/delta/DELTA_BRANDING.md)。

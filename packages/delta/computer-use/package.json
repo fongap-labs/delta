@@ -19,7 +19,7 @@
     "src/delta-cua-provider.ps1",
     "README.md"
   ],
-  "license": "Apache-2.0",
+  "license": "MIT",
   "dependencies": {
     "@deepseek-ai/dsh-attachment": "workspace:*",
     "@deepseek-ai/dsh-computer-use": "workspace:*",
