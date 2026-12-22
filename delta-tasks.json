@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T09:41:18.993Z",
+  "last_updated": "2026-12-22T10:37:43.481Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -13419,7 +13419,7 @@
       "id": "G61",
       "name": "P1.01 开发基线同步与状态核对",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 431,
         "state": "open"
@@ -13599,7 +13599,7 @@
       "depends_on": [
         "G61"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 432,
         "state": "open"
@@ -13757,7 +13757,7 @@
       "depends_on": [
         "G61"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 433,
         "state": "open"
@@ -14011,7 +14011,7 @@
       "depends_on": [
         "G62"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 434,
         "state": "open"
@@ -14168,7 +14168,7 @@
       "depends_on": [
         "G64"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 437,
         "state": "open"
@@ -14299,7 +14299,7 @@
       "depends_on": [
         "G65"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.06 与第 14 节；统一插件运行时原生承载公开插件合同，原包安装运行并纳入权限与隔离。2026-12-19：G66-A01 官方与第三方原包安装、加载、工具执行、禁用、启用及卸载通过；G66-A02 通过直接子插件宿主进程、Node 权限模型文件/进程/网络边界、Host 环境净化、256MB old-space 堆上限、启动/关闭超时及真实隔离探针验收；G66-A03 公开插件合同覆盖矩阵已更新并与真实验收一致；G66 进入 verification_pending，P1 仍待集中验收 G71 放行。",
@@ -14809,7 +14809,7 @@
       "depends_on": [
         "G64"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 435,
         "state": "open"
@@ -15325,7 +15325,7 @@
       "depends_on": [
         "G62"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 435,
         "state": "open"
@@ -15680,7 +15680,7 @@
       "depends_on": [
         "G62"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 435,
         "state": "open"
@@ -16241,7 +16241,7 @@
       "depends_on": [
         "G69"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.10；在无 DSH 安装、无 DSH 仓库、无关联业务服务的干净环境中独立安装、编译、运行、测试、打包。2026-12-19 重开后真实验收通过：隔离检出剥离 DSH/Delta 环境变量与模型凭据，安装 42.8s、official 构建 101.9s、约束与发布元数据通过、构建后 CLI 输出版本 0.2.3-alpha.2、headless 产品入口测试通过、release pack 产出 320 个 tarball（52.8s），后续阶段代理指向不可达回环端口。验收中发现并修复 @deepseek-ai/dsh-web 发布文件策略缺失及 @deepseek-ai/dsh 打包时缺少 docs 暂存钩子的真实缺陷。",
@@ -16351,7 +16351,7 @@
         "G69",
         "G70"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.11 与第 38 节；集中验收通过在记录中放行 P1，之前 P1 修订任务停留在 verification_pending。 2026-12-19 审计重开：原证据仅覆盖静态门禁和少量单测，缺少 T1—T8 集中验收及 F01—F07 全部必需项的真实证据；集中验收全部通过前不得放行。",
@@ -17266,7 +17266,20 @@
             "apps/*/package.json",
             "vendor/*/package.json"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "43a18691df4053163a494b859df58a6319058989",
+              "command": "node scripts/acceptance/upstream-surface.mjs",
+              "test_entry": "scripts/acceptance/upstream-surface.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f419ee883d07edd59224d22d6c8e10cedb4f37c9a30c89c43168ae736538f2ab",
+              "input_fingerprint": "sha256:fd5fd95187589005c9edaa0547148beef072a5c1f27c548aff7ae650e71d3df9",
+              "recorded_at": "2026-12-22T10:28:58.275Z",
+              "pr": null
+            }
+          ]
         },
         {
           "id": "G72-A02",
