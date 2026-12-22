@@ -3247,7 +3247,7 @@ function deltaExperienceTable(): ExperienceTable {
   }
 }
 
-async function deltaCapabilityHarness(outcome: ApprovalOutcome = 'allowed-once') {
+async function deltaCapabilityHarness(outcome: ApprovalOutcome = 'allowed-once', signal: AbortSignal = new AbortController().signal) {
   const ctx = new Context()
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
@@ -3266,7 +3266,7 @@ async function deltaCapabilityHarness(outcome: ApprovalOutcome = 'allowed-once')
   const agent = { session: { id: 'session-ws-a' } } as Agent
   let call = 0
   const callTool = async (name: string, args: unknown): Promise<ToolExecutionResult> => executeToolFixture(ctx, {
-    signal: new AbortController().signal,
+    signal,
     callId: brandString<ToolCallId>(`delta-${++call}`),
     name,
     arguments: args,
@@ -3470,6 +3470,19 @@ describe('Delta research evidence capability', () => {
     vi.spyOn(ctx.approval, 'request').mockImplementation(async () => 'cancelled' as never)
     expect(deltaValue(await callTool('research_evidence', { workspace_id: 'ws-a', action: 'query' })))
       .toMatchObject({ status: 'cancelled' })
+  })
+
+  it('stops research evidence when the call is aborted mid-flight', async () => {
+    const controller = new AbortController()
+    const { ctx, callTool } = await deltaCapabilityHarness('allowed-once', controller.signal)
+    registerResearchTools(ctx, deltaResearchTable(), () => 'claim-1', () => 1)
+    // The abort arrives while the approval is pending, after the call started.
+    vi.spyOn(ctx.approval, 'request').mockImplementation(async () => {
+      controller.abort(new Error('revoked by caller'))
+      return 'allowed-once' as never
+    })
+    const result = await callTool('research_evidence', { workspace_id: 'ws-a', action: 'query' })
+    expect(result.isError).toBe(true)
   })
 
   it('mounts the research tool only when the product enables it', async () => {
