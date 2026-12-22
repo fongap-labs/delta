@@ -542,7 +542,7 @@ fn run_task(mut args: RunArgs) -> CliResult<i32> {
         .and_then(Value::as_str)
         .unwrap_or_default()
         .to_string();
-    eprintln!("delta-headless: session {session_id}, run {run_id}");
+    eprintln!("delta-headless: run {run_id} started");
 
     match wait_for_end(&rx, args.timeout) {
         WaitOutcome::Finished(status) => {

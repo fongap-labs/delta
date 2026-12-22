@@ -28,8 +28,8 @@ use windows_sys::Win32::Security::Isolation::{
     CreateAppContainerProfile, DeleteAppContainerProfile, GetAppContainerFolderPath,
 };
 use windows_sys::Win32::Security::{
-    EqualSid, FreeSid, GetAce, ACCESS_ALLOWED_ACE, ACL, DACL_SECURITY_INFORMATION, PSID,
-    SECURITY_ATTRIBUTES, SECURITY_CAPABILITIES, SUB_CONTAINERS_AND_OBJECTS_INHERIT,
+    EqualSid, FreeSid, GetAce, IsValidAcl, ACCESS_ALLOWED_ACE, ACL, DACL_SECURITY_INFORMATION,
+    PSID, SECURITY_ATTRIBUTES, SECURITY_CAPABILITIES, SUB_CONTAINERS_AND_OBJECTS_INHERIT,
 };
 use windows_sys::Win32::Storage::FileSystem::{
     FILE_DELETE_CHILD, FILE_GENERIC_EXECUTE, FILE_GENERIC_READ, FILE_GENERIC_WRITE, FILE_TRAVERSE,
@@ -383,10 +383,10 @@ impl Drop for AclGrants {
 /// write can block for minutes behind an ACL filter, and every added ACE must be
 /// revoked later.
 fn acl_grants_traverse(acl: *const ACL, trustees: &[PSID]) -> bool {
-    if acl.is_null() {
+    if acl.is_null() || unsafe { IsValidAcl(acl) } == 0 {
         return false;
     }
-    // SAFETY: `acl` points at a live ACL owned by the caller.
+    // SAFETY: IsValidAcl confirmed that `acl` points to a valid ACL.
     let count = unsafe { (*acl).AceCount };
     for index in 0..u32::from(count) {
         let mut raw = null_mut();
@@ -394,7 +394,7 @@ fn acl_grants_traverse(acl: *const ACL, trustees: &[PSID]) -> bool {
         if unsafe { GetAce(acl, index, &mut raw) } == 0 || raw.is_null() {
             return false;
         }
-        // SAFETY: GetAce returned a pointer to an ACE inside the ACL.
+        // SAFETY: IsValidAcl validated the ACL and GetAce returned this ACE by index.
         let ace = unsafe { &*(raw as *const ACCESS_ALLOWED_ACE) };
         if u32::from(ace.Header.AceType) != ACCESS_ALLOWED_ACE_TYPE {
             continue;
