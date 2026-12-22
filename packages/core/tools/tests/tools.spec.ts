@@ -3464,6 +3464,14 @@ describe('Delta research evidence capability', () => {
       .toMatchObject({ status: 'denied' })
   })
 
+  it('reports cancellation when approval is cancelled', async () => {
+    const { ctx, callTool } = await deltaCapabilityHarness()
+    registerResearchTools(ctx, deltaResearchTable(), () => 'claim-1', () => 1)
+    vi.spyOn(ctx.approval, 'request').mockImplementation(async () => 'cancelled' as never)
+    expect(deltaValue(await callTool('research_evidence', { workspace_id: 'ws-a', action: 'query' })))
+      .toMatchObject({ status: 'cancelled' })
+  })
+
   it('mounts the research tool only when the product enables it', async () => {
     for (const enable of [false, true]) {
       const ctx = new Context()
