@@ -12,7 +12,7 @@ dependencies = [
     "httpx==0.28.1",
     "ddgs==9.16.1",
     # PDF fallback: pypdf extracts text; pypdfium2 rasterizes scanned pages without AGPL PyMuPDF.
-    "pypdf==6.21.4",
+    "pypdf==7.2.0",
     "pypdfium2==5.14.0",
 ]
 
