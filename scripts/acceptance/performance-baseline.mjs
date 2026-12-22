@@ -1,20 +1,24 @@
 /**
- * R-A14 performance baseline.
+ * R-A14 performance baseline and post-migration comparison.
  *
  * Repeated measurements of the portable App CLI startup, reported as every
- * sample plus median and spread. This is a baseline with the same hardware and
- * runtime; the post-migration comparison is the later P8 slice, and no
- * improvement ratio is claimed here.
+ * sample plus median and spread. When performance-baseline.json exists the
+ * run is compared with it: a median more than 10% above the baseline is a
+ * regression and exits non-zero. Same hardware and runtime are assumed; the
+ * baseline file records only the summary, so the comparison is a guard rail,
+ * not a statistical claim.
  *
  * Run `pnpm run package:desktop:portable` first. The App defaults to
  * ../../outputs/Delta-v1-win-x64/App.
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url))
+const BASELINE_PATH = join(REPO_ROOT, 'scripts', 'acceptance', 'performance-baseline.json')
+const REGRESSION_RATIO = 1.1
 const argv = process.argv.slice(2)
 const appIndex = argv.indexOf('--app')
 const APP = appIndex === -1 ? join(REPO_ROOT, '..', '..', 'outputs', 'Delta-v1-win-x64', 'App') : argv[appIndex + 1]
@@ -38,6 +42,7 @@ for (let index = 0; index < SAMPLES; index += 1) {
 
 const sorted = [...durations].sort((one, other) => one - other)
 const median = sorted[Math.floor(sorted.length / 2)]
+const spread = sorted[sorted.length - 1] - sorted[0]
 const report = {
   metric: 'portable CLI --version wall time (ms)',
   samples: durations,
@@ -45,7 +50,15 @@ const report = {
   median,
   minimum: sorted[0],
   maximum: sorted[sorted.length - 1],
-  spread: sorted[sorted.length - 1] - sorted[0],
-  note: 'baseline only; the post-migration comparison and memory measurement are later P8 slices',
+  spread,
+}
+if (existsSync(BASELINE_PATH)) {
+  const baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8'))
+  const delta = median - baseline.median
+  report.baseline = { median: baseline.median, spread: baseline.spread }
+  report.deltaMedian = delta
+  report.deltaPercent = baseline.median === 0 ? null : Math.round((delta / baseline.median) * 1000) / 10
+  report.verdict = median > baseline.median * REGRESSION_RATIO ? 'regressed' : 'within tolerance'
 }
 console.log(`performance-baseline: ${JSON.stringify(report)}`)
+if (report.verdict === 'regressed') process.exitCode = 1
