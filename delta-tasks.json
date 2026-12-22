@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T04:05:17.809Z",
+  "last_updated": "2026-12-22T04:07:43.337Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -16458,7 +16458,7 @@
       "depends_on": [
         "G84"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P5：办公（office-kit、tool-office）与长期记忆增强（packages/delta/memory）回归。2026-12-22 实测 13 文件 278 passed / 12 skipped。",
@@ -16522,6 +16522,18 @@
               "artifact_digest": "sha256:212b58ce8573827d93f6489d5db27c067d118c57a47d915d9a106e116482d703",
               "input_fingerprint": "sha256:8c5eb31417c91a9a4c65761987af1263590966bc36ab0b49f3f374fd4378bbb1",
               "recorded_at": "2026-12-22T02:57:53.487Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bae0bd4882014208008c79f2964c22801e97653d",
+              "command": "node node_modules/vitest/vitest.mjs run packages/document packages/delta/memory --reporter=dot",
+              "test_entry": "packages/document",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:d0e2c226b0e919db187a7f1cab4ab29764f308d000983bf6ccfc0db63eba0e6f",
+              "input_fingerprint": "sha256:8940a8dcc69eb36b4a54ce0ba7813942bd47cf4b8bbf4c67cc1003a996f522e1",
+              "recorded_at": "2026-12-22T04:05:33.765Z",
               "pr": null
             }
           ]
