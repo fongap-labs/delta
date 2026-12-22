@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T03:22:14.854Z",
+  "last_updated": "2026-12-22T03:23:31.245Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -13582,6 +13582,30 @@
               "input_fingerprint": "sha256:13a7bdd2e71c18bb3aec52058ac3429b3e93fdc10030f2e14dc81dde69c84b40",
               "recorded_at": "2026-12-19T13:44:48.175Z",
               "pr": null
+            },
+            {
+              "source_sha": "35db5af5f961851594b3ba9fd66e36afdce99daf",
+              "command": "pnpm exec tsx scripts/verify-engine-contract.ts",
+              "test_entry": "scripts/verify-engine-contract.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:b098ca22acf44a6f04a30c487c8e3c505624413e939b1aa4f72618e394e0935a",
+              "input_fingerprint": "sha256:7f930718358a2da38b6a9ece95de52342507a4bd5f753a51e95d70e5cd848b37",
+              "recorded_at": "2026-12-22T03:23:30.229Z",
+              "pr": 437
+            },
+            {
+              "source_sha": "35db5af5f961851594b3ba9fd66e36afdce99daf",
+              "command": "pnpm exec tsx scripts/verify-engine-contract.ts --self-test",
+              "test_entry": "scripts/verify-engine-contract.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:bdab446f7c0f2b35386e708f2072adbcc67fc41c8b1974b259748011bbff3397",
+              "input_fingerprint": "sha256:7f930718358a2da38b6a9ece95de52342507a4bd5f753a51e95d70e5cd848b37",
+              "recorded_at": "2026-12-22T03:23:31.245Z",
+              "pr": 437
             }
           ]
         }
