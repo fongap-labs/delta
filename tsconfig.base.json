@@ -33,6 +33,7 @@
       "@delta/computer-use": ["./packages/delta/computer-use/src"],
       "@delta/forge": ["./packages/delta/forge/src"],
       "@delta/memory": ["./packages/delta/memory/src"],
+      "@delta/memory/guards": ["./packages/delta/memory/src/guards.ts"],
       "@delta/memory/locale/*": ["./packages/delta/memory/src/locale/*"],
       "@delta/research": ["./packages/delta/research/src"],
       "@delta/product-brand": ["./packages/delta/product-brand/src"],

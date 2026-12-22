@@ -3,7 +3,7 @@
  * (delta_research v1) still parses under the Research plugin's schema.
  */
 import { describe, expect, it } from 'vitest'
-import { researchClaimSchema } from '../src/index.ts'
+import { researchClaimSchema } from '../src/research.ts'
 
 /** One claim exactly as the pre-split delta_research domain stored it. */
 const legacyClaim = {

@@ -2,27 +2,9 @@
 import { randomUUID } from 'node:crypto'
 import { Context, Service } from '@deepseek-ai/cordis'
 import { defineDomain, domainTable } from '@deepseek-ai/dsh-storage-domain'
-import { z } from 'zod'
 import type { ResearchClaim } from './research.ts'
+import { researchClaimSchema } from './research.ts'
 import { registerResearchTools } from './research-tools.ts'
-
-const MAX_TIMESTAMP = 8_640_000_000_000_000
-
-export const researchClaimSchema = z.object({
-  id: z.string().min(1).max(128),
-  workspaceId: z.string().min(1).max(128),
-  statement: z.string().min(1).max(4000),
-  kind: z.enum(['fact', 'citation', 'computed', 'inference', 'hypothesis']),
-  sources: z.array(z.object({
-    url: z.string().min(1).max(2048),
-    title: z.string().min(1).max(200).optional(),
-    location: z.string().min(1).max(200).optional(),
-    accessedAt: z.number().int().nonnegative().max(MAX_TIMESTAMP),
-  })),
-  corroborated: z.boolean(),
-  createdAt: z.number().int().nonnegative().max(MAX_TIMESTAMP),
-  updatedAt: z.number().int().nonnegative().max(MAX_TIMESTAMP),
-})
 
 const researchDomain = defineDomain({
   name: 'delta_research',

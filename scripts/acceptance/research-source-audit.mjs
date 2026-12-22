@@ -43,8 +43,8 @@ const MEMORY_SOURCE_FILES = [
 ]
 const MEMORY_LOCALE_FILES = ['en-US.json', 'en.json', 'zh-CN.json', 'zh.json']
 const RESEARCH_SOURCE_FILES = ['index.ts', 'research-tools.ts', 'research.ts']
-/** The public Memory surface Research consumes: the root export and locale JSON. */
-const RESEARCH_MEMORY_IMPORTS = /^@delta\/memory(?:\/locale\/[a-z]{2}(?:-[A-Z]{2})?\.json)?$/
+/** The public Memory surface Research consumes: the guards subpath, locale JSON and the root. */
+const RESEARCH_MEMORY_IMPORTS = /^@delta\/memory(?:\/guards|\/locale\/[a-z]{2}(?:-[A-Z]{2})?\.json)?$/
 
 const readText = path => readFileSync(join(ROOT, path), 'utf8').replace(/\r\n/g, '\n')
 const readJson = path => JSON.parse(readText(path))
@@ -103,7 +103,11 @@ const guards = readText(`${MEMORY}/src/guards.ts`)
 check('memory-guard-exports',
   ['approvalExec', 'approvalText', 'boundedString', 'requireWorkspace', 'requestApproval', 'serialize']
     .every(name => new RegExp(`export (?:async )?function ${name}\\b`, 'u').test(guards)),
-  'the guards Research imports are exported from the public root')
+  'the guards Research imports are exported from guards.ts')
+check('memory-guards-subpath',
+  memoryManifest.exports?.['./guards']?.default === './lib/guards.js'
+  && !/from '\.\/guards\.ts'/u.test(memoryIndex),
+  'guards are reached through the declared ./guards subpath, not the plugin entry')
 
 // ── Research manifest and sources ─────────────────────────────────────────
 const researchManifest = readJson(`${RESEARCH}/package.json`)
