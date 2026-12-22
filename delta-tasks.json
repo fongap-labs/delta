@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T18:15:33.507Z",
+  "last_updated": "2026-12-22T19:17:08.461Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -10258,9 +10258,9 @@
         "G10",
         "G11"
       ],
-      "status": "pending",
+      "status": "blocked",
       "pr": null,
-      "blocked_reason": null,
+      "blocked_reason": "缺少 Tauri 2/Rust 宿主迁移的权威范围、目录/构建链/验收命令与 Electron 替换门禁；仓库尚无 Tauri/Cargo 脚手架或 Rust 源文件，需明确专项范围后重开。",
       "acceptance": [
         {
           "id": "G25-A01",
@@ -10271,7 +10271,7 @@
           "evidence": []
         }
       ],
-      "notes": "2026-12-19 审计重开：仓库尚未迁移到 Tauri/Rust，原证据仅为引擎合同与运行时闭包静态门禁；真实迁移完成并通过验收前不得标记通过。"
+      "notes": "2026-12-19 审计重开：仓库尚未迁移到 Tauri/Rust，原证据仅为引擎合同与运行时闭包静态门禁；真实迁移完成并通过验收前不得标记通过。\n2026-12-23 复核并标记 blocked：rustc 1.100.1 与 cargo 1.100.1 可用，但 `git ls-files` 中没有 Cargo.toml、.rs 源文件或 Tauri 配置；native/ 仅有 native/system 预编译系统原语。现有验收仅要求整体完成迁移，缺少可执行的阶段定义与产品验收命令。受影响后续：Electron 生产路径移除、桌面发行迁移。"
     },
     {
       "id": "G26",
@@ -10279,9 +10279,9 @@
       "depends_on": [
         "G10"
       ],
-      "status": "pending",
+      "status": "blocked",
       "pr": null,
-      "blocked_reason": null,
+      "blocked_reason": "本机未安装 Docker 命令且 WSL 未启用，缺少 Docker 镜像构建、启动、持久化、权限与数据布局验收环境。",
       "acceptance": [
         {
           "id": "G26-A01",
@@ -10292,7 +10292,7 @@
           "evidence": []
         }
       ],
-      "notes": "2026-12-19 审计重开：原证据仅为产品中立性与依赖门禁，没有真实 Docker 构建、启动或运行验收；完成真实验收前不得标记通过。"
+      "notes": "2026-12-19 审计重开：原证据仅为产品中立性与依赖门禁，没有真实 Docker 构建、启动或运行验收；完成真实验收前不得标记通过。\n2026-12-23 复核并标记 blocked：`docker --version` 返回命令不存在；`wsl --status` 报告未安装 Linux Windows 子系统。Docker/Web 组合的源码与入口检查已有证据，但真实 Docker 构建、启动、持久化、权限与数据布局验收无法在本机执行。受影响后续：Docker 部署与其他平台扩展验收。"
     },
     {
       "id": "G27",
@@ -21178,10 +21178,10 @@
       "id": "G73",
       "name": "P3.01 企业集成能力专项",
       "depends_on": [],
-      "status": "pending",
+      "status": "blocked",
       "pr": null,
-      "blocked_reason": null,
-      "notes": "对应《企业集成能力专项开发指令》G01：现有能力全面复核（源码证据，非目录名判断）。 KEEP：API 控制器（gateway、remotes、remote-access 及 session/settings/terminal/workspace/workspace-files/job 控制器）；Headless（bundle/headless + CLI profile）；Docker/Web（docker 目录、web-app、host/webserver）；ACP（acp、acp-app）；MCP（mcp-client）；Agent Team；Workflow；Sandbox；Storage（含 storage-sqlite）；Plugin Host（app-boot plugin-host、plugin-manager）；运行时日志。 ADAPT：企业身份与权限（现有 OAuth 登录与 Remote 权限可复用，缺 OIDC/服务身份与主体隔离）；企业凭据契约（credentials-* 可复用，缺外部密钥管理对接）；结构化审计（gateway 仅有零散审计字段）；服务化 API（gateway/remotes 已部分具备，缺统一任务生命周期接口）。 ADD：OpenAPI 业务接入（无实现）；A2A 协议（无实现）；Webhook（仅测试夹具引用 @deepseek-ai/dsh-webhook，仓库无该包）。 REMOVE：无。 DEFER：多租户、行业连接器市场（P2，按实际需求单独立项）。 后续按指令阶段实施 G02-G11（临时编号顺延到现有台账编号），安全机制与接口同步实施，最终通过 T01-T20 验收场景与三条真实业务闭环。",
+      "blocked_reason": "缺少《企业集成能力专项开发指令》G02-G11 与 T01-T20 的逐项权威验收定义、真实企业服务环境及三条真实业务闭环所需凭据；A2A 协议实现不存在。",
+      "notes": "对应《企业集成能力专项开发指令》G01：现有能力全面复核（源码证据，非目录名判断）。 KEEP：API 控制器（gateway、remotes、remote-access 及 session/settings/terminal/workspace/workspace-files/job 控制器）；Headless（bundle/headless + CLI profile）；Docker/Web（docker 目录、web-app、host/webserver）；ACP（acp、acp-app）；MCP（mcp-client）；Agent Team；Workflow；Sandbox；Storage（含 storage-sqlite）；Plugin Host（app-boot plugin-host、plugin-manager）；运行时日志。 ADAPT：企业身份与权限（现有 OAuth 登录与 Remote 权限可复用，缺 OIDC/服务身份与主体隔离）；企业凭据契约（credentials-* 可复用，缺外部密钥管理对接）；结构化审计（gateway 仅有零散审计字段）；服务化 API（gateway/remotes 已部分具备，缺统一任务生命周期接口）。 ADD：OpenAPI 业务接入（无实现）；A2A 协议（无实现）；Webhook（仅测试夹具引用 @deepseek-ai/dsh-webhook，仓库无该包）。 REMOVE：无。 DEFER：多租户、行业连接器市场（P2，按实际需求单独立项）。 后续按指令阶段实施 G02-G11（临时编号顺延到现有台账编号），安全机制与接口同步实施，最终通过 T01-T20 验收场景与三条真实业务闭环。\n2026-12-23 复核并标记 blocked：`node scripts/acceptance/custom-plugin-inventory.mjs` 输出 `a2a=absent`；在 docs/scripts/apps/packages 中未找到 G02-G11、T01-T20 或企业集成专项的逐项验收定义。OpenAPI 与 Webhook 已有实现，但缺少 OIDC/服务身份、结构化审计、统一任务生命周期与 A2A 等剩余能力，且没有真实企业服务凭据执行真实业务闭环；`DEEPSEEK_API_KEY` 未配置。按指令不得以 Mock 替代，待提供权威验收定义与真实环境后重开。受影响后续：企业集成发布验收；不阻塞其他独立任务。",
       "phase": "P3",
       "acceptance": [
         {
@@ -21198,10 +21198,10 @@
       "id": "G74",
       "name": "P4.01 通用 Agent 能力提升专项",
       "depends_on": [],
-      "status": "pending",
+      "status": "blocked",
       "pr": null,
-      "blocked_reason": null,
-      "notes": "对应《通用 Agent 能力提升专项开发指令》C01：全面能力审计（基于最新 custom 实际源码与包清单）。 KEEP／REUSE：C03 复杂任务执行（agent-loop、agent team、workflow）、C04 上下文管理（context 包、compaction）、C05 办公与成果（tool-office 全套 Office）、C10 插件与 Skills（plugin-manager、skill）、C11 工作流与后台（workflow、schedule、jobs）、C13 可信运行与隐私（sandbox、credentials、permissions）。 ADAPT：C02 通用交互体验（已有大量客户端组件，缺语音/统一多模态交互与部分体验闭环）、C06 项目空间与记忆（delta/memory 已有 knowledge/experience/research/workspace-memory）、C07 浏览器与电脑操作（browser-use、computer-use 实现存在，需真实可用性验证）、C08 深度研究（research-tools 已有，需完整研究闭环）、C09 模型与 Agent 配置（llm 适配与 settings 已有）。 ADD：无在审计层面确认的全新能力；逐项实施时按证据补充。 DEFER：C14 高频应用生态（按需插件扩展），以及参考产品中实验性或低价值功能。 去重：C12 企业集成并入 G73；C01 的 DSH 正式能力部分复用 G72 的审计结果，不重复立项。 执行顺序按指令优先级：P0（C01-C05、C13）→ P1（C06-C12）→ P2（C14）；每轮一个最小可验证切片。",
+      "blocked_reason": "缺少《通用 Agent 能力提升专项开发指令》C02-C14 的逐项权威验收定义与真实模型/外部服务凭据；不得以 Mock 或编译通过冒充真实能力。",
+      "notes": "对应《通用 Agent 能力提升专项开发指令》C01：全面能力审计（基于最新 custom 实际源码与包清单）。 KEEP／REUSE：C03 复杂任务执行（agent-loop、agent team、workflow）、C04 上下文管理（context 包、compaction）、C05 办公与成果（tool-office 全套 Office）、C10 插件与 Skills（plugin-manager、skill）、C11 工作流与后台（workflow、schedule、jobs）、C13 可信运行与隐私（sandbox、credentials、permissions）。 ADAPT：C02 通用交互体验（已有大量客户端组件，缺语音/统一多模态交互与部分体验闭环）、C06 项目空间与记忆（delta/memory 已有 knowledge/experience/research/workspace-memory）、C07 浏览器与电脑操作（browser-use、computer-use 实现存在，需真实可用性验证）、C08 深度研究（research-tools 已有，需完整研究闭环）、C09 模型与 Agent 配置（llm 适配与 settings 已有）。 ADD：无在审计层面确认的全新能力；逐项实施时按证据补充。 DEFER：C14 高频应用生态（按需插件扩展），以及参考产品中实验性或低价值功能。 去重：C12 企业集成并入 G73；C01 的 DSH 正式能力部分复用 G72 的审计结果，不重复立项。 执行顺序按指令优先级：P0（C01-C05、C13）→ P1（C06-C12）→ P2（C14）；每轮一个最小可验证切片。\n2026-12-23 复核并标记 blocked：在 docs/scripts/apps/packages 中未找到 C02-C14 或通用 Agent 专项的逐项验收定义；`DEEPSEEK_API_KEY` 与 `DEEPSEEK_BASE_URL` 均未配置，无法执行真实模型、真实浏览器/桌面或多 Agent 业务闭环验收。已有能力审计记录保留，待提供权威验收定义与真实凭据后重开。受影响后续：D02/D08 真实模型与完整产品回归；不阻塞其他独立任务。",
       "phase": "P4",
       "acceptance": [
         {
