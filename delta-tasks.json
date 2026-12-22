@@ -16511,6 +16511,21 @@
               "pr": null
             }
           ]
+        },
+        {
+          "id": "G93-A05",
+          "description": "R-A12 能力回归：办公、Delta 包与核心工具（含迁移后的 research 工具）测试全部复核通过",
+          "test_entry": "packages/core/tools/tests/tools.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/document packages/delta packages/core/tools --reporter=dot"
+          ],
+          "inputs": [
+            "packages/document",
+            "packages/delta",
+            "packages/core/tools",
+            "pnpm-lock.yaml"
+          ],
+          "evidence": []
         }
       ]
     }
