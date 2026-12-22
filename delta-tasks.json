@@ -17054,7 +17054,7 @@
       "status": "passed",
       "pr": null,
       "blocked_reason": null,
-      "notes": "对应第 4.3 节：把 W 门禁接入既有 CI/gate 流程。scripts/run-gates.ts 新增 word-pilot 聚合，顺序执行 word-pilot-gate --full、word-desktop-entry、word-midcall-revocation（共享同一便携版 App，故串行）。run-gates.spec.ts 175 passed / 1 failed / 5 skipped，唯一失败为既有的 kills the child when the abort signal fires 5 秒超时（Windows 进程终止时序，与新聚合无关）。中央 Linux CI 无法运行 GUI/便携版检查，因此该聚合为真实机器验收入口。",
+      "notes": "对应第 4.3 节：把 W 门禁接入既有 CI/gate 流程。scripts/run-gates.ts 新增 word-pilot 聚合，顺序执行 word-pilot-gate --full、word-desktop-entry、word-midcall-revocation（共享同一便携版 App，故串行）。run-gates.spec.ts 175 passed / 1 failed / 5 skipped，唯一失败为既有的 kills the child when the abort signal fires 5 秒超时（Windows 进程终止时序，与新聚合无关）。中央 Linux CI 无法运行 GUI/便携版检查，因此该聚合为真实机器验收入口。 2026-12-22 复测（重建便携版 sourceCommit 982d13e4，dirty=false）：`word-pilot-gate --app` 结果为 11 passed / 2 blocked；W2–W4、W5（越界、源文档拒绝）、W6 标准禁用与精简缺席、W7 替换均在新构建上通过。W1 在该脚本内阻塞（desktop profile 只能由 Electron 应用管理；W1 的真实入口为 G86 的 CDP 桌面验收），W5-midcall 仍待 abort-injection 切片（G85 已覆盖运行中撤权）。",
       "acceptance": [
         {
           "id": "G88-A01",
