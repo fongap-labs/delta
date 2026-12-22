@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T01:22:38.818Z",
+  "last_updated": "2026-12-22T01:26:20.650Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -15275,7 +15275,7 @@
       "depends_on": [
         "G75"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应《Delta Custom 架构重构开发指令·内置插件版》P1 与 5.1。engine/lock.json 是上游版本唯一人工选择点，锁定 deepseek-harness 5cbf6b8d614020bb10f4c1343b0f26c61a40767f（2026-12-14，最近一次已分析的上游 master）。engine/build.ts 离线校验锁结构、补丁摘要、引擎工程不得进入根 workspace、上游包面与工作区差异；--refresh-surface 由外部 GitHub tree 清单重写上游包面；--manifest 产出运行时清单。上游面 461 包（正式 380、排除实验 81），工作区 341 包，缺失 50、Delta 独有 11。",
@@ -15317,6 +15317,18 @@
               "artifact_digest": "sha256:26e09d19f3318f30737168713978cdd05db46d98d0033b81dfc25c69f0340edc",
               "input_fingerprint": "sha256:bc610f987f25e879810f692400582cc21fc34a6a5ab07ef0e0e26d7e1cbad74d",
               "recorded_at": "2026-12-21T17:50:14.531Z",
+              "pr": null
+            },
+            {
+              "source_sha": "3eff13ecb001501f9a948d4d0683fdb10622f054",
+              "command": "pnpm exec tsx engine/build.ts",
+              "test_entry": "engine/build.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:3e7c3ec6025446ab30222e689f74d2281de95fed9ba15d8c6eca8a267eeb75d1",
+              "input_fingerprint": "sha256:bc610f987f25e879810f692400582cc21fc34a6a5ab07ef0e0e26d7e1cbad74d",
+              "recorded_at": "2026-12-22T01:23:13.892Z",
               "pr": null
             }
           ]
@@ -15361,6 +15373,18 @@
               "artifact_digest": "sha256:1b58ba087b991bb4b07ef2276d7ae69007312960ae1930651e45380a8633e2c5",
               "input_fingerprint": "sha256:ab90621f2326d430528bc88800c141ea3122e16f64cb803b73ad4b38dd1a381c",
               "recorded_at": "2026-12-21T17:51:06.721Z",
+              "pr": null
+            },
+            {
+              "source_sha": "3eff13ecb001501f9a948d4d0683fdb10622f054",
+              "command": "pnpm run build",
+              "test_entry": "scripts/build.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:beb9f61f4a0dbe776f6ef5359614b411b57da5db64f2c3b68b84042cee1f9b9f",
+              "input_fingerprint": "sha256:8651b6ecd74859278032fb5ecf26c4fc8ded72911801f6c29331c2c48229cc24",
+              "recorded_at": "2026-12-22T01:24:17.877Z",
               "pr": null
             }
           ]
