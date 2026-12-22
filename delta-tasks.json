@@ -18988,7 +18988,7 @@
       "depends_on": [
         "G90"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令 R8.07：在隔离环境核对宿主、引擎、插件、MCP 与子进程的 DNS、直连、代理路径，区分预设拒绝、意外尝试与实际外传。A01 复用静态与打包网络边界矩阵；后续切片在便携版真实轮次运行期间采集进程树 TCP 连接并断言无回环外连接。",
