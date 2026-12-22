@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T04:13:46.873Z",
+  "last_updated": "2026-12-22T04:16:20.959Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -18052,7 +18052,7 @@
       "depends_on": [
         "G90"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令 R8.07：在隔离环境核对宿主、引擎、插件、MCP 与子进程的 DNS、直连、代理路径，区分预设拒绝、意外尝试与实际外传。A01 复用静态与打包网络边界矩阵；后续切片在便携版真实轮次运行期间采集进程树 TCP 连接并断言无回环外连接。",
@@ -18083,6 +18083,18 @@
               "artifact_digest": "sha256:be7c6fef9a51a8931bd29a7058fb7c84c590ea71dbd4fdc962ae977a8cfc9f2b",
               "input_fingerprint": "sha256:7b5d101815be83689e583b749bbf8bee02ce65ee34595c200a7040b3acc7f310",
               "recorded_at": "2026-12-22T03:05:07.388Z",
+              "pr": null
+            },
+            {
+              "source_sha": "9172e1afed66e40c636968e591f6bc8194a5ee1d",
+              "command": "node scripts/acceptance/network-boundary.mjs",
+              "test_entry": "scripts/acceptance/network-boundary.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:be7c6fef9a51a8931bd29a7058fb7c84c590ea71dbd4fdc962ae977a8cfc9f2b",
+              "input_fingerprint": "sha256:083baa7df734ea0203932a9ae04f0111e14e94fb021b9d327adbc6f7eb0dfea8",
+              "recorded_at": "2026-12-22T04:13:57.081Z",
               "pr": null
             }
           ]
