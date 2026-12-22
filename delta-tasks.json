@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T08:42:52.232Z",
+  "last_updated": "2026-12-22T08:47:29.307Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -8910,7 +8910,7 @@
       "depends_on": [
         "G18"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -9193,6 +9193,30 @@
               "input_fingerprint": "sha256:ee06ef30d6a5e4f54fa5afde37bd257392dde343ecd3a0f17774e53d2515de18",
               "recorded_at": "2026-12-21T00:47:21.502Z",
               "pr": null
+            },
+            {
+              "source_sha": "655d0943fa5cfbdad762294e4c9f1dbb9236c2b2",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:7529440ad6bd6f37460a3a5d2c7f33e7e9dec60d53842400efaf300105cf7ac8",
+              "input_fingerprint": "sha256:eb4c235f24e0a3b9fa0f43b572d6d9c2bbbcb1d379bd661b02f7b6d11bb73211",
+              "recorded_at": "2026-12-22T08:44:25.762Z",
+              "pr": null
+            },
+            {
+              "source_sha": "655d0943fa5cfbdad762294e4c9f1dbb9236c2b2",
+              "command": "node node_modules/vitest/vitest.mjs run --config vitest.e2e.config.ts apps/cli/tests/profiles/sdk/keyless-smoke.e2e.ts -t \"drives Delta knowledge\"",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:7e9a3d1d5d31599340c50521a238e0ee14c2ea304251dd2a73e056644141d465",
+              "input_fingerprint": "sha256:eb4c235f24e0a3b9fa0f43b572d6d9c2bbbcb1d379bd661b02f7b6d11bb73211",
+              "recorded_at": "2026-12-22T08:44:29.749Z",
+              "pr": null
             }
           ]
         }
@@ -9205,7 +9229,7 @@
         "G11",
         "G19"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -9284,7 +9308,7 @@
         "G19",
         "G20"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
