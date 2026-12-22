@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T09:29:27.088Z",
+  "last_updated": "2026-12-22T09:34:45.147Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -13276,7 +13276,7 @@
       "id": "G55",
       "name": "???????????",
       "depends_on": [],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "baseline": "https://github.com/fongap-labs/delta/commit/ddb2ab46?assembly-test-client ? provide ??????? Web ?????? ui-brand-official ????????? provide names rows outside the roster?",
@@ -13318,6 +13318,18 @@
               "artifact_digest": "sha256:075abb6255f35b51915c430e5c540b9ea29c8958a88a4cdd23d56b06e8df58b4",
               "input_fingerprint": "sha256:e0b81a8552648683d7088fe69ae6dc170686db786ec4972450ea6a3541732a50",
               "recorded_at": "2026-12-18T18:41:14.872Z",
+              "pr": null
+            },
+            {
+              "source_sha": "5a19f062fe13476ee706dcf5cf9f544cb8b0f06a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/test-support/client-runtime/tests/assembly-test-client.client.spec.ts --testTimeout=180000",
+              "test_entry": "packages/test-support/client-runtime/tests/assembly-test-client.client.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:9683955c2ec3ceb16d564a18e0b307c21e67977d1b3c7f142e4b0477a6bf5765",
+              "input_fingerprint": "sha256:03a579679f61db6162e0d7a87768ed4a60f597b9bf4b00503ba7b11348ab3f94",
+              "recorded_at": "2026-12-22T09:32:01.156Z",
               "pr": null
             }
           ]
