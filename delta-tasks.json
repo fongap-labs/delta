@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T15:16:07.840Z",
+  "last_updated": "2026-12-22T15:42:28.735Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -23479,6 +23479,180 @@
               "artifact_digest": "sha256:304ca9a3fa4dc5a0b3bc9cb7b6a2de9f65abd02a6440c6a12db12b108732c014",
               "input_fingerprint": "sha256:957dfe72c4a8a8da9d6eb762c3567473e204408c8a8b475aaa05cb0247c80e81",
               "recorded_at": "2026-12-22T14:13:09.591Z",
+              "pr": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G99",
+      "name": "P5 产品回归：客户端界面、交付物、主题与双语",
+      "depends_on": [],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令 R5.06：复核 Side Chat/聊天界面、交付物与 Diff、主题 Token、终端 IME 与引导、双语界面及 Worktree 桌面包。运行既有真实测试套件；已知既有基线失败 packages/client/ui-sidebar-terminal/tests/terminal-body.client.spec.tsx（在 custom 上单独运行也失败，与本轮改动无关）不在本切片内，如实记录。",
+      "acceptance": [
+        {
+          "id": "G99-A01",
+          "description": "P5 产品回归：客户端聊天、交付物、主题、双语与终端（IME/主题/引导）既有测试套件全部通过",
+          "test_entry": "packages/client/ui-chat/tests",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/client/ui-chat packages/client/ui-deliverables packages/client/ui-theme packages/client/locale packages/client/ui-sidebar-terminal/tests/apply.client.spec.ts packages/client/ui-sidebar-terminal/tests/bundle-split.client.spec.ts packages/client/ui-sidebar-terminal/tests/cleanup.client.spec.tsx packages/client/ui-sidebar-terminal/tests/recovery.client.spec.tsx packages/client/ui-sidebar-terminal/tests/terminal-cursor.client.spec.ts packages/client/ui-sidebar-terminal/tests/terminal-guide.client.spec.tsx packages/client/ui-sidebar-terminal/tests/terminal-ime.client.spec.ts packages/client/ui-sidebar-terminal/tests/terminal-theme.client.spec.ts apps/desktop/tests/locale.spec.ts apps/desktop/tests/installer-locales.spec.ts apps/desktop/tests/shell-theme.spec.ts apps/desktop/tests/delta-worktree-package.spec.ts --reporter=dot"
+          ],
+          "inputs": [
+            "packages/client/ui-chat",
+            "packages/client/ui-deliverables",
+            "packages/client/ui-theme",
+            "packages/client/locale",
+            "packages/client/ui-sidebar-terminal/tests",
+            "apps/desktop/tests/locale.spec.ts",
+            "apps/desktop/tests/installer-locales.spec.ts",
+            "apps/desktop/tests/shell-theme.spec.ts",
+            "apps/desktop/tests/delta-worktree-package.spec.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "2eb0dcb7f6b19fa73950c66c2a4a5c3fafb002e3",
+              "command": "node node_modules/vitest/vitest.mjs run packages/client/ui-chat packages/client/ui-deliverables packages/client/ui-theme packages/client/locale packages/client/ui-sidebar-terminal/tests/apply.client.spec.ts packages/client/ui-sidebar-terminal/tests/bundle-split.client.spec.ts packages/client/ui-sidebar-terminal/tests/cleanup.client.spec.tsx packages/client/ui-sidebar-terminal/tests/recovery.client.spec.tsx packages/client/ui-sidebar-terminal/tests/terminal-cursor.client.spec.ts packages/client/ui-sidebar-terminal/tests/terminal-guide.client.spec.tsx packages/client/ui-sidebar-terminal/tests/terminal-ime.client.spec.ts packages/client/ui-sidebar-terminal/tests/terminal-theme.client.spec.ts apps/desktop/tests/locale.spec.ts apps/desktop/tests/installer-locales.spec.ts apps/desktop/tests/shell-theme.spec.ts apps/desktop/tests/delta-worktree-package.spec.ts --reporter=dot",
+              "test_entry": "packages/client/ui-chat/tests",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:a4f59a49f87d484384f052ec6eedc981588a84fbac97e4241ef9de50814d643b",
+              "input_fingerprint": "sha256:4b605bd33be60144513086653fdb559afaff43a867eacd876fea4b05b12f03e2",
+              "recorded_at": "2026-12-22T15:32:00.360Z",
+              "pr": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G100",
+      "name": "P8 最终装配与功能回归",
+      "depends_on": [
+        "G95",
+        "G96",
+        "G97",
+        "G98",
+        "G89",
+        "G90",
+        "G92",
+        "G94"
+      ],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令 R8.08：聚合最终便携版的 P4 放行门禁、四入口复用、升级与回滚、数据备份恢复、产品级静态验证、引擎重建干跑与中文运维入口检查，形成最终装配回归证据。",
+      "acceptance": [
+        {
+          "id": "G100-A01",
+          "description": "P8 最终装配与功能回归：P4 放行门禁、入口复用、升级回滚、数据恢复、静态验证、引擎重建干跑与运维入口在最终便携版上全部通过",
+          "test_entry": "scripts/acceptance/p4-release-gate.mjs",
+          "commands": [
+            "node scripts/acceptance/p4-release-gate.mjs",
+            "node scripts/acceptance/entry-reuse.mjs",
+            "node scripts/acceptance/upgrade-rollback.mjs",
+            "node scripts/acceptance/data-recovery.mjs",
+            "node scripts/acceptance/p8-static-verification.mjs",
+            "node scripts/acceptance/p8-engine-rebuild.mjs",
+            "node scripts/acceptance/p8-ops-entry.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/p4-release-gate.mjs",
+            "scripts/acceptance/entry-reuse.mjs",
+            "scripts/acceptance/upgrade-rollback.mjs",
+            "scripts/acceptance/data-recovery.mjs",
+            "scripts/acceptance/p8-static-verification.mjs",
+            "scripts/acceptance/p8-engine-rebuild.mjs",
+            "scripts/acceptance/p8-ops-entry.mjs",
+            "scripts/acceptance/word-pilot-gate.mjs"
+          ],
+          "evidence": [
+            {
+              "source_sha": "2eb0dcb7f6b19fa73950c66c2a4a5c3fafb002e3",
+              "command": "node scripts/acceptance/p4-release-gate.mjs",
+              "test_entry": "scripts/acceptance/p4-release-gate.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:53e01cf528b7fb8a1cca01e7f8310e7391fd79c5e110843966c67c185d99174d",
+              "input_fingerprint": "sha256:6f2badf58077cb7598886d49641fdae3f7c5931a33c0b1ab1d69279b90d91ea5",
+              "recorded_at": "2026-12-22T15:35:43.225Z",
+              "pr": null
+            },
+            {
+              "source_sha": "2eb0dcb7f6b19fa73950c66c2a4a5c3fafb002e3",
+              "command": "node scripts/acceptance/entry-reuse.mjs",
+              "test_entry": "scripts/acceptance/p4-release-gate.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:3cef7e2a658f3fbfeac12309469a980ff9af868935ef1cea38ec7417e38ef3c2",
+              "input_fingerprint": "sha256:6f2badf58077cb7598886d49641fdae3f7c5931a33c0b1ab1d69279b90d91ea5",
+              "recorded_at": "2026-12-22T15:35:44.420Z",
+              "pr": null
+            },
+            {
+              "source_sha": "2eb0dcb7f6b19fa73950c66c2a4a5c3fafb002e3",
+              "command": "node scripts/acceptance/upgrade-rollback.mjs",
+              "test_entry": "scripts/acceptance/p4-release-gate.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:82a9042b0c9204de0e2229be4002e0a711f8733bd6b259218a4c2fece92ed9b2",
+              "input_fingerprint": "sha256:6f2badf58077cb7598886d49641fdae3f7c5931a33c0b1ab1d69279b90d91ea5",
+              "recorded_at": "2026-12-22T15:35:48.350Z",
+              "pr": null
+            },
+            {
+              "source_sha": "2eb0dcb7f6b19fa73950c66c2a4a5c3fafb002e3",
+              "command": "node scripts/acceptance/data-recovery.mjs",
+              "test_entry": "scripts/acceptance/p4-release-gate.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:ef7049a8f2e215e981373e700413cbd39b4db15b083e4c824423431c6a68050f",
+              "input_fingerprint": "sha256:6f2badf58077cb7598886d49641fdae3f7c5931a33c0b1ab1d69279b90d91ea5",
+              "recorded_at": "2026-12-22T15:35:48.549Z",
+              "pr": null
+            },
+            {
+              "source_sha": "2eb0dcb7f6b19fa73950c66c2a4a5c3fafb002e3",
+              "command": "node scripts/acceptance/p8-static-verification.mjs",
+              "test_entry": "scripts/acceptance/p4-release-gate.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:40afbd8e57f981aee558c7a69b2afcb2dfb12d0130d7cbb74716de3ff58d465a",
+              "input_fingerprint": "sha256:6f2badf58077cb7598886d49641fdae3f7c5931a33c0b1ab1d69279b90d91ea5",
+              "recorded_at": "2026-12-22T15:35:50.033Z",
+              "pr": null
+            },
+            {
+              "source_sha": "2eb0dcb7f6b19fa73950c66c2a4a5c3fafb002e3",
+              "command": "node scripts/acceptance/p8-engine-rebuild.mjs",
+              "test_entry": "scripts/acceptance/p4-release-gate.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:90a2712871bd35a9928477a9f6f6ea69894b941e2f882213c8b0a5af5bd56235",
+              "input_fingerprint": "sha256:6f2badf58077cb7598886d49641fdae3f7c5931a33c0b1ab1d69279b90d91ea5",
+              "recorded_at": "2026-12-22T15:35:50.700Z",
+              "pr": null
+            },
+            {
+              "source_sha": "2eb0dcb7f6b19fa73950c66c2a4a5c3fafb002e3",
+              "command": "node scripts/acceptance/p8-ops-entry.mjs",
+              "test_entry": "scripts/acceptance/p4-release-gate.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:304ca9a3fa4dc5a0b3bc9cb7b6a2de9f65abd02a6440c6a12db12b108732c014",
+              "input_fingerprint": "sha256:6f2badf58077cb7598886d49641fdae3f7c5931a33c0b1ab1d69279b90d91ea5",
+              "recorded_at": "2026-12-22T15:35:50.881Z",
               "pr": null
             }
           ]
