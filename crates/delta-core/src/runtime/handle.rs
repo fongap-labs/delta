@@ -172,10 +172,7 @@ impl RuntimeHandle {
     fn enqueue_operation(&self, operation: RuntimeOperation) -> Result<(), String> {
         let mut state = lock_recovering(&self.state);
         if state.is_active() {
-            return Err(format!(
-                "session {} already has an active run ({state:?})",
-                self.session_id
-            ));
+            return Err(format!("session already has an active run ({state:?})"));
         }
         self.cancel.store(false, Ordering::SeqCst);
         self.provider_cancel.store(false, Ordering::SeqCst);
@@ -188,10 +185,7 @@ impl RuntimeHandle {
             .is_err()
         {
             *state = RuntimeState::Failed;
-            return Err(format!(
-                "runtime worker for session {} is unavailable",
-                self.session_id
-            ));
+            return Err("runtime worker is unavailable".to_string());
         }
         Ok(())
     }
@@ -204,10 +198,7 @@ impl RuntimeHandle {
             *state,
             RuntimeState::Running | RuntimeState::WaitingApproval | RuntimeState::WaitingUser
         ) {
-            return Err(format!(
-                "session {} cannot be steered while {state:?}",
-                self.session_id
-            ));
+            return Err(format!("session cannot be steered while {state:?}"));
         }
         self.steering
             .lock()
@@ -225,10 +216,7 @@ impl RuntimeHandle {
             *state,
             RuntimeState::Running | RuntimeState::WaitingApproval | RuntimeState::WaitingUser
         ) {
-            return Err(format!(
-                "session {} has no active run to follow",
-                self.session_id
-            ));
+            return Err("session has no active run to follow".to_string());
         }
         let run_id = uuid_v4();
         lock_recovering(&self.follow_ups).push_back(QueuedRun {
@@ -257,10 +245,7 @@ impl RuntimeHandle {
     pub fn switch_model(&self, model: &str) -> Result<Option<String>, String> {
         let state = lock_recovering(&self.state);
         if state.is_active() {
-            return Err(format!(
-                "cannot switch model: session {} has an active run ({state:?})",
-                self.session_id
-            ));
+            return Err(format!("cannot switch model while a session is {state:?}"));
         }
         let (reply, response) = mpsc::channel();
         self.command_tx
@@ -277,10 +262,7 @@ impl RuntimeHandle {
     pub fn switch_runtime_config(&self, config: RuntimeConfig) -> Result<Option<String>, String> {
         let state = lock_recovering(&self.state);
         if state.is_active() {
-            return Err(format!(
-                "cannot switch model: session {} has an active run ({state:?})",
-                self.session_id
-            ));
+            return Err(format!("cannot switch model while a session is {state:?}"));
         }
         let (reply, response) = mpsc::channel();
         self.command_tx
@@ -302,8 +284,7 @@ impl RuntimeHandle {
         let state = lock_recovering(&self.state);
         if state.is_active() {
             return Err(format!(
-                "cannot refresh runtime: session {} has an active run ({state:?})",
-                self.session_id
+                "cannot refresh runtime while a session is {state:?}"
             ));
         }
         let (reply, response) = mpsc::channel();
@@ -323,8 +304,7 @@ impl RuntimeHandle {
         let state = lock_recovering(&self.state);
         if state.is_active() {
             return Err(format!(
-                "cannot truncate messages: session {} has an active run ({state:?})",
-                self.session_id
+                "cannot truncate messages while a session is {state:?}"
             ));
         }
         let (reply, response) = mpsc::channel();
