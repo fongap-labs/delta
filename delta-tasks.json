@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T08:54:28.339Z",
+  "last_updated": "2026-12-22T09:11:40.054Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -9804,7 +9804,7 @@
       "id": "G27",
       "name": "全域性能、稳定性及体验优化",
       "depends_on": [],
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -9825,27 +9825,27 @@
           ],
           "evidence": [
             {
-              "source_sha": "c73b50988d4f7f5b8cf1105a7c1c7d02ea0cdfb4",
+              "source_sha": "82c1fe74e9d48a99048489ff646f0a90d02d2666",
               "command": "pnpm exec tsx scripts/verify-performance-baseline.ts",
               "test_entry": "scripts/verify-performance-baseline.ts",
               "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 1,
-              "result": "failed",
-              "artifact_digest": "sha256:7a577ae6483c3f407f15942881ea4f0de900afd21e3ae7991e21c96aabc9f737",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:27ec91823ffbaac7326d18ce3d7816216b2a31d0dda1c29d07798474613efab9",
               "input_fingerprint": "sha256:e8dd73399ed11d7913a2f3bf148b7aae5a128064a7a2c803ef1c30b5041a8bb1",
-              "recorded_at": "2026-12-22T08:54:25.548Z",
+              "recorded_at": "2026-12-22T09:01:58.720Z",
               "pr": null
             },
             {
-              "source_sha": "c73b50988d4f7f5b8cf1105a7c1c7d02ea0cdfb4",
+              "source_sha": "82c1fe74e9d48a99048489ff646f0a90d02d2666",
               "command": "pnpm exec tsx scripts/benchmark-product-runtime.ts",
               "test_entry": "scripts/verify-performance-baseline.ts",
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
-              "artifact_digest": "sha256:62fc7dd2d38cc359b97bd55a193013572f2d4e5a783a39a3630c5a4db0886832",
+              "artifact_digest": "sha256:be7304389a24444c9ea8d5284fd9dc613e8c1a7f9a26e08658eb2103eb52969e",
               "input_fingerprint": "sha256:e8dd73399ed11d7913a2f3bf148b7aae5a128064a7a2c803ef1c30b5041a8bb1",
-              "recorded_at": "2026-12-22T08:54:28.339Z",
+              "recorded_at": "2026-12-22T09:02:01.132Z",
               "pr": null
             }
           ]
