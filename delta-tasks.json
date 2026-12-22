@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T09:22:07.996Z",
+  "last_updated": "2026-12-22T09:29:27.088Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -12762,7 +12762,7 @@
       "id": "G53",
       "name": "????????",
       "depends_on": [],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "baseline": "https://github.com/fongap-labs/delta/commit/ddb2ab46?10 ??????????????????gate?vendor ?????????? 22 ????",
@@ -12881,6 +12881,30 @@
               "artifact_digest": "sha256:3fbd60576e55d20489515c0b7790d86fc998707b0acb5d18b7b259b11d40005c",
               "input_fingerprint": "sha256:4ee1939e6da0720298fa203d54ed0db1c3f146a91c09fcbeba1f8f0486c95a5a",
               "recorded_at": "2026-12-21T00:53:52.099Z",
+              "pr": null
+            },
+            {
+              "source_sha": "cb87e5c883e256a690a0ebecaf04db9f95e0b77f",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/check-workspace-constraints.spec.ts scripts/compile-referenced-projects.spec.ts scripts/doc-standard.spec.ts scripts/lint-rule-fingerprint.spec.ts scripts/npm-baseline-packages.spec.ts scripts/rescope-vendor.spec.ts scripts/release/pack.spec.ts scripts/run-gates.spec.ts scripts/verify-no-top-level-await.spec.ts scripts/verify-upgrade-guides.spec.ts --testTimeout=120000",
+              "test_entry": "scripts/doc-standard.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:49b79ce5f4417f32fb0656c65da4c23216a1b4111251ea4d4d9ff570bbb11a6c",
+              "input_fingerprint": "sha256:090ee9855a322064d6af80c8eb61bc5c9492848963755a65eb1f7a5cb80cfa3e",
+              "recorded_at": "2026-12-22T09:24:32.241Z",
+              "pr": null
+            },
+            {
+              "source_sha": "ccff3ba9352e3049bc34c88277c643520fa24eb4",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/check-workspace-constraints.spec.ts scripts/compile-referenced-projects.spec.ts scripts/doc-standard.spec.ts scripts/lint-rule-fingerprint.spec.ts scripts/npm-baseline-packages.spec.ts scripts/rescope-vendor.spec.ts scripts/release/pack.spec.ts scripts/run-gates.spec.ts scripts/verify-no-top-level-await.spec.ts scripts/verify-upgrade-guides.spec.ts --testTimeout=120000",
+              "test_entry": "scripts/doc-standard.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:8ca22bdacd322f531ea8f53f6c887085a172f4a58e2135a546d87def62f954f1",
+              "input_fingerprint": "sha256:090ee9855a322064d6af80c8eb61bc5c9492848963755a65eb1f7a5cb80cfa3e",
+              "recorded_at": "2026-12-22T09:26:42.507Z",
               "pr": null
             }
           ]
@@ -18492,7 +18516,7 @@
       "depends_on": [
         "G87"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应专项指令《Memory 与 Research 解耦及独立插件化》，纳入 P5。R01 审计（2026-12-22）：@delta/memory（private，服务名 delta-memory，static inject tools/storageDomain/workspaceRegistry/approval；peer 依赖 cordis、dsh-agent、dsh-llm、dsh-storage-domain、dsh-tools、dsh-user-approval、dsh-workspace，运行时依赖 zod）共 16 个文件；存储域 delta_memory v1(memories)、delta_knowledge v1(entries)、delta_experience v1(entries)、delta_research v1(claims)；配置键 enableKnowledge/enableExperience/enableResearch（默认 false）；装配点 packages/bundle/web-app/cordis.patch.yml 与 apps/cli/config/examples/{knowledge,experience}.yml；该包无任何测试文件，G87 的 278 项通过全部来自办公包。拆分目标：research.ts、research-tools.ts 与 delta_research 域迁入 packages/delta/research；Memory 禁止依赖 Research；Research 只使用 DSH 公共服务（storageDomain/tools/approval/workspaceRegistry），不访问 Memory 私有实现，Memory 缺席时基础研究可运行、长期知识复用明确降级。 R02 依赖审计：research-tools.ts 依赖 research.ts、locale/en-US.json+zh-CN.json 以及 Memory 私有的 guards.ts（approvalExec/approvalText/boundedString/requireWorkspace/requestApproval/serialize）。直接迁移会构成跨插件私有导入；guards 归属（最小公开接口 / 共享模块 / DSH 既有服务）是 R02 的首个设计决策，未决定前不搬运代码。 R01 机器审计（scripts/acceptance/research-source-audit.mjs）：拆分后 Memory 为 7 个 TS 源文件与 4 个 locale，Research 为 3 个 TS 源文件；服务名、inject、存储域与表、配置默认值、公开子路径和装配点逐项断言；Memory 无测试文件，G87 基线只属办公包。 R-A14 性能对照（2026-12-22，同机 warm 测量，5 次）：新构建 median 121 ms / spread 8；保留的旧构建同机 median 124 ms / spread 16；历史冻结基线 101 ms / spread 15 为不同环境下的记录。迁移本身无性能退化（新构建比旧构建低约 2.4%），相对历史基线的约 +20% 差异在两个构建上同时出现，属环境漂移而非本次迁移造成。",
@@ -20196,7 +20220,7 @@
       "depends_on": [
         "G90"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令 R8.07：在隔离环境核对宿主、引擎、插件、MCP 与子进程的 DNS、直连、代理路径，区分预设拒绝、意外尝试与实际外传。A01 复用静态与打包网络边界矩阵；后续切片在便携版真实轮次运行期间采集进程树 TCP 连接并断言无回环外连接。",
