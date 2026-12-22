@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T13:12:24.849Z",
+  "last_updated": "2026-12-22T13:27:47.846Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -6431,7 +6431,7 @@
       "depends_on": [
         "G08"
       ],
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -6454,7 +6454,44 @@
             "packages/sdk/protocol",
             "packages/sdk/server"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "a39853bd7946a9c8c0c6aad77637387e86012829",
+              "command": "node scripts/acceptance/entry-reuse.mjs",
+              "test_entry": "scripts/acceptance/entry-reuse.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:3cef7e2a658f3fbfeac12309469a980ff9af868935ef1cea38ec7417e38ef3c2",
+              "input_fingerprint": "sha256:16973a1fd48c5ac09d7a2476dee07faa368f98390a5f8ec135a9f9ed473ef16c",
+              "recorded_at": "2026-12-22T13:17:09.963Z",
+              "pr": null
+            },
+            {
+              "source_sha": "a39853bd7946a9c8c0c6aad77637387e86012829",
+              "command": "pnpm exec tsx scripts/verify-engine-contract.ts",
+              "test_entry": "scripts/acceptance/entry-reuse.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:59eae98ddad290b07950c9f88cf7d50409298cbf6785c3fb8670648202fec7ae",
+              "input_fingerprint": "sha256:16973a1fd48c5ac09d7a2476dee07faa368f98390a5f8ec135a9f9ed473ef16c",
+              "recorded_at": "2026-12-22T13:17:10.938Z",
+              "pr": null
+            },
+            {
+              "source_sha": "a39853bd7946a9c8c0c6aad77637387e86012829",
+              "command": "pnpm exec tsx scripts/verify-runtime-closure.ts",
+              "test_entry": "scripts/acceptance/entry-reuse.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:93b7814821f28acb8aec943d94c00f8506af9c50b8597eb29e530f0c87874a4d",
+              "input_fingerprint": "sha256:16973a1fd48c5ac09d7a2476dee07faa368f98390a5f8ec135a9f9ed473ef16c",
+              "recorded_at": "2026-12-22T13:17:11.928Z",
+              "pr": null
+            }
+          ]
         }
       ],
       "notes": "全部强制子任务（G10.01–G10.08）已通过；引擎公共合同、运行时依赖闭包与应用入口门禁共同证明 Runtime 与 Agent 引擎解耦成立。 2026-12-19 审计重开：G10.07 未真实完成，父任务须待全部强制子任务真实通过后重新验收。 2026-12-22 绑定真实门禁：引擎公共合同（verify-engine-contract）、运行时依赖闭包（verify-runtime-closure）与入口复用验收（entry-reuse）共同证明 Runtime 与 Agent 引擎解耦。"
@@ -13432,7 +13469,7 @@
       "id": "G61",
       "name": "P1.01 开发基线同步与状态核对",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 431,
         "state": "open"
@@ -13612,7 +13649,7 @@
       "depends_on": [
         "G61"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 432,
         "state": "open"
@@ -13770,7 +13807,7 @@
       "depends_on": [
         "G61"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 433,
         "state": "open"
@@ -14024,7 +14061,7 @@
       "depends_on": [
         "G62"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 434,
         "state": "open"
@@ -14181,7 +14218,7 @@
       "depends_on": [
         "G64"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 437,
         "state": "open"
@@ -14312,7 +14349,7 @@
       "depends_on": [
         "G65"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.06 与第 14 节；统一插件运行时原生承载公开插件合同，原包安装运行并纳入权限与隔离。2026-12-19：G66-A01 官方与第三方原包安装、加载、工具执行、禁用、启用及卸载通过；G66-A02 通过直接子插件宿主进程、Node 权限模型文件/进程/网络边界、Host 环境净化、256MB old-space 堆上限、启动/关闭超时及真实隔离探针验收；G66-A03 公开插件合同覆盖矩阵已更新并与真实验收一致；G66 进入 verification_pending，P1 仍待集中验收 G71 放行。",
@@ -14822,7 +14859,7 @@
       "depends_on": [
         "G64"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 435,
         "state": "open"
@@ -15338,7 +15375,7 @@
       "depends_on": [
         "G62"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 435,
         "state": "open"
@@ -15693,7 +15730,7 @@
       "depends_on": [
         "G62"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 435,
         "state": "open"
@@ -16422,7 +16459,7 @@
       "depends_on": [
         "G69"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.10；在无 DSH 安装、无 DSH 仓库、无关联业务服务的干净环境中独立安装、编译、运行、测试、打包。2026-12-19 重开后真实验收通过：隔离检出剥离 DSH/Delta 环境变量与模型凭据，安装 42.8s、official 构建 101.9s、约束与发布元数据通过、构建后 CLI 输出版本 0.2.3-alpha.2、headless 产品入口测试通过、release pack 产出 320 个 tarball（52.8s），后续阶段代理指向不可达回环端口。验收中发现并修复 @deepseek-ai/dsh-web 发布文件策略缺失及 @deepseek-ai/dsh 打包时缺少 docs 暂存钩子的真实缺陷。",
@@ -16556,7 +16593,7 @@
         "G69",
         "G70"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.11 与第 38 节；集中验收通过在记录中放行 P1，之前 P1 修订任务停留在 verification_pending。 2026-12-19 审计重开：原证据仅覆盖静态门禁和少量单测，缺少 T1—T8 集中验收及 F01—F07 全部必需项的真实证据；集中验收全部通过前不得放行。",
@@ -21973,7 +22010,7 @@
         "G88",
         "G89"
       ],
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令 R4.09：聚合 W1–W7 证据，任一必需项失败、缺证、输入不符或证据过期均返回非零；负例不改动真实台账。W1 由 G86 桌面 CDP 验收证明，W5 中途撤权由 G85 证明，其余 W2–W4、W6、W7 在便携版 word-pilot-gate 上实测。",
@@ -21995,7 +22032,20 @@
             "packages/document/tool-office/src",
             "packages/document/tool-office/python"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "a39853bd7946a9c8c0c6aad77637387e86012829",
+              "command": "node scripts/acceptance/p4-release-gate.mjs",
+              "test_entry": "scripts/acceptance/p4-release-gate.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:53e01cf528b7fb8a1cca01e7f8310e7391fd79c5e110843966c67c185d99174d",
+              "input_fingerprint": "sha256:74c6821a8404f6b5851f267a6454c767a0aecfc9a94f75b42cfef6b7498a87a0",
+              "recorded_at": "2026-12-22T13:19:08.865Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
@@ -22005,7 +22055,7 @@
       "depends_on": [
         "G90"
       ],
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令 R8.06：核对最终便携包的产品身份、版本元数据、MIT 许可证、第三方声明与上游版权、语言集、无遗留资源，并复跑隐私/自治门禁与产品中立方门禁。",
@@ -22025,7 +22075,20 @@
             "THIRD_PARTY_NOTICES.md",
             "LICENSE"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "a39853bd7946a9c8c0c6aad77637387e86012829",
+              "command": "node scripts/acceptance/p8-static-verification.mjs",
+              "test_entry": "scripts/acceptance/p8-static-verification.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:40afbd8e57f981aee558c7a69b2afcb2dfb12d0130d7cbb74716de3ff58d465a",
+              "input_fingerprint": "sha256:bc1276531f0884f0d8464651711dbdce9bfeba3ea4c65086b5498786523d6d1d",
+              "recorded_at": "2026-12-22T13:19:10.879Z",
+              "pr": null
+            }
+          ]
         }
       ]
     }
