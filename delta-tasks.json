@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T11:11:10.135Z",
+  "last_updated": "2026-12-22T11:29:32.872Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -15680,7 +15680,7 @@
       "depends_on": [
         "G62"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": {
         "number": 435,
         "state": "open"
@@ -15996,6 +15996,54 @@
               "input_fingerprint": "sha256:9145e1948a59580f02dbe02a5a2f73f893d5fb2ac402518530f1e8473bf5fb09",
               "recorded_at": "2026-12-22T08:26:25.484Z",
               "pr": 435
+            },
+            {
+              "source_sha": "7d0108dae9d38e3fd0d6fe4fa85f3a2154d29e6b",
+              "command": "pnpm exec tsx scripts/verify-repository-references.ts",
+              "test_entry": "scripts/verify-repository-references.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:44fb7d78c974435b4d0ddfa407f2b3631fba7cd8c7476902f44e7fdbcb3c97a8",
+              "input_fingerprint": "sha256:672b209c8892da17d6e1e0bad43c6f7c2fbe609e01d175d93af514c527e4a0be",
+              "recorded_at": "2026-12-22T11:11:46.077Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "7d0108dae9d38e3fd0d6fe4fa85f3a2154d29e6b",
+              "command": "pnpm exec tsx scripts/verify-package-paths.ts",
+              "test_entry": "scripts/verify-repository-references.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:b26dd6b2bb850b19b99b665480abd5165cd38602d4aac22402c2bedf97e5cfd5",
+              "input_fingerprint": "sha256:672b209c8892da17d6e1e0bad43c6f7c2fbe609e01d175d93af514c527e4a0be",
+              "recorded_at": "2026-12-22T11:11:53.859Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "7d0108dae9d38e3fd0d6fe4fa85f3a2154d29e6b",
+              "command": "pnpm exec tsx scripts/verify-package-meta.ts",
+              "test_entry": "scripts/verify-repository-references.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:dd26872693b73e29aefebeace759d130037421dea07677c9ec51d64be77ac176",
+              "input_fingerprint": "sha256:672b209c8892da17d6e1e0bad43c6f7c2fbe609e01d175d93af514c527e4a0be",
+              "recorded_at": "2026-12-22T11:12:04.888Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "7d0108dae9d38e3fd0d6fe4fa85f3a2154d29e6b",
+              "command": "pnpm exec tsx scripts/verify-doc-refs.ts",
+              "test_entry": "scripts/verify-repository-references.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:17a104ec93527e6b22ab4c6ad30cb0320dc0e00c3671798548f027bab9379bf8",
+              "input_fingerprint": "sha256:672b209c8892da17d6e1e0bad43c6f7c2fbe609e01d175d93af514c527e4a0be",
+              "recorded_at": "2026-12-22T11:12:08.602Z",
+              "pr": 435
             }
           ]
         },
@@ -16230,6 +16278,42 @@
               "input_fingerprint": "sha256:61f593ca507774558180330ca854cf77f3c54e4cfa387868916bc9df70244aff",
               "recorded_at": "2026-12-22T08:27:10.092Z",
               "pr": 435
+            },
+            {
+              "source_sha": "7d0108dae9d38e3fd0d6fe4fa85f3a2154d29e6b",
+              "command": "node scripts/acceptance/noise-audit.mjs",
+              "test_entry": "scripts/acceptance/noise-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:cc6e8af422b406e55eec510a7d6015f984989cfc4ad3e1662470a16430e25a08",
+              "input_fingerprint": "sha256:61f593ca507774558180330ca854cf77f3c54e4cfa387868916bc9df70244aff",
+              "recorded_at": "2026-12-22T11:12:49.966Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "7d0108dae9d38e3fd0d6fe4fa85f3a2154d29e6b",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts --reporter=dot",
+              "test_entry": "scripts/acceptance/noise-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:39bc500efb019ca378681874a060cac9be2f6c3760ef23d860b2c5c9b64e59b5",
+              "input_fingerprint": "sha256:61f593ca507774558180330ca854cf77f3c54e4cfa387868916bc9df70244aff",
+              "recorded_at": "2026-12-22T11:12:57.254Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "7d0108dae9d38e3fd0d6fe4fa85f3a2154d29e6b",
+              "command": "pnpm run typecheck",
+              "test_entry": "scripts/acceptance/noise-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:571c32bc00a9e9d031b46c73a426151e7ce5cf2a1c96366718f99b94ff862994",
+              "input_fingerprint": "sha256:61f593ca507774558180330ca854cf77f3c54e4cfa387868916bc9df70244aff",
+              "recorded_at": "2026-12-22T11:13:43.039Z",
+              "pr": 435
             }
           ]
         }
@@ -16241,7 +16325,7 @@
       "depends_on": [
         "G69"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.10；在无 DSH 安装、无 DSH 仓库、无关联业务服务的干净环境中独立安装、编译、运行、测试、打包。2026-12-19 重开后真实验收通过：隔离检出剥离 DSH/Delta 环境变量与模型凭据，安装 42.8s、official 构建 101.9s、约束与发布元数据通过、构建后 CLI 输出版本 0.2.3-alpha.2、headless 产品入口测试通过、release pack 产出 320 个 tarball（52.8s），后续阶段代理指向不可达回环端口。验收中发现并修复 @deepseek-ai/dsh-web 发布文件策略缺失及 @deepseek-ai/dsh 打包时缺少 docs 暂存钩子的真实缺陷。",
@@ -16330,6 +16414,18 @@
               "artifact_digest": "sha256:6bf324eeba35fe2febaa05dd5ae02dec38bc29c2847fa0858efc68e0d06f0db7",
               "input_fingerprint": "sha256:98515804abde00e4565b06c07e87a0aee7ccabe7a0f308d11bdfab48f6725393",
               "recorded_at": "2026-12-22T08:31:18.619Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7d0108dae9d38e3fd0d6fe4fa85f3a2154d29e6b",
+              "command": "node scripts/acceptance/clean-environment-build.mjs",
+              "test_entry": "scripts/acceptance/clean-environment-build.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:1d2cb54be5552ecee6e8b39fe1683406a2b78efccca3acbb683c6947758b0c8f",
+              "input_fingerprint": "sha256:98515804abde00e4565b06c07e87a0aee7ccabe7a0f308d11bdfab48f6725393",
+              "recorded_at": "2026-12-22T11:22:50.185Z",
               "pr": null
             }
           ]
