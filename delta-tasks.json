@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T05:05:59.910Z",
+  "last_updated": "2026-12-22T05:14:53.734Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -7643,7 +7643,7 @@
       "depends_on": [
         "G12"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -8682,6 +8682,102 @@
               "artifact_digest": "sha256:1d37166b80a0260a80a5ba7b69859eceea9245e966a853fcf33a702811e35020",
               "input_fingerprint": "sha256:97150162a63aa415f2252f53eb67b2ea02b59ccaa6836ee49186a46543c57615",
               "recorded_at": "2026-12-21T00:47:09.342Z",
+              "pr": null
+            },
+            {
+              "source_sha": "e4df25be3f0f977a833ad7c89e96d12a9bbd6136",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:e6210e0d399ec7d1a6d80e1e76b1edce27086c0462d64aabbc47e4ea7450bef0",
+              "input_fingerprint": "sha256:f4841973409d61855254ebe0ecf9fb4f89b35fc6c349869dbb85804810973b60",
+              "recorded_at": "2026-12-22T05:06:16.499Z",
+              "pr": null
+            },
+            {
+              "source_sha": "e4df25be3f0f977a833ad7c89e96d12a9bbd6136",
+              "command": "node node_modules/vitest/vitest.mjs run --config vitest.e2e.config.ts apps/cli/tests/profiles/sdk/keyless-smoke.e2e.ts -t \"drives Delta knowledge\"",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:d38ce6a99bfa8afe97a430076a8089941061f8aa4fa911d06e567b3c350cb843",
+              "input_fingerprint": "sha256:f4841973409d61855254ebe0ecf9fb4f89b35fc6c349869dbb85804810973b60",
+              "recorded_at": "2026-12-22T05:06:21.623Z",
+              "pr": null
+            },
+            {
+              "source_sha": "e4df25be3f0f977a833ad7c89e96d12a9bbd6136",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-export-jsdoc.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:a05a88d3e2bf42c43ec40e7f5a89c406d186a195734089f250a7c7a907fd3aa4",
+              "input_fingerprint": "sha256:f4841973409d61855254ebe0ecf9fb4f89b35fc6c349869dbb85804810973b60",
+              "recorded_at": "2026-12-22T05:06:38.085Z",
+              "pr": null
+            },
+            {
+              "source_sha": "e4df25be3f0f977a833ad7c89e96d12a9bbd6136",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-package-readme-model-experience.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:d876ac815726c04ae1629d2cc058196acb62d2942e6dae5ca3216dac5ac672bb",
+              "input_fingerprint": "sha256:f4841973409d61855254ebe0ecf9fb4f89b35fc6c349869dbb85804810973b60",
+              "recorded_at": "2026-12-22T05:06:41.568Z",
+              "pr": null
+            },
+            {
+              "source_sha": "287f17810dc42171dd2423d93d28c6c2a868dcd3",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:bc7c53c1c9ca4a862c8e17f3339a8fcbdadf1ac907e22df9e05bdfaec45fdb5e",
+              "input_fingerprint": "sha256:6577fbc2626213306faae674febb99e55ba561514e0000bf7cefcee5ad247719",
+              "recorded_at": "2026-12-22T05:10:41.681Z",
+              "pr": null
+            },
+            {
+              "source_sha": "287f17810dc42171dd2423d93d28c6c2a868dcd3",
+              "command": "node node_modules/vitest/vitest.mjs run --config vitest.e2e.config.ts apps/cli/tests/profiles/sdk/keyless-smoke.e2e.ts -t \"drives Delta knowledge\"",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:44f90429f7720cbbd59454896108e1a3076b6f758192983000fad6d4509be86f",
+              "input_fingerprint": "sha256:6577fbc2626213306faae674febb99e55ba561514e0000bf7cefcee5ad247719",
+              "recorded_at": "2026-12-22T05:10:48.986Z",
+              "pr": null
+            },
+            {
+              "source_sha": "287f17810dc42171dd2423d93d28c6c2a868dcd3",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-export-jsdoc.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:a44102982eb1b0bceccea64b86e7c51bee5c5a277ee03f5b989e4bc802574393",
+              "input_fingerprint": "sha256:6577fbc2626213306faae674febb99e55ba561514e0000bf7cefcee5ad247719",
+              "recorded_at": "2026-12-22T05:11:05.678Z",
+              "pr": null
+            },
+            {
+              "source_sha": "287f17810dc42171dd2423d93d28c6c2a868dcd3",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-package-readme-model-experience.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:53a7510b80b7f887ca08d24ee79b65d98fef39a164be2a0df397521ce1a8d50b",
+              "input_fingerprint": "sha256:6577fbc2626213306faae674febb99e55ba561514e0000bf7cefcee5ad247719",
+              "recorded_at": "2026-12-22T05:11:08.910Z",
               "pr": null
             }
           ]
@@ -16770,7 +16866,7 @@
       "depends_on": [
         "G84"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P5：办公（office-kit、tool-office）与长期记忆增强（packages/delta/memory）回归。2026-12-22 实测 13 文件 278 passed / 12 skipped。",
@@ -17092,7 +17188,7 @@
       "depends_on": [
         "G87"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应专项指令《Memory 与 Research 解耦及独立插件化》，纳入 P5。R01 审计（2026-12-22）：@delta/memory（private，服务名 delta-memory，static inject tools/storageDomain/workspaceRegistry/approval；peer 依赖 cordis、dsh-agent、dsh-llm、dsh-storage-domain、dsh-tools、dsh-user-approval、dsh-workspace，运行时依赖 zod）共 16 个文件；存储域 delta_memory v1(memories)、delta_knowledge v1(entries)、delta_experience v1(entries)、delta_research v1(claims)；配置键 enableKnowledge/enableExperience/enableResearch（默认 false）；装配点 packages/bundle/web-app/cordis.patch.yml 与 apps/cli/config/examples/{knowledge,experience}.yml；该包无任何测试文件，G87 的 278 项通过全部来自办公包。拆分目标：research.ts、research-tools.ts 与 delta_research 域迁入 packages/delta/research；Memory 禁止依赖 Research；Research 只使用 DSH 公共服务（storageDomain/tools/approval/workspaceRegistry），不访问 Memory 私有实现，Memory 缺席时基础研究可运行、长期知识复用明确降级。 R02 依赖审计：research-tools.ts 依赖 research.ts、locale/en-US.json+zh-CN.json 以及 Memory 私有的 guards.ts（approvalExec/approvalText/boundedString/requireWorkspace/requestApproval/serialize）。直接迁移会构成跨插件私有导入；guards 归属（最小公开接口 / 共享模块 / DSH 既有服务）是 R02 的首个设计决策，未决定前不搬运代码。 R01 机器审计（scripts/acceptance/research-source-audit.mjs）：拆分后 Memory 为 7 个 TS 源文件与 4 个 locale，Research 为 3 个 TS 源文件；服务名、inject、存储域与表、配置默认值、公开子路径和装配点逐项断言；Memory 无测试文件，G87 基线只属办公包。",
@@ -18364,7 +18460,7 @@
       "depends_on": [
         "G90"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令 R8.07：在隔离环境核对宿主、引擎、插件、MCP 与子进程的 DNS、直连、代理路径，区分预设拒绝、意外尝试与实际外传。A01 复用静态与打包网络边界矩阵；后续切片在便携版真实轮次运行期间采集进程树 TCP 连接并断言无回环外连接。",
