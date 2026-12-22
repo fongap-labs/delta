@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url))
 const MEMORY = 'packages/delta/memory/src'
 const RESEARCH = 'packages/delta/research/src'
-const ALLOWED_FROM_MEMORY = [/^@delta\/memory\/guards$/u, /^@delta\/memory\/locale\/[^/]+\.json$/u]
+const ALLOWED_FROM_MEMORY = [/^@delta\/memory$/u, /^@delta\/memory\/locale\/[^/]+\.json$/u]
 
 /** Every module specifier imported by the TypeScript sources under one directory. */
 function importSpecifiers(dir) {
