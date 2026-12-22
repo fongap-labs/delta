@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T02:30:57.361Z",
+  "last_updated": "2026-12-22T02:38:20.819Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -15612,6 +15612,18 @@
               "artifact_digest": "sha256:fc055e434c3d432cb503c47281665ec606de3aa264b339ea229d6d10ac2e874e",
               "input_fingerprint": "sha256:f033b688ee5d47832cd3fa3c84f66d0ce83b2a87e19db7c9cc7ec186186a9f83",
               "recorded_at": "2026-12-20T13:36:45.783Z",
+              "pr": null
+            },
+            {
+              "source_sha": "6efe9a4d06b9503eb908f8a47bd144cf31325ed0",
+              "command": "node scripts/acceptance/clean-environment-build.mjs",
+              "test_entry": "scripts/acceptance/clean-environment-build.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:7a3cc78db1c001f518852e419d4e968b07aad7c23e9325d3098bf6a683e8ffaa",
+              "input_fingerprint": "sha256:d331264b2f7ba8bc09349aacfde465c748502ef0f8a74123faa1ce53a40b1ea3",
+              "recorded_at": "2026-12-22T02:38:20.815Z",
               "pr": null
             }
           ]
