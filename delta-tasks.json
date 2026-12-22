@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T03:19:28.341Z",
+  "last_updated": "2026-12-22T03:20:55.611Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -13281,6 +13281,42 @@
               "artifact_digest": "sha256:92ca8de8f574f154bf35da7a078edcd2a1bc04f93dfdfcc173f9cd2c99ab72c8",
               "input_fingerprint": "sha256:7eb28dd98ff74dfc10699c3edc787763da45194eaf527e533a845644a37f7858",
               "recorded_at": "2026-12-20T13:28:06.884Z",
+              "pr": 433
+            },
+            {
+              "source_sha": "e8342ef61e0c287f3b1c4805a9f31a6a0f6d278b",
+              "command": "pnpm exec tsx scripts/verify-product-neutrality.ts",
+              "test_entry": "packages/delta/product-brand/tests/brand.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
+              "input_fingerprint": "sha256:d0f6400598c24beda13eceefd89f7eb9e52202a52eb3bf9981b2153b68286b47",
+              "recorded_at": "2026-12-22T03:20:46.216Z",
+              "pr": 433
+            },
+            {
+              "source_sha": "e8342ef61e0c287f3b1c4805a9f31a6a0f6d278b",
+              "command": "pnpm exec tsx scripts/verify-delta-autonomy.ts",
+              "test_entry": "packages/delta/product-brand/tests/brand.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:4cf04b22d836bfb08c6f985725d72b5998a80a9bf7403d9e2b1a05eb9d3ec47f",
+              "input_fingerprint": "sha256:d0f6400598c24beda13eceefd89f7eb9e52202a52eb3bf9981b2153b68286b47",
+              "recorded_at": "2026-12-22T03:20:47.782Z",
+              "pr": 433
+            },
+            {
+              "source_sha": "e8342ef61e0c287f3b1c4805a9f31a6a0f6d278b",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/product-brand/tests/brand.spec.ts scripts/verify-product-use.spec.ts scripts/client-build-environment.client.spec.ts",
+              "test_entry": "packages/delta/product-brand/tests/brand.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:c19d8a4af2a10726229c0b83754411c15498e44ef5d09b20d30d729ba590133b",
+              "input_fingerprint": "sha256:d0f6400598c24beda13eceefd89f7eb9e52202a52eb3bf9981b2153b68286b47",
+              "recorded_at": "2026-12-22T03:20:55.611Z",
               "pr": 433
             }
           ]
