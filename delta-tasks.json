@@ -19046,6 +19046,27 @@
               "pr": null
             }
           ]
+        },
+        {
+          "id": "G94-A02",
+          "description": "便携版真实轮次运行期间采集进程树 TCP 连接，断言无回环外端点（DNS、直连与代理路径均以实际连接表为准，观测盲区为采样间隔内的瞬时连接）。",
+          "test_entry": "scripts/acceptance/runtime-connection-audit.mjs",
+          "commands": [
+            "node scripts/acceptance/runtime-connection-audit.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/runtime-connection-audit.mjs",
+            "scripts/acceptance/fixtures/connection-sampler.mjs",
+            "scripts/acceptance/fixtures/word-fixture-llm.mjs",
+            "scripts/acceptance/fixtures/word-sample.mjs",
+            "packages/delta/memory",
+            "packages/delta/research",
+            "packages/document/tool-office",
+            "packages/bundle/web-app",
+            "apps/cli/src",
+            "apps/desktop/src"
+          ],
+          "evidence": []
         }
       ]
     }
