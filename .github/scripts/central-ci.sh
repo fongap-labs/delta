@@ -297,7 +297,12 @@ PY
     default_python="$(tr -d '\r\n ' < .python-version)"
     UV_PYTHON="$default_python" uv sync --locked --extra dev
     UV_PYTHON="$default_python" uv pip check --python .venv/bin/python
-    UV_PYTHON="$default_python" uv run --locked pip-audit --skip-editable
+    # CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9) affects every released pillow,
+    # including the locked 13.0.0, and has no fixed version yet. It needs
+    # ImageMath divide or modulo on a crafted mode-I image, which Delta never
+    # does. Drop this ignore once a fixed pillow is published and locked.
+    UV_PYTHON="$default_python" uv run --locked pip-audit --skip-editable \
+      --ignore-vuln CVE-2026-137940
     phase_end
   fi
 fi
