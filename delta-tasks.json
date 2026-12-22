@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T09:17:01.620Z",
+  "last_updated": "2026-12-22T09:22:07.996Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -12424,7 +12424,7 @@
       "id": "G48",
       "name": "Office ?????????",
       "depends_on": [],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "baseline": "main?Office ????????????????????????????????????????????? Windows ??????",
@@ -12469,6 +12469,18 @@
               "artifact_digest": "sha256:c13692185f09c90d662127c99b0cfd1205de4c592bd4ec43b95d5f8b6eb4ebe8",
               "input_fingerprint": "sha256:c0c9827fb22948fd54464b7670f6925bdbbf896a70feb8bed9292c3085381147",
               "recorded_at": "2026-12-21T00:52:57.365Z",
+              "pr": null
+            },
+            {
+              "source_sha": "26e81a12f473d084b99166e16cbf4633f2ca0949",
+              "command": "node node_modules/vitest/vitest.mjs run packages/bundle/web-app/tests/desktop-office.spec.ts packages/extensions/plugin-recommendations/tests/loader-composition.spec.ts packages/extensions/creation-recommendations/tests/loader-composition.spec.ts --testTimeout=180000",
+              "test_entry": "packages/bundle/web-app/tests/desktop-office.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:2af1dc14d1a94eacf55e31ae7901054600ceb42059506f4fa3bff8649116df6c",
+              "input_fingerprint": "sha256:cdb8cc3510be067b7970c27ded91ff6f918d7ebdf2a4dbfbf8e1b13093d3ba9f",
+              "recorded_at": "2026-12-22T09:19:13.822Z",
               "pr": null
             }
           ]
