@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T04:52:48.596Z",
+  "last_updated": "2026-12-22T04:57:16.280Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -7631,7 +7631,7 @@
       "depends_on": [
         "G12"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -7789,6 +7789,18 @@
               "artifact_digest": "sha256:ea8b264d1af8bea139a11236a8954c5fa588d37614bbb6b1428903c9a447a505",
               "input_fingerprint": "sha256:6f428f10ff2ed2cf1e3aedc2194da45f244b8c20b242b96b3b77df9ad4b7a776",
               "recorded_at": "2026-12-21T00:46:07.845Z",
+              "pr": null
+            },
+            {
+              "source_sha": "42966355b7e81d142794ff1ef26ba21e39a7dca4",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:927965b356d0b4c5b1d69f2f64d987b60cc15afdd7484bb83e6fd24950531b7f",
+              "input_fingerprint": "sha256:e848e4b6cc96f8e2a2bad4b102fb1b3353a08413b9a14eb10b8417238367760c",
+              "recorded_at": "2026-12-22T04:53:08.514Z",
               "pr": null
             }
           ]
