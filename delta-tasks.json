@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T03:53:01.629Z",
+  "last_updated": "2026-12-22T03:55:25.346Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -15806,7 +15806,7 @@
         "G75",
         "G76"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P1/5.1：产品运行时闭包从 apps/cli 清单递归解析（dependencies/optionalDependencies/peerDependencies，不含 devDependencies），逐成员归类为 upstream、Delta 插件或 Delta 扩展，并冻结于 engine/closure.json；成员必须存在于上游包面或显式 Delta 权属清单，排除上游实验包。当前 301 成员（292 上游、7 Delta 插件、2 Delta 扩展）、49 个外部依赖。",
@@ -15835,6 +15835,18 @@
               "artifact_digest": "sha256:5b25e1208e9bdfe393f0da5a1428f7d8bacff60a034edfb83fb65289f784accf",
               "input_fingerprint": "sha256:d9e1f4e1e46b20bebfb8c6f3e2c58fe91d45c800782968992af79f450054a221",
               "recorded_at": "2026-12-21T17:51:07.714Z",
+              "pr": null
+            },
+            {
+              "source_sha": "66cd571e66d3be4e95cc504026ef28f18e287578",
+              "command": "pnpm exec tsx engine/closure.ts",
+              "test_entry": "engine/closure.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:4dd09937cfd908f35551eb6d6d91866e07d67127078f8928dceb42fbb9504b6f",
+              "input_fingerprint": "sha256:bb2a3645d42347b29192e61d3ea5e1215518326bc41e6d57728c1c1f5740897b",
+              "recorded_at": "2026-12-22T03:53:13.777Z",
               "pr": null
             }
           ]
