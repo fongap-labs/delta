@@ -139,10 +139,13 @@ const packaged = JSON.parse(readFileSync(join(APP, '..', 'Other', 'VERSION.json'
 console.log(`runtime-connection-audit: auditing packaged build ${String(packaged.sourceCommit)} dirty=${String(packaged.sourceDirty)}`)
 
 // First launch lets the application initialize its own profile and storage.
-if (!existsSync(join(PROFILE, 'cordis.patch.yml'))) {
+if (!existsSync(join(PROFILE, 'cordis.patch.yml')) || !existsSync(join(DATA_HOME, 'storages', 'workspace.json'))) {
   const child = launchApp()
   try {
     await waitPage()
+    const deadline = Date.now() + 120_000
+    while (!existsSync(join(DATA_HOME, 'storages', 'workspace.json')) && Date.now() < deadline) await sleep(1000)
+    if (!existsSync(join(DATA_HOME, 'storages', 'workspace.json'))) throw new Error('the desktop app did not initialize its workspace storage')
   } finally {
     stopApp(child)
     await sleep(2000)
