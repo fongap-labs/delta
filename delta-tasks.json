@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T01:10:39.548Z",
+  "last_updated": "2026-12-22T01:22:38.818Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -15150,7 +15150,7 @@
       "id": "G75",
       "name": "P0 内置插件架构重构：归档备份与只读盘点",
       "depends_on": [],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应《Delta Custom 架构重构开发指令·内置插件版》P0。标签触发只读核查（2026-12-22）：本仓 ci.yml 仅 workflow_dispatch；language-stats.yml 仅 custom 分支 push；notify-action-worker.yml 在 push/PR 事件只唤醒中央 CI（run-central-ci-ref / run-pr-governance），不构建、不发布；中央发布只由手动 release-app.yml 或 run-release-build 分发事件启动，tag 是发布产物而非触发器；本仓无 .github/deploy.json，push 不自动部署。归档标签 archive/custom-monorepo-legacy（标签对象 ec2636a2019e2e67a2c5efeecaaabb9209e54be5）已推送，git ls-remote 核验 ^{} 指向 8b9a195e4c439398eaccd138d8be20751561bd0b，与 P0 基线一致。盘点脚本冻结 341 包/63 组、子系统包清单、锁文件摘要、打包入口、插件兼容矩阵摘要与 A2A 缺失事实；组级权属分类见脚本 CLASSIFICATION。",
@@ -15197,6 +15197,18 @@
               "input_fingerprint": "sha256:ac57de0d5d62ae34740ff674bc693791a3471a7377b84e46b3ac6d3c6bfb4cdc",
               "recorded_at": "2026-12-21T22:47:16.496Z",
               "pr": null
+            },
+            {
+              "source_sha": "950505dc7a0b990730052ff3908217c4c25e355b",
+              "command": "node scripts/acceptance/custom-plugin-inventory.mjs",
+              "test_entry": "scripts/acceptance/custom-plugin-inventory.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:22b64ca79ee079e48d198764049cb350b014537e63807e7f26d91ac79bafea16",
+              "input_fingerprint": "sha256:cf09f9429a638d6582fcea6a2c2524ff107af345381ce8ade71ea326bedcde2c",
+              "recorded_at": "2026-12-22T01:20:22.808Z",
+              "pr": null
             }
           ]
         },
@@ -15239,6 +15251,18 @@
               "artifact_digest": "sha256:5b814ef3c1cf3b69ef27995fd1316cfe78044c9ebed9930de79d615adc5c5348",
               "input_fingerprint": "sha256:fb33ca75be9ccd75289d744c3257457bbb8c6d19791647afb3159a0b39205c0f",
               "recorded_at": "2026-12-21T22:47:38.015Z",
+              "pr": null
+            },
+            {
+              "source_sha": "950505dc7a0b990730052ff3908217c4c25e355b",
+              "command": "pnpm run typecheck",
+              "test_entry": "scripts/build.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:c425b42aa5fa525cb7e7e57359b8a5c115591ad7aed2f95219f2eee9c0cfcc6b",
+              "input_fingerprint": "sha256:d9629ff19aeaae118a13604420ef256b564b5d3a601782a251890f7be6cc1874",
+              "recorded_at": "2026-12-22T01:20:40.364Z",
               "pr": null
             }
           ]
