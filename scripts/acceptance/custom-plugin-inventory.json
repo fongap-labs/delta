@@ -19,7 +19,7 @@
     ]
   },
   "workspace": {
-    "packages": 341,
+    "packages": 342,
     "groups": {
       "apps/cli": 1,
       "apps/desktop": 1,
@@ -40,7 +40,7 @@
       "packages/core": 10,
       "packages/credentials": 3,
       "packages/deliverables": 3,
-      "packages/delta": 6,
+      "packages/delta": 7,
       "packages/document": 2,
       "packages/extensions": 6,
       "packages/fs": 8,
@@ -123,6 +123,7 @@
       "packages/delta/forge",
       "packages/delta/memory",
       "packages/delta/product-brand",
+      "packages/delta/research",
       "packages/delta/worktree"
     ],
     "vendor": [
@@ -158,7 +159,7 @@
   "lock_files": [
     {
       "path": "pnpm-lock.yaml",
-      "digest": "sha256:a49ffcf77bd4e097960d9b71dc8df4f6f7792c9d8188b609ec01edf6be02a221"
+      "digest": "sha256:c290409756b686af178b40efa0705a36b05d0f719cb01d38a0d2da2cd49f203f"
     },
     {
       "path": "pnpm-workspace.yaml",
