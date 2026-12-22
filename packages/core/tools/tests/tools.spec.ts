@@ -1,7 +1,7 @@
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import { ToolExecutionPipeline } from '@deepseek-ai/dsh-tools/pipeline'
 import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
-import { describe, expect, expectTypeOf, it } from 'vitest'
+import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import LlmRuntime, { createUserMessage, type ToolCallId, HarnessError, type ContentBlock  } from '@deepseek-ai/dsh-llm'
@@ -22,8 +22,9 @@ import { registerExperienceTools } from '../../../delta/memory/src/experience-to
 import { queryKnowledge, recordKnowledge, reviseKnowledge, verifyKnowledge, type KnowledgeEntry, type KnowledgeTable } from '../../../delta/memory/src/knowledge.ts'
 import { registerKnowledgeTools } from '../../../delta/memory/src/knowledge-tools.ts'
 import { registerMemoryTools, type MemoryRecord } from '../../../delta/memory/src/workspace-memory-tools.ts'
-import { isCorroborated, queryClaims, recordEvidence, type ResearchClaim, type ResearchTable } from '../../../delta/memory/src/research.ts'
-import { registerResearchTools } from '../../../delta/memory/src/research-tools.ts'
+import { isCorroborated, queryClaims, recordEvidence, type ResearchClaim, type ResearchTable } from '../../../delta/research/src/research.ts'
+import { registerResearchTools } from '../../../delta/research/src/research-tools.ts'
+import DeltaResearch from '../../../delta/research/src/index.ts'
 
 declare module '@deepseek-ai/dsh-llm' {
   interface MessageSourceMap {
@@ -3246,7 +3247,7 @@ function deltaExperienceTable(): ExperienceTable {
   }
 }
 
-async function deltaCapabilityHarness(outcome: ApprovalOutcome = 'allowed-once') {
+async function deltaCapabilityHarness(outcome: ApprovalOutcome = 'allowed-once', signal: AbortSignal = new AbortController().signal) {
   const ctx = new Context()
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
@@ -3265,7 +3266,7 @@ async function deltaCapabilityHarness(outcome: ApprovalOutcome = 'allowed-once')
   const agent = { session: { id: 'session-ws-a' } } as Agent
   let call = 0
   const callTool = async (name: string, args: unknown): Promise<ToolExecutionResult> => executeToolFixture(ctx, {
-    signal: new AbortController().signal,
+    signal,
     callId: brandString<ToolCallId>(`delta-${++call}`),
     name,
     arguments: args,
@@ -3455,6 +3456,52 @@ describe('Delta research evidence capability', () => {
     expect(denied.error?.message).toContain('Workspace access denied')
   })
 
+  it('denies research evidence when approval is rejected', async () => {
+    const { ctx, callTool } = await deltaCapabilityHarness()
+    registerResearchTools(ctx, deltaResearchTable(), () => 'claim-1', () => 1)
+    vi.spyOn(ctx.approval, 'request').mockImplementation(async () => 'rejected' as never)
+    expect(deltaValue(await callTool('research_evidence', { workspace_id: 'ws-a', action: 'query' })))
+      .toMatchObject({ status: 'denied' })
+  })
+
+  it('reports cancellation when approval is cancelled', async () => {
+    const { ctx, callTool } = await deltaCapabilityHarness()
+    registerResearchTools(ctx, deltaResearchTable(), () => 'claim-1', () => 1)
+    vi.spyOn(ctx.approval, 'request').mockImplementation(async () => 'cancelled' as never)
+    expect(deltaValue(await callTool('research_evidence', { workspace_id: 'ws-a', action: 'query' })))
+      .toMatchObject({ status: 'cancelled' })
+  })
+
+  it('stops research evidence when the call is aborted mid-flight', async () => {
+    const controller = new AbortController()
+    const { ctx, callTool } = await deltaCapabilityHarness('allowed-once', controller.signal)
+    registerResearchTools(ctx, deltaResearchTable(), () => 'claim-1', () => 1)
+    // The abort arrives while the approval is pending, after the call started.
+    vi.spyOn(ctx.approval, 'request').mockImplementation(async () => {
+      controller.abort(new Error('revoked by caller'))
+      return 'allowed-once' as never
+    })
+    const result = await callTool('research_evidence', { workspace_id: 'ws-a', action: 'query' })
+    expect(result.isError).toBe(true)
+  })
+
+  it('stops research evidence when the approval wait times out', async () => {
+    const controller = new AbortController()
+    const { ctx, callTool } = await deltaCapabilityHarness('allowed-once', controller.signal)
+    registerResearchTools(ctx, deltaResearchTable(), () => 'claim-1', () => 1)
+    // A timeout aborts the same signal the tool received while approval is waiting.
+    vi.spyOn(ctx.approval, 'request').mockImplementation(async (request) => {
+      setTimeout(() => controller.abort(new Error('approval timed out')), 20)
+      const signal = request.signal
+      if (signal === undefined) throw new Error('approval request has no signal')
+      return new Promise<string>((_resolve, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+      }) as never
+    })
+    const result = await callTool('research_evidence', { workspace_id: 'ws-a', action: 'query' })
+    expect(result.isError).toBe(true)
+  })
+
   it('mounts the research tool only when the product enables it', async () => {
     for (const enable of [false, true]) {
       const ctx = new Context()
@@ -3464,7 +3511,7 @@ describe('Delta research evidence capability', () => {
       ctx.provide('workspaceRegistry', { get: () => ({ title: 'A', sessionIds: ['session-ws-a'] }) } as never)
       ctx.provide('approval', { requiresApprovalForEveryTool: () => false, request: async () => 'allowed-once' } as never)
       ctx.provide('storageDomain', { open: async () => ({ table: () => deltaResearchTable(), close: async () => {} }) } as never)
-      const fiber = await ctx.plugin(DeltaMemory, { enableResearch: enable })
+      const fiber = await ctx.plugin(DeltaResearch, { enableResearch: enable })
       expect(ctx.tools.get('research_evidence') !== undefined).toBe(enable)
       await fiber.dispose()
     }

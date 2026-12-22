@@ -10,6 +10,10 @@
       "types": "./lib/types/index.d.ts",
       "default": "./lib/index.js"
     },
+    "./guards": {
+      "types": "./lib/types/guards.d.ts",
+      "default": "./lib/types/guards.js"
+    },
     "./locale/*.json": "./src/locale/*.json"
   },
   "files": [

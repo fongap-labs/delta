@@ -39,6 +39,7 @@ export type Mode =
   | 'doc-sync'
   | 'doc-quick'
   | 'i18n'
+  | 'word-pilot'
 
 type GateResultStatus = 'passed' | 'failed' | 'skipped'
 type GateState = 'pending' | 'running' | GateResultStatus
@@ -185,10 +186,11 @@ function parseMode(raw: string | undefined): Mode {
     case 'doc-sync':
     case 'i18n':
     case 'doc-quick':
+    case 'word-pilot':
       return raw
     default:
       throw new Error(
-        `run-gates: expected mode ci-primary | ci-linux-primary | ci-static | ci-lint-contracts-ready | ci-coverage | ci-coverage-shard | ci-unit | ci-snapshot | ci-artifacts | ci-consumers | ci-build | ci-consumers-prebuilt | ci-web-snapshot-prebuilt | ci-windows-blocking | ci-windows-complete | ci-windows-observational-ready | node-compat | check-all | hygiene | doc-sync | doc-quick | i18n, got ${JSON.stringify(raw)}.`,
+        `run-gates: expected mode ci-primary | ci-linux-primary | ci-static | ci-lint-contracts-ready | ci-coverage | ci-coverage-shard | ci-unit | ci-snapshot | ci-artifacts | ci-consumers | ci-build | ci-consumers-prebuilt | ci-web-snapshot-prebuilt | ci-windows-blocking | ci-windows-complete | ci-windows-observational-ready | node-compat | check-all | hygiene | doc-sync | doc-quick | i18n | word-pilot, got ${JSON.stringify(raw)}.`,
       )
   }
 }
@@ -367,6 +369,14 @@ export function gatesForMode(selected: Mode): Gate[] {
         }))
     case 'node-compat':
       return nodeCompatGates()
+    case 'word-pilot':
+      // Real-machine Word acceptance: the dual-entry gate, the desktop GUI entry,
+      // and mid-call revocation, in order because they share the portable App.
+      return [
+        pnpmExec('word-gate', ['tsx', 'scripts/acceptance/word-pilot-gate.mjs', '--full'], { label: 'Word pilot gate' }),
+        pnpmExec('word-desktop', ['tsx', 'scripts/acceptance/word-desktop-entry.mjs'], { label: 'Word desktop entry', needs: ['word-gate'] }),
+        pnpmExec('word-midcall', ['tsx', 'scripts/acceptance/word-midcall-revocation.mjs'], { label: 'Word mid-call revocation', needs: ['word-desktop'] }),
+      ]
     case 'check-all':
       return [
         pnpmScript('runtime-closure', 'verify-runtime-closure', { label: 'runtime closure' }),

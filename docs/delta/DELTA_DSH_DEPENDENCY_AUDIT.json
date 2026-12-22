@@ -5,7 +5,7 @@
   "classificationCounts": {
     "retained-mature-technology": 8,
     "delta-owned-product": 4,
-    "delta-owned-capability": 6,
+    "delta-owned-capability": 7,
     "delta-managed-runtime-and-capability-source": 300,
     "optional-integration-or-compatibility": 21,
     "test-support": 8
@@ -794,6 +794,11 @@
     {
       "name": "@delta/product-brand",
       "directory": "packages/delta/product-brand",
+      "category": "delta-owned-capability"
+    },
+    {
+      "name": "@delta/research",
+      "directory": "packages/delta/research",
       "category": "delta-owned-capability"
     },
     {

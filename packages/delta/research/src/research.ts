@@ -6,8 +6,28 @@
  * agree. `inference` and `hypothesis` stay unverified no matter how often they
  * are recorded, so model reasoning never turns into an established fact.
  *
- * @module @delta/memory/research
+ * @module @delta/research
  */
+import { z } from 'zod'
+
+const MAX_TIMESTAMP = 8_640_000_000_000_000
+
+/** Durable shape of one research claim, shared by the domain and its tests. */
+export const researchClaimSchema = z.object({
+  id: z.string().min(1).max(128),
+  workspaceId: z.string().min(1).max(128),
+  statement: z.string().min(1).max(4000),
+  kind: z.enum(['fact', 'citation', 'computed', 'inference', 'hypothesis']),
+  sources: z.array(z.object({
+    url: z.string().min(1).max(2048),
+    title: z.string().min(1).max(200).optional(),
+    location: z.string().min(1).max(200).optional(),
+    accessedAt: z.number().int().nonnegative().max(MAX_TIMESTAMP),
+  })),
+  corroborated: z.boolean(),
+  createdAt: z.number().int().nonnegative().max(MAX_TIMESTAMP),
+  updatedAt: z.number().int().nonnegative().max(MAX_TIMESTAMP),
+})
 
 /** How a claim was obtained. */
 export type EvidenceKind = 'fact' | 'citation' | 'computed' | 'inference' | 'hypothesis'

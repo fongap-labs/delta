@@ -63,6 +63,10 @@
       name: '@delta/memory'
       disabled: true
 
+    - id: delta-research
+      name: '@delta/research'
+      disabled: true
+
     - id: session-reference
       name: '@deepseek-ai/dsh-session-reference'
 

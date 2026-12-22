@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "description": "Replacement registry for P7 staged cleanup. An entry may only be removed after its replacement is proven and its production references are zero.",
+  "candidates": []
+}
