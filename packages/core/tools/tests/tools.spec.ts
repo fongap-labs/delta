@@ -3492,8 +3492,10 @@ describe('Delta research evidence capability', () => {
     // A timeout aborts the same signal the tool received while approval is waiting.
     vi.spyOn(ctx.approval, 'request').mockImplementation(async (request) => {
       setTimeout(() => controller.abort(new Error('approval timed out')), 20)
+      const signal = request.signal
+      if (signal === undefined) throw new Error('approval request has no signal')
       return new Promise<string>((_resolve, reject) => {
-        request.signal.addEventListener('abort', () => reject(request.signal.reason), { once: true })
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true })
       }) as never
     })
     const result = await callTool('research_evidence', { workspace_id: 'ws-a', action: 'query' })
