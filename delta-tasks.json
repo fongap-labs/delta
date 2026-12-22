@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T04:48:16.389Z",
+  "last_updated": "2026-12-22T04:52:48.596Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -6948,7 +6948,7 @@
         "G10.03"
       ],
       "parent": "G10",
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -7100,6 +7100,18 @@
               "input_fingerprint": "sha256:88f4b47a7aa4d47066c7fd72c04fd09ff2f2b5c15b27d3e6059f9fc541702b8c",
               "recorded_at": "2026-12-21T00:45:53.653Z",
               "pr": null
+            },
+            {
+              "source_sha": "0011875729c682632bd4fd3c4e152871877e08a3",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts packages/core/agent-loop/tests/contract-regressions.spec.ts packages/core/agent-loop/tests/cancel.spec.ts packages/core/tool-executor-ptc/tests/ptc.spec.ts",
+              "test_entry": "packages/core/tools/tests/tools.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:eb56830d6ca684545212100fe7c8016ea34570e3433985d4e1167fca7598226b",
+              "input_fingerprint": "sha256:ef953921f627ba4b7d841332d22683c24dd6f273c00f5a2902ad888f40a5dbc4",
+              "recorded_at": "2026-12-22T04:48:34.416Z",
+              "pr": null
             }
           ]
         }
@@ -7113,7 +7125,7 @@
         "G10.05"
       ],
       "parent": "G10",
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -7200,7 +7212,7 @@
         "G10.05"
       ],
       "parent": "G10",
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -7517,7 +7529,7 @@
         "G10.05",
         "G10.08"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -7557,7 +7569,7 @@
       "depends_on": [
         "G12"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -7790,7 +7802,7 @@
         "G08",
         "G13"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -7835,7 +7847,7 @@
         "G03",
         "G15"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -9423,7 +9435,7 @@
         "G10.05",
         "G10.08"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
