@@ -12,7 +12,7 @@
     },
     "./guards": {
       "types": "./lib/types/guards.d.ts",
-      "default": "./lib/guards.js"
+      "default": "./lib/types/guards.js"
     },
     "./locale/*.json": "./src/locale/*.json"
   },

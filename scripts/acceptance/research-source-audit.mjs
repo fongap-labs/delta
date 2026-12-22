@@ -105,7 +105,7 @@ check('memory-guard-exports',
     .every(name => new RegExp(`export (?:async )?function ${name}\\b`, 'u').test(guards)),
   'the guards Research imports are exported from guards.ts')
 check('memory-guards-subpath',
-  memoryManifest.exports?.['./guards']?.default === './lib/guards.js'
+  memoryManifest.exports?.['./guards']?.default === './lib/types/guards.js'
   && !/from '\.\/guards\.ts'/u.test(memoryIndex),
   'guards are reached through the declared ./guards subpath, not the plugin entry')
 
