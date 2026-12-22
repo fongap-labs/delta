@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T01:29:00.122Z",
+  "last_updated": "2026-12-22T01:32:51.216Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -15452,7 +15452,7 @@
         "G76",
         "G77"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P1 退出条件与第 2.3 节。已实测（2026-12-22）：从仓库外临时目录可用 `pnpm --filter @deepseek-ai/dsh deploy --legacy <dir>` 得到完整闭包（509 包，全部来自 workspace 与本地 store，无仓库挂载），在该目录内 `node lib/bin.js --version` 输出 0.2.3-alpha.2，且模块解析位于目录内（@deepseek-ai/dsh-app-boot 解析到 <dir>/node_modules/.pnpm/...）。阻塞点：deploy 根未提供 @deepseek-ai/dsh-app-boot 的 peer 依赖 @deepseek-ai/cordis-plugin-group，以及 @deepseek-ai/dsh-atomic-write 导入的 @deepseek-ai/dsh-error；严格布局下 profile 启动失败。产品运行时的 runtime root 由 apps/desktop/scripts/prepare-dsh.ts 生成并显式依赖全部本地包，下一步复用该清单机制完成启动与加载路径核验。2026-12-22 已按 runtime root 补全机制解决：验收脚本在 deploy 后从同一提交的工作区复制缺失的 19 个本地包，引擎在仓库外目录成功启动，14 个包条目全部解析在目录内、15 个条目全部激活（G78-A01）。",
@@ -15494,6 +15494,18 @@
               "artifact_digest": "sha256:3665b5797b4ebe24f08eb426390f6026262edade6580c54878ab946cdd4552d4",
               "input_fingerprint": "sha256:63fa4d235f35635fd608ecd7afd417aee39ade4bc0a6a2f45814ac631321085c",
               "recorded_at": "2026-12-21T18:43:17.760Z",
+              "pr": null
+            },
+            {
+              "source_sha": "30d2bc19cc440d57d0d3859b180642e5e471e25c",
+              "command": "node scripts/acceptance/engine-clean-startup.mjs",
+              "test_entry": "scripts/acceptance/engine-clean-startup.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:18468581251429f5eafc383229dbc9572049b1705901171fdfa8af585ce31b32",
+              "input_fingerprint": "sha256:c154bdf351dfc8c8b9aae9188564c5d571b8ba03c36ce7b35d95d0eaa5081de2",
+              "recorded_at": "2026-12-22T01:30:46.623Z",
               "pr": null
             }
           ]
