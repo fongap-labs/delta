@@ -7,9 +7,12 @@
  * with Memory alone. Run `pnpm run build` first.
  */
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { prepareCleanEngine } from './engine-clean-room.mjs'
+
+const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url))
 
 /** Run one probe capturing both streams, so Loader errors on stderr stay visible. */
 function runBoth(args, cwd, env) {
@@ -61,7 +64,7 @@ function engineRows(home) {
 }
 
 /** Boot one assembly and return the probe report together with its output lines. */
-function assemble(root, label, { memory, research }) {
+function assemble(root, label, { memory, research, replacement }) {
   const home = join(root, `home-${label}`)
   const workspace = join(root, `workspace-${label}`)
   mkdirSync(workspace, { recursive: true })
@@ -69,8 +72,9 @@ function assemble(root, label, { memory, research }) {
     ...engineRows(home),
     `- name: '@delta/memory'`,
     ...memory ? [] : ['  disabled: true'],
-    `- name: '@delta/research'`,
-    ...research ? [] : ['  disabled: true'],
+    ...replacement === undefined
+      ? [`- name: '@delta/research'`, ...research ? [] : ['  disabled: true']]
+      : [`- name: '${pathToFileURL(replacement).href}'`],
   ]
   writeFileSync(join(workspace, 'cordis.yml'), `${rows.join('\n')}\n`)
   const result = runBoth([join(root, 'assembly-probe.mjs')], workspace, {
@@ -88,11 +92,14 @@ function assemble(root, label, { memory, research }) {
 const root = prepareCleanEngine()
 try {
   writeFileSync(join(root, 'assembly-probe.mjs'), PROBE)
+  const replacement = join(root, 'research-replacement.mjs')
+  writeFileSync(replacement, readFileSync(join(REPO_ROOT, 'scripts', 'acceptance', 'fixtures', 'research-replacement.mjs')))
   const combinations = [
     { label: 'both', memory: true, research: true, expected: { memory: true, research: true, researchTool: true } },
     { label: 'memory-only', memory: true, research: false, expected: { memory: true, research: false, researchTool: false } },
     { label: 'research-only', memory: false, research: true, expected: { memory: false, research: true, researchTool: true } },
     { label: 'neither', memory: false, research: false, expected: { memory: false, research: false, researchTool: false } },
+    { label: 'replacement', memory: false, research: false, replacement, expected: { memory: false, research: false, researchTool: true } },
   ]
   let failures = 0
   for (const combination of combinations) {
