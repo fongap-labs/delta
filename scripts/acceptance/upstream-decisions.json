@@ -630,10 +630,6 @@
       "decision": "REJECT",
       "reason": "privacy/autonomy or experimental scope excluded by product constraints"
     },
-    "@deepseek-ai/dsh-desktop-runtime": {
-      "decision": "KEEP",
-      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
-    },
     "@deepseek-ai/dsh-openapi": {
       "decision": "KEEP",
       "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
@@ -675,10 +671,6 @@
       "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
     },
     "@delta/worktree": {
-      "decision": "KEEP",
-      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
-    },
-    "pnpm": {
       "decision": "KEEP",
       "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
     }

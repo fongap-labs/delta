@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "repository": "https://github.com/deepseek-ai/deepseek-harness",
   "tag": "dsh-v0.3.0-rc.4",
+  "commit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
   "upstreamPackages": [
     "@deepseek-ai/cordis",
     "@deepseek-ai/cordis-element",
@@ -652,7 +653,6 @@
     "@deepseek-ai/dsh-deque",
     "@deepseek-ai/dsh-desktop",
     "@deepseek-ai/dsh-desktop-host",
-    "@deepseek-ai/dsh-desktop-runtime",
     "@deepseek-ai/dsh-dingtalk",
     "@deepseek-ai/dsh-error",
     "@deepseek-ai/dsh-feishu",
@@ -875,8 +875,7 @@
     "@fixture/workspace",
     "@fixture/write",
     "@local/demo-mcp",
-    "@local/my-decoration",
-    "pnpm"
+    "@local/my-decoration"
   ],
   "upstreamOnly": [
     "@deepseek-ai/cordis-element",
@@ -1038,7 +1037,6 @@
     "tsc-compat"
   ],
   "localOnly": [
-    "@deepseek-ai/dsh-desktop-runtime",
     "@deepseek-ai/dsh-openapi",
     "@deepseek-ai/dsh-tool-executor-native",
     "@deepseek-ai/dsh-tool-executor-ptc",
@@ -1049,7 +1047,6 @@
     "@delta/memory",
     "@delta/product-brand",
     "@delta/research",
-    "@delta/worktree",
-    "pnpm"
+    "@delta/worktree"
   ]
 }
