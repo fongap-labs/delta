@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T09:11:40.054Z",
+  "last_updated": "2026-12-22T09:17:01.620Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -10336,7 +10336,7 @@
       "id": "G29",
       "name": "??????????????/??????",
       "depends_on": [],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": {
         "number": 288,
         "state": "merged"
@@ -10690,6 +10690,42 @@
               "artifact_digest": "sha256:dfae5f2a05ca11f278b61a67f7d49d3a4900360f2ce703edbf609e88899f27e7",
               "input_fingerprint": "sha256:541fa4eea76df2f787d880bccbfa96a64afe1e449623d7a12e0ded71ba5b9e83",
               "recorded_at": "2026-12-21T14:06:24.110Z",
+              "pr": null
+            },
+            {
+              "source_sha": "f036e1eb2c74c4a89fcb3709050f72df523c8b7c",
+              "command": "node node_modules/vitest/vitest.mjs run apps/desktop/tests/installed-update-package-content.spec.ts --testTimeout=30000",
+              "test_entry": "apps/desktop/tests/installed-update-package-content.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:873b368a98fe066d0cc0614406dc02e21c0f7d1de333518a8c52482a5cd2f7b8",
+              "input_fingerprint": "sha256:549f26f2bb15b6b5754ac3072120ff8a0039553057474c241660b4bdaa795939",
+              "recorded_at": "2026-12-22T09:13:59.085Z",
+              "pr": null
+            },
+            {
+              "source_sha": "f036e1eb2c74c4a89fcb3709050f72df523c8b7c",
+              "command": "node node_modules/vitest/vitest.mjs run apps/desktop/tests/installed-update-builder.spec.ts --testTimeout=30000",
+              "test_entry": "apps/desktop/tests/installed-update-package-content.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:81c16a310a891697eb10cbd8d4024fb1b546ad58f2523a637911bbb10d779596",
+              "input_fingerprint": "sha256:549f26f2bb15b6b5754ac3072120ff8a0039553057474c241660b4bdaa795939",
+              "recorded_at": "2026-12-22T09:14:07.893Z",
+              "pr": null
+            },
+            {
+              "source_sha": "f036e1eb2c74c4a89fcb3709050f72df523c8b7c",
+              "command": "node node_modules/vitest/vitest.mjs run apps/desktop/tests/shell-theme.spec.ts apps/desktop/tests/command-management.spec.ts",
+              "test_entry": "apps/desktop/tests/installed-update-package-content.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:4ca9f19199deab91f6e2121d13a4c1e11e477a6410657007f6b39d79e5034da4",
+              "input_fingerprint": "sha256:549f26f2bb15b6b5754ac3072120ff8a0039553057474c241660b4bdaa795939",
+              "recorded_at": "2026-12-22T09:14:12.370Z",
               "pr": null
             }
           ]
