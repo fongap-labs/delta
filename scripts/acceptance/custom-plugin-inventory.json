@@ -5,7 +5,7 @@
     "repository": "fongap-labs/delta",
     "target_branch": "custom",
     "archive_tag": "archive/custom-monorepo-legacy",
-    "archive_target": "8b9a195e4c439398eaccd138d8be20751561bd0b",
+    "archive_target": "archive/custom-monorepo-legacy",
     "upstream_repository": "https://github.com/deepseek-ai/deepseek-harness",
     "upstream_commit": "4b399c39a6d1479cd84ca591b4d7c88e24d38a96"
   },
@@ -19,7 +19,7 @@
     ]
   },
   "workspace": {
-    "packages": 341,
+    "packages": 342,
     "groups": {
       "apps/cli": 1,
       "apps/desktop": 1,
@@ -40,7 +40,7 @@
       "packages/core": 10,
       "packages/credentials": 3,
       "packages/deliverables": 3,
-      "packages/delta": 6,
+      "packages/delta": 7,
       "packages/document": 2,
       "packages/extensions": 6,
       "packages/fs": 8,
@@ -123,6 +123,7 @@
       "packages/delta/forge",
       "packages/delta/memory",
       "packages/delta/product-brand",
+      "packages/delta/research",
       "packages/delta/worktree"
     ],
     "vendor": [
@@ -147,6 +148,7 @@
   "office_tests": [
     "packages/document/tool-office/tests/activation.spec.ts",
     "packages/document/tool-office/tests/fixtures/fake-kit.ts",
+    "packages/document/tool-office/tests/output.spec.ts",
     "packages/document/tool-office/tests/tool-office.spec.ts"
   ],
   "a2a": {
@@ -157,7 +159,7 @@
   "lock_files": [
     {
       "path": "pnpm-lock.yaml",
-      "digest": "sha256:a49ffcf77bd4e097960d9b71dc8df4f6f7792c9d8188b609ec01edf6be02a221"
+      "digest": "sha256:c290409756b686af178b40efa0705a36b05d0f719cb01d38a0d2da2cd49f203f"
     },
     {
       "path": "pnpm-workspace.yaml",

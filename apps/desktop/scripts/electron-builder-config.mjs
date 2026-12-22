@@ -78,6 +78,9 @@ export function createElectronBuilderConfig(
   let windowsCode = []
   const unpack = ['**/*.{node,dylib,dll,so,exe}', '**/*.so.*', '**/spawn-helper', '**/@vscode/ripgrep-*/bin/rg',
     `**/node_modules/@deepseek-ai/libreoffice-kit-${resolvedPlatform}-${resolvedArch}/**/*`,
+    // The packaged Python interpreter is an external process and cannot read
+    // scripts from the asar archive, so the Office engines ship unpacked.
+    '**/node_modules/@deepseek-ai/dsh-tool-office/python/**',
   ]
   const windowsSigner = packagesWindows && !unsigned
     ? createWindowsTokenSigner({

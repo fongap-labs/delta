@@ -790,6 +790,12 @@
       "origin": "delta-plugin"
     },
     {
+      "path": "packages/delta/research",
+      "name": "@delta/research",
+      "version": "0.1.0",
+      "origin": "delta-plugin"
+    },
+    {
       "path": "packages/delta/worktree",
       "name": "@delta/worktree",
       "version": "0.1.0",
@@ -2109,8 +2115,8 @@
     }
   ],
   "counts": {
-    "members": 301,
-    "delta_plugins": 7,
+    "members": 302,
+    "delta_plugins": 8,
     "delta_extensions": 2,
     "upstream": 292,
     "external_dependencies": 49
