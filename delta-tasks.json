@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T05:57:40.467Z",
+  "last_updated": "2026-12-22T06:17:07.135Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -17287,7 +17287,7 @@
       "status": "passed",
       "pr": null,
       "blocked_reason": null,
-      "notes": "对应专项指令《Memory 与 Research 解耦及独立插件化》，纳入 P5。R01 审计（2026-12-22）：@delta/memory（private，服务名 delta-memory，static inject tools/storageDomain/workspaceRegistry/approval；peer 依赖 cordis、dsh-agent、dsh-llm、dsh-storage-domain、dsh-tools、dsh-user-approval、dsh-workspace，运行时依赖 zod）共 16 个文件；存储域 delta_memory v1(memories)、delta_knowledge v1(entries)、delta_experience v1(entries)、delta_research v1(claims)；配置键 enableKnowledge/enableExperience/enableResearch（默认 false）；装配点 packages/bundle/web-app/cordis.patch.yml 与 apps/cli/config/examples/{knowledge,experience}.yml；该包无任何测试文件，G87 的 278 项通过全部来自办公包。拆分目标：research.ts、research-tools.ts 与 delta_research 域迁入 packages/delta/research；Memory 禁止依赖 Research；Research 只使用 DSH 公共服务（storageDomain/tools/approval/workspaceRegistry），不访问 Memory 私有实现，Memory 缺席时基础研究可运行、长期知识复用明确降级。 R02 依赖审计：research-tools.ts 依赖 research.ts、locale/en-US.json+zh-CN.json 以及 Memory 私有的 guards.ts（approvalExec/approvalText/boundedString/requireWorkspace/requestApproval/serialize）。直接迁移会构成跨插件私有导入；guards 归属（最小公开接口 / 共享模块 / DSH 既有服务）是 R02 的首个设计决策，未决定前不搬运代码。 R01 机器审计（scripts/acceptance/research-source-audit.mjs）：拆分后 Memory 为 7 个 TS 源文件与 4 个 locale，Research 为 3 个 TS 源文件；服务名、inject、存储域与表、配置默认值、公开子路径和装配点逐项断言；Memory 无测试文件，G87 基线只属办公包。",
+      "notes": "对应专项指令《Memory 与 Research 解耦及独立插件化》，纳入 P5。R01 审计（2026-12-22）：@delta/memory（private，服务名 delta-memory，static inject tools/storageDomain/workspaceRegistry/approval；peer 依赖 cordis、dsh-agent、dsh-llm、dsh-storage-domain、dsh-tools、dsh-user-approval、dsh-workspace，运行时依赖 zod）共 16 个文件；存储域 delta_memory v1(memories)、delta_knowledge v1(entries)、delta_experience v1(entries)、delta_research v1(claims)；配置键 enableKnowledge/enableExperience/enableResearch（默认 false）；装配点 packages/bundle/web-app/cordis.patch.yml 与 apps/cli/config/examples/{knowledge,experience}.yml；该包无任何测试文件，G87 的 278 项通过全部来自办公包。拆分目标：research.ts、research-tools.ts 与 delta_research 域迁入 packages/delta/research；Memory 禁止依赖 Research；Research 只使用 DSH 公共服务（storageDomain/tools/approval/workspaceRegistry），不访问 Memory 私有实现，Memory 缺席时基础研究可运行、长期知识复用明确降级。 R02 依赖审计：research-tools.ts 依赖 research.ts、locale/en-US.json+zh-CN.json 以及 Memory 私有的 guards.ts（approvalExec/approvalText/boundedString/requireWorkspace/requestApproval/serialize）。直接迁移会构成跨插件私有导入；guards 归属（最小公开接口 / 共享模块 / DSH 既有服务）是 R02 的首个设计决策，未决定前不搬运代码。 R01 机器审计（scripts/acceptance/research-source-audit.mjs）：拆分后 Memory 为 7 个 TS 源文件与 4 个 locale，Research 为 3 个 TS 源文件；服务名、inject、存储域与表、配置默认值、公开子路径和装配点逐项断言；Memory 无测试文件，G87 基线只属办公包。 R-A14 性能对照（2026-12-22，同机 warm 测量，5 次）：新构建 median 121 ms / spread 8；保留的旧构建同机 median 124 ms / spread 16；历史冻结基线 101 ms / spread 15 为不同环境下的记录。迁移本身无性能退化（新构建比旧构建低约 2.4%），相对历史基线的约 +20% 差异在两个构建上同时出现，属环境漂移而非本次迁移造成。",
       "acceptance": [
         {
           "id": "G93-A01",
@@ -19056,6 +19056,42 @@
               "input_fingerprint": "sha256:baeadc5e135f9ef6de4660717f91715101cc43546797a81a1eb1b8b112ebf87e",
               "recorded_at": "2026-12-22T05:53:12.071Z",
               "pr": null
+            },
+            {
+              "source_sha": "982d13e494108bd3e0ee8e6ca88f13bf07e9d91d",
+              "command": "node scripts/acceptance/network-boundary.mjs",
+              "test_entry": "scripts/acceptance/network-boundary.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:be7c6fef9a51a8931bd29a7058fb7c84c590ea71dbd4fdc962ae977a8cfc9f2b",
+              "input_fingerprint": "sha256:baeadc5e135f9ef6de4660717f91715101cc43546797a81a1eb1b8b112ebf87e",
+              "recorded_at": "2026-12-22T06:15:04.835Z",
+              "pr": null
+            },
+            {
+              "source_sha": "e27543c9bd6e3f352ae5870544cbc676a02e0c1d",
+              "command": "node scripts/acceptance/network-boundary.mjs",
+              "test_entry": "scripts/acceptance/network-boundary.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:be7c6fef9a51a8931bd29a7058fb7c84c590ea71dbd4fdc962ae977a8cfc9f2b",
+              "input_fingerprint": "sha256:baeadc5e135f9ef6de4660717f91715101cc43546797a81a1eb1b8b112ebf87e",
+              "recorded_at": "2026-12-22T06:15:52.515Z",
+              "pr": null
+            },
+            {
+              "source_sha": "e27543c9bd6e3f352ae5870544cbc676a02e0c1d",
+              "command": "node scripts/acceptance/network-boundary.mjs",
+              "test_entry": "scripts/acceptance/network-boundary.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:be7c6fef9a51a8931bd29a7058fb7c84c590ea71dbd4fdc962ae977a8cfc9f2b",
+              "input_fingerprint": "sha256:baeadc5e135f9ef6de4660717f91715101cc43546797a81a1eb1b8b112ebf87e",
+              "recorded_at": "2026-12-22T06:16:58.507Z",
+              "pr": null
             }
           ]
         },
@@ -19089,6 +19125,42 @@
               "artifact_digest": "sha256:bf944fd195bcda16a272ace32e8883148fae7212b66d0413fb3a8f2ba3ce1f68",
               "input_fingerprint": "sha256:05ebeebcec5f8c334bd53d03558cb233cc9270a34a73ab00e0da4ee31aad454b",
               "recorded_at": "2026-12-22T05:53:22.508Z",
+              "pr": null
+            },
+            {
+              "source_sha": "982d13e494108bd3e0ee8e6ca88f13bf07e9d91d",
+              "command": "node scripts/acceptance/runtime-connection-audit.mjs",
+              "test_entry": "scripts/acceptance/runtime-connection-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:6606be9376b409b0241472c15afdd6244e263f427a30a6ac6982414df49d69a2",
+              "input_fingerprint": "sha256:05ebeebcec5f8c334bd53d03558cb233cc9270a34a73ab00e0da4ee31aad454b",
+              "recorded_at": "2026-12-22T06:15:08.282Z",
+              "pr": null
+            },
+            {
+              "source_sha": "e27543c9bd6e3f352ae5870544cbc676a02e0c1d",
+              "command": "node scripts/acceptance/runtime-connection-audit.mjs",
+              "test_entry": "scripts/acceptance/runtime-connection-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:1cfbd50e1e0683757cd1b29e63270d0592fc6d98df6d771aab28737e37572ae5",
+              "input_fingerprint": "sha256:3a9bac9b339c9de23be49957a4ac9dbd8a7c1a395d07f66eb34a30a46660a8cc",
+              "recorded_at": "2026-12-22T06:15:56.969Z",
+              "pr": null
+            },
+            {
+              "source_sha": "e27543c9bd6e3f352ae5870544cbc676a02e0c1d",
+              "command": "node scripts/acceptance/runtime-connection-audit.mjs",
+              "test_entry": "scripts/acceptance/runtime-connection-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f1b25cd80d131739541df14bd578cd75c50b1532c18ca9d6985fd5ac06766985",
+              "input_fingerprint": "sha256:3a9bac9b339c9de23be49957a4ac9dbd8a7c1a395d07f66eb34a30a46660a8cc",
+              "recorded_at": "2026-12-22T06:17:07.135Z",
               "pr": null
             }
           ]
