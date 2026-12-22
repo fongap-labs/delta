@@ -15,7 +15,13 @@ export type ApprovalExec = { agent: Agent; callId?: ToolCallId; signal: AbortSig
 /** Closed set of approval outcomes a tool may report. */
 export type ApprovalOutcome = 'allowed-once' | 'denied' | 'cancelled' | 'unavailable'
 
-/** Interpolate a bilingual approval reason with caller-visible values. */
+/**
+ * Interpolate a bilingual approval reason with caller-visible values.
+ * @param english - English template with `{key}` placeholders
+ * @param chinese - Chinese template with `{key}` placeholders
+ * @param values - replacement values keyed by placeholder name
+ * @returns the interpolated English and Chinese reason
+ */
 export function approvalText(english: string, chinese: string, values: Readonly<Record<string, string>>): DisplayReason {
   const interpolate = (template: string) => template.replace(
     /\{([^{}]+)\}/gu,
@@ -24,7 +30,13 @@ export function approvalText(english: string, chinese: string, values: Readonly<
   return { en: interpolate(english), zh: interpolate(chinese) }
 }
 
-/** Require an agent that belongs to the addressed workspace. */
+/**
+ * Require an agent that belongs to the addressed workspace.
+ * @param ctx - host context owning the workspace registry
+ * @param workspaceId - requested workspace identifier
+ * @param agent - calling agent, or undefined when the tool has none
+ * @returns the addressed workspace
+ */
 export function requireWorkspace(ctx: Context, workspaceId: string, agent: Agent | undefined): Workspace {
   if (agent === undefined) throw new Error('Memory tools require an active agent')
   const workspace = ctx.workspaceRegistry.get(workspaceId as WorkspaceId)
@@ -34,14 +46,26 @@ export function requireWorkspace(ctx: Context, workspaceId: string, agent: Agent
   return workspace
 }
 
-/** Normalize the approval service outcome into the tool's closed status set. */
+/**
+ * Normalize the approval service outcome into the tool's closed status set.
+ * @param outcome - raw approval service outcome
+ * @returns the closed non-approval status
+ */
 export function deniedStatus(outcome: string): ApprovalOutcome {
   if (outcome === 'cancelled') return 'cancelled'
   if (outcome === 'unavailable') return 'unavailable'
   return 'denied'
 }
 
-/** Ask for one-time approval with the exact content the user will authorize. */
+/**
+ * Ask for one-time approval with the exact content the user will authorize.
+ * @param ctx - host context owning the approval service
+ * @param exec - approval execution identity of the calling agent
+ * @param toolName - registered tool name shown to the approver
+ * @param reason - one-line English purpose shown to the approver
+ * @param displayReason - bilingual prompt text
+ * @returns the approval outcome
+ */
 export async function requestApproval(
   ctx: Context,
   exec: ApprovalExec,
@@ -78,7 +102,12 @@ export function currentWorkspaceEntry<T extends { workspaceId: string }, K exten
   return current === undefined || current.workspaceId !== workspaceId ? undefined : current
 }
 
-/** Serialize writes so approval-time and commit-time ownership checks cannot interleave. */
+/**
+ * Serialize writes so approval-time and commit-time ownership checks cannot interleave.
+ * @param operation - write to run after the previous one settles
+ * @param writeTail - shared tail promise of the owning table
+ * @returns the operation result
+ */
 export function serialize<T>(operation: () => Promise<T>, writeTail: { value: Promise<void> }): Promise<T> {
   const result = writeTail.value.then(operation)
   writeTail.value = result.then(() => undefined, () => undefined)
@@ -90,7 +119,7 @@ export function serialize<T>(operation: () => Promise<T>, writeTail: { value: Pr
  * @param properties - per-entry field schemas.
  * @returns one object schema holding a status and an entries array.
  */
-export function entriesEnvelope<const P extends ParameterSchemaSpec>(properties: P) {
+export function entriesEnvelope<const P extends ParameterSchemaSpec>(properties: P): ParameterSchemaSpec {
   return {
     type: 'object' as const,
     additionalProperties: false as const,
@@ -133,12 +162,22 @@ export async function approveExistingEntry<T extends { workspaceId: string; subj
   return { entry }
 }
 
-/** Whether a caller-supplied value is one of the accepted memory kinds. */
+/**
+ * Whether a caller-supplied value is one of the accepted memory kinds.
+ * @param value - candidate kind
+ * @returns true when the value is a memory kind
+ */
 export function isMemoryKind(value: string): value is 'fact' | 'preference' | 'decision' {
   return value === 'fact' || value === 'preference' || value === 'decision'
 }
 
-/** Validate and bound a caller-supplied string. */
+/**
+ * Validate and bound a caller-supplied string.
+ * @param value - raw caller value
+ * @param field - field name used in the error
+ * @param maximum - maximum accepted length
+ * @returns the validated string
+ */
 export function boundedString(value: unknown, field: string, maximum: number): string {
   if (typeof value !== 'string' || value.trim().length === 0 || value.length > maximum) {
     throw new Error(`Invalid ${field}`)
@@ -146,7 +185,11 @@ export function boundedString(value: unknown, field: string, maximum: number): s
   return value
 }
 
-/** Require the live caller and optional call identity. */
+/**
+ * Require the live caller and optional call identity.
+ * @param exec - tool execution identity
+ * @returns the narrowed approval execution identity
+ */
 export function approvalExec(exec: { agent?: Agent; callId?: ToolCallId; signal: AbortSignal }): ApprovalExec {
   if (exec.agent === undefined) throw new Error('Memory tools require an active agent')
   return {
