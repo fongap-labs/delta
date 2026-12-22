@@ -16731,6 +16731,33 @@
               "pr": null
             }
           ]
+        },
+        {
+          "id": "G93-A06",
+          "description": "R-A13 干净目录启动：不挂载旧源码目录仍可运行（复用 G78 干净目录启动与 R-A06 物理裁剪证据）",
+          "test_entry": "scripts/acceptance/engine-clean-startup.mjs",
+          "commands": [
+            "node scripts/acceptance/engine-clean-startup.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/engine-clean-startup.mjs",
+            "scripts/acceptance/engine-clean-room.mjs"
+          ],
+          "evidence": []
+        },
+        {
+          "id": "G93-A07",
+          "description": "R-A15 打包与升级：便携版打包成功，升级指南与会话迁移通过，home 备份/恢复演练通过（复用 G90 与 G92 证据）",
+          "test_entry": "scripts/acceptance/upgrade-rollback.mjs",
+          "commands": [
+            "node scripts/acceptance/upgrade-rollback.mjs",
+            "node scripts/acceptance/data-recovery.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/upgrade-rollback.mjs",
+            "scripts/acceptance/data-recovery.mjs"
+          ],
+          "evidence": []
         }
       ]
     }
