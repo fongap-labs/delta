@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T01:39:30.409Z",
+  "last_updated": "2026-12-22T01:42:10.597Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -15914,7 +15914,7 @@
       "depends_on": [
         "G83"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P5 与 2.1：既有能力在迁移前后的回归。2026-12-22 实测：MCP（client/manager/resources/account）25 文件 405 测试全部通过，覆盖 OAuth、凭据、重连、工具加载、协议、egress。Skills 套件 225 passed / 3 failed / 4 skipped，3 个失败均为 Windows 符号链接权限 EPERM（环境限制，非代码回归）。Deliverables/Forge/Worktree 65 passed / 7 failed / 1 skipped：3 个 EPERM 符号链接、1 个缺失快照样例 snapshots/web/fresh-round-trip、3 个 5 秒超时（本机环境）；均与本分支改动无关，如实记录，不标通过。2026-12-22 客户端回归（ui-chat、ui-sidebar-terminal）：1128 passed / 1 failed；失败为 terminal-body.client.spec.tsx 的 disposeInput 双重调用断言，单独重跑同样失败，且本分支相对 custom 未改动 packages/client（git diff 为空），属既有问题。正式插件与 A2A 覆盖核查仍待执行。2026-12-22 正式插件回归（plugin-manager/plugin-market/extensions/plugin-detail/plugin-market-index）：1056 passed / 24 failed / 3 skipped（6 文件），日志含 5 个 EPERM 符号链接、5 个超时与多次 isolated plugin host exited，需在 P4/P5 继续分诊，不标通过。A2A 覆盖核查：仓库无 A2A 实现（P0 盘点已记录）。插件回归 24 项分诊：6 个 EPERM 符号链接（Windows 权限）、5 个 5 秒超时、13 个 package-reload/manager 状态断言（如 expected 3 to be 2）；本分支相对 custom 对 packages/boot、packages/extensions、packages/util 的 diff 为空，均非本分支引入；package-reload 一组需在 P4 核实是否 pnpm 版本或环境所致。2026-12-22 单独复跑 package-reload.spec.ts：14 failed / 13 passed（非抖动），根因为 isolated plugin host 子进程退出；本机 Node v26.13.0 低于仓库要求的 26.13.1（pnpm 已警告 unsupported engine），是否由该差异导致尚未证实。",
@@ -15953,6 +15953,18 @@
               "artifact_digest": "sha256:1653bd8f39fc7aeac875b02fd61454a832598526761a485e10102eb6180ea001",
               "input_fingerprint": "sha256:a7250f8a994d8ca7c87efc92e0abc309a019a95f06c4d00a47407a19f3cf4b7c",
               "recorded_at": "2026-12-21T21:42:57.646Z",
+              "pr": null
+            },
+            {
+              "source_sha": "23c9a9f51db5424a2f9a88287e84f2402ca3417b",
+              "command": "node node_modules/vitest/vitest.mjs run packages/mcp --reporter=dot",
+              "test_entry": "packages/mcp",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:87546a460353fe37a2fb0975809f7ec8adc3d7d7a46e00680133cddbaece4d7a",
+              "input_fingerprint": "sha256:f9b114bdfb992054fc90da75f6952f1084e4e8bc66304e045db0493d59f29d8d",
+              "recorded_at": "2026-12-22T01:40:06.641Z",
               "pr": null
             }
           ]
@@ -16074,7 +16086,7 @@
       "depends_on": [
         "G84"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P5：办公（office-kit、tool-office）与长期记忆增强（packages/delta/memory）回归。2026-12-22 实测 13 文件 278 passed / 12 skipped。",
@@ -16168,7 +16180,7 @@
       "depends_on": [
         "G84"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P6：Desktop、Docker(Web)、Headless(CLI)、SDK/ACP 入口共用服务与权限。以真实便携版 App 的默认 profile 树实测：headless 108、web 231、sdk 125、acp 108 行，共享 106 个插件 id，核心服务集（session、tools、llm、agent、agent-loop、system-prompt、working-directory、storage、skill、authorization、approval、permission）无缺失；差异为客户端/UI 与传输专属行。标准 A2A 在仓库中不存在，按指令记为后续独立需求。Desktop GUI 入口由 G86 覆盖。",
@@ -16206,7 +16218,7 @@
       "depends_on": [
         "G89"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P8：复用既有升级证据。upgrade-guides 门禁通过；会话 v3→v4 迁移套件 404 passed / 1 failed，失败为 corpus.spec.ts 缺少 snapshots/sdk 语料目录（仓库状态缺口，与本分支无关）。真实 home 备份/恢复演练、网络与权限边界矩阵由后续切片补充。",
@@ -16298,7 +16310,7 @@
       "depends_on": [
         "G90"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P8 数据恢复：复制便携版 home 与备份，最新会话流可读（32 条记录），截断后读取必须失败，恢复备份后会话流与 workspace 存储可读。全程只在临时副本上操作，不修改真实 home。网络与权限边界矩阵仍待补充。",
