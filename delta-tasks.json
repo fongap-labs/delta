@@ -7196,13 +7196,24 @@
         {
           "id": "G10.07-A01",
           "description": "现有 Harness 插件经真实消费者测试兼容，禁用引擎后不残留后台任务及资源",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
+          "test_entry": "scripts/acceptance/native-plugins.mjs",
+          "commands": [
+            "pnpm run build:artifacts",
+            "node scripts/acceptance/native-plugins.mjs",
+            "node scripts/acceptance/native-plugin-isolation.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/native-plugins.mjs",
+            "scripts/acceptance/native-plugin-isolation.mjs",
+            "docs/delta/DELTA_NATIVE_PLUGIN_MATRIX.json",
+            "packages/boot/plugin-manager",
+            "packages/extensions",
+            "pnpm-lock.yaml"
+          ],
           "evidence": []
         }
       ],
-      "notes": "2026-12-19 审计重开：原证据仅覆盖 engines.dsh 版本兼容和通用生命周期单测，未验证真实插件消费者加载、运行、禁用与资源释放；完成真实验收前不得标记通过。"
+      "notes": "2026-12-19 审计重开：原证据仅覆盖 engines.dsh 版本兼容和通用生命周期单测，未验证真实插件消费者加载、运行、禁用与资源释放；完成真实验收前不得标记通过。 2026-12-22 重建验收入口：以现有真实原包插件生命周期（native-plugins）与宿主隔离/资源限制（native-plugin-isolation）作为消费者证据；不再以版本兼容和通用生命周期单测代替。"
     },
     {
       "id": "G10.08",
