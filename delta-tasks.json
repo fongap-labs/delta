@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T02:15:18.589Z",
+  "last_updated": "2026-12-22T02:21:30.659Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -15170,6 +15170,54 @@
               "input_fingerprint": "sha256:2934ed55c2abec5e15d161dec2928d3fcaf7306316d210c7ba0839bb8d141303",
               "recorded_at": "2026-12-20T13:21:13.554Z",
               "pr": 435
+            },
+            {
+              "source_sha": "67046810cf7b5d98057bd22156751cef6ce5b19e",
+              "command": "pnpm exec tsx scripts/verify-repository-references.ts",
+              "test_entry": "scripts/verify-repository-references.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:7f4fadb8e3fbbbc467332ca721d9d34b7e3f7588a7a1299f19afcd0ae1e9032c",
+              "input_fingerprint": "sha256:d515ef72c67ce05c6240dfbf56662adc5c48a0a5d1a18ab6bcfd1ac8e248b3f6",
+              "recorded_at": "2026-12-22T02:19:48.353Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "67046810cf7b5d98057bd22156751cef6ce5b19e",
+              "command": "pnpm exec tsx scripts/verify-package-paths.ts",
+              "test_entry": "scripts/verify-repository-references.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:a0492f83dad2836fa67b7ce146cbef404092c5822ef8cffe814d26c373b8f92c",
+              "input_fingerprint": "sha256:d515ef72c67ce05c6240dfbf56662adc5c48a0a5d1a18ab6bcfd1ac8e248b3f6",
+              "recorded_at": "2026-12-22T02:19:51.092Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "67046810cf7b5d98057bd22156751cef6ce5b19e",
+              "command": "pnpm exec tsx scripts/verify-package-meta.ts",
+              "test_entry": "scripts/verify-repository-references.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:dd26872693b73e29aefebeace759d130037421dea07677c9ec51d64be77ac176",
+              "input_fingerprint": "sha256:d515ef72c67ce05c6240dfbf56662adc5c48a0a5d1a18ab6bcfd1ac8e248b3f6",
+              "recorded_at": "2026-12-22T02:19:55.146Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "67046810cf7b5d98057bd22156751cef6ce5b19e",
+              "command": "pnpm exec tsx scripts/verify-doc-refs.ts",
+              "test_entry": "scripts/verify-repository-references.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:a8ead1f9b442513949aca9080ccf2ac1c1efe0242bc0c62b3f0963f2c0b873be",
+              "input_fingerprint": "sha256:d515ef72c67ce05c6240dfbf56662adc5c48a0a5d1a18ab6bcfd1ac8e248b3f6",
+              "recorded_at": "2026-12-22T02:19:57.531Z",
+              "pr": 435
             }
           ]
         },
@@ -15295,6 +15343,42 @@
               "artifact_digest": "sha256:606238dceeb5a681923aadfac9725c8912e393b751569e96456c54ded37adcc0",
               "input_fingerprint": "sha256:633a6273ac95776148752fe0318fe51e3c8dfd60951e8e0fb64fdc8ac89e650a",
               "recorded_at": "2026-12-20T13:23:33.333Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "67046810cf7b5d98057bd22156751cef6ce5b19e",
+              "command": "node scripts/acceptance/noise-audit.mjs",
+              "test_entry": "scripts/acceptance/noise-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:1d19f6ec7be496fb3041952447aae7e361b8d26aace479e50da222068d1889e7",
+              "input_fingerprint": "sha256:9fd4704a6c384011622fe1b2149c361e6c0eb08bdc84aafaea90446e5b965449",
+              "recorded_at": "2026-12-22T02:20:35.057Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "67046810cf7b5d98057bd22156751cef6ce5b19e",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts --reporter=dot",
+              "test_entry": "scripts/acceptance/noise-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:e26bce51aa58a873a90955cd87ec3ac0a215869535a09f62d2de800b3bdd3f9c",
+              "input_fingerprint": "sha256:9fd4704a6c384011622fe1b2149c361e6c0eb08bdc84aafaea90446e5b965449",
+              "recorded_at": "2026-12-22T02:20:38.290Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "67046810cf7b5d98057bd22156751cef6ce5b19e",
+              "command": "pnpm run typecheck",
+              "test_entry": "scripts/acceptance/noise-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:7c78c79e00402616dd956884559506a08b1348a09337aaf3fe2be5496ab3d491",
+              "input_fingerprint": "sha256:9fd4704a6c384011622fe1b2149c361e6c0eb08bdc84aafaea90446e5b965449",
+              "recorded_at": "2026-12-22T02:21:30.659Z",
               "pr": 435
             }
           ]
@@ -15477,7 +15561,7 @@
       "status": "passed",
       "pr": null,
       "blocked_reason": null,
-      "notes": "对应《Delta Custom 架构重构开发指令·内置插件版》P0。标签触发只读核查（2026-12-22）：本仓 ci.yml 仅 workflow_dispatch；language-stats.yml 仅 custom 分支 push；notify-action-worker.yml 在 push/PR 事件只唤醒中央 CI（run-central-ci-ref / run-pr-governance），不构建、不发布；中央发布只由手动 release-app.yml 或 run-release-build 分发事件启动，tag 是发布产物而非触发器；本仓无 .github/deploy.json，push 不自动部署。归档标签 archive/custom-monorepo-legacy（标签对象 ec2636a2019e2e67a2c5efeecaaabb9209e54be5）已推送，git ls-remote 核验 ^{} 指向 8b9a195e4c439398eaccd138d8be20751561bd0b，与 P0 基线一致。盘点脚本冻结 341 包/63 组、子系统包清单、锁文件摘要、打包入口、插件兼容矩阵摘要与 A2A 缺失事实；组级权属分类见脚本 CLASSIFICATION。",
+      "notes": "对应《Delta Custom 架构重构开发指令·内置插件版》P0。标签触发只读核查（2026-12-22）：本仓 ci.yml 仅 workflow_dispatch；language-stats.yml 仅 custom 分支 push；notify-action-worker.yml 在 push/PR 事件只唤醒中央 CI（run-central-ci-ref / run-pr-governance），不构建、不发布；中央发布只由手动 release-app.yml 或 run-release-build 分发事件启动，tag 是发布产物而非触发器；本仓无 .github/deploy.json，push 不自动部署。归档标签 archive/custom-monorepo-legacy 已推送，git ls-remote 核验 ^{} 指向 P0 基线提交，与 P0 基线一致。盘点脚本冻结 341 包/63 组、子系统包清单、锁文件摘要、打包入口、插件兼容矩阵摘要与 A2A 缺失事实；组级权属分类见脚本 CLASSIFICATION。",
       "acceptance": [
         {
           "id": "G75-A01",
@@ -17515,6 +17599,36 @@
               "pr": null
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "G94",
+      "name": "P8 网络与平台动态验收",
+      "depends_on": [
+        "G90"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令 R8.07：在隔离环境核对宿主、引擎、插件、MCP 与子进程的 DNS、直连、代理路径，区分预设拒绝、意外尝试与实际外传。A01 复用静态与打包网络边界矩阵；后续切片在便携版真实轮次运行期间采集进程树 TCP 连接并断言无回环外连接。",
+      "acceptance": [
+        {
+          "id": "G94-A01",
+          "description": "网络与打包边界矩阵通过：自治/隐私门禁、更新源守卫且 App 无更新源、Delta 自有源码无遥测/分析/崩溃上报主机。",
+          "test_entry": "scripts/acceptance/network-boundary.mjs",
+          "commands": [
+            "node scripts/acceptance/network-boundary.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/network-boundary.mjs",
+            "scripts/verify-delta-autonomy.ts",
+            "apps/desktop/scripts/package-delta-portable.mjs",
+            "packages/delta",
+            "apps/cli/src",
+            "apps/desktop/src"
+          ],
+          "evidence": []
         }
       ]
     }

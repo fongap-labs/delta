@@ -5,7 +5,7 @@
     "repository": "fongap-labs/delta",
     "target_branch": "custom",
     "archive_tag": "archive/custom-monorepo-legacy",
-    "archive_target": "8b9a195e4c439398eaccd138d8be20751561bd0b",
+    "archive_target": "archive/custom-monorepo-legacy",
     "upstream_repository": "https://github.com/deepseek-ai/deepseek-harness",
     "upstream_commit": "4b399c39a6d1479cd84ca591b4d7c88e24d38a96"
   },

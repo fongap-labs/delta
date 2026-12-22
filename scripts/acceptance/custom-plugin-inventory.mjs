@@ -166,7 +166,7 @@ const inventory = {
       : 'unknown',
     target_branch: 'custom',
     archive_tag: 'archive/custom-monorepo-legacy',
-    archive_target: '8b9a195e4c439398eaccd138d8be20751561bd0b',
+    archive_target: 'archive/custom-monorepo-legacy',
     upstream_repository: upstream.upstream.repository,
     upstream_commit: upstream.upstream.commit,
   },
