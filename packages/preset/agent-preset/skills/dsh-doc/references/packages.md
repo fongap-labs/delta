@@ -184,7 +184,6 @@
 | `@deepseek-ai/dsh-agent` | 否 |
 | `@deepseek-ai/dsh-agent-default-model` | 是 |
 | `@deepseek-ai/dsh-agent-loop` | 是 |
-| `@deepseek-ai/dsh-agent-tool-presentation` | 是 |
 | `@deepseek-ai/dsh-session` | 否 |
 | `@deepseek-ai/dsh-system-prompt` | 是 |
 | `@deepseek-ai/dsh-tool-executor-native` | 否 |
@@ -213,6 +212,7 @@
 | `@delta/forge` | 是 |
 | `@delta/memory` | 是 |
 | `@delta/product-brand` | 否 |
+| `@delta/research` | 是 |
 
 ## document
 

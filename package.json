@@ -134,8 +134,6 @@
     "verify-plugin-record-callers": "tsx scripts/verify-plugin-record-callers.ts",
     "verify-plugin-entry-exports": "tsx scripts/verify-plugin-entry-exports.ts",
     "verify-cordis-config": "tsx scripts/verify-cordis-config.ts",
-    "rescope-vendor": "tsx scripts/rescope-vendor.ts",
-    "rescope-vendor:check": "tsx scripts/rescope-vendor.ts --check",
     "verify-client-domain-graph": "tsx scripts/verify-client-domain-graph.ts",
     "gen-tsconfig-paths": "tsx scripts/gen-tsconfig-paths.ts",
     "verify-tsconfig-paths": "tsx scripts/gen-tsconfig-paths.ts --check",

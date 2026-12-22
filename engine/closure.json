@@ -682,12 +682,6 @@
       "origin": "upstream"
     },
     {
-      "path": "packages/core/agent-tool-presentation",
-      "name": "@deepseek-ai/dsh-agent-tool-presentation",
-      "version": "0.2.3-alpha.2",
-      "origin": "upstream"
-    },
-    {
       "path": "packages/core/scope",
       "name": "@deepseek-ai/dsh-scope",
       "version": "0.2.3-alpha.2",
@@ -2115,10 +2109,10 @@
     }
   ],
   "counts": {
-    "members": 302,
+    "members": 301,
     "delta_plugins": 8,
     "delta_extensions": 2,
-    "upstream": 292,
+    "upstream": 291,
     "external_dependencies": 49
   }
 }

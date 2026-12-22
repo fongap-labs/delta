@@ -2,8 +2,8 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-user-approval'
-import en from '@delta/memory/locale/en-US.json' with { type: 'json' }
-import zh from '@delta/memory/locale/zh-CN.json' with { type: 'json' }
+import en from './locale/en-US.json' with { type: 'json' }
+import zh from './locale/zh-CN.json' with { type: 'json' }
 import {
   forgetClaim,
   normalizeStatement,

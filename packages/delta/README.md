@@ -16,6 +16,7 @@ kind: "package-group"
 - [forge](forge/README.md)：读取 GitHub 和 GitLab 变更请求。
 - [memory](memory/README.md)：用户审批后管理本地工作区记忆。
 - [product-brand](product-brand/README.md)：集中管理 Delta 产品名称、描述、主代理身份与必须保留的兼容标识。
+- [research](research/README.md)：带来源的研究证据记录、查询与交叉验证。
 - [worktree](worktree/README.md)：为会话创建隔离的 Git 工作目录。
 
 ## 开发备注

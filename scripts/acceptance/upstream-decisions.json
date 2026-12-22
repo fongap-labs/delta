@@ -38,6 +38,10 @@
       "decision": "DEFER",
       "reason": "no capability gap proven against the local surface; kept out of this round"
     },
+    "@deepseek-ai/dsh-agent-tool-presentation": {
+      "decision": "REJECT",
+      "reason": "deprecated compatibility selector removed in P7; shipped profiles mount the tool-executor-native and tool-executor-ptc plugins directly"
+    },
     "@deepseek-ai/dsh-anonymous-user-id": {
       "decision": "REJECT",
       "reason": "privacy/autonomy or experimental scope excluded by product constraints"

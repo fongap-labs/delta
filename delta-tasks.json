@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T15:42:28.735Z",
+  "last_updated": "2026-12-22T16:00:01.482Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -23656,6 +23656,111 @@
               "pr": null
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "G101",
+      "name": "P7 分批清理：旧选择器、失效迁移脚本与 Research 残留",
+      "depends_on": [
+        "G91",
+        "G93",
+        "G72",
+        "G75"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令 A4/A5/A7.1 与 P7 清理：在 P4 放行门禁已通过后，按 cleanup-registry 逐项删除已被替代的旧实现与失效迁移工具。A01 删除已弃用的 @deepseek-ai/dsh-agent-tool-presentation（上游明确 deprecated，默认组合已直接挂载 tool-executor-native 与 tool-executor-ptc，生产引用清零），同步依赖闭包、上游能力面与依赖审计。A02 删除已完成的 vendor 改名一次性脚本与文档、失效 tsconfig 别名及 vendor/hmr 残留引用，使 hygiene 聚合恢复可执行。A03 把 Research 文案从 @delta/memory 旧单体 locale 迁回 @delta/research，Memory 不再包含 Research 文案，Research 仍仅通过公开 guards 子路径使用 Memory 审批辅助。保留的兼容标识（dsh 命令、DSH_HOME、旧更新渠道等）不在此清理范围。",
+      "acceptance": [
+        {
+          "id": "G101-A01",
+          "description": "P7 清理旧选择器：已弃用的 agent-tool-presentation 包被删除，替代实现存在，生产引用清零，依赖闭包与上游能力面一致",
+          "test_entry": "scripts/acceptance/cleanup-readiness.mjs",
+          "commands": [
+            "node scripts/acceptance/cleanup-readiness.mjs",
+            "pnpm exec tsx engine/closure.ts",
+            "pnpm exec tsx engine/build.ts",
+            "node scripts/acceptance/upstream-surface.mjs",
+            "node scripts/acceptance/upstream-decisions.mjs",
+            "pnpm exec tsx scripts/verify-delta-autonomy.ts",
+            "node scripts/delta-verify.mjs --ci",
+            "pnpm run typecheck",
+            "node node_modules/vitest/vitest.mjs run packages/core/tool-executor-ptc/tests/ptc.spec.ts scripts/run-gates.spec.ts --reporter=dot"
+          ],
+          "inputs": [
+            "engine/cleanup-registry.json",
+            "engine/closure.json",
+            "engine/upstream-surface.json",
+            "scripts/acceptance/cleanup-readiness.mjs",
+            "scripts/acceptance/upstream-surface.mjs",
+            "scripts/acceptance/upstream-surface.json",
+            "scripts/acceptance/upstream-decisions.mjs",
+            "scripts/acceptance/upstream-decisions.json",
+            "scripts/acceptance/custom-plugin-inventory.json",
+            "docs/delta/DELTA_DSH_DEPENDENCY_AUDIT.json",
+            "apps/cli/package.json",
+            "packages/bundle/web-app/package.json",
+            "pnpm-lock.yaml"
+          ],
+          "evidence": []
+        },
+        {
+          "id": "G101-A02",
+          "description": "P7 清理失效迁移脚本与配置：rescope-vendor 一次性工具/文档和失效路径别名被删除，文档与包清单门禁通过",
+          "test_entry": "scripts/run-gates.ts",
+          "commands": [
+            "pnpm run constraints",
+            "pnpm run verify-tsconfig-paths",
+            "pnpm run verify-config-catalog",
+            "pnpm run verify-module-graph",
+            "pnpm run verify-plugin-packages",
+            "pnpm run verify-doc-manifest",
+            "pnpm run verify-doc-refs",
+            "pnpm run verify-md-links",
+            "pnpm run verify-package-readme-limitations",
+            "pnpm run verify-package-readme-model-experience",
+            "pnpm run verify-product-use",
+            "node node_modules/vitest/vitest.mjs run scripts/run-gates.spec.ts --reporter=dot"
+          ],
+          "inputs": [
+            "package.json",
+            "tsconfig.base.json",
+            "tsconfig.host.json",
+            "scripts/run-gates.ts",
+            "scripts/run-gates.spec.ts",
+            "scripts/check-workspace-constraints.ts",
+            "scripts/product-package-policy.ts",
+            "scripts/verify-package-readme-model-experience.ts",
+            "docs/docs.manifest.json",
+            "docs/cookbook/adding-a-vendored-package.md",
+            "docs/config-catalog.md",
+            "docs/module-graph.md",
+            "packages/preset/agent-preset/skills/dsh-doc/references/packages.md",
+            "engine/cleanup-registry.json"
+          ],
+          "evidence": []
+        },
+        {
+          "id": "G101-A03",
+          "description": "P5 清理 Research 残留：Research 独立持有 locale，Memory locale 不含 Research 文案，独立装配与数据兼容测试通过",
+          "test_entry": "scripts/acceptance/research-source-audit.mjs",
+          "commands": [
+            "node scripts/acceptance/research-source-audit.mjs",
+            "node scripts/acceptance/research-boundary.mjs",
+            "node scripts/acceptance/research-assembly.mjs",
+            "node node_modules/vitest/vitest.mjs run packages/delta/research/tests/schema-compat.spec.ts packages/core/tools/tests/tools.spec.ts --reporter=dot"
+          ],
+          "inputs": [
+            "packages/delta/research",
+            "packages/delta/memory/src/locale",
+            "scripts/acceptance/research-source-audit.mjs",
+            "scripts/acceptance/research-boundary.mjs",
+            "scripts/acceptance/research-assembly.mjs",
+            "packages/bundle/web-app/cordis.patch.yml",
+            "packages/bundle/web-app/package.json"
+          ],
+          "evidence": []
         }
       ]
     }
