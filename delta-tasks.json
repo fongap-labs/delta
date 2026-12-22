@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T03:20:55.611Z",
+  "last_updated": "2026-12-22T03:22:14.854Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -13450,6 +13450,30 @@
               "artifact_digest": "sha256:417b309359cf4bca87d912b5deabfd572777d23f6a14228f9cd82c1210dfd18b",
               "input_fingerprint": "sha256:ab5cbfdac6f08bc4105adf3f2185c98cf1b37c95500b5af4e4470638db7ba579",
               "recorded_at": "2026-12-20T13:19:50.464Z",
+              "pr": 434
+            },
+            {
+              "source_sha": "75c97b25aff29430d58eed247f0117f65a2ceff1",
+              "command": "pnpm exec tsx scripts/verify-package-boundaries.ts",
+              "test_entry": "scripts/verify-package-boundaries.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:aeca8937f5a9b3ef86a6e2b318752a1fd9e0a1e98d0a438f9759213add8cea7b",
+              "input_fingerprint": "sha256:efbe325d339f395ab62ad0e2b0393d8f1a4d50ec2a282604b087e0336cee4d03",
+              "recorded_at": "2026-12-22T03:22:08.680Z",
+              "pr": 434
+            },
+            {
+              "source_sha": "75c97b25aff29430d58eed247f0117f65a2ceff1",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-package-boundaries.spec.ts scripts/run-gates.spec.ts",
+              "test_entry": "scripts/verify-package-boundaries.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:b1e62323e4410ecae7dc3b6e4a5cbf059205cffc02cefd0a13dae16ce3cdd08e",
+              "input_fingerprint": "sha256:efbe325d339f395ab62ad0e2b0393d8f1a4d50ec2a282604b087e0336cee4d03",
+              "recorded_at": "2026-12-22T03:22:14.854Z",
               "pr": 434
             }
           ]
