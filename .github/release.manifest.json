@@ -5,7 +5,7 @@
   "release_key": "delta",
   "release_name": "Delta",
   "release_notes": "",
-  "license_expression": "Apache-2.0 AND MIT",
+  "license_expression": "MIT",
   "node_version_file": ".node-version",
   "python_version_file": "",
   "sbom_asset": "delta-sbom.cdx.json",

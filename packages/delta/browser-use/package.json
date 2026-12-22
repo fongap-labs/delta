@@ -18,7 +18,7 @@
     "lib/types/**/*.d.mts",
     "README.md"
   ],
-  "license": "Apache-2.0",
+  "license": "MIT",
   "dependencies": {
     "@deepseek-ai/dsh-attachment": "workspace:*",
     "@deepseek-ai/dsh-browser-use": "workspace:*",
