@@ -3485,6 +3485,21 @@ describe('Delta research evidence capability', () => {
     expect(result.isError).toBe(true)
   })
 
+  it('stops research evidence when the approval wait times out', async () => {
+    const controller = new AbortController()
+    const { ctx, callTool } = await deltaCapabilityHarness('allowed-once', controller.signal)
+    registerResearchTools(ctx, deltaResearchTable(), () => 'claim-1', () => 1)
+    // A timeout aborts the same signal the tool received while approval is waiting.
+    vi.spyOn(ctx.approval, 'request').mockImplementation(async (request) => {
+      setTimeout(() => controller.abort(new Error('approval timed out')), 20)
+      return new Promise<string>((_resolve, reject) => {
+        request.signal.addEventListener('abort', () => reject(request.signal.reason), { once: true })
+      }) as never
+    })
+    const result = await callTool('research_evidence', { workspace_id: 'ws-a', action: 'query' })
+    expect(result.isError).toBe(true)
+  })
+
   it('mounts the research tool only when the product enables it', async () => {
     for (const enable of [false, true]) {
       const ctx = new Context()
