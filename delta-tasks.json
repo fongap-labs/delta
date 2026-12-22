@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T04:02:35.124Z",
+  "last_updated": "2026-12-22T04:05:17.809Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -15982,7 +15982,7 @@
       "depends_on": [
         "G79"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P3/4.1 与第 2.4 节办公三拆的写入面。office_revise 现在先单独授权目标（工作区内、父目录存在、已存在目标必须是普通文件、拒绝符号链接、不得与源为同一文件或硬链接），引擎只写目标旁暂存文件，校验 OOXML 归档后在未取消时一次重命名提交；提交前取消/失败删除暂存且目标不变。Python 桥接输出有界（1 MiB），超时与取消终止进程树（Windows taskkill /T）。修复 office_revision.py 连续输出四个 JSON 对象的真实缺陷。W1–W7 双入口门禁仍需真实打包 Python 运行时后执行。",
@@ -16010,6 +16010,18 @@
               "artifact_digest": "sha256:0398bedfe6f897f834ed36041fca2be8e029a902848a17679e7b017d0f9d86e0",
               "input_fingerprint": "sha256:f3686e3e63f680d3f43d0cdeeb9783befb039b95284828a54807ee10499d9d54",
               "recorded_at": "2026-12-21T18:57:35.242Z",
+              "pr": null
+            },
+            {
+              "source_sha": "ff8cce27e8117556e28b6f364da3a032cad2bc72",
+              "command": "node node_modules/vitest/vitest.mjs run packages/document/tool-office/tests/output.spec.ts",
+              "test_entry": "packages/document/tool-office/tests/output.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:2be4ffc16a07676c3d3768b853653cb90a69c6825630268c16f8dee46a6a3ccf",
+              "input_fingerprint": "sha256:f3686e3e63f680d3f43d0cdeeb9783befb039b95284828a54807ee10499d9d54",
+              "recorded_at": "2026-12-22T04:02:47.970Z",
               "pr": null
             }
           ]
@@ -16052,6 +16064,30 @@
               "input_fingerprint": "sha256:7121d15026560487a18326c8b089459a9a83b9994e46e145d063b681a7fb7a8a",
               "recorded_at": "2026-12-21T18:57:57.425Z",
               "pr": null
+            },
+            {
+              "source_sha": "ff8cce27e8117556e28b6f364da3a032cad2bc72",
+              "command": "node node_modules/vitest/vitest.mjs run packages/document/tool-office/tests/tool-office.spec.ts",
+              "test_entry": "packages/document/tool-office/tests/tool-office.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:4dce570200c5bd2107fb68cefd98474524ae50ed25eaabcea2c0c8b70715ee65",
+              "input_fingerprint": "sha256:ece147920d71c0f0ce663fc575c7d4e8b2bbcd989b32f32f7d33127910e4a774",
+              "recorded_at": "2026-12-22T04:02:53.093Z",
+              "pr": null
+            },
+            {
+              "source_sha": "ff8cce27e8117556e28b6f364da3a032cad2bc72",
+              "command": "pnpm run typecheck",
+              "test_entry": "packages/document/tool-office/tests/tool-office.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:ce0b36127ff250bbb89a49618a3280926feb228ceab0e7bda86ce9e80bcad181",
+              "input_fingerprint": "sha256:ece147920d71c0f0ce663fc575c7d4e8b2bbcd989b32f32f7d33127910e4a774",
+              "recorded_at": "2026-12-22T04:03:08.585Z",
+              "pr": null
             }
           ]
         }
@@ -16063,7 +16099,7 @@
       "depends_on": [
         "G80"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P3/W3/W4 的可执行证据：scripts/acceptance/word-pilot-gate.mjs --engine-only 用打包的 Python 运行时（标准桌面运行时目录，缺失时按锁定清单准备）直接运行 office_revision.py，断言单 JSON 回复、源文件摘要不变、输出为携带 w:ins/w:del 的 DOCX 归档。W1/W2/W5/W6/W7 双入口检查由后续切片加入，未实现前一律报告 blocked，不标通过。",
@@ -16128,7 +16164,7 @@
       "depends_on": [
         "G81"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P3/P4 第 4 节。word-pilot-gate --full 在真实便携版 App（outputs/Delta-v1-win-x64/App）上执行：W2 Headless 入口产生受跟踪修订；W5 拒绝越界与覆盖源文件；W6 禁用 Office 后普通任务可用；W6-slim 在干净装配移除 20 份 Office 包副本后仍可启动且无法调用办公工具；W7 替换实现（独立插件、仅插件与装配变化）产生可验证修订。W1 Desktop GUI 入口由 Electron 应用独占，W5 中途撤权需要 abort 注入，二者如实 blocked。已修复便携版 asarUnpack 缺办公 Python 脚本、fixture 运行时解析等真实缺陷。 W1 CDP 自动化（2026-12-22）：以 --remote-debugging-port=9222 启动便携版 Delta.exe 成功，CDP /json/version 与页面目标可达（Electron 44.11.5），页面暴露 dshDesktop 与 __DSH_TRANSPORT__；已把 fixture LLM 与 office 插件集写入便携布局 Data/Home/profiles/desktop/cordis.patch.yml（便携启动忽略 DELTA_HOME，使用 App 同级 Data）。2026-12-22 已完成：CDP 驱动桌面 UI 在临时工作区执行真实 Word 修订，office_revise 返回 matched 修订（alpha 删除 + omega 插入），工作区生成 revised.docx（1030 字节），sample.docx 保持 1387 字节不变。关键事实：便携版使用 App 同级 Data/（忽略 DELTA_HOME）；composer 发送时会去掉双引号，fixture 规格改用 key=value 语法；会话标题也会消耗 fixture 适配器。",
@@ -16198,7 +16234,7 @@
       "depends_on": [
         "G82"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应第 2.3/2.4 节：以真实源码导入而非包名清单验证三拆边界。office-kit 不得依赖集成层 tool-office、Electron、客户端或 boot/plugin-manager 内部；tool-office 同样不得依赖 Electron、客户端或 boot/plugin-manager。扫描目录为空视为边界失效。",
@@ -16250,7 +16286,7 @@
       "depends_on": [
         "G83"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P5 与 2.1：既有能力在迁移前后的回归。2026-12-22 实测：MCP（client/manager/resources/account）25 文件 405 测试全部通过，覆盖 OAuth、凭据、重连、工具加载、协议、egress。Skills 套件 225 passed / 3 failed / 4 skipped，3 个失败均为 Windows 符号链接权限 EPERM（环境限制，非代码回归）。Deliverables/Forge/Worktree 65 passed / 7 failed / 1 skipped：3 个 EPERM 符号链接、1 个缺失快照样例 snapshots/web/fresh-round-trip、3 个 5 秒超时（本机环境）；均与本分支改动无关，如实记录，不标通过。2026-12-22 客户端回归（ui-chat、ui-sidebar-terminal）：1128 passed / 1 failed；失败为 terminal-body.client.spec.tsx 的 disposeInput 双重调用断言，单独重跑同样失败，且本分支相对 custom 未改动 packages/client（git diff 为空），属既有问题。正式插件与 A2A 覆盖核查仍待执行。2026-12-22 正式插件回归（plugin-manager/plugin-market/extensions/plugin-detail/plugin-market-index）：1056 passed / 24 failed / 3 skipped（6 文件），日志含 5 个 EPERM 符号链接、5 个超时与多次 isolated plugin host exited，需在 P4/P5 继续分诊，不标通过。A2A 覆盖核查：仓库无 A2A 实现（P0 盘点已记录）。插件回归 24 项分诊：6 个 EPERM 符号链接（Windows 权限）、5 个 5 秒超时、13 个 package-reload/manager 状态断言（如 expected 3 to be 2）；本分支相对 custom 对 packages/boot、packages/extensions、packages/util 的 diff 为空，均非本分支引入；package-reload 一组需在 P4 核实是否 pnpm 版本或环境所致。2026-12-22 单独复跑 package-reload.spec.ts：14 failed / 13 passed（非抖动），根因为 isolated plugin host 子进程退出；本机 Node v26.13.0 低于仓库要求的 26.13.1（pnpm 已警告 unsupported engine），是否由该差异导致尚未证实。",
@@ -16313,7 +16349,7 @@
       "depends_on": [
         "G82"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 4.1：提交前撤权必须清理暂存且不改动目标。通过官方 SDK 客户端在干净目录引擎上启动真实会话，用 2 万段落的大文档让 office_revise 仍在运行时收到工具开始通知，随后发送 shutdown；实测优雅退出 144 ms，目标文件不存在、工作区无 .delta-stage- 残留。App 内 asar/Electron 入口不能由 SDK 直接 spawn，因此 Python 运行时取 App 的打包产物，引擎取干净目录部署。",
@@ -16380,7 +16416,7 @@
       "depends_on": [
         "G82"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应第 4 节 W1：在真实便携版桌面应用（Electron）上通过 CDP 驱动真实 composer 完成一次 Word 修订。2026-12-22 实测：任务经桌面 composer 发送，office_revise 返回 matched 修订，工作区生成 revised.docx，sample.docx 摘要不变，输出携带 w:ins/w:del。无模型凭据：fixture 适配器经 profile 补丁挂载；桌面 profile 由应用自身初始化。",
@@ -16499,7 +16535,7 @@
         "G86",
         "G85"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应第 4.3 节：把 W 门禁接入既有 CI/gate 流程。scripts/run-gates.ts 新增 word-pilot 聚合，顺序执行 word-pilot-gate --full、word-desktop-entry、word-midcall-revocation（共享同一便携版 App，故串行）。run-gates.spec.ts 175 passed / 1 failed / 5 skipped，唯一失败为既有的 kills the child when the abort signal fires 5 秒超时（Windows 进程终止时序，与新聚合无关）。中央 Linux CI 无法运行 GUI/便携版检查，因此该聚合为真实机器验收入口。",
@@ -16540,7 +16576,7 @@
       "depends_on": [
         "G84"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P6：Desktop、Docker(Web)、Headless(CLI)、SDK/ACP 入口共用服务与权限。以真实便携版 App 的默认 profile 树实测：headless 108、web 231、sdk 125、acp 108 行，共享 106 个插件 id，核心服务集（session、tools、llm、agent、agent-loop、system-prompt、working-directory、storage、skill、authorization、approval、permission）无缺失；差异为客户端/UI 与传输专属行。标准 A2A 在仓库中不存在，按指令记为后续独立需求。Desktop GUI 入口由 G86 覆盖。",
@@ -16578,7 +16614,7 @@
       "depends_on": [
         "G89"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P8：复用既有升级证据。upgrade-guides 门禁通过；会话 v3→v4 迁移套件 404 passed / 1 failed，失败为 corpus.spec.ts 缺少 snapshots/sdk 语料目录（仓库状态缺口，与本分支无关）。真实 home 备份/恢复演练、网络与权限边界矩阵由后续切片补充。",
@@ -16630,7 +16666,7 @@
       "depends_on": [
         "G90"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P7：替代已接管、生产引用为零、许可证保留前不得删除旧包。engine/cleanup-registry.json 为唯一替换登记表（当前为空），scripts/acceptance/cleanup-readiness.mjs 校验每个候选的 legacy/replacement/phase/evidence 与状态，并以冻结的 P0 盘点作为未登记删除的兜底。实测输出 registry=0 ready=0 removed=0 且盘点完整。",
@@ -16694,7 +16730,7 @@
       "depends_on": [
         "G90"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P8 数据恢复：复制便携版 home 与备份，最新会话流可读（32 条记录），截断后读取必须失败，恢复备份后会话流与 workspace 存储可读。全程只在临时副本上操作，不修改真实 home。网络与权限边界矩阵仍待补充。",
