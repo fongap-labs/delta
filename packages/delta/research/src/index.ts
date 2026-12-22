@@ -8,7 +8,7 @@ import { registerResearchTools } from './research-tools.ts'
 
 const MAX_TIMESTAMP = 8_640_000_000_000_000
 
-const researchClaimSchema = z.object({
+export const researchClaimSchema = z.object({
   id: z.string().min(1).max(128),
   workspaceId: z.string().min(1).max(128),
   statement: z.string().min(1).max(4000),
