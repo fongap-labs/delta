@@ -13,7 +13,8 @@ import {
   type KnowledgeSourceKind,
   type KnowledgeTable,
 } from './knowledge.ts'
-import { approvalExec, approvalText, approveExistingEntry, boundedString, currentWorkspaceEntry, entriesEnvelope, requireWorkspace, requestApproval, serialize } from './guards.ts'
+import { approvalExec, approvalText, approveExistingEntry, boundedString, currentWorkspaceEntry, requireWorkspace, requestApproval, serialize } from './guards.ts'
+import { entriesEnvelope } from './envelope.ts'
 
 const MAX_SUBJECT_LENGTH = 200
 const MAX_CONTENT_LENGTH = 4000
