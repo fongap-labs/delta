@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T09:01:23.298Z",
+  "last_updated": "2026-12-22T09:04:12.126Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -9240,7 +9240,7 @@
       "id": "G27",
       "name": "全域性能、稳定性及体验优化",
       "depends_on": [],
-      "status": "pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -9259,7 +9259,32 @@
             "package.json",
             "pnpm-lock.yaml"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "82c1fe74e9d48a99048489ff646f0a90d02d2666",
+              "command": "pnpm exec tsx scripts/verify-performance-baseline.ts",
+              "test_entry": "scripts/verify-performance-baseline.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:27ec91823ffbaac7326d18ce3d7816216b2a31d0dda1c29d07798474613efab9",
+              "input_fingerprint": "sha256:e8dd73399ed11d7913a2f3bf148b7aae5a128064a7a2c803ef1c30b5041a8bb1",
+              "recorded_at": "2026-12-22T09:01:58.720Z",
+              "pr": null
+            },
+            {
+              "source_sha": "82c1fe74e9d48a99048489ff646f0a90d02d2666",
+              "command": "pnpm exec tsx scripts/benchmark-product-runtime.ts",
+              "test_entry": "scripts/verify-performance-baseline.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:be7304389a24444c9ea8d5284fd9dc613e8c1a7f9a26e08658eb2103eb52969e",
+              "input_fingerprint": "sha256:e8dd73399ed11d7913a2f3bf148b7aae5a128064a7a2c803ef1c30b5041a8bb1",
+              "recorded_at": "2026-12-22T09:02:01.132Z",
+              "pr": null
+            }
+          ]
         }
       ],
       "notes": "2026-12-19 审计重开：原记录损坏且仅有旧基线上的单次运行证据，缺少当前源码的 30 次以上实测与资源对比；须按固定方法使用 scripts/verify-performance-baseline.ts 与 scripts/benchmark-product-runtime.ts 重新测量并达到门禁。 2026-12-22 重建验收入口：按 notes 指定的两个真实脚本（100 次冷启动 P95 对比冻结基线 + 产品运行时基准）复测。"
