@@ -38,7 +38,7 @@ const RESEARCH_PEER_DEPENDENCIES = [
   '@deepseek-ai/dsh-workspace',
 ]
 const MEMORY_SOURCE_FILES = [
-  'experience-tools.ts', 'experience.ts', 'guards.ts', 'index.ts',
+  'envelope.ts', 'experience-tools.ts', 'experience.ts', 'guards.ts', 'index.ts',
   'knowledge-tools.ts', 'knowledge.ts', 'workspace-memory-tools.ts',
 ]
 const MEMORY_LOCALE_FILES = ['en-US.json', 'en.json', 'zh-CN.json', 'zh.json']

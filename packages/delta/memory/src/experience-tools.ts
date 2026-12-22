@@ -12,7 +12,8 @@ import {
   type ExperienceTable,
   type VerifiedTaskRecord,
 } from './experience.ts'
-import { approvalExec, approvalText, boundedString, entriesEnvelope, requestApproval, serialize } from './guards.ts'
+import { approvalExec, approvalText, boundedString, requestApproval, serialize } from './guards.ts'
+import { entriesEnvelope } from './envelope.ts'
 
 /** Validate an optional string that may be empty, such as a success reason. */
 function optionalText(value: unknown, field: string, maximum: number): string {

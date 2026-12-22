@@ -1,6 +1,6 @@
 ---
 description: "Delta 研究证据能力：带来源的论断、交叉验证与查询工具，独立于长期记忆插件。"
-kind: "package-library"
+kind: "package-reference"
 ---
 
 # @delta/research
@@ -50,4 +50,20 @@ kind: "package-library"
 <a id="dev-note"></a>
 ## 开发备注
 
-本包没有独立测试目录；验收通过 `delta-tasks.json` 的 G93 切片记录。修改证据模型或存储域版本时必须同步 `research.ts` 的规范化规则、`delta_research` 域 schema 与台账中的 R-A10 数据兼容证据。
+独立测试见 `tests/schema-compat.spec.ts`（R-A10 数据兼容）；其余验收通过 `delta-tasks.json` 的 G93 切片记录。修改证据模型或存储域版本时必须同步 `research.ts` 的规范化规则、`delta_research` 域 schema 与台账中的 R-A10 数据兼容证据。
+
+## 模型体验
+
+### 研究证据工具
+
+#### 模型所见
+
+`research_evidence` 工具的 JSON schema 由 `src/research-tools.ts` 注册：`action` 取 `record`、`query` 或 `forget`，并携带 `workspace_id`、`statement`、`kind`、`sources` 等参数；结果返回含 `status` 与 `entries` 的对象，来源文本标记为不可信。
+
+#### Token 影响
+
+一次调用只回传本工作区匹配的条目；论断与来源按存储上限截断，不自动注入会话上下文。
+
+#### KV Cache 影响
+
+工具 schema 在插件装配时固定，不随调用变化，因此不会破坏既有前缀缓存。

@@ -41,9 +41,17 @@ const tools = listOpenApiOperations(document).map(entry => openApiToolDefinition
 - `tool.ts`：把 schema 映射到受约束的 Delta 值 schema 子集（string/integer/number/boolean/array/object/enum），不支持的构造降级为无约束 JSON。
 
 <a id="model-experience"></a>
+## 开发备注
+
+本包只做 OpenAPI 文档到工具定义的静态映射，不发起网络请求。修改映射规则时请同步更新同目录测试与上文的能力说明，并运行 `pnpm run doc-sync` 校验文档。
+
 ## 模型体验
 
-本包不直接向模型暴露内容；它生成工具定义，由调用方的工具注册决定模型如何看到这些工具。描述会被截断到 2000 字符，避免规范正文挤占上下文。
+本包只间接影响模型：它生成工具定义，由调用方的工具注册决定模型如何看到这些工具，描述会被截断到 2000 字符。
+
+#### KV Cache 影响
+
+工具定义在装配时生成并固定，不随会话调用变化，因此不影响前缀缓存。
 
 <a id="known-limitations-and-deferred-work"></a>
 ## 已知限制 / 待办 / 后续工作
