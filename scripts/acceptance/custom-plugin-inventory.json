@@ -19,7 +19,7 @@
     ]
   },
   "workspace": {
-    "packages": 342,
+    "packages": 341,
     "groups": {
       "apps/cli": 1,
       "apps/desktop": 1,
@@ -37,7 +37,7 @@
       "packages/computer-use": 1,
       "packages/connector": 10,
       "packages/context": 8,
-      "packages/core": 10,
+      "packages/core": 9,
       "packages/credentials": 3,
       "packages/deliverables": 3,
       "packages/delta": 7,
@@ -159,7 +159,7 @@
   "lock_files": [
     {
       "path": "pnpm-lock.yaml",
-      "digest": "sha256:c290409756b686af178b40efa0705a36b05d0f719cb01d38a0d2da2cd49f203f"
+      "digest": "sha256:b7b0581e028b23b486e68192ef5cb627909e9e44253e062e409a47c5aa9ef493"
     },
     {
       "path": "pnpm-workspace.yaml",

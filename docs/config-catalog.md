@@ -199,32 +199,6 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-agent-team -->
 
-<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-agent-tool-presentation -->
-<a id="deepseek-aidsh-agent-tool-presentation"></a>
-
-## `@deepseek-ai/dsh-agent-tool-presentation`
-
-- `inject`: `tools`
-- `source`: [`packages/core/agent-tool-presentation/src/index.ts:25`](../packages/core/agent-tool-presentation/src/index.ts)
-
-```ts config-catalog
-/**
- * Plugin config.
- * @deprecated Select the native or PTC executor plugin directly instead of configuring a mode.
- */
-export interface Config {
-  /**
-   * The form this agent's model sees. `native` sends every visible schema,
-   * `ptc` sends only `run_code` plus a generated SDK.
-   * Required rather than defaulted: the deployment default is what a preset
-   * without this row already gets, so an omitted value would mean the row was
-   * composed for nothing.
-   */
-  mode: 'native' | 'ptc'
-}
-```
-<!-- END GENERATED config-catalog:@deepseek-ai/dsh-agent-tool-presentation -->
-
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-api-gateway -->
 <a id="deepseek-aidsh-api-gateway"></a>
 
@@ -3671,7 +3645,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-tool-office`
 
 - `inject`: `tools` · `fs` · `workingDirectory` · `agents`
-- `source`: [`packages/document/tool-office/src/index.ts:51`](../packages/document/tool-office/src/index.ts)
+- `source`: [`packages/document/tool-office/src/index.ts:52`](../packages/document/tool-office/src/index.ts)
 
 ```ts config-catalog
 /** Activation skills and render bounds; lower deployment attachment limits take precedence. */
@@ -4348,7 +4322,7 @@ export interface ForgeProviderConfig {
 ## `@delta/memory`
 
 - `inject`: `tools` · `storageDomain` · `workspaceRegistry` · `approval`
-- `source`: [`packages/delta/memory/src/index.ts:105`](../packages/delta/memory/src/index.ts)
+- `source`: [`packages/delta/memory/src/index.ts:78`](../packages/delta/memory/src/index.ts)
 
 ```ts config-catalog
 /** Deployment configuration for the co-located memory and knowledge capabilities. */
@@ -4357,11 +4331,26 @@ export interface DeltaMemoryConfig {
   enableKnowledge?: boolean
   /** Mount the experience tools and their durable domain. Defaults to disabled. */
   enableExperience?: boolean
-  /** Mount the research evidence tools and their durable domain. Defaults to disabled. */
-  enableResearch?: boolean
 }
 ```
 <!-- END GENERATED config-catalog:@delta/memory -->
+
+<!-- BEGIN GENERATED config-catalog:@delta/research -->
+<a id="deltaresearch"></a>
+
+## `@delta/research`
+
+- `inject`: `tools` · `storageDomain` · `workspaceRegistry` · `approval`
+- `source`: [`packages/delta/research/src/index.ts:19`](../packages/delta/research/src/index.ts)
+
+```ts config-catalog
+/** Deployment configuration for the research capability. */
+export interface DeltaResearchConfig {
+  /** Mount the research evidence tools and their durable domain. Defaults to enabled when the plugin is mounted. */
+  enableResearch?: boolean
+}
+```
+<!-- END GENERATED config-catalog:@delta/research -->
 
 ## 无配置的可加载插件
 
@@ -4537,6 +4526,7 @@ export interface DeltaMemoryConfig {
 | `@deepseek-ai/dsh-loader-smoke` | — | [`packages/test-support/loader-smoke/src/index.ts`](../packages/test-support/loader-smoke/src/index.ts) |
 | `@deepseek-ai/dsh-native-command` | — | [`packages/util/native-command/src/index.ts`](../packages/util/native-command/src/index.ts) |
 | `@deepseek-ai/dsh-official-bundles` | — | [`packages/util/official-bundles/src/index.ts`](../packages/util/official-bundles/src/index.ts) |
+| `@deepseek-ai/dsh-openapi` | — | [`packages/connector/openapi/src/index.ts`](../packages/connector/openapi/src/index.ts) |
 | `@deepseek-ai/dsh-output-retention` | — | [`packages/util/output-retention/src/index.ts`](../packages/util/output-retention/src/index.ts) |
 | `@deepseek-ai/dsh-package-manifest` | — | [`packages/util/package-manifest/src/index.ts`](../packages/util/package-manifest/src/index.ts) |
 | `@deepseek-ai/dsh-plugin-detail` | — | [`packages/util/plugin-detail/src/index.ts`](../packages/util/plugin-detail/src/index.ts) |
@@ -4568,6 +4558,7 @@ export interface DeltaMemoryConfig {
 | `@deepseek-ai/dsh-util-time` | — | [`packages/util/time/src/index.ts`](../packages/util/time/src/index.ts) |
 | `@deepseek-ai/dsh-util-values` | — | [`packages/util/values/src/index.ts`](../packages/util/values/src/index.ts) |
 | `@deepseek-ai/dsh-util-workspace-path` | — | [`packages/util/workspace-path/src/index.ts`](../packages/util/workspace-path/src/index.ts) |
+| `@deepseek-ai/dsh-webhook` | — | [`packages/host/webhook/src/index.ts`](../packages/host/webhook/src/index.ts) |
 | `@deepseek-ai/dsh-win32-process` | — | [`packages/subprocess/win32-process/src/index.ts`](../packages/subprocess/win32-process/src/index.ts) |
 | `@delta/browser-use` | — | [`packages/delta/browser-use/src/index.ts`](../packages/delta/browser-use/src/index.ts) |
 | `@delta/computer-use` | — | [`packages/delta/computer-use/src/index.ts`](../packages/delta/computer-use/src/index.ts) |

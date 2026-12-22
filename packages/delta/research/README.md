@@ -38,7 +38,7 @@ kind: "package-reference"
 
 - `src/index.ts`：插件入口，打开 `delta_research` 存储域并注册工具。
 - `src/research.ts`：证据模型、规范化、佐证判断、记录与查询的纯逻辑。
-- `src/research-tools.ts`：`research_evidence` 工具定义，复用 `@delta/memory` 公开的工具辅助（审批、工作区校验、序列化）与 locale 资源。
+- `src/research-tools.ts`：`research_evidence` 工具定义，使用本包 `src/locale/` 资源，并复用 `@delta/memory` 公开的 `guards` 工具辅助（审批、工作区校验、序列化）。
 
 依赖方向单向：Research 可以调用 Memory 的公开接口，Memory 不依赖 Research；长期记忆未装配时，研究工具仍可独立运行，涉及长期知识复用的部分明确降级而不伪造结果。
 
@@ -67,3 +67,8 @@ kind: "package-reference"
 #### KV Cache 影响
 
 工具 schema 在插件装配时固定，不随调用变化，因此不会破坏既有前缀缓存。
+
+## 已知限制 / 待办 / 后续工作
+
+- 仅支持本地存储域 `delta_research` 的逐条记录；不提供跨工作区共享、语义检索或自动研究编排。
+- Research 复用 `@delta/memory` 公开的 `guards` 子路径；长期记忆插件未装配时基础研究工具仍可运行，但不会伪造长期知识复用结果。

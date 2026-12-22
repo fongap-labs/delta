@@ -47,7 +47,6 @@ const vendoredPackages = new Set([
   '@deepseek-ai/cordis-plugin-include',
   '@deepseek-ai/cordis-plugin-group',
   '@deepseek-ai/cordis-plugin-timer',
-  '@deepseek-ai/cordis-plugin-hmr',
   '@deepseek-ai/cordis-plugin-logger-console',
 ])
 const publicNativePackages = new Set([

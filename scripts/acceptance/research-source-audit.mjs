@@ -43,8 +43,9 @@ const MEMORY_SOURCE_FILES = [
 ]
 const MEMORY_LOCALE_FILES = ['en-US.json', 'en.json', 'zh-CN.json', 'zh.json']
 const RESEARCH_SOURCE_FILES = ['index.ts', 'research-tools.ts', 'research.ts']
-/** The public Memory surface Research consumes: the guards subpath, locale JSON and the root. */
-const RESEARCH_MEMORY_IMPORTS = /^@delta\/memory(?:\/guards|\/locale\/[a-z]{2}(?:-[A-Z]{2})?\.json)?$/
+const RESEARCH_LOCALE_FILES = ['en-US.json', 'zh-CN.json']
+/** The public Memory surface Research consumes: the guards subpath and the root. */
+const RESEARCH_MEMORY_IMPORTS = /^@delta\/memory(?:\/guards)?$/
 
 const readText = path => readFileSync(join(ROOT, path), 'utf8').replace(/\r\n/g, '\n')
 const readJson = path => JSON.parse(readText(path))
@@ -82,6 +83,8 @@ check('memory-source-inventory', sameSet(memoryTs, MEMORY_SOURCE_FILES.map(file 
 check('memory-locale-inventory', sameSet(memoryLocale, MEMORY_LOCALE_FILES.map(file => `${MEMORY}/src/locale/${file}`)),
   `${memoryLocale.length} locale files`)
 const memoryIndex = readText(`${MEMORY}/src/index.ts`)
+check('memory-locale-no-research', !/research/iu.test(readText(`${MEMORY}/src/locale/en-US.json`) + readText(`${MEMORY}/src/locale/zh-CN.json`)),
+  'research locale strings are owned by Research, not Memory')
 check('memory-service', /super\(ctx, 'delta-memory'\)/u.test(memoryIndex), "service name 'delta-memory'")
 check('memory-inject', /static inject = \['tools', 'storageDomain', 'workspaceRegistry', 'approval'\]/u.test(memoryIndex),
   'tools, storageDomain, workspaceRegistry, approval')
@@ -118,6 +121,11 @@ check('research-peers', sameSet(Object.keys(researchManifest.peerDependencies ??
 const researchTs = filesUnder(`${RESEARCH}/src`).filter(file => file.endsWith('.ts'))
 check('research-source-inventory', sameSet(researchTs, RESEARCH_SOURCE_FILES.map(file => `${RESEARCH}/src/${file}`)),
   `${researchTs.length} TypeScript sources`)
+const researchLocale = filesUnder(`${RESEARCH}/src/locale`)
+check('research-locale-inventory', sameSet(researchLocale, RESEARCH_LOCALE_FILES.map(file => `${RESEARCH}/src/locale/${file}`)),
+  `${researchLocale.length} locale files`)
+check('research-locale-export', researchManifest.exports?.['./locale/*.json'] === './src/locale/*.json',
+  'Research locale JSON is a declared public subpath')
 const researchIndex = readText(`${RESEARCH}/src/index.ts`)
 check('research-service', /super\(ctx, 'delta-research'\)/u.test(researchIndex), "service name 'delta-research'")
 check('research-domain', /name: 'delta_research'/u.test(researchIndex)
@@ -131,6 +139,8 @@ const memorySpecifiers = specifiers.filter(specifier => specifier === '@delta/me
 check('research-memory-imports-public', memorySpecifiers.length > 0
   && memorySpecifiers.every(specifier => RESEARCH_MEMORY_IMPORTS.test(specifier)),
   memorySpecifiers.join(', '))
+check('research-locale-local', specifiers.includes('./locale/en-US.json') && specifiers.includes('./locale/zh-CN.json'),
+  'Research reads its own locale resources')
 check('research-no-relative-memory', !specifiers.some(specifier => specifier.includes('../memory')),
   'Research never imports Memory by relative path')
 

@@ -6,7 +6,7 @@
     "retained-mature-technology": 8,
     "delta-owned-product": 4,
     "delta-owned-capability": 7,
-    "delta-managed-runtime-and-capability-source": 300,
+    "delta-managed-runtime-and-capability-source": 299,
     "optional-integration-or-compatibility": 21,
     "test-support": 8
   },
@@ -699,11 +699,6 @@
     {
       "name": "@deepseek-ai/dsh-agent-loop",
       "directory": "packages/core/agent-loop",
-      "category": "delta-managed-runtime-and-capability-source"
-    },
-    {
-      "name": "@deepseek-ai/dsh-agent-tool-presentation",
-      "directory": "packages/core/agent-tool-presentation",
       "category": "delta-managed-runtime-and-capability-source"
     },
     {

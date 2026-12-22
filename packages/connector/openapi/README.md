@@ -40,11 +40,11 @@ const tools = listOpenApiOperations(document).map(entry => openApiToolDefinition
 - `document.ts`：校验、操作枚举与本地引用解析（`#/components/...`，带环检测）。
 - `tool.ts`：把 schema 映射到受约束的 Delta 值 schema 子集（string/integer/number/boolean/array/object/enum），不支持的构造降级为无约束 JSON。
 
-<a id="model-experience"></a>
 ## 开发备注
 
 本包只做 OpenAPI 文档到工具定义的静态映射，不发起网络请求。修改映射规则时请同步更新同目录测试与上文的能力说明，并运行 `pnpm run doc-sync` 校验文档。
 
+<a id="model-experience"></a>
 ## 模型体验
 
 本包只间接影响模型：它生成工具定义，由调用方的工具注册决定模型如何看到这些工具，描述会被截断到 2000 字符。
@@ -59,7 +59,3 @@ const tools = listOpenApiOperations(document).map(entry => openApiToolDefinition
 - 不支持远程或非本地 `$ref`；引用环直接报错。
 - 暂不构建实际 HTTP 请求（认证、超时、限流、重试、SSRF 防护）与响应结构化处理。
 - `oneOf`/`anyOf`/`allOf`、文件上传与 multipart 请求体暂降级为 JSON 值。
-
-## 开发备注
-
-本包只做 OpenAPI 文档到工具定义的静态映射，不发起网络请求。修改映射规则时请同步更新同目录测试与上文的能力说明，并运行 `pnpm run doc-sync` 校验文档。

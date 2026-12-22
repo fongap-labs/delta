@@ -18,7 +18,6 @@ export interface ProductPackagePolicy {
 export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolicy>> = {
   'packages/session-query/tool-session-list': { category: 'optional', reason: 'Explicitly grants model callers read access to runtime Workspace and Session metadata.' },
   'packages/host/authentication-desktop': { category: 'optional', reason: 'Mounted by the private Desktop Host with its parent-process credential, outside default Web profiles.' },
-  'packages/core/agent-tool-presentation': { category: 'optional', reason: 'Deprecated selector retained for existing executor configurations.' },
   'packages/client/script-realm': { category: 'optional', reason: 'Script environment provider registry for explicitly selected Client integrations.' },
   'packages/session/tool-session-control': { category: 'optional', reason: 'Cross-Session messaging enabled explicitly on the disabled dsh-web-app row.' },
   'packages/session/session-persistence-sqlite': { category: 'optional', reason: 'Selected through global or profile Cordis patches; imports retained JSONL history on first open.' },
@@ -32,7 +31,10 @@ export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolic
   'packages/delta/computer-use': { category: 'optional', reason: 'Delta-owned computer capability enabled by an explicitly selected bundle patch.' },
   'packages/delta/forge': { category: 'optional', reason: 'Delta-owned Forge integration enabled by an explicitly selected bundle patch.' },
   'packages/delta/memory': { category: 'optional', reason: 'Delta-owned memory capability enabled by an explicitly selected bundle patch.' },
+  'packages/delta/research': { category: 'optional', reason: 'Delta-owned research capability enabled by an explicitly selected bundle patch.' },
   'packages/delta/worktree': { category: 'optional', reason: 'Delta-owned worktree integration enabled by an explicitly selected bundle patch.' },
+  'packages/connector/openapi': { category: 'optional', reason: 'Separately installed connector that imports a user-supplied OpenAPI document.' },
+  'packages/host/webhook': { category: 'optional', reason: 'Opt-in inbound webhook verification primitives mounted by a deployment that configures them.' },
   'packages/context/latest-reminder': { category: 'optional', reason: 'Opt-in user metadata context line mounted by profiles that want it.' },
   'packages/storage/storage-sqlite': { category: 'optional', reason: 'Selected through profile patches when a deployment wants a SQLite-backed storage medium.' },
   'packages/subagent/subagent-acp': { category: 'optional', reason: 'Requires a configured external ACP agent command.' },
