@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T13:11:33.063Z",
+  "last_updated": "2026-12-22T13:12:24.849Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -6438,13 +6438,26 @@
         {
           "id": "G10-A01",
           "description": "全部强制子任务通过后 Runtime 与 Agent 引擎解耦验收成立",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
+          "test_entry": "scripts/acceptance/entry-reuse.mjs",
+          "commands": [
+            "node scripts/acceptance/entry-reuse.mjs",
+            "pnpm exec tsx scripts/verify-engine-contract.ts",
+            "pnpm exec tsx scripts/verify-runtime-closure.ts"
+          ],
+          "inputs": [
+            "scripts/acceptance/entry-reuse.mjs",
+            "scripts/verify-engine-contract.ts",
+            "scripts/verify-runtime-closure.ts",
+            "engine/closure.json",
+            "engine/lock.json",
+            "packages/sdk/client",
+            "packages/sdk/protocol",
+            "packages/sdk/server"
+          ],
           "evidence": []
         }
       ],
-      "notes": "全部强制子任务（G10.01–G10.08）已通过；引擎公共合同、运行时依赖闭包与应用入口门禁共同证明 Runtime 与 Agent 引擎解耦成立。 2026-12-19 审计重开：G10.07 未真实完成，父任务须待全部强制子任务真实通过后重新验收。"
+      "notes": "全部强制子任务（G10.01–G10.08）已通过；引擎公共合同、运行时依赖闭包与应用入口门禁共同证明 Runtime 与 Agent 引擎解耦成立。 2026-12-19 审计重开：G10.07 未真实完成，父任务须待全部强制子任务真实通过后重新验收。 2026-12-22 绑定真实门禁：引擎公共合同（verify-engine-contract）、运行时依赖闭包（verify-runtime-closure）与入口复用验收（entry-reuse）共同证明 Runtime 与 Agent 引擎解耦。"
     },
     {
       "id": "G10.01",
@@ -21944,6 +21957,75 @@
               "pr": null
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "G95",
+      "name": "P4 放行判定（W1–W7 聚合门禁）",
+      "depends_on": [
+        "G80",
+        "G81",
+        "G82",
+        "G83",
+        "G85",
+        "G86",
+        "G88",
+        "G89"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令 R4.09：聚合 W1–W7 证据，任一必需项失败、缺证、输入不符或证据过期均返回非零；负例不改动真实台账。W1 由 G86 桌面 CDP 验收证明，W5 中途撤权由 G85 证明，其余 W2–W4、W6、W7 在便携版 word-pilot-gate 上实测。",
+      "phase": "P4",
+      "acceptance": [
+        {
+          "id": "G95-A01",
+          "description": "P4 放行判定：W1–W7 证据在当前候选上有效，便携版 Word 聚合门禁通过且无失败项",
+          "test_entry": "scripts/acceptance/p4-release-gate.mjs",
+          "commands": [
+            "node scripts/acceptance/p4-release-gate.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/p4-release-gate.mjs",
+            "scripts/acceptance/word-pilot-gate.mjs",
+            "scripts/acceptance/fixtures/word-sample.mjs",
+            "scripts/acceptance/fixtures/word-fixture-llm.mjs",
+            "scripts/acceptance/fixtures/word-replacement-tool.mjs",
+            "packages/document/tool-office/src",
+            "packages/document/tool-office/python"
+          ],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "G96",
+      "name": "P8 产品级静态验证",
+      "depends_on": [
+        "G90"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "对应统一架构指令 R8.06：核对最终便携包的产品身份、版本元数据、MIT 许可证、第三方声明与上游版权、语言集、无遗留资源，并复跑隐私/自治门禁与产品中立方门禁。",
+      "acceptance": [
+        {
+          "id": "G96-A01",
+          "description": "P8 产品级静态验证：最终便携包的产品身份、版本元数据、MIT 许可证、第三方声明、语言集、无遗留资源、隐私自治门禁与产品中立方门禁全部通过",
+          "test_entry": "scripts/acceptance/p8-static-verification.mjs",
+          "commands": [
+            "node scripts/acceptance/p8-static-verification.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/p8-static-verification.mjs",
+            "scripts/delta-verify.mjs",
+            "scripts/verify-product-neutrality.ts",
+            "apps/desktop/scripts/package-delta-portable.mjs",
+            "THIRD_PARTY_NOTICES.md",
+            "LICENSE"
+          ],
+          "evidence": []
         }
       ]
     }
