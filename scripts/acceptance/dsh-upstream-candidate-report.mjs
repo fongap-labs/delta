@@ -8,7 +8,8 @@
  *
  * Usage:
  *   node scripts/acceptance/dsh-upstream-candidate-report.mjs \
- *     --candidate-tag dsh-v0.3.0-rc.4 --candidate-sha <full-sha> \
+ *     --candidate-tag dsh-v0.3.0-rc.4 --candidate-version 0.3.0-rc.4 \
+ *     --candidate-sha <full-sha> \
  *     --tier L1 --report /tmp/dsh-validation.json
  */
 import { createHash } from 'node:crypto'
@@ -59,6 +60,70 @@ export function assertCandidateIdentity(tag, expectedSha, actualSha, reviewed = 
   }
   if (reviewed !== undefined && tag === reviewed.tag && actualSha !== reviewed.commit) {
     throw new Error(`${tag} moved from reviewed commit ${reviewed.commit} to ${actualSha}`)
+  }
+}
+
+/** Require a candidate PR's authoritative runtime lock to pin this exact identity. */
+export function assertCandidateLock(lock, candidateVersion, candidateSha) {
+  if (
+    lock?.schema_version !== 1 ||
+    lock.engine?.repository !== UPSTREAM_URL ||
+    lock.engine?.version !== candidateVersion ||
+    lock.engine?.commit !== candidateSha ||
+    lock.source?.mode !== 'fixed-commit'
+  ) {
+    throw new Error('candidate engine lock does not match the requested DSH version and commit')
+  }
+}
+
+function parseEngineLock(raw, label) {
+  let lock
+  try { lock = JSON.parse(raw) }
+  catch { throw new Error(`${label} is not valid JSON`) }
+  if (
+    lock?.schema_version !== 1 ||
+    lock.engine?.repository !== UPSTREAM_URL ||
+    typeof lock.engine?.version !== 'string' ||
+    !lock.engine.version ||
+    !FULL_SHA.test(lock.engine?.commit ?? '') ||
+    lock.source?.mode !== 'fixed-commit'
+  ) {
+    throw new Error(`${label} does not identify a fixed DSH upstream commit`)
+  }
+  return lock
+}
+
+function readBaselineLock(target) {
+  if (target.base_sha === null) {
+    if (target.head_sha !== null) throw new Error('target base SHA is required when a target head is supplied')
+    return readFileSync(LOCK_PATH, 'utf8')
+  }
+  if (!FULL_SHA.test(target.base_sha)) throw new Error('target base SHA is invalid')
+  return readTreeFile(target.base_sha, 'engine/lock.json', 'baseline engine lock')
+}
+
+function readTreeFile(commit, path, label) {
+  if (!FULL_SHA.test(commit)) throw new Error(`${label} commit is invalid`)
+  try {
+    return execFileSync('git', ['show', `${commit}:${path}`], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      maxBuffer: 1024 * 1024,
+    })
+  } catch {
+    throw new Error(`cannot read ${path} from ${label} commit ${commit}`)
+  }
+}
+
+function candidateAuditChanges(target) {
+  if (target.base_sha === null || target.head_sha === null) return []
+  const sensitivePaths = ['.github/workflows/dsh-upstream-validation.yml', 'scripts/acceptance']
+  try {
+    return execFileSync('git', [
+      'diff', '--name-only', '--no-renames', target.base_sha, target.head_sha, '--', ...sensitivePaths,
+    ], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean)
+  } catch {
+    throw new Error('cannot inspect candidate changes to the trusted DSH audit and verifier files')
   }
 }
 
@@ -173,19 +238,28 @@ function createExecution(checksDigest, policyDigest) {
 function targetIdentity() {
   const ci = process.env.GITHUB_ACTIONS === 'true'
   if (!ci) {
+    const head = process.env.DSH_TARGET_HEAD_SHA ?? null
+    const base = process.env.DSH_TARGET_BASE_SHA ?? null
+    const prText = process.env.DSH_TARGET_PR_NUMBER
+    if ((head !== null && !FULL_SHA.test(head)) || (base !== null && !FULL_SHA.test(base))) {
+      throw new Error('local target base/head identity must use full lowercase commit SHAs')
+    }
+    if (prText !== undefined && !/^[1-9][0-9]*$/u.test(prText)) {
+      throw new Error('target PR number is invalid')
+    }
     return {
       repository: process.env.DSH_TARGET_REPOSITORY ?? TARGET_NAME,
       branch: process.env.DSH_TARGET_BRANCH ?? currentBranch(),
       pr_number: process.env.DSH_TARGET_PR_NUMBER ? Number(process.env.DSH_TARGET_PR_NUMBER) : null,
-      head_sha: process.env.DSH_TARGET_HEAD_SHA ?? null,
-      base_sha: process.env.DSH_TARGET_BASE_SHA ?? null,
-      tested_sha: process.env.DSH_TARGET_HEAD_SHA ?? null,
+      head_sha: head,
+      base_sha: base,
+      tested_sha: head,
     }
   }
   const { DSH_TARGET_HEAD_SHA: head, DSH_TARGET_BASE_SHA: base, DSH_TARGET_BRANCH: branch } = process.env
   const prText = process.env.DSH_TARGET_PR_NUMBER
-  if (!FULL_SHA.test(head ?? '') || !FULL_SHA.test(base ?? '') || !branch || process.env.GITHUB_SHA !== head) {
-    throw new Error('CI must run the exact target head and supply its full base/head identities')
+  if (!FULL_SHA.test(head ?? '') || !FULL_SHA.test(base ?? '') || !branch) {
+    throw new Error('CI must supply the exact target head and full base/head identities')
   }
   if (prText !== undefined && !/^[1-9][0-9]*$/u.test(prText)) throw new Error('target PR number is invalid')
   return {
@@ -202,22 +276,24 @@ function parseArgs(argv) {
   const values = new Map()
   for (let index = 0; index < argv.length; index += 1) {
     const name = argv[index]
-    if (!['--candidate-tag', '--candidate-sha', '--tier', '--report'].includes(name)) throw new Error(`unknown argument: ${name}`)
+    if (!['--candidate-tag', '--candidate-version', '--candidate-sha', '--tier', '--report'].includes(name)) throw new Error(`unknown argument: ${name}`)
     const value = argv[++index]
     if (value === undefined || value.startsWith('--')) throw new Error(`${name} requires a value`)
     if (values.has(name)) throw new Error(`${name} was supplied more than once`)
     values.set(name, value)
   }
   const tag = values.get('--candidate-tag')
+  const version = values.get('--candidate-version')
   const sha = values.get('--candidate-sha')
   const tier = values.get('--tier') ?? 'L1'
   const reportPath = values.get('--report')
-  if (typeof tag !== 'string' || typeof sha !== 'string' || typeof reportPath !== 'string') {
-    throw new Error('--candidate-tag, --candidate-sha, and --report are required')
+  if (typeof tag !== 'string' || typeof version !== 'string' || typeof sha !== 'string' || typeof reportPath !== 'string') {
+    throw new Error('--candidate-tag, --candidate-version, --candidate-sha, and --report are required')
   }
+  if (!version || version.length > 128 || /[\r\n\0]/u.test(version)) throw new Error('--candidate-version is invalid')
   if (!FULL_SHA.test(sha)) throw new Error('--candidate-sha must be a full lowercase commit SHA')
   if (!TIERS.includes(tier)) throw new Error('--tier must be L1, L2, or L3')
-  return { tag, sha, tier, reportPath: resolve(reportPath) }
+  return { tag, version, sha, tier, reportPath: resolve(reportPath) }
 }
 
 async function main(argv) {
@@ -229,13 +305,44 @@ async function main(argv) {
     try { assertCandidateIdentity('candidate', 'a'.repeat(40), 'b'.repeat(40)); throw new Error('mismatched candidate unexpectedly accepted') }
     catch (error) { if (!(error instanceof Error) || !/expected/u.test(error.message)) throw error }
     if (deriveOverallStatus([{ status: 'PASS' }, { status: 'REVIEW_REQUIRED' }]) !== 'REVIEW_REQUIRED') throw new Error('review status did not block PASS')
+    assertCandidateLock({
+      schema_version: 1,
+      engine: { repository: UPSTREAM_URL, version: '0.3.0-rc.4', commit: baseline.commit },
+      source: { mode: 'fixed-commit' },
+    }, '0.3.0-rc.4', baseline.commit)
+    try {
+      assertCandidateLock({
+        schema_version: 1,
+        engine: { repository: UPSTREAM_URL, version: '0.3.0-rc.3', commit: baseline.commit },
+        source: { mode: 'fixed-commit' },
+      }, '0.3.0-rc.4', baseline.commit)
+      throw new Error('mismatched candidate lock unexpectedly accepted')
+    } catch (error) {
+      if (!(error instanceof Error) || !/candidate engine lock/u.test(error.message)) throw error
+    }
     console.log('dsh-upstream-candidate-report: identity and status self-test passed')
     return 0
   }
 
   const started = Date.now()
   const args = parseArgs(argv)
-  const lock = readJson(LOCK_PATH)
+  const target = targetIdentity()
+  const candidateLockRaw = target.head_sha === null
+    ? readFileSync(LOCK_PATH, 'utf8')
+    : readTreeFile(target.head_sha, 'engine/lock.json', 'candidate')
+  let candidateLock
+  let candidateLockError
+  try { candidateLock = parseEngineLock(candidateLockRaw, 'candidate engine lock') }
+  catch (error) { candidateLockError = error instanceof Error ? error.message : String(error) }
+  let baselineLockRaw = null
+  let baselineLock
+  let baselineLockError
+  try {
+    baselineLockRaw = readBaselineLock(target)
+    baselineLock = parseEngineLock(baselineLockRaw, 'baseline engine lock')
+  } catch (error) {
+    baselineLockError = error instanceof Error ? error.message : String(error)
+  }
   const reviewedSurface = readJson(SURFACE_PATH)
   const decisions = readJson(DECISIONS_PATH)
   initializeCache()
@@ -250,18 +357,46 @@ async function main(argv) {
     && JSON.stringify(candidatePackages) === JSON.stringify(reviewedSurface.upstreamPackages)
   let changedPaths = []
   let sourceDiffError
-  try { changedPaths = sourceChangedPaths(lock.engine.commit, actualCandidateSha) }
+  try {
+    if (!baselineLock) throw new Error(baselineLockError ?? 'baseline engine lock is unavailable')
+    changedPaths = sourceChangedPaths(baselineLock.engine.commit, actualCandidateSha)
+  }
   catch (error) { sourceDiffError = error instanceof Error ? error.message : String(error) }
+  let auditChanges = []
+  let auditChangesError
+  try { auditChanges = candidateAuditChanges(target) }
+  catch (error) { auditChangesError = error instanceof Error ? error.message : String(error) }
 
-  const checks = [statusCheck('candidate.identity', 'L1', 'PASS')]
-  const lockValid = lock.schema_version === 1
-    && lock.engine?.repository === UPSTREAM_URL
-    && FULL_SHA.test(lock.engine?.commit ?? '')
-    && typeof lock.engine?.version === 'string'
-    && lock.source?.mode === 'fixed-commit'
+  let candidateLockCheck = 'PASS'
+  if (target.head_sha !== null) {
+    try {
+      if (!candidateLock) throw new Error(candidateLockError ?? 'candidate engine lock is unavailable')
+      assertCandidateLock(candidateLock, args.version, actualCandidateSha)
+    }
+    catch (error) {
+      candidateLockCheck = 'FAIL'
+      candidateLockError = error instanceof Error ? error.message : String(error)
+    }
+  }
+  const checks = [
+    candidateLockCheck === 'PASS'
+      ? statusCheck('candidate.identity', 'L1', 'PASS')
+      : statusCheck('candidate.identity', 'L1', 'FAIL', 'CANDIDATE_LOCK_MISMATCH', candidateLockError),
+  ]
+  const lockValid = baselineLock?.schema_version === 1
+    && baselineLock.engine?.repository === UPSTREAM_URL
+    && FULL_SHA.test(baselineLock.engine?.commit ?? '')
+    && typeof baselineLock.engine?.version === 'string'
+    && baselineLock.source?.mode === 'fixed-commit'
   checks.push(lockValid
     ? statusCheck('baseline.lock', 'L1', 'PASS')
-    : statusCheck('baseline.lock', 'L1', 'FAIL', 'INVALID_BASELINE_LOCK', 'The authoritative engine lock is invalid.'))
+    : statusCheck(
+      'baseline.lock',
+      'L1',
+      baselineLockRaw === null ? 'BLOCKED' : 'FAIL',
+      baselineLockRaw === null ? 'BASELINE_LOCK_UNAVAILABLE' : 'INVALID_BASELINE_LOCK',
+      baselineLockError ?? 'The authoritative engine lock is invalid.'
+    ))
   checks.push(surfaceMatches
     ? statusCheck('upstream.surface', 'L1', 'PASS')
     : statusCheck('upstream.surface', 'L1', 'REVIEW_REQUIRED', 'UPSTREAM_SURFACE_UNREVIEWED', `Candidate package surface is unreviewed: ${addedPackages.length} added and ${removedPackages.length} removed package(s).`))
@@ -271,7 +406,11 @@ async function main(argv) {
       ? statusCheck('upstream.source_diff', 'L1', 'PASS')
       : statusCheck('upstream.source_diff', 'L1', 'REVIEW_REQUIRED', 'UPSTREAM_SOURCE_CHANGED', `${changedPaths.length} source path(s) differ from the locked stable baseline. First paths: ${changedPaths.slice(0, 10).join(', ')}${changedPaths.length > 10 ? ', …' : ''}.`))
 
-  if (surfaceMatches && decisions.upstreamTag === args.tag) {
+  if (auditChangesError !== undefined) {
+    checks.push(statusCheck('upstream.decisions', 'L1', 'BLOCKED', 'TRUSTED_AUDIT_DIFF_UNAVAILABLE', auditChangesError))
+  } else if (auditChanges.length > 0) {
+    checks.push(statusCheck('upstream.decisions', 'L1', 'REVIEW_REQUIRED', 'TRUSTED_AUDIT_CHANGED', `Candidate changes trusted audit or verifier files: ${auditChanges.join(', ')}.`))
+  } else if (surfaceMatches && decisions.upstreamTag === args.tag) {
     try {
       execFileSync(process.execPath, ['scripts/acceptance/upstream-decisions.mjs'], { cwd: ROOT, stdio: 'ignore' })
       checks.push(statusCheck('upstream.decisions', 'L1', 'PASS'))
@@ -299,9 +438,9 @@ async function main(argv) {
     checks.push(statusCheck('data.compatibility.windows', 'L3', 'BLOCKED', 'CANDIDATE_DATA_VALIDATION_NOT_RUN', 'Candidate persisted data compatibility was not run.', 'windows-x64'))
   }
 
-  const target = targetIdentity()
   const policyDigest = sha256(JSON.stringify({
-    engineLock: readFileSync(LOCK_PATH, 'utf8'),
+      baselineLock: baselineLockRaw,
+    candidateLock: candidateLockRaw,
     reviewedSurface: readFileSync(SURFACE_PATH, 'utf8'),
     capabilityDecisions: readFileSync(DECISIONS_PATH, 'utf8'),
   }))
@@ -316,15 +455,24 @@ async function main(argv) {
     overall_status: status,
     tier: args.tier,
     target,
-    upstream: { repository: UPSTREAM_NAME, version: null, tag: args.tag, commit_sha: actualCandidateSha },
+    upstream: { repository: UPSTREAM_NAME, version: args.version, tag: args.tag, commit_sha: actualCandidateSha },
     baseline: {
-      version: lock.engine.version,
-      commit_sha: lock.engine.commit,
-      lock_digest: sha256(readFileSync(LOCK_PATH)),
+      version: baselineLock?.engine?.version ?? null,
+      commit_sha: baselineLock?.engine?.commit ?? null,
+      lock_digest: baselineLockRaw === null ? null : sha256(baselineLockRaw),
       cache_key: null,
       cached: false,
     },
-    candidate: { version: null, tag: args.tag, commit_sha: actualCandidateSha, digest: null, lock_digest: null },
+    candidate: {
+      version: args.version,
+      tag: args.tag,
+      commit_sha: actualCandidateSha,
+      digest: null,
+      lock_digest:
+        candidateLock?.engine?.commit === actualCandidateSha && candidateLock.engine.version === args.version
+          ? sha256(candidateLockRaw)
+          : null,
+    },
     execution: createExecution(testDigest, policyDigest),
     checks,
     blocking_reasons: [...new Set(checks.filter(check => check.status !== 'PASS').map(check => check.error_code).filter(Boolean))],
@@ -339,6 +487,7 @@ async function main(argv) {
   writeFileSync(args.reportPath, `${JSON.stringify(report, null, 2)}\n`)
   console.log(`dsh-upstream-candidate-report: ${status} tier=${args.tier} candidate=${args.tag}@${actualCandidateSha}`)
   console.log(`dsh-upstream-candidate-report: ${candidatePackages.length} upstream packages, ${localPackages.length} local packages, ${changedPaths.length} changed source paths`)
+  if (auditChanges.length > 0) console.log(`dsh-upstream-candidate-report: ${auditChanges.length} trusted audit file(s) changed in target PR`)
   console.log(`dsh-upstream-candidate-report: wrote ${args.reportPath}`)
   return status === 'PASS' ? 0 : 1
 }
