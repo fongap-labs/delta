@@ -1,4 +1,9 @@
-# Dependabot configuration for the Delta monorepo.
+# Dependabot configuration for the Delta repository.
+#
+# GitHub reads this file from the repository default branch. Both candidate
+# default branches (`main` and `custom`) keep byte-identical copies with
+# explicit target-branch entries so switching the default branch never changes
+# which product line receives version updates.
 #
 # Policy:
 # - Runtime/production dependencies are updated individually.
@@ -6,80 +11,71 @@
 # - Rust workspaces are tracked independently.
 # - Update windows are staggered to avoid unnecessary CI contention.
 # - Open PR counts are bounded.
-#
-# Rationale:
-# Production dependencies can affect runtime compatibility independently.
-# Do not group unrelated runtime upgrades into one PR, because one incompatible
-# dependency would otherwise block or obscure the others.
-
 version: 2
 
 updates:
-  # Desktop GUI — npm
-  #
-  # Production dependencies intentionally remain ungrouped so React, Tauri,
-  # PDF.js and other runtime packages can be validated independently.
-  #
-  # Development dependencies are grouped because they primarily affect the
-  # build/test toolchain rather than the shipped runtime.
+  # Delta Native (main) — desktop GUI npm
   - package-ecosystem: "npm"
     directory: "/apps/desktop"
+    target-branch: "main"
     schedule:
       interval: "monthly"
       time: "06:10"
       timezone: "Asia/Shanghai"
-
     groups:
       npm-development:
         dependency-type: "development"
-
     open-pull-requests-limit: 8
 
-  # Python runtime
-  #
-  # Production dependencies intentionally remain ungrouped.
-  #
-  # This is important for worker transports such as httpx and Slack, which can have
-  # independent compatibility constraints.
+  # Delta Native (main) — Python runtime
   - package-ecosystem: "pip"
     directory: "/"
+    target-branch: "main"
     schedule:
       interval: "monthly"
       time: "06:20"
       timezone: "Asia/Shanghai"
-
     groups:
       pip-development:
         dependency-type: "development"
-
     open-pull-requests-limit: 10
 
-  # Desktop Tauri application
+  # Delta Native (main) — desktop Tauri application
   - package-ecosystem: "cargo"
     directory: "/apps/desktop/src-tauri"
+    target-branch: "main"
     schedule:
       interval: "monthly"
       time: "06:30"
       timezone: "Asia/Shanghai"
-
     open-pull-requests-limit: 5
 
-  # Windows portable launcher
+  # Delta Native (main) — Windows portable launcher
   - package-ecosystem: "cargo"
     directory: "/packaging/portable/launcher"
+    target-branch: "main"
     schedule:
       interval: "monthly"
       time: "06:40"
       timezone: "Asia/Shanghai"
-
     open-pull-requests-limit: 5
 
-  # Local STT engine
+  # Delta Native (main) — local STT engine
   - package-ecosystem: "cargo"
     directory: "/crates/delta-stt"
+    target-branch: "main"
     schedule:
       interval: "monthly"
       time: "06:50"
       timezone: "Asia/Shanghai"
-
     open-pull-requests-limit: 5
+
+  # Delta Custom (custom) — pnpm workspace
+  - package-ecosystem: "npm"
+    directory: "/"
+    target-branch: "custom"
+    schedule:
+      interval: "monthly"
+      time: "07:00"
+      timezone: "Asia/Shanghai"
+    open-pull-requests-limit: 8
