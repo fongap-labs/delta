@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T03:58:59.029Z",
+  "last_updated": "2026-12-22T04:02:35.124Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -15926,7 +15926,7 @@
       "depends_on": [
         "G78"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P2 与 5.2：以官方 SDK 客户端（唯一适配器）驱动干净目录中的独立 DSH 进程。2026-12-22 实测：initialize 握手返回 serverInfo deepseek-harness-sdk-runtime 0.0.1；未知方法与缺少必需参数的请求均返回结构化 JSON-RPC 错误；close 幂等回收进程；注入启动期崩溃（NODE_OPTIONS）时宿主不受影响并收到 TransportClosedError。类型样例完全隔离：临时干净目录、临时 Harness home、擦除凭据的子进程环境，未接入真实数据或凭据。",
@@ -15958,6 +15958,18 @@
               "artifact_digest": "sha256:fea6e238cb2f9cca058de4c790ad186184dfcd909f1165fdd21a8dcb4be2d7c7",
               "input_fingerprint": "sha256:d9ddb2a5c71b7007f58e441b10f0f072f387b5a36d95be60e921796756e54cad",
               "recorded_at": "2026-12-21T18:44:48.706Z",
+              "pr": null
+            },
+            {
+              "source_sha": "8c602e1ab1939cb8f2c1f1288a1faa3f7a5f1cef",
+              "command": "node scripts/acceptance/engine-process-contract.mjs",
+              "test_entry": "scripts/acceptance/engine-process-contract.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:fea6e238cb2f9cca058de4c790ad186184dfcd909f1165fdd21a8dcb4be2d7c7",
+              "input_fingerprint": "sha256:c2e17ede3b7ddc9e9fd89701b2f8965aef78ad3398236e30cc098010192ff877",
+              "recorded_at": "2026-12-22T04:00:28.397Z",
               "pr": null
             }
           ]
