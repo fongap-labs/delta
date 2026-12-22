@@ -16363,14 +16363,24 @@
       "status": "in_progress",
       "pr": null,
       "blocked_reason": null,
-      "notes": "对应专项指令《Memory 与 Research 解耦及独立插件化》，纳入 P5。R01 审计（2026-12-22）：@delta/memory（private，服务名 delta-memory，static inject tools/storageDomain/workspaceRegistry/approval；peer 依赖 cordis、dsh-agent、dsh-llm、dsh-storage-domain、dsh-tools、dsh-user-approval、dsh-workspace，运行时依赖 zod）共 16 个文件；存储域 delta_memory v1(memories)、delta_knowledge v1(entries)、delta_experience v1(entries)、delta_research v1(claims)；配置键 enableKnowledge/enableExperience/enableResearch（默认 false）；装配点 packages/bundle/web-app/cordis.patch.yml 与 apps/cli/config/examples/{knowledge,experience}.yml；该包无任何测试文件，G87 的 278 项通过全部来自办公包。拆分目标：research.ts、research-tools.ts 与 delta_research 域迁入 packages/delta/research；Memory 禁止依赖 Research；Research 只使用 DSH 公共服务（storageDomain/tools/approval/workspaceRegistry），不访问 Memory 私有实现，Memory 缺席时基础研究可运行、长期知识复用明确降级。 R02 依赖审计：research-tools.ts 依赖 research.ts、locale/en-US.json+zh-CN.json 以及 Memory 私有的 guards.ts（approvalExec/approvalText/boundedString/requireWorkspace/requestApproval/serialize）。直接迁移会构成跨插件私有导入；guards 归属（最小公开接口 / 共享模块 / DSH 既有服务）是 R02 的首个设计决策，未决定前不搬运代码。",
+      "notes": "对应专项指令《Memory 与 Research 解耦及独立插件化》，纳入 P5。R01 审计（2026-12-22）：@delta/memory（private，服务名 delta-memory，static inject tools/storageDomain/workspaceRegistry/approval；peer 依赖 cordis、dsh-agent、dsh-llm、dsh-storage-domain、dsh-tools、dsh-user-approval、dsh-workspace，运行时依赖 zod）共 16 个文件；存储域 delta_memory v1(memories)、delta_knowledge v1(entries)、delta_experience v1(entries)、delta_research v1(claims)；配置键 enableKnowledge/enableExperience/enableResearch（默认 false）；装配点 packages/bundle/web-app/cordis.patch.yml 与 apps/cli/config/examples/{knowledge,experience}.yml；该包无任何测试文件，G87 的 278 项通过全部来自办公包。拆分目标：research.ts、research-tools.ts 与 delta_research 域迁入 packages/delta/research；Memory 禁止依赖 Research；Research 只使用 DSH 公共服务（storageDomain/tools/approval/workspaceRegistry），不访问 Memory 私有实现，Memory 缺席时基础研究可运行、长期知识复用明确降级。 R02 依赖审计：research-tools.ts 依赖 research.ts、locale/en-US.json+zh-CN.json 以及 Memory 私有的 guards.ts（approvalExec/approvalText/boundedString/requireWorkspace/requestApproval/serialize）。直接迁移会构成跨插件私有导入；guards 归属（最小公开接口 / 共享模块 / DSH 既有服务）是 R02 的首个设计决策，未决定前不搬运代码。 R01 机器审计（scripts/acceptance/research-source-audit.mjs）：拆分后 Memory 为 7 个 TS 源文件与 4 个 locale，Research 为 3 个 TS 源文件；服务名、inject、存储域与表、配置默认值、公开子路径和装配点逐项断言；Memory 无测试文件，G87 基线只属办公包。",
       "acceptance": [
         {
           "id": "G93-A01",
           "description": "R01 源码审计：实现、工具、服务、配置、存储结构与装配入口均有记录，且 G87 基线复核结果如实记录",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
+          "test_entry": "scripts/acceptance/research-source-audit.mjs",
+          "commands": [
+            "node scripts/acceptance/research-source-audit.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/research-source-audit.mjs",
+            "packages/delta/memory",
+            "packages/delta/research",
+            "packages/bundle/web-app/cordis.patch.yml",
+            "apps/cli/config/examples/knowledge.yml",
+            "apps/cli/config/examples/experience.yml",
+            "apps/cli/config/examples/delta-capabilities.yml"
+          ],
           "evidence": []
         },
         {

@@ -6,7 +6,7 @@
  * agree. `inference` and `hypothesis` stay unverified no matter how often they
  * are recorded, so model reasoning never turns into an established fact.
  *
- * @module @delta/memory/research
+ * @module @delta/research
  */
 
 /** How a claim was obtained. */
