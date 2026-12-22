@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T05:01:40.949Z",
+  "last_updated": "2026-12-22T05:05:59.910Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -7936,7 +7936,7 @@
         "G11",
         "G13"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -8002,6 +8002,18 @@
               "artifact_digest": "sha256:86b252790e995fcb2bfabb7343835af749c9ea1c2ae799befe4bee6cd3a8acbb",
               "input_fingerprint": "sha256:5d0e67b9d27a0ae5de37cd60288059a122c3d76f58da332c8aeb73c34beba4bf",
               "recorded_at": "2026-12-21T00:46:28.287Z",
+              "pr": null
+            },
+            {
+              "source_sha": "881b3f34cd215435a80f56bcc03c51655170012a",
+              "command": "node node_modules/vitest/vitest.mjs run packages/skill/skill-office/tests/skill-office.spec.ts packages/document/tool-office/tests/tool-office.spec.ts packages/skill/tool-skill/tests/tool-skill.spec.ts",
+              "test_entry": "packages/skill/skill-office/tests/skill-office.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:4863ef1154197e26448074a93148483e16bfd84c6d3fe2e6ace786ebf48d4e41",
+              "input_fingerprint": "sha256:9f7d1db40f3dfed8b6805fd0b0bc7114d037c93c61893d66c86094048ee3008e",
+              "recorded_at": "2026-12-22T05:02:03.738Z",
               "pr": null
             }
           ]
