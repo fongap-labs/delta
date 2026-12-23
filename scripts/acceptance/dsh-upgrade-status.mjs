@@ -239,7 +239,9 @@ function actualRuntime() {
 }
 
 function gitLockHistory() {
-  const log = run('git', ['log', '-1', '--format=%H%n%cI%n%s', '--', 'engine/lock.json'])
+  const log = run('git', [
+    'log', '-1', '--format=%H%n%cI%n%s', '--', 'engine/lock.json', 'apps/cli/package.json', 'packages/boot/app-boot/package.json',
+  ])
   if (!log.ok || log.stdout === '') return { commit_sha: null, committed_at: null, subject: null }
   const [commit_sha, committed_at, ...subject] = log.stdout.split(/\r?\n/u)
   return { commit_sha, committed_at, subject: subject.join(' ') }
