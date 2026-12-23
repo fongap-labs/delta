@@ -251,8 +251,10 @@ function fileLabel(ref: FileAttachmentRef): string {
 }
 
 function labelName(name: string | undefined): string {
-  const normalized = name?.replace(/\s+/gu, ' ').replace(/\]/gu, '\\]').trim() ?? ''
-  return normalized === '' ? 'attachment' : normalized
+  const normalized = name?.replace(/\s+/gu, ' ').trim() ?? ''
+  // File names are user-controlled Markdown text; escape syntax and backslashes together.
+  const escaped = normalized.replace(/[!"#$%&'()*+,\-./:;<=>?@\[\\\]^_`{|}~]/gu, '\\$&')
+  return escaped === '' ? 'attachment' : escaped
 }
 
 function jsonArguments(argumentsText: string): string {
