@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url'
 import {
   matchesInput,
   syncTaskStatuses,
+  validateDependencyExceptions,
   validateTaskState,
 } from './delta-task-lib.mjs'
 
@@ -100,9 +101,14 @@ function inputFingerprint(root, inputs) {
 /** Bind evidence validity to the current HEAD and its history. */
 function gitContext(root) {
   const headSha = git(root, ['rev-parse', 'HEAD'])
+  const fingerprints = new Map()
   return {
     headSha,
-    computeInputFingerprint: inputs => inputFingerprint(root, inputs),
+    computeInputFingerprint(inputs) {
+      const key = JSON.stringify(inputs)
+      if (!fingerprints.has(key)) fingerprints.set(key, inputFingerprint(root, inputs))
+      return fingerprints.get(key)
+    },
     isAncestor(ancestor, descendant) {
       try {
         git(root, ['merge-base', '--is-ancestor', ancestor, descendant])
@@ -115,6 +121,12 @@ function gitContext(root) {
       .split('\n')
       .filter(Boolean)
       .map(file => file.replace(/\\/g, '/')),
+    readFileAtCommit: (sha, path) => execFileSync('git', ['show', `${sha}:${path}`], {
+      cwd: root,
+      encoding: 'utf8',
+      maxBuffer: 16 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }).trim(),
   }
 }
 
@@ -148,6 +160,7 @@ function record(options) {
     if (typeof acceptance.test_entry !== 'string' || acceptance.test_entry === '') {
       throw new Error(`${task.id}/${acceptance.id}: test_entry is required when commands are declared`)
     }
+    const fingerprint = inputFingerprint(root, acceptance.inputs)
     for (const command of acceptance.commands) {
       const run = spawnSync(command, { cwd: root, shell: true, encoding: 'utf8' })
       const output = `${run.stdout ?? ''}${run.stderr ?? ''}`
@@ -162,7 +175,7 @@ function record(options) {
         exit_status: exitStatus,
         result,
         artifact_digest: `sha256:${createHash('sha256').update(output).digest('hex')}`,
-        input_fingerprint: inputFingerprint(root, acceptance.inputs),
+        input_fingerprint: fingerprint,
         recorded_at: new Date().toISOString(),
         pr: task.pr?.state === 'open' ? task.pr.number : null,
       })
@@ -201,6 +214,12 @@ function main() {
   const options = parseArgs(process.argv.slice(2))
   const state = readState(options.root)
   const context = gitContext(options.root)
+  const exceptionViolations = validateDependencyExceptions(state, context)
+  if (exceptionViolations.length > 0) {
+    console.error('delta-task-verify: invalid dependency exception authorization:')
+    for (const violation of exceptionViolations) console.error(`  ${violation}`)
+    process.exit(1)
+  }
   if (options.action === 'record') {
     requireValidState(state)
     record(options)

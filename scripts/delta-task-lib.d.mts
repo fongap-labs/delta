@@ -19,6 +19,22 @@ export interface TaskContext {
   computeInputFingerprint?: (inputs: readonly string[]) => string
   isAncestor: (ancestor: string, descendant: string) => boolean
   changedFilesSince: (sha: string) => string[]
+  readFileAtCommit?: (sha: string, path: string) => string
+}
+
+/** One dependency removal justified by an already merged task-graph change. */
+export interface TaskDependencyException {
+  task?: string
+  tasks?: string[]
+  removed_dependency?: string
+  replacement_dependencies?: string[]
+  reason?: string
+  authorization?: {
+    pull_request?: number
+    url?: string
+    merged_at?: string
+    merge_commit_url?: string
+  }
 }
 
 /** One real command result recorded against an acceptance item. */
@@ -71,6 +87,7 @@ export interface TaskState {
   created_at?: string
   last_updated?: string
   tasks: DevelopmentTask[]
+  dependency_exceptions: TaskDependencyException[]
 }
 
 /**
@@ -99,12 +116,15 @@ export function matchesInput(file: string, input: string): boolean
 export function evidenceIssue(evidence: TaskEvidence, acceptance: TaskAcceptance, context: TaskContext): string | null
 
 /**
- * Whether one acceptance item has at least one valid passing evidence entry.
+ * Whether every declared command has a latest valid passing evidence entry.
  * @param acceptance - acceptance item to check
  * @param context - HEAD sha plus git ancestry and changed-file queries
- * @returns true when the item is proven at HEAD
+ * @returns true when all commands are proven at HEAD
  */
 export function hasValidPassingEvidence(acceptance: TaskAcceptance, context: TaskContext): boolean
+
+/** Validate dependency-removal records against their merged PR commit. */
+export function validateDependencyExceptions(state: unknown, context?: TaskContext): string[]
 
 /**
  * Validate the whole task record.
