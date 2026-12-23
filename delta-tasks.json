@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-23T08:12:46.514Z",
+  "last_updated": "2026-12-23T08:26:25.138Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -14475,7 +14475,7 @@
       "id": "G61",
       "name": "P1.01 开发基线同步与状态核对",
       "depends_on": [],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": {
         "number": 431,
         "state": "open"
@@ -14763,7 +14763,7 @@
       "depends_on": [
         "G61"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": {
         "number": 432,
         "state": "open"
@@ -14969,7 +14969,7 @@
       "depends_on": [
         "G61"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": {
         "number": 433,
         "state": "open"
@@ -15223,7 +15223,7 @@
       "depends_on": [
         "G62"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": {
         "number": 434,
         "state": "open"
@@ -15428,7 +15428,7 @@
       "depends_on": [
         "G64"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": {
         "number": 437,
         "state": "open"
@@ -15559,7 +15559,7 @@
       "depends_on": [
         "G65"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.06 与第 14 节；统一插件运行时原生承载公开插件合同，原包安装运行并纳入权限与隔离。2026-12-19：G66-A01 官方与第三方原包安装、加载、工具执行、禁用、启用及卸载通过；G66-A02 通过直接子插件宿主进程、Node 权限模型文件/进程/网络边界、Host 环境净化、256MB old-space 堆上限、启动/关闭超时及真实隔离探针验收；G66-A03 公开插件合同覆盖矩阵已更新并与真实验收一致；G66 进入 verification_pending，P1 仍待集中验收 G71 放行。",
@@ -16285,7 +16285,7 @@
       "depends_on": [
         "G64"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": {
         "number": 435,
         "state": "open"
@@ -16945,7 +16945,7 @@
       "depends_on": [
         "G62"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": {
         "number": 435,
         "state": "open"
@@ -17372,7 +17372,7 @@
       "depends_on": [
         "G62"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": {
         "number": 435,
         "state": "open"
@@ -18437,7 +18437,7 @@
       "depends_on": [
         "G69"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.10；在无 DSH 安装、无 DSH 仓库、无关联业务服务的干净环境中独立安装、编译、运行、测试、打包。2026-12-19 重开后真实验收通过：隔离检出剥离 DSH/Delta 环境变量与模型凭据，安装 42.8s、official 构建 101.9s、约束与发布元数据通过、构建后 CLI 输出版本 0.2.3-alpha.2、headless 产品入口测试通过、release pack 产出 320 个 tarball（52.8s），后续阶段代理指向不可达回环端口。验收中发现并修复 @deepseek-ai/dsh-web 发布文件策略缺失及 @deepseek-ai/dsh 打包时缺少 docs 暂存钩子的真实缺陷。",
@@ -18619,7 +18619,7 @@
         "G69",
         "G70"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.11 与第 38 节；集中验收通过在记录中放行 P1，之前 P1 修订任务停留在 verification_pending。 2026-12-19 审计重开：原证据仅覆盖静态门禁和少量单测，缺少 T1—T8 集中验收及 F01—F07 全部必需项的真实证据；集中验收全部通过前不得放行。",
@@ -23595,6 +23595,378 @@
               "artifact_digest": "sha256:5ebda26e3ef86a9f791ff8ee13047855cb66c1f66041b5a8c5e7993815ced2b0",
               "input_fingerprint": "sha256:3a94a670fbe142bff6037409cc8dd8663413cc5a2872a893847356d948f71137",
               "recorded_at": "2026-12-23T07:55:37.330Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "node scripts/delta-task-verify.mjs --validate",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:5d20e154f34a24d0109252420c5c0282409ff0481f07355730f71509e3b99342",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:13:48.217Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "node scripts/delta-task-select.mjs --validate",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:587a59760d30335a453d1af0e24750abbcd8c1596ac5a109da43113e32d80ebb",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:13:55.057Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:ea2f92fed2fd0affcc51a8a122aecec08c08623748ba1a09b2e96507bc78f1bd",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:13:56.600Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "pnpm exec tsx scripts/verify-dependency-gate.ts",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:25e7a44cc93edca7088f1bc032dea9ae161257c6b4d4a54844822ed5a8fe747f",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:13:58.007Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/package-graph.spec.ts scripts/verify-dependency-gate.spec.ts",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:b22639548204cd3f4e448c27febc9ccd195e530937fe0f3b4c8246dda67245c5",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:14:00.410Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "pnpm exec tsx scripts/verify-product-neutrality.ts",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:14:01.153Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "pnpm exec tsx scripts/verify-delta-autonomy.ts",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:b3b121791513e344d092d8ab753cdf9386021c161fbd7e0e74d1e80ae4fb792a",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:14:02.589Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/product-brand/tests/brand.spec.ts scripts/verify-product-use.spec.ts scripts/client-build-environment.client.spec.ts",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:5ca882dc060ccccf25c67317bc2515a0c259ff68e323fc8f9ec0a3eee9af8a82",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:14:12.598Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "pnpm exec tsx scripts/verify-package-boundaries.ts",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:aeca8937f5a9b3ef86a6e2b318752a1fd9e0a1e98d0a438f9759213add8cea7b",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:14:14.049Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-package-boundaries.spec.ts scripts/run-gates.spec.ts",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:e8ea11922f5303ad173a9ee8ae4feacae382bbf746d65d584e47d609a27b0faa",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:14:21.820Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "pnpm exec tsx scripts/verify-engine-contract.ts",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:b098ca22acf44a6f04a30c487c8e3c505624413e939b1aa4f72618e394e0935a",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:14:22.840Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "pnpm exec tsx scripts/verify-engine-contract.ts --self-test",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:bdab446f7c0f2b35386e708f2072adbcc67fc41c8b1974b259748011bbff3397",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:14:23.861Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "pnpm run build:artifacts",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:1e9e7d1d245fcc7c7c7266a22a254942d63bc19c2f9d72e373d44fd22fa3bb6f",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:15:20.900Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "node scripts/acceptance/native-plugins.mjs",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:d557b576907bd366fdeb6e12f53093185f8f3f319e9c014028804d847e3d6835",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:17:23.651Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "node scripts/acceptance/native-plugin-isolation.mjs",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:e8c62a21778f4d29e539f576c539d35521401a2428d766e1b447fbb5256aa987",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:17:27.974Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "pnpm exec tsx scripts/verify-client-domain-graph.ts",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:eff419325f7b97ea2c7e33bdc68c25378ccf1a5ec189d311500511545021449d",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:17:29.880Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "node node_modules/vitest/vitest.mjs run packages/api/session-controller/tests/projection-discovery.host.spec.ts packages/api/session-controller/tests/manager.client.spec.ts",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:0e088f0a75698234da11713c4eacab7ddd2b41e0829b8fab45faa90ea5594807",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:17:35.948Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "node node_modules/vitest/vitest.mjs run --config vitest.e2e.config.ts apps/cli/tests/profiles/headless/tests/keyless-smoke.e2e.ts",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:3594429322f2a4a02b5fe97c8a0be08eacb5782ce600a0aa76f05194d536f1a0",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:17:42.334Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "node node_modules/vitest/vitest.mjs run packages/workflow/workflow/tests/workflow.spec.ts packages/document/tool-office/tests/tool-office.spec.ts packages/skill/skill-office/tests/skill-office.spec.ts packages/mcp/mcp-client/tests/mcp-client.spec.ts packages/schedule/schedule/tests/management.spec.ts packages/core/tools/tests/tools.spec.ts",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:191405a19fd104188c7abaf6b2ec1ffc5f2fd81b76e0b1b2f51bef6097585e0d",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:17:46.850Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "pnpm exec tsx scripts/verify-delta-autonomy.ts --self-test",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:841398d2f1984934553c9897469f34c9b1bf2028dd73a738283f53bc5d0b1551",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:17:47.842Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "pnpm exec tsx scripts/verify-default-product-isolation.ts",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:3127b1828a26908906ff3d29f59c5c6d9cee5d57b5d9e2b2af357a1e29db29b2",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:18:04.587Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "node scripts/delta-verify.mjs --ci",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:ddfab72a8641edb98d4060ef98efedd399c13e23bcde8e1752cba175b430e928",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:18:06.161Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "node scripts/acceptance/external-independence.mjs",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:0095cf2972444f68b0cf261c4d906de8a4346c1b524397808421259b5cf3cfb0",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:18:16.291Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "pnpm exec tsx scripts/verify-repository-references.ts",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:44fb7d78c974435b4d0ddfa407f2b3631fba7cd8c7476902f44e7fdbcb3c97a8",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:18:27.193Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "pnpm exec tsx scripts/verify-package-paths.ts",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:1e152df0ae71938775a0cd98ab6563710fc504a46aa3352cff8fd09627433964",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:18:29.320Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "pnpm exec tsx scripts/verify-package-meta.ts",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:dd26872693b73e29aefebeace759d130037421dea07677c9ec51d64be77ac176",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:18:34.215Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "pnpm exec tsx scripts/verify-doc-refs.ts",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:04cb2807ddc11fffa1bc657d2ad83d1f9c99a6189384af61949a424d33e9abe7",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:18:35.971Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "node scripts/acceptance/noise-audit.mjs",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:5127127ecfb576450e3abab33663dec35bd77c5d7d8e80ea21b89ea1d484c811",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:19:10.813Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts --reporter=dot",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:38bd1dd42c1794029c3cda2a44a7bdf4fa77dcc279011f98a6250fad78b90791",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:19:13.663Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "pnpm run typecheck",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:b0c50dcb7959f89ef0f0b49560fb3eafdcb308642a7d79eaad3fc64b6cbcef54",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:19:30.132Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
+              "command": "node scripts/acceptance/clean-environment-build.mjs",
+              "test_entry": "G61-G70 acceptance commands (aggregated)",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:05ec7826b6428550b735eff6cddd74f49b7b20f769f0a1f89709d31e375ec0c8",
+              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
+              "recorded_at": "2026-12-23T08:25:59.948Z",
               "pr": null
             }
           ],
