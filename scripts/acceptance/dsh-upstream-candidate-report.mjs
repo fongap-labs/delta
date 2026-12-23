@@ -294,6 +294,11 @@ export function evaluateSourceReview(review, expected, changedPaths) {
   }
 }
 
+/** Deterministic SHA-256 digest binding the immutable upstream candidate identity. */
+export function candidateDigest(tag, version, commit) {
+  return sha256(JSON.stringify({ repository: UPSTREAM_NAME, tag, version, commit_sha: commit }))
+}
+
 const L2_CHECKS = [
   { id: 'runtime.candidate_build', layer: 'L2', platform: 'linux-x64', code: 'ISOLATED_CANDIDATE_BUILD_UNAVAILABLE', reason: 'No isolated candidate build was implemented; the stable engine lock was not changed.' },
   { id: 'runtime.start.linux', layer: 'L2', platform: 'linux-x64', code: 'RUNTIME_VALIDATION_NOT_RUN', reason: 'Candidate runtime start and shutdown were not tested.' },
@@ -473,6 +478,7 @@ async function main(argv) {
     } catch (error) {
       if (!(error instanceof Error) || !/candidate engine lock/u.test(error.message)) throw error
     }
+    if (!/^sha256:[0-9a-f]{64}$/u.test(candidateDigest(baseline.tag, '0.3.0-rc.4', baseline.commit))) throw new Error('candidate digest is not a sha256 value')
     console.log('dsh-upstream-candidate-report: identity and status self-test passed')
     return 0
   }
@@ -647,7 +653,7 @@ async function main(argv) {
       version: args.version,
       tag: args.tag,
       commit_sha: actualCandidateSha,
-      digest: null,
+      digest: candidateDigest(args.tag, args.version, actualCandidateSha),
       lock_digest:
         candidateLock?.engine?.commit === actualCandidateSha && candidateLock.engine.version === args.version
           ? sha256(candidateLockRaw)
