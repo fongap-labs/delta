@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-23T21:32:54.349Z",
+  "last_updated": "2026-12-23T21:41:15.730Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -32182,6 +32182,54 @@
               "input_fingerprint": "sha256:9a4dc6aa50d4732348f14a0f7eec305cefa852735d4a68ccfe6c2f944529ca06",
               "recorded_at": "2026-12-23T21:29:40.071Z",
               "pr": null
+            },
+            {
+              "source_sha": "df916213af4ce71fd4cec88fb28f178c5af40ca8",
+              "command": "node scripts/acceptance/dsh-upstream-candidate-report.mjs --self-test",
+              "test_entry": "scripts/acceptance/dsh-upstream-candidate-report.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:02ee3c7a9b3b03a2e424008dbaad64e33ed447a70a24e58f6d5c0dbdeaa0163f",
+              "input_fingerprint": "sha256:9a4dc6aa50d4732348f14a0f7eec305cefa852735d4a68ccfe6c2f944529ca06",
+              "recorded_at": "2026-12-23T21:38:52.047Z",
+              "pr": null
+            },
+            {
+              "source_sha": "df916213af4ce71fd4cec88fb28f178c5af40ca8",
+              "command": "node --test scripts/acceptance/dsh-upstream-candidate-report.spec.mjs",
+              "test_entry": "scripts/acceptance/dsh-upstream-candidate-report.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:bb35d210a8eed6721ccac8070a274094b354aee3dc3c62883338a7a1f334e0e3",
+              "input_fingerprint": "sha256:9a4dc6aa50d4732348f14a0f7eec305cefa852735d4a68ccfe6c2f944529ca06",
+              "recorded_at": "2026-12-23T21:38:52.568Z",
+              "pr": null
+            },
+            {
+              "source_sha": "df916213af4ce71fd4cec88fb28f178c5af40ca8",
+              "command": "node scripts/acceptance/upstream-surface.mjs",
+              "test_entry": "scripts/acceptance/dsh-upstream-candidate-report.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:b7ca73041fb4a2d5d4fb22b0335c129dec80389073818449abc4db10fdee4d1c",
+              "input_fingerprint": "sha256:9a4dc6aa50d4732348f14a0f7eec305cefa852735d4a68ccfe6c2f944529ca06",
+              "recorded_at": "2026-12-23T21:38:54.974Z",
+              "pr": null
+            },
+            {
+              "source_sha": "df916213af4ce71fd4cec88fb28f178c5af40ca8",
+              "command": "node scripts/acceptance/upstream-decisions.mjs",
+              "test_entry": "scripts/acceptance/dsh-upstream-candidate-report.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:0fd0ae7a28686d75923a30fee85ac222a697070527ec1f9428290cfb54e4540a",
+              "input_fingerprint": "sha256:9a4dc6aa50d4732348f14a0f7eec305cefa852735d4a68ccfe6c2f944529ca06",
+              "recorded_at": "2026-12-23T21:38:55.048Z",
+              "pr": null
             }
           ]
         },
@@ -32224,6 +32272,18 @@
               "artifact_digest": "sha256:587f88b9365a68fe4e56cf07a4390ba95a3298f14450ac589b9514bfe012af08",
               "input_fingerprint": "sha256:06053a4f41603a734890763fceaa85dec7ca98f5e70f5008e53534a2044d7749",
               "recorded_at": "2026-12-23T21:30:00.832Z",
+              "pr": null
+            },
+            {
+              "source_sha": "df916213af4ce71fd4cec88fb28f178c5af40ca8",
+              "command": "node scripts/acceptance/dsh-upstream-integration-audit.mjs",
+              "test_entry": "scripts/acceptance/dsh-upstream-integration-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:587f88b9365a68fe4e56cf07a4390ba95a3298f14450ac589b9514bfe012af08",
+              "input_fingerprint": "sha256:83ac656cd67aef7de258a85aa97f8fce79d4b484b90c65e3b2efc66ecb6d4b8e",
+              "recorded_at": "2026-12-23T21:39:15.065Z",
               "pr": null
             }
           ]
@@ -32683,6 +32743,78 @@
               "input_fingerprint": "sha256:a2cbff7626f77e447a1f51476bf9b2b481503a3f4068d7d7a1963dce4e998680",
               "recorded_at": "2026-12-23T21:30:08.226Z",
               "pr": null
+            },
+            {
+              "source_sha": "df916213af4ce71fd4cec88fb28f178c5af40ca8",
+              "command": "node scripts/acceptance/dsh-upstream-source-review.mjs",
+              "test_entry": "scripts/acceptance/dsh-upstream-source-review.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:de74b44a1cd5fb34553f67c2fcecf61a43542a59d4f33a388fec612328817cea",
+              "input_fingerprint": "sha256:a2cbff7626f77e447a1f51476bf9b2b481503a3f4068d7d7a1963dce4e998680",
+              "recorded_at": "2026-12-23T21:39:19.181Z",
+              "pr": null
+            },
+            {
+              "source_sha": "df916213af4ce71fd4cec88fb28f178c5af40ca8",
+              "command": "node scripts/acceptance/dsh-upstream-source-review.mjs --self-test",
+              "test_entry": "scripts/acceptance/dsh-upstream-source-review.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:4786f52d57de063fddbff242ffdd6cb01bd5694b350ab61fd0723c20d0f529b2",
+              "input_fingerprint": "sha256:a2cbff7626f77e447a1f51476bf9b2b481503a3f4068d7d7a1963dce4e998680",
+              "recorded_at": "2026-12-23T21:39:19.269Z",
+              "pr": null
+            },
+            {
+              "source_sha": "df916213af4ce71fd4cec88fb28f178c5af40ca8",
+              "command": "node scripts/acceptance/dsh-upstream-candidate-report.mjs --self-test",
+              "test_entry": "scripts/acceptance/dsh-upstream-source-review.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:02ee3c7a9b3b03a2e424008dbaad64e33ed447a70a24e58f6d5c0dbdeaa0163f",
+              "input_fingerprint": "sha256:a2cbff7626f77e447a1f51476bf9b2b481503a3f4068d7d7a1963dce4e998680",
+              "recorded_at": "2026-12-23T21:39:19.453Z",
+              "pr": null
+            },
+            {
+              "source_sha": "df916213af4ce71fd4cec88fb28f178c5af40ca8",
+              "command": "node --test scripts/acceptance/dsh-upstream-candidate-report.spec.mjs",
+              "test_entry": "scripts/acceptance/dsh-upstream-source-review.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:340b0bc0bcd7557425fb317fecd534eb4f5dda22ef2a090cffed8f2c677c84ae",
+              "input_fingerprint": "sha256:a2cbff7626f77e447a1f51476bf9b2b481503a3f4068d7d7a1963dce4e998680",
+              "recorded_at": "2026-12-23T21:39:19.802Z",
+              "pr": null
+            },
+            {
+              "source_sha": "df916213af4ce71fd4cec88fb28f178c5af40ca8",
+              "command": "node scripts/acceptance/upstream-surface.mjs",
+              "test_entry": "scripts/acceptance/dsh-upstream-source-review.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:b7ca73041fb4a2d5d4fb22b0335c129dec80389073818449abc4db10fdee4d1c",
+              "input_fingerprint": "sha256:a2cbff7626f77e447a1f51476bf9b2b481503a3f4068d7d7a1963dce4e998680",
+              "recorded_at": "2026-12-23T21:39:22.076Z",
+              "pr": null
+            },
+            {
+              "source_sha": "df916213af4ce71fd4cec88fb28f178c5af40ca8",
+              "command": "node scripts/acceptance/upstream-decisions.mjs",
+              "test_entry": "scripts/acceptance/dsh-upstream-source-review.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:0fd0ae7a28686d75923a30fee85ac222a697070527ec1f9428290cfb54e4540a",
+              "input_fingerprint": "sha256:a2cbff7626f77e447a1f51476bf9b2b481503a3f4068d7d7a1963dce4e998680",
+              "recorded_at": "2026-12-23T21:39:22.213Z",
+              "pr": null
             }
           ]
         },
@@ -32948,6 +33080,54 @@
               "artifact_digest": "sha256:df1bdc7ce4be1e9fa8799a9b05b335c19e1cccda6df4bf6552175546dca46ff6",
               "input_fingerprint": "sha256:fbfb872490132a225aa4e96a100a2be684a696c3e3df5b9a6299e93a3bddc8ca",
               "recorded_at": "2026-12-23T21:31:57.553Z",
+              "pr": null
+            },
+            {
+              "source_sha": "df916213af4ce71fd4cec88fb28f178c5af40ca8",
+              "command": "node scripts/acceptance/dsh-upstream-candidate-acceptance.mjs --tier L3",
+              "test_entry": "scripts/acceptance/dsh-upstream-candidate-acceptance.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:d9c3e45333345fb4752ab7e5cda9641a165b67327b1e361dc3520b807eff7d54",
+              "input_fingerprint": "sha256:fbfb872490132a225aa4e96a100a2be684a696c3e3df5b9a6299e93a3bddc8ca",
+              "recorded_at": "2026-12-23T21:41:15.153Z",
+              "pr": null
+            },
+            {
+              "source_sha": "df916213af4ce71fd4cec88fb28f178c5af40ca8",
+              "command": "node scripts/acceptance/dsh-upstream-candidate-acceptance.mjs --self-test",
+              "test_entry": "scripts/acceptance/dsh-upstream-candidate-acceptance.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:29fb75371e13010677f03936bc1d6f9e98beb08f90f93aa737bed02dac83db2e",
+              "input_fingerprint": "sha256:fbfb872490132a225aa4e96a100a2be684a696c3e3df5b9a6299e93a3bddc8ca",
+              "recorded_at": "2026-12-23T21:41:15.222Z",
+              "pr": null
+            },
+            {
+              "source_sha": "df916213af4ce71fd4cec88fb28f178c5af40ca8",
+              "command": "node scripts/acceptance/dsh-upstream-candidate-report.mjs --self-test",
+              "test_entry": "scripts/acceptance/dsh-upstream-candidate-acceptance.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:02ee3c7a9b3b03a2e424008dbaad64e33ed447a70a24e58f6d5c0dbdeaa0163f",
+              "input_fingerprint": "sha256:fbfb872490132a225aa4e96a100a2be684a696c3e3df5b9a6299e93a3bddc8ca",
+              "recorded_at": "2026-12-23T21:41:15.403Z",
+              "pr": null
+            },
+            {
+              "source_sha": "df916213af4ce71fd4cec88fb28f178c5af40ca8",
+              "command": "node --test scripts/acceptance/dsh-upstream-candidate-report.spec.mjs",
+              "test_entry": "scripts/acceptance/dsh-upstream-candidate-acceptance.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:a9e967384dafdf24fde86cdb4bd85646f4cac451deb2161a1d4d3a205efe8496",
+              "input_fingerprint": "sha256:fbfb872490132a225aa4e96a100a2be684a696c3e3df5b9a6299e93a3bddc8ca",
+              "recorded_at": "2026-12-23T21:41:15.730Z",
               "pr": null
             }
           ]
