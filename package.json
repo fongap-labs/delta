@@ -13,8 +13,7 @@
     "packages/*/*",
     "native/system",
     "native/system/packages/*",
-    "apps/*",
-    "website"
+    "apps/*"
   ],
   "scripts": {
     "prepare:primary-runtime": "tsx scripts/primary-runtime/prepare.ts",
