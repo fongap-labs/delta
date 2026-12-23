@@ -22,6 +22,7 @@ const TAG = 'dsh-v0.3.0-rc.4'
 const WRITE = process.argv.includes('--write')
 const CACHE = process.env.DSH_UPSTREAM_DIR ?? join(tmpdir(), 'delta-upstream-surface')
 const BASELINE = new URL('./upstream-surface.json', import.meta.url)
+const IGNORED_PACKAGE_DIRECTORIES = new Set(['node_modules', '.git', '.desktop-build'])
 
 /** Package names of the upstream tree at the pinned tag, via a blobless fetch. */
 function upstreamNames() {
@@ -75,6 +76,8 @@ if (process.argv.includes('--self-test')) {
   assert.throws(() => assertPinnedCommit(TAG, 'b'.repeat(40), commit), /now resolves to/)
   assert.throws(() => assertPinnedCommit(TAG, 'invalid', commit), /full immutable commit SHA/)
   assert.throws(() => assertPinnedCommit(TAG, commit, 'invalid'), /reviewed baseline/)
+  assert.equal(IGNORED_PACKAGE_DIRECTORIES.has('.desktop-build'), true)
+  assert.equal(IGNORED_PACKAGE_DIRECTORIES.has('fixtures'), false)
   console.log('upstream-surface: immutable tag identity self-test passed')
   process.exit(0)
 }
@@ -84,7 +87,7 @@ function packageFiles(dir) {
   const found = []
   const walk = path => {
     for (const entry of readdirSync(path, { withFileTypes: true })) {
-      if (entry.name === 'node_modules' || entry.name === '.git') continue
+      if (IGNORED_PACKAGE_DIRECTORIES.has(entry.name)) continue
       const full = join(path, entry.name)
       if (entry.isDirectory()) walk(full)
       else if (entry.name === 'package.json') found.push(full)
