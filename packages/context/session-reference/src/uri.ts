@@ -68,22 +68,55 @@ export interface ParsedSessionReferenceText {
  */
 export function parseSessionReferenceText(text: string): ParsedSessionReferenceText {
   const references: SessionReferenceInput[] = []
-  const pattern = /@\[((?:\\.|[^\\\]])*)\]\((dsh-session:[^\s)]*)\)|(dsh-session:[A-Za-z0-9_-]+)/gu
-  const rendered = text.replace(pattern, (
-    _match,
-    rawLabel: string | undefined,
-    markdownUri: string | undefined,
-    bareUri: string | undefined,
-  ) => {
-    const uri = markdownUri ?? bareUri
-    /* v8 ignore next -- the two-alternative regex always captures exactly one URI group. */
-    if (uri === undefined) throw new SessionReferenceError('session reference URI is missing', 'SESSION_REFERENCE_INVALID_REFERENCE')
-    const sessionId = decodeSessionReferenceUri(uri)
-    const label = rawLabel === undefined ? sessionId : unescapeLabel(rawLabel)
-    references.push({ sessionId, label })
-    return `@${label}`
-  })
-  return { text: rendered, references }
+  const rendered: string[] = []
+  let copiedThrough = 0
+  for (let index = 0; index < text.length; index += 1) {
+    if (text.startsWith('@[', index)) {
+      const mention = markdownMentionAt(text, index)
+      if (mention !== undefined) {
+        const sessionId = decodeSessionReferenceUri(mention.uri)
+        const label = unescapeLabel(mention.label)
+        rendered.push(text.slice(copiedThrough, index), `@${label}`)
+        references.push({ sessionId, label })
+        index = mention.end - 1
+        copiedThrough = mention.end
+        continue
+      }
+    }
+    if (text.startsWith(SESSION_REFERENCE_SCHEME, index)) {
+      let end = index + SESSION_REFERENCE_SCHEME.length
+      while (end < text.length && /[A-Za-z0-9_-]/u.test(text[end] ?? '')) end += 1
+      if (end > index + SESSION_REFERENCE_SCHEME.length) {
+        const uri = text.slice(index, end)
+        const sessionId = decodeSessionReferenceUri(uri)
+        rendered.push(text.slice(copiedThrough, index), `@${sessionId}`)
+        references.push({ sessionId, label: sessionId })
+        index = end - 1
+        copiedThrough = end
+      }
+    }
+  }
+  rendered.push(text.slice(copiedThrough))
+  return { text: rendered.join(''), references }
+}
+
+function markdownMentionAt(text: string, start: number): { label: string; uri: string; end: number } | undefined {
+  let close = start + 2
+  while (close < text.length) {
+    if (text[close] === '\\' && close + 1 < text.length) {
+      close += 2
+      continue
+    }
+    if (text[close] === ']') break
+    close += 1
+  }
+  if (text[close] !== ']' || text[close + 1] !== '(') return undefined
+  const uriStart = close + 2
+  if (!text.startsWith(SESSION_REFERENCE_SCHEME, uriStart)) return undefined
+  let uriEnd = uriStart
+  while (uriEnd < text.length && text[uriEnd] !== ')' && !/\s/u.test(text[uriEnd] ?? '')) uriEnd += 1
+  if (text[uriEnd] !== ')') return undefined
+  return { label: text.slice(start + 2, close), uri: text.slice(uriStart, uriEnd), end: uriEnd + 1 }
 }
 
 function escapeLabel(label: string): string {

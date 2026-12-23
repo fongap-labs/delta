@@ -12,6 +12,13 @@ export const MESSAGES_TOOL_CHANGES_BETA = 'mid-conversation-tool-changes-2026-07
  * @returns the root beneath which Messages resources are exposed.
  */
 export function messagesApiRoot(baseURL: string): string {
-  const base = baseURL.replace(/\/+$/u, '')
+  const base = stripTrailingSlashes(baseURL)
   return new URL(base).pathname.endsWith('/v1') ? base : `${base}/v1`
+}
+
+/** Remove trailing slashes from a configured API URL in one forward-independent pass. */
+export function stripTrailingSlashes(value: string): string {
+  let end = value.length
+  while (end > 0 && value.charCodeAt(end - 1) === 47) end -= 1
+  return value.slice(0, end)
 }

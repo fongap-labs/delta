@@ -251,8 +251,10 @@ function fileLabel(ref: FileAttachmentRef): string {
 }
 
 function labelName(name: string | undefined): string {
-  const normalized = name?.replace(/\s+/gu, ' ').replace(/\]/gu, '\\]').trim() ?? ''
-  return normalized === '' ? 'attachment' : normalized
+  const normalized = name?.replace(/\s+/gu, ' ').trim() ?? ''
+  // File names are user-controlled Markdown text; escape syntax and backslashes together.
+  const escaped = normalized.replace(/[!"#$%&'()*+,\-./:;<=>?@\[\\\]^_`{|}~]/gu, '\\$&')
+  return escaped === '' ? 'attachment' : escaped
 }
 
 function jsonArguments(argumentsText: string): string {
@@ -266,7 +268,12 @@ function jsonArguments(argumentsText: string): string {
 }
 
 function fenced(text: string, language = '', trimTrailing = true): string {
-  const content = trimTrailing ? text.replace(/\n+$/u, '') : text
+  let content = text
+  if (trimTrailing) {
+    let end = text.length
+    while (end > 0 && text.charCodeAt(end - 1) === 10) end -= 1
+    content = text.slice(0, end)
+  }
   let longest = 0
   for (const match of content.matchAll(/`+/gu)) longest = Math.max(longest, match[0].length)
   const fence = '`'.repeat(Math.max(3, longest + 1))
