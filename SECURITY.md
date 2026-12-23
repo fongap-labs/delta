@@ -10,4 +10,4 @@
 
 支持范围与重点关注见中央权威说明：[fongap-labs/action-worker SECURITY.md](https://github.com/fongap-labs/action-worker/blob/main/SECURITY.md)。
 
-产品使用风险、沙箱边界与责任范围见 [SAFETY.md](SAFETY.md)。
+产品使用风险、沙箱边界与责任范围见上游对应文档 [deepseek-harness SAFETY.md](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.5/SAFETY.md)（对应运行时锁 `dsh-v0.3.0-rc.5`）。
