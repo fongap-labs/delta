@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-23T22:44:18.401Z",
+  "last_updated": "2026-12-23T22:47:31.623Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -33680,7 +33680,6 @@
             "scripts/acceptance/dsh-engine-mirror.spec.mjs",
             ".github/workflows/dsh-engine-mirror.yml",
             "engine/lock.json",
-            "package.json",
             "docs/delta/DELTA_ARCHITECTURE_GOVERNANCE.md"
           ],
           "evidence": []
