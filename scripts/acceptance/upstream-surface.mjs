@@ -18,7 +18,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const REPOSITORY = 'https://github.com/deepseek-ai/deepseek-harness'
-const TAG = 'dsh-v0.3.0-rc.4'
+const TAG = 'dsh-v0.3.0-rc.5'
 const WRITE = process.argv.includes('--write')
 const CACHE = process.env.DSH_UPSTREAM_DIR ?? join(tmpdir(), 'delta-upstream-surface')
 const BASELINE = new URL('./upstream-surface.json', import.meta.url)
