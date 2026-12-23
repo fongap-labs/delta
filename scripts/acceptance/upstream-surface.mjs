@@ -12,6 +12,7 @@
  * Environment: DSH_UPSTREAM_DIR overrides the clone cache directory.
  */
 import { execFileSync } from 'node:child_process'
+import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -29,6 +30,7 @@ function upstreamNames() {
     execFileSync('git', ['-C', CACHE, 'remote', 'add', 'origin', REPOSITORY])
   }
   execFileSync('git', ['-C', CACHE, 'fetch', '--depth', '1', '--filter=blob:none', 'origin', `tag`, TAG], { stdio: 'ignore' })
+  const commit = execFileSync('git', ['-C', CACHE, 'rev-parse', 'FETCH_HEAD^{commit}'], { encoding: 'utf8' }).trim()
   const listing = execFileSync('git', ['-C', CACHE, 'ls-tree', '-r', '--name-only', 'FETCH_HEAD'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
   const paths = listing.split('\n').filter(path => path.endsWith('package.json'))
   const batch = execFileSync('git', ['-C', CACHE, 'cat-file', '--batch'], {
@@ -51,7 +53,30 @@ function upstreamNames() {
       console.error(`upstream-surface: unparseable ${path}`)
     }
   }
-  return names
+  return { commit, names }
+}
+
+/** Reject an invalid or moved upstream tag before comparing its source surface. */
+function assertPinnedCommit(tag, actualCommit, expectedCommit) {
+  if (!/^[0-9a-f]{40}$/.test(actualCommit)) {
+    throw new Error(`${tag} did not resolve to a full immutable commit SHA`)
+  }
+  if (!/^[0-9a-f]{40}$/.test(expectedCommit)) {
+    throw new Error(`reviewed baseline has no valid immutable commit SHA for ${tag}`)
+  }
+  if (actualCommit !== expectedCommit) {
+    throw new Error(`${tag} now resolves to ${actualCommit}; reviewed baseline pins ${expectedCommit}`)
+  }
+}
+
+if (process.argv.includes('--self-test')) {
+  const commit = 'a'.repeat(40)
+  assert.doesNotThrow(() => assertPinnedCommit(TAG, commit, commit))
+  assert.throws(() => assertPinnedCommit(TAG, 'b'.repeat(40), commit), /now resolves to/)
+  assert.throws(() => assertPinnedCommit(TAG, 'invalid', commit), /full immutable commit SHA/)
+  assert.throws(() => assertPinnedCommit(TAG, commit, 'invalid'), /reviewed baseline/)
+  console.log('upstream-surface: immutable tag identity self-test passed')
+  process.exit(0)
 }
 
 /** Every package.json below a directory, skipping installed and VCS trees. */
@@ -74,11 +99,13 @@ const localNames = [...new Set(['packages', 'apps', 'vendor']
   .flatMap(area => existsSync(join(root, area)) ? packageFiles(join(root, area)) : [])
   .map(file => JSON.parse(readFileSync(file, 'utf8')).name)
   .filter(name => typeof name === 'string'))].sort()
-const upstream = [...new Set(upstreamNames())].sort()
+const upstreamResult = upstreamNames()
+const upstream = [...new Set(upstreamResult.names)].sort()
 const surface = {
   schemaVersion: 1,
   repository: REPOSITORY,
   tag: TAG,
+  commit: upstreamResult.commit,
   upstreamPackages: upstream,
   localPackages: localNames,
   upstreamOnly: upstream.filter(name => !localNames.includes(name)),
@@ -89,8 +116,15 @@ if (WRITE) {
   writeFileSync(BASELINE, serialized)
   console.log(`upstream-surface: wrote ${surface.upstreamPackages.length} upstream and ${surface.localPackages.length} local packages`)
 } else {
-  const baseline = readFileSync(BASELINE, 'utf8')
-  if (baseline !== serialized) {
+  const baselineText = readFileSync(BASELINE, 'utf8')
+  const baseline = JSON.parse(baselineText)
+  try {
+    assertPinnedCommit(TAG, upstreamResult.commit, baseline.commit)
+  } catch (error) {
+    console.error(`upstream-surface: ${error instanceof Error ? error.message : String(error)}`)
+    process.exit(1)
+  }
+  if (baselineText !== serialized) {
     console.error('upstream-surface: the upstream RC surface changed since the reviewed baseline')
     console.error('Re-review the differences, then run `node scripts/acceptance/upstream-surface.mjs --write`.')
     process.exit(1)
