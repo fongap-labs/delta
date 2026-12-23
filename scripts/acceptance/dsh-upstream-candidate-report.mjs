@@ -28,6 +28,8 @@ const TIERS = ['L1', 'L2', 'L3']
 const LOCK_PATH = join(ROOT, 'engine', 'lock.json')
 const SURFACE_PATH = join(ROOT, 'scripts', 'acceptance', 'upstream-surface.json')
 const DECISIONS_PATH = join(ROOT, 'scripts', 'acceptance', 'upstream-decisions.json')
+const SOURCE_REVIEW_PATH = join(ROOT, 'scripts', 'acceptance', 'upstream-source-review.json')
+const SOURCE_DECISIONS = new Set(['KEEP', 'UPDATE', 'RESTORE', 'ADOPT', 'ADAPT', 'REPLACE', 'DEFER', 'REJECT', 'REMOVE'])
 const CACHE = process.env.DSH_CANDIDATE_UPSTREAM_DIR ?? join(tmpdir(), 'delta-dsh-candidate-audit')
 
 function sha256(value) {
@@ -212,6 +214,132 @@ export function deriveOverallStatus(checks) {
   return 'PASS'
 }
 
+function isRecord(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function validReviewDecision(entry) {
+  return isRecord(entry)
+    && typeof entry.decision === 'string'
+    && SOURCE_DECISIONS.has(entry.decision)
+    && typeof entry.reason === 'string'
+    && entry.reason.trim().length > 0
+}
+
+/**
+ * Audit whether the trusted source-diff review covers every changed upstream path.
+ * The review record is bound to immutable baseline and candidate identities; a
+ * mismatch requires a new review, while a malformed record fails closed.
+ */
+export function evaluateSourceReview(review, expected, changedPaths) {
+  const invalid = reason => ({ status: 'FAIL', errorCode: 'INVALID_SOURCE_REVIEW', reason })
+  if (!isRecord(review) || review.schemaVersion !== 1 || !isRecord(review.baseline) || !isRecord(review.candidate)
+    || !isRecord(review.manifestRule) || !isRecord(review.paths) || typeof review.reviewedAt !== 'string'
+    || Number.isNaN(Date.parse(review.reviewedAt))) {
+    return invalid('Source review record is missing required identity, manifestRule, paths, or reviewedAt fields.')
+  }
+  if (review.baseline.tag !== expected.baselineTag || review.baseline.commit !== expected.baselineCommit
+    || review.candidate.tag !== expected.candidateTag || review.candidate.version !== expected.candidateVersion
+    || review.candidate.commit !== expected.candidateCommit) {
+    return {
+      status: 'REVIEW_REQUIRED',
+      errorCode: 'UPSTREAM_SOURCE_REVIEW_IDENTITY',
+      reason: 'Source review record does not match the reviewed baseline and candidate identity.',
+    }
+  }
+  if (!validReviewDecision(review.manifestRule) || !Array.isArray(review.manifestRule.paths)
+    || review.manifestRule.paths.some(path => typeof path !== 'string' || !path.endsWith('package.json'))) {
+    return invalid('Source review manifest rule is invalid.')
+  }
+  const manifestPaths = new Set(review.manifestRule.paths)
+  if (manifestPaths.size !== review.manifestRule.paths.length) {
+    return invalid('Source review manifest paths contain duplicates.')
+  }
+  const explicitPaths = Object.entries(review.paths)
+  if (explicitPaths.some(([path, entry]) => path.length === 0 || !validReviewDecision(entry))) {
+    return invalid('Source review contains an invalid explicit path or decision.')
+  }
+  const prefixRules = review.prefixRules ?? []
+  if (!Array.isArray(prefixRules) || prefixRules.some(rule => !validReviewDecision(rule)
+    || typeof rule.prefix !== 'string' || rule.prefix.length === 0 || !rule.prefix.endsWith('/')
+    || rule.prefix.startsWith('/') || rule.prefix.includes('..'))) {
+    return invalid('Source review prefix rules are invalid.')
+  }
+  const reviewed = new Set([...manifestPaths, ...explicitPaths.map(([path]) => path)])
+  if (reviewed.size !== manifestPaths.size + explicitPaths.length) {
+    return invalid('Source review manifest and explicit path sets overlap.')
+  }
+  const prefixCovered = path => prefixRules.some(rule => path.startsWith(rule.prefix))
+  const changed = new Set(changedPaths)
+  const missing = changedPaths.filter(path => !reviewed.has(path) && !prefixCovered(path))
+  if (missing.length > 0) {
+    return {
+      status: 'REVIEW_REQUIRED',
+      errorCode: 'UPSTREAM_SOURCE_REVIEW_INCOMPLETE',
+      reason: `${missing.length} changed source path(s) lack a review decision. First paths: ${missing.slice(0, 10).join(', ')}${missing.length > 10 ? ', …' : ''}.`,
+    }
+  }
+  const stale = [...reviewed].filter(path => !changed.has(path))
+  if (stale.length > 0) {
+    return invalid(`Source review contains paths outside the candidate diff: ${stale.slice(0, 10).join(', ')}${stale.length > 10 ? ', …' : ''}.`)
+  }
+  const unusedPrefixes = prefixRules.filter(rule => !changedPaths.some(path => path.startsWith(rule.prefix)))
+  if (unusedPrefixes.length > 0) {
+    return invalid(`Source review contains unused prefix rules: ${unusedPrefixes.map(rule => rule.prefix).join(', ')}.`)
+  }
+  return {
+    status: 'PASS',
+    errorCode: null,
+    reason: `${changedPaths.length} changed source path(s) reviewed: ${manifestPaths.size} version-only manifest(s), ${explicitPaths.length} explicit path decision(s), ${prefixRules.length} path prefix rule(s).`,
+  }
+}
+
+const L2_CHECKS = [
+  { id: 'runtime.candidate_build', layer: 'L2', platform: 'linux-x64', code: 'ISOLATED_CANDIDATE_BUILD_UNAVAILABLE', reason: 'No isolated candidate build was implemented; the stable engine lock was not changed.' },
+  { id: 'runtime.start.linux', layer: 'L2', platform: 'linux-x64', code: 'RUNTIME_VALIDATION_NOT_RUN', reason: 'Candidate runtime start and shutdown were not tested.' },
+  { id: 'runtime.start.windows', layer: 'L2', platform: 'windows-x64', code: 'RUNTIME_VALIDATION_NOT_RUN', reason: 'Candidate runtime start and shutdown were not tested.' },
+  { id: 'runtime.connection.linux', layer: 'L2', platform: 'linux-x64', code: 'RUNTIME_VALIDATION_NOT_RUN', reason: 'Delta to DSH RPC and lifecycle behavior were not tested against the candidate.' },
+  { id: 'runtime.connection.windows', layer: 'L2', platform: 'windows-x64', code: 'RUNTIME_VALIDATION_NOT_RUN', reason: 'Delta to DSH RPC and lifecycle behavior were not tested against the candidate.' },
+]
+const L3_CHECKS = [
+  { id: 'security.permissions.linux', layer: 'L3', platform: 'linux-x64', code: 'CANDIDATE_SECURITY_VALIDATION_NOT_RUN', reason: 'Candidate permission and privacy checks were not run.' },
+  { id: 'security.permissions.windows', layer: 'L3', platform: 'windows-x64', code: 'CANDIDATE_SECURITY_VALIDATION_NOT_RUN', reason: 'Candidate permission and privacy checks were not run.' },
+  { id: 'product.regression.linux', layer: 'L3', platform: 'linux-x64', code: 'CANDIDATE_PRODUCT_VALIDATION_NOT_RUN', reason: 'Candidate product regression checks were not run.' },
+  { id: 'product.regression.windows', layer: 'L3', platform: 'windows-x64', code: 'CANDIDATE_PRODUCT_VALIDATION_NOT_RUN', reason: 'Candidate product regression checks were not run.' },
+  { id: 'performance.regression.linux', layer: 'L3', platform: 'linux-x64', code: 'CANDIDATE_PERFORMANCE_VALIDATION_NOT_RUN', reason: 'Candidate performance comparison was not run.' },
+  { id: 'data.compatibility.linux', layer: 'L3', platform: 'linux-x64', code: 'CANDIDATE_DATA_VALIDATION_NOT_RUN', reason: 'Candidate persisted data compatibility was not run.' },
+  { id: 'data.compatibility.windows', layer: 'L3', platform: 'windows-x64', code: 'CANDIDATE_DATA_VALIDATION_NOT_RUN', reason: 'Candidate persisted data compatibility was not run.' },
+]
+const ACCEPTANCE_STATUSES = new Set(['PASS', 'FAIL', 'BLOCKED', 'REVIEW_REQUIRED', 'SKIPPED'])
+
+/**
+ * Resolve L2/L3 report checks from trusted platform acceptance results.
+ * Missing, duplicated, or malformed platform results remain blocking.
+ */
+export function resolveTierChecks(tier, suppliedChecks = [], acceptanceError = null) {
+  const expected = [...L2_CHECKS, ...(tier === 'L3' ? L3_CHECKS : [])]
+  return expected.map(check => {
+    if (acceptanceError !== null) {
+      return statusCheck(check.id, check.layer, 'BLOCKED', 'CANDIDATE_ACCEPTANCE_INVALID', acceptanceError, check.platform)
+    }
+    const matching = suppliedChecks.filter(item => isRecord(item)
+      && item.id === check.id && item.layer === check.layer && item.platform === check.platform)
+    if (matching.length === 0) {
+      return statusCheck(check.id, check.layer, 'BLOCKED', check.code, `${check.reason} No trusted ${check.platform} acceptance result was recorded.`, check.platform)
+    }
+    if (matching.length > 1) {
+      return statusCheck(check.id, check.layer, 'BLOCKED', 'CANDIDATE_ACCEPTANCE_INVALID', `Duplicate ${check.id} results for ${check.platform}.`, check.platform)
+    }
+    const supplied = matching[0]
+    if (!ACCEPTANCE_STATUSES.has(supplied.status)) {
+      return statusCheck(check.id, check.layer, 'BLOCKED', 'CANDIDATE_ACCEPTANCE_INVALID', `Invalid status for ${check.id}.`, check.platform)
+    }
+    const errorCode = typeof supplied.error_code === 'string' && supplied.error_code.length > 0 ? supplied.error_code : null
+    const reason = typeof supplied.reason === 'string' && supplied.reason.length > 0 ? supplied.reason : null
+    return statusCheck(check.id, check.layer, supplied.status, errorCode, reason, check.platform)
+  })
+}
+
 function currentBranch() {
   return execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim()
 }
@@ -276,7 +404,7 @@ function parseArgs(argv) {
   const values = new Map()
   for (let index = 0; index < argv.length; index += 1) {
     const name = argv[index]
-    if (!['--candidate-tag', '--candidate-version', '--candidate-sha', '--tier', '--report'].includes(name)) throw new Error(`unknown argument: ${name}`)
+    if (!['--candidate-tag', '--candidate-version', '--candidate-sha', '--tier', '--report', '--acceptance-dir'].includes(name)) throw new Error(`unknown argument: ${name}`)
     const value = argv[++index]
     if (value === undefined || value.startsWith('--')) throw new Error(`${name} requires a value`)
     if (values.has(name)) throw new Error(`${name} was supplied more than once`)
@@ -293,7 +421,14 @@ function parseArgs(argv) {
   if (!version || version.length > 128 || /[\r\n\0]/u.test(version)) throw new Error('--candidate-version is invalid')
   if (!FULL_SHA.test(sha)) throw new Error('--candidate-sha must be a full lowercase commit SHA')
   if (!TIERS.includes(tier)) throw new Error('--tier must be L1, L2, or L3')
-  return { tag, version, sha, tier, reportPath: resolve(reportPath) }
+  return {
+    tag,
+    version,
+    sha,
+    tier,
+    reportPath: resolve(reportPath),
+    acceptanceDir: values.has('--acceptance-dir') ? resolve(values.get('--acceptance-dir')) : undefined,
+  }
 }
 
 async function main(argv) {
@@ -305,6 +440,24 @@ async function main(argv) {
     try { assertCandidateIdentity('candidate', 'a'.repeat(40), 'b'.repeat(40)); throw new Error('mismatched candidate unexpectedly accepted') }
     catch (error) { if (!(error instanceof Error) || !/expected/u.test(error.message)) throw error }
     if (deriveOverallStatus([{ status: 'PASS' }, { status: 'REVIEW_REQUIRED' }]) !== 'REVIEW_REQUIRED') throw new Error('review status did not block PASS')
+    const review = {
+      schemaVersion: 1,
+      baseline: { tag: 'dsh-v0.3.0-rc.4', commit: 'b'.repeat(40) },
+      candidate: { tag: 'dsh-v0.3.0-rc.5', version: '0.3.0-rc.5', commit: 'c'.repeat(40) },
+      reviewedAt: '2026-12-23',
+      manifestRule: { decision: 'UPDATE', reason: 'version only', paths: ['packages/a/package.json'] },
+      paths: { 'packages/a/src/index.ts': { decision: 'ADOPT', reason: 'reviewed' } },
+    }
+    const reviewExpected = {
+      baselineTag: review.baseline.tag,
+      baselineCommit: review.baseline.commit,
+      candidateTag: review.candidate.tag,
+      candidateVersion: review.candidate.version,
+      candidateCommit: review.candidate.commit,
+    }
+    if (evaluateSourceReview(review, reviewExpected, ['packages/a/package.json', 'packages/a/src/index.ts']).status !== 'PASS') throw new Error('complete source review did not pass')
+    if (evaluateSourceReview(review, reviewExpected, ['packages/a/package.json', 'packages/a/src/index.ts', 'packages/a/src/new.ts']).status !== 'REVIEW_REQUIRED') throw new Error('incomplete source review did not require review')
+    if (evaluateSourceReview({ ...review, paths: { 'packages/a/src/index.ts': { decision: 'UNKNOWN', reason: 'bad' } } }, reviewExpected, ['packages/a/package.json', 'packages/a/src/index.ts']).status !== 'FAIL') throw new Error('invalid source review decision did not fail')
     assertCandidateLock({
       schema_version: 1,
       engine: { repository: UPSTREAM_URL, version: '0.3.0-rc.4', commit: baseline.commit },
@@ -345,9 +498,38 @@ async function main(argv) {
   }
   const reviewedSurface = readJson(SURFACE_PATH)
   const decisions = readJson(DECISIONS_PATH)
+  let sourceReview
+  let sourceReviewError
+  try { sourceReview = readJson(SOURCE_REVIEW_PATH) }
+  catch (error) { sourceReviewError = error instanceof Error ? error.message : String(error) }
   initializeCache()
   const actualCandidateSha = fetchTag(args.tag)
   assertCandidateIdentity(args.tag, args.sha, actualCandidateSha, reviewedSurface)
+  let acceptanceChecks = []
+  let acceptanceError = null
+  if (args.acceptanceDir !== undefined) {
+    try {
+      if (!existsSync(args.acceptanceDir)) throw new Error(`acceptance directory not found: ${args.acceptanceDir}`)
+      const files = readdirSync(args.acceptanceDir).filter(name => name.endsWith('.json')).sort()
+      if (files.length === 0) throw new Error('acceptance directory contains no JSON reports')
+      for (const file of files) {
+        const parsed = readJson(join(args.acceptanceDir, file))
+        if (parsed?.schema_version !== '1.0' || !isRecord(parsed.candidate)
+          || parsed.candidate.tag !== args.tag || parsed.candidate.version !== args.version
+          || parsed.candidate.commit_sha !== actualCandidateSha) {
+          throw new Error(`${file} candidate identity does not match the requested candidate`)
+        }
+        if (!['L2', 'L3'].includes(parsed.tier) || (parsed.tier === 'L2' && args.tier === 'L3')) {
+          throw new Error(`${file} tier ${String(parsed.tier)} does not cover requested tier ${args.tier}`)
+        }
+        if (!Array.isArray(parsed.checks)) throw new Error(`${file} has no checks array`)
+        acceptanceChecks.push(...parsed.checks)
+      }
+    } catch (error) {
+      acceptanceChecks = []
+      acceptanceError = error instanceof Error ? error.message : String(error)
+    }
+  }
   const candidatePackages = packageNames(actualCandidateSha)
   const localPackages = localPackageNames()
   const addedPackages = candidatePackages.filter(name => !reviewedSurface.upstreamPackages.includes(name))
@@ -400,11 +582,22 @@ async function main(argv) {
   checks.push(surfaceMatches
     ? statusCheck('upstream.surface', 'L1', 'PASS')
     : statusCheck('upstream.surface', 'L1', 'REVIEW_REQUIRED', 'UPSTREAM_SURFACE_UNREVIEWED', `Candidate package surface is unreviewed: ${addedPackages.length} added and ${removedPackages.length} removed package(s).`))
-  checks.push(sourceDiffError !== undefined
-    ? statusCheck('upstream.source_diff', 'L1', 'BLOCKED', 'BASELINE_SOURCE_UNAVAILABLE', sourceDiffError.slice(0, 500))
-    : changedPaths.length === 0
-      ? statusCheck('upstream.source_diff', 'L1', 'PASS')
-      : statusCheck('upstream.source_diff', 'L1', 'REVIEW_REQUIRED', 'UPSTREAM_SOURCE_CHANGED', `${changedPaths.length} source path(s) differ from the locked stable baseline. First paths: ${changedPaths.slice(0, 10).join(', ')}${changedPaths.length > 10 ? ', …' : ''}.`))
+  if (sourceDiffError !== undefined) {
+    checks.push(statusCheck('upstream.source_diff', 'L1', 'BLOCKED', 'BASELINE_SOURCE_UNAVAILABLE', sourceDiffError.slice(0, 500)))
+  } else if (changedPaths.length === 0) {
+    checks.push(statusCheck('upstream.source_diff', 'L1', 'PASS'))
+  } else if (sourceReviewError !== undefined) {
+    checks.push(statusCheck('upstream.source_diff', 'L1', 'REVIEW_REQUIRED', 'UPSTREAM_SOURCE_REVIEW_REQUIRED', `Source review record is unavailable: ${sourceReviewError}`))
+  } else {
+    const sourceReviewResult = evaluateSourceReview(sourceReview, {
+      baselineTag: baselineLock?.engine?.ref,
+      baselineCommit: baselineLock?.engine?.commit,
+      candidateTag: args.tag,
+      candidateVersion: args.version,
+      candidateCommit: actualCandidateSha,
+    }, changedPaths)
+    checks.push(statusCheck('upstream.source_diff', 'L1', sourceReviewResult.status, sourceReviewResult.errorCode, sourceReviewResult.reason))
+  }
 
   if (auditChangesError !== undefined) {
     checks.push(statusCheck('upstream.decisions', 'L1', 'BLOCKED', 'TRUSTED_AUDIT_DIFF_UNAVAILABLE', auditChangesError))
@@ -422,20 +615,7 @@ async function main(argv) {
   }
 
   if (TIERS.indexOf(args.tier) >= TIERS.indexOf('L2')) {
-    checks.push(statusCheck('runtime.candidate_build', 'L2', 'BLOCKED', 'ISOLATED_CANDIDATE_BUILD_UNAVAILABLE', 'No isolated candidate build is implemented; the stable engine lock was not changed.', 'linux-x64'))
-    checks.push(statusCheck('runtime.start.linux', 'L2', 'BLOCKED', 'RUNTIME_VALIDATION_NOT_RUN', 'Candidate runtime start and shutdown were not tested.', 'linux-x64'))
-    checks.push(statusCheck('runtime.start.windows', 'L2', 'BLOCKED', 'RUNTIME_VALIDATION_NOT_RUN', 'Candidate runtime start and shutdown were not tested.', 'windows-x64'))
-    checks.push(statusCheck('runtime.connection.linux', 'L2', 'BLOCKED', 'RUNTIME_VALIDATION_NOT_RUN', 'Delta to DSH RPC and lifecycle behavior were not tested against the candidate.', 'linux-x64'))
-    checks.push(statusCheck('runtime.connection.windows', 'L2', 'BLOCKED', 'RUNTIME_VALIDATION_NOT_RUN', 'Delta to DSH RPC and lifecycle behavior were not tested against the candidate.', 'windows-x64'))
-  }
-  if (args.tier === 'L3') {
-    checks.push(statusCheck('security.permissions.linux', 'L3', 'BLOCKED', 'CANDIDATE_SECURITY_VALIDATION_NOT_RUN', 'Candidate permission and privacy checks were not run.', 'linux-x64'))
-    checks.push(statusCheck('security.permissions.windows', 'L3', 'BLOCKED', 'CANDIDATE_SECURITY_VALIDATION_NOT_RUN', 'Candidate permission and privacy checks were not run.', 'windows-x64'))
-    checks.push(statusCheck('product.regression.linux', 'L3', 'BLOCKED', 'CANDIDATE_PRODUCT_VALIDATION_NOT_RUN', 'Candidate product regression checks were not run.', 'linux-x64'))
-    checks.push(statusCheck('product.regression.windows', 'L3', 'BLOCKED', 'CANDIDATE_PRODUCT_VALIDATION_NOT_RUN', 'Candidate product regression checks were not run.', 'windows-x64'))
-    checks.push(statusCheck('performance.regression.linux', 'L3', 'BLOCKED', 'CANDIDATE_PERFORMANCE_VALIDATION_NOT_RUN', 'Candidate performance comparison was not run.', 'linux-x64'))
-    checks.push(statusCheck('data.compatibility.linux', 'L3', 'BLOCKED', 'CANDIDATE_DATA_VALIDATION_NOT_RUN', 'Candidate persisted data compatibility was not run.', 'linux-x64'))
-    checks.push(statusCheck('data.compatibility.windows', 'L3', 'BLOCKED', 'CANDIDATE_DATA_VALIDATION_NOT_RUN', 'Candidate persisted data compatibility was not run.', 'windows-x64'))
+    checks.push(...resolveTierChecks(args.tier, acceptanceChecks, acceptanceError))
   }
 
   const policyDigest = sha256(JSON.stringify({
