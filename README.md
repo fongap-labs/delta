@@ -103,3 +103,11 @@ npm run tauri dev
 - 完整规则见 [CONTRIBUTING.md](CONTRIBUTING.md)：提交标题仅用 `feat`、`fix`、`chore`，PR 经中央门禁合并；用户可见的功能和缺陷修复写入 `CHANGELOG.md` 的 `[Unreleased]`。
 - 请勿在公开 Issue 中披露漏洞，使用 [SECURITY.md](SECURITY.md) 的私密报告渠道。
 - Foundation 源码采用 [Apache License 2.0](LICENSE)；第三方组件保留各自许可，见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)；商标与再发行命名见[品牌治理](docs/governance/baseline/TRADEMARK_BRAND_GOVERNANCE.md)。
+
+## 仓库语言构成
+
+<!-- BEGIN GENERATED readme-language-stats -->
+<div align="center">
+<img src="docs/assets/language-composition.svg" width="480" alt="仓库语言构成">
+</div>
+<!-- END GENERATED readme-language-stats -->
