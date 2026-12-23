@@ -278,18 +278,22 @@ export function validateDependencyExceptions(state, context) {
     if (!isNonEmptyString(exception.reason)) violations.push(`${label}: reason must be a non-empty string`)
 
     const authorization = exception.authorization
+    const mergeCommitMatch = isRecord(authorization)
+      ? /^https:\/\/github\.com\/fongap-labs\/delta\/commit\/([0-9a-f]{40})$/u.exec(authorization.merge_commit_url ?? '')
+      : null
     if (!isRecord(authorization)
       || !Number.isInteger(authorization.pull_request)
       || authorization.pull_request < 1
       || authorization.url !== `https://github.com/fongap-labs/delta/pull/${authorization.pull_request}`
-      || !FULL_SHA.test(authorization.merge_commit_sha ?? '')
+      || mergeCommitMatch === null
       || !isTimestamp(authorization.merged_at)) {
       violations.push(`${label}: authorization must identify a merged Delta pull request and commit`)
       continue
     }
+    const mergeCommitSha = mergeCommitMatch[1]
     if (context === undefined) continue
-    if (!context.isAncestor(authorization.merge_commit_sha, context.headSha)) {
-      violations.push(`${label}: authorization merge commit ${authorization.merge_commit_sha} is not an ancestor of HEAD`)
+    if (!context.isAncestor(mergeCommitSha, context.headSha)) {
+      violations.push(`${label}: authorization merge commit ${mergeCommitSha} is not an ancestor of HEAD`)
       continue
     }
     if (context.readFileAtCommit === undefined) {

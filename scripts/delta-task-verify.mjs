@@ -121,7 +121,12 @@ function gitContext(root) {
       .split('\n')
       .filter(Boolean)
       .map(file => file.replace(/\\/g, '/')),
-    readFileAtCommit: (sha, path) => git(root, ['show', `${sha}:${path}`]),
+    readFileAtCommit: (sha, path) => execFileSync('git', ['show', `${sha}:${path}`], {
+      cwd: root,
+      encoding: 'utf8',
+      maxBuffer: 16 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }).trim(),
   }
 }
 

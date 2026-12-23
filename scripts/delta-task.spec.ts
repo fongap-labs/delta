@@ -192,7 +192,7 @@ describe('validateDependencyExceptions', () => {
     pull_request: 223,
     url: 'https://github.com/fongap-labs/delta/pull/223',
     merged_at: '2026-12-14T14:51:19Z',
-    merge_commit_sha: 'c'.repeat(40),
+    merge_commit_url: `https://github.com/fongap-labs/delta/commit/${'c'.repeat(40)}`,
   }
 
   it('accepts an exception only when an ancestor PR commit contains it', () => {
@@ -204,7 +204,7 @@ describe('validateDependencyExceptions', () => {
     record.dependency_exceptions = [{ ...approved, authorization }]
     const authorizedContext = {
       ...context,
-      isAncestor: (ancestor: string) => ancestor === authorization.merge_commit_sha,
+      isAncestor: (ancestor: string) => ancestor === 'c'.repeat(40),
       readFileAtCommit: () => JSON.stringify({ dependency_exceptions: [approved] }),
     }
 

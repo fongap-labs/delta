@@ -33,7 +33,7 @@ export interface TaskDependencyException {
     pull_request?: number
     url?: string
     merged_at?: string
-    merge_commit_sha?: string
+    merge_commit_url?: string
   }
 }
 
