@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-23T13:28:31.345Z",
+  "last_updated": "2026-12-23T19:37:10.883Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -32544,6 +32544,136 @@
               "pr": null
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "G103",
+      "name": "P2.03 DSH 0.3.0-rc.5 实际运行时升级及自动升级闭环",
+      "depends_on": [
+        "G72"
+      ],
+      "status": "pending",
+      "pr": null,
+      "blocked_reason": null,
+      "notes": "按 DSH 自动升级闭环指令执行：复用 #469/#476/#481 及既有上游发现、源码审查、候选报告与隔离验收入口。 本次不把 engine/lock.json 登记为升级成功：将 Delta 工作区发布清单、运行时版本、引擎面与闭包统一到 dsh-v0.3.0-rc.5@42235f1263a2e7bd2e07617d27f498dcbb77a261，并按已审查决策落地 ADOPT/ADAPT 源码与测试，构建后的实际 CLI 版本为 0.3.0-rc.5。 新增状态可观测入口 dsh-upgrade-status.mjs，分别报告上游最新 stable/prerelease、活动候选 PR、生产锁、实际 CLI 运行版本、最近验证工作流、阻塞原因与最近一次锁升级时间。 新增故障矩阵 dsh-upgrade-fault-matrix.mjs，验证版本不存在、完整性/身份不符、DSH API 与插件不兼容、权限回归、报告不一致、升级期间出现更新候选、合并后构建失败、新内核失败与失败版本重复发现等失败均不能改写生产锁或形成 PASS。 剩余外部证据：Linux/Windows 真实 L2/L3 可信工作流运行及 Action Worker 对活动候选 PR 的 L1→L2→L3 消费仍由 G102-A02 跟踪；当前上游已发布 dsh-v0.4.0-alpha.1，但中央候选渠道仅允许 stable/beta/rc，因此不会被自动提升。",
+      "phase": "P2",
+      "acceptance": [
+        {
+          "id": "G103-A01",
+          "description": "DSH 0.3.0-rc.5 实际运行时源码与版本生效：发布清单、运行时版本、引擎锁定面与闭包一致；已审查 ADOPT/ADAPT 源码落地，构建产出的实际 CLI 报告 0.3.0-rc.5，源码审查、候选报告自检与引擎重建通过。",
+          "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+          "commands": [
+            "pnpm run build:artifacts",
+            "node scripts/acceptance/dsh-upgrade-status.mjs --assert-runtime-version",
+            "node scripts/acceptance/dsh-upstream-source-review.mjs",
+            "node scripts/acceptance/dsh-upstream-candidate-report.mjs --self-test",
+            "node --test scripts/acceptance/dsh-upstream-candidate-report.spec.mjs",
+            "node scripts/acceptance/p8-engine-rebuild.mjs",
+            "node node_modules/vitest/vitest.mjs run packages/shell/tool-pwsh/tests/tools.spec.ts --reporter=dot",
+            "node node_modules/vitest/vitest.mjs run packages/client/ui-tool/tests/terminal-card.client.spec.tsx packages/client/ui-tool/tests/spill-policy-terminal.client.spec.ts --reporter=dot"
+          ],
+          "inputs": [
+            "package.json",
+            "packages/**/package.json",
+            "apps/**/package.json",
+            "engine/lock.json",
+            "engine/closure.json",
+            "engine/upstream-surface.json",
+            "scripts/acceptance/dsh-upgrade-status.mjs",
+            "scripts/acceptance/dsh-upstream-candidate-report.mjs",
+            "scripts/acceptance/dsh-upstream-candidate-report.spec.mjs",
+            "scripts/acceptance/dsh-upstream-source-review.mjs",
+            "scripts/acceptance/upstream-source-review.json",
+            "scripts/acceptance/upstream-surface.json",
+            "scripts/acceptance/upstream-decisions.json",
+            "scripts/acceptance/upstream-decisions.mjs",
+            "scripts/acceptance/upstream-surface.mjs",
+            "docs/delta/DELTA_NATIVE_PLUGIN_MATRIX.json",
+            "scripts/acceptance/native-plugins.mjs",
+            ".github/workflows/dsh-upstream-validation.yml",
+            "packages/shell/tool-pwsh",
+            "packages/client/ui-tool"
+          ],
+          "evidence": []
+        },
+        {
+          "id": "G103-A02",
+          "description": "升级后的兼容性与边界回归：官方与第三方原生插件安装/激活/工具执行/禁用/移除通过；真实 pwsh 与终端卡片行为、插件兼容性预检、权限策略、无凭据 headless 运行、Agent 执行循环、数据格式迁移与性能基准均通过真实命令验证。",
+          "test_entry": "scripts/acceptance/native-plugins.mjs",
+          "commands": [
+            "node scripts/acceptance/native-plugins.mjs",
+            "node node_modules/vitest/vitest.mjs run packages/shell/tool-pwsh/tests/integration.spec.ts --reporter=dot",
+            "node node_modules/vitest/vitest.mjs run packages/boot/app-boot/tests/plugin-compatibility.spec.ts packages/boot/app-boot/tests/profile-compatibility.spec.ts apps/cli/tests/args.spec.ts apps/cli/tests/plugin.spec.ts --reporter=dot",
+            "node node_modules/vitest/vitest.mjs run packages/sandbox/sandbox-policy/tests packages/interaction/permission-presets/tests --reporter=dot",
+            "node node_modules/vitest/vitest.mjs run --config vitest.e2e.config.ts apps/cli/tests/profiles/headless/tests/keyless-smoke.e2e.ts --reporter=dot",
+            "node node_modules/vitest/vitest.mjs run packages/core/agent-loop/tests --reporter=dot",
+            "node node_modules/tsx/dist/cli.mjs scripts/benchmark-product-runtime.ts",
+            "node node_modules/vitest/vitest.mjs run packages/session/session-format-v0-to-v1/tests packages/session/session-format-v1-to-v2/tests packages/session/session-format-v2-to-v3/tests --reporter=dot"
+          ],
+          "inputs": [
+            "scripts/acceptance/native-plugins.mjs",
+            "docs/delta/DELTA_NATIVE_PLUGIN_MATRIX.json",
+            "delta-baseline.json",
+            "scripts/benchmark-product-runtime.ts",
+            "package.json",
+            "engine/lock.json",
+            "packages/shell/tool-pwsh",
+            "packages/client/ui-tool",
+            "packages/boot/app-boot",
+            "packages/sandbox/sandbox-policy",
+            "packages/interaction/permission-presets",
+            "packages/core/agent-loop",
+            "packages/session/session-format-v0-to-v1",
+            "packages/session/session-format-v1-to-v2",
+            "packages/session/session-format-v2-to-v3",
+            "apps/cli"
+          ],
+          "evidence": []
+        },
+        {
+          "id": "G103-A03",
+          "description": "故障验证与状态可观测性：故障矩阵 11 项通过且任何失败均不能改写生产锁或形成 PASS；状态入口区分上游最新版本、当前候选、生产锁、实际 CLI 运行版本、最近验证工作流、阻塞原因与最近成功升级时间。",
+          "test_entry": "scripts/acceptance/dsh-upgrade-fault-matrix.mjs",
+          "commands": [
+            "node scripts/acceptance/dsh-upgrade-status.mjs --self-test",
+            "node scripts/acceptance/dsh-upgrade-status.mjs",
+            "node scripts/acceptance/dsh-upgrade-fault-matrix.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/dsh-upgrade-status.mjs",
+            "scripts/acceptance/dsh-upgrade-fault-matrix.mjs",
+            "scripts/acceptance/dsh-upstream-candidate-report.mjs",
+            "scripts/acceptance/dsh-upstream-candidate-acceptance.mjs",
+            "scripts/acceptance/upstream-source-review.json",
+            "scripts/acceptance/upstream-surface.json",
+            "scripts/acceptance/upstream-decisions.json",
+            "scripts/verify-version-sync.ts",
+            "engine/lock.json",
+            "package.json",
+            "packages/boot/app-boot",
+            "packages/sandbox/sandbox-policy",
+            "packages/interaction/permission-presets"
+          ],
+          "evidence": []
+        },
+        {
+          "id": "G103-A04",
+          "description": "生产锁定版本的 L1/L2/L3 真实可信工作流结果齐全且实际运行版本一致：状态入口在 L1/L2/L3 工作流均成功且实际 CLI 版本等于生产锁时通过。",
+          "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+          "commands": [
+            "node scripts/acceptance/dsh-upgrade-status.mjs --assert-validation"
+          ],
+          "inputs": [
+            "scripts/acceptance/dsh-upgrade-status.mjs",
+            "engine/lock.json",
+            "package.json",
+            "apps/cli/package.json",
+            ".github/workflows/dsh-upstream-validation.yml",
+            "scripts/acceptance/dsh-upstream-candidate-report.mjs",
+            "scripts/acceptance/upstream-source-review.json"
+          ],
+          "evidence": []
         }
       ]
     }
