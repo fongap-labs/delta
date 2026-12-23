@@ -114,6 +114,27 @@ DeepSeek API 适配器对协议基础字段及辅助顶层字段实施白名单�
 
 全仓精简策略、可信测试、例外审批和门禁执行由 Action Worker 管理。Delta 普通业务变更不得修改策略变量、扩大豁免或绕过门禁。策略只有在中央受控配置、实际执行检查、反向测试和中央 CI 证据均齐备时才算启用。
 
+### DSH 引擎镜像与受控升级
+
+`engine/dsh` 是 DSH 官方上游的只读纯净镜像，只保留官方原始 commit SHA、提交历史和源码树；不在镜像中加入 Delta 源码、配置、补丁、适配器、治理规则或工作流，也不把镜像设为默认分支。镜像版本由现有 Action Worker DSH 上游发现与选择策略决定，可选版本可领先于 Custom；候选验证继续绑定不可变候选 SHA，`engine/lock.json` 仍是 Custom 实际运行版本的唯一权威锁，`upstream.lock.json` 仅保留首轮导入和人工选择性吸收历史。
+
+镜像同步入口是 `scripts/acceptance/dsh-engine-mirror.mjs`（`pnpm run dsh:mirror`），受控触发的薄工作流是 `.github/workflows/dsh-engine-mirror.yml`。该入口只接受现有发现或验证流程给出的 `candidate_tag`、`candidate_version`、`candidate_sha`，校验官方 tag 解析结果、拒绝可匹配 `engine/dsh` 的上游 `push` 工作流、检查快进历史，并在写入后复核远端 HEAD；无变化时不写入。当前工作流仅支持人工触发，长期自动调度须复用 Action Worker 现有发现/验证入口并配置受保护的最小权限同步身份：仓库变量 `DSH_MIRROR_CLIENT_ID` 与仓库 Secret `DSH_MIRROR_PRIVATE_KEY` 对应的最小权限 GitHub App，仅授予 `contents: write` 与 `workflows: write` 且仅安装于本仓库；在保护规则、写入身份和中央调度接入前不得执行首次真实推送。
+
+Custom 生产构建、打包和发行仍消费 `engine/lock.json` 中的官方来源、不可变 SHA 与完整性约束，不读取 `engine/dsh` 当前 HEAD；镜像同步失败或暂时不可用不得阻断已锁定版本的构建、运行、发行或产品回滚。产品回滚只调整 Custom 已采用版本，不回滚镜像；候选验证失败继续保留已采用版本。
+
+差异审计先在本地验证已采用上游对象可用，再从权威锁读取已采用 SHA 并分别比较：
+
+```bash
+ADOPTED_DSH_SHA="$(node -e "console.log(JSON.parse(require('node:fs').readFileSync('engine/lock.json','utf8')).engine.commit)")"
+git fetch origin refs/heads/custom:refs/remotes/origin/custom refs/heads/engine/dsh:refs/remotes/origin/engine/dsh
+git diff --stat "$ADOPTED_DSH_SHA" origin/engine/dsh        # 上游版本变化
+git diff --stat "$ADOPTED_DSH_SHA" origin/custom            # 产品源码树差异
+git diff --name-status -M "$ADOPTED_DSH_SHA" origin/custom
+git diff --numstat "$ADOPTED_DSH_SHA" origin/custom
+```
+
+若本地缺少已采用 SHA，应从可信官方来源获取并验证，不得因镜像已更新而丢失历史采用版本的审计能力；`origin/engine/dsh` 到 `origin/custom` 的差异同时包含上游变化和 Delta 改动，不得单独作为 Delta 自有代码统计依据。
+
 ## 九、分支、验收与发行
 
 Delta 普通开发从最新 `main` 创建短期任务分支并以 PR 返回 `main`；`next` 为与 main 平行的独立技术路线，仅在其路线内从 `next` 创建任务分支并以 PR 返回 `next`。不直接写入保护分支，不跨路线合并。Stable 与 Beta 均由人工指定版本并经中央治理统一交付。提交和 PR 遵守 Action Worker 的标题、正文、测试归属及中央预检要求。
