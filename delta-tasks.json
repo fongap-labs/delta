@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-23T22:47:31.623Z",
+  "last_updated": "2026-12-23T22:47:59.143Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -33682,7 +33682,44 @@
             "engine/lock.json",
             "docs/delta/DELTA_ARCHITECTURE_GOVERNANCE.md"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "cf4aed52627b64701056fcc6d0a795a21d18303d",
+              "command": "node scripts/acceptance/dsh-engine-mirror.mjs --self-test",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:77f128df1a8aa28e5177f674f2a5689b04a9b88314a0bac12885686e12a9bd08",
+              "input_fingerprint": "sha256:26cb2dac55a1a79111ce65d9a16d4b4ba05a29f7dd9218b7c128fb6e1e85bf56",
+              "recorded_at": "2026-12-23T22:47:42.317Z",
+              "pr": 493
+            },
+            {
+              "source_sha": "cf4aed52627b64701056fcc6d0a795a21d18303d",
+              "command": "node --test scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:9fee234bfc1320e69d921e672477c5331e27088aa5b2feb4e703f59eafaa7902",
+              "input_fingerprint": "sha256:26cb2dac55a1a79111ce65d9a16d4b4ba05a29f7dd9218b7c128fb6e1e85bf56",
+              "recorded_at": "2026-12-23T22:47:58.711Z",
+              "pr": 493
+            },
+            {
+              "source_sha": "cf4aed52627b64701056fcc6d0a795a21d18303d",
+              "command": "node --test scripts/acceptance/dsh-upstream-candidate-report.spec.mjs",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:207dd6eded81d015e8b927fa8567e1e1dbaead6478777739a143881795c8db54",
+              "input_fingerprint": "sha256:26cb2dac55a1a79111ce65d9a16d4b4ba05a29f7dd9218b7c128fb6e1e85bf56",
+              "recorded_at": "2026-12-23T22:47:59.143Z",
+              "pr": 493
+            }
+          ]
         }
       ]
     }
