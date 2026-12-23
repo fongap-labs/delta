@@ -42,8 +42,9 @@ async function heldNativeEndpoint(upstream: string) {
         outgoing.writeHead(400).end()
         return
       }
-      const request = forwardRequest(target, {
-        method: incoming.method, headers: incoming.headers,
+      // Forward to the fixed upstream origin; only the validated path comes from the client.
+      const request = forwardRequest(upstreamURL, {
+        method: incoming.method, headers: incoming.headers, path: `${target.pathname}${target.search}`,
       }, (response) => {
         outgoing.writeHead(response.statusCode ?? 502, response.headers)
         response.pipe(outgoing)

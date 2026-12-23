@@ -76,7 +76,11 @@ try {
   if (cliVersion.status !== 0 || cliVersion.stdout.trim() !== metadata.version) {
     throw new Error('Portable CLI version does not match Other/VERSION.json')
   }
-  run('cmd.exe', ['/d', '/c', cliName, '--help'], { cwd: join(directory, 'App'), timeout: 120000 })
+  const cliHelp = spawnSync('cmd.exe', ['/d', '/c', cliName, '--help'], {
+    cwd: join(directory, 'App'), stdio: 'inherit', timeout: 120000, windowsHide: true,
+  })
+  if (cliHelp.error) throw cliHelp.error
+  if (cliHelp.status !== 0) throw new Error('Portable CLI help failed: ' + String(cliHelp.status))
   const userData = join(directory, 'Data', 'UserData')
   const home = join(directory, 'Data', 'Home')
   const temporary = join(directory, 'Data', 'Temp')
