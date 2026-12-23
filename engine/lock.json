@@ -2,12 +2,12 @@
   "schema_version": 1,
   "engine": {
     "repository": "https://github.com/deepseek-ai/deepseek-harness",
-    "ref": "master",
-    "commit": "5cbf6b8d614020bb10f4c1343b0f26c61a40767f",
-    "version": "0.2.3-alpha.2",
+    "ref": "dsh-v0.3.0-rc.4",
+    "commit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
+    "version": "0.3.0-rc.4",
     "contract_version": "0.2",
-    "selected_at": "2026-12-22",
-    "selection": "Latest analyzed upstream master recorded in upstream.lock.json upstreamSync.analyzedMasterCommit; change only together with a reconciliation run."
+    "selected_at": "2026-12-23",
+    "selection": "Candidate DSH dsh-v0.3.0-rc.4 resolved to immutable commit 22a53e17f6b4c38096bfa655da76c46f2f9887b3; validation and review are required before merge."
   },
   "source": {
     "mode": "fixed-commit",
