@@ -18,7 +18,7 @@ const WINDOWS_DEVICE_NAME = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/iu
 
 function isWindowsDeviceName(name: string): boolean {
   const dot = name.indexOf('.')
-  const stem = (dot < 0 ? name : name.slice(0, dot)).replace(/[. ]+$/u, '')
+  const stem = trimTrailingDotsAndSpaces(dot < 0 ? name : name.slice(0, dot))
   return WINDOWS_DEVICE_NAME.test(stem)
 }
 
@@ -51,10 +51,16 @@ export function fileLeafName(value: string | undefined): string {
     .replace(/[\u0000-\u001f\u007f]/g, '')
     .replace(/[<>:"|?*]/g, '_')
     .trim()
-    .replace(/[. ]+$/u, '')
+  clean = trimTrailingDotsAndSpaces(clean)
   if (isWindowsDeviceName(clean)) clean = `_${clean}`
-  clean = utf8Prefix(clean, 255).replace(/[. ]+$/u, '')
+  clean = trimTrailingDotsAndSpaces(utf8Prefix(clean, 255))
   return clean === '' || clean === '.' || clean === '..' ? 'file' : clean
+}
+
+function trimTrailingDotsAndSpaces(value: string): string {
+  let end = value.length
+  while (end > 0 && (value.charCodeAt(end - 1) === 46 || value.charCodeAt(end - 1) === 32)) end -= 1
+  return value.slice(0, end)
 }
 
 function ensureFileReference(ref: FileAttachmentRef): string {

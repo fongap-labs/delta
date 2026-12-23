@@ -268,7 +268,12 @@ function jsonArguments(argumentsText: string): string {
 }
 
 function fenced(text: string, language = '', trimTrailing = true): string {
-  const content = trimTrailing ? text.replace(/\n+$/u, '') : text
+  let content = text
+  if (trimTrailing) {
+    let end = text.length
+    while (end > 0 && text.charCodeAt(end - 1) === 10) end -= 1
+    content = text.slice(0, end)
+  }
   let longest = 0
   for (const match of content.matchAll(/`+/gu)) longest = Math.max(longest, match[0].length)
   const fence = '`'.repeat(Math.max(3, longest + 1))

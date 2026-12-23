@@ -18,6 +18,29 @@ export function isAbsoluteWorkspacePath(path: string): boolean {
   return path.startsWith('/') || isWindowsStylePath(path)
 }
 
+function trimTrailingSeparators(path: string, includeBackslash = true): string {
+  let end = path.length
+  while (end > 0 && (path[end - 1] === '/' || (includeBackslash && path[end - 1] === '\\'))) end -= 1
+  return path.slice(0, end)
+}
+
+function stripLeadingRelativeSeparators(path: string): string {
+  let start = 0
+  while (start < path.length) {
+    const char = path[start]
+    if (char === '/' || char === '\\') {
+      start += 1
+      continue
+    }
+    if (char === '.' && (path[start + 1] === '/' || path[start + 1] === '\\')) {
+      start += 2
+      continue
+    }
+    break
+  }
+  return path.slice(start)
+}
+
 /**
  * Resolve a Workspace-relative path into the Host-facing spelling used by path operations.
  * @param cwd - Session Workspace root, when known.
@@ -28,8 +51,8 @@ export function resolveWorkspacePath(cwd: string | undefined, path: string): str
   if (isAbsoluteWorkspacePath(path)) return path
   if (cwd === undefined || cwd === '') return path
   const separator = isWindowsStylePath(cwd) && cwd.includes('\\') ? '\\' : '/'
-  const base = cwd.replace(/[/\\]+$/, '')
-  const relative = path.replace(/^(?:\.?[/\\])+/, '')
+  const base = trimTrailingSeparators(cwd)
+  const relative = stripLeadingRelativeSeparators(path)
   return `${base}${separator}${relative}`
 }
 
@@ -42,9 +65,9 @@ export function resolveWorkspacePath(cwd: string | undefined, path: string): str
 export function abbreviateHomePath(path: string, home?: string): string {
   if (home === undefined || home === '') return path
   if (isWindowsStylePath(path) || isWindowsStylePath(home)) return path
-  const root = home.replace(/\/+$/, '')
+  const root = trimTrailingSeparators(home, false)
   if (root === '' || root === '/') return path
-  if (path.replace(/\/+$/, '') === root) return '~'
+  if (trimTrailingSeparators(path, false) === root) return '~'
   if (path.startsWith(`${root}/`)) return `~${path.slice(root.length)}`
   return path
 }
@@ -56,7 +79,7 @@ export function abbreviateHomePath(path: string, home?: string): string {
  * @returns the final segment, or an empty string for a separator-only path.
  */
 export function workspaceTitleOf(path: string): string {
-  const trimmed = path.replace(/[/\\]+$/, '')
+  const trimmed = trimTrailingSeparators(path)
   const separator = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'))
   return trimmed.slice(separator + 1)
 }
@@ -71,7 +94,7 @@ export function workspaceTitleOf(path: string): string {
  * @returns the directory prefix (possibly empty) and the final segment.
  */
 export function pathPartsOf(path: string): { readonly directory: string; readonly name: string } {
-  const trimmed = path.replace(/[/\\]+$/, '')
+  const trimmed = trimTrailingSeparators(path)
   if (trimmed === '') return { directory: '', name: path }
   const cut = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\')) + 1
   return { directory: trimmed.slice(0, cut), name: trimmed.slice(cut) }
@@ -102,7 +125,7 @@ export function fileAddressFor(sessionId: string, cwd: string | undefined, path:
  */
 export function relativizeToCwd(text: string, cwd: string | undefined): string {
   if (cwd === undefined || cwd === '') return text
-  const root = cwd.replace(/[/\\]+$/, '')
+  const root = trimTrailingSeparators(cwd)
   if (text.startsWith(`${root}/`) || text.startsWith(`${root}\\`)) return text.slice(root.length + 1)
   return text
 }
