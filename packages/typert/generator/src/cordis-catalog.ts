@@ -434,7 +434,7 @@ function parseJsDoc(raw: string): ParsedJsDoc {
     .replace(/^\/\*\*/, '')
     .replace(/\*\/$/, '')
     .split('\n')
-    .map(line => line.replace(/^\s*\*?\s?/, '').replace(/\s+$/, ''))
+    .map(stripJSDocLine)
   const blocks: string[] = []
   let paragraph: string[] = []
   let list: string[] = []
@@ -492,10 +492,10 @@ function parseJsDoc(raw: string): ParsedJsDoc {
       sink = undefined
       continue
     }
-    const param = /^@param\s+(\[?[\w$]+\]?)\s*(?:[-—–]\s*)?(.*)$/.exec(line)
-    if (param !== null) {
-      const name = (param[1] ?? '').replace(/^\[|\]$/g, '')
-      let value = param[2] ?? ''
+    const param = docParamTag(line)
+    if (param !== undefined) {
+      const name = param.name
+      let value = param.description
       params.set(name, value)
       sink = (text) => {
         value = value === '' ? text : `${value} ${text}`
@@ -503,9 +503,9 @@ function parseJsDoc(raw: string): ParsedJsDoc {
       }
       continue
     }
-    const returnsTag = /^@returns?(?:\s+[-—–]?\s*(.*))?$/.exec(line)
-    if (returnsTag !== null) {
-      let value = returnsTag[1] ?? ''
+    const returnsTag = docTagDescription(line, 'return')
+    if (returnsTag !== undefined) {
+      let value = returnsTag
       returns = value
       sink = (text) => {
         value = value === '' ? text : `${value} ${text}`
@@ -513,9 +513,9 @@ function parseJsDoc(raw: string): ParsedJsDoc {
       }
       continue
     }
-    const throwsTag = /^@throws?(?:\s+[-—–]?\s*(.*))?$/.exec(line)
-    if (throwsTag !== null) {
-      let value = throwsTag[1] ?? ''
+    const throwsTag = docTagDescription(line, 'throw')
+    if (throwsTag !== undefined) {
+      let value = throwsTag
       throws.push(value)
       const index = throws.length - 1
       sink = (text) => {
@@ -528,12 +528,65 @@ function parseJsDoc(raw: string): ParsedJsDoc {
     else sink?.(line.trim())
   }
   return {
-    doc: blocks.join('\n\n').replace(/\{@link\s+([^}]+)\}/g, '$1').trim(),
+    doc: blocks.join('\n\n').replace(/\{@link\s+([^}\s][^}]*)\}/g, '$1').trim(),
     params,
     returns,
     throws,
     deprecated,
   }
+}
+
+function stripJSDocLine(line: string): string {
+  let start = 0
+  while (start < line.length && /\s/u.test(line[start] ?? '')) start += 1
+  if (line[start] === '*') {
+    start += 1
+    if (start < line.length && /\s/u.test(line[start] ?? '')) start += 1
+  }
+  let end = line.length
+  while (end > start && /\s/u.test(line[end - 1] ?? '')) end -= 1
+  return line.slice(start, end)
+}
+
+function docParamTag(line: string): { name: string; description: string } | undefined {
+  if (!line.startsWith('@param')) return undefined
+  let index = '@param'.length
+  if (index >= line.length || !/\s/u.test(line[index] ?? '')) return undefined
+  while (index < line.length && /\s/u.test(line[index] ?? '')) index += 1
+  const nameStart = index
+  if (line[index] === '[') index += 1
+  const wordStart = index
+  while (index < line.length) {
+    const code = line.charCodeAt(index)
+    if (!(code === 36 || code === 95 || (code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122))) break
+    index += 1
+  }
+  if (index === wordStart) return undefined
+  if (line[index] === ']') index += 1
+  let name = line.slice(nameStart, index)
+  if (name.startsWith('[')) name = name.slice(1)
+  if (name.endsWith(']')) name = name.slice(0, -1)
+  while (index < line.length && /\s/u.test(line[index] ?? '')) index += 1
+  if (line[index] === '-' || line[index] === '—' || line[index] === '–') {
+    index += 1
+    while (index < line.length && /\s/u.test(line[index] ?? '')) index += 1
+  }
+  return { name, description: line.slice(index) }
+}
+
+function docTagDescription(line: string, tag: 'return' | 'throw'): string | undefined {
+  const prefix = `@${tag}`
+  if (!line.startsWith(prefix)) return undefined
+  let start = prefix.length
+  if (line[start] === 's') start += 1
+  if (start < line.length && !/\s/u.test(line[start] ?? '')) return undefined
+  if (start === line.length) return ''
+  while (start < line.length && /\s/u.test(line[start] ?? '')) start += 1
+  if (line[start] === '-' || line[start] === '—' || line[start] === '–') {
+    start += 1
+    while (start < line.length && /\s/u.test(line[start] ?? '')) start += 1
+  }
+  return line.slice(start)
 }
 
 function checkParams(
