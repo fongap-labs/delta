@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-tool-lsp",
   "description": "Model-facing read-only LSP navigation tool for Delta: four operations, one-based UTF-16 positions, and bounded output rendering.",
-  "version": "0.2.3-alpha.2",
+  "version": "0.3.0-rc.5",
   "publishConfig": {
     "access": "public"
   },

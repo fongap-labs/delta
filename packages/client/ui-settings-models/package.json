@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-client-ui-settings-models",
   "description": "Custom model API settings over the existing settings and credential joins",
-  "version": "0.2.3-alpha.2",
+  "version": "0.3.0-rc.5",
   "publishConfig": {
     "access": "public"
   },

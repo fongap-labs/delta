@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "generator": "scripts/acceptance/native-plugins.mjs --write-matrix",
-  "runtime_version": "0.2.3-alpha.2",
+  "runtime_version": "0.3.0-rc.5",
   "environment": {
     "dsh_installed": false,
     "profile": "isolated temporary profile booted from built repository with native-plugin-acceptance"
@@ -10,8 +10,8 @@
     {
       "source": "official",
       "name": "@deepseek-ai/dsh-subagent-claude-code",
-      "version": "0.2.3-alpha.2",
-      "integrity": "sha512-TyU0AYPO+fN9zJ9BTxbMrbMGRoMiVuiRTkxg+iQTAQdQPBGkgs8Dn0xSTcejEiwDlkPzlr7zbNX7A/2O+W10oQ==",
+      "version": "0.3.0-rc.5",
+      "integrity": "sha512-Ia6T/kYilBkuaFSfrsgHjtCDZCFAwrHSC8/UrGzMzG0lsaEUGaelMJZY9qa9jGjTWU1ReNqmCMlFGbb7VyhGMg==",
       "manifest": {
         "bundle_patch": "./cordis.patch.yml",
         "client": null,
@@ -19,23 +19,23 @@
         "dsh_peer_constraints": [
           {
             "name": "@deepseek-ai/dsh-llm",
-            "range": "0.2.3-alpha.2"
+            "range": "0.3.0-rc.5"
           },
           {
             "name": "@deepseek-ai/dsh-session",
-            "range": "0.2.3-alpha.2"
+            "range": "0.3.0-rc.5"
           },
           {
             "name": "@deepseek-ai/dsh-subagent",
-            "range": "0.2.3-alpha.2"
+            "range": "0.3.0-rc.5"
           },
           {
             "name": "@deepseek-ai/dsh-subprocess",
-            "range": "0.2.3-alpha.2"
+            "range": "0.3.0-rc.5"
           },
           {
             "name": "@deepseek-ai/dsh-timeout",
-            "range": "0.2.3-alpha.2"
+            "range": "0.3.0-rc.5"
           }
         ]
       },

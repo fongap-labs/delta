@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-lsp",
   "description": "Abstract LSP capability seam for Delta's plugin runtime: provider selection by extension, four normalized read-only navigation operations, and structured errors.",
-  "version": "0.2.3-alpha.2",
+  "version": "0.3.0-rc.5",
   "publishConfig": {
     "access": "public"
   },
