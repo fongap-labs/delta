@@ -1,4 +1,5 @@
 name: DSH upstream candidate validation
+run-name: "DSH ${{ inputs.candidate_version }} ${{ inputs.tier }} PR #${{ inputs.target_pr_number }} ${{ inputs.target_head_sha }}"
 
 on:
   workflow_dispatch:
