@@ -137,27 +137,39 @@ function loadCandidate(options) {
   if (typeof candidate.tag !== 'string' || typeof candidate.version !== 'string' || !FULL_SHA.test(candidate.commit ?? '')) {
     throw new Error('upstream-source-review.json does not identify a valid candidate')
   }
+  const baselineTag = review?.baseline?.tag
+  const baselineCommit = review?.baseline?.commit
+  if (typeof baselineTag !== 'string' || !baselineTag.startsWith('dsh-v') || !FULL_SHA.test(baselineCommit ?? '')) {
+    throw new Error('upstream-source-review.json does not identify a valid baseline')
+  }
   if (options.candidateTag !== undefined || options.candidateVersion !== undefined || options.candidateSha !== undefined) {
     if (options.candidateTag !== candidate.tag || options.candidateVersion !== candidate.version || options.candidateSha !== candidate.commit) {
       throw new Error('candidate arguments do not match the reviewed upstream-source-review.json candidate')
     }
   }
-  return candidate
+  return {
+    ...candidate,
+    baseline: {
+      tag: baselineTag,
+      version: baselineTag.slice('dsh-v'.length),
+      commit: baselineCommit,
+    },
+  }
 }
 
-function prepareSource(workDir, candidate) {
+function prepareSource(workDir, candidate, directoryName = 'source') {
   mkdirSync(workDir, { recursive: true })
-  const sourceDir = join(workDir, 'source')
+  const sourceDir = join(workDir, directoryName)
   if (!existsSync(join(sourceDir, '.git'))) {
     const clone = runCommand('git', [
       'clone', '--depth', '1', '--branch', candidate.tag, '--single-branch', UPSTREAM_URL, sourceDir,
     ], workDir, scrubbedEnv(), 600_000)
-    if (!clone.ok) throw new Error(`isolated candidate clone failed: ${clone.tail.join(' | ').slice(-1200)}`)
+    if (!clone.ok) throw new Error(`isolated ${candidate.tag} clone failed: ${clone.tail.join(' | ').slice(-1200)}`)
   }
   const head = git(['rev-parse', 'HEAD'], sourceDir)
-  if (head !== candidate.commit) throw new Error(`isolated source HEAD ${head} does not match candidate ${candidate.commit}`)
+  if (head !== candidate.commit) throw new Error(`isolated source HEAD ${head} does not match ${candidate.tag} ${candidate.commit}`)
   const status = git(['status', '--porcelain'], sourceDir)
-  if (status !== '') throw new Error(`isolated candidate source is not clean: ${status.slice(0, 400)}`)
+  if (status !== '') throw new Error(`isolated ${candidate.tag} source is not clean: ${status.slice(0, 400)}`)
   return sourceDir
 }
 
@@ -278,19 +290,30 @@ function measureCliStartup(cli, env) {
   return samples[Math.floor(samples.length / 2)]
 }
 
-function runPerformanceCheck(sourceDir, workDir) {
+function runPerformanceCheck(sourceDir, baselineDir, workDir, candidate, baseline) {
   const candidateCli = join(sourceDir, 'apps', 'cli', 'lib', 'bin.js')
-  const deltaCli = join(ROOT, 'apps', 'cli', 'lib', 'bin.js')
-  if (!existsSync(deltaCli)) return { ok: false, detail: `missing Delta baseline CLI ${deltaCli}; run pnpm run build first` }
-  const home = freshHome(workDir, 'home-performance')
-  const env = scrubbedEnv({ DELTA_HOME: home, DSH_HOME: home })
-  const baseline = measureCliStartup(deltaCli, env)
-  const candidate = measureCliStartup(candidateCli, env)
-  const ratio = candidate / baseline
-  if (candidate > baseline * 1.25) {
-    return { ok: false, detail: `candidate CLI startup median ${candidate}ms exceeds 1.25x Delta baseline ${baseline}ms (${ratio.toFixed(2)}x)` }
+  const baselineCli = join(baselineDir, 'apps', 'cli', 'lib', 'bin.js')
+  if (!existsSync(candidateCli)) return { ok: false, detail: `missing candidate CLI ${candidateCli}` }
+  if (!existsSync(baselineCli)) return { ok: false, detail: `missing baseline CLI ${baselineCli}` }
+  const candidateHome = freshHome(workDir, 'home-performance-candidate')
+  const baselineHome = freshHome(workDir, 'home-performance-baseline')
+  const candidateMedian = measureCliStartup(candidateCli, scrubbedEnv({
+    DELTA_HOME: candidateHome, DSH_HOME: candidateHome,
+  }))
+  const baselineMedian = measureCliStartup(baselineCli, scrubbedEnv({
+    DELTA_HOME: baselineHome, DSH_HOME: baselineHome,
+  }))
+  const ratio = candidateMedian / baselineMedian
+  if (candidateMedian > baselineMedian * 1.25) {
+    return {
+      ok: false,
+      detail: `candidate CLI startup median ${candidateMedian}ms exceeds 1.25x ${baseline.tag} baseline ${baselineMedian}ms (${ratio.toFixed(2)}x; ${candidate.tag} vs ${baseline.tag})`,
+    }
   }
-  return { ok: true, detail: `candidate CLI startup median ${candidate}ms vs Delta baseline ${baseline}ms (${ratio.toFixed(2)}x)` }
+  return {
+    ok: true,
+    detail: `candidate CLI startup median ${candidateMedian}ms vs ${baseline.tag} baseline ${baselineMedian}ms (${ratio.toFixed(2)}x)`,
+  }
 }
 
 function statusCheck(check, status, reason = null) {
@@ -336,7 +359,13 @@ async function evaluateCheck(check, context) {
       return statusCheck(check, result.ok ? 'PASS' : 'FAIL', result.detail)
     }
     if (check.id === 'performance.regression.linux') {
-      const result = runPerformanceCheck(sourceDir, workDir)
+      const baseline = candidate.baseline
+      const baselineDir = prepareSource(workDir, baseline, 'baseline-source')
+      const baselineBuild = buildCandidate(baselineDir, workDir, baseline)
+      if (!baselineBuild.ok) {
+        return statusCheck(check, 'FAIL', `upstream baseline ${baseline.tag} build failed: ${baselineBuild.detail}`)
+      }
+      const result = runPerformanceCheck(sourceDir, baselineDir, workDir, candidate, baseline)
       return statusCheck(check, result.ok ? 'PASS' : 'FAIL', result.detail)
     }
     if (check.id === `data.compatibility.${suffix}`) {

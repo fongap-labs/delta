@@ -88,6 +88,11 @@ jobs:
           set -Eeuo pipefail
           pnpm run build:artifacts
 
+      - name: Prepare Linux bubblewrap for the candidate sandbox smoke
+        if: matrix.platform == 'linux-x64'
+        shell: bash
+        run: bash scripts/prepare-ci-bubblewrap.sh
+
       - name: Run isolated candidate acceptance
         shell: bash
         env:

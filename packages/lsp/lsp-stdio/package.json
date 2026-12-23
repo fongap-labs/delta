@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-lsp-stdio",
   "description": "Opt-in stdio language-server provider for Delta's LSP seam: explicit commands, bounded JSON-RPC, workspace-confined source reads, and managed subprocess lifecycle.",
-  "version": "0.2.3-alpha.2",
+  "version": "0.3.0-rc.5",
   "publishConfig": {
     "access": "public"
   },

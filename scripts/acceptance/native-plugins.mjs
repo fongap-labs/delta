@@ -20,7 +20,7 @@ const WRITE_MATRIX = process.argv.includes('--write-matrix')
 const OFFICIAL = {
   source: 'official',
   name: '@deepseek-ai/dsh-subagent-claude-code',
-  version: '0.2.3-alpha.2',
+  version: '0.3.0-rc.5',
   tool: 'subagent_claude_code',
 }
 const THIRD_PARTY = {
