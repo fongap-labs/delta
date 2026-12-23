@@ -61,9 +61,14 @@ function inputFingerprint(root, inputs) {
 /** Bind evidence validity to the current HEAD and its history. */
 function gitContext(root) {
   const headSha = git(root, ['rev-parse', 'HEAD'])
+  const fingerprints = new Map()
   return {
     headSha,
-    computeInputFingerprint: inputs => inputFingerprint(root, inputs),
+    computeInputFingerprint(inputs) {
+      const key = JSON.stringify(inputs)
+      if (!fingerprints.has(key)) fingerprints.set(key, inputFingerprint(root, inputs))
+      return fingerprints.get(key)
+    },
     isAncestor(ancestor, descendant) {
       try {
         git(root, ['merge-base', '--is-ancestor', ancestor, descendant])

@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   dependencySatisfied,
+  hasValidPassingEvidence,
   isPhasePriorityActive,
   selectNextTask,
   syncTaskStatuses,
@@ -81,6 +82,28 @@ describe('dependencySatisfied', () => {
     expect(dependencySatisfied(task('G1', { phase: 'P2' }), dependency)).toBe(false)
     expect(dependencySatisfied(task('G62', { phase: 'P1' }), { status: 'pending', phase: 'P1' })).toBe(false)
     expect(dependencySatisfied(task('G62', { phase: 'P1' }), { status: 'verification_pending', phase: 'P2' })).toBe(false)
+  })
+})
+
+describe('hasValidPassingEvidence', () => {
+  it('requires valid passing evidence for every declared command', () => {
+    const first = evidence()
+    const second = { ...evidence(), command: 'cmd-2' }
+    const item = { ...acceptance(), commands: ['cmd', 'cmd-2'], evidence: [first, second] }
+
+    expect(hasValidPassingEvidence(item, context)).toBe(true)
+    expect(hasValidPassingEvidence({ ...item, evidence: [first] }, context)).toBe(false)
+    expect(hasValidPassingEvidence({ ...item, evidence: [first, { ...second, result: 'failed', exit_status: 1 }] }, context)).toBe(false)
+  })
+
+  it('lets the latest valid result for each command decide the acceptance item', () => {
+    const item = acceptance()
+    const failed = { ...evidence(), result: 'failed' as const, exit_status: 1, recorded_at: '2026-12-19T00:00:01.000Z' }
+    const passed = { ...evidence(), recorded_at: '2026-12-19T00:00:02.000Z' }
+
+    expect(hasValidPassingEvidence({ ...item, evidence: [evidence(), failed] }, context)).toBe(false)
+    expect(hasValidPassingEvidence({ ...item, evidence: [failed, passed] }, context)).toBe(true)
+    expect(hasValidPassingEvidence({ ...item, commands: [], evidence: [] }, context)).toBe(false)
   })
 })
 

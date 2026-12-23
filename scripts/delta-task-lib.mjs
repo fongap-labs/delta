@@ -151,16 +151,28 @@ export function evidenceIssue(evidence, acceptance, context) {
 }
 
 /**
- * Whether one acceptance item has at least one valid passing evidence entry.
+ * Whether every declared command has a latest valid passing evidence entry.
  * @param acceptance - acceptance item to check
  * @param context - HEAD sha plus git ancestry and changed-file queries
- * @returns true when the item is proven at HEAD
+ * @returns true when all commands are proven at HEAD
  */
 export function hasValidPassingEvidence(acceptance, context) {
-  return acceptance.evidence.some(evidence =>
-    evidence.result === 'passed'
-    && evidence.exit_status === 0
-    && evidenceIssue(evidence, acceptance, context) === null)
+  if (acceptance.commands.length === 0) return false
+
+  const latestByCommand = new Map()
+  for (const evidence of acceptance.evidence) {
+    if (!acceptance.commands.includes(evidence?.command)
+      || evidenceIssue(evidence, acceptance, context) !== null) continue
+    const latest = latestByCommand.get(evidence.command)
+    if (latest === undefined || Date.parse(evidence.recorded_at) >= Date.parse(latest.recorded_at)) {
+      latestByCommand.set(evidence.command, evidence)
+    }
+  }
+
+  return acceptance.commands.every(command => {
+    const latest = latestByCommand.get(command)
+    return latest?.result === 'passed' && latest.exit_status === 0
+  })
 }
 
 /** Validate the optional PR reference shared by tasks and evidence. */

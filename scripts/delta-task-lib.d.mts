@@ -99,10 +99,10 @@ export function matchesInput(file: string, input: string): boolean
 export function evidenceIssue(evidence: TaskEvidence, acceptance: TaskAcceptance, context: TaskContext): string | null
 
 /**
- * Whether one acceptance item has at least one valid passing evidence entry.
+ * Whether every declared command has a latest valid passing evidence entry.
  * @param acceptance - acceptance item to check
  * @param context - HEAD sha plus git ancestry and changed-file queries
- * @returns true when the item is proven at HEAD
+ * @returns true when all commands are proven at HEAD
  */
 export function hasValidPassingEvidence(acceptance: TaskAcceptance, context: TaskContext): boolean
 
