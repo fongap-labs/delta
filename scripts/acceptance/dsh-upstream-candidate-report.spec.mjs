@@ -112,6 +112,25 @@ test('tier checks keep missing L3 checks blocking and reject invalid acceptance 
   assert.ok(invalid.every(check => check.status === 'BLOCKED' && check.error_code === 'CANDIDATE_ACCEPTANCE_INVALID'))
 })
 
+test('source review accepts scoped path prefix rules and rejects malformed or unused prefixes', () => {
+  const withPrefix = {
+    ...sourceReview,
+    prefixRules: [{ prefix: 'packages/a/tmp/', decision: 'REJECT', reason: 'excluded' }],
+  }
+  const changed = [...changedSourcePaths, 'packages/a/tmp/file.ts']
+  assert.equal(evaluateSourceReview(withPrefix, sourceReviewExpected, changed).status, 'PASS')
+  const malformed = {
+    ...sourceReview,
+    prefixRules: [{ prefix: 'packages/a/tmp', decision: 'REJECT', reason: 'excluded' }],
+  }
+  assert.equal(evaluateSourceReview(malformed, sourceReviewExpected, changed).status, 'FAIL')
+  const unused = {
+    ...sourceReview,
+    prefixRules: [{ prefix: 'packages/a/unused/', decision: 'REJECT', reason: 'excluded' }],
+  }
+  assert.equal(evaluateSourceReview(unused, sourceReviewExpected, changedSourcePaths).status, 'FAIL')
+})
+
 test('candidate validation runs L2/L3 platform acceptance jobs and merges reports by candidate identity', () => {
   const workflow = readFileSync('.github/workflows/dsh-upstream-validation.yml', 'utf8')
   assert.match(workflow, /matrix:\n\s+include:\n\s+- platform: linux-x64\n\s+os: ubuntu-24\.04\n\s+- platform: windows-x64\n\s+os: windows-latest/u)

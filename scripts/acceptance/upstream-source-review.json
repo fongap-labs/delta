@@ -465,6 +465,13 @@
       "packages/workspace/workspace/package.json"
     ]
   },
+  "prefixRules": [
+    {
+      "prefix": "packages/experimental/webworker-runtime/tests/fixtures/vfs-example/",
+      "decision": "REJECT",
+      "reason": "packages/experimental is excluded from the locked Delta workspace surface by engine/lock.json."
+    }
+  ],
   "paths": {
     "apps/web/tests/preview-boot.e2e.ts": {
       "decision": "DEFER",
@@ -503,14 +510,6 @@
       "reason": "packages/experimental is excluded from the locked Delta workspace surface by engine/lock.json."
     },
     "packages/experimental/webworker-runtime/README.zh.md": {
-      "decision": "REJECT",
-      "reason": "packages/experimental is excluded from the locked Delta workspace surface by engine/lock.json."
-    },
-    "packages/experimental/webworker-runtime/tests/fixtures/vfs-example/home/sessions/--dsh-workspace--/preview-showcase/session.v4.jsonl": {
-      "decision": "REJECT",
-      "reason": "packages/experimental is excluded from the locked Delta workspace surface by engine/lock.json."
-    },
-    "packages/experimental/webworker-runtime/tests/fixtures/vfs-example/home/storages/session_projcache.json": {
       "decision": "REJECT",
       "reason": "packages/experimental is excluded from the locked Delta workspace surface by engine/lock.json."
     },

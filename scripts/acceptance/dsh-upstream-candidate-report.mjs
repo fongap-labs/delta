@@ -259,12 +259,19 @@ export function evaluateSourceReview(review, expected, changedPaths) {
   if (explicitPaths.some(([path, entry]) => path.length === 0 || !validReviewDecision(entry))) {
     return invalid('Source review contains an invalid explicit path or decision.')
   }
+  const prefixRules = review.prefixRules ?? []
+  if (!Array.isArray(prefixRules) || prefixRules.some(rule => !validReviewDecision(rule)
+    || typeof rule.prefix !== 'string' || rule.prefix.length === 0 || !rule.prefix.endsWith('/')
+    || rule.prefix.startsWith('/') || rule.prefix.includes('..'))) {
+    return invalid('Source review prefix rules are invalid.')
+  }
   const reviewed = new Set([...manifestPaths, ...explicitPaths.map(([path]) => path)])
   if (reviewed.size !== manifestPaths.size + explicitPaths.length) {
     return invalid('Source review manifest and explicit path sets overlap.')
   }
+  const prefixCovered = path => prefixRules.some(rule => path.startsWith(rule.prefix))
   const changed = new Set(changedPaths)
-  const missing = changedPaths.filter(path => !reviewed.has(path))
+  const missing = changedPaths.filter(path => !reviewed.has(path) && !prefixCovered(path))
   if (missing.length > 0) {
     return {
       status: 'REVIEW_REQUIRED',
@@ -276,10 +283,14 @@ export function evaluateSourceReview(review, expected, changedPaths) {
   if (stale.length > 0) {
     return invalid(`Source review contains paths outside the candidate diff: ${stale.slice(0, 10).join(', ')}${stale.length > 10 ? ', …' : ''}.`)
   }
+  const unusedPrefixes = prefixRules.filter(rule => !changedPaths.some(path => path.startsWith(rule.prefix)))
+  if (unusedPrefixes.length > 0) {
+    return invalid(`Source review contains unused prefix rules: ${unusedPrefixes.map(rule => rule.prefix).join(', ')}.`)
+  }
   return {
     status: 'PASS',
     errorCode: null,
-    reason: `${changedPaths.length} changed source path(s) reviewed: ${manifestPaths.size} version-only manifest(s), ${explicitPaths.length} explicit path decision(s).`,
+    reason: `${changedPaths.length} changed source path(s) reviewed: ${manifestPaths.size} version-only manifest(s), ${explicitPaths.length} explicit path decision(s), ${prefixRules.length} path prefix rule(s).`,
   }
 }
 
