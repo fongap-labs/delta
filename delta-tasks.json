@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-22T23:40:13.622Z",
+  "last_updated": "2026-12-23T00:00:37.500Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -27073,6 +27073,54 @@
               "artifact_digest": "sha256:a88136ddad3448979bf2dded3be95717c160f0e3fa97446e45401860fa98501e",
               "input_fingerprint": "sha256:f0c1a4d2f5beb989bf847bbb8dd4108cdeb4359a6c98d6691f3431e4a423cb53",
               "recorded_at": "2026-12-22T23:40:13.621Z",
+              "pr": null
+            },
+            {
+              "source_sha": "60c9f169e1a453d9bcaf5cff48c7667a5f82d31c",
+              "command": "node scripts/acceptance/dsh-upstream-candidate-report.mjs --self-test",
+              "test_entry": "scripts/acceptance/dsh-upstream-candidate-report.mjs",
+              "environment": "linux-x64 node-v24.22.3",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:02ee3c7a9b3b03a2e424008dbaad64e33ed447a70a24e58f6d5c0dbdeaa0163f",
+              "input_fingerprint": "sha256:7aeaa8f81d8e5adfd5d8d94b310277655ae7f054a8d7ee14798fa892673ae9cd",
+              "recorded_at": "2026-12-23T00:00:36.137Z",
+              "pr": null
+            },
+            {
+              "source_sha": "60c9f169e1a453d9bcaf5cff48c7667a5f82d31c",
+              "command": "node --test scripts/acceptance/dsh-upstream-candidate-report.spec.mjs",
+              "test_entry": "scripts/acceptance/dsh-upstream-candidate-report.mjs",
+              "environment": "linux-x64 node-v24.22.3",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:7d1f0eed159b14829b7d6ad8ae6f06743af8f30f0f4a22f99361db7df537f11c",
+              "input_fingerprint": "sha256:7aeaa8f81d8e5adfd5d8d94b310277655ae7f054a8d7ee14798fa892673ae9cd",
+              "recorded_at": "2026-12-23T00:00:36.421Z",
+              "pr": null
+            },
+            {
+              "source_sha": "60c9f169e1a453d9bcaf5cff48c7667a5f82d31c",
+              "command": "node scripts/acceptance/upstream-surface.mjs",
+              "test_entry": "scripts/acceptance/dsh-upstream-candidate-report.mjs",
+              "environment": "linux-x64 node-v24.22.3",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:505866a04d501550be0b42d597fadb336890e4e36ecfee356b0f0c2bc1acc08a",
+              "input_fingerprint": "sha256:7aeaa8f81d8e5adfd5d8d94b310277655ae7f054a8d7ee14798fa892673ae9cd",
+              "recorded_at": "2026-12-23T00:00:37.396Z",
+              "pr": null
+            },
+            {
+              "source_sha": "60c9f169e1a453d9bcaf5cff48c7667a5f82d31c",
+              "command": "node scripts/acceptance/upstream-decisions.mjs",
+              "test_entry": "scripts/acceptance/dsh-upstream-candidate-report.mjs",
+              "environment": "linux-x64 node-v24.22.3",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:a88136ddad3448979bf2dded3be95717c160f0e3fa97446e45401860fa98501e",
+              "input_fingerprint": "sha256:7aeaa8f81d8e5adfd5d8d94b310277655ae7f054a8d7ee14798fa892673ae9cd",
+              "recorded_at": "2026-12-23T00:00:37.499Z",
               "pr": null
             }
           ]
