@@ -137,6 +137,8 @@ test('candidate validation runs L2/L3 platform acceptance jobs and merges report
   assert.match(workflow, /if: inputs\.tier != 'L1'/u)
   assert.match(workflow, /node scripts\/acceptance\/dsh-upstream-candidate-acceptance\.mjs/u)
   assert.match(workflow, /--acceptance-dir "\$DSH_ACCEPTANCE_DIR"/u)
+  assert.match(workflow, /name: Fetch immutable target base and head commits/u)
+  assert.match(workflow, /git fetch --no-tags origin "\$sha"/u)
   assert.match(workflow, /name: dsh-acceptance-\$\{\{ inputs\.target_pr_number \}\}-\$\{\{ inputs\.target_head_sha \}\}-\$\{\{ inputs\.tier \}\}-\$\{\{ matrix\.platform \}\}/u)
   assert.match(workflow, /name: dsh-validation-\$\{\{ inputs\.target_pr_number \}\}-\$\{\{ inputs\.target_head_sha \}\}-\$\{\{ inputs\.tier \}\}/u)
   assert.match(workflow, /actions\/download-artifact@/u)

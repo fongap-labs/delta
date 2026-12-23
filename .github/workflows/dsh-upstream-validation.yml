@@ -128,6 +128,24 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Fetch immutable target base and head commits
+        env:
+          DSH_TARGET_BASE_SHA: ${{ inputs.target_base_sha }}
+          DSH_TARGET_HEAD_SHA: ${{ inputs.target_head_sha }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          for sha in "$DSH_TARGET_BASE_SHA" "$DSH_TARGET_HEAD_SHA"; do
+            if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::Invalid immutable target commit identity." >&2
+              exit 1
+            fi
+            if ! git cat-file -e "${sha}^{commit}" 2>/dev/null; then
+              git fetch --no-tags origin "$sha"
+            fi
+            git cat-file -e "${sha}^{commit}"
+          done
+
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
