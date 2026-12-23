@@ -15,8 +15,7 @@ const { AW_PACKAGE_ARCHIVE: archiveName, AW_PACKAGE_LAUNCHER: launcherName,
   AW_PACKAGE_EXECUTABLE: executableName, AW_PACKAGE_CLI: cliName } = process.env
 if (!archiveName || !launcherName || !executableName || !cliName) throw new Error('Missing central packaging names')
 const archive = resolve(values['output-dir'], archiveName)
-const sevenZip = join(process.env.ProgramFiles, '7-Zip', '7z.exe')
-const hasSevenZip = existsSync(sevenZip)
+if (!/^[A-Za-z0-9_-]+\.cmd$/i.test(cliName)) throw new Error('Invalid portable CLI name')
 const extractionRoot = mkdtempSync(join(tmpdir(), 'Delta portable acceptance '))
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, { stdio: 'inherit', timeout: 300000, windowsHide: true, ...options })
@@ -31,13 +30,8 @@ function files(root, path = root) {
   })
 }
 try {
-  if (hasSevenZip) {
-    run(sevenZip, ['t', archive])
-    run(sevenZip, ['x', archive, '-o' + extractionRoot, '-y'])
-  } else {
-    run('tar.exe', ['-tf', archive], { stdio: 'ignore' })
-    run('tar.exe', ['-xf', archive, '-C', extractionRoot], { stdio: 'ignore' })
-  }
+  run('tar.exe', ['-tf', archive], { stdio: 'ignore' })
+  run('tar.exe', ['-xf', archive, '-C', extractionRoot], { stdio: 'ignore' })
   const roots = readdirSync(extractionRoot, { withFileTypes: true })
   const directory = roots.length === 1 && roots[0].isDirectory() && !roots[0].isSymbolicLink()
     ? join(extractionRoot, roots[0].name) : extractionRoot
