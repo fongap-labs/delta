@@ -112,6 +112,17 @@ test('tier checks keep missing L3 checks blocking and reject invalid acceptance 
   assert.ok(invalid.every(check => check.status === 'BLOCKED' && check.error_code === 'CANDIDATE_ACCEPTANCE_INVALID'))
 })
 
+test('candidate validation runs L2/L3 platform acceptance jobs and merges reports by candidate identity', () => {
+  const workflow = readFileSync('.github/workflows/dsh-upstream-validation.yml', 'utf8')
+  assert.match(workflow, /matrix:\n\s+include:\n\s+- platform: linux-x64\n\s+os: ubuntu-24\.04\n\s+- platform: windows-x64\n\s+os: windows-latest/u)
+  assert.match(workflow, /if: inputs\.tier != 'L1'/u)
+  assert.match(workflow, /node scripts\/acceptance\/dsh-upstream-candidate-acceptance\.mjs/u)
+  assert.match(workflow, /--acceptance-dir "\$DSH_ACCEPTANCE_DIR"/u)
+  assert.match(workflow, /name: dsh-acceptance-\$\{\{ inputs\.target_pr_number \}\}-\$\{\{ inputs\.target_head_sha \}\}-\$\{\{ inputs\.tier \}\}-\$\{\{ matrix\.platform \}\}/u)
+  assert.match(workflow, /name: dsh-validation-\$\{\{ inputs\.target_pr_number \}\}-\$\{\{ inputs\.target_head_sha \}\}-\$\{\{ inputs\.tier \}\}/u)
+  assert.match(workflow, /actions\/download-artifact@/u)
+})
+
 test('candidate validation runs the trusted custom workflow without candidate-write permissions', () => {
   const workflow = readFileSync('.github/workflows/dsh-upstream-validation.yml', 'utf8')
   assert.match(workflow, /^on:\n  workflow_dispatch:/mu)
