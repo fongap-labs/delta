@@ -1,0 +1,69 @@
+name: DSH engine mirror sync
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_tag:
+        description: Immutable upstream release tag resolved by existing discovery
+        required: true
+        type: string
+      candidate_version:
+        description: SemVer version resolved by existing discovery
+        required: true
+        type: string
+      candidate_sha:
+        description: Immutable upstream commit SHA resolved by existing discovery
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: dsh-engine-mirror
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Synchronize pure engine/dsh mirror
+    if: github.repository == 'fongap-labs/delta' && github.ref == 'refs/heads/custom'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - name: Check out trusted mirror verifier
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+
+      - name: Mint scoped mirror branch writer
+        id: writer
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.AW_DSH_MIRROR_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AW_DSH_MIRROR_APP_PRIVATE_KEY }}
+          owner: fongap-labs
+          repositories: delta
+          permission-contents: write
+          permission-workflows: write
+
+      - name: Synchronize the pure engine mirror
+        env:
+          DSH_MIRROR_TAG: ${{ inputs.candidate_tag }}
+          DSH_MIRROR_VERSION: ${{ inputs.candidate_version }}
+          DSH_MIRROR_SHA: ${{ inputs.candidate_sha }}
+          AW_DSH_MIRROR_TOKEN: ${{ steps.writer.outputs.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node scripts/acceptance/dsh-engine-mirror.mjs \
+            --candidate-tag "$DSH_MIRROR_TAG" \
+            --candidate-version "$DSH_MIRROR_VERSION" \
+            --candidate-sha "$DSH_MIRROR_SHA"
