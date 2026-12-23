@@ -19,46 +19,19 @@ import { join } from 'node:path'
 const DELTA = 'fongap-labs/delta'
 const ACTION_WORKER = 'fongap-labs/action-worker'
 const WORKFLOW_PATH = '.github/workflows/dsh-upstream-validation.yml'
-const CANDIDATE = {
+const UPSTREAM = {
   repository: 'deepseek-ai/deepseek-harness',
   tag: 'dsh-v0.3.0-rc.5',
   version: '0.3.0-rc.5',
-  commit: '42235f1263a2e7bd2e07617d27f498dcbb77a261',
 }
-const TARGET = {
-  branch: 'custom',
-  pr: 487,
-  base: '994803b59b7a70eb93d9f7ce308e97f7c1578737',
-  head: '429673d68c5a4882398fdba9f92757ec083498bf',
-}
-const EXPECTED_CANDIDATE_LOCK_DIGEST = 'sha256:d1673d4f5633c9de2e610feb124aca8d6f7d9c9e7c607f419490585dfbe58876'
+const TARGET = { branch: 'custom', pr: 487 }
+const FULL_SHA = /^[0-9a-f]{40}$/u
 const SHA256 = /^sha256:[0-9a-f]{64}$/u
 
 const VALIDATION_RUNS = [
-  {
-    tier: 'L1',
-    runId: 51425892162,
-    attempt: 1,
-    verifierSha: '1a6d284266b337bf8c45701ab0c70dbc2fd22c66',
-    artifact: `dsh-validation-${TARGET.pr}-${TARGET.head}-L1`,
-    expectedChecks: 5,
-  },
-  {
-    tier: 'L2',
-    runId: 51426608821,
-    attempt: 1,
-    verifierSha: '1a6d284266b337bf8c45701ab0c70dbc2fd22c66',
-    artifact: `dsh-validation-${TARGET.pr}-${TARGET.head}-L2`,
-    expectedChecks: 10,
-  },
-  {
-    tier: 'L3',
-    runId: 51433435322,
-    attempt: 2,
-    verifierSha: '244fa562511f679dc1e851be04fd87fd82db9872',
-    artifact: `dsh-validation-${TARGET.pr}-${TARGET.head}-L3`,
-    expectedChecks: 17,
-  },
+  { tier: 'L1', runId: 51425892162, attempt: 1, expectedChecks: 5 },
+  { tier: 'L2', runId: 51426608821, attempt: 1, expectedChecks: 10 },
+  { tier: 'L3', runId: 51433435322, attempt: 2, expectedChecks: 17 },
 ]
 
 const CONSUMPTION_RUNS = [
@@ -79,7 +52,11 @@ const CONSUMPTION_RUNS = [
   },
 ]
 
-function gh(args) {
+function sha256(value) {
+  return `sha256:${createHash('sha256').update(value, 'utf8').digest('hex')}`
+}
+
+function gh(args, { raw = false } = {}) {
   const result = spawnSync('gh', args, {
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
@@ -89,26 +66,94 @@ function gh(args) {
   if (result.error) throw result.error
   if (result.status !== 0) {
     const detail = `${result.stderr ?? ''}${result.stdout ?? ''}`.trim().slice(-800)
-    throw new Error(`gh ${args.slice(0, 3).join(' ')} failed (${String(result.status)}): ${detail}`)
+    throw new Error(`gh ${args.slice(0, 4).join(' ')} failed (${String(result.status)}): ${detail}`)
   }
-  return (result.stdout ?? '').trim()
+  return raw ? result.stdout ?? '' : (result.stdout ?? '').trim()
 }
 
 function ghJson(path) {
   return JSON.parse(gh(['api', path]))
 }
 
-function expectedRunName(tier) {
-  return `DSH ${CANDIDATE.version} ${tier} PR #${TARGET.pr} base-${TARGET.base} head-${TARGET.head}`
+function ghRaw(path) {
+  return gh(['api', '-H', 'Accept: application/vnd.github.raw', path], { raw: true })
 }
 
-function downloadValidationReport(spec) {
+function parseEngineLock(raw, label) {
+  let lock
+  try { lock = JSON.parse(raw) } catch { throw new Error(`${label} is not valid JSON`) }
+  assert.equal(lock?.schema_version, 1, `${label}: invalid schema version`)
+  assert.equal(lock?.engine?.repository, `https://github.com/${UPSTREAM.repository}`, `${label}: unexpected repository`)
+  assert.equal(lock?.source?.mode, 'fixed-commit', `${label}: lock is not fixed-commit`)
+  assert.match(lock?.engine?.commit, FULL_SHA, `${label}: invalid commit SHA`)
+  assert.match(lock?.engine?.ref, /^dsh-v/u, `${label}: invalid release tag`)
+  assert.match(lock?.engine?.version, /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u, `${label}: invalid version`)
+  return lock
+}
+
+function verifyCandidateIdentity() {
+  const pull = ghJson(`repos/${DELTA}/pulls/${TARGET.pr}`)
+  assert.equal(pull.number, TARGET.pr, 'candidate PR number changed')
+  assert.equal(pull.state, 'closed', 'candidate PR is not closed as merged')
+  assert.equal(pull.merged, true, 'candidate PR was not merged')
+  assert.equal(pull.base?.ref, TARGET.branch, 'candidate PR base branch changed')
+  for (const side of [pull.base, pull.head]) {
+    assert.equal(side?.repo?.full_name, DELTA, 'candidate PR repository changed')
+    assert.match(side?.sha, FULL_SHA, 'candidate PR snapshot SHA is invalid')
+  }
+  const baseSha = pull.base.sha
+  const headSha = pull.head.sha
+  const baseRaw = ghRaw(`repos/${DELTA}/contents/engine/lock.json?ref=${baseSha}`)
+  const headRaw = ghRaw(`repos/${DELTA}/contents/engine/lock.json?ref=${headSha}`)
+  const baseline = parseEngineLock(baseRaw, 'baseline lock')
+  const candidate = parseEngineLock(headRaw, 'candidate lock')
+  assert.equal(candidate.engine.tag ?? candidate.engine.ref, UPSTREAM.tag, 'candidate lock release tag mismatch')
+  assert.equal(candidate.engine.version, UPSTREAM.version, 'candidate lock version mismatch')
+  assert.notEqual(baseline.engine.commit, candidate.engine.commit, 'candidate lock did not advance the baseline')
+  const candidateDigest = sha256(JSON.stringify({
+    repository: UPSTREAM.repository,
+    tag: UPSTREAM.tag,
+    version: UPSTREAM.version,
+    commit_sha: candidate.engine.commit,
+  }))
+  return {
+    baseSha,
+    headSha,
+    baselineCommit: baseline.engine.commit,
+    baselineLockDigest: sha256(baseRaw),
+    candidateCommit: candidate.engine.commit,
+    candidateLockDigest: sha256(headRaw),
+    candidateDigest,
+  }
+}
+
+function expectedRunName(tier, identity) {
+  return `DSH ${UPSTREAM.version} ${tier} PR #${TARGET.pr} base-${identity.baseSha} head-${identity.headSha}`
+}
+
+function verifyRun(spec, identity) {
+  const run = ghJson(`repos/${DELTA}/actions/runs/${spec.runId}`)
+  assert.equal(run.repository?.full_name, DELTA, `${spec.tier}: unexpected repository`)
+  assert.equal(run.path, WORKFLOW_PATH, `${spec.tier}: unexpected workflow path`)
+  assert.equal(run.event, 'workflow_dispatch', `${spec.tier}: unexpected event`)
+  assert.equal(run.head_branch, TARGET.branch, `${spec.tier}: unexpected head branch`)
+  assert.match(run.head_sha, FULL_SHA, `${spec.tier}: invalid verifier SHA`)
+  assert.equal(run.name, expectedRunName(spec.tier, identity), `${spec.tier}: unexpected run name`)
+  assert.equal(run.display_title, expectedRunName(spec.tier, identity), `${spec.tier}: unexpected run title`)
+  assert.equal(run.status, 'completed', `${spec.tier}: run is not completed`)
+  assert.equal(run.conclusion, 'success', `${spec.tier}: run did not succeed`)
+  assert.equal(run.run_attempt, spec.attempt, `${spec.tier}: unexpected run attempt`)
+  return run.head_sha
+}
+
+function downloadValidationReport(spec, identity) {
+  const artifact = `dsh-validation-${TARGET.pr}-${identity.headSha}-${spec.tier}`
   const directory = mkdtempSync(join(tmpdir(), 'dsh-integration-audit-'))
   try {
     gh([
       'run', 'download', String(spec.runId),
       '--repo', DELTA,
-      '--name', spec.artifact,
+      '--name', artifact,
       '--dir', directory,
     ])
     return JSON.parse(readFileSync(join(directory, 'report.json'), 'utf8'))
@@ -117,21 +162,7 @@ function downloadValidationReport(spec) {
   }
 }
 
-function verifyRun(spec) {
-  const run = ghJson(`repos/${DELTA}/actions/runs/${spec.runId}`)
-  assert.equal(run.repository?.full_name, DELTA, `${spec.tier}: unexpected repository`)
-  assert.equal(run.path, WORKFLOW_PATH, `${spec.tier}: unexpected workflow path`)
-  assert.equal(run.event, 'workflow_dispatch', `${spec.tier}: unexpected event`)
-  assert.equal(run.head_branch, TARGET.branch, `${spec.tier}: unexpected head branch`)
-  assert.equal(run.head_sha, spec.verifierSha, `${spec.tier}: unexpected verifier SHA`)
-  assert.equal(run.name, expectedRunName(spec.tier), `${spec.tier}: unexpected run name`)
-  assert.equal(run.display_title, expectedRunName(spec.tier), `${spec.tier}: unexpected run title`)
-  assert.equal(run.status, 'completed', `${spec.tier}: run is not completed`)
-  assert.equal(run.conclusion, 'success', `${spec.tier}: run did not succeed`)
-  assert.equal(run.run_attempt, spec.attempt, `${spec.tier}: unexpected run attempt`)
-}
-
-function verifyReport(report, spec) {
+function verifyReport(report, spec, identity, verifierSha) {
   assert.equal(report.schema_version, '1.0', `${spec.tier}: invalid report schema version`)
   assert.equal(report.overall_status, 'PASS', `${spec.tier}: report did not PASS`)
   assert.equal(report.tier, spec.tier, `${spec.tier}: report tier mismatch`)
@@ -139,23 +170,26 @@ function verifyReport(report, spec) {
     repository: DELTA,
     branch: TARGET.branch,
     pr_number: TARGET.pr,
-    head_sha: TARGET.head,
-    base_sha: TARGET.base,
-    tested_sha: TARGET.head,
+    head_sha: identity.headSha,
+    base_sha: identity.baseSha,
+    tested_sha: identity.headSha,
   }, `${spec.tier}: target identity mismatch`)
-  assert.equal(report.upstream.repository, CANDIDATE.repository, `${spec.tier}: upstream repository mismatch`)
-  assert.equal(report.upstream.tag, CANDIDATE.tag, `${spec.tier}: upstream tag mismatch`)
-  assert.equal(report.upstream.version, CANDIDATE.version, `${spec.tier}: upstream version mismatch`)
-  assert.equal(report.upstream.commit_sha, CANDIDATE.commit, `${spec.tier}: upstream commit mismatch`)
-  assert.equal(report.candidate.tag, CANDIDATE.tag, `${spec.tier}: candidate tag mismatch`)
-  assert.equal(report.candidate.version, CANDIDATE.version, `${spec.tier}: candidate version mismatch`)
-  assert.equal(report.candidate.commit_sha, CANDIDATE.commit, `${spec.tier}: candidate commit mismatch`)
+  assert.equal(report.upstream.repository, UPSTREAM.repository, `${spec.tier}: upstream repository mismatch`)
+  assert.equal(report.upstream.tag, UPSTREAM.tag, `${spec.tier}: upstream tag mismatch`)
+  assert.equal(report.upstream.version, UPSTREAM.version, `${spec.tier}: upstream version mismatch`)
+  assert.equal(report.upstream.commit_sha, identity.candidateCommit, `${spec.tier}: upstream commit mismatch`)
+  assert.equal(report.baseline.commit_sha, identity.baselineCommit, `${spec.tier}: baseline commit mismatch`)
+  assert.equal(report.baseline.lock_digest, identity.baselineLockDigest, `${spec.tier}: baseline lock digest mismatch`)
+  assert.equal(report.candidate.tag, UPSTREAM.tag, `${spec.tier}: candidate tag mismatch`)
+  assert.equal(report.candidate.version, UPSTREAM.version, `${spec.tier}: candidate version mismatch`)
+  assert.equal(report.candidate.commit_sha, identity.candidateCommit, `${spec.tier}: candidate commit mismatch`)
+  assert.equal(report.candidate.digest, identity.candidateDigest, `${spec.tier}: candidate digest mismatch`)
+  assert.equal(report.candidate.lock_digest, identity.candidateLockDigest, `${spec.tier}: candidate lock digest mismatch`)
   assert.match(report.candidate.digest, SHA256, `${spec.tier}: candidate digest is not sha256`)
-  assert.equal(report.candidate.lock_digest, EXPECTED_CANDIDATE_LOCK_DIGEST, `${spec.tier}: candidate lock digest mismatch`)
   assert.equal(report.execution.mode, 'ci', `${spec.tier}: execution mode is not ci`)
   assert.equal(report.execution.run_id, String(spec.runId), `${spec.tier}: execution run id mismatch`)
   assert.equal(report.execution.run_attempt, spec.attempt, `${spec.tier}: execution run attempt mismatch`)
-  assert.equal(report.execution.verifier_sha, spec.verifierSha, `${spec.tier}: execution verifier SHA mismatch`)
+  assert.equal(report.execution.verifier_sha, verifierSha, `${spec.tier}: execution verifier SHA mismatch`)
   assert.equal(
     report.execution.workflow_ref,
     `${DELTA}/${WORKFLOW_PATH}@refs/heads/${TARGET.branch}`,
@@ -182,28 +216,12 @@ function verifyConsumption(spec) {
   }
 }
 
-function verifyCandidateIdentity() {
-  const digest = `sha256:${createHash('sha256').update(JSON.stringify({
-    repository: CANDIDATE.repository,
-    tag: CANDIDATE.tag,
-    version: CANDIDATE.version,
-    commit_sha: CANDIDATE.commit,
-  })).digest('hex')}`
-  const pull = ghJson(`repos/${DELTA}/pulls/${TARGET.pr}`)
-  assert.equal(pull.state, 'closed', 'candidate PR is not closed as merged')
-  assert.equal(pull.merged, true, 'candidate PR was not merged')
-  assert.equal(pull.head?.sha, TARGET.head, 'candidate PR head changed')
-  assert.equal(pull.base?.sha, TARGET.base, 'candidate PR base changed')
-  return digest
-}
-
 function main() {
-  const expectedCandidateDigest = verifyCandidateIdentity()
+  const identity = verifyCandidateIdentity()
   for (const spec of VALIDATION_RUNS) {
-    verifyRun(spec)
-    const report = downloadValidationReport(spec)
-    verifyReport(report, spec)
-    assert.equal(report.candidate.digest, expectedCandidateDigest, `${spec.tier}: candidate digest mismatch`)
+    const verifierSha = verifyRun(spec, identity)
+    const report = downloadValidationReport(spec, identity)
+    verifyReport(report, spec, identity, verifierSha)
     console.log(`dsh-upstream-integration-audit: PASS ${spec.tier} run=${spec.runId} attempt=${spec.attempt} checks=${report.checks.length}/${report.checks.length}`)
   }
   for (const spec of CONSUMPTION_RUNS) {
