@@ -143,7 +143,7 @@ function parseValidationTiers(runs, version) {
     const matching = (Array.isArray(runs) ? runs : [])
       .filter(run => typeof run?.displayTitle === 'string' && run.displayTitle.startsWith(`${prefix}${tier} `))
       .sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt))
-    const latest = matching[0]
+    const latest = matching.find(run => run.status === 'completed' || (run.conclusion !== null && run.conclusion !== undefined)) ?? matching[0]
     tiers[tier] = latest === undefined ? null : {
       run_id: latest.databaseId ?? null,
       status: latest.status ?? null,
