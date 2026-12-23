@@ -104,16 +104,29 @@ export function renderIndexInjections(html: string, rows: readonly IndexInjectio
   body += READY_MARKUP
   let out = html
   if (head !== '') {
-    const open = /<head(?:\s[^>]*)?>/i.exec(out)
+    const end = openingTagEnd(out, 'head')
     // Headless fixture pages may lack <head>; prepending keeps the rows ahead
     // of every document script.
-    out = open === null ? `${head}${out}` : splice(out, open.index + open[0].length, head)
+    out = end === undefined ? `${head}${out}` : splice(out, end, head)
   }
   if (body !== '') {
-    const open = /<body(?:\s[^>]*)?>/i.exec(out)
+    const end = openingTagEnd(out, 'body')
     // Body-less fragments receive the rows at the end, where the HTML parser
     // has already synthesized a body.
-    out = open === null ? `${out}${body}` : splice(out, open.index + open[0].length, body)
+    out = end === undefined ? `${out}${body}` : splice(out, end, body)
   }
   return out
+}
+
+function openingTagEnd(html: string, name: 'head' | 'body'): number | undefined {
+  const prefix = `<${name}`
+  for (let index = 0; index < html.length; index += 1) {
+    if (html[index] !== '<' || html.slice(index, index + prefix.length).toLowerCase() !== prefix) continue
+    const next = html[index + prefix.length]
+    if (next !== '>' && (next === undefined || !/\s/u.test(next))) continue
+    let end = index + prefix.length
+    while (end < html.length && html[end] !== '>') end += 1
+    return end < html.length ? end + 1 : undefined
+  }
+  return undefined
 }

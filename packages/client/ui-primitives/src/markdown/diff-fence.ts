@@ -81,7 +81,9 @@ function isDiffMeta(raw: string): boolean {
  * @returns the language id, or `undefined` for `/dev/null` or an unknown path.
  */
 function headerLanguage(raw: string): string | undefined {
-  const path = raw.slice(4).replace(/\t.*$/u, '').trim()
+  const header = raw.slice(4)
+  const tab = header.indexOf('\t')
+  const path = (tab < 0 ? header : header.slice(0, tab)).trim()
   const unquoted = path.startsWith('"') && path.endsWith('"')
     ? path.slice(1, -1).replace(/\\(["\\])/gu, '$1')
     : path

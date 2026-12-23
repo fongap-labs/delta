@@ -48,10 +48,11 @@ export interface DesktopFileDrag {
  */
 export function resolveDragFileName(request: DragFileName): string {
   const { name = 'file', mediaType, outputExtension } = request
-  let clean = name.replace(/[<>:"/\\|?*\x00-\x1f]/gu, '_').replace(/^[. ]+|[. ]+$/gu, '') || 'file'
+  let clean = trimDotsAndSpaces(name.replace(/[<>:"/\\|?*\x00-\x1f]/gu, '_')) || 'file'
   const dot = clean.lastIndexOf('.')
   const suffix = dot < 0 ? '' : clean.slice(dot + 1)
-  const declared = mediaType.replace(/;.*$/su, '').trim().toLowerCase()
+  const parameter = mediaType.indexOf(';')
+  const declared = (parameter < 0 ? mediaType : mediaType.slice(0, parameter)).trim().toLowerCase()
   const preferred = mime.getExtension(declared)
   const explicit = outputExtension?.replace(/^\./u, '').replace(/[^a-z\d_-]/giu, '')
   const compatible = mime.getAllExtensions(declared)?.has(suffix.toLowerCase()) === true
@@ -73,4 +74,12 @@ export function resolveDragFileName(request: DragFileName): string {
   }
   const extensionTail = truncate(tail, 32)
   return `${truncate(finalDot < 0 ? clean : clean.slice(0, finalDot), 255 - encoder.encode(extensionTail).length)}${extensionTail}`
+}
+
+function trimDotsAndSpaces(value: string): string {
+  let start = 0
+  let end = value.length
+  while (start < end && (value.charCodeAt(start) === 46 || value.charCodeAt(start) === 32)) start += 1
+  while (end > start && (value.charCodeAt(end - 1) === 46 || value.charCodeAt(end - 1) === 32)) end -= 1
+  return value.slice(start, end)
 }

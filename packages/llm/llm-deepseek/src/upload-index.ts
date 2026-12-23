@@ -8,6 +8,7 @@ import { resolveDshHome } from '@deepseek-ai/dsh-home-paths'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { AttachmentId, ImageVariantId as ImageVariantIdType } from '@deepseek-ai/dsh-attachment/types'
 import type { DeepSeekFileId as DeepSeekFileIdType, DeepSeekFileScope as DeepSeekFileScopeType } from './file-id.ts'
+import { stripTrailingSlashes } from './messages-api.ts'
 
 /** One durable remote upload mapping. Unix times are milliseconds. */
 export interface DeepSeekUploadRecord {
@@ -49,7 +50,7 @@ export interface UploadIndexCommit {
  */
 export function deepSeekFileScope(baseURL: string, credentials: string): DeepSeekFileScopeType {
   const digest = createHash('sha256')
-    .update(baseURL.replace(/\/+$/u, ''))
+    .update(stripTrailingSlashes(baseURL))
     .update('\0')
     .update(credentials)
     .digest('hex')

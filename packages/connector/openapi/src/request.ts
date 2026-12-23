@@ -60,7 +60,9 @@ export function openApiBaseUrl(document: OpenApiDocument, override?: string): st
   if (base === undefined || base.trim() === '') {
     throw new Error('openapi: the document declares no server URL; pass baseUrl explicitly')
   }
-  return base.replace(/\/+$/u, '')
+  let end = base.length
+  while (end > 0 && base.charCodeAt(end - 1) === 47) end -= 1
+  return base.slice(0, end)
 }
 
 /**

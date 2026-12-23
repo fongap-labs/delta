@@ -26,13 +26,25 @@ const MODE = webSnapshotMode()
 
 /** Hold only the external model transport so its completion follows the parent's first turn. */
 async function heldNativeEndpoint(upstream: string) {
+  const upstreamURL = new URL(upstream)
   const released = Promise.withResolvers<undefined>()
   const requests = new Map<ClientRequest, Promise<void>>()
   const proxy = createServer((incoming, outgoing) => {
     void released.promise.then(() => {
       if (outgoing.destroyed || incoming.destroyed) return
-      const request = forwardRequest(new URL(incoming.url ?? '/', upstream), {
-        method: incoming.method, headers: incoming.headers,
+      let target: URL
+      try { target = new URL(incoming.url ?? '/', upstreamURL) }
+      catch {
+        outgoing.writeHead(400).end()
+        return
+      }
+      if (target.origin !== upstreamURL.origin) {
+        outgoing.writeHead(400).end()
+        return
+      }
+      // Forward to the fixed upstream origin; only the validated path comes from the client.
+      const request = forwardRequest(upstreamURL, {
+        method: incoming.method, headers: incoming.headers, path: `${target.pathname}${target.search}`,
       }, (response) => {
         outgoing.writeHead(response.statusCode ?? 502, response.headers)
         response.pipe(outgoing)
