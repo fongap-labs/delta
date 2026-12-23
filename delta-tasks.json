@@ -26955,7 +26955,7 @@
       "status": "in_progress",
       "pr": null,
       "blocked_reason": null,
-      "notes": "复用 G72 已落地的上游能力审计、不可变 tag 基线与能力决策。已实现候选 tag 到 commit SHA 的身份核验；候选 PR 报告从 PR base 的 engine/lock.json 读取权威稳定基线，并要求 PR head 锁精确固定候选版本与 SHA。可信 custom 手动工作流只读检出并上传结构化报告。实际审计 dsh-v0.3.0-rc.4@22a53e17f6b4c38096bfa655da76c46f2f9887b3：508 个上游包、362 个本地包、792 个源码路径差异，L1 结果为 REVIEW_REQUIRED；报告通过 Action Worker 共享 JSON Schema 校验。L2/L3 因隔离候选构建、运行时与产品验证尚未完成而明确 BLOCKED；中央调度/报告消费仍待完成，生产自动升级保持关闭。",
+      "notes": "复用 G72 已落地的上游能力审计、不可变 tag 基线与能力决策。候选 PR 报告从 PR base 的 engine/lock.json 读取权威稳定基线，并要求 PR head 锁精确固定候选版本与 SHA。trusted custom 工作流只读检出可信验证器、保留结构化报告，并以版本/PR/HEAD 标识运行；Action Worker 本地分支已接入定时创建单一候选 PR 和精确权限的 L1 workflow_dispatch，尚未合并或在远端触发。实际审计 dsh-v0.3.0-rc.4@22a53e17f6b4c38096bfa655da76c46f2f9887b3：508 个上游包、362 个本地包、792 个源码路径差异，L1 结果为 REVIEW_REQUIRED；报告通过 Action Worker 共享 JSON Schema 校验。L2/L3 因隔离候选构建、运行时与产品验证尚未完成而明确 BLOCKED；中央报告消费、后合并观察/回滚仍待完成，生产自动升级保持关闭。",
       "phase": "P2",
       "acceptance": [
         {
