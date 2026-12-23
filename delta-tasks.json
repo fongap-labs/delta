@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-23T20:39:56.065Z",
+  "last_updated": "2026-12-23T21:15:22.010Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -45,7 +45,7 @@
       "id": "G00",
       "name": "开工基线及可重现开发状态机制",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 203,
         "state": "merged"
@@ -3337,7 +3337,7 @@
       "depends_on": [
         "G00"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "四个强制子任务均有真实证据且静态门禁全绿时，基础架构门禁成立。",
@@ -3562,7 +3562,7 @@
         "G00"
       ],
       "parent": "G01",
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "docs/delta 与子系统页构成可核验的模块职责映射；包组 README 必须链接真实存在的归属页，由门禁 spec 校验映射完整性。",
@@ -3893,7 +3893,7 @@
         "G00"
       ],
       "parent": "G01",
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "依赖门禁基于真实包图检测循环依赖；仓库引用门禁按确定的引用集合拒绝悬空与绕过引用，两者均以可运行 spec/脚本作为证据。",
@@ -5155,7 +5155,7 @@
         "G00"
       ],
       "parent": "G01",
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "产品中立性门禁检查真实包依赖而非仅包名；产品使用门禁以真实 profile 语料验证运行时产品耦合边界，两者均有可执行证据。",
@@ -5703,7 +5703,7 @@
         "G00"
       ],
       "parent": "G01",
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -5970,7 +5970,7 @@
       "depends_on": [
         "G01"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "Goal 生命周期与 Step 逻辑状态均由 goal 包真实行为测试覆盖；非法转换、迟到事件与版本校验在 replay/投影测试中均有断言。",
@@ -6083,7 +6083,7 @@
       "depends_on": [
         "G02"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "CAS 修订与轮次幂等由 goal/round-driver 行为测试覆盖；requestId 幂等合同由 idempotency 门禁固定为声明式不变量，重复请求与冲突由既有测试拒绝。",
@@ -6225,7 +6225,7 @@
       "depends_on": [
         "G03"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "磁盘重建与在线投影的等值断言已补齐；现有 JSONL/SQLite 套件覆盖写入、迁移与并发租约，验收证据待在新提交上记录。",
@@ -6389,7 +6389,7 @@
       "depends_on": [
         "G04"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -6659,7 +6659,7 @@
       "depends_on": [
         "G05"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -6735,7 +6735,7 @@
       "depends_on": [
         "G06"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -6907,7 +6907,7 @@
       "depends_on": [
         "G06"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -7082,7 +7082,7 @@
       "depends_on": [
         "G08"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "2026-12-23 用户确认 Windows x64 便携包已完成真机验收。验收范围为首次启动、数据迁移、路径、权限、网络、插件和引擎生命周期；在真实 Windows 便携产物上执行静态布局、运维入口、四入口复用、升级迁移、数据恢复、网络与隔离边界、原生插件、引擎生命周期和桌面 GUI 命令并记录证据。便携产物 Other/VERSION.json 记录 product=Delta、version=0.0.0-beta.1、platform=win32-x64、sourceCommit 为 https://github.com/fongap-labs/delta/commit/df36df5a9852ea9cb2ab047954030afab47fe14a、sourceDirty=false。",
@@ -7543,7 +7543,7 @@
       "depends_on": [
         "G08"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -7723,7 +7723,7 @@
         "G08"
       ],
       "parent": "G10",
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -7799,7 +7799,7 @@
         "G10.01"
       ],
       "parent": "G10",
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -8012,7 +8012,7 @@
         "G10.02"
       ],
       "parent": "G10",
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -8164,7 +8164,7 @@
         "G10.03"
       ],
       "parent": "G10",
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -8218,7 +8218,7 @@
         "G10.03"
       ],
       "parent": "G10",
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -8407,7 +8407,7 @@
         "G10.05"
       ],
       "parent": "G10",
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -8471,7 +8471,7 @@
         "G10.03"
       ],
       "parent": "G10",
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -8578,7 +8578,7 @@
         "G10.05"
       ],
       "parent": "G10",
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -8811,7 +8811,7 @@
         "G10.05",
         "G10.08"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -8907,7 +8907,7 @@
         "G10.05",
         "G10.08"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -8947,7 +8947,7 @@
       "depends_on": [
         "G12"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -9009,7 +9009,7 @@
       "depends_on": [
         "G12"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -9228,7 +9228,7 @@
         "G08",
         "G13"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -9273,7 +9273,7 @@
         "G03",
         "G15"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -9338,7 +9338,7 @@
         "G11",
         "G13"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -9428,7 +9428,7 @@
       "depends_on": [
         "G14"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -10288,7 +10288,7 @@
       "depends_on": [
         "G18"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -10631,7 +10631,7 @@
         "G11",
         "G19"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -10710,7 +10710,7 @@
         "G19",
         "G20"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -10800,7 +10800,7 @@
       "depends_on": [
         "G21"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -10971,7 +10971,7 @@
       "depends_on": [
         "G22"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -11137,7 +11137,7 @@
         "G10.05",
         "G10.08"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -11218,7 +11218,7 @@
       "id": "G27",
       "name": "全域性能、稳定性及体验优化",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "acceptance": [
@@ -11894,7 +11894,7 @@
       "id": "G29",
       "name": "??????????????/??????",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 288,
         "state": "merged"
@@ -12523,7 +12523,7 @@
       "id": "G33",
       "name": "?????????? Token ??",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "baseline": "main?????????????????????????????????????????? 45 ?????? 23 ????41 ????",
@@ -12694,7 +12694,7 @@
       "id": "G34",
       "name": "Web ?????????",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "baseline": "https://github.com/fongap-labs/delta/commit/a1a3ce1a?web ?????? DeepSeek API ???????? deepseek-harness/0.0.1 User-Agent????????? 5 ?????????????????",
@@ -12792,7 +12792,7 @@
       "id": "G36",
       "name": "Web ????????",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "baseline": "https://github.com/fongap-labs/delta/commit/1750efff??? HTTP(S) ???????????????? URL ??? loopback???????????????????????",
@@ -12902,7 +12902,7 @@
       "id": "G35",
       "name": "???????????",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "baseline": "main?????? 772 ???????? 24 ????????? Token ?????????????????????????",
@@ -13068,7 +13068,7 @@
       "id": "G39",
       "name": "LLM ???????????",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "baseline": "main?LLM ???? deepseek-harness ?? client_requirements/client_metadata ????????? User-Agent ??????????",
@@ -13719,7 +13719,7 @@
       "id": "G46",
       "name": "???????????????",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "baseline": "main?pnpm 10 ???????????? 0 ??????????????????????????????",
@@ -13782,7 +13782,7 @@
       "id": "G47",
       "name": "?????? Cordis ???????",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "baseline": "main?@electron/notarize ???????????????Cordis ??????????? ApprovalOutcome?",
@@ -14368,7 +14368,7 @@
       "id": "G53",
       "name": "????????",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "baseline": "https://github.com/fongap-labs/delta/commit/ddb2ab46?10 ??????????????????gate?vendor ?????????? 22 ????",
@@ -14743,7 +14743,7 @@
       "id": "G58",
       "name": "??????????",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "baseline": "main??????????????????????? API ??????????????????????????",
@@ -14796,7 +14796,7 @@
       "id": "G55",
       "name": "???????????",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "baseline": "https://github.com/fongap-labs/delta/commit/ddb2ab46?assembly-test-client ? provide ??????? Web ?????? ui-brand-official ????????? provide names rows outside the roster?",
@@ -14951,7 +14951,7 @@
       "id": "G61",
       "name": "P1.01 开发基线同步与状态核对",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 431,
         "state": "open"
@@ -15239,7 +15239,7 @@
       "depends_on": [
         "G61"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 432,
         "state": "open"
@@ -15445,7 +15445,7 @@
       "depends_on": [
         "G61"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 433,
         "state": "open"
@@ -15699,7 +15699,7 @@
       "depends_on": [
         "G62"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 434,
         "state": "open"
@@ -15904,7 +15904,7 @@
       "depends_on": [
         "G64"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 437,
         "state": "open"
@@ -16035,7 +16035,7 @@
       "depends_on": [
         "G65"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.06 与第 14 节；统一插件运行时原生承载公开插件合同，原包安装运行并纳入权限与隔离。2026-12-19：G66-A01 官方与第三方原包安装、加载、工具执行、禁用、启用及卸载通过；G66-A02 通过直接子插件宿主进程、Node 权限模型文件/进程/网络边界、Host 环境净化、256MB old-space 堆上限、启动/关闭超时及真实隔离探针验收；G66-A03 公开插件合同覆盖矩阵已更新并与真实验收一致；G66 进入 verification_pending，P1 仍待集中验收 G71 放行。",
@@ -16761,7 +16761,7 @@
       "depends_on": [
         "G64"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 435,
         "state": "open"
@@ -17421,7 +17421,7 @@
       "depends_on": [
         "G62"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 435,
         "state": "open"
@@ -17848,7 +17848,7 @@
       "depends_on": [
         "G62"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 435,
         "state": "open"
@@ -18913,7 +18913,7 @@
       "depends_on": [
         "G69"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.10；在无 DSH 安装、无 DSH 仓库、无关联业务服务的干净环境中独立安装、编译、运行、测试、打包。2026-12-19 重开后真实验收通过：隔离检出剥离 DSH/Delta 环境变量与模型凭据，安装 42.8s、official 构建 101.9s、约束与发布元数据通过、构建后 CLI 输出版本 0.2.3-alpha.2、headless 产品入口测试通过、release pack 产出 320 个 tarball（52.8s），后续阶段代理指向不可达回环端口。验收中发现并修复 @deepseek-ai/dsh-web 发布文件策略缺失及 @deepseek-ai/dsh 打包时缺少 docs 暂存钩子的真实缺陷。",
@@ -19095,7 +19095,7 @@
         "G69",
         "G70"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.11 与第 38 节；集中验收通过在记录中放行 P1，之前 P1 修订任务停留在 verification_pending。 2026-12-19 审计重开：原证据仅覆盖静态门禁和少量单测，缺少 T1—T8 集中验收及 F01—F07 全部必需项的真实证据；集中验收全部通过前不得放行。",
@@ -24454,7 +24454,7 @@
       "id": "G72",
       "name": "P2.01 DSH 正式能力复核与选择性吸收",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "PR #469 的正式能力审计已复用并完成。2026-12-23 复核发现 Delta 当前包面已移除 pnpm 与 @deepseek-ai/dsh-desktop-runtime 两条过期 KEEP 记录；上游 tag dsh-v0.3.0-rc.4 现绑定不可变 commit 22a53e17f6b4c38096bfa655da76c46f2f9887b3，tag 身份与包面漂移检查均进入 G72 验收。",
@@ -24743,7 +24743,7 @@
       "id": "G75",
       "name": "P0 内置插件架构重构：归档备份与只读盘点",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应《Delta Custom 架构重构开发指令·内置插件版》P0。标签触发只读核查（2026-12-22）：本仓 ci.yml 仅 workflow_dispatch；language-stats.yml 仅 custom 分支 push；notify-action-worker.yml 在 push/PR 事件只唤醒中央 CI（run-central-ci-ref / run-pr-governance），不构建、不发布；中央发布只由手动 release-app.yml 或 run-release-build 分发事件启动，tag 是发布产物而非触发器；本仓无 .github/deploy.json，push 不自动部署。归档标签 archive/custom-monorepo-legacy 已推送，git ls-remote 核验 ^{} 指向 P0 基线提交，与 P0 基线一致。盘点脚本冻结 341 包/63 组、子系统包清单、锁文件摘要、打包入口、插件兼容矩阵摘要与 A2A 缺失事实；组级权属分类见脚本 CLASSIFICATION。",
@@ -24892,7 +24892,7 @@
       "depends_on": [
         "G75"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应《Delta Custom 架构重构开发指令·内置插件版》P1 与 5.1。engine/lock.json 是上游版本唯一人工选择点，锁定 deepseek-harness 5cbf6b8d614020bb10f4c1343b0f26c61a40767f（2026-12-14，最近一次已分析的上游 master）。engine/build.ts 离线校验锁结构、补丁摘要、引擎工程不得进入根 workspace、上游包面与工作区差异；--refresh-surface 由外部 GitHub tree 清单重写上游包面；--manifest 产出运行时清单。上游面 461 包（正式 380、排除实验 81），工作区 341 包，缺失 50、Delta 独有 11。",
@@ -25087,7 +25087,7 @@
         "G75",
         "G76"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P1/5.1：产品运行时闭包从 apps/cli 清单递归解析（dependencies/optionalDependencies/peerDependencies，不含 devDependencies），逐成员归类为 upstream、Delta 插件或 Delta 扩展，并冻结于 engine/closure.json；成员必须存在于上游包面或显式 Delta 权属清单，排除上游实验包。当前 301 成员（292 上游、7 Delta 插件、2 Delta 扩展）、49 个外部依赖。",
@@ -25165,7 +25165,7 @@
         "G76",
         "G77"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P1 退出条件与第 2.3 节。已实测（2026-12-22）：从仓库外临时目录可用 `pnpm --filter @deepseek-ai/dsh deploy --legacy <dir>` 得到完整闭包（509 包，全部来自 workspace 与本地 store，无仓库挂载），在该目录内 `node lib/bin.js --version` 输出 0.2.3-alpha.2，且模块解析位于目录内（@deepseek-ai/dsh-app-boot 解析到 <dir>/node_modules/.pnpm/...）。阻塞点：deploy 根未提供 @deepseek-ai/dsh-app-boot 的 peer 依赖 @deepseek-ai/cordis-plugin-group，以及 @deepseek-ai/dsh-atomic-write 导入的 @deepseek-ai/dsh-error；严格布局下 profile 启动失败。产品运行时的 runtime root 由 apps/desktop/scripts/prepare-dsh.ts 生成并显式依赖全部本地包，下一步复用该清单机制完成启动与加载路径核验。2026-12-22 已按 runtime root 补全机制解决：验收脚本在 deploy 后从同一提交的工作区复制缺失的 19 个本地包，引擎在仓库外目录成功启动，14 个包条目全部解析在目录内、15 个条目全部激活（G78-A01）。",
@@ -25255,7 +25255,7 @@
       "depends_on": [
         "G78"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P2 与 5.2：以官方 SDK 客户端（唯一适配器）驱动干净目录中的独立 DSH 进程。2026-12-22 实测：initialize 握手返回 serverInfo deepseek-harness-sdk-runtime 0.0.1；未知方法与缺少必需参数的请求均返回结构化 JSON-RPC 错误；close 幂等回收进程；注入启动期崩溃（NODE_OPTIONS）时宿主不受影响并收到 TransportClosedError。类型样例完全隔离：临时干净目录、临时 Harness home、擦除凭据的子进程环境，未接入真实数据或凭据。",
@@ -25323,7 +25323,7 @@
       "depends_on": [
         "G79"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P3/4.1 与第 2.4 节办公三拆的写入面。office_revise 现在先单独授权目标（工作区内、父目录存在、已存在目标必须是普通文件、拒绝符号链接、不得与源为同一文件或硬链接），引擎只写目标旁暂存文件，校验 OOXML 归档后在未取消时一次重命名提交；提交前取消/失败删除暂存且目标不变。Python 桥接输出有界（1 MiB），超时与取消终止进程树（Windows taskkill /T）。修复 office_revision.py 连续输出四个 JSON 对象的真实缺陷。W1–W7 双入口门禁仍需真实打包 Python 运行时后执行。",
@@ -25476,7 +25476,7 @@
       "depends_on": [
         "G80"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P3/W3/W4 的可执行证据：scripts/acceptance/word-pilot-gate.mjs --engine-only 用打包的 Python 运行时（标准桌面运行时目录，缺失时按锁定清单准备）直接运行 office_revision.py，断言单 JSON 回复、源文件摘要不变、输出为携带 w:ins/w:del 的 DOCX 归档。W1/W2/W5/W6/W7 双入口检查由后续切片加入，未实现前一律报告 blocked，不标通过。",
@@ -25541,7 +25541,7 @@
       "depends_on": [
         "G81"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P3/P4 第 4 节。word-pilot-gate --full 在真实便携版 App（outputs/Delta-v1-win-x64/App）上执行：W2 Headless 入口产生受跟踪修订；W5 拒绝越界与覆盖源文件；W6 禁用 Office 后普通任务可用；W6-slim 在干净装配移除 20 份 Office 包副本后仍可启动且无法调用办公工具；W7 替换实现（独立插件、仅插件与装配变化）产生可验证修订。W1 Desktop GUI 入口由 Electron 应用独占，W5 中途撤权需要 abort 注入，二者如实 blocked。已修复便携版 asarUnpack 缺办公 Python 脚本、fixture 运行时解析等真实缺陷。 W1 CDP 自动化（2026-12-22）：以 --remote-debugging-port=9222 启动便携版 Delta.exe 成功，CDP /json/version 与页面目标可达（Electron 44.11.5），页面暴露 dshDesktop 与 __DSH_TRANSPORT__；已把 fixture LLM 与 office 插件集写入便携布局 Data/Home/profiles/desktop/cordis.patch.yml（便携启动忽略 DELTA_HOME，使用 App 同级 Data）。2026-12-22 已完成：CDP 驱动桌面 UI 在临时工作区执行真实 Word 修订，office_revise 返回 matched 修订（alpha 删除 + omega 插入），工作区生成 revised.docx（1030 字节），sample.docx 保持 1387 字节不变。关键事实：便携版使用 App 同级 Data/（忽略 DELTA_HOME）；composer 发送时会去掉双引号，fixture 规格改用 key=value 语法；会话标题也会消耗 fixture 适配器。",
@@ -25623,7 +25623,7 @@
       "depends_on": [
         "G82"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应第 2.3/2.4 节：以真实源码导入而非包名清单验证三拆边界。office-kit 不得依赖集成层 tool-office、Electron、客户端或 boot/plugin-manager 内部；tool-office 同样不得依赖 Electron、客户端或 boot/plugin-manager。扫描目录为空视为边界失效。",
@@ -25675,7 +25675,7 @@
       "depends_on": [
         "G83"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P5 与 2.1：既有能力在迁移前后的回归。2026-12-22 实测：MCP（client/manager/resources/account）25 文件 405 测试全部通过，覆盖 OAuth、凭据、重连、工具加载、协议、egress。Skills 套件 225 passed / 3 failed / 4 skipped，3 个失败均为 Windows 符号链接权限 EPERM（环境限制，非代码回归）。Deliverables/Forge/Worktree 65 passed / 7 failed / 1 skipped：3 个 EPERM 符号链接、1 个缺失快照样例 snapshots/web/fresh-round-trip、3 个 5 秒超时（本机环境）；均与本分支改动无关，如实记录，不标通过。2026-12-22 客户端回归（ui-chat、ui-sidebar-terminal）：1128 passed / 1 failed；失败为 terminal-body.client.spec.tsx 的 disposeInput 双重调用断言，单独重跑同样失败，且本分支相对 custom 未改动 packages/client（git diff 为空），属既有问题。正式插件与 A2A 覆盖核查仍待执行。2026-12-22 正式插件回归（plugin-manager/plugin-market/extensions/plugin-detail/plugin-market-index）：1056 passed / 24 failed / 3 skipped（6 文件），日志含 5 个 EPERM 符号链接、5 个超时与多次 isolated plugin host exited，需在 P4/P5 继续分诊，不标通过。A2A 覆盖核查：仓库无 A2A 实现（P0 盘点已记录）。插件回归 24 项分诊：6 个 EPERM 符号链接（Windows 权限）、5 个 5 秒超时、13 个 package-reload/manager 状态断言（如 expected 3 to be 2）；本分支相对 custom 对 packages/boot、packages/extensions、packages/util 的 diff 为空，均非本分支引入；package-reload 一组需在 P4 核实是否 pnpm 版本或环境所致。2026-12-22 单独复跑 package-reload.spec.ts：14 failed / 13 passed（非抖动），根因为 isolated plugin host 子进程退出；本机 Node v26.13.0 低于仓库要求的 26.13.1（pnpm 已警告 unsupported engine），是否由该差异导致尚未证实。",
@@ -25750,7 +25750,7 @@
       "depends_on": [
         "G82"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 4.1：提交前撤权必须清理暂存且不改动目标。通过官方 SDK 客户端在干净目录引擎上启动真实会话，用 2 万段落的大文档让 office_revise 仍在运行时收到工具开始通知，随后发送 shutdown；实测优雅退出 144 ms，目标文件不存在、工作区无 .delta-stage- 残留。App 内 asar/Electron 入口不能由 SDK 直接 spawn，因此 Python 运行时取 App 的打包产物，引擎取干净目录部署。",
@@ -25829,7 +25829,7 @@
       "depends_on": [
         "G82"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应第 4 节 W1：在真实便携版桌面应用（Electron）上通过 CDP 驱动真实 composer 完成一次 Word 修订。2026-12-22 实测：任务经桌面 composer 发送，office_revise 返回 matched 修订，工作区生成 revised.docx，sample.docx 摘要不变，输出携带 w:ins/w:del。无模型凭据：fixture 适配器经 profile 补丁挂载；桌面 profile 由应用自身初始化。",
@@ -25895,7 +25895,7 @@
       "depends_on": [
         "G84"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P5：办公（office-kit、tool-office）与长期记忆增强（packages/delta/memory）回归。2026-12-22 实测 13 文件 278 passed / 12 skipped。",
@@ -26020,7 +26020,7 @@
         "G86",
         "G85"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应第 4.3 节：把 W 门禁接入既有 CI/gate 流程。scripts/run-gates.ts 新增 word-pilot 聚合，顺序执行 word-pilot-gate --full、word-desktop-entry、word-midcall-revocation（共享同一便携版 App，故串行）。run-gates.spec.ts 175 passed / 1 failed / 5 skipped，唯一失败为既有的 kills the child when the abort signal fires 5 秒超时（Windows 进程终止时序，与新聚合无关）。中央 Linux CI 无法运行 GUI/便携版检查，因此该聚合为真实机器验收入口。 2026-12-22 复测（重建便携版，sourceDirty=false）：`word-pilot-gate --app` 结果为 11 passed / 2 blocked；W2–W4、W5（越界、源文档拒绝）、W6 标准禁用与精简缺席、W7 替换均在新构建上通过。W1 在该脚本内阻塞（desktop profile 只能由 Electron 应用管理；W1 的真实入口为 G86 的 CDP 桌面验收），W5-midcall 仍待 abort-injection 切片（G85 已覆盖运行中撤权）。",
@@ -26109,7 +26109,7 @@
       "depends_on": [
         "G84"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P6：Desktop、Docker(Web)、Headless(CLI)、SDK/ACP 入口共用服务与权限。以真实便携版 App 的默认 profile 树实测：headless 108、web 231、sdk 125、acp 108 行，共享 106 个插件 id，核心服务集（session、tools、llm、agent、agent-loop、system-prompt、working-directory、storage、skill、authorization、approval、permission）无缺失；差异为客户端/UI 与传输专属行。标准 A2A 在仓库中不存在，按指令记为后续独立需求。Desktop GUI 入口由 G86 覆盖。",
@@ -26159,7 +26159,7 @@
       "depends_on": [
         "G89"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P8：复用既有升级证据。upgrade-guides 门禁通过；会话 v3→v4 迁移套件 404 passed / 1 failed，失败为 corpus.spec.ts 缺少 snapshots/sdk 语料目录（仓库状态缺口，与本分支无关）。真实 home 备份/恢复演练、网络与权限边界矩阵由后续切片补充。",
@@ -26223,7 +26223,7 @@
       "depends_on": [
         "G90"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "?? P7???????????????????????????engine/cleanup-registry.json ?????????scripts/acceptance/cleanup-readiness.mjs ??????? legacy/replacement/phase/evidence ????????? P0 ??????????????????? registry=0 ready=0 removed=0?G101 ?? P7 ????? 4 ???????1 ??????? 3 ???????/???????? registry=4 ready=0 removed=4??????",
@@ -26299,7 +26299,7 @@
       "depends_on": [
         "G90"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应 P8 数据恢复：复制便携版 home 与备份，最新会话流可读（32 条记录），截断后读取必须失败，恢复备份后会话流与 workspace 存储可读。全程只在临时副本上操作，不修改真实 home。网络与权限边界矩阵仍待补充。",
@@ -26361,7 +26361,7 @@
       "depends_on": [
         "G87"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应专项指令《Memory 与 Research 解耦及独立插件化》，纳入 P5。R01 审计（2026-12-22）：@delta/memory（private，服务名 delta-memory，static inject tools/storageDomain/workspaceRegistry/approval；peer 依赖 cordis、dsh-agent、dsh-llm、dsh-storage-domain、dsh-tools、dsh-user-approval、dsh-workspace，运行时依赖 zod）共 16 个文件；存储域 delta_memory v1(memories)、delta_knowledge v1(entries)、delta_experience v1(entries)、delta_research v1(claims)；配置键 enableKnowledge/enableExperience/enableResearch（默认 false）；装配点 packages/bundle/web-app/cordis.patch.yml 与 apps/cli/config/examples/{knowledge,experience}.yml；该包无任何测试文件，G87 的 278 项通过全部来自办公包。拆分目标：research.ts、research-tools.ts 与 delta_research 域迁入 packages/delta/research；Memory 禁止依赖 Research；Research 只使用 DSH 公共服务（storageDomain/tools/approval/workspaceRegistry），不访问 Memory 私有实现，Memory 缺席时基础研究可运行、长期知识复用明确降级。 R02 依赖审计：research-tools.ts 依赖 research.ts、locale/en-US.json+zh-CN.json 以及 Memory 私有的 guards.ts（approvalExec/approvalText/boundedString/requireWorkspace/requestApproval/serialize）。直接迁移会构成跨插件私有导入；guards 归属（最小公开接口 / 共享模块 / DSH 既有服务）是 R02 的首个设计决策，未决定前不搬运代码。 R01 机器审计（scripts/acceptance/research-source-audit.mjs）：拆分后 Memory 为 7 个 TS 源文件与 4 个 locale，Research 为 3 个 TS 源文件；服务名、inject、存储域与表、配置默认值、公开子路径和装配点逐项断言；Memory 无测试文件，G87 基线只属办公包。 R-A14 性能对照（2026-12-22，同机 warm 测量，5 次）：新构建 median 121 ms / spread 8；保留的旧构建同机 median 124 ms / spread 16；历史冻结基线 101 ms / spread 15 为不同环境下的记录。迁移本身无性能退化（新构建比旧构建低约 2.4%），相对历史基线的约 +20% 差异在两个构建上同时出现，属环境漂移而非本次迁移造成。",
@@ -28785,7 +28785,7 @@
       "depends_on": [
         "G90"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令 R8.07：在隔离环境核对宿主、引擎、插件、MCP 与子进程的 DNS、直连、代理路径，区分预设拒绝、意外尝试与实际外传。A01 复用静态与打包网络边界矩阵；后续切片在便携版真实轮次运行期间采集进程树 TCP 连接并断言无回环外连接。",
@@ -29073,7 +29073,7 @@
         "G88",
         "G89"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令 R4.09：聚合 W1–W7 证据，任一必需项失败、缺证、输入不符或证据过期均返回非零；负例不改动真实台账。W1 由 G86 桌面 CDP 验收证明，W5 中途撤权由 G85 证明，其余 W2–W4、W6、W7 在便携版 word-pilot-gate 上实测。",
@@ -29130,7 +29130,7 @@
       "depends_on": [
         "G90"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令 R8.06：核对最终便携包的产品身份、版本元数据、MIT 许可证、第三方声明与上游版权、语言集、无遗留资源，并复跑隐私/自治门禁与产品中立方门禁。",
@@ -29185,7 +29185,7 @@
       "depends_on": [
         "G76"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令 R8.04：使用当前锁重新构建引擎，版本不变；运行时闭包成员保持一致。",
@@ -29252,7 +29252,7 @@
       "depends_on": [
         "G90"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令 R8.09：核实检查更新、重建当前版本、回退上一版三个入口的实际路径与结果；中央自动更新通道未联通，如实记录。",
@@ -29328,7 +29328,7 @@
       "id": "G99",
       "name": "P5 产品回归：客户端界面、交付物、主题与双语",
       "depends_on": [],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令 R5.06：复核 Side Chat/聊天界面、交付物与 Diff、主题 Token、终端 IME 与引导、双语界面及 Worktree 桌面包。运行既有真实测试套件；已知既有基线失败 packages/client/ui-sidebar-terminal/tests/terminal-body.client.spec.tsx（在 custom 上单独运行也失败，与本轮改动无关）不在本切片内，如实记录。",
@@ -29393,7 +29393,7 @@
         "G92",
         "G94"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令 R8.08：聚合最终便携版的 P4 放行门禁、四入口复用、升级与回滚、数据备份恢复、产品级静态验证、引擎重建干跑与中文运维入口检查，形成最终装配回归证据。",
@@ -29687,7 +29687,7 @@
         "G72",
         "G75"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令 A4/A5/A7.1 与 P7 清理：在 P4 放行门禁已通过后，按 cleanup-registry 逐项删除已被替代的旧实现与失效迁移工具。A01 删除已弃用的 @deepseek-ai/dsh-agent-tool-presentation（上游明确 deprecated，默认组合已直接挂载 tool-executor-native 与 tool-executor-ptc，生产引用清零），同步依赖闭包、上游能力面与依赖审计。A02 删除已完成的 vendor 改名一次性脚本与文档、失效 tsconfig 别名及 vendor/hmr 残留引用，使 hygiene 聚合恢复可执行。A03 把 Research 文案从 @delta/memory 旧单体 locale 迁回 @delta/research，Memory 不再包含 Research 文案，Research 仍仅通过公开 guards 子路径使用 Memory 审批辅助。保留的兼容标识（dsh 命令、DSH_HOME、旧更新渠道等）不在此清理范围。",
@@ -31592,10 +31592,10 @@
       "depends_on": [
         "G72"
       ],
-      "status": "blocked",
+      "status": "verification_pending",
       "pr": null,
-      "blocked_reason": "G102-A01、G102-A03 与 G102-A04 已通过：RC5 源码差异、包面与能力决策审查完成，Windows x64 隔离候选构建与 L2/L3 运行检查通过。Delta 可信工作流已加入 L1/L2/L3 平台任务与平台报告合并入口，Action Worker PR #2867 已实现 L1→L2→L3 顺序派发与按层级报告消费且测试通过；但仍未有合并后的真实 Linux/Windows L2/L3 工作流运行及 Action Worker 消费证据，不能把 G102-A02 记为通过。",
-      "notes": "复用 G72 已落地的上游能力审计、不可变 tag 基线与能力决策。G102-A01 的身份绑定、可信报告入口和本地自测通过。Action Worker PR #2855 已于 2026-12-23 合并（https://github.com/fongap-labs/action-worker/pull/2855，合并提交 https://github.com/fongap-labs/action-worker/commit/1e5db8eaf618493b7cf604738ba6cf8244ac88bf）；Delta 运行 51228255515 保留 RC4 结构化报告，upstream.source_diff 因 792 条源码路径变化为 REVIEW_REQUIRED。2026-12-23 完成 RC5（dsh-v0.3.0-rc.5）相对 RC4（dsh-v0.3.0-rc.4）的 469 条源码路径完整审查：449 个 package.json 仅版本从 0.3.0-rc.4 升到 0.3.0-rc.5，解析后除 version 字段完全一致；20 个非 manifest 路径逐项记录在 scripts/acceptance/upstream-source-review.json（18 个显式路径 + 1 个实验夹具目录前缀规则覆盖 2 个路径）；运行时闭包内 3 个代码文件分别为 packages/shell/tool-pwsh/src/index.ts（ADOPT，执行接受省略 description、模型 schema 仍要求）、packages/client/ui-tool/src/client/tool/models/terminal-card-model.ts（ADAPT，保留本地 shellCall 签名与 persistent-shell 语义并移植 promoted background-job 标记检测）和 packages/client/ui-tool/src/client/tool/toolviews/bash-sample.tsx（ADAPT）；packages/experimental 路径 REJECT（engine/lock.json 排除）；未携带的 README.zh、i18n 清单和 preview-boot e2e DEFER；其余上游文档与测试文件记录为 ADAPT。upstream-surface.json 与 upstream-decisions.json 基线已更新到 dsh-v0.3.0-rc.5（包集合不变）；候选报告新增源码审查记录校验，dsh-upstream-candidate-report.mjs --self-test、spec 测试、dsh-upstream-source-review.mjs 及本地 L1 候选报告均通过。engine/lock.json 仍锁定 RC4，未伪装源码升级。G102-A02 仍阻塞：隔离候选构建、DSH 运行时与 RPC、插件生命周期、安全、产品、性能、数据兼容性及 Action Worker 自动发现/报告消费的可信 L2/L3 验收证据缺失；生产自动升级保持关闭。 2026-12-23 新增隔离候选验收入口 scripts/acceptance/dsh-upstream-candidate-acceptance.mjs，并在本机 win32-x64 执行 --tier L3：独立源码目录克隆 dsh-v0.3.0-rc.5、安装依赖并构建产物（8 项构建门禁通过），候选 CLI 版本、SDK profile 配置、Delta SDK 客户端到候选 JSON-RPC 初始化/结构化拒绝/幂等关闭/异常退出、权限策略测试（7 个测试文件、94 通过、1 跳过）、无凭据 headless smoke（1 通过）及会话格式迁移测试（36 个测试文件、1195 通过）均通过。候选报告新增 --acceptance-dir 平台结果汇总与自检（9 项通过）；本地 L3 报告为 BLOCKED：Windows 5 项 PASS，Linux runtime.candidate_build、runtime.start.linux、runtime.connection.linux、security.permissions.linux、product.regression.linux、performance.regression.linux、data.compatibility.linux 仍 BLOCKED。G102-A02 继续阻塞；生产自动升级保持关闭。 2026-12-23 可信 GitHub Actions 工作流与 Action Worker 集成实现：.github/workflows/dsh-upstream-validation.yml 为 L2/L3 增加 ubuntu-24.04 与 windows-latest 平台矩阵任务，运行隔离候选验收入口并上传按 PR/head/tier/platform 命名的平台报告，validate 任务下载平台报告并以 --acceptance-dir 运行可信候选报告；Action Worker PR #2867（https://github.com/fongap-labs/action-worker/pull/2867）实现 validationStages 顺序 L1→L2→L3、按层级绑定的 run/artifact 身份、逐层 required_tier 报告评估与缺失/失败报告 REVIEW_REQUIRED，仅最终 L3 PASS 记录 VALIDATED；Action Worker 定向 DSH 测试 37 项、typecheck、lint 通过。Delta 报告 spec 增至 10 项通过，工作流 YAML 解析出 acceptance 与 validate 两个任务。尚无合并后的真实 L2/L3 工作流运行证据与 Action Worker 真实消费证据，G102-A02 继续阻塞。",
+      "blocked_reason": null,
+      "notes": "复用 G72 已落地的上游能力审计、不可变 tag 基线与能力决策。G102-A01 的身份绑定、可信报告入口和本地自测通过。Action Worker PR #2855 已于 2026-12-23 合并（https://github.com/fongap-labs/action-worker/pull/2855，合并提交 https://github.com/fongap-labs/action-worker/commit/1e5db8eaf618493b7cf604738ba6cf8244ac88bf）；Delta 运行 51228255515 保留 RC4 结构化报告，upstream.source_diff 因 792 条源码路径变化为 REVIEW_REQUIRED。2026-12-23 完成 RC5（dsh-v0.3.0-rc.5）相对 RC4（dsh-v0.3.0-rc.4）的 469 条源码路径完整审查：449 个 package.json 仅版本从 0.3.0-rc.4 升到 0.3.0-rc.5，解析后除 version 字段完全一致；20 个非 manifest 路径逐项记录在 scripts/acceptance/upstream-source-review.json（18 个显式路径 + 1 个实验夹具目录前缀规则覆盖 2 个路径）；运行时闭包内 3 个代码文件分别为 packages/shell/tool-pwsh/src/index.ts（ADOPT，执行接受省略 description、模型 schema 仍要求）、packages/client/ui-tool/src/client/tool/models/terminal-card-model.ts（ADAPT，保留本地 shellCall 签名与 persistent-shell 语义并移植 promoted background-job 标记检测）和 packages/client/ui-tool/src/client/tool/toolviews/bash-sample.tsx（ADAPT）；packages/experimental 路径 REJECT（engine/lock.json 排除）；未携带的 README.zh、i18n 清单和 preview-boot e2e DEFER；其余上游文档与测试文件记录为 ADAPT。upstream-surface.json 与 upstream-decisions.json 基线已更新到 dsh-v0.3.0-rc.5（包集合不变）；候选报告新增源码审查记录校验，dsh-upstream-candidate-report.mjs --self-test、spec 测试、dsh-upstream-source-review.mjs 及本地 L1 候选报告均通过。engine/lock.json 仍锁定 RC4，未伪装源码升级。G102-A02 仍阻塞：隔离候选构建、DSH 运行时与 RPC、插件生命周期、安全、产品、性能、数据兼容性及 Action Worker 自动发现/报告消费的可信 L2/L3 验收证据缺失；生产自动升级保持关闭。 2026-12-23 新增隔离候选验收入口 scripts/acceptance/dsh-upstream-candidate-acceptance.mjs，并在本机 win32-x64 执行 --tier L3：独立源码目录克隆 dsh-v0.3.0-rc.5、安装依赖并构建产物（8 项构建门禁通过），候选 CLI 版本、SDK profile 配置、Delta SDK 客户端到候选 JSON-RPC 初始化/结构化拒绝/幂等关闭/异常退出、权限策略测试（7 个测试文件、94 通过、1 跳过）、无凭据 headless smoke（1 通过）及会话格式迁移测试（36 个测试文件、1195 通过）均通过。候选报告新增 --acceptance-dir 平台结果汇总与自检（9 项通过）；本地 L3 报告为 BLOCKED：Windows 5 项 PASS，Linux runtime.candidate_build、runtime.start.linux、runtime.connection.linux、security.permissions.linux、product.regression.linux、performance.regression.linux、data.compatibility.linux 仍 BLOCKED。G102-A02 继续阻塞；生产自动升级保持关闭。 2026-12-23 可信 GitHub Actions 工作流与 Action Worker 集成实现：.github/workflows/dsh-upstream-validation.yml 为 L2/L3 增加 ubuntu-24.04 与 windows-latest 平台矩阵任务，运行隔离候选验收入口并上传按 PR/head/tier/platform 命名的平台报告，validate 任务下载平台报告并以 --acceptance-dir 运行可信候选报告；Action Worker PR #2867（https://github.com/fongap-labs/action-worker/pull/2867）实现 validationStages 顺序 L1→L2→L3、按层级绑定的 run/artifact 身份、逐层 required_tier 报告评估与缺失/失败报告 REVIEW_REQUIRED，仅最终 L3 PASS 记录 VALIDATED；Action Worker 定向 DSH 测试 37 项、typecheck、lint 通过。Delta 报告 spec 增至 10 项通过，工作流 YAML 解析出 acceptance 与 validate 两个任务。尚无合并后的真实 L2/L3 工作流运行证据与 Action Worker 真实消费证据，G102-A02 继续阻塞。\n2026-12-23 G102-A02 真实验收完成：RC5 候选（dsh-v0.3.0-rc.5@42235f1263a2e7bd2e07617d27f498dcbb77a261，PR #487 base 994803b59b7a70eb93d9f7ce308e97f7c1578737 head 429673d68c5a4882398fdba9f92757ec083498bf）经修复后的可信流程完成 L1→L2→L3 与 Action Worker 消费。Delta 真实工作流运行：L1 51425892162 PASS（5/5，https://github.com/fongap-labs/delta/actions/runs/51425892162）；L2 51426608821 PASS（10/10，Linux/Windows 隔离构建与运行时/RPC 检查，https://github.com/fongap-labs/delta/actions/runs/51426608821）；L3 51433435322 attempt 2 PASS（17/17，Linux/Windows 平台报告汇总，https://github.com/fongap-labs/delta/actions/runs/51433435322）。Action Worker 真实消费：run 51437465115（https://github.com/fongap-labs/action-worker/actions/runs/51437465115，Recover persisted governance tasks 成功）依次确认 L1/L2 PASS 并记录 DSH L3 central decision for PR #487: PASS（仅最终 L3 PASS 写入 VALIDATED）；run 51437711948（https://github.com/fongap-labs/action-worker/actions/runs/51437711948）确认已验证候选对账为 MERGED 且不再作为活动候选消费。此前 PR #487 被通用自动合并提前合并的问题已由 Action Worker PR #2869（候选 PR 以草稿创建阻止自动合并）和 #2870（允许未完成验证的已合并候选按不可变 base/head 继续 L1→L2→L3 消费）修复；报告 digest schema 修复见 Delta PR #488，精确候选 SHA 拉取与 Linux bubblewrap 运行前提分别见 #489、#490。G102-A02 由 scripts/acceptance/dsh-upstream-integration-audit.mjs 复核上述运行、报告与消费日志并通过。",
       "phase": "P2",
       "acceptance": [
         {
@@ -32056,9 +32056,19 @@
         {
           "id": "G102-A02",
           "description": "隔离候选构建、DSH 运行时与 RPC、插件生命周期、安全、产品、性能、数据兼容性及 Action Worker 自动发现调度/报告消费完成可信集成。",
-          "test_entry": null,
-          "commands": [],
-          "inputs": [],
+          "test_entry": "scripts/acceptance/dsh-upstream-integration-audit.mjs",
+          "commands": [
+            "node scripts/acceptance/dsh-upstream-integration-audit.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/dsh-upstream-integration-audit.mjs",
+            "scripts/acceptance/dsh-upstream-candidate-acceptance.mjs",
+            "scripts/acceptance/dsh-upstream-candidate-report.mjs",
+            "scripts/acceptance/upstream-source-review.json",
+            "scripts/acceptance/upstream-surface.json",
+            "scripts/acceptance/upstream-decisions.json",
+            ".github/workflows/dsh-upstream-validation.yml"
+          ],
           "evidence": []
         },
         {
@@ -32553,7 +32563,7 @@
       "depends_on": [
         "G72"
       ],
-      "status": "passed",
+      "status": "verification_pending",
       "pr": {
         "number": 490,
         "state": "open"
