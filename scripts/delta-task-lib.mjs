@@ -301,7 +301,7 @@ export function validateDependencyExceptions(state, context) {
       continue
     }
     try {
-      const authorizedState = JSON.parse(context.readFileAtCommit(authorization.merge_commit_sha, 'delta-tasks.json'))
+      const authorizedState = JSON.parse(context.readFileAtCommit(mergeCommitSha, 'delta-tasks.json'))
       const approved = authorizedState.dependency_exceptions?.some(candidate =>
         JSON.stringify(exceptionBasis(candidate)) === JSON.stringify(exceptionBasis(exception)))
       if (!approved) violations.push(`${label}: PR #${authorization.pull_request} did not contain this exception`)
