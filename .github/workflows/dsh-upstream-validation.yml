@@ -1,5 +1,5 @@
 name: DSH upstream candidate validation
-run-name: "DSH ${{ inputs.candidate_version }} ${{ inputs.tier }} PR #${{ inputs.target_pr_number }} ${{ inputs.target_head_sha }}"
+run-name: "DSH ${{ inputs.candidate_version }} ${{ inputs.tier }} PR #${{ inputs.target_pr_number }} base-${{ inputs.target_base_sha }} head-${{ inputs.target_head_sha }}"
 
 on:
   workflow_dispatch:
@@ -54,7 +54,7 @@ jobs:
       - name: Check out trusted Custom verifier
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: custom
+          ref: ${{ github.workflow_sha }}
           fetch-depth: 0
           persist-credentials: false
 

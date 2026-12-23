@@ -42,9 +42,9 @@ test('only clean checks derive PASS; blocked and review states stay blocking', (
 test('candidate validation runs the trusted custom workflow without candidate-write permissions', () => {
   const workflow = readFileSync('.github/workflows/dsh-upstream-validation.yml', 'utf8')
   assert.match(workflow, /^on:\n  workflow_dispatch:/mu)
-  assert.match(workflow, /^run-name: "DSH \$\{\{ inputs\.candidate_version \}\} \$\{\{ inputs\.tier \}\} PR #\$\{\{ inputs\.target_pr_number \}\} \$\{\{ inputs\.target_head_sha \}\}"$/mu)
+  assert.match(workflow, /^run-name: "DSH \$\{\{ inputs\.candidate_version \}\} \$\{\{ inputs\.tier \}\} PR #\$\{\{ inputs\.target_pr_number \}\} base-\$\{\{ inputs\.target_base_sha \}\} head-\$\{\{ inputs\.target_head_sha \}\}"$/mu)
   assert.match(workflow, /permissions:\n  contents: read/u)
-  assert.match(workflow, /ref: custom\n          fetch-depth: 0\n          persist-credentials: false/u)
+  assert.match(workflow, /ref: \$\{\{ github\.workflow_sha \}\}\n          fetch-depth: 0\n          persist-credentials: false/u)
   assert.match(workflow, /if: always\(\)[\s\S]*actions\/upload-artifact@/u)
   assert.doesNotMatch(workflow, /pull_request_target|pull_request:/u)
   assert.doesNotMatch(workflow, /secrets\./u)
