@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-23T22:32:11.834Z",
+  "last_updated": "2026-12-23T22:47:59.143Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -33934,6 +33934,78 @@
               "input_fingerprint": "sha256:b5947151556bac41d6615b94d054c28715f8c93f4fb743cb55c854e664e3d1a1",
               "recorded_at": "2026-12-23T22:32:11.834Z",
               "pr": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G105",
+      "name": "P2.05 DSH 引擎镜像与受控升级",
+      "depends_on": [
+        "G103"
+      ],
+      "status": "blocked",
+      "pr": {
+        "number": 493,
+        "state": "open"
+      },
+      "blocked_reason": "P0-P4 已完成并通过本地验证；存储成本增量约 150-300 MiB 已获用户批准；P5 首次真实镜像同步等待人工前置：仓库所有者需为 engine/dsh 配置仅授权同步身份更新的分支规则、为专用最小权限 GitHub App 配置仓库变量 DSH_MIRROR_CLIENT_ID 与私钥密钥 DSH_MIRROR_PRIVATE_KEY（仅 fongap-labs/delta，contents:write 与 workflows:write），并由 Action Worker 现有发现/验证入口在候选 L1 验证前调用镜像同步工作流；同时需确认组织 Webhook/App 事件后合入 PR #493。",
+      "notes": "按 DSH 引擎镜像与受控升级指令 v4.1 执行。P0 核查确认 engine/lock.json 是运行时唯一锁、upstream.lock.json 为首轮导入与选择性吸收历史记录，现有发现/选择策略位于 Action Worker dsh-upstream-discovery 与 policies/dsh-upstream-validation.json（候选渠道 stable/beta/rc，自动升级渠道 stable），当前无 engine/dsh 或 upstream/dsh 分支。P1/P4 新增 scripts/acceptance/dsh-engine-mirror.mjs 与最小手动触发工作流 .github/workflows/dsh-engine-mirror.yml：仅接受现有发现提供的不可变 candidate_tag/candidate_version/candidate_sha，校验官方 tag 解析、拒绝可匹配 engine/dsh 的上游 push 工作流、校验快进历史与预期旧引用 lease、推送后复核远端 HEAD，无变化跳过；脚本不修改 engine/lock.json 或产品分支。P2 核查 DSH 目标版本 41 个工作流，7 个 push 工作流均限定 master/main/release 分支且不匹配 engine/dsh，无 submodule；Delta notify 工作流不在纯镜像树中，镜像推送不会触发 Custom 全量 CI。P3 复用现有候选 SHA 绑定与升级 PR/报告机制，镜像同步顺序接入需跨仓 Action Worker 调度改动，按指令未修改 Action Worker 仓库。P4 补充权威文档镜像说明与三种差异审计命令，并运行镜像同步最小测试、幂等/并发/失败路径测试、候选版本绑定测试及静态门禁。凭据引用已按要求统一为 DSH_MIRROR_CLIENT_ID 与 DSH_MIRROR_PRIVATE_KEY；存储成本增量约 150-300 MiB 已获批准。",
+      "phase": "P2",
+      "acceptance": [
+        {
+          "id": "G105-A01",
+          "description": "镜像同步入口只在候选身份与官方 tag 一致、上游工作流无匹配 engine/dsh 的 push 触发且更新为快进或首次创建时写入；无变化不写入；并发旧引用被拒绝；推送后远端 SHA 与候选一致，且不修改生产锁。",
+          "test_entry": "scripts/acceptance/dsh-engine-mirror.spec.mjs",
+          "commands": [
+            "node scripts/acceptance/dsh-engine-mirror.mjs --self-test",
+            "node --test scripts/acceptance/dsh-engine-mirror.spec.mjs",
+            "node --test scripts/acceptance/dsh-upstream-candidate-report.spec.mjs"
+          ],
+          "inputs": [
+            "scripts/acceptance/dsh-engine-mirror.mjs",
+            "scripts/acceptance/dsh-engine-mirror.spec.mjs",
+            ".github/workflows/dsh-engine-mirror.yml",
+            "engine/lock.json",
+            "docs/delta/DELTA_ARCHITECTURE_GOVERNANCE.md"
+          ],
+          "evidence": [
+            {
+              "source_sha": "cf4aed52627b64701056fcc6d0a795a21d18303d",
+              "command": "node scripts/acceptance/dsh-engine-mirror.mjs --self-test",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:77f128df1a8aa28e5177f674f2a5689b04a9b88314a0bac12885686e12a9bd08",
+              "input_fingerprint": "sha256:26cb2dac55a1a79111ce65d9a16d4b4ba05a29f7dd9218b7c128fb6e1e85bf56",
+              "recorded_at": "2026-12-23T22:47:42.317Z",
+              "pr": 493
+            },
+            {
+              "source_sha": "cf4aed52627b64701056fcc6d0a795a21d18303d",
+              "command": "node --test scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:9fee234bfc1320e69d921e672477c5331e27088aa5b2feb4e703f59eafaa7902",
+              "input_fingerprint": "sha256:26cb2dac55a1a79111ce65d9a16d4b4ba05a29f7dd9218b7c128fb6e1e85bf56",
+              "recorded_at": "2026-12-23T22:47:58.711Z",
+              "pr": 493
+            },
+            {
+              "source_sha": "cf4aed52627b64701056fcc6d0a795a21d18303d",
+              "command": "node --test scripts/acceptance/dsh-upstream-candidate-report.spec.mjs",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:207dd6eded81d015e8b927fa8567e1e1dbaead6478777739a143881795c8db54",
+              "input_fingerprint": "sha256:26cb2dac55a1a79111ce65d9a16d4b4ba05a29f7dd9218b7c128fb6e1e85bf56",
+              "recorded_at": "2026-12-23T22:47:59.143Z",
+              "pr": 493
             }
           ]
         }
