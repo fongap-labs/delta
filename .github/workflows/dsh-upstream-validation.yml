@@ -1,0 +1,96 @@
+name: DSH upstream candidate validation
+run-name: "DSH ${{ inputs.candidate_version }} ${{ inputs.tier }} PR #${{ inputs.target_pr_number }} base-${{ inputs.target_base_sha }} head-${{ inputs.target_head_sha }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_tag:
+        description: Immutable DSH release tag
+        required: true
+        type: string
+      candidate_version:
+        description: SemVer version resolved by Action Worker
+        required: true
+        type: string
+      candidate_sha:
+        description: Immutable DSH commit SHA resolved by Action Worker
+        required: true
+        type: string
+      tier:
+        description: Validation tier to execute
+        required: true
+        type: choice
+        options: [L1, L2, L3]
+      target_branch:
+        description: Delta target branch
+        required: true
+        type: string
+      target_pr_number:
+        description: Candidate Delta pull request number
+        required: true
+        type: string
+      target_base_sha:
+        description: Exact base commit of the candidate pull request
+        required: true
+        type: string
+      target_head_sha:
+        description: Exact head commit of the candidate pull request
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dsh-validation-${{ inputs.target_branch }}-${{ inputs.target_head_sha }}-${{ inputs.tier }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate DSH ${{ inputs.candidate_version }} ${{ inputs.tier }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out trusted Custom verifier
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+
+      - name: Run trusted candidate report verifier
+        id: report
+        env:
+          DSH_CANDIDATE_TAG: ${{ inputs.candidate_tag }}
+          DSH_CANDIDATE_VERSION: ${{ inputs.candidate_version }}
+          DSH_CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+          DSH_TIER: ${{ inputs.tier }}
+          DSH_TARGET_BRANCH: ${{ inputs.target_branch }}
+          DSH_TARGET_PR_NUMBER: ${{ inputs.target_pr_number }}
+          DSH_TARGET_BASE_SHA: ${{ inputs.target_base_sha }}
+          DSH_TARGET_HEAD_SHA: ${{ inputs.target_head_sha }}
+          DSH_REPORT_PATH: ${{ runner.temp }}/dsh-validation/report.json
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$(dirname "$DSH_REPORT_PATH")"
+          node scripts/acceptance/dsh-upstream-candidate-report.mjs \
+            --candidate-tag "$DSH_CANDIDATE_TAG" \
+            --candidate-version "$DSH_CANDIDATE_VERSION" \
+            --candidate-sha "$DSH_CANDIDATE_SHA" \
+            --tier "$DSH_TIER" \
+            --report "$DSH_REPORT_PATH"
+
+      - name: Preserve machine-readable validation report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dsh-validation-${{ inputs.target_pr_number }}-${{ inputs.target_head_sha }}-${{ inputs.tier }}
+          path: ${{ runner.temp }}/dsh-validation/report.json
+          if-no-files-found: error
+          retention-days: 30
