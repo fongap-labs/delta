@@ -81,6 +81,7 @@ function gitContext(root) {
       .split('\n')
       .filter(Boolean)
       .map(file => file.replace(/\\/g, '/')),
+    readFileAtCommit: (sha, file) => git(root, ['show', `${sha}:${file}`]),
   }
 }
 

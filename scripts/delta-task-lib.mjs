@@ -227,6 +227,98 @@ function validateEvidenceShape(evidence, acceptance, label, violations) {
   }
 }
 
+/** Validate that every removed dependency was recorded in an ancestor merge. */
+export function validateDependencyExceptions(state, context) {
+  if (!isRecord(state)) return []
+  if (!Array.isArray(state.dependency_exceptions)) return ['dependency_exceptions must be an array']
+
+  const violations = []
+  const tasks = Array.isArray(state.tasks) ? state.tasks : []
+  for (const [index, exception] of state.dependency_exceptions.entries()) {
+    const label = `dependency_exceptions[${index}]`
+    if (!isRecord(exception)) {
+      violations.push(`${label}: exception must be an object`)
+      continue
+    }
+
+    const hasTask = isNonEmptyString(exception.task)
+    const hasTasks = Array.isArray(exception.tasks)
+    if (hasTask === hasTasks) violations.push(`${label}: declare exactly one of task or tasks`)
+    const taskIds = hasTask ? [exception.task] : hasTasks ? exception.tasks : []
+    if (taskIds.length === 0 || taskIds.some(taskId => !isNonEmptyString(taskId))) {
+      violations.push(`${label}: affected tasks must be non-empty task ids`)
+    }
+    for (const taskId of taskIds) {
+      const task = tasks.find(candidate => candidate?.id === taskId)
+      if (task === undefined) {
+        violations.push(`${label}: unknown affected task ${String(taskId)}`)
+        continue
+      }
+      if (!isNonEmptyString(exception.removed_dependency)) {
+        violations.push(`${label}: removed_dependency must be a non-empty task id`)
+      } else if (!tasks.some(candidate => candidate?.id === exception.removed_dependency)) {
+        violations.push(`${label}: unknown removed dependency ${exception.removed_dependency}`)
+      }
+      if (Array.isArray(task.depends_on) && task.depends_on.includes(exception.removed_dependency)) {
+        violations.push(`${label}: ${taskId} still declares removed dependency ${exception.removed_dependency}`)
+      }
+      if (exception.replacement_dependencies !== undefined) {
+        if (!Array.isArray(exception.replacement_dependencies)
+          || exception.replacement_dependencies.some(dependency => !isNonEmptyString(dependency))) {
+          violations.push(`${label}: replacement_dependencies must be an array of task ids`)
+        } else {
+          for (const dependency of exception.replacement_dependencies) {
+            if (!Array.isArray(task.depends_on) || !task.depends_on.includes(dependency)) {
+              violations.push(`${label}: ${taskId} does not declare replacement dependency ${dependency}`)
+            }
+          }
+        }
+      }
+    }
+    if (!isNonEmptyString(exception.reason)) violations.push(`${label}: reason must be a non-empty string`)
+
+    const authorization = exception.authorization
+    if (!isRecord(authorization)
+      || !Number.isInteger(authorization.pull_request)
+      || authorization.pull_request < 1
+      || authorization.url !== `https://github.com/fongap-labs/delta/pull/${authorization.pull_request}`
+      || !FULL_SHA.test(authorization.merge_commit_sha ?? '')
+      || !isTimestamp(authorization.merged_at)) {
+      violations.push(`${label}: authorization must identify a merged Delta pull request and commit`)
+      continue
+    }
+    if (context === undefined) continue
+    if (!context.isAncestor(authorization.merge_commit_sha, context.headSha)) {
+      violations.push(`${label}: authorization merge commit ${authorization.merge_commit_sha} is not an ancestor of HEAD`)
+      continue
+    }
+    if (context.readFileAtCommit === undefined) {
+      violations.push(`${label}: verification context cannot inspect authorization commits`)
+      continue
+    }
+    try {
+      const authorizedState = JSON.parse(context.readFileAtCommit(authorization.merge_commit_sha, 'delta-tasks.json'))
+      const approved = authorizedState.dependency_exceptions?.some(candidate =>
+        JSON.stringify(exceptionBasis(candidate)) === JSON.stringify(exceptionBasis(exception)))
+      if (!approved) violations.push(`${label}: PR #${authorization.pull_request} did not contain this exception`)
+    } catch {
+      violations.push(`${label}: cannot read the task ledger from authorization PR #${authorization.pull_request}`)
+    }
+  }
+  return violations
+}
+
+/** Stable fields which identify the exception that an authorization approved. */
+function exceptionBasis(exception) {
+  return {
+    task: exception?.task ?? null,
+    tasks: exception?.tasks ?? null,
+    removed_dependency: exception?.removed_dependency ?? null,
+    replacement_dependencies: exception?.replacement_dependencies ?? null,
+    reason: exception?.reason ?? null,
+  }
+}
+
 /**
  * Validate the whole task record.
  * Structural rules always apply; history-bound rules apply when a context is
@@ -262,6 +354,7 @@ export function validateTaskState(state, context) {
     ids.add(task.id)
   }
   const byId = new Map(state.tasks.filter(task => isRecord(task) && isNonEmptyString(task.id)).map(task => [task.id, task]))
+  violations.push(...validateDependencyExceptions(state, context))
 
   for (const task of state.tasks) {
     if (!isRecord(task) || !isNonEmptyString(task.id)) continue

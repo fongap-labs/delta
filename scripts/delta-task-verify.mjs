@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url'
 import {
   matchesInput,
   syncTaskStatuses,
+  validateDependencyExceptions,
   validateTaskState,
 } from './delta-task-lib.mjs'
 
@@ -120,6 +121,7 @@ function gitContext(root) {
       .split('\n')
       .filter(Boolean)
       .map(file => file.replace(/\\/g, '/')),
+    readFileAtCommit: (sha, path) => git(root, ['show', `${sha}:${path}`]),
   }
 }
 
@@ -207,6 +209,12 @@ function main() {
   const options = parseArgs(process.argv.slice(2))
   const state = readState(options.root)
   const context = gitContext(options.root)
+  const exceptionViolations = validateDependencyExceptions(state, context)
+  if (exceptionViolations.length > 0) {
+    console.error('delta-task-verify: invalid dependency exception authorization:')
+    for (const violation of exceptionViolations) console.error(`  ${violation}`)
+    process.exit(1)
+  }
   if (options.action === 'record') {
     requireValidState(state)
     record(options)
