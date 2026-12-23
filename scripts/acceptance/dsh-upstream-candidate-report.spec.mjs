@@ -6,6 +6,7 @@ import {
   assertCandidateLock,
   deriveOverallStatus,
   evaluateSourceReview,
+  resolveTierChecks,
 } from './dsh-upstream-candidate-report.mjs'
 
 const reviewed = { tag: 'dsh-v0.3.0-rc.4', commit: 'a'.repeat(40) }
@@ -80,6 +81,35 @@ test('source review rejects malformed decisions, overlaps, and stale paths', () 
   assert.equal(overlap.status, 'FAIL')
   const stale = evaluateSourceReview(sourceReview, sourceReviewExpected, ['packages/a/package.json'])
   assert.equal(stale.status, 'FAIL')
+})
+
+const l2PlatformResults = [
+  { id: 'runtime.candidate_build', layer: 'L2', platform: 'linux-x64', status: 'PASS', error_code: null, reason: 'built' },
+  { id: 'runtime.start.linux', layer: 'L2', platform: 'linux-x64', status: 'PASS', error_code: null, reason: 'started' },
+  { id: 'runtime.start.windows', layer: 'L2', platform: 'windows-x64', status: 'PASS', error_code: null, reason: 'started' },
+  { id: 'runtime.connection.linux', layer: 'L2', platform: 'linux-x64', status: 'PASS', error_code: null, reason: 'connected' },
+  { id: 'runtime.connection.windows', layer: 'L2', platform: 'windows-x64', status: 'PASS', error_code: null, reason: 'connected' },
+]
+
+test('tier checks require trusted results for every platform', () => {
+  const complete = resolveTierChecks('L2', l2PlatformResults)
+  assert.equal(complete.length, 5)
+  assert.ok(complete.every(check => check.status === 'PASS'))
+  const missingWindows = resolveTierChecks('L2', l2PlatformResults.filter(check => check.platform === 'linux-x64'))
+  assert.equal(missingWindows.find(check => check.id === 'runtime.connection.windows').status, 'BLOCKED')
+  const wrongPlatform = resolveTierChecks('L2', l2PlatformResults.map(check => check.id === 'runtime.candidate_build' ? { ...check, platform: 'windows-x64' } : check))
+  assert.equal(wrongPlatform.find(check => check.id === 'runtime.candidate_build').status, 'BLOCKED')
+})
+
+test('tier checks keep missing L3 checks blocking and reject invalid acceptance input', () => {
+  const l3 = resolveTierChecks('L3', l2PlatformResults)
+  assert.equal(l3.length, 12)
+  assert.equal(l3.filter(check => check.status === 'PASS').length, 5)
+  assert.ok(l3.filter(check => check.layer === 'L3').every(check => check.status === 'BLOCKED'))
+  const duplicate = resolveTierChecks('L2', [...l2PlatformResults, l2PlatformResults[0]])
+  assert.equal(duplicate.find(check => check.id === 'runtime.candidate_build').error_code, 'CANDIDATE_ACCEPTANCE_INVALID')
+  const invalid = resolveTierChecks('L2', l2PlatformResults, 'bad acceptance report')
+  assert.ok(invalid.every(check => check.status === 'BLOCKED' && check.error_code === 'CANDIDATE_ACCEPTANCE_INVALID'))
 })
 
 test('candidate validation runs the trusted custom workflow without candidate-write permissions', () => {

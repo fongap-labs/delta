@@ -283,6 +283,52 @@ export function evaluateSourceReview(review, expected, changedPaths) {
   }
 }
 
+const L2_CHECKS = [
+  { id: 'runtime.candidate_build', layer: 'L2', platform: 'linux-x64', code: 'ISOLATED_CANDIDATE_BUILD_UNAVAILABLE', reason: 'No isolated candidate build was implemented; the stable engine lock was not changed.' },
+  { id: 'runtime.start.linux', layer: 'L2', platform: 'linux-x64', code: 'RUNTIME_VALIDATION_NOT_RUN', reason: 'Candidate runtime start and shutdown were not tested.' },
+  { id: 'runtime.start.windows', layer: 'L2', platform: 'windows-x64', code: 'RUNTIME_VALIDATION_NOT_RUN', reason: 'Candidate runtime start and shutdown were not tested.' },
+  { id: 'runtime.connection.linux', layer: 'L2', platform: 'linux-x64', code: 'RUNTIME_VALIDATION_NOT_RUN', reason: 'Delta to DSH RPC and lifecycle behavior were not tested against the candidate.' },
+  { id: 'runtime.connection.windows', layer: 'L2', platform: 'windows-x64', code: 'RUNTIME_VALIDATION_NOT_RUN', reason: 'Delta to DSH RPC and lifecycle behavior were not tested against the candidate.' },
+]
+const L3_CHECKS = [
+  { id: 'security.permissions.linux', layer: 'L3', platform: 'linux-x64', code: 'CANDIDATE_SECURITY_VALIDATION_NOT_RUN', reason: 'Candidate permission and privacy checks were not run.' },
+  { id: 'security.permissions.windows', layer: 'L3', platform: 'windows-x64', code: 'CANDIDATE_SECURITY_VALIDATION_NOT_RUN', reason: 'Candidate permission and privacy checks were not run.' },
+  { id: 'product.regression.linux', layer: 'L3', platform: 'linux-x64', code: 'CANDIDATE_PRODUCT_VALIDATION_NOT_RUN', reason: 'Candidate product regression checks were not run.' },
+  { id: 'product.regression.windows', layer: 'L3', platform: 'windows-x64', code: 'CANDIDATE_PRODUCT_VALIDATION_NOT_RUN', reason: 'Candidate product regression checks were not run.' },
+  { id: 'performance.regression.linux', layer: 'L3', platform: 'linux-x64', code: 'CANDIDATE_PERFORMANCE_VALIDATION_NOT_RUN', reason: 'Candidate performance comparison was not run.' },
+  { id: 'data.compatibility.linux', layer: 'L3', platform: 'linux-x64', code: 'CANDIDATE_DATA_VALIDATION_NOT_RUN', reason: 'Candidate persisted data compatibility was not run.' },
+  { id: 'data.compatibility.windows', layer: 'L3', platform: 'windows-x64', code: 'CANDIDATE_DATA_VALIDATION_NOT_RUN', reason: 'Candidate persisted data compatibility was not run.' },
+]
+const ACCEPTANCE_STATUSES = new Set(['PASS', 'FAIL', 'BLOCKED', 'REVIEW_REQUIRED', 'SKIPPED'])
+
+/**
+ * Resolve L2/L3 report checks from trusted platform acceptance results.
+ * Missing, duplicated, or malformed platform results remain blocking.
+ */
+export function resolveTierChecks(tier, suppliedChecks = [], acceptanceError = null) {
+  const expected = [...L2_CHECKS, ...(tier === 'L3' ? L3_CHECKS : [])]
+  return expected.map(check => {
+    if (acceptanceError !== null) {
+      return statusCheck(check.id, check.layer, 'BLOCKED', 'CANDIDATE_ACCEPTANCE_INVALID', acceptanceError, check.platform)
+    }
+    const matching = suppliedChecks.filter(item => isRecord(item)
+      && item.id === check.id && item.layer === check.layer && item.platform === check.platform)
+    if (matching.length === 0) {
+      return statusCheck(check.id, check.layer, 'BLOCKED', check.code, `${check.reason} No trusted ${check.platform} acceptance result was recorded.`, check.platform)
+    }
+    if (matching.length > 1) {
+      return statusCheck(check.id, check.layer, 'BLOCKED', 'CANDIDATE_ACCEPTANCE_INVALID', `Duplicate ${check.id} results for ${check.platform}.`, check.platform)
+    }
+    const supplied = matching[0]
+    if (!ACCEPTANCE_STATUSES.has(supplied.status)) {
+      return statusCheck(check.id, check.layer, 'BLOCKED', 'CANDIDATE_ACCEPTANCE_INVALID', `Invalid status for ${check.id}.`, check.platform)
+    }
+    const errorCode = typeof supplied.error_code === 'string' && supplied.error_code.length > 0 ? supplied.error_code : null
+    const reason = typeof supplied.reason === 'string' && supplied.reason.length > 0 ? supplied.reason : null
+    return statusCheck(check.id, check.layer, supplied.status, errorCode, reason, check.platform)
+  })
+}
+
 function currentBranch() {
   return execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim()
 }
@@ -347,7 +393,7 @@ function parseArgs(argv) {
   const values = new Map()
   for (let index = 0; index < argv.length; index += 1) {
     const name = argv[index]
-    if (!['--candidate-tag', '--candidate-version', '--candidate-sha', '--tier', '--report'].includes(name)) throw new Error(`unknown argument: ${name}`)
+    if (!['--candidate-tag', '--candidate-version', '--candidate-sha', '--tier', '--report', '--acceptance-dir'].includes(name)) throw new Error(`unknown argument: ${name}`)
     const value = argv[++index]
     if (value === undefined || value.startsWith('--')) throw new Error(`${name} requires a value`)
     if (values.has(name)) throw new Error(`${name} was supplied more than once`)
@@ -364,7 +410,14 @@ function parseArgs(argv) {
   if (!version || version.length > 128 || /[\r\n\0]/u.test(version)) throw new Error('--candidate-version is invalid')
   if (!FULL_SHA.test(sha)) throw new Error('--candidate-sha must be a full lowercase commit SHA')
   if (!TIERS.includes(tier)) throw new Error('--tier must be L1, L2, or L3')
-  return { tag, version, sha, tier, reportPath: resolve(reportPath) }
+  return {
+    tag,
+    version,
+    sha,
+    tier,
+    reportPath: resolve(reportPath),
+    acceptanceDir: values.has('--acceptance-dir') ? resolve(values.get('--acceptance-dir')) : undefined,
+  }
 }
 
 async function main(argv) {
@@ -441,6 +494,31 @@ async function main(argv) {
   initializeCache()
   const actualCandidateSha = fetchTag(args.tag)
   assertCandidateIdentity(args.tag, args.sha, actualCandidateSha, reviewedSurface)
+  let acceptanceChecks = []
+  let acceptanceError = null
+  if (args.acceptanceDir !== undefined) {
+    try {
+      if (!existsSync(args.acceptanceDir)) throw new Error(`acceptance directory not found: ${args.acceptanceDir}`)
+      const files = readdirSync(args.acceptanceDir).filter(name => name.endsWith('.json')).sort()
+      if (files.length === 0) throw new Error('acceptance directory contains no JSON reports')
+      for (const file of files) {
+        const parsed = readJson(join(args.acceptanceDir, file))
+        if (parsed?.schema_version !== '1.0' || !isRecord(parsed.candidate)
+          || parsed.candidate.tag !== args.tag || parsed.candidate.version !== args.version
+          || parsed.candidate.commit_sha !== actualCandidateSha) {
+          throw new Error(`${file} candidate identity does not match the requested candidate`)
+        }
+        if (!['L2', 'L3'].includes(parsed.tier) || (parsed.tier === 'L2' && args.tier === 'L3')) {
+          throw new Error(`${file} tier ${String(parsed.tier)} does not cover requested tier ${args.tier}`)
+        }
+        if (!Array.isArray(parsed.checks)) throw new Error(`${file} has no checks array`)
+        acceptanceChecks.push(...parsed.checks)
+      }
+    } catch (error) {
+      acceptanceChecks = []
+      acceptanceError = error instanceof Error ? error.message : String(error)
+    }
+  }
   const candidatePackages = packageNames(actualCandidateSha)
   const localPackages = localPackageNames()
   const addedPackages = candidatePackages.filter(name => !reviewedSurface.upstreamPackages.includes(name))
@@ -526,20 +604,7 @@ async function main(argv) {
   }
 
   if (TIERS.indexOf(args.tier) >= TIERS.indexOf('L2')) {
-    checks.push(statusCheck('runtime.candidate_build', 'L2', 'BLOCKED', 'ISOLATED_CANDIDATE_BUILD_UNAVAILABLE', 'No isolated candidate build is implemented; the stable engine lock was not changed.', 'linux-x64'))
-    checks.push(statusCheck('runtime.start.linux', 'L2', 'BLOCKED', 'RUNTIME_VALIDATION_NOT_RUN', 'Candidate runtime start and shutdown were not tested.', 'linux-x64'))
-    checks.push(statusCheck('runtime.start.windows', 'L2', 'BLOCKED', 'RUNTIME_VALIDATION_NOT_RUN', 'Candidate runtime start and shutdown were not tested.', 'windows-x64'))
-    checks.push(statusCheck('runtime.connection.linux', 'L2', 'BLOCKED', 'RUNTIME_VALIDATION_NOT_RUN', 'Delta to DSH RPC and lifecycle behavior were not tested against the candidate.', 'linux-x64'))
-    checks.push(statusCheck('runtime.connection.windows', 'L2', 'BLOCKED', 'RUNTIME_VALIDATION_NOT_RUN', 'Delta to DSH RPC and lifecycle behavior were not tested against the candidate.', 'windows-x64'))
-  }
-  if (args.tier === 'L3') {
-    checks.push(statusCheck('security.permissions.linux', 'L3', 'BLOCKED', 'CANDIDATE_SECURITY_VALIDATION_NOT_RUN', 'Candidate permission and privacy checks were not run.', 'linux-x64'))
-    checks.push(statusCheck('security.permissions.windows', 'L3', 'BLOCKED', 'CANDIDATE_SECURITY_VALIDATION_NOT_RUN', 'Candidate permission and privacy checks were not run.', 'windows-x64'))
-    checks.push(statusCheck('product.regression.linux', 'L3', 'BLOCKED', 'CANDIDATE_PRODUCT_VALIDATION_NOT_RUN', 'Candidate product regression checks were not run.', 'linux-x64'))
-    checks.push(statusCheck('product.regression.windows', 'L3', 'BLOCKED', 'CANDIDATE_PRODUCT_VALIDATION_NOT_RUN', 'Candidate product regression checks were not run.', 'windows-x64'))
-    checks.push(statusCheck('performance.regression.linux', 'L3', 'BLOCKED', 'CANDIDATE_PERFORMANCE_VALIDATION_NOT_RUN', 'Candidate performance comparison was not run.', 'linux-x64'))
-    checks.push(statusCheck('data.compatibility.linux', 'L3', 'BLOCKED', 'CANDIDATE_DATA_VALIDATION_NOT_RUN', 'Candidate persisted data compatibility was not run.', 'linux-x64'))
-    checks.push(statusCheck('data.compatibility.windows', 'L3', 'BLOCKED', 'CANDIDATE_DATA_VALIDATION_NOT_RUN', 'Candidate persisted data compatibility was not run.', 'windows-x64'))
+    checks.push(...resolveTierChecks(args.tier, acceptanceChecks, acceptanceError))
   }
 
   const policyDigest = sha256(JSON.stringify({
