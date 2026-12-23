@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-23T00:16:44.082Z",
+  "last_updated": "2026-12-23T03:29:34.197Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -13374,6 +13374,18 @@
               "input_fingerprint": "sha256:22e2c498d650895a5669e467b51eff60f4235c937d9113170e7f6b5ca3692c44",
               "recorded_at": "2026-12-22T17:09:58.025Z",
               "pr": null
+            },
+            {
+              "source_sha": "e4a31679a97542870bacc4553f4e1dd361eaed2a",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/check-workspace-constraints.spec.ts scripts/compile-referenced-projects.spec.ts scripts/doc-standard.spec.ts scripts/lint-rule-fingerprint.spec.ts scripts/npm-baseline-packages.spec.ts scripts/release/pack.spec.ts scripts/run-gates.spec.ts scripts/verify-no-top-level-await.spec.ts scripts/verify-upgrade-guides.spec.ts --testTimeout=120000",
+              "test_entry": "scripts/doc-standard.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:3cb97fd77d5e0f94dd18a3466da9dc9a4cdae974e183dc97ee0d0eaa3d9632fb",
+              "input_fingerprint": "sha256:e096fd41d005bc88899edd30d7309092e7a3e791ae3203c9ae3b8897e5b20317",
+              "recorded_at": "2026-12-23T03:13:55.495Z",
+              "pr": null
             }
           ]
         }
@@ -21291,7 +21303,7 @@
       "id": "G75",
       "name": "P0 内置插件架构重构：归档备份与只读盘点",
       "depends_on": [],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应《Delta Custom 架构重构开发指令·内置插件版》P0。标签触发只读核查（2026-12-22）：本仓 ci.yml 仅 workflow_dispatch；language-stats.yml 仅 custom 分支 push；notify-action-worker.yml 在 push/PR 事件只唤醒中央 CI（run-central-ci-ref / run-pr-governance），不构建、不发布；中央发布只由手动 release-app.yml 或 run-release-build 分发事件启动，tag 是发布产物而非触发器；本仓无 .github/deploy.json，push 不自动部署。归档标签 archive/custom-monorepo-legacy 已推送，git ls-remote 核验 ^{} 指向 P0 基线提交，与 P0 基线一致。盘点脚本冻结 341 包/63 组、子系统包清单、锁文件摘要、打包入口、插件兼容矩阵摘要与 A2A 缺失事实；组级权属分类见脚本 CLASSIFICATION。",
@@ -21350,6 +21362,18 @@
               "input_fingerprint": "sha256:9373f367f39927b239a7be40c50ee7b1eb2ce7f58b11908c9fa81fba792dde9f",
               "recorded_at": "2026-12-22T16:44:18.334Z",
               "pr": null
+            },
+            {
+              "source_sha": "e4a31679a97542870bacc4553f4e1dd361eaed2a",
+              "command": "node scripts/acceptance/custom-plugin-inventory.mjs",
+              "test_entry": "scripts/acceptance/custom-plugin-inventory.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:be980db5519348c6c9e841b7aa6b34d29efe28955591a0f2f3022a42b0854b28",
+              "input_fingerprint": "sha256:9373f367f39927b239a7be40c50ee7b1eb2ce7f58b11908c9fa81fba792dde9f",
+              "recorded_at": "2026-12-23T03:15:29.729Z",
+              "pr": null
             }
           ]
         },
@@ -21404,6 +21428,18 @@
               "artifact_digest": "sha256:0d769665c532718d3145f772c764d106ae29c9edf6edb82aac84ae06f11d0a79",
               "input_fingerprint": "sha256:dd40075a38ed072c454b9f29abd4ff50c3125696d9a4a1a587cab90f9c1132d0",
               "recorded_at": "2026-12-22T16:44:36.679Z",
+              "pr": null
+            },
+            {
+              "source_sha": "e4a31679a97542870bacc4553f4e1dd361eaed2a",
+              "command": "pnpm run typecheck",
+              "test_entry": "scripts/build.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:c753e4d2193342dda2e31407f4aca4113aedbf89634fba7911b718d11feef14d",
+              "input_fingerprint": "sha256:59c8d46975fe2e39190a5ae1d4b21c2dee0ce914c2d308e183b926046e9d5aea",
+              "recorded_at": "2026-12-23T03:16:37.225Z",
               "pr": null
             }
           ]
