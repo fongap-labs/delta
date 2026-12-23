@@ -7,7 +7,7 @@
 本地优先、开放扩展、隐私受控的通用智能工作平台，支持多模型与多 Agent 协同，在经许可导入的成熟 Agent 架构上构建，由 Delta 自主掌握产品范围、数据边界、权限策略和发行方向。
 
 <!-- README badges: generated centrally at fongap-labs/action-worker/governance/readme-badges. Do not edit colors locally. -->
-[![CI](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ffongap-labs%2Faction-worker%2Faw-state%2Fbadges%2Fv1%2Fdelta%2Fcustom%2Fnotify-action-worker.yml.json)](https://github.com/fongap-labs/delta/actions/workflows/notify-action-worker.yml) [![License](https://img.shields.io/badge/License-Apache%202.0-376D9C?style=flat-square&labelColor=19283E)](LICENSE) [![Platform](https://img.shields.io/badge/Platform-Windows-286F78?style=flat-square&labelColor=19283E)](#快速开始)
+[![CI](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ffongap-labs%2Faction-worker%2Faw-state%2Fbadges%2Fv1%2Fdelta%2Fcustom%2Fnotify-action-worker.yml.json)](https://github.com/fongap-labs/delta/actions/workflows/notify-action-worker.yml) [![License](https://img.shields.io/badge/License-MIT-376D9C?style=flat-square&labelColor=19283E)](LICENSE) [![Platform](https://img.shields.io/badge/Platform-Windows-286F78?style=flat-square&labelColor=19283E)](#快速开始)
 
 <!-- BEGIN GENERATED readme-language-stats -->
 <img src="docs/assets/language-composition.svg" width="80%" alt="语言构成：TypeScript 95.8%、CSS 1.7%、JavaScript 1.5%、PowerShell 0.5%、C 0.1%、C++ 0.1%、Other 0.3%">
@@ -29,7 +29,7 @@ Delta 是运行在本机的通用智能工作平台（Agent），覆盖日常办
 | 平台与发行 | 当前发行合同仅覆盖 Windows x64 便携包 `Delta-win-x64.zip`（根目录 `App/`、`Data/`、`Other/`）；Docker、macOS、Linux 与 Tauri 迁移不代表已交付 |
 | 扩展与兼容 | 扩展经公开接口与 Cordis 插件合同接入；`delta` 是标准命令，`dsh`、`@deepseek-ai/dsh-*`、Cordis 等仅为受控兼容标识，不共享 Harness 数据或凭据 |
 
-本 README 属于 `custom` 分支线路：它与默认分支 `main` 没有共同祖先，是两条独立历史。`custom` 保留早期 monorepo 布局（`apps/`、`packages/`、`vendor/`、`native/` 等），当前桌面实现为 Electron。两边的目录、文档链接和发行状态互不代表对方，请以所在分支的文档为准。
+本 README 属于 `custom` 分支线路：它与 `main` 分支没有共同祖先，是两条独立历史。`custom` 保留早期 monorepo 布局（`apps/`、`packages/`、`vendor/`、`native/` 等），当前桌面实现为 Electron。两边的目录、文档链接和发行状态互不代表对方，请以所在分支的文档为准。
 
 第一方界面仅提供简体中文和英文，应用界面语言与会话回复语言相互独立；协议标识、工具 schema 和 Agent 指令使用英文，面向人的维护文档使用简体中文。产品定位、隐私与兼容的权威规则见[架构治理](docs/delta/DELTA_ARCHITECTURE_GOVERNANCE.md)，品牌与兼容标识见[品牌与身份治理](docs/delta/DELTA_BRANDING.md)。
 
