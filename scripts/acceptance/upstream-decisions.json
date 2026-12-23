@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "upstreamTag": "dsh-v0.3.0-rc.4",
+  "upstreamTag": "dsh-v0.3.0-rc.5",
   "decisions": {
     "@deepseek-ai/cordis-element": {
       "decision": "DEFER",

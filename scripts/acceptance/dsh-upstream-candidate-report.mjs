@@ -28,6 +28,8 @@ const TIERS = ['L1', 'L2', 'L3']
 const LOCK_PATH = join(ROOT, 'engine', 'lock.json')
 const SURFACE_PATH = join(ROOT, 'scripts', 'acceptance', 'upstream-surface.json')
 const DECISIONS_PATH = join(ROOT, 'scripts', 'acceptance', 'upstream-decisions.json')
+const SOURCE_REVIEW_PATH = join(ROOT, 'scripts', 'acceptance', 'upstream-source-review.json')
+const SOURCE_DECISIONS = new Set(['KEEP', 'UPDATE', 'RESTORE', 'ADOPT', 'ADAPT', 'REPLACE', 'DEFER', 'REJECT', 'REMOVE'])
 const CACHE = process.env.DSH_CANDIDATE_UPSTREAM_DIR ?? join(tmpdir(), 'delta-dsh-candidate-audit')
 
 function sha256(value) {
@@ -212,6 +214,75 @@ export function deriveOverallStatus(checks) {
   return 'PASS'
 }
 
+function isRecord(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function validReviewDecision(entry) {
+  return isRecord(entry)
+    && typeof entry.decision === 'string'
+    && SOURCE_DECISIONS.has(entry.decision)
+    && typeof entry.reason === 'string'
+    && entry.reason.trim().length > 0
+}
+
+/**
+ * Audit whether the trusted source-diff review covers every changed upstream path.
+ * The review record is bound to immutable baseline and candidate identities; a
+ * mismatch requires a new review, while a malformed record fails closed.
+ */
+export function evaluateSourceReview(review, expected, changedPaths) {
+  const invalid = reason => ({ status: 'FAIL', errorCode: 'INVALID_SOURCE_REVIEW', reason })
+  if (!isRecord(review) || review.schemaVersion !== 1 || !isRecord(review.baseline) || !isRecord(review.candidate)
+    || !isRecord(review.manifestRule) || !isRecord(review.paths) || typeof review.reviewedAt !== 'string'
+    || Number.isNaN(Date.parse(review.reviewedAt))) {
+    return invalid('Source review record is missing required identity, manifestRule, paths, or reviewedAt fields.')
+  }
+  if (review.baseline.tag !== expected.baselineTag || review.baseline.commit !== expected.baselineCommit
+    || review.candidate.tag !== expected.candidateTag || review.candidate.version !== expected.candidateVersion
+    || review.candidate.commit !== expected.candidateCommit) {
+    return {
+      status: 'REVIEW_REQUIRED',
+      errorCode: 'UPSTREAM_SOURCE_REVIEW_IDENTITY',
+      reason: 'Source review record does not match the reviewed baseline and candidate identity.',
+    }
+  }
+  if (!validReviewDecision(review.manifestRule) || !Array.isArray(review.manifestRule.paths)
+    || review.manifestRule.paths.some(path => typeof path !== 'string' || !path.endsWith('package.json'))) {
+    return invalid('Source review manifest rule is invalid.')
+  }
+  const manifestPaths = new Set(review.manifestRule.paths)
+  if (manifestPaths.size !== review.manifestRule.paths.length) {
+    return invalid('Source review manifest paths contain duplicates.')
+  }
+  const explicitPaths = Object.entries(review.paths)
+  if (explicitPaths.some(([path, entry]) => path.length === 0 || !validReviewDecision(entry))) {
+    return invalid('Source review contains an invalid explicit path or decision.')
+  }
+  const reviewed = new Set([...manifestPaths, ...explicitPaths.map(([path]) => path)])
+  if (reviewed.size !== manifestPaths.size + explicitPaths.length) {
+    return invalid('Source review manifest and explicit path sets overlap.')
+  }
+  const changed = new Set(changedPaths)
+  const missing = changedPaths.filter(path => !reviewed.has(path))
+  if (missing.length > 0) {
+    return {
+      status: 'REVIEW_REQUIRED',
+      errorCode: 'UPSTREAM_SOURCE_REVIEW_INCOMPLETE',
+      reason: `${missing.length} changed source path(s) lack a review decision. First paths: ${missing.slice(0, 10).join(', ')}${missing.length > 10 ? ', …' : ''}.`,
+    }
+  }
+  const stale = [...reviewed].filter(path => !changed.has(path))
+  if (stale.length > 0) {
+    return invalid(`Source review contains paths outside the candidate diff: ${stale.slice(0, 10).join(', ')}${stale.length > 10 ? ', …' : ''}.`)
+  }
+  return {
+    status: 'PASS',
+    errorCode: null,
+    reason: `${changedPaths.length} changed source path(s) reviewed: ${manifestPaths.size} version-only manifest(s), ${explicitPaths.length} explicit path decision(s).`,
+  }
+}
+
 function currentBranch() {
   return execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim()
 }
@@ -305,6 +376,24 @@ async function main(argv) {
     try { assertCandidateIdentity('candidate', 'a'.repeat(40), 'b'.repeat(40)); throw new Error('mismatched candidate unexpectedly accepted') }
     catch (error) { if (!(error instanceof Error) || !/expected/u.test(error.message)) throw error }
     if (deriveOverallStatus([{ status: 'PASS' }, { status: 'REVIEW_REQUIRED' }]) !== 'REVIEW_REQUIRED') throw new Error('review status did not block PASS')
+    const review = {
+      schemaVersion: 1,
+      baseline: { tag: 'dsh-v0.3.0-rc.4', commit: 'b'.repeat(40) },
+      candidate: { tag: 'dsh-v0.3.0-rc.5', version: '0.3.0-rc.5', commit: 'c'.repeat(40) },
+      reviewedAt: '2026-12-23',
+      manifestRule: { decision: 'UPDATE', reason: 'version only', paths: ['packages/a/package.json'] },
+      paths: { 'packages/a/src/index.ts': { decision: 'ADOPT', reason: 'reviewed' } },
+    }
+    const reviewExpected = {
+      baselineTag: review.baseline.tag,
+      baselineCommit: review.baseline.commit,
+      candidateTag: review.candidate.tag,
+      candidateVersion: review.candidate.version,
+      candidateCommit: review.candidate.commit,
+    }
+    if (evaluateSourceReview(review, reviewExpected, ['packages/a/package.json', 'packages/a/src/index.ts']).status !== 'PASS') throw new Error('complete source review did not pass')
+    if (evaluateSourceReview(review, reviewExpected, ['packages/a/package.json', 'packages/a/src/index.ts', 'packages/a/src/new.ts']).status !== 'REVIEW_REQUIRED') throw new Error('incomplete source review did not require review')
+    if (evaluateSourceReview({ ...review, paths: { 'packages/a/src/index.ts': { decision: 'UNKNOWN', reason: 'bad' } } }, reviewExpected, ['packages/a/package.json', 'packages/a/src/index.ts']).status !== 'FAIL') throw new Error('invalid source review decision did not fail')
     assertCandidateLock({
       schema_version: 1,
       engine: { repository: UPSTREAM_URL, version: '0.3.0-rc.4', commit: baseline.commit },
@@ -345,6 +434,10 @@ async function main(argv) {
   }
   const reviewedSurface = readJson(SURFACE_PATH)
   const decisions = readJson(DECISIONS_PATH)
+  let sourceReview
+  let sourceReviewError
+  try { sourceReview = readJson(SOURCE_REVIEW_PATH) }
+  catch (error) { sourceReviewError = error instanceof Error ? error.message : String(error) }
   initializeCache()
   const actualCandidateSha = fetchTag(args.tag)
   assertCandidateIdentity(args.tag, args.sha, actualCandidateSha, reviewedSurface)
@@ -400,11 +493,22 @@ async function main(argv) {
   checks.push(surfaceMatches
     ? statusCheck('upstream.surface', 'L1', 'PASS')
     : statusCheck('upstream.surface', 'L1', 'REVIEW_REQUIRED', 'UPSTREAM_SURFACE_UNREVIEWED', `Candidate package surface is unreviewed: ${addedPackages.length} added and ${removedPackages.length} removed package(s).`))
-  checks.push(sourceDiffError !== undefined
-    ? statusCheck('upstream.source_diff', 'L1', 'BLOCKED', 'BASELINE_SOURCE_UNAVAILABLE', sourceDiffError.slice(0, 500))
-    : changedPaths.length === 0
-      ? statusCheck('upstream.source_diff', 'L1', 'PASS')
-      : statusCheck('upstream.source_diff', 'L1', 'REVIEW_REQUIRED', 'UPSTREAM_SOURCE_CHANGED', `${changedPaths.length} source path(s) differ from the locked stable baseline. First paths: ${changedPaths.slice(0, 10).join(', ')}${changedPaths.length > 10 ? ', …' : ''}.`))
+  if (sourceDiffError !== undefined) {
+    checks.push(statusCheck('upstream.source_diff', 'L1', 'BLOCKED', 'BASELINE_SOURCE_UNAVAILABLE', sourceDiffError.slice(0, 500)))
+  } else if (changedPaths.length === 0) {
+    checks.push(statusCheck('upstream.source_diff', 'L1', 'PASS'))
+  } else if (sourceReviewError !== undefined) {
+    checks.push(statusCheck('upstream.source_diff', 'L1', 'REVIEW_REQUIRED', 'UPSTREAM_SOURCE_REVIEW_REQUIRED', `Source review record is unavailable: ${sourceReviewError}`))
+  } else {
+    const sourceReviewResult = evaluateSourceReview(sourceReview, {
+      baselineTag: baselineLock?.engine?.ref,
+      baselineCommit: baselineLock?.engine?.commit,
+      candidateTag: args.tag,
+      candidateVersion: args.version,
+      candidateCommit: actualCandidateSha,
+    }, changedPaths)
+    checks.push(statusCheck('upstream.source_diff', 'L1', sourceReviewResult.status, sourceReviewResult.errorCode, sourceReviewResult.reason))
+  }
 
   if (auditChangesError !== undefined) {
     checks.push(statusCheck('upstream.decisions', 'L1', 'BLOCKED', 'TRUSTED_AUDIT_DIFF_UNAVAILABLE', auditChangesError))
