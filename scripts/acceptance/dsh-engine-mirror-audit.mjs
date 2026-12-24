@@ -29,6 +29,9 @@ const MIRROR_BRANCH = 'engine/dsh'
 const MIRROR_BRANCH_REF = `refs/heads/${MIRROR_BRANCH}`
 const MIRROR_WORKFLOW = 'dsh-engine-mirror.yml'
 const MIRROR_JOB_NAME = 'Synchronize pure engine/dsh mirror'
+const MIRROR_INSTALLATION_ACCOUNT = 'fongap-labs'
+const MIRROR_INSTALLATION_REPOSITORIES = 'fongap-labs/delta'
+const MIRROR_INSTALLATION_PERMISSIONS = 'contents:write,metadata:read,workflows:write'
 const FULL_SHA = /^[0-9a-f]{40}$/u
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u
 const FORBIDDEN_PATHS = new Set([
@@ -307,11 +310,21 @@ export function parseMirrorClientId(value) {
 }
 
 export function parseMirrorAppIdentityMarker(message) {
-  const match = /^dsh-engine-mirror: APP_ID ([1-9]\d*) CLIENT_ID ([A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*) WORKFLOW_SHA ([0-9a-f]{40})$/u.exec(message)
+  const match = /^dsh-engine-mirror: APP_ID ([1-9]\d*) CLIENT_ID ([A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*) WORKFLOW_SHA ([0-9a-f]{40}) INSTALLATION_ID ([1-9]\d*) ACCOUNT (fongap-labs) REPOSITORY_SELECTION (selected) PERMISSIONS (contents:write,metadata:read,workflows:write) REPOSITORIES (fongap-labs\/delta)$/u.exec(message)
   if (match === null) return null
   const appId = Number(match[1])
-  if (!Number.isSafeInteger(appId)) return null
-  return { appId, clientId: match[2], workflowSha: match[3] }
+  const installationId = Number(match[4])
+  if (!Number.isSafeInteger(appId) || !Number.isSafeInteger(installationId)) return null
+  return {
+    appId,
+    clientId: match[2],
+    workflowSha: match[3],
+    installationId,
+    account: match[5],
+    repositorySelection: match[6],
+    permissions: match[7],
+    repositories: match[8],
+  }
 }
 
 export function parseWorkflowRunSteps(log, jobName = MIRROR_JOB_NAME) {
@@ -540,7 +553,11 @@ function verifyMirrorRuns(target, mirrorHead, mirrorAppId, mirrorClientId, trust
     if (appMarkers.length !== 1
       || appMarkers[0].appId !== mirrorAppId
       || appMarkers[0].clientId !== mirrorClientId
-      || appMarkers[0].workflowSha !== trustedWorkflowSha) continue
+      || appMarkers[0].workflowSha !== trustedWorkflowSha
+      || appMarkers[0].account !== MIRROR_INSTALLATION_ACCOUNT
+      || appMarkers[0].repositorySelection !== 'selected'
+      || appMarkers[0].permissions !== MIRROR_INSTALLATION_PERMISSIONS
+      || appMarkers[0].repositories !== MIRROR_INSTALLATION_REPOSITORIES) continue
     appBoundRuns += 1
     const syncMarkers = syncSteps[0].filter(message => message === syncedMarker || message === unchangedMarker)
     if (syncMarkers.length !== 1) continue
@@ -571,6 +588,7 @@ function main() {
   console.log(`dsh-engine-mirror-audit: PASS branch_ruleset id=${ruleset.id} name=${ruleset.name} bypass_actor=${ruleset.bypassActorId} classic_protection=${ruleset.classicProtection} push_rulesets=${pushRulesets}`)
   console.log(`dsh-engine-mirror-audit: PASS isolation mirror_runs=${isolation.mirrorWorkflowRuns} mirror_prs=${isolation.mirrorPullRequests} releases=${isolation.releasesAtMirror} tags=${isolation.tagsAtMirror}`)
   console.log(`dsh-engine-mirror-audit: PASS remote_sync synced_run=${sync.synced} no_change_run=${sync.unchanged} successful_runs=${sync.successfulRuns} app_bound_runs=${sync.appBoundRuns}`)
+  console.log(`dsh-engine-mirror-audit: PASS app_installation account=${MIRROR_INSTALLATION_ACCOUNT} selection=selected permissions=${MIRROR_INSTALLATION_PERMISSIONS} repositories=${MIRROR_INSTALLATION_REPOSITORIES}`)
   console.log(`dsh-engine-mirror-audit: PASS production_lock tag=${adopted.tag} version=${adopted.version} sha=${adopted.sha} mirror_ahead=${String(target.sha !== adopted.sha)}`)
   console.log('dsh-engine-mirror-audit: remote mirror, ruleset, isolation, idempotence, and production lock verified')
 }
