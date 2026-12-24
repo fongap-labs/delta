@@ -1,11 +1,11 @@
-FROM node:26.13.1-bookworm-slim AS build
+FROM node:24.24.0-bookworm-slim AS build
 
 WORKDIR /src
 RUN apt-get update \
     && apt-get install --no-install-recommends --yes g++ make python3 \
     && rm -rf /var/lib/apt/lists/*
-RUN npm install --global --no-audit --no-fund pnpm@11.28.5
 COPY . .
+RUN npm install --global --no-audit --no-fund "$(node -p 'require("./package.json").packageManager')"
 RUN pnpm install --frozen-lockfile \
     && pnpm run build:native-system \
     && pnpm run build:lib:host \
@@ -13,7 +13,7 @@ RUN pnpm install --frozen-lockfile \
     && pnpm run build:web \
     && pnpm --filter @deepseek-ai/dsh deploy --prod /out/delta
 
-FROM node:26.13.1-bookworm-slim AS runtime
+FROM node:24.24.0-bookworm-slim AS runtime
 
 ENV NODE_ENV=production \
     DSH_HOME=/data/delta \

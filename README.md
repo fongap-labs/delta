@@ -66,8 +66,8 @@ Web 前端、桌面壳与 Docker 部署共用同一套前端、Agent 执行内�
 
 | 工具 | 版本来源 |
 |---|---|
-| Node.js | `.node-version`（`26.13.1`）；支持 24.22.3+ 的 24.x 或 26.13.1+ |
-| pnpm | `package.json` 的 `packageManager`（`pnpm@11.28.5`），通过 Corepack 启用 |
+| Node.js | 开发/构建工具链由 Action Worker 中央 `policies/dependency-versions.json` 的 `tool:node` 制定；仓库 `.node-version` 与 `package.json#engines.node` 派生为 `24.24.0`。DSH 上游包兼容范围保持 `^24.22.3 \|\| >=26.13.1`，便携产品运行时 Node 另锁于 `scripts/primary-runtime/lock.json`（`24.22.3`） |
+| pnpm | 开发/构建工具链由中央 `tool:pnpm` 制定（`11.28.5`）；`package.json#packageManager` 与打包载荷的 `pnpm` 依赖保持一致，通过 Corepack 启用 |
 | Git | 2.26 或更高版本 |
 
 ```sh

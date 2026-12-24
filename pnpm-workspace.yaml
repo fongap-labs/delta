@@ -10,10 +10,10 @@ packages:
 
 overrides:
   'extract-zip>yauzl': '3.4.0'
-  # Keep every installed undici major on its newest security release: 8.12.4 and 7.30.2 match
-  # the undici bundled in Node 26.13.1 and 24.22.3; 6.29.1 is the newest 6.x release.
+  # Keep every installed undici major on its newest security release: 8.12.4 and 7.30.4 match
+  # the undici bundled in supported Node 26.13.1 and the central Node 24.24.0 toolchain; 6.29.1 is the newest 6.x release.
   'undici@^6': '6.29.1'
-  'undici@^7': '7.30.2'
+  'undici@^7': '7.30.4'
   'undici@^8': '8.12.4'
   '@deepseek-ai/cosmokit': 'link:vendor/cosmokit'
   '@deepseek-ai/schemastery': 'link:vendor/schemastery'
