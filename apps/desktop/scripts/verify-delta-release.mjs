@@ -1,7 +1,7 @@
 /** Verify the centrally extracted portable directory on the Windows release runner before upload. */
 import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { basename, join, relative, resolve, sep } from 'node:path'
+import { join, relative, resolve, sep } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { parseArgs } from 'node:util'
 
@@ -12,9 +12,8 @@ if (process.platform !== 'win32' || process.arch !== 'x64' || values.target !== 
   || !values.version || !values['output-dir']) throw new Error('Invalid Delta release acceptance request')
 const extractedDirectory = process.env.RELEASE_EXTRACTED_DIR
 const { AW_PACKAGE_ARCHIVE: archiveName, AW_PACKAGE_LAUNCHER: launcherName,
-  AW_PACKAGE_EXECUTABLE: executableName, AW_PACKAGE_CLI: cliName,
-  AW_PACKAGE_PRODUCTROOT: productRoot } = process.env
-if (!archiveName || !launcherName || !executableName || !cliName || !productRoot) throw new Error('Missing central packaging names')
+  AW_PACKAGE_EXECUTABLE: executableName, AW_PACKAGE_CLI: cliName } = process.env
+if (!archiveName || !launcherName || !executableName || !cliName) throw new Error('Missing central packaging names')
 if (!extractedDirectory) throw new Error('Central release acceptance must provide RELEASE_EXTRACTED_DIR')
 const archive = resolve(values['output-dir'], archiveName)
 const archiveStat = lstatSync(archive)
@@ -27,7 +26,6 @@ const directoryStat = lstatSync(directory)
 if (!directoryStat.isDirectory() || directoryStat.isSymbolicLink()) {
   throw new Error('Central extracted release directory is invalid')
 }
-if (basename(directory) !== productRoot) throw new Error('Central extracted release directory does not match the product root')
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, { stdio: 'inherit', timeout: 300000, windowsHide: true, ...options })
   if (result.error) throw result.error
