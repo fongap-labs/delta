@@ -1,6 +1,7 @@
 /** Verify the centrally extracted portable directory on the Windows release runner before upload. */
 import { createHash } from 'node:crypto'
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join, relative, resolve, sep } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { parseArgs } from 'node:util'
@@ -47,7 +48,6 @@ for (const path of [launcherName, `App/${executableName}`, `App/${cliName}`, 'Ap
   if (!stat.isFile() || stat.isSymbolicLink() || stat.size === 0) throw new Error('Missing release file: ' + path)
 }
 if (readdirSync(join(directory, 'Data')).length !== 0) throw new Error('Portable release contains user data')
-for (const name of ['UserData', 'Session', 'Logs', 'Temp', 'Home']) mkdirSync(join(directory, 'Data', name))
 const metadata = JSON.parse(readFileSync(join(directory, 'Other/VERSION.json'), 'utf8'))
 if (existsSync(join(directory, 'App/resources/default_app.asar'))
   || existsSync(join(directory, 'App/debug.log'))
@@ -76,40 +76,49 @@ for (const line of readFileSync(join(directory, 'Other/SHA256SUMS.txt'), 'utf8')
   if (actual !== match[1]) throw new Error('Checksum mismatch: ' + path)
 }
 if (expected.size) throw new Error('Missing checksum entries')
-const cliVersion = spawnSync('cmd.exe', ['/d', '/c', cliName, '--version'], {
-  cwd: join(directory, 'App'), encoding: 'utf8', timeout: 120000, windowsHide: true,
-})
-if (cliVersion.error) throw cliVersion.error
-if (cliVersion.status !== 0 || cliVersion.stdout.trim() !== metadata.version) {
-  throw new Error('Portable CLI version does not match Other/VERSION.json')
+
+// Startup writes profiles and logs. Central CI rechecks the pristine tree after acceptance.
+const smokeRoot = mkdtempSync(join(tmpdir(), 'Delta smoke '))
+try {
+  cpSync(directory, smokeRoot, { recursive: true })
+  for (const name of ['UserData', 'Session', 'Logs', 'Temp', 'Home']) mkdirSync(join(smokeRoot, 'Data', name))
+  const cliVersion = spawnSync('cmd.exe', ['/d', '/c', cliName, '--version'], {
+    cwd: join(smokeRoot, 'App'), encoding: 'utf8', timeout: 120000, windowsHide: true,
+  })
+  if (cliVersion.error) throw cliVersion.error
+  if (cliVersion.status !== 0 || cliVersion.stdout.trim() !== metadata.version) {
+    throw new Error('Portable CLI version does not match Other/VERSION.json')
+  }
+  const cliHelp = spawnSync('cmd.exe', ['/d', '/c', cliName, '--help'], {
+    cwd: join(smokeRoot, 'App'), stdio: 'inherit', timeout: 120000, windowsHide: true,
+  })
+  if (cliHelp.error) throw cliHelp.error
+  if (cliHelp.status !== 0) throw new Error('Portable CLI help failed: ' + String(cliHelp.status))
+  const userData = join(smokeRoot, 'Data', 'UserData')
+  const home = join(smokeRoot, 'Data', 'Home')
+  const temporary = join(smokeRoot, 'Data', 'Temp')
+  const desktopEnvironment = {
+    ...process.env,
+    DELTA_PORTABLE: '1',
+    DELTA_PORTABLE_ROOT: smokeRoot,
+    DELTA_HOME: home,
+    DSH_HOME: home,
+    DSH_DESKTOP_USER_DATA_DIR: userData,
+    APPDATA: userData,
+    LOCALAPPDATA: userData,
+    TEMP: temporary,
+    TMP: temporary,
+  }
+  delete desktopEnvironment.ELECTRON_RUN_AS_NODE
+  delete desktopEnvironment.NODE_OPTIONS
+  run(join(smokeRoot, launcherName), ['--delta-portable-smoke'], {
+    cwd: smokeRoot, env: desktopEnvironment, timeout: 180000,
+  })
+  const startup = JSON.parse(readFileSync(join(smokeRoot, 'Data', 'Temp', 'delta-startup-verified.json'), 'utf8'))
+  if (startup.version !== values.version || startup.workspaceReady !== true || startup.backendReady !== true || startup.rendererReady !== true) {
+    throw new Error('Portable desktop startup did not verify the requested version and workspace')
+  }
+  console.log('Delta portable release archive, version, checksums, CLI and desktop renderer and workspace startup verified.')
+} finally {
+  rmSync(smokeRoot, { recursive: true, force: true, maxRetries: 5 })
 }
-const cliHelp = spawnSync('cmd.exe', ['/d', '/c', cliName, '--help'], {
-  cwd: join(directory, 'App'), stdio: 'inherit', timeout: 120000, windowsHide: true,
-})
-if (cliHelp.error) throw cliHelp.error
-if (cliHelp.status !== 0) throw new Error('Portable CLI help failed: ' + String(cliHelp.status))
-const userData = join(directory, 'Data', 'UserData')
-const home = join(directory, 'Data', 'Home')
-const temporary = join(directory, 'Data', 'Temp')
-const desktopEnvironment = {
-  ...process.env,
-  DELTA_PORTABLE: '1',
-  DELTA_PORTABLE_ROOT: directory,
-  DELTA_HOME: home,
-  DSH_HOME: home,
-  DSH_DESKTOP_USER_DATA_DIR: userData,
-  APPDATA: userData,
-  LOCALAPPDATA: userData,
-  TEMP: temporary,
-  TMP: temporary,
-}
-delete desktopEnvironment.ELECTRON_RUN_AS_NODE
-delete desktopEnvironment.NODE_OPTIONS
-run(join(directory, launcherName), ['--delta-portable-smoke'], {
-  cwd: directory, env: desktopEnvironment, timeout: 180000,
-})
-const startup = JSON.parse(readFileSync(join(directory, 'Data', 'Temp', 'delta-startup-verified.json'), 'utf8'))
-if (startup.version !== values.version || startup.workspaceReady !== true || startup.backendReady !== true || startup.rendererReady !== true) {
-  throw new Error('Portable desktop startup did not verify the requested version and workspace')
-}
-console.log('Delta portable release archive, version, checksums, CLI and desktop renderer and workspace startup verified.')
