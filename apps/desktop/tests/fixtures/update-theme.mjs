@@ -73,7 +73,7 @@ async function main() {
           assert.match(boxShadow, /3px 8px 0px/)
           assert.deepEqual(palette, { dark, surface: dark ? 'rgb(35, 35, 36)' : 'rgb(249, 250, 251)',
             label: dark ? 'rgb(249, 250, 251)' : 'rgb(15, 17, 21)',
-            primary: dark ? 'rgb(125, 166, 245)' : 'rgb(36, 88, 204)',
+            primary: dark ? 'rgb(125, 166, 245)' : 'rgb(0, 90, 156)',
             primaryLabel: dark ? 'rgb(53, 54, 56)' : 'rgb(255, 255, 255)',
             diagnostic: dark ? 'rgb(27, 27, 28)' : 'rgb(249, 250, 251)', body: 'rgba(0, 0, 0, 0)',
             mask: dark ? 'rgba(0, 0, 0, 0.5)' : 'rgba(0, 0, 0, 0.24)',
