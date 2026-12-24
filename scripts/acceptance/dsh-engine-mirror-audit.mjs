@@ -32,6 +32,13 @@ const MIRROR_JOB_NAME = 'Synchronize pure engine/dsh mirror'
 const MIRROR_INSTALLATION_ACCOUNT = 'fongap-labs'
 const MIRROR_INSTALLATION_REPOSITORIES = 'fongap-labs/delta'
 const MIRROR_INSTALLATION_PERMISSIONS = 'contents:write,metadata:read,workflows:write'
+const MIRROR_RUN_SOURCE_PATHS = [
+  `.github/workflows/${MIRROR_WORKFLOW}`,
+  '.node-version',
+  'scripts/acceptance/dsh-mirror-app-identity.mjs',
+  'scripts/acceptance/dsh-engine-mirror.mjs',
+  'scripts/acceptance/dsh-upstream-candidate-report.mjs',
+]
 const FULL_SHA = /^[0-9a-f]{40}$/u
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u
 const FORBIDDEN_PATHS = new Set([
@@ -334,15 +341,18 @@ export function parseWorkflowRunSteps(log, jobName = MIRROR_JOB_NAME) {
     if (match === null || match[1] !== jobName) continue
     const timestamp = match[3].replace(/^\uFEFF/u, '')
     if (!Number.isFinite(Date.parse(timestamp))) continue
-    records.push({ job: match[1], step: match[2], timestamp, message: match[4].replace(/\u001b\[[0-?]*[ -/]*[@-~]/gu, '') })
+    const message = match[4].replace(/\u001b\[[0-?]*[ -/]*[@-~]|\^\[\[[0-?]*[ -/]*[@-~]/gu, '')
+    records.push({ job: match[1], step: match[2], timestamp, message })
   }
 
   const steps = []
   let current = null
   for (const record of records) {
+    if (record.message === '##[endgroup]') continue
     if (record.message.startsWith('##[group]Run ')) {
       if (current !== null) steps.push(current)
-      current = { job: record.job, step: record.step, startedAt: record.timestamp, messages: [] }
+      current = { job: record.job, step: record.step, startedAt: record.timestamp, messages: [record.message] }
+      continue
     }
     if (current !== null && current.job === record.job && current.step === record.step) {
       current.messages.push(record.message)
@@ -352,12 +362,11 @@ export function parseWorkflowRunSteps(log, jobName = MIRROR_JOB_NAME) {
   return steps
 }
 
-export function workflowRunStepMessages(log, scriptName, stepName) {
+export function workflowRunStepMessages(log, scriptName) {
   assert.ok(/^[a-z0-9-]+\.mjs$/u.test(scriptName), 'workflow script name is invalid')
-  assert.ok(typeof stepName === 'string' && stepName.length > 0, 'workflow step name is invalid')
   const command = `node scripts/acceptance/${scriptName}`
   return parseWorkflowRunSteps(log)
-    .filter(step => step.step === stepName && step.messages.some(message => {
+    .filter(step => step.messages.some(message => {
       const value = message.trim()
       return value === command || value.startsWith(`${command} `)
     }))
@@ -520,7 +529,31 @@ function verifyIsolation(mirrorHead) {
   return { mirrorWorkflowRuns: mirrorRuns.length, mirrorPullRequests: mirrorPulls.length, releasesAtMirror: 0, tagsAtMirror: 0 }
 }
 
-function verifyMirrorRuns(target, mirrorHead, mirrorAppId, mirrorClientId, trustedWorkflowSha) {
+export function isTrustedMirrorRunCommit(runSha, headSha, isAncestor, changedPaths) {
+  if (!FULL_SHA.test(runSha) || !FULL_SHA.test(headSha)) return false
+  if (runSha === headSha) return true
+  return isAncestor(runSha, headSha) && changedPaths(runSha, headSha).length === 0
+}
+
+function mirrorRunCommitIsTrusted(runSha, headSha) {
+  return isTrustedMirrorRunCommit(
+    runSha,
+    headSha,
+    (ancestor, descendant) => {
+      try {
+        git(['merge-base', '--is-ancestor', ancestor, descendant])
+        return true
+      } catch {
+        return false
+      }
+    },
+    (ancestor, descendant) => git([
+      'diff', '--name-only', ancestor, descendant, '--', ...MIRROR_RUN_SOURCE_PATHS,
+    ]).split('\n').filter(Boolean),
+  )
+}
+
+function verifyMirrorRuns(target, mirrorHead, mirrorAppId, mirrorClientId, headSha) {
   const runs = ghWorkflowRuns(`repos/${DELTA}/actions/workflows/${MIRROR_WORKFLOW}/runs?branch=${TARGET_BRANCH}&event=workflow_dispatch&per_page=100`)
     .map(run => ({
       databaseId: run.id,
@@ -537,23 +570,29 @@ function verifyMirrorRuns(target, mirrorHead, mirrorAppId, mirrorClientId, trust
     && run.conclusion === 'success'
     && run.event === 'workflow_dispatch'
     && run.headBranch === TARGET_BRANCH
-    && run.headSha === trustedWorkflowSha)
+    && mirrorRunCommitIsTrusted(run.headSha, headSha))
   assert.ok(successful.length >= 2, 'expected successful mirror sync and idempotence runs')
   const syncedMarker = `dsh-engine-mirror: SYNCED ${target.tag}@${target.sha} mirror=${mirrorHead}`
   const unchangedMarker = `dsh-engine-mirror: NO_CHANGE ${target.tag}@${target.sha} mirror=${mirrorHead}`
   let synced = null
   let unchanged = null
   let appBoundRuns = 0
+  const workflowByCommit = new Map()
   for (const run of successful) {
+    if (!workflowByCommit.has(run.headSha)) {
+      const source = git(['show', `${run.headSha}:.github/workflows/${MIRROR_WORKFLOW}`])
+      verifyWorkflow(source)
+      workflowByCommit.set(run.headSha, true)
+    }
     const log = gh(['run', 'view', String(run.databaseId), '--repo', DELTA, '--log'])
-    const appSteps = workflowRunStepMessages(log, 'dsh-mirror-app-identity.mjs', 'Verify configured mirror App identity')
-    const syncSteps = workflowRunStepMessages(log, 'dsh-engine-mirror.mjs', 'Synchronize the pure engine mirror')
+    const appSteps = workflowRunStepMessages(log, 'dsh-mirror-app-identity.mjs')
+    const syncSteps = workflowRunStepMessages(log, 'dsh-engine-mirror.mjs')
     if (appSteps.length !== 1 || syncSteps.length !== 1) continue
     const appMarkers = appSteps[0].map(parseMirrorAppIdentityMarker).filter(marker => marker !== null)
     if (appMarkers.length !== 1
       || appMarkers[0].appId !== mirrorAppId
       || appMarkers[0].clientId !== mirrorClientId
-      || appMarkers[0].workflowSha !== trustedWorkflowSha
+      || appMarkers[0].workflowSha !== run.headSha
       || appMarkers[0].account !== MIRROR_INSTALLATION_ACCOUNT
       || appMarkers[0].repositorySelection !== 'selected'
       || appMarkers[0].permissions !== MIRROR_INSTALLATION_PERMISSIONS
