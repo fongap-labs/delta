@@ -409,6 +409,8 @@ test('mirror run commit trust requires trusted ancestry and unchanged workflow a
   assert.equal(isTrustedMirrorRunCommit(runSha, headSha, () => true, () => []), true)
   assert.equal(isTrustedMirrorRunCommit(runSha, headSha, () => false, () => []), false)
   assert.equal(isTrustedMirrorRunCommit(runSha, headSha, () => true, () => ['scripts/acceptance/dsh-engine-mirror.mjs']), false)
+  assert.equal(isTrustedMirrorRunCommit(runSha, headSha, () => true, () => ['.node-version']), false)
+  assert.equal(isTrustedMirrorRunCommit(runSha, headSha, () => true, () => ['scripts/acceptance/dsh-upstream-candidate-report.mjs']), false)
   assert.equal(isTrustedMirrorRunCommit('invalid', headSha, () => true, () => []), false)
   assert.equal(isTrustedMirrorRunCommit(runSha, 'invalid', () => true, () => []), false)
 })

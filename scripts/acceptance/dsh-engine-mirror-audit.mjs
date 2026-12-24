@@ -34,8 +34,10 @@ const MIRROR_INSTALLATION_REPOSITORIES = 'fongap-labs/delta'
 const MIRROR_INSTALLATION_PERMISSIONS = 'contents:write,metadata:read,workflows:write'
 const MIRROR_RUN_SOURCE_PATHS = [
   `.github/workflows/${MIRROR_WORKFLOW}`,
+  '.node-version',
   'scripts/acceptance/dsh-mirror-app-identity.mjs',
   'scripts/acceptance/dsh-engine-mirror.mjs',
+  'scripts/acceptance/dsh-upstream-candidate-report.mjs',
 ]
 const FULL_SHA = /^[0-9a-f]{40}$/u
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u
