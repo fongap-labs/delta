@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-24T19:11:38.110Z",
+  "last_updated": "2026-12-24T19:50:41.386Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -17531,6 +17531,42 @@
               "input_fingerprint": "sha256:a83d83998163f31a5cdec4a8b83df68b819376bfdd0425f8f1b5abf84c296536",
               "recorded_at": "2026-12-24T13:46:02.729Z",
               "pr": 435
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "pnpm exec tsx scripts/verify-client-domain-graph.ts",
+              "test_entry": "scripts/verify-client-domain-graph.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:eff419325f7b97ea2c7e33bdc68c25378ccf1a5ec189d311500511545021449d",
+              "input_fingerprint": "sha256:a83d83998163f31a5cdec4a8b83df68b819376bfdd0425f8f1b5abf84c296536",
+              "recorded_at": "2026-12-24T19:39:30.200Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "pnpm exec tsx scripts/verify-product-neutrality.ts",
+              "test_entry": "scripts/verify-client-domain-graph.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
+              "input_fingerprint": "sha256:a83d83998163f31a5cdec4a8b83df68b819376bfdd0425f8f1b5abf84c296536",
+              "recorded_at": "2026-12-24T19:39:32.093Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "pnpm exec tsx scripts/verify-package-boundaries.ts",
+              "test_entry": "scripts/verify-client-domain-graph.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:aeca8937f5a9b3ef86a6e2b318752a1fd9e0a1e98d0a438f9759213add8cea7b",
+              "input_fingerprint": "sha256:a83d83998163f31a5cdec4a8b83df68b819376bfdd0425f8f1b5abf84c296536",
+              "recorded_at": "2026-12-24T19:39:35.316Z",
+              "pr": 435
             }
           ]
         },
@@ -17667,6 +17703,18 @@
               "artifact_digest": "sha256:4b669664da5872e0c1b5cfd91a3386fb14c150da496d86a3b8600f3275be664d",
               "input_fingerprint": "sha256:a2ae3d5da7bc93fa941e92b82e447e98e5457d177eeb867a94a5359cd56b7a23",
               "recorded_at": "2026-12-24T13:46:11.289Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node node_modules/vitest/vitest.mjs run packages/api/session-controller/tests/projection-discovery.host.spec.ts packages/api/session-controller/tests/manager.client.spec.ts",
+              "test_entry": "packages/api/session-controller/tests/manager.client.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:88739e823120177e6a2d77c822e92cf2ebc1dbb84e68e79aaad7e1804ebc0187",
+              "input_fingerprint": "sha256:a2ae3d5da7bc93fa941e92b82e447e98e5457d177eeb867a94a5359cd56b7a23",
+              "recorded_at": "2026-12-24T19:39:39.685Z",
               "pr": 435
             }
           ]
@@ -17937,6 +17985,30 @@
               "artifact_digest": "sha256:a7aeb74991ceddbed2ebe9c2cb133d21c06964f9e30cc3422ce5b1783aaa1ac2",
               "input_fingerprint": "sha256:7fc526d4226969fada236364552cb0840d79aed88c0358259cd29aab265a0cff",
               "recorded_at": "2026-12-24T13:46:30.286Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node node_modules/vitest/vitest.mjs run --config vitest.e2e.config.ts apps/cli/tests/profiles/headless/tests/keyless-smoke.e2e.ts",
+              "test_entry": "apps/cli/tests/profiles/headless/tests/keyless-smoke.e2e.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:e1406c114da65f768abb30616582ab56d25f1ac4c5fb77407e9d5b5ec69ab772",
+              "input_fingerprint": "sha256:d1f6205954e21562cea4410cc1d458d2090aac3c8bb7a85759c0016eced638bb",
+              "recorded_at": "2026-12-24T19:39:46.244Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node node_modules/vitest/vitest.mjs run packages/workflow/workflow/tests/workflow.spec.ts packages/document/tool-office/tests/tool-office.spec.ts packages/skill/skill-office/tests/skill-office.spec.ts packages/mcp/mcp-client/tests/mcp-client.spec.ts packages/schedule/schedule/tests/management.spec.ts packages/core/tools/tests/tools.spec.ts",
+              "test_entry": "apps/cli/tests/profiles/headless/tests/keyless-smoke.e2e.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:9c1a4bb3c30e69ffd54ca31b26cb8711a9759ca66d7828fbd0d7f8ed807f64ac",
+              "input_fingerprint": "sha256:d1f6205954e21562cea4410cc1d458d2090aac3c8bb7a85759c0016eced638bb",
+              "recorded_at": "2026-12-24T19:39:50.424Z",
               "pr": 435
             }
           ]
@@ -19268,6 +19340,54 @@
               "input_fingerprint": "sha256:845cb41df15263e83f08b8b3c743167b72fd17246a694a3368d60dd8a9ac18d9",
               "recorded_at": "2026-12-24T13:47:54.031Z",
               "pr": 435
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "pnpm exec tsx scripts/verify-repository-references.ts",
+              "test_entry": "scripts/verify-repository-references.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:44fb7d78c974435b4d0ddfa407f2b3631fba7cd8c7476902f44e7fdbcb3c97a8",
+              "input_fingerprint": "sha256:6c50b46ca8f6bf7338621d51b2256d0507d3c7a5685a7372dc71f473af7c2060",
+              "recorded_at": "2026-12-24T19:40:04.543Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "pnpm exec tsx scripts/verify-package-paths.ts",
+              "test_entry": "scripts/verify-repository-references.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:5506e14177ac00cea535e40b690d777a9ff415882fe304d5c7213a1ca4242875",
+              "input_fingerprint": "sha256:6c50b46ca8f6bf7338621d51b2256d0507d3c7a5685a7372dc71f473af7c2060",
+              "recorded_at": "2026-12-24T19:40:07.724Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "pnpm exec tsx scripts/verify-package-meta.ts",
+              "test_entry": "scripts/verify-repository-references.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:dd26872693b73e29aefebeace759d130037421dea07677c9ec51d64be77ac176",
+              "input_fingerprint": "sha256:6c50b46ca8f6bf7338621d51b2256d0507d3c7a5685a7372dc71f473af7c2060",
+              "recorded_at": "2026-12-24T19:40:13.267Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "pnpm exec tsx scripts/verify-doc-refs.ts",
+              "test_entry": "scripts/verify-repository-references.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:a8ead1f9b442513949aca9080ccf2ac1c1efe0242bc0c62b3f0963f2c0b873be",
+              "input_fingerprint": "sha256:6c50b46ca8f6bf7338621d51b2256d0507d3c7a5685a7372dc71f473af7c2060",
+              "recorded_at": "2026-12-24T19:40:16.584Z",
+              "pr": 435
             }
           ]
         },
@@ -19825,6 +19945,42 @@
               "artifact_digest": "sha256:358660c5b8ea8c72344c9a8e31c04fd4d66984ac3d7e877b8d4a32d6fdd1b1ca",
               "input_fingerprint": "sha256:57d1f6e3ede6a241494a748e092c2480d76fb90d89e1d60e1388e98d0b86b401",
               "recorded_at": "2026-12-24T13:48:59.202Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node scripts/acceptance/noise-audit.mjs",
+              "test_entry": "scripts/acceptance/noise-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:8e3603e9a3c2fd7d570cd51f0dfb5c9c10ce4e92eaee6f667623346483885f30",
+              "input_fingerprint": "sha256:57d1f6e3ede6a241494a748e092c2480d76fb90d89e1d60e1388e98d0b86b401",
+              "recorded_at": "2026-12-24T19:40:39.608Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts --reporter=dot",
+              "test_entry": "scripts/acceptance/noise-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:cf5a872a66741cf7d1a3aa787c67f93cdea1300ed583920c40d0d0a77ec196aa",
+              "input_fingerprint": "sha256:57d1f6e3ede6a241494a748e092c2480d76fb90d89e1d60e1388e98d0b86b401",
+              "recorded_at": "2026-12-24T19:40:42.410Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "pnpm run typecheck",
+              "test_entry": "scripts/acceptance/noise-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:0590f848806fdcc010d374f4179ee9cd796372427683eb5f77cd86eb2835f365",
+              "input_fingerprint": "sha256:57d1f6e3ede6a241494a748e092c2480d76fb90d89e1d60e1388e98d0b86b401",
+              "recorded_at": "2026-12-24T19:40:56.523Z",
               "pr": 435
             }
           ]
@@ -28607,6 +28763,18 @@
               "input_fingerprint": "sha256:6a3d03a38ebf3ec97c92dbecd41134fbb55cd32f5026af43094a07337827f692",
               "recorded_at": "2026-12-22T16:49:06.065Z",
               "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node node_modules/vitest/vitest.mjs run packages/mcp --reporter=dot",
+              "test_entry": "packages/mcp",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:8adb678da1f5e15dd2e603bb1fc8b8c0b19ea48f9f49c81f65951dd7d10fdb96",
+              "input_fingerprint": "sha256:7da8c099e5350b060d91ab359ef9d916b6cd0ebd2be137c0dc9063031188e955",
+              "recorded_at": "2026-12-24T19:34:03.544Z",
+              "pr": null
             }
           ]
         }
@@ -29167,6 +29335,18 @@
               "artifact_digest": "sha256:5ebcfed36ad8b063ea5f22e791ced40d01e1c2ae48db0b525e4316895a29ebae",
               "input_fingerprint": "sha256:24bdc0d1e908aa50bdd341ed5e97e5c3c9377c90d974f43f937955ee87111ce9",
               "recorded_at": "2026-12-24T19:11:38.107Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node scripts/acceptance/cleanup-readiness.mjs",
+              "test_entry": "scripts/acceptance/cleanup-readiness.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:5ebcfed36ad8b063ea5f22e791ced40d01e1c2ae48db0b525e4316895a29ebae",
+              "input_fingerprint": "sha256:24bdc0d1e908aa50bdd341ed5e97e5c3c9377c90d974f43f937955ee87111ce9",
+              "recorded_at": "2026-12-24T19:50:41.384Z",
               "pr": null
             }
           ]
@@ -32231,7 +32411,20 @@
             "apps/desktop/tests/shell-theme.spec.ts",
             "apps/desktop/tests/delta-worktree-package.spec.ts"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node node_modules/vitest/vitest.mjs run packages/client/ui-chat packages/client/ui-deliverables packages/client/ui-theme packages/client/locale packages/client/ui-sidebar-terminal/tests/apply.client.spec.ts packages/client/ui-sidebar-terminal/tests/bundle-split.client.spec.ts packages/client/ui-sidebar-terminal/tests/cleanup.client.spec.tsx packages/client/ui-sidebar-terminal/tests/recovery.client.spec.tsx packages/client/ui-sidebar-terminal/tests/terminal-cursor.client.spec.ts packages/client/ui-sidebar-terminal/tests/terminal-guide.client.spec.tsx packages/client/ui-sidebar-terminal/tests/terminal-ime.client.spec.ts packages/client/ui-sidebar-terminal/tests/terminal-theme.client.spec.ts apps/desktop/tests/locale.spec.ts apps/desktop/tests/installer-locales.spec.ts apps/desktop/tests/shell-theme.spec.ts apps/desktop/tests/delta-worktree-package.spec.ts --maxWorkers=4 --reporter=dot",
+              "test_entry": "packages/client/ui-chat/tests",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:058ff121682d4712ffb716b78720dd2b787bb52584066d9734bf22c6ec4eaebd",
+              "input_fingerprint": "sha256:1b1a2da475868bb57f79e3147b5bb70544c7b7530fb83a35195f5d29e7996779",
+              "recorded_at": "2026-12-24T19:35:05.056Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
@@ -36568,6 +36761,102 @@
               "input_fingerprint": "sha256:752e871557a9e4510093bb02c195f6d183ca5d8812f7bd1b19062fd51f60abcb",
               "recorded_at": "2026-12-24T14:04:49.721Z",
               "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "pnpm run build:artifacts",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:06f4215cb1345ee48e38655b667b44d7ba48934ab2de75dfb6eca1c2fba5d869",
+              "input_fingerprint": "sha256:8c1cd7294aa1d9c32fa3fcf229fb9b2b0798690e17249bc08a2cefb5a45d2da8",
+              "recorded_at": "2026-12-24T19:45:29.638Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node scripts/acceptance/dsh-upgrade-status.mjs --assert-runtime-version",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:cb5b760047a0e91f13e9a507d65b478706eb37fab64ff870875f50532c0a9856",
+              "input_fingerprint": "sha256:8c1cd7294aa1d9c32fa3fcf229fb9b2b0798690e17249bc08a2cefb5a45d2da8",
+              "recorded_at": "2026-12-24T19:45:53.145Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node scripts/acceptance/dsh-upstream-source-review.mjs",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:de74b44a1cd5fb34553f67c2fcecf61a43542a59d4f33a388fec612328817cea",
+              "input_fingerprint": "sha256:8c1cd7294aa1d9c32fa3fcf229fb9b2b0798690e17249bc08a2cefb5a45d2da8",
+              "recorded_at": "2026-12-24T19:45:56.888Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node scripts/acceptance/dsh-upstream-candidate-report.mjs --self-test",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:02ee3c7a9b3b03a2e424008dbaad64e33ed447a70a24e58f6d5c0dbdeaa0163f",
+              "input_fingerprint": "sha256:8c1cd7294aa1d9c32fa3fcf229fb9b2b0798690e17249bc08a2cefb5a45d2da8",
+              "recorded_at": "2026-12-24T19:45:57.139Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node --test scripts/acceptance/dsh-upstream-candidate-report.spec.mjs",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:2a683675cbb48b24c4e0a5d3f25a218f98eaea2e5bb4cd1efd859f54c3e4518b",
+              "input_fingerprint": "sha256:8c1cd7294aa1d9c32fa3fcf229fb9b2b0798690e17249bc08a2cefb5a45d2da8",
+              "recorded_at": "2026-12-24T19:45:57.450Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node scripts/acceptance/p8-engine-rebuild.mjs",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f26f59fb1bd51f317558210a8bd659806a450fd2f67cd623837ec9b1d99fa4ab",
+              "input_fingerprint": "sha256:8c1cd7294aa1d9c32fa3fcf229fb9b2b0798690e17249bc08a2cefb5a45d2da8",
+              "recorded_at": "2026-12-24T19:45:57.912Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node node_modules/vitest/vitest.mjs run packages/shell/tool-pwsh/tests/tools.spec.ts --reporter=dot",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:d211c08d3b2161586300074b70e45a2ac193923044c30fd87ad97bcc4bda4424",
+              "input_fingerprint": "sha256:8c1cd7294aa1d9c32fa3fcf229fb9b2b0798690e17249bc08a2cefb5a45d2da8",
+              "recorded_at": "2026-12-24T19:46:01.271Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node node_modules/vitest/vitest.mjs run packages/client/ui-tool/tests/terminal-card.client.spec.tsx packages/client/ui-tool/tests/spill-policy-terminal.client.spec.ts --reporter=dot",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:6b7d2eb6bd1499b47bd39ca6c36bc9be8834e20eb87d7352308cbdcd82c93308",
+              "input_fingerprint": "sha256:8c1cd7294aa1d9c32fa3fcf229fb9b2b0798690e17249bc08a2cefb5a45d2da8",
+              "recorded_at": "2026-12-24T19:46:10.122Z",
+              "pr": null
             }
           ]
         },
@@ -36987,6 +37276,102 @@
               "input_fingerprint": "sha256:8765da2eab775bd03a5235d0e17a7d0f16bc09b4fff44f10c365a45cf1ade4d0",
               "recorded_at": "2026-12-24T14:06:12.259Z",
               "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node scripts/acceptance/native-plugins.mjs",
+              "test_entry": "scripts/acceptance/native-plugins.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:bdd1d1954c8d1d01d454e117b8350cda3b18c5e62f8d1102540d46f603182fe0",
+              "input_fingerprint": "sha256:8765da2eab775bd03a5235d0e17a7d0f16bc09b4fff44f10c365a45cf1ade4d0",
+              "recorded_at": "2026-12-24T19:47:25.119Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node node_modules/vitest/vitest.mjs run packages/shell/tool-pwsh/tests/integration.spec.ts --reporter=dot",
+              "test_entry": "scripts/acceptance/native-plugins.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:2accefb469dd87188bb35def3b4ba3335ad11a5901b9f32ed0d3b61a49b19d05",
+              "input_fingerprint": "sha256:8765da2eab775bd03a5235d0e17a7d0f16bc09b4fff44f10c365a45cf1ade4d0",
+              "recorded_at": "2026-12-24T19:47:33.528Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node node_modules/vitest/vitest.mjs run packages/boot/app-boot/tests/plugin-compatibility.spec.ts packages/boot/app-boot/tests/profile-compatibility.spec.ts apps/cli/tests/args.spec.ts apps/cli/tests/plugin.spec.ts --reporter=dot",
+              "test_entry": "scripts/acceptance/native-plugins.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f3b5fe3996680e82c4f2e93491d94fef76a166e04b99920fd7aab357de288f97",
+              "input_fingerprint": "sha256:8765da2eab775bd03a5235d0e17a7d0f16bc09b4fff44f10c365a45cf1ade4d0",
+              "recorded_at": "2026-12-24T19:47:35.968Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node node_modules/vitest/vitest.mjs run packages/sandbox/sandbox-policy/tests packages/interaction/permission-presets/tests --reporter=dot",
+              "test_entry": "scripts/acceptance/native-plugins.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:3f740b5bddc8c7c5b51f521dc30523378074d0c659b765854f8f71eefafd7045",
+              "input_fingerprint": "sha256:8765da2eab775bd03a5235d0e17a7d0f16bc09b4fff44f10c365a45cf1ade4d0",
+              "recorded_at": "2026-12-24T19:47:39.056Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node node_modules/vitest/vitest.mjs run --config vitest.e2e.config.ts apps/cli/tests/profiles/headless/tests/keyless-smoke.e2e.ts --reporter=dot",
+              "test_entry": "scripts/acceptance/native-plugins.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:82a36ed087d696b4f6575ea7e6b7594a17be3d6e9f418cdad155cbcf72e4c633",
+              "input_fingerprint": "sha256:8765da2eab775bd03a5235d0e17a7d0f16bc09b4fff44f10c365a45cf1ade4d0",
+              "recorded_at": "2026-12-24T19:47:44.932Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/agent-loop/tests --reporter=dot",
+              "test_entry": "scripts/acceptance/native-plugins.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:354c19f385165019d9e52fe878379f2b2b1fa37b2a5173fd9c1a9a11158e6fda",
+              "input_fingerprint": "sha256:8765da2eab775bd03a5235d0e17a7d0f16bc09b4fff44f10c365a45cf1ade4d0",
+              "recorded_at": "2026-12-24T19:47:50.874Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/benchmark-product-runtime.ts",
+              "test_entry": "scripts/acceptance/native-plugins.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:0a80526b4d98f65c3832bf91322897453ee5b9981111d0318d34bc31281299f7",
+              "input_fingerprint": "sha256:8765da2eab775bd03a5235d0e17a7d0f16bc09b4fff44f10c365a45cf1ade4d0",
+              "recorded_at": "2026-12-24T19:47:52.884Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node node_modules/vitest/vitest.mjs run packages/session/session-format-v0-to-v1/tests packages/session/session-format-v1-to-v2/tests packages/session/session-format-v2-to-v3/tests --reporter=dot",
+              "test_entry": "scripts/acceptance/native-plugins.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:dc140d3d7aa93b9a31e2048929b89f73a5871a8d4d12bf4ebea7cc6417b84ef4",
+              "input_fingerprint": "sha256:8765da2eab775bd03a5235d0e17a7d0f16bc09b4fff44f10c365a45cf1ade4d0",
+              "recorded_at": "2026-12-24T19:47:55.469Z",
+              "pr": null
             }
           ]
         },
@@ -37158,6 +37543,42 @@
               "input_fingerprint": "sha256:50c117a6ced025dd51a464be3c200de983d50892e1f68c46f1b27b0acf80f35c",
               "recorded_at": "2026-12-24T14:06:30.412Z",
               "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node scripts/acceptance/dsh-upgrade-status.mjs --self-test",
+              "test_entry": "scripts/acceptance/dsh-upgrade-fault-matrix.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:409ec9c0a134401f426618a2e84dc10fab6160723a87996ba088b4f18abe29b2",
+              "input_fingerprint": "sha256:e550023da577f3943f1a629983037ad796315e583020d1530d7b239ecd404d89",
+              "recorded_at": "2026-12-24T19:47:55.659Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node scripts/acceptance/dsh-upgrade-status.mjs",
+              "test_entry": "scripts/acceptance/dsh-upgrade-fault-matrix.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:d2eaa8b08476a5d01768f21b0ffadf3d12338066a54066cc2b8873c5fab40834",
+              "input_fingerprint": "sha256:e550023da577f3943f1a629983037ad796315e583020d1530d7b239ecd404d89",
+              "recorded_at": "2026-12-24T19:48:18.578Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node scripts/acceptance/dsh-upgrade-fault-matrix.mjs",
+              "test_entry": "scripts/acceptance/dsh-upgrade-fault-matrix.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:5cdb5f9244c5aa5f3d0cfea5a85cb337f76a5a2a8962b52682bd846e0d2505d2",
+              "input_fingerprint": "sha256:e550023da577f3943f1a629983037ad796315e583020d1530d7b239ecd404d89",
+              "recorded_at": "2026-12-24T19:48:48.576Z",
+              "pr": null
             }
           ]
         },
@@ -37224,6 +37645,18 @@
               "artifact_digest": "sha256:6fe9fee5fc410f420c52d19a66a055c0da9d6745aecdbad48b6e089e43edd12c",
               "input_fingerprint": "sha256:1dc0f55400ad6b9753e8f5f38838cb3ef09fe76a48790454982843f0cc95a4bc",
               "recorded_at": "2026-12-24T14:06:35.825Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node scripts/acceptance/dsh-upgrade-status.mjs --assert-validation",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:8fca01e01891a702b0feeb2df1dc4bc7ee303755cc4f15625080555f93b33358",
+              "input_fingerprint": "sha256:1e896f9bbaafd87717552b69fbc235dbefae197902bfee30149382bdac2e0a3a",
+              "recorded_at": "2026-12-24T19:49:11.491Z",
               "pr": null
             }
           ]
@@ -37509,6 +37942,54 @@
               "input_fingerprint": "sha256:6bc032062d31958858fbfca2215a01ae6d8efb06c7b24ea48d5c35a358e33895",
               "recorded_at": "2026-12-24T14:07:36.994Z",
               "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node scripts/acceptance/dsh-upgrade-status.mjs --assert-validation",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:2ccbc6f07e30ff8d3f8e63b1a81670ca268b6700ad45c68ff188a31085f76f99",
+              "input_fingerprint": "sha256:c28570391fed2ec0d60aafdd0f1da6abaead08f71998a1b44e434cc3af411613",
+              "recorded_at": "2026-12-24T19:41:52.855Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node scripts/acceptance/p8-engine-rebuild.mjs",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f26f59fb1bd51f317558210a8bd659806a450fd2f67cd623837ec9b1d99fa4ab",
+              "input_fingerprint": "sha256:c28570391fed2ec0d60aafdd0f1da6abaead08f71998a1b44e434cc3af411613",
+              "recorded_at": "2026-12-24T19:41:53.346Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node scripts/acceptance/dsh-upstream-source-review.mjs",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:de74b44a1cd5fb34553f67c2fcecf61a43542a59d4f33a388fec612328817cea",
+              "input_fingerprint": "sha256:c28570391fed2ec0d60aafdd0f1da6abaead08f71998a1b44e434cc3af411613",
+              "recorded_at": "2026-12-24T19:41:57.908Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node scripts/acceptance/native-plugins.mjs",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:bdd1d1954c8d1d01d454e117b8350cda3b18c5e62f8d1102540d46f603182fe0",
+              "input_fingerprint": "sha256:c28570391fed2ec0d60aafdd0f1da6abaead08f71998a1b44e434cc3af411613",
+              "recorded_at": "2026-12-24T19:44:31.873Z",
+              "pr": null
             }
           ]
         }
@@ -37780,6 +38261,42 @@
               "input_fingerprint": "sha256:e723832501ca4ecd2d5719c68e2dec1c7f32efb3e9b2f735841ae62ecdea13e5",
               "recorded_at": "2026-12-24T16:15:31.437Z",
               "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "pnpm run verify-default-product-isolation",
+              "test_entry": "scripts/verify-default-product-isolation.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:db3c4f3243b2ee6b0f01a769276a5f8ae9f09ccf29c4e68cfae8121328d0942a",
+              "input_fingerprint": "sha256:a6da36131b30c9e6f9dfce15380241b4c55ffba082da4c0bb7d6cd6856bd91c5",
+              "recorded_at": "2026-12-24T19:38:30.581Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "pnpm run verify-official-bundle-catalog",
+              "test_entry": "scripts/verify-default-product-isolation.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:bcc42da6370a15ad8d97b4864a4854cdd0cce7ce9c0fbbaf7023e7d561478df8",
+              "input_fingerprint": "sha256:a6da36131b30c9e6f9dfce15380241b4c55ffba082da4c0bb7d6cd6856bd91c5",
+              "recorded_at": "2026-12-24T19:38:32.904Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "pnpm run verify-product-use",
+              "test_entry": "scripts/verify-default-product-isolation.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:8c7d7493986de0d480ec215ca734948970c0b11214e1197df1cf141683174fcf",
+              "input_fingerprint": "sha256:a6da36131b30c9e6f9dfce15380241b4c55ffba082da4c0bb7d6cd6856bd91c5",
+              "recorded_at": "2026-12-24T19:38:49.482Z",
+              "pr": null
             }
           ]
         },
@@ -37807,6 +38324,18 @@
               "artifact_digest": "sha256:35ece61e017f005e8d11f2672dc5be02bf9441671ef9af3055118b4a62971d7c",
               "input_fingerprint": "sha256:d065d22387ba4ae4302510969eab6f45719ed49d6559fb83976840f711eeb1bf",
               "recorded_at": "2026-12-24T16:15:34.283Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node node_modules/vitest/vitest.mjs run packages/client/ui-plugin-manager/tests/presentation.client.spec.ts --reporter=dot",
+              "test_entry": "packages/client/ui-plugin-manager/tests/presentation.client.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:d636dc4d2070db60b48e98b33acdc859e3c076efdb39bb9d9f872cb0ed68e5c5",
+              "input_fingerprint": "sha256:d065d22387ba4ae4302510969eab6f45719ed49d6559fb83976840f711eeb1bf",
+              "recorded_at": "2026-12-24T19:38:51.133Z",
               "pr": null
             }
           ]
@@ -37863,6 +38392,42 @@
               "input_fingerprint": "sha256:fd947ff13eaaf297ba329b8e3f6ae0b0a325f9caec0ef4024f46221344301650",
               "recorded_at": "2026-12-24T16:15:37.421Z",
               "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node scripts/acceptance/research-source-audit.mjs",
+              "test_entry": "scripts/acceptance/research-source-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:2eb8ecf2c07a309cc22c792a06b98a71c0cfcf931b130323687a6116936854fc",
+              "input_fingerprint": "sha256:fd947ff13eaaf297ba329b8e3f6ae0b0a325f9caec0ef4024f46221344301650",
+              "recorded_at": "2026-12-24T19:38:51.295Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node scripts/acceptance/research-boundary.mjs",
+              "test_entry": "scripts/acceptance/research-source-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:fbf35b2b8e82e3923b5592b81936b1b904598f29dda21e8a6b48457cf87d63de",
+              "input_fingerprint": "sha256:fd947ff13eaaf297ba329b8e3f6ae0b0a325f9caec0ef4024f46221344301650",
+              "recorded_at": "2026-12-24T19:38:51.359Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/research/tests/schema-compat.spec.ts --reporter=dot",
+              "test_entry": "scripts/acceptance/research-source-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f0e280e7b57b0f279fb775ea5369e7a7a445afa480402e8ab7400249f7b8bfcf",
+              "input_fingerprint": "sha256:fd947ff13eaaf297ba329b8e3f6ae0b0a325f9caec0ef4024f46221344301650",
+              "recorded_at": "2026-12-24T19:38:52.866Z",
+              "pr": null
             }
           ]
         }
@@ -37878,7 +38443,7 @@
       "pr": null,
       "blocked_reason": null,
       "phase": "P4",
-      "notes": "P4A 将 engine/dsh 改为带官方来源映射的无父根快照，并使用明确旧 HEAD lease 原子替换；P4B 验证生产构建仍由 engine/lock.json 固定来源驱动，镜像更新与候选失败不改写生产锁。L1/L2/L3 状态必须从可信 custom workflow_dispatch 运行的结构化报告读取候选 SHA，并逐层与生产锁 commit 比较。P4C 的可信远端切换单独跟踪于 G108。",
+      "notes": "P4A 将 engine/dsh 改为带官方来源映射的无父根快照，并使用明确旧 HEAD lease 原子替换；P4B 验证生产构建仍由 engine/lock.json 固定来源驱动，镜像更新与候选失败不改写生产锁。L1/L2/L3 状态必须从可信 custom workflow_dispatch 运行的结构化报告读取候选 SHA，并逐层与生产锁 commit 比较。P4C 的可信远端切换单独跟踪于 G108。2026-12-25 在当前提交 bb9c2e1f 上，G107-A01/A02 七项验收命令全部实跑通过并写入当前证据；任务状态仍为 verification_pending，待上游 P1 阶段门禁与依赖状态按当前输入恢复。",
       "acceptance": [
         {
           "id": "G107-A01",
@@ -37898,7 +38463,56 @@
             ".github/workflows/dsh-engine-mirror.yml",
             "docs/delta/DELTA_ARCHITECTURE_GOVERNANCE.md"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node scripts/acceptance/dsh-engine-mirror.mjs --self-test",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:77f128df1a8aa28e5177f674f2a5689b04a9b88314a0bac12885686e12a9bd08",
+              "input_fingerprint": "sha256:21315f54d1d499a77490ed431f1c53efb192bb0891c75b425c95d57d18e52ff4",
+              "recorded_at": "2026-12-24T19:35:16.052Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node --test scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:1a2737aab2ae4834b8f68bb65f6c15ea7f284e698262094a9492843104dc31bc",
+              "input_fingerprint": "sha256:21315f54d1d499a77490ed431f1c53efb192bb0891c75b425c95d57d18e52ff4",
+              "recorded_at": "2026-12-24T19:35:45.851Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node --check scripts/acceptance/dsh-engine-mirror-audit.mjs",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "input_fingerprint": "sha256:21315f54d1d499a77490ed431f1c53efb192bb0891c75b425c95d57d18e52ff4",
+              "recorded_at": "2026-12-24T19:35:45.910Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node --check scripts/acceptance/dsh-mirror-app-identity.mjs",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "input_fingerprint": "sha256:21315f54d1d499a77490ed431f1c53efb192bb0891c75b425c95d57d18e52ff4",
+              "recorded_at": "2026-12-24T19:35:46.054Z",
+              "pr": null
+            }
+          ]
         },
         {
           "id": "G107-A02",
@@ -37921,7 +38535,44 @@
             "scripts/acceptance/dsh-upstream-candidate-acceptance.mjs",
             "scripts/acceptance/upstream-source-review.json"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node scripts/acceptance/p8-engine-rebuild.mjs",
+              "test_entry": "scripts/acceptance/p8-engine-rebuild.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f26f59fb1bd51f317558210a8bd659806a450fd2f67cd623837ec9b1d99fa4ab",
+              "input_fingerprint": "sha256:8144035b00ac3e90d1c76d80a23765bced0bec509d8884fa7790ebf31c36c957",
+              "recorded_at": "2026-12-24T19:35:46.526Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node scripts/acceptance/dsh-upgrade-status.mjs --assert-validation",
+              "test_entry": "scripts/acceptance/p8-engine-rebuild.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:da79763fc6daa39255613296a29bd024a313a4f1543c9d59fbb8ca0b08192f75",
+              "input_fingerprint": "sha256:8144035b00ac3e90d1c76d80a23765bced0bec509d8884fa7790ebf31c36c957",
+              "recorded_at": "2026-12-24T19:36:12.719Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node scripts/acceptance/dsh-upgrade-fault-matrix.mjs",
+              "test_entry": "scripts/acceptance/p8-engine-rebuild.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:5cdb5f9244c5aa5f3d0cfea5a85cb337f76a5a2a8962b52682bd846e0d2505d2",
+              "input_fingerprint": "sha256:8144035b00ac3e90d1c76d80a23765bced0bec509d8884fa7790ebf31c36c957",
+              "recorded_at": "2026-12-24T19:36:44.617Z",
+              "pr": null
+            }
+          ]
         }
       ]
     },
@@ -37954,7 +38605,32 @@
             "engine/lock.json",
             "docs/delta/DELTA_ARCHITECTURE_GOVERNANCE.md"
           ],
-          "evidence": []
+          "evidence": [
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node scripts/acceptance/dsh-engine-mirror-audit.mjs",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:04336c51b6f1348df802eecfa5a6e4375be72777f7e093c781e55e3fcd0049e8",
+              "input_fingerprint": "sha256:3ab0d4a1410e03e196e1bb5c08e04a589e80be0a81b16a3ced888aa56058af39",
+              "recorded_at": "2026-12-24T19:50:13.707Z",
+              "pr": null
+            },
+            {
+              "source_sha": "bb9c2e1f0521fceac1106c15a0387b4f4404959d",
+              "command": "node scripts/acceptance/dsh-upgrade-status.mjs --assert-validation",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:7e1bf582f2cf536eda35a853629537cd2fb79c15b0e01eebab3704a6bbbbffd7",
+              "input_fingerprint": "sha256:3ab0d4a1410e03e196e1bb5c08e04a589e80be0a81b16a3ced888aa56058af39",
+              "recorded_at": "2026-12-24T19:50:36.221Z",
+              "pr": null
+            }
+          ]
         }
       ]
     }
