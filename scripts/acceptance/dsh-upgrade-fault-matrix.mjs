@@ -10,7 +10,6 @@
  */
 import { createHash } from 'node:crypto'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -45,7 +44,7 @@ function record(id, ok, detail) {
   console.log(`dsh-upgrade-fault-matrix: ${id} ${ok ? 'PASS' : 'FAIL'}: ${detail}`)
 }
 
-const temp = mkdtempSync(join(tmpdir(), 'delta-dsh-fault-matrix-'))
+const temp = mkdtempSync(join(ROOT, '.tmp-dsh-fault-matrix-'))
 try {
   const reportFile = join(temp, 'report.json')
   const reportBase = [

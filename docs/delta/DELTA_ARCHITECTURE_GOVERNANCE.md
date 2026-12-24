@@ -116,26 +116,26 @@ DeepSeek API 适配器对协议基础字段及辅助顶层字段实施白名单�
 
 ### DSH 引擎镜像与受控升级
 
-`engine/dsh` 是 DSH 官方上游的只读纯净镜像，只保留官方原始 commit SHA、提交历史和源码树；不在镜像中加入 Delta 源码、配置、补丁、适配器、治理规则或工作流，也不把镜像设为默认分支。镜像版本由现有 Action Worker DSH 上游发现与选择策略决定，可选版本可领先于 Custom；候选验证继续绑定不可变候选 SHA，`engine/lock.json` 仍是 Custom 实际运行版本的唯一权威锁，`upstream.lock.json` 仅保留首轮导入和人工选择性吸收历史。
+`engine/dsh` 是 DSH 官方上游源码树的只读纯净快照分支，每次同步把候选 commit 的原始 tree 写入一个无父提交的根提交；提交消息记录上游仓库、tag、版本、commit SHA 和 tree SHA。分支不保留、备份或归档旧镜像提交历史，不加入 Delta 源码、配置、补丁、适配器、治理规则或工作流，也不设为默认分支。镜像版本由现有 Action Worker DSH 上游发现与选择策略决定，可选版本可领先于 Custom；候选验证继续绑定不可变候选 SHA，`engine/lock.json` 仍是 Custom 实际运行版本的唯一权威锁，`upstream.lock.json` 仅保留首轮导入和人工选择性吸收历史。
 
-镜像同步入口是 `scripts/acceptance/dsh-engine-mirror.mjs`，受控触发的薄工作流是 `.github/workflows/dsh-engine-mirror.yml`。该入口只接受现有发现或验证流程给出的 `candidate_tag`、`candidate_version`、`candidate_sha`，校验官方 tag 解析结果、拒绝可匹配 `engine/dsh` 的上游 `push` 工作流、检查快进历史，并在写入后复核远端 HEAD；无变化时不写入。当前工作流仅支持人工触发，长期自动调度须复用 Action Worker 现有发现/验证入口，在候选 L1 验证前调用该工作流并传入相同候选身份，不得建立第二套发现或验证机制。保护规则与写入身份使用仓库变量 `DSH_MIRROR_CLIENT_ID` 与仓库 Secret `DSH_MIRROR_PRIVATE_KEY` 对应的最小权限 GitHub App，仅授予 `contents: write` 与 `workflows: write` 且仅安装于本仓库；`refs/heads/engine/dsh` 仅允许该同步身份更新。
+镜像同步入口是 `scripts/acceptance/dsh-engine-mirror.mjs`，受控触发的薄工作流是 `.github/workflows/dsh-engine-mirror.yml`。该入口只接受现有发现或验证流程给出的 `candidate_tag`、`candidate_version`、`candidate_sha`，校验官方 tag 解析结果和来源版本演进，拒绝可匹配 `engine/dsh` 的上游 `push` 工作流，校验当前快照及来源映射后生成无父提交并以明确旧 HEAD 的 `--force-with-lease` 更新 `refs/heads/engine/dsh`；幂等时不写入，写入后复核远端 HEAD、tree 和来源映射。当前工作流仅支持人工触发，长期自动调度须复用 Action Worker 现有发现/验证入口，在候选 L1 验证前调用该工作流并传入相同候选身份，不得建立第二套发现或验证机制。工作流用仓库变量 `DSH_MIRROR_CLIENT_ID` 和现有仓库 Secret `DSH_MIRROR_PRIVATE_KEY` 请求 GitHub App token，token 仅指定 `delta` 仓库及 `contents: write`、`workflows: write` 权限；另用同一私钥签发短时 JWT，通过 GitHub `/app` 核实 Client ID 对应的数值 App ID。`refs/heads/engine/dsh` 仅允许该 App 更新，实际安装仓库范围和已授予权限仍须由可信只读证据核实。
 
 Custom 生产构建、打包和发行仍消费 `engine/lock.json` 中的官方来源、不可变 SHA 与完整性约束，不读取 `engine/dsh` 当前 HEAD；镜像同步失败或暂时不可用不得阻断已锁定版本的构建、运行、发行或产品回滚。产品回滚只调整 Custom 已采用版本，不回滚镜像；候选验证失败继续保留已采用版本。
 
 差异审计先在本地验证已采用上游对象可用，再从权威锁读取已采用 SHA 并分别比较：
 
 ```bash
-ADOPTED_DSH_SHA="$(node -e "console.log(JSON.parse(require('node:fs').readFileSync('engine/lock.json','utf8')).engine.commit)")"
 git fetch origin refs/heads/custom:refs/remotes/origin/custom refs/heads/engine/dsh:refs/remotes/origin/engine/dsh
-git diff --stat "$ADOPTED_DSH_SHA" origin/engine/dsh        # 上游版本变化
+ADOPTED_DSH_SHA="$(node -e "console.log(JSON.parse(require('node:fs').readFileSync('engine/lock.json','utf8')).engine.commit)")"
+git diff --stat "$ADOPTED_DSH_SHA" origin/engine/dsh        # 已采用来源与镜像源码树差异
 git diff --stat "$ADOPTED_DSH_SHA" origin/custom            # 产品源码树差异
 git diff --name-status -M "$ADOPTED_DSH_SHA" origin/custom
 git diff --numstat "$ADOPTED_DSH_SHA" origin/custom
 ```
 
-若本地缺少已采用 SHA，应从可信官方来源获取并验证，不得因镜像已更新而丢失历史采用版本的审计能力；`origin/engine/dsh` 到 `origin/custom` 的差异同时包含上游变化和 Delta 改动，不得单独作为 Delta 自有代码统计依据。
+若本地缺少已采用 SHA，应从可信官方来源获取并验证，不得因镜像已更新而丢失历史采用版本的审计能力。镜像分支的 commit SHA 是快照身份，其 tree 与提交消息记录的官方来源 tree 一致；从已采用 SHA 到 `origin/engine/dsh` 的差异用于比较源码树，从已采用 SHA 到 `origin/custom` 的差异仍同时包含上游变化和 Delta 改动，不得单独作为 Delta 自有代码统计依据。
 
-真实远端镜像与隔离性可以用 `node scripts/acceptance/dsh-engine-mirror-audit.mjs` 只读复核：默认校验 `engine/lock.json` 已采用的候选，镜像领先时可显式传入 `--candidate-tag`、`--candidate-version`、`--candidate-sha`。该审计校验 `engine/dsh` 的官方不可变提交与纯净树、仅允许同步身份更新的 Ruleset、镜像推送未触发产品工作流/合并请求/发布/标签，以及真实同步与幂等复跑日志。
+真实远端镜像与隔离性可以用 `node scripts/acceptance/dsh-engine-mirror-audit.mjs` 只读复核：默认校验镜像根提交中的来源映射，生产锁独立报告；指定候选时可传入 `--candidate-tag`、`--candidate-version`、`--candidate-sha`。该审计从 run 对应的可信 commit 读取工作流，校验工作流权限、App Client ID 与数值 App ID、所有适用的 branch/push Ruleset 与旁路主体、经典分支保护规则、所有状态的产品目标分支 PR、镜像推送未触发工作流/发布/标签，以及指定 job 脚本块中的真实同步和幂等复跑日志；`SYNCED` 与 `NO_CHANGE` 必须分别来自成功的当前版本工作流运行。`dsh-upgrade-status --assert-validation` 从每个可信 custom workflow_dispatch 的结构化报告读取 DSH 候选 SHA，并逐层与 `engine/lock.json` 的 commit 比较。App 的实际安装仓库范围和已授予权限须由可信只读证据核实；仓库认证不足时保持 P4C 阻塞，不扩大凭据权限。
 
 ## 九、分支、验收与发行
 

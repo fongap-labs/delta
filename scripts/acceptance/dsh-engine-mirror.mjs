@@ -18,10 +18,11 @@
  */
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { assertCandidateIdentity } from './dsh-upstream-candidate-report.mjs'
 
+const REPOSITORY_ROOT = fileURLToPath(new URL('../../', import.meta.url))
 const SOURCE_REPOSITORY = 'deepseek-ai/deepseek-harness'
 const SOURCE_URL = `https://github.com/${SOURCE_REPOSITORY}.git`
 const TARGET_REPOSITORY = 'fongap-labs/delta'
@@ -29,7 +30,10 @@ const TARGET_URL = `https://github.com/${TARGET_REPOSITORY}.git`
 const MIRROR_BRANCH = 'engine/dsh'
 const MIRROR_REF = `refs/heads/${MIRROR_BRANCH}`
 const RELEASE_TAG_PREFIX = 'dsh-v'
+const SNAPSHOT_SUBJECT = 'Delta DSH engine snapshot'
+const SNAPSHOT_FORMAT = 'delta-dsh-engine-v1'
 const FULL_SHA = /^[0-9a-f]{40}$/u
+const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/u
 const TOKEN_ENV = 'AW_DSH_MIRROR_TOKEN'
 const GIT_TIMEOUT_MS = 900_000
 const MAX_BUFFER = 64 * 1024 * 1024
@@ -61,6 +65,46 @@ export class MirrorError extends Error {
     this.exitCode = exitCode
     this.status = status
   }
+}
+
+function versionParts(version) {
+  if (typeof version !== 'string' || version.length > 128) return null
+  const match = VERSION.exec(version)
+  if (match === null) return null
+  const prerelease = match[4]?.split('.') ?? []
+  if (prerelease.some(identifier => /^\d+$/u.test(identifier) && identifier.length > 1 && identifier.startsWith('0'))) return null
+  return { core: match.slice(1, 4).map(value => BigInt(value)), prerelease }
+}
+
+function compareVersions(left, right) {
+  const a = versionParts(left)
+  const b = versionParts(right)
+  if (a === null || b === null) {
+    throw new MirrorError('INVALID_CANDIDATE', 'candidate version is invalid.', 65, 'BLOCKED')
+  }
+  for (let index = 0; index < a.core.length; index += 1) {
+    if (a.core[index] !== b.core[index]) return a.core[index] < b.core[index] ? -1 : 1
+  }
+  if (a.prerelease.length === 0 || b.prerelease.length === 0) {
+    if (a.prerelease.length === b.prerelease.length) return 0
+    return a.prerelease.length === 0 ? 1 : -1
+  }
+  for (let index = 0; index < Math.min(a.prerelease.length, b.prerelease.length); index += 1) {
+    const leftIdentifier = a.prerelease[index]
+    const rightIdentifier = b.prerelease[index]
+    if (leftIdentifier === rightIdentifier) continue
+    const leftNumeric = /^\d+$/u.test(leftIdentifier)
+    const rightNumeric = /^\d+$/u.test(rightIdentifier)
+    if (leftNumeric && rightNumeric) {
+      const leftValue = BigInt(leftIdentifier)
+      const rightValue = BigInt(rightIdentifier)
+      return leftValue < rightValue ? -1 : 1
+    }
+    if (leftNumeric !== rightNumeric) return leftNumeric ? -1 : 1
+    return leftIdentifier < rightIdentifier ? -1 : 1
+  }
+  if (a.prerelease.length === b.prerelease.length) return 0
+  return a.prerelease.length < b.prerelease.length ? -1 : 1
 }
 
 function invalidWorkflow(reason) {
@@ -477,7 +521,7 @@ export function validateMirrorTarget(target) {
   if (typeof tag !== 'string' || typeof version !== 'string' || typeof sha !== 'string') {
     throw new MirrorError('INVALID_CANDIDATE', 'candidate tag, version, and commit SHA are required.', 65, 'BLOCKED')
   }
-  if (version.length === 0 || version.length > 128 || /[\r\n\0]/u.test(version)) {
+  if (versionParts(version) === null) {
     throw new MirrorError('INVALID_CANDIDATE', 'candidate version is invalid.', 65, 'BLOCKED')
   }
   if (tag !== `${RELEASE_TAG_PREFIX}${version}`) {
@@ -501,16 +545,212 @@ export function assertMirrorWriteCredential(targetUrl, token) {
   }
 }
 
-export function mirrorUpdateMode(previousHead, targetSha) {
-  if (!FULL_SHA.test(targetSha)) {
-    throw new MirrorError('INVALID_CANDIDATE', 'candidate commit SHA must be a full lowercase SHA.', 65, 'BLOCKED')
-  }
+export function mirrorUpdateMode(previousHead, snapshotMatches) {
   if (previousHead === null) return 'create'
   if (!FULL_SHA.test(previousHead)) {
     throw new MirrorError('MIRROR_HEAD_INVALID', 'mirror head is not a full commit SHA.', 1, 'FAIL')
   }
-  if (previousHead === targetSha) return 'unchanged'
-  return 'update'
+  if (typeof snapshotMatches !== 'boolean') {
+    throw new MirrorError('INVALID_SNAPSHOT_STATE', 'snapshot match state must be boolean.', 65, 'BLOCKED')
+  }
+  return snapshotMatches ? 'unchanged' : 'replace'
+}
+
+export function mirrorSnapshotMessage(target, treeSha) {
+  if (!FULL_SHA.test(target?.sha ?? '') || !FULL_SHA.test(treeSha ?? '')) {
+    throw new MirrorError('INVALID_CANDIDATE', 'snapshot source and tree must be full lowercase SHAs.', 65, 'BLOCKED')
+  }
+  return [
+    SNAPSHOT_SUBJECT,
+    '',
+    `Snapshot-Format: ${SNAPSHOT_FORMAT}`,
+    `Upstream-Repository: ${SOURCE_REPOSITORY}`,
+    `Upstream-Tag: ${target.tag}`,
+    `Upstream-Version: ${target.version}`,
+    `Upstream-Commit: ${target.sha}`,
+    `Upstream-Tree: ${treeSha}`,
+  ].join('\n')
+}
+
+export function parseMirrorSnapshotMessage(message) {
+  if (typeof message !== 'string') return null
+  const lines = message.trim().split(/\r?\n/u)
+  if (lines[0] !== SNAPSHOT_SUBJECT) return null
+  if (lines[1] !== '') {
+    throw new MirrorError('MIRROR_SNAPSHOT_INVALID', 'Snapshot commit message has an invalid header.', 67, 'BLOCKED')
+  }
+  const fields = new Map()
+  for (const line of lines.slice(2)) {
+    const match = /^([A-Za-z][A-Za-z-]+): (.+)$/u.exec(line)
+    if (match === null || fields.has(match[1])) {
+      throw new MirrorError('MIRROR_SNAPSHOT_INVALID', 'Snapshot commit message has invalid or duplicate source fields.', 67, 'BLOCKED')
+    }
+    fields.set(match[1], match[2])
+  }
+  const expectedFields = [
+    'Snapshot-Format',
+    'Upstream-Repository',
+    'Upstream-Tag',
+    'Upstream-Version',
+    'Upstream-Commit',
+    'Upstream-Tree',
+  ]
+  if (fields.size !== expectedFields.length || expectedFields.some(field => !fields.has(field))) {
+    throw new MirrorError('MIRROR_SNAPSHOT_INVALID', 'Snapshot commit message is missing source mapping fields.', 67, 'BLOCKED')
+  }
+  const source = {
+    format: fields.get('Snapshot-Format'),
+    repository: fields.get('Upstream-Repository'),
+    tag: fields.get('Upstream-Tag'),
+    version: fields.get('Upstream-Version'),
+    sha: fields.get('Upstream-Commit'),
+    tree: fields.get('Upstream-Tree'),
+  }
+  if (source.format !== SNAPSHOT_FORMAT || source.repository !== SOURCE_REPOSITORY
+    || source.tag !== `${RELEASE_TAG_PREFIX}${source.version}` || versionParts(source.version) === null
+    || !FULL_SHA.test(source.sha) || !FULL_SHA.test(source.tree)) {
+    throw new MirrorError('MIRROR_SNAPSHOT_INVALID', 'Snapshot commit source mapping is invalid.', 67, 'BLOCKED')
+  }
+  return source
+}
+
+function commitDetails(repository, sha) {
+  const raw = gitOrThrow(
+    [`--git-dir=${repository}`, 'cat-file', '-p', sha],
+    {},
+    'MIRROR_COMMIT_UNAVAILABLE',
+    1,
+    'FAIL',
+  )
+  const separator = raw.indexOf('\n\n')
+  if (separator < 0) {
+    throw new MirrorError('MIRROR_COMMIT_INVALID', `Commit ${sha} has no message separator.`, 1, 'FAIL')
+  }
+  const headers = raw.slice(0, separator).split('\n')
+  const tree = headers.find(line => line.startsWith('tree '))?.slice(5)
+  const parents = headers.filter(line => line.startsWith('parent ')).map(line => line.slice(7))
+  if (!FULL_SHA.test(tree ?? '') || parents.some(parent => !FULL_SHA.test(parent))) {
+    throw new MirrorError('MIRROR_COMMIT_INVALID', `Commit ${sha} has invalid tree or parent headers.`, 1, 'FAIL')
+  }
+  return { tree, parents, message: raw.slice(separator + 2).trim() }
+}
+
+function fetchMirrorHead(repository, targetUrl, targetRef, expectedHead, token) {
+  const credentialArgs = targetUrl.startsWith('https://')
+    ? ['-c', 'credential.helper=!gh auth git-credential']
+    : []
+  const env = { ...process.env, GIT_TERMINAL_PROMPT: '0' }
+  if (targetUrl.startsWith('https://')) env.GH_TOKEN = token
+  const localRef = 'refs/remotes/delta-mirror/current'
+  gitOrThrow([
+    `--git-dir=${repository}`,
+    ...credentialArgs,
+    'fetch', '--depth=1', '--no-tags', '--no-recurse-submodules',
+    targetUrl,
+    `${targetRef}:${localRef}`,
+  ], { env, token, timeout: GIT_TIMEOUT_MS }, 'MIRROR_FETCH_FAILED', 1, 'FAIL')
+  const fetchedHead = gitOrThrow(
+    [`--git-dir=${repository}`, 'rev-parse', localRef],
+    {},
+    'MIRROR_FETCH_FAILED',
+    1,
+    'FAIL',
+  )
+  if (fetchedHead !== expectedHead) {
+    throw new MirrorError('MIRROR_CONFLICT', 'Mirror ref changed while its current snapshot was being inspected.', 66, 'BLOCKED')
+  }
+  return commitDetails(repository, fetchedHead)
+}
+
+function previousSourceCommit(mirrorHead, details) {
+  const snapshot = parseMirrorSnapshotMessage(details.message)
+  if (snapshot === null) return { sha: mirrorHead, tree: details.tree }
+  if (details.tree !== snapshot.tree || details.parents.length !== 0) {
+    throw new MirrorError('MIRROR_SNAPSHOT_INVALID', 'Previous mirror snapshot does not match its source mapping.', 67, 'BLOCKED')
+  }
+  return { sha: snapshot.sha, tree: snapshot.tree, version: snapshot.version }
+}
+
+function assertSourceUpdateIsForward(repository, previousSource, targetSha, targetVersion) {
+  const { sha: previousSourceSha, tree: previousTree } = previousSource
+  if (previousSource.version !== undefined) {
+    const versionOrder = compareVersions(previousSource.version, targetVersion)
+    if (versionOrder > 0) {
+      throw new MirrorError('MIRROR_VERSION_REGRESSION', 'Selected upstream version is older than the current mirror version.', 67, 'BLOCKED')
+    }
+    if (versionOrder === 0 && targetSha !== previousSourceSha) {
+      throw new MirrorError('MIRROR_VERSION_REUSED', 'Selected upstream version already maps to a different source commit.', 67, 'BLOCKED')
+    }
+  }
+  const present = gitRun([`--git-dir=${repository}`, 'cat-file', '-e', `${previousSourceSha}^{commit}`])
+  if (present.status !== 0) {
+    throw new MirrorError('NON_FAST_FORWARD_MIRROR', 'Selected upstream source does not include the previous source commit.', 67, 'BLOCKED')
+  }
+  const sourceTree = gitRun([`--git-dir=${repository}`, 'rev-parse', `${previousSourceSha}^{tree}`])
+  if (sourceTree.status !== 0 || sourceTree.stdout.trim() !== previousTree) {
+    throw new MirrorError('MIRROR_SOURCE_INVALID', 'Previous mirror source does not match its recorded tree.', 67, 'BLOCKED')
+  }
+  const ancestor = gitRun([`--git-dir=${repository}`, 'merge-base', '--is-ancestor', previousSourceSha, targetSha])
+  if (ancestor.status !== 0) {
+    throw new MirrorError('NON_FAST_FORWARD_MIRROR', 'Selected upstream source does not descend from the previous source commit.', 67, 'BLOCKED')
+  }
+}
+
+function currentSnapshotMatches(mirrorHead, details, target, treeSha) {
+  return details.parents.length === 0
+    && details.tree === treeSha
+    && details.message === mirrorSnapshotMessage(target, treeSha)
+    && mirrorHead !== target.sha
+}
+
+function snapshotIdentity(input) {
+  const actorName = input.actorName ?? process.env.GITHUB_ACTOR
+  const actorId = input.actorId ?? process.env.GITHUB_ACTOR_ID
+  if (actorName !== undefined || actorId !== undefined) {
+    if (typeof actorName !== 'string' || typeof actorId !== 'string'
+      || !/^[A-Za-z0-9-]+(?:\[bot\])?$/u.test(actorName) || !/^\d+$/u.test(actorId)) {
+      throw new MirrorError('MIRROR_COMMIT_IDENTITY_INVALID', 'GitHub workflow actor identity is invalid.', 65, 'BLOCKED')
+    }
+    const email = `${actorId}+${actorName}@users.noreply.github.com`
+    return {
+      GIT_AUTHOR_NAME: actorName,
+      GIT_AUTHOR_EMAIL: email,
+      GIT_COMMITTER_NAME: actorName,
+      GIT_COMMITTER_EMAIL: email,
+    }
+  }
+  const identity = {
+    GIT_AUTHOR_NAME: process.env.GIT_AUTHOR_NAME,
+    GIT_AUTHOR_EMAIL: process.env.GIT_AUTHOR_EMAIL,
+    GIT_COMMITTER_NAME: process.env.GIT_COMMITTER_NAME,
+    GIT_COMMITTER_EMAIL: process.env.GIT_COMMITTER_EMAIL,
+  }
+  if (Object.values(identity).some(value => typeof value !== 'string' || value.length === 0 || /[\r\n]/u.test(value))) {
+    throw new MirrorError('MIRROR_COMMIT_IDENTITY_MISSING', 'Git author and committer identity must be configured.', 77, 'WAITING_APPROVAL')
+  }
+  return identity
+}
+
+function createSnapshotCommit(repository, treeSha, message, input) {
+  const identity = snapshotIdentity(input)
+  const result = gitRun(
+    [`--git-dir=${repository}`, 'commit-tree', treeSha, '-F', '-'],
+    { env: { ...process.env, ...identity }, input: `${message}\n`, token: input.token },
+  )
+  if (result.error !== undefined || result.status !== 0) {
+    const diagnostic = sanitize(result.stderr || result.stdout || result.error?.message || '', input.token)
+      .split(/\r?\n/u).map(line => line.trim()).filter(Boolean).slice(-6).join(' | ').slice(0, 1200)
+    throw new MirrorError('MIRROR_SNAPSHOT_CREATE_FAILED', `Cannot create root snapshot${diagnostic ? `: ${diagnostic}` : ''}.`, 1, 'FAIL')
+  }
+  const snapshotSha = result.stdout.trim()
+  if (!FULL_SHA.test(snapshotSha)) {
+    throw new MirrorError('MIRROR_SNAPSHOT_CREATE_FAILED', 'Git returned an invalid snapshot commit SHA.', 1, 'FAIL')
+  }
+  const details = commitDetails(repository, snapshotSha)
+  if (details.parents.length !== 0 || details.tree !== treeSha || details.message !== message) {
+    throw new MirrorError('MIRROR_SNAPSHOT_INVALID', 'Generated snapshot is not a parentless source-tree copy.', 1, 'FAIL')
+  }
+  return snapshotSha
 }
 
 function workflowFilesAt(repoDir, commit) {
@@ -560,17 +800,22 @@ function auditWorkflows(repoDir, commit, mirrorBranch) {
   return files
 }
 
-/**
- * Push one exact commit to the mirror ref with an expected-old-ref lease when
- * the branch exists. The caller has already verified fast-forward ancestry.
- */
+/** Push one parentless snapshot to the mirror ref with an exact expected-old-ref lease. */
 export function pushMirrorRef(input) {
   const { repository, targetUrl, targetRef, targetSha, expectedHead, token = '' } = input ?? {}
   if (typeof repository !== 'string' || typeof targetUrl !== 'string' || typeof targetRef !== 'string') {
     throw new MirrorError('INVALID_PUSH_REQUEST', 'Mirror push request is incomplete.', 65, 'BLOCKED')
   }
+  if (targetRef !== MIRROR_REF) {
+    throw new MirrorError('INVALID_PUSH_REQUEST', `Mirror writes are limited to ${MIRROR_REF}.`, 65, 'BLOCKED')
+  }
   if (!FULL_SHA.test(targetSha ?? '') || (expectedHead !== null && !FULL_SHA.test(expectedHead ?? ''))) {
     throw new MirrorError('INVALID_PUSH_REQUEST', 'Mirror push identity is invalid.', 65, 'BLOCKED')
+  }
+  const details = commitDetails(repository, targetSha)
+  const snapshot = parseMirrorSnapshotMessage(details.message)
+  if (details.parents.length !== 0 || snapshot === null || details.tree !== snapshot.tree || targetSha === snapshot.sha) {
+    throw new MirrorError('INVALID_PUSH_REQUEST', 'Mirror writes require a valid parentless source snapshot.', 65, 'BLOCKED')
   }
   const credentialArgs = targetUrl.startsWith('https://')
     ? ['-c', 'credential.helper=!gh auth git-credential']
@@ -592,7 +837,7 @@ export function pushMirrorRef(input) {
     if (/(?:stale info|rejected|non-fast-forward|fetch first|failed to update ref|cannot lock ref)/iu.test(output)) {
       throw new MirrorError(
         'MIRROR_CONFLICT',
-        'Mirror ref changed concurrently or the update is not a fast-forward; no overwrite was performed.',
+        'Mirror ref changed concurrently or its expected old value did not match; no overwrite was performed.',
         66,
         'BLOCKED',
       )
@@ -618,7 +863,7 @@ export function syncDshEngineMirror(input) {
   const mirrorBranch = input.mirrorBranch ?? MIRROR_BRANCH
   const targetRef = `refs/heads/${mirrorBranch}`
   const token = input.token ?? ''
-  if (!/^[A-Za-z0-9._/-]+$/u.test(mirrorBranch) || mirrorBranch.length > 200) {
+  if (mirrorBranch !== MIRROR_BRANCH) {
     throw new MirrorError('INVALID_MIRROR_BRANCH', 'mirror branch name is invalid.', 65, 'BLOCKED')
   }
   assertMirrorWriteCredential(targetUrl, token)
@@ -635,21 +880,7 @@ export function syncDshEngineMirror(input) {
     )
   }
   const previousHead = readMirrorHead(targetUrl, mirrorBranch, { token })
-  const initialMode = mirrorUpdateMode(previousHead, target.sha)
-  if (initialMode === 'unchanged') {
-    return {
-      status: 'NO_CHANGE',
-      branch: mirrorBranch,
-      target: { tag: target.tag, version: target.version, commit: target.sha },
-      previous_head: previousHead,
-      head: previousHead,
-      mode: 'unchanged',
-      workflows_checked: 0,
-      workflow_changes: [],
-    }
-  }
-
-  const repository = mkdtempSync(join(tmpdir(), 'delta-dsh-engine-mirror-'))
+  const repository = mkdtempSync(join(REPOSITORY_ROOT, '.tmp-delta-dsh-engine-mirror-'))
   try {
     gitOrThrow(['init', '--bare', '--quiet', repository], {}, 'MIRROR_WORKSPACE_FAILED', 1, 'FAIL')
     try {
@@ -690,29 +921,36 @@ export function syncDshEngineMirror(input) {
     if (objectType !== 'commit') {
       throw new MirrorError('UPSTREAM_TAG_NOT_COMMIT', `${target.tag} does not resolve to a commit object.`, 67, 'BLOCKED')
     }
+    const treeSha = gitOrThrow(
+      [`--git-dir=${repository}`, 'rev-parse', `${target.sha}^{tree}`],
+      {},
+      'UPSTREAM_TREE_UNAVAILABLE',
+      1,
+      'FAIL',
+    )
+    const snapshotMessage = mirrorSnapshotMessage(target, treeSha)
+    let previousDetails = null
     if (previousHead !== null) {
-      const present = gitRun([`--git-dir=${repository}`, 'cat-file', '-e', `${previousHead}^{commit}`])
-      if (present.status !== 0) {
-        throw new MirrorError(
-          'NON_FAST_FORWARD_MIRROR',
-          'Existing mirror head is not part of the selected upstream history; non-fast-forward updates require explicit authorization.',
-          67,
-          'BLOCKED',
-        )
-      }
-      const ancestor = gitRun([`--git-dir=${repository}`, 'merge-base', '--is-ancestor', previousHead, target.sha])
-      if (ancestor.status !== 0) {
-        throw new MirrorError(
-          'NON_FAST_FORWARD_MIRROR',
-          'Selected upstream commit does not descend from the existing mirror head; non-fast-forward updates require explicit authorization.',
-          67,
-          'BLOCKED',
-        )
+      previousDetails = fetchMirrorHead(repository, targetUrl, targetRef, previousHead, token)
+      const previousSource = previousSourceCommit(previousHead, previousDetails)
+      assertSourceUpdateIsForward(repository, previousSource, target.sha, target.version)
+      if (currentSnapshotMatches(previousHead, previousDetails, target, treeSha)) {
+        return {
+          status: 'NO_CHANGE',
+          branch: mirrorBranch,
+          target: { tag: target.tag, version: target.version, commit: target.sha },
+          previous_head: previousHead,
+          head: previousHead,
+          mode: 'unchanged',
+          tree: treeSha,
+          workflows_checked: 0,
+          workflow_changes: [],
+        }
       }
     }
     const workflows = auditWorkflows(repository, target.sha, mirrorBranch)
     let workflowChanges = workflows
-    if (previousHead !== null) {
+    if (previousHead !== null && previousDetails !== null) {
       const diffOutput = gitRun([
         `--git-dir=${repository}`,
         'diff', '--name-only', previousHead, target.sha, '--', '.github/workflows',
@@ -722,37 +960,31 @@ export function syncDshEngineMirror(input) {
       }
       workflowChanges = diffOutput.stdout.split(/\r?\n/u).map(line => line.trim()).filter(Boolean).sort()
     }
+    const snapshotSha = createSnapshotCommit(repository, treeSha, snapshotMessage, { ...input, token })
     pushMirrorRef({
       repository,
       targetUrl,
       targetRef,
-      targetSha: target.sha,
+      targetSha: snapshotSha,
       expectedHead: previousHead,
       token,
     })
     const verifiedHead = readMirrorHead(targetUrl, mirrorBranch, { token })
-    if (verifiedHead !== target.sha) {
+    if (verifiedHead !== snapshotSha) {
       throw new MirrorError(
         'MIRROR_VERIFY_FAILED',
-        `Mirror head after push is ${verifiedHead ?? 'missing'}, expected ${target.sha}.`,
+        `Mirror head after push is ${verifiedHead ?? 'missing'}, expected ${snapshotSha}.`,
         1,
         'FAIL',
       )
     }
-    const treeSha = gitOrThrow(
-      [`--git-dir=${repository}`, 'rev-parse', `${target.sha}^{tree}`],
-      {},
-      'UPSTREAM_TREE_UNAVAILABLE',
-      1,
-      'FAIL',
-    )
     return {
       status: 'SYNCED',
       branch: mirrorBranch,
       target: { tag: target.tag, version: target.version, commit: target.sha },
       previous_head: previousHead,
       head: verifiedHead,
-      mode: previousHead === null ? 'create' : 'fast-forward',
+      mode: mirrorUpdateMode(previousHead, false),
       tree: treeSha,
       workflows_checked: workflows.length,
       workflow_changes: workflowChanges,
@@ -824,10 +1056,17 @@ function selfTest() {
   if (patternCanMatchBranch('release/dsh-*') || !patternCanMatchBranch('engine/**') || !patternCanMatchBranch('*')) {
     throw new Error('branch pattern matcher did not fail closed')
   }
-  if (mirrorUpdateMode(null, 'a'.repeat(40)) !== 'create' || mirrorUpdateMode('a'.repeat(40), 'a'.repeat(40)) !== 'unchanged') {
+  if (mirrorUpdateMode(null, false) !== 'create'
+    || mirrorUpdateMode('a'.repeat(40), true) !== 'unchanged'
+    || mirrorUpdateMode('a'.repeat(40), false) !== 'replace') {
     throw new Error('mirror update mode self-test failed')
   }
-  validateMirrorTarget({ tag: 'dsh-v1.2.3-rc.1', version: '1.2.3-rc.1', sha: 'a'.repeat(40) })
+  const target = { tag: 'dsh-v1.2.3-rc.1', version: '1.2.3-rc.1', sha: 'a'.repeat(40) }
+  validateMirrorTarget(target)
+  const tree = 'b'.repeat(40)
+  if (parseMirrorSnapshotMessage(mirrorSnapshotMessage(target, tree))?.tree !== tree) {
+    throw new Error('snapshot source mapping self-test failed')
+  }
   console.log('dsh-engine-mirror: self-test passed')
 }
 
@@ -837,7 +1076,12 @@ async function main(argv) {
     return 0
   }
   const target = parseArgs(argv)
-  const result = syncDshEngineMirror({ ...target, token: process.env[TOKEN_ENV] ?? '' })
+  const result = syncDshEngineMirror({
+    ...target,
+    token: process.env[TOKEN_ENV] ?? '',
+    actorName: process.env.GITHUB_ACTOR,
+    actorId: process.env.GITHUB_ACTOR_ID,
+  })
   console.log(JSON.stringify(result, null, 2))
   console.log(`dsh-engine-mirror: ${result.status} ${result.target.tag}@${result.target.commit} mirror=${result.head}`)
   return 0
