@@ -63,8 +63,7 @@ interface FusedToolSignal {
  */
 export class ToolExecutionPipeline {
   private readonly tools: ToolsService
-  private readonly executionDefinitions = new WeakMap<ToolExecution, ToolDefinition>()
-  private readonly executionLeases = new WeakMap<ToolExecution, ExecutionLease>()
+  private readonly executionLeases = new WeakMap<ToolExecution, { definition: ToolDefinition; lease: ExecutionLease }>()
 
   constructor(private readonly ctx: Context, private readonly source: ToolExecutionSource = {}) {
     // Accepted calls retain their event subject while the service is withdrawn during shutdown.
@@ -84,9 +83,16 @@ export class ToolExecutionPipeline {
     return tool !== undefined && this.source.reject?.(name, nested) === undefined ? tool : undefined
   }
 
-  private executionDefinition(exec: ToolExecution): ToolDefinition | undefined {
-    return this.executionDefinitions.get(exec)
-      ?? this.resolveExecution(exec.name, exec.agent, exec.parent !== undefined, exec.toolSet)
+  private captureExecutionLease(exec: ToolExecution, definition: ToolDefinition): void {
+    const existing = this.executionLeases.get(exec)
+    if (existing?.definition === definition) return
+    existing?.lease.release()
+    const lease = toolsLifecycle(this.tools).acquireExecution(exec.name, exec.agent, definition)
+    if (lease === undefined) {
+      this.executionLeases.delete(exec)
+      return
+    }
+    this.executionLeases.set(exec, { definition, lease })
   }
 
   /** Context deferred by a running tool body, keyed by its scheduler-owned execution. */
@@ -290,8 +296,9 @@ export class ToolExecutionPipeline {
     }
     exec.signal = signal
     try {
-      const tool = this.executionDefinition(exec)
+      const tool = this.resolveExecution(exec.name, exec.agent, exec.parent !== undefined, exec.toolSet)
       if (!tool) throw new ToolNotFoundError(exec.name)
+      this.captureExecutionLease(exec, tool)
       state.bodyInvoked = true
       const returned = await tool.execute(exec.arguments, exec)
       const candidate = this.createSuccessResult(exec, tool, returned)
@@ -323,12 +330,8 @@ export class ToolExecutionPipeline {
   async dispatch(exec: ToolRunContext): Promise<ScheduledToolDispatch> {
     try {
       const definition = this.resolveExecution(exec.name, exec.agent, exec.parent !== undefined, exec.toolSet)
-      let lease: ExecutionLease | undefined
-      if (definition !== undefined) {
-        this.executionDefinitions.set(exec, definition)
-        lease = toolsLifecycle(this.tools).acquireExecution(exec.name, exec.agent, definition)
-        if (lease !== undefined) this.executionLeases.set(exec, lease)
-      }
+      if (definition !== undefined) this.captureExecutionLease(exec, definition)
+      const lease = this.executionLeases.get(exec)?.lease
       const run = (): Promise<ScheduledToolDispatch> => this.runDispatch(exec)
       return lease === undefined ? await run() : await withExecutionLease(lease, run)
     } catch (error: unknown) {
@@ -372,7 +375,7 @@ export class ToolExecutionPipeline {
    * @param exec - execution whose dispatch already started.
    */
   releaseExecution(exec: ToolExecution): void {
-    this.executionLeases.get(exec)?.release()
+    this.executionLeases.get(exec)?.lease.release()
   }
 
   /** Classify a failure thrown around dispatch; see {@link dispatch}. */
@@ -394,7 +397,7 @@ export class ToolExecutionPipeline {
    * @returns the same materialized result delivered to final observers.
    */
   async complete(exec: ToolRunContext, outcome: ScheduledToolDispatch): Promise<ToolExecutionResult> {
-    const lease = this.executionLeases.get(exec)
+    const lease = this.executionLeases.get(exec)?.lease
     const run = (): Promise<ToolExecutionResult> => this.completeExecution(exec, outcome)
     return lease === undefined ? run() : withExecutionLease(lease, run)
   }
@@ -595,7 +598,7 @@ export class ToolExecutionPipeline {
       if (result.isError) {
         throw new TypeError('tools/post-execute cannot replace the value of a failed result')
       }
-      const tool = this.executionDefinition(exec)
+      const tool = this.resolveExecution(exec.name, exec.agent, exec.parent !== undefined, exec.toolSet)
       if (tool === undefined) throw new ToolNotFoundError(exec.name)
       const replacement = this.createSuccessResult(exec, tool, decision.value)
       const replaced = replacement instanceof Promise ? await replacement : replacement
@@ -721,7 +724,7 @@ export class ToolExecutionPipeline {
         ...result.additionalContexts !== undefined ? { additionalContexts: result.additionalContexts } : {},
       })
     }
-    const tool = this.executionDefinition(exec)
+    const tool = this.resolveExecution(exec.name, exec.agent, exec.parent !== undefined, exec.toolSet)
     if (tool === undefined) throw new ToolNotFoundError(exec.name)
     const normalized = this.createSuccessResult(exec, tool, result.value)
     if (normalized instanceof Promise) {

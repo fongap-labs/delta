@@ -801,7 +801,7 @@ describe('ToolRuntime', () => {
     expect(result.error?.message).toBe('tools/post-execute cannot replace the value of a failed result')
   })
 
-  it('finishes accepted value replacement after the owning registration is removed', async () => {
+  it('fails value replacement when the owning tool disappears before post-policy resolves', async () => {
     const ctx = await setup()
     const dispose = ctx.tools.register(echoTool)
     ctx.on('tools/post-execute', async () => {
@@ -810,7 +810,10 @@ describe('ToolRuntime', () => {
     })
 
     const result = await executeToolFixture(ctx, { signal: testToolSignal, callId: brandString<ToolCallId>('post-disposed'), name: 'echo', arguments: {} })
-    expect(result).toMatchObject({ isError: false, value: 'replacement' })
+    expect(result.error).toEqual({
+      message: 'unknown tool "echo"',
+      info: { name: 'ToolNotFoundError', code: 'UNKNOWN_TOOL' },
+    })
   })
 
   it('normalizes wrapper-authored failure metadata and contexts', async () => {
@@ -841,7 +844,7 @@ describe('ToolRuntime', () => {
     })
   })
 
-  it('normalizes wrapper-authored success after the owning registration is removed', async () => {
+  it('fails wrapper-authored success normalization when the owning tool disappears', async () => {
     const ctx = await setup()
     const dispose = ctx.tools.register(echoTool)
     ctx.on('tools/execute', async () => {
@@ -850,7 +853,10 @@ describe('ToolRuntime', () => {
     })
 
     const result = await executeToolFixture(ctx, { signal: testToolSignal, callId: brandString<ToolCallId>('wrapper-disposed'), name: 'echo', arguments: {} })
-    expect(result).toMatchObject({ isError: false, value: 'replacement' })
+    expect(result.error).toEqual({
+      message: 'unknown tool "echo"',
+      info: { name: 'ToolNotFoundError', code: 'UNKNOWN_TOOL' },
+    })
   })
 
   it('projects presentation metadata for native and nested composite dispatches', async () => {
