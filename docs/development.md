@@ -11,7 +11,7 @@
 
 - Node.js 开发/构建版本由 Action Worker 中央 `policies/dependency-versions.json` 的 `tool:node` 统一制定（当前 `24.24.0`）；仓库 `.node-version` 与根 `package.json#engines.node` 是该中央版本的派生声明，不在项目内独立升级或降级。DSH 上游包声明的兼容范围保持 `^24.22.3 || >=26.13.1`；容器与便携产品运行时的实际运行时另由各自锁定文件管理。
 - 启用 Node.js TypeScript 类型剥离。仓库构建脚本用 tsdown 的 native 配置加载器加载 `tsdown.config.ts`，因此当 `NODE_OPTIONS` 含 `--no-experimental-strip-types` 或 Node.js 构建缺少 TypeScript 支持时会失败；`pnpm run build` 会先检查这一条件并指出原因。
-- 启用了 Corepack 的 pnpm。开发/构建 pnpm 由中央 `tool:pnpm` 统一制定（当前 `11.28.5`），`package.json#packageManager` 与打包载荷的 `pnpm` 依赖保持一致；如果 `pnpm --version` 无法通过 Corepack 解析，请先运行 `corepack enable`。
+- 启用了 Corepack 的 pnpm。开发/构建 pnpm 由中央 `tool:pnpm` 统一制定（当前 `11.29.1`），`package.json#packageManager` 与打包载荷的 `pnpm` 依赖保持一致；如果 `pnpm --version` 无法通过 Corepack 解析，请先运行 `corepack enable`。
 - Git 2.26 或更高版本；钩子设置会启用 Git 的 worktree 专属配置扩展。
 - 可选：一个 DeepSeek API key，用于 Web、headless 和 ACP（Agent Client Protocol）自动化 agent（智能体）演示以及真实 API 的 e2e 测试。
 

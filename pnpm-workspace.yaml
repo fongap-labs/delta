@@ -109,7 +109,7 @@ minimumReleaseAgeExclude:
   - '@trycua/cua-driver@0.28.0'
   # The package manager is a workspace devDependency, so its own exact pin
   # must be exempt from the release-age window that guards other packages.
-  - pnpm@11.28.5
+  - pnpm@11.29.1
   # Desktop packaging requires this Electron fingerprint with node-addon-require-builtin 0.1.10.
   - electron@44.11.5
   # Stagehand 4.4.0 carries the reviewed zod 4.6.6 pin; install it without the release-age wait.
