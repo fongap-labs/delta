@@ -37,6 +37,11 @@ declare module '@deepseek-ai/dsh-llm' {
 
 const testToolSignal = new AbortController().signal
 
+async function awaitDisposer(dispose: () => unknown): Promise<void> {
+  const pending: unknown = dispose()
+  await pending
+}
+
 /**
  * PTC mode unit tier (per the Agent Note's plan): provider contribution per mode,
  * misconfiguration rejections, the run_code dispatch bridge (serialization,
@@ -1079,6 +1084,56 @@ describe('the sub-dispatch scheduler (native concurrency contract)', () => {
     if (result.isError) throw new Error('expected success')
     expect(result.value).toMatchObject({ logs: ['unknown tool "ephemeral"'] })
     expect(calls).toEqual([])
+  })
+
+  it('releases started nested leases when a queued commit fails', async () => {
+    const { ctx, runtime } = await setup({ mode: 'ptc' })
+    try {
+      const live = { count: 0 }
+      const release = Promise.withResolvers<undefined>()
+      const dispose = ctx.tools.register(defineTool({
+        name: 'commit_lease',
+        description: 'Gated concurrency-safe fixture.',
+        parameters: { id: { type: 'string', required: true } },
+        output: {
+          schema: { type: 'string' },
+          render: (_args, value) => [{ type: 'text', text: value }],
+        },
+        isConcurrencySafe: () => true,
+        async execute(args) {
+          live.count++
+          await release.promise
+          return args.id
+        },
+      }))
+      ctx.provide('approval', {
+        requiresApprovalForEveryTool: () => false,
+        finishToolCall: (_session: unknown, callId: unknown) => {
+          if (String(callId) === 'call-1:ptc:1') throw new Error('nested finish failed')
+        },
+      } as never)
+      const { agent } = fakeAgent()
+      runtime.behavior = async (request) => {
+        const functions = request.bindings[0]!.functions
+        const pending = [
+          functions.commit_lease!({ id: 'a' }).then(() => 'ok', () => 'error'),
+          functions.commit_lease!({ id: 'b' }).then(() => 'ok', () => 'error'),
+        ]
+        await expect.poll(() => live.count).toBe(2)
+        release.resolve(undefined)
+        const outcomes = await Promise.all(pending)
+        return printed(outcomes.join(','))
+      }
+      try {
+        const result = await runCode(ctx, 'program', { agent })
+        expect(result.isError).toBe(true)
+        await awaitDisposer(dispose)
+      } finally {
+        release.resolve(undefined)
+      }
+    } finally {
+      await ctx.fiber.dispose()
+    }
   })
 
   it('ordered pre-execute never overlaps: a slow policy on one call delays the next start', async () => {

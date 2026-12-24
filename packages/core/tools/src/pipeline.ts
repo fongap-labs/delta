@@ -10,6 +10,7 @@ import { assertNever, deepFreeze, snapshotJsonValue, type JsonValue } from '@dee
 import { TOOL_ABORTED, TOOL_ABORTED_BEFORE_DISPATCH, ToolNotFoundError, ToolOutputError } from './contracts.ts'
 import { APPROVAL_CANCELLED, APPROVAL_ERROR_NAME, APPROVAL_REJECTED, APPROVAL_UNAVAILABLE, type ApprovalErrorCode } from './error-codes.ts'
 import { validateJsonSchemaValue } from './json-schema.ts'
+import { type ExecutionLease, toolsLifecycle, withExecutionLease } from './lifecycle.ts'
 import type { ToolsService } from './index.ts'
 import type { ResolvedToolSet, ToolDefinition, ToolExecutionInput, ToolExecutionMode, ToolExecution, ToolRunContext, ToolExecutionResult, ToolExecutionSuccess, ToolErrorInfo, ToolExecutionToken, PreToolDecision, PostToolDecision } from './contracts.ts'
 
@@ -62,6 +63,8 @@ interface FusedToolSignal {
  */
 export class ToolExecutionPipeline {
   private readonly tools: ToolsService
+  private readonly executionDefinitions = new WeakMap<ToolExecution, ToolDefinition>()
+  private readonly executionLeases = new WeakMap<ToolExecution, ExecutionLease>()
 
   constructor(private readonly ctx: Context, private readonly source: ToolExecutionSource = {}) {
     // Accepted calls retain their event subject while the service is withdrawn during shutdown.
@@ -79,6 +82,11 @@ export class ToolExecutionPipeline {
   ): ToolDefinition | undefined {
     const tool = this.get(name, scope, toolSet)
     return tool !== undefined && this.source.reject?.(name, nested) === undefined ? tool : undefined
+  }
+
+  private executionDefinition(exec: ToolExecution): ToolDefinition | undefined {
+    return this.executionDefinitions.get(exec)
+      ?? this.resolveExecution(exec.name, exec.agent, exec.parent !== undefined, exec.toolSet)
   }
 
   /** Context deferred by a running tool body, keyed by its scheduler-owned execution. */
@@ -282,7 +290,7 @@ export class ToolExecutionPipeline {
     }
     exec.signal = signal
     try {
-      const tool = this.resolveExecution(exec.name, exec.agent, exec.parent !== undefined, exec.toolSet)
+      const tool = this.executionDefinition(exec)
       if (!tool) throw new ToolNotFoundError(exec.name)
       state.bodyInvoked = true
       const returned = await tool.execute(exec.arguments, exec)
@@ -314,35 +322,57 @@ export class ToolExecutionPipeline {
    */
   async dispatch(exec: ToolRunContext): Promise<ScheduledToolDispatch> {
     try {
-      const mutableExec = exec as MutableToolRunContext
-      const carrier = scopeTarget(this.tools, exec.agent)
-      const result = await this.ctx.waterfall(
-        carrier, 'tools/execute', mutableExec,
-        () => this.dispatchToolBody(mutableExec),
-      )
-      const normalizedCandidate = this.normalizeDispatchResult(exec, result)
-      const normalized = normalizedCandidate instanceof Promise ? await normalizedCandidate : normalizedCandidate
-      const deferredContexts = this.deferredContexts.get(exec)
-      /* v8 ignore next -- dispatch only receives executions minted by this registry's prepare stage */
-      if (deferredContexts === undefined) throw new Error('tool registry scheduler invariant violated: unprepared execution')
-      const resultWithDeferredContexts: ToolExecutionResult = deferredContexts.length === 0
-        ? normalized
-        : this.markCanonical(exec, {
-          ...normalized,
-          additionalContexts: [
-            ...deferredContexts,
-            ...normalized.additionalContexts ?? [],
-          ],
-        })
-      return {
-        kind: 'post-result',
-        result: this.callerCancelled(exec) && !resultWithDeferredContexts.isError
-          ? this.cancellationResult(exec, resultWithDeferredContexts)
-          : resultWithDeferredContexts,
+      const definition = this.resolveExecution(exec.name, exec.agent, exec.parent !== undefined, exec.toolSet)
+      let lease: ExecutionLease | undefined
+      if (definition !== undefined) {
+        this.executionDefinitions.set(exec, definition)
+        lease = toolsLifecycle(this.tools).acquireExecution(exec.name, exec.agent, definition)
+        if (lease !== undefined) this.executionLeases.set(exec, lease)
       }
+      const run = (): Promise<ScheduledToolDispatch> => this.runDispatch(exec)
+      return lease === undefined ? await run() : await withExecutionLease(lease, run)
     } catch (error: unknown) {
       return { kind: 'final-result', result: this.wrapperFailureResult(exec, error) }
     }
+  }
+
+  private async runDispatch(exec: ToolRunContext): Promise<ScheduledToolDispatch> {
+    const mutableExec = exec as MutableToolRunContext
+    const carrier = scopeTarget(this.tools, exec.agent)
+    const result = await this.ctx.waterfall(
+      carrier, 'tools/execute', mutableExec,
+      () => this.dispatchToolBody(mutableExec),
+    )
+    const normalizedCandidate = this.normalizeDispatchResult(exec, result)
+    const normalized = normalizedCandidate instanceof Promise ? await normalizedCandidate : normalizedCandidate
+    const deferredContexts = this.deferredContexts.get(exec)
+    /* v8 ignore next -- dispatch only receives executions minted by this registry's prepare stage */
+    if (deferredContexts === undefined) throw new Error('tool registry scheduler invariant violated: unprepared execution')
+    const resultWithDeferredContexts: ToolExecutionResult = deferredContexts.length === 0
+      ? normalized
+      : this.markCanonical(exec, {
+        ...normalized,
+        additionalContexts: [
+          ...deferredContexts,
+          ...normalized.additionalContexts ?? [],
+        ],
+      })
+    return {
+      kind: 'post-result',
+      result: this.callerCancelled(exec) && !resultWithDeferredContexts.isError
+        ? this.cancellationResult(exec, resultWithDeferredContexts)
+        : resultWithDeferredContexts,
+    }
+  }
+
+  /**
+   * Release the registration lease captured by a dispatched execution when a
+   * scheduler discards a started execution without completing it. Completed
+   * executions and repeated calls are safe.
+   * @param exec - execution whose dispatch already started.
+   */
+  releaseExecution(exec: ToolExecution): void {
+    this.executionLeases.get(exec)?.release()
   }
 
   /** Classify a failure thrown around dispatch; see {@link dispatch}. */
@@ -364,6 +394,12 @@ export class ToolExecutionPipeline {
    * @returns the same materialized result delivered to final observers.
    */
   async complete(exec: ToolRunContext, outcome: ScheduledToolDispatch): Promise<ToolExecutionResult> {
+    const lease = this.executionLeases.get(exec)
+    const run = (): Promise<ToolExecutionResult> => this.completeExecution(exec, outcome)
+    return lease === undefined ? run() : withExecutionLease(lease, run)
+  }
+
+  private async completeExecution(exec: ToolRunContext, outcome: ScheduledToolDispatch): Promise<ToolExecutionResult> {
     switch (outcome.kind) {
       case 'final-result':
         return this.finish(exec, outcome.result)
@@ -402,22 +438,26 @@ export class ToolExecutionPipeline {
    * @internal
    */
   private finish(exec: ToolRunContext, result: ToolExecutionResult): ToolExecutionResult {
-    let materializedResult: ToolExecutionResult
     try {
-      materializedResult = this.materializeFinalResult(result)
-    } catch (error: unknown) {
-      materializedResult = this.materializeFinalResult(toolErrorResult(error))
+      let materializedResult: ToolExecutionResult
+      try {
+        materializedResult = this.materializeFinalResult(result)
+      } catch (error: unknown) {
+        materializedResult = this.materializeFinalResult(toolErrorResult(error))
+      }
+      let finalResult: ToolExecutionResult
+      try {
+        finalResult = this.materializeFinalResult(this.applyFinalContent(exec, materializedResult))
+      } catch (error: unknown) {
+        finalResult = this.materializeFinalResult(toolErrorResult(error))
+      }
+      const approval: { finishToolCall?(session: unknown, callId: unknown): void } | undefined = this.ctx.get('approval')
+      if (exec.agent !== undefined) approval?.finishToolCall?.(exec.agent.session, exec.callId)
+      this.notifyResult(exec, finalResult)
+      return finalResult
+    } finally {
+      this.releaseExecution(exec)
     }
-    let finalResult: ToolExecutionResult
-    try {
-      finalResult = this.materializeFinalResult(this.applyFinalContent(exec, materializedResult))
-    } catch (error: unknown) {
-      finalResult = this.materializeFinalResult(toolErrorResult(error))
-    }
-    const approval: { finishToolCall?(session: unknown, callId: unknown): void } | undefined = this.ctx.get('approval')
-    if (exec.agent !== undefined) approval?.finishToolCall?.(exec.agent.session, exec.callId)
-    this.notifyResult(exec, finalResult)
-    return finalResult
   }
 
   /** Apply the snapshotted tool-owned content transform without exposing other result fields. */
@@ -555,7 +595,7 @@ export class ToolExecutionPipeline {
       if (result.isError) {
         throw new TypeError('tools/post-execute cannot replace the value of a failed result')
       }
-      const tool = this.resolveExecution(exec.name, exec.agent, exec.parent !== undefined, exec.toolSet)
+      const tool = this.executionDefinition(exec)
       if (tool === undefined) throw new ToolNotFoundError(exec.name)
       const replacement = this.createSuccessResult(exec, tool, decision.value)
       const replaced = replacement instanceof Promise ? await replacement : replacement
@@ -681,7 +721,7 @@ export class ToolExecutionPipeline {
         ...result.additionalContexts !== undefined ? { additionalContexts: result.additionalContexts } : {},
       })
     }
-    const tool = this.resolveExecution(exec.name, exec.agent, exec.parent !== undefined, exec.toolSet)
+    const tool = this.executionDefinition(exec)
     if (tool === undefined) throw new ToolNotFoundError(exec.name)
     const normalized = this.createSuccessResult(exec, tool, result.value)
     if (normalized instanceof Promise) {

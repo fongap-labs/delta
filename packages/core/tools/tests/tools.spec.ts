@@ -12,7 +12,7 @@ import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import AgentRegistry, { type Agent } from '@deepseek-ai/dsh-agent'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 import ApprovalService, { type ApprovalOutcome, type ApprovalRequest } from '@deepseek-ai/dsh-user-approval'
-import ToolRuntime, { ToolContextUnavailableError, defineTool, JsonSchemaError, parameterSchemaSpecToJsonSchema, validateArgs, ToolArgsError, ToolNotFoundError, TOOL_ABORTED, TOOL_ABORTED_BEFORE_DISPATCH, type InferArgs, type ParameterSchemaSpec, type PreToolDecision, type PostToolDecision, type JsonSchemaNode, type ToolDefinition, type ToolDispatchExecution, type ToolExecutionResult, type ToolExecutionToken } from '@deepseek-ai/dsh-tools'
+import ToolRuntime, { ToolBatchExecutionError, ToolContextUnavailableError, defineTool, JsonSchemaError, parameterSchemaSpecToJsonSchema, validateArgs, ToolArgsError, ToolNotFoundError, TOOL_ABORTED, TOOL_ABORTED_BEFORE_DISPATCH, type InferArgs, type ParameterSchemaSpec, type PreToolDecision, type PostToolDecision, type JsonSchemaNode, type ToolDefinition, type ToolDispatchExecution, type ToolExecutionResult, type ToolExecutionToken } from '@deepseek-ai/dsh-tools'
 import { defineContentToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import type { KvTable } from '@deepseek-ai/dsh-storage-domain'
@@ -40,6 +40,11 @@ declare module '@deepseek-ai/dsh-llm' {
 }
 
 const testToolSignal = new AbortController().signal
+
+async function awaitDisposer(dispose: () => unknown): Promise<void> {
+  const pending: unknown = dispose()
+  await pending
+}
 
 async function setup() {
   const ctx = new Context()
@@ -74,7 +79,7 @@ describe('ToolRuntime', () => {
     } finally { await ctx.fiber.dispose() }
   })
 
-  it('settles accepted calls after the actual native executor fiber unloads', async () => {
+  it('drains accepted calls before the actual native executor fiber unloads', async () => {
     const ctx = new Context()
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
@@ -95,15 +100,180 @@ describe('ToolRuntime', () => {
     const pending = ctx.tools.execute(input)
     try {
       await entered.promise
-      await provider.dispose()
-      await expect(ctx.tools.execute(input)).rejects.toThrow('selected tool executor is unavailable')
+      let unloaded = false
+      const unloading = Promise.resolve(provider.dispose()).then(() => { unloaded = true })
+      await Promise.resolve()
+      expect(unloaded).toBe(false)
       release.resolve(undefined)
       expect((await pending).results.map(({ result }) => result)).toMatchObject([
         { isError: false, value: 'first' }, { isError: false, value: 'second' },
       ])
+      await unloading
+      expect(unloaded).toBe(true)
+      await expect(ctx.tools.execute(input)).rejects.toThrow('selected tool executor is unavailable')
     } finally {
       release.resolve(undefined)
       await Promise.allSettled([pending])
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it.each(['success', 'failure', 'cancelled'] as const)('drains a running tool registration before its fiber unloads (%s)', async (outcome) => {
+    const ctx = await setup()
+    const entered = Promise.withResolvers<undefined>()
+    const release = Promise.withResolvers<string>()
+    let bodyCalls = 0
+    let pending: ReturnType<typeof executeToolFixture> | undefined
+    try {
+      const fiber = await ctx.plugin(Object.assign((inner: Context) => {
+        inner.tools.register({
+          ...echoTool,
+          name: 'draining-tool',
+          execute() {
+            bodyCalls++
+            entered.resolve(undefined)
+            return release.promise
+          },
+        })
+      }, { inject: ['tools'] }))
+      const controller = new AbortController()
+      pending = executeToolFixture(ctx, {
+        callId: brandString<ToolCallId>(`draining-${outcome}`),
+        name: 'draining-tool',
+        arguments: {},
+        signal: controller.signal,
+      })
+      await entered.promise
+      let unloaded = false
+      const unloading = Promise.resolve(fiber.dispose()).then(() => { unloaded = true })
+      await Promise.resolve()
+      expect(ctx.tools.get('draining-tool')).toBeUndefined()
+      expect(unloaded).toBe(false)
+      const later = await executeToolFixture(ctx, {
+        callId: brandString<ToolCallId>(`after-${outcome}`),
+        name: 'draining-tool',
+        arguments: {},
+        signal: new AbortController().signal,
+      })
+      expect(later.error?.info?.code).toBe('UNKNOWN_TOOL')
+      expect(bodyCalls).toBe(1)
+
+      if (outcome === 'failure') {
+        release.reject(new Error('tool failed'))
+      } else {
+        if (outcome === 'cancelled') controller.abort('cancelled active tool')
+        release.resolve('finished')
+      }
+      const result = await pending
+      if (outcome === 'success') expect(result).toMatchObject({ isError: false, value: 'finished' })
+      if (outcome === 'failure') expect(result).toMatchObject({ isError: true, error: { message: 'tool failed' } })
+      if (outcome === 'cancelled') expect(result.error?.info?.code).toBe(TOOL_ABORTED)
+      await unloading
+      expect(unloaded).toBe(true)
+    } finally {
+      release.resolve('finished')
+      if (pending !== undefined) await Promise.allSettled([pending])
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('allows an active tool body to await its own registration disposer', async () => {
+    const ctx = await setup()
+    let dispose!: () => unknown
+    const fiber = await ctx.plugin(Object.assign((inner: Context) => {
+      dispose = inner.tools.register({
+        ...echoTool,
+        name: 'self-dispose',
+        async execute() {
+          await awaitDisposer(dispose)
+          return 'finished'
+        },
+      })
+    }, { inject: ['tools'] }))
+    try {
+      const result = await executeToolFixture(ctx, {
+        callId: brandString<ToolCallId>('self-dispose'),
+        name: 'self-dispose',
+        arguments: {},
+        signal: new AbortController().signal,
+      })
+      expect(result).toMatchObject({ isError: false, value: 'finished' })
+      expect(ctx.tools.get('self-dispose')).toBeUndefined()
+      await expect(fiber.dispose()).resolves.toBeUndefined()
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('allows an active tool body to await its selected executor disposer', async () => {
+    const ctx = new Context()
+    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.plugin(SystemPrompt)
+    await ctx.plugin(ToolRuntime)
+    const provider = await ctx.plugin(NativeToolExecutor)
+    ctx.tools.register({
+      ...echoTool,
+      name: 'self-dispose-executor',
+      async execute() {
+        await provider.dispose()
+        return 'finished'
+      },
+    })
+    try {
+      const input = {
+        calls: [{
+          type: 'tool-call' as const,
+          id: brandString<ToolCallId>('self-dispose-executor'),
+          name: 'self-dispose-executor',
+          arguments: '{}',
+        }],
+        signal: new AbortController().signal,
+      }
+      const result = await ctx.tools.execute(input)
+      expect(result.results[0]?.result).toMatchObject({ isError: false, value: 'finished' })
+      await expect(ctx.tools.execute(input)).rejects.toThrow('selected tool executor is unavailable')
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('releases dispatched tool leases when batch result logging fails', async () => {
+    const ctx = await setup()
+    const fiber = await ctx.plugin(Object.assign((inner: Context) => {
+      inner.tools.register({
+        ...echoTool,
+        name: 'parallel-lease',
+        isConcurrencySafe: () => true,
+        async execute() {
+          await Promise.resolve()
+          return 'lease'
+        },
+      })
+    }, { inject: ['tools'] }))
+    let seq = 0
+    const agent = {
+      session: {
+        append(type: string) {
+          if (type === 'tool/result') throw new Error('result log failed')
+          return { seq: ++seq }
+        },
+      },
+    } as unknown as Agent
+    try {
+      await expect(ctx.tools.execute({
+        calls: ['one', 'two'].map(id => ({
+          type: 'tool-call' as const,
+          id: brandString<ToolCallId>(id),
+          name: 'parallel-lease',
+          arguments: JSON.stringify({ text: id }),
+        })),
+        signal: new AbortController().signal,
+        agent,
+        log: { turn: 1, step: 1 },
+      })).rejects.toBeInstanceOf(ToolBatchExecutionError)
+      await expect(fiber.dispose()).resolves.toBeUndefined()
+    } finally {
+      await fiber.dispose()
       await ctx.fiber.dispose()
     }
   })
@@ -631,19 +801,16 @@ describe('ToolRuntime', () => {
     expect(result.error?.message).toBe('tools/post-execute cannot replace the value of a failed result')
   })
 
-  it('fails value replacement when the owning tool disappears before post-policy resolves', async () => {
+  it('finishes accepted value replacement after the owning registration is removed', async () => {
     const ctx = await setup()
     const dispose = ctx.tools.register(echoTool)
     ctx.on('tools/post-execute', async () => {
-      dispose()
+      await awaitDisposer(dispose)
       return { kind: 'accept', value: 'replacement' }
     })
 
     const result = await executeToolFixture(ctx, { signal: testToolSignal, callId: brandString<ToolCallId>('post-disposed'), name: 'echo', arguments: {} })
-    expect(result.error).toEqual({
-      message: 'unknown tool "echo"',
-      info: { name: 'ToolNotFoundError', code: 'UNKNOWN_TOOL' },
-    })
+    expect(result).toMatchObject({ isError: false, value: 'replacement' })
   })
 
   it('normalizes wrapper-authored failure metadata and contexts', async () => {
@@ -674,19 +841,16 @@ describe('ToolRuntime', () => {
     })
   })
 
-  it('fails wrapper-authored success normalization when the owning tool disappears', async () => {
+  it('normalizes wrapper-authored success after the owning registration is removed', async () => {
     const ctx = await setup()
     const dispose = ctx.tools.register(echoTool)
     ctx.on('tools/execute', async () => {
-      dispose()
+      await awaitDisposer(dispose)
       return { isError: false, value: 'replacement', content: [] }
     })
 
     const result = await executeToolFixture(ctx, { signal: testToolSignal, callId: brandString<ToolCallId>('wrapper-disposed'), name: 'echo', arguments: {} })
-    expect(result.error).toEqual({
-      message: 'unknown tool "echo"',
-      info: { name: 'ToolNotFoundError', code: 'UNKNOWN_TOOL' },
-    })
+    expect(result).toMatchObject({ isError: false, value: 'replacement' })
   })
 
   it('projects presentation metadata for native and nested composite dispatches', async () => {
