@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-24T11:03:20.359Z",
+  "last_updated": "2026-12-24T11:06:22.250Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -18812,6 +18812,54 @@
               "input_fingerprint": "sha256:3e7eba5b34ae9a986ddc0d3c71a924ef68ab1f2851f649bc75b3a048d11370c4",
               "recorded_at": "2026-12-23T06:29:33.287Z",
               "pr": 435
+            },
+            {
+              "source_sha": "dedb8f81d84c50a693db9835e187ee2aeb02dfc6",
+              "command": "pnpm exec tsx scripts/verify-repository-references.ts",
+              "test_entry": "scripts/verify-repository-references.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:298fd299f1bfef565a51069ccf53a993d298688e954cb0e7f8a8d3bfe979f4db",
+              "input_fingerprint": "sha256:7bc0b8959014f663905cc486b67e007a1a17ca9f4932e28d295d3c3a0f3a3527",
+              "recorded_at": "2026-12-24T11:03:50.895Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "dedb8f81d84c50a693db9835e187ee2aeb02dfc6",
+              "command": "pnpm exec tsx scripts/verify-package-paths.ts",
+              "test_entry": "scripts/verify-repository-references.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:1e152df0ae71938775a0cd98ab6563710fc504a46aa3352cff8fd09627433964",
+              "input_fingerprint": "sha256:7bc0b8959014f663905cc486b67e007a1a17ca9f4932e28d295d3c3a0f3a3527",
+              "recorded_at": "2026-12-24T11:03:54.770Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "dedb8f81d84c50a693db9835e187ee2aeb02dfc6",
+              "command": "pnpm exec tsx scripts/verify-package-meta.ts",
+              "test_entry": "scripts/verify-repository-references.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:dd26872693b73e29aefebeace759d130037421dea07677c9ec51d64be77ac176",
+              "input_fingerprint": "sha256:7bc0b8959014f663905cc486b67e007a1a17ca9f4932e28d295d3c3a0f3a3527",
+              "recorded_at": "2026-12-24T11:03:59.840Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "dedb8f81d84c50a693db9835e187ee2aeb02dfc6",
+              "command": "pnpm exec tsx scripts/verify-doc-refs.ts",
+              "test_entry": "scripts/verify-repository-references.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:04cb2807ddc11fffa1bc657d2ad83d1f9c99a6189384af61949a424d33e9abe7",
+              "input_fingerprint": "sha256:7bc0b8959014f663905cc486b67e007a1a17ca9f4932e28d295d3c3a0f3a3527",
+              "recorded_at": "2026-12-24T11:04:03.485Z",
+              "pr": 435
             }
           ]
         },
@@ -19261,6 +19309,42 @@
               "artifact_digest": "sha256:7d5fdc867ea07bdc1abfa95a341e61d59c582101e098a04cf823965c6000cefc",
               "input_fingerprint": "sha256:02dbeb6673a4fa105a8228ceaab4e0ad517ea516b27a486b15a56aaaf9121ec3",
               "recorded_at": "2026-12-23T06:30:58.430Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "dedb8f81d84c50a693db9835e187ee2aeb02dfc6",
+              "command": "node scripts/acceptance/noise-audit.mjs",
+              "test_entry": "scripts/acceptance/noise-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:fc5061ec50c8eadf8b0663b2769a32779ebf3bdff48610c7129e8c91ecdbccc7",
+              "input_fingerprint": "sha256:da111fc36447646a9445d7dfb419dddc0f7bb6723733a5875619fd1be73c987b",
+              "recorded_at": "2026-12-24T11:04:28.095Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "dedb8f81d84c50a693db9835e187ee2aeb02dfc6",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/tools/tests/tools.spec.ts --reporter=dot",
+              "test_entry": "scripts/acceptance/noise-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:b5fcb4ac4f462eec2700d4ef888eb94337bfedc12db2a4a33a3fe8563d35ce02",
+              "input_fingerprint": "sha256:da111fc36447646a9445d7dfb419dddc0f7bb6723733a5875619fd1be73c987b",
+              "recorded_at": "2026-12-24T11:04:31.149Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "dedb8f81d84c50a693db9835e187ee2aeb02dfc6",
+              "command": "pnpm run typecheck",
+              "test_entry": "scripts/acceptance/noise-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:66fe6047765bdff9fa7183547c71c6439998c699a02ebe36a674b976e1961229",
+              "input_fingerprint": "sha256:da111fc36447646a9445d7dfb419dddc0f7bb6723733a5875619fd1be73c987b",
+              "recorded_at": "2026-12-24T11:04:58.880Z",
               "pr": 435
             }
           ]
@@ -34779,7 +34863,7 @@
         "state": "merged"
       },
       "blocked_reason": null,
-      "notes": "按 DSH 引擎镜像与受控升级指令 v4.1 执行。P0 核查确认 engine/lock.json 是运行时唯一锁、upstream.lock.json 为首轮导入与选择性吸收历史记录，现有发现/选择策略位于 Action Worker dsh-upstream-discovery 与 policies/dsh-upstream-validation.json（候选渠道 stable/beta/rc，自动升级渠道 stable），当前无 engine/dsh 或 upstream/dsh 分支。P1/P4 新增 scripts/acceptance/dsh-engine-mirror.mjs 与最小手动触发工作流 .github/workflows/dsh-engine-mirror.yml：仅接受现有发现提供的不可变 candidate_tag/candidate_version/candidate_sha，校验官方 tag 解析、拒绝可匹配 engine/dsh 的上游 push 工作流、校验快进历史与预期旧引用 lease、推送后复核远端 HEAD，无变化跳过；脚本不修改 engine/lock.json 或产品分支。P2 核查 DSH 目标版本 41 个工作流，7 个 push 工作流均限定 master/main/release 分支且不匹配 engine/dsh，无 submodule；Delta notify 工作流不在纯镜像树中，镜像推送不会触发 Custom 全量 CI。P3 复用现有候选 SHA 绑定与升级 PR/报告机制，镜像同步顺序接入需跨仓 Action Worker 调度改动，按指令未修改 Action Worker 仓库。P4 补充权威文档镜像说明与三种差异审计命令，并运行镜像同步最小测试、幂等/并发/失败路径测试、候选版本绑定测试及静态门禁。凭据引用已按要求统一为 DSH_MIRROR_CLIENT_ID 与 DSH_MIRROR_PRIVATE_KEY；存储成本增量约 150-300 MiB 已获批准。 2026-12-24 P5/P6 真实远端验收完成：首次 workflow_dispatch 运行 51478854102（workflow_sha fd68696c）以现有发现基线候选 dsh-v0.3.0-rc.5 / 0.3.0-rc.5 / 42235f1263a2e7bd2e07617d27f498dcbb77a261 成功执行 SYNCED（mode=create，tree=eeda5a52162f877e505fb195361f0f3798a7da30，workflows_checked=41，无匹配 engine/dsh 的上游 push 触发），推送后远端 engine/dsh HEAD 与官方 tag 解析提交、原始树和父提交完全一致，树内仅含官方 26,022 个 blob 且不含 delta-tasks.json、engine/lock.json、upstream.lock.json 或 notify-action-worker.yml。随后同输入复跑运行 51479985653 成功返回 NO_CHANGE（mode=unchanged、workflows_checked=0），远端 HEAD 未变化。Ruleset 30379126（Protect engine Branch）为 active，仅匹配 refs/heads/engine/dsh，启用 deletion、non_fast_forward、update，不启用 PR/状态检查/合并队列，唯一旁路为最小权限同步 App（Integration 6370894，always）；默认分支仍为 custom，engine/dsh 保护启用。镜像推送期间与之后 headBranch=engine/dsh 的工作流运行数为 0，无 Release 或 Tag 指向镜像提交，无 engine/dsh→custom 自动 PR；Custom 生产锁 engine/lock.json 仍为 0.3.0-rc.5@42235f1263a2e7bd2e07617d27f498dcbb77a261，未被镜像写入，main 保持 df25632af942b5c9065cc81a155627f34855d14c；后续 custom 推进来自独立 PR #498。实际存储测量：完整单分支裸克隆 engine/dsh 收到 888,289 个对象、pack 501,589,367 字节（478.35 MiB）；GitHub API diskUsage 目前仍显示 44,191 KiB 尚未刷新，实际存储增量可能高于最初 150-300 MiB 估算，需以 GitHub 重新计算为准。Action Worker 现有发现/验证入口在候选 L1 前自动派发本镜像工作流的跨仓接入仍为外部后续项，本任务按指令未修改 Action Worker 仓库。 2026-12-24 P0 对账：其 passed 依赖任务 acceptance inputs 已失效（验证输入变更），依赖不再满足通过条件；状态由 passed 降级为 verification_pending，留待对应阶段按当前基线重跑验收命令生成新证据。",
+      "notes": "按 DSH 引擎镜像与受控升级指令 v4.1 执行。P0 核查确认 engine/lock.json 是运行时唯一锁、upstream.lock.json 为首轮导入与选择性吸收历史记录，现有发现/选择策略位于 Action Worker dsh-upstream-discovery 与 policies/dsh-upstream-validation.json（候选渠道 stable/beta/rc，自动升级渠道 stable），当前无 engine/dsh 或 upstream/dsh 分支。P1/P4 新增 scripts/acceptance/dsh-engine-mirror.mjs 与最小手动触发工作流 .github/workflows/dsh-engine-mirror.yml：仅接受现有发现提供的不可变 candidate_tag/candidate_version/candidate_sha，校验官方 tag 解析、拒绝可匹配 engine/dsh 的上游 push 工作流、校验快进历史与预期旧引用 lease、推送后复核远端 HEAD，无变化跳过；脚本不修改 engine/lock.json 或产品分支。P2 核查 DSH 目标版本 41 个工作流，7 个 push 工作流均限定 master/main/release 分支且不匹配 engine/dsh，无 submodule；Delta notify 工作流不在纯镜像树中，镜像推送不会触发 Custom 全量 CI。P3 复用现有候选 SHA 绑定与升级 PR/报告机制，镜像同步顺序接入需跨仓 Action Worker 调度改动，按指令未修改 Action Worker 仓库。P4 补充权威文档镜像说明与三种差异审计命令，并运行镜像同步最小测试、幂等/并发/失败路径测试、候选版本绑定测试及静态门禁。凭据引用已按要求统一为 DSH_MIRROR_CLIENT_ID 与 DSH_MIRROR_PRIVATE_KEY；存储成本增量约 150-300 MiB 已获批准。 2026-12-24 P5/P6 真实远端验收完成：首次 workflow_dispatch 运行 51478854102（workflow_sha 为 PR #493 合并提交）以现有发现基线候选 dsh-v0.3.0-rc.5 / 0.3.0-rc.5 / https://github.com/deepseek-ai/deepseek-harness/commit/42235f1263a2e7bd2e07617d27f498dcbb77a261 成功执行 SYNCED（mode=create，tree=eeda5a52162f877e505fb195361f0f3798a7da30，workflows_checked=41，无匹配 engine/dsh 的上游 push 触发），推送后远端 engine/dsh HEAD 与官方 tag 解析提交、原始树和父提交完全一致，树内仅含官方 26,022 个 blob 且不含 delta-tasks.json、engine/lock.json、upstream.lock.json 或 notify-action-worker.yml。随后同输入复跑运行 51479985653 成功返回 NO_CHANGE（mode=unchanged、workflows_checked=0），远端 HEAD 未变化。Ruleset 30379126（Protect engine Branch）为 active，仅匹配 refs/heads/engine/dsh，启用 deletion、non_fast_forward、update，不启用 PR/状态检查/合并队列，唯一旁路为最小权限同步 App（Integration 6370894，always）；默认分支仍为 custom，engine/dsh 保护启用。镜像推送期间与之后 headBranch=engine/dsh 的工作流运行数为 0，无 Release 或 Tag 指向镜像提交，无 engine/dsh→custom 自动 PR；Custom 生产锁 engine/lock.json 仍为 0.3.0-rc.5@https://github.com/deepseek-ai/deepseek-harness/commit/42235f1263a2e7bd2e07617d27f498dcbb77a261，未被镜像写入，main 保持 https://github.com/fongap-labs/delta/commit/df25632af942b5c9065cc81a155627f34855d14c；后续 custom 推进来自独立 PR #498。实际存储测量：完整单分支裸克隆 engine/dsh 收到 888,289 个对象、pack 501,589,367 字节（478.35 MiB）；GitHub API diskUsage 目前仍显示 44,191 KiB 尚未刷新，实际存储增量可能高于最初 150-300 MiB 估算，需以 GitHub 重新计算为准。Action Worker 现有发现/验证入口在候选 L1 前自动派发本镜像工作流的跨仓接入仍为外部后续项，本任务按指令未修改 Action Worker 仓库。 2026-12-24 P0 对账：其 passed 依赖任务 acceptance inputs 已失效（验证输入变更），依赖不再满足通过条件；状态由 passed 降级为 verification_pending，留待对应阶段按当前基线重跑验收命令生成新证据。",
       "phase": "P2",
       "acceptance": [
         {
