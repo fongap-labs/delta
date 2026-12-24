@@ -18,7 +18,7 @@ import {
   syncDshEngineMirror,
   validateMirrorTarget,
 } from './dsh-engine-mirror.mjs'
-import { auditPushRuleset, mirrorPullRequests, parseMirrorAppIdentityMarker, parseMirrorClientId, patternMatchesRef, releaseTargetsMirror, rulesetApplies, rulesetAppliesToMirrorRef, verifyWorkflow, workflowRunStepMessages } from './dsh-engine-mirror-audit.mjs'
+import { auditPushRuleset, isTrustedMirrorRunCommit, mirrorPullRequests, parseMirrorAppIdentityMarker, parseMirrorClientId, patternMatchesRef, releaseTargetsMirror, rulesetApplies, rulesetAppliesToMirrorRef, verifyWorkflow, workflowRunStepMessages } from './dsh-engine-mirror-audit.mjs'
 import { createGitHubAppJwt, resolveMirrorAppIdentity } from './dsh-mirror-app-identity.mjs'
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
@@ -310,24 +310,35 @@ test('mirror run log evidence is restricted to timestamped commands in the expec
   const workflowSha = 'a'.repeat(40)
   const marker = mirrorIdentityMarker({ clientId, workflowSha })
   const stamp = '2026-12-25T00:00:00.000Z'
-  const line = (jobName, stepName, message, timestamp = stamp) => `${jobName}\t${stepName}\t${timestamp} ${message}`
+  const line = (jobName, message, timestamp = stamp) => `${jobName}\tUNKNOWN STEP\t${timestamp} ${message}`
   const log = [
-    line(job, 'Verify configured mirror App identity', '##[group]Run node scripts/acceptance/dsh-mirror-app-identity.mjs'),
-    line(job, 'Verify configured mirror App identity', 'node scripts/acceptance/dsh-mirror-app-identity.mjs'),
-    line(job, 'Verify configured mirror App identity', marker),
-    line(job, 'Verify configured mirror App identity', 'dsh-engine-mirror: SYNCED unrelated marker'),
-    line(job, 'Synchronize the pure engine mirror', '##[group]Run set -Eeuo pipefail'),
-    line(job, 'Synchronize the pure engine mirror', 'node scripts/acceptance/dsh-engine-mirror.mjs \\'),
-    line(job, 'Synchronize the pure engine mirror', 'dsh-engine-mirror: SYNCED dsh-v1.2.3-rc.1@source mirror=snapshot'),
-    line(job, 'Untrusted log step', '##[group]Run untrusted output'),
-    line(job, 'Untrusted log step', 'node scripts/acceptance/dsh-mirror-app-identity.mjs'),
-    line(job, 'Untrusted log step', marker),
-    line('Another job', 'Verify configured mirror App identity', marker),
-    line(job, 'Another script', marker),
-    line(job, 'Verify configured mirror App identity', marker, 'invalid timestamp'),
+    line(job, '##[group]Run node scripts/acceptance/dsh-mirror-app-identity.mjs'),
+    line(job, '^[[36;1mnode scripts/acceptance/dsh-mirror-app-identity.mjs^[[0m'),
+    line(job, '##[endgroup]'),
+    line(job, marker),
+    line(job, 'dsh-engine-mirror: SYNCED unrelated marker'),
+    line(job, '##[group]Run set -Eeuo pipefail'),
+    line(job, '^[[36;1mnode scripts/acceptance/dsh-engine-mirror.mjs \\^[[0m'),
+    line(job, '##[endgroup]'),
+    line(job, 'dsh-engine-mirror: SYNCED dsh-v1.2.3-rc.1@source mirror=snapshot'),
+    line(job, '##[group]Run untrusted-command'),
+    line(job, '##[endgroup]'),
+    line(job, marker),
+    line(job, '##[group]Run node scripts/acceptance/other.mjs'),
+    line(job, 'node scripts/acceptance/other.mjs'),
+    line(job, '##[endgroup]'),
+    line(job, marker),
+    line('Another job', '##[group]Run node scripts/acceptance/dsh-mirror-app-identity.mjs'),
+    line('Another job', 'node scripts/acceptance/dsh-mirror-app-identity.mjs'),
+    line('Another job', '##[endgroup]'),
+    line('Another job', marker),
+    line(job, '##[group]Run node scripts/acceptance/dsh-mirror-app-identity.mjs', 'invalid timestamp'),
+    line(job, 'node scripts/acceptance/dsh-mirror-app-identity.mjs', 'invalid timestamp'),
+    line(job, marker, 'invalid timestamp'),
+    line(job, '##[endgroup]', 'invalid timestamp'),
   ].join('\n')
-  const appSteps = workflowRunStepMessages(log, 'dsh-mirror-app-identity.mjs', 'Verify configured mirror App identity')
-  const syncSteps = workflowRunStepMessages(log, 'dsh-engine-mirror.mjs', 'Synchronize the pure engine mirror')
+  const appSteps = workflowRunStepMessages(log, 'dsh-mirror-app-identity.mjs')
+  const syncSteps = workflowRunStepMessages(log, 'dsh-engine-mirror.mjs')
   assert.equal(appSteps.length, 1)
   assert.deepEqual(appSteps[0].filter(message => parseMirrorAppIdentityMarker(message) !== null), [marker])
   assert.equal(syncSteps.length, 1)
@@ -389,6 +400,17 @@ test('mirror App identity resolves the numeric App ID with a short-lived client-
     fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ id: 42, client_id: 'OtherClientId123456789' }) }),
   }), /client ID mismatch/u)
   await assert.rejects(resolveMirrorAppIdentity({ clientId, privateKey, apiUrl: 'http://api.github.test' }), /must use HTTPS/u)
+})
+
+test('mirror run commit trust requires trusted ancestry and unchanged workflow and mirror scripts', () => {
+  const runSha = 'a'.repeat(40)
+  const headSha = 'b'.repeat(40)
+  assert.equal(isTrustedMirrorRunCommit(runSha, runSha, () => false, () => ['changed']), true)
+  assert.equal(isTrustedMirrorRunCommit(runSha, headSha, () => true, () => []), true)
+  assert.equal(isTrustedMirrorRunCommit(runSha, headSha, () => false, () => []), false)
+  assert.equal(isTrustedMirrorRunCommit(runSha, headSha, () => true, () => ['scripts/acceptance/dsh-engine-mirror.mjs']), false)
+  assert.equal(isTrustedMirrorRunCommit('invalid', headSha, () => true, () => []), false)
+  assert.equal(isTrustedMirrorRunCommit(runSha, 'invalid', () => true, () => []), false)
 })
 
 test('mirror App installation audit fails closed on scope, permission, repository, or token drift', async () => {
