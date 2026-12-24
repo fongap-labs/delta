@@ -1,0 +1,27 @@
+<!-- action-worker multi-product d6e5b917487ad420cfbc028a6d6ce411e20c37bc9c5cf44044cbbe844ed270e5 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="240" viewBox="0 0 480 240" role="img" aria-label="TypeScript 94.2%, CSS 1.4%, Swift 1.1%, Python 1.0%, JavaScript 0.7%, C# 0.6%, C++ 0.5%, PowerShell 0.3%, Other 0.2%">
+<style>svg{font-family:system-ui,sans-serif;fill:#1f2328;font-variant-numeric:tabular-nums}@media(prefers-color-scheme:dark){svg{fill:#f0f6fc}}</style>
+<circle cx="123" cy="120" r="90" fill="none" stroke="#3178c6" stroke-width="30" pathLength="1" stroke-dasharray="0.9422147623074852 1" transform="rotate(-90 123 120)"/>
+<g font-size="13"><circle cx="258" cy="24" r="6" fill="#3178c6"/><text x="272" y="28.5">TypeScript</text><text x="462" y="28.5" text-anchor="end">94.2%</text></g>
+<circle cx="123" cy="120" r="90" fill="none" stroke="#663399" stroke-width="30" pathLength="1" stroke-dasharray="0.013735221607987357 1" transform="rotate(249.1973144306947 123 120)"/>
+<g font-size="13"><circle cx="258" cy="48" r="6" fill="#663399"/><text x="272" y="52.5">CSS</text><text x="462" y="52.5" text-anchor="end">1.4%</text></g>
+<circle cx="123" cy="120" r="90" fill="none" stroke="#F05138" stroke-width="30" pathLength="1" stroke-dasharray="0.011084023504606497 1" transform="rotate(254.14199420957016 123 120)"/>
+<g font-size="13"><circle cx="258" cy="72" r="6" fill="#F05138"/><text x="272" y="76.5">Swift</text><text x="462" y="76.5" text-anchor="end">1.1%</text></g>
+<circle cx="123" cy="120" r="90" fill="none" stroke="#3572A5" stroke-width="30" pathLength="1" stroke-dasharray="0.009766155609233579 1" transform="rotate(258.1322426712285 123 120)"/>
+<g font-size="13"><circle cx="258" cy="96" r="6" fill="#3572A5"/><text x="272" y="100.5">Python</text><text x="462" y="100.5" text-anchor="end">1.0%</text></g>
+<circle cx="123" cy="120" r="90" fill="none" stroke="#f1e05a" stroke-width="30" pathLength="1" stroke-dasharray="0.007381669823731547 1" transform="rotate(261.6480586905526 123 120)"/>
+<g font-size="13"><circle cx="258" cy="120" r="6" fill="#f1e05a"/><text x="272" y="124.5">JavaScript</text><text x="462" y="124.5" text-anchor="end">0.7%</text></g>
+<circle cx="123" cy="120" r="90" fill="none" stroke="#7355dd" stroke-width="30" pathLength="1" stroke-dasharray="0.006101517094310943 1" transform="rotate(264.30545982709594 123 120)"/>
+<g font-size="13"><circle cx="258" cy="144" r="6" fill="#7355dd"/><text x="272" y="148.5">C#</text><text x="462" y="148.5" text-anchor="end">0.6%</text></g>
+<circle cx="123" cy="120" r="90" fill="none" stroke="#f34b7d" stroke-width="30" pathLength="1" stroke-dasharray="0.005181564822858485 1" transform="rotate(266.5020059810479 123 120)"/>
+<g font-size="13"><circle cx="258" cy="168" r="6" fill="#f34b7d"/><text x="272" y="172.5">C++</text><text x="462" y="172.5" text-anchor="end">0.5%</text></g>
+<circle cx="123" cy="120" r="90" fill="none" stroke="#012456" stroke-width="30" pathLength="1" stroke-dasharray="0.002818235344104311 1" transform="rotate(268.36736931727694 123 120)"/>
+<g font-size="13"><circle cx="258" cy="192" r="6" fill="#012456"/><text x="272" y="196.5">PowerShell</text><text x="462" y="196.5" text-anchor="end">0.3%</text></g>
+<circle cx="123" cy="120" r="90" fill="none" stroke="#8b949e" stroke-width="30" pathLength="1" stroke-dasharray="0.001716849885682002 1" transform="rotate(269.38193404115447 123 120)"/>
+<g font-size="13"><circle cx="258" cy="216" r="6" fill="#8b949e"/><text x="272" y="220.5">Other</text><text x="462" y="220.5" text-anchor="end">0.2%</text></g>
+<g text-anchor="middle">
+<text font-size="11" font-weight="600" fill="#000" transform="translate(123 120) rotate(169.59865721534734) translate(0 -90) rotate(180)" y="4" textLength="40" lengthAdjust="spacingAndGlyphs">94.2%</text>
+<text x="123" y="107" font-size="16">TypeScript</text>
+<text x="123" y="147" font-size="36" font-weight="600" textLength="128" lengthAdjust="spacingAndGlyphs">94.2%</text>
+</g>
+</svg>

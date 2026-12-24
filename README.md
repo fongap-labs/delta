@@ -75,3 +75,11 @@ For agents, follow [AGENTS.md](AGENTS.md).
 [MIT](LICENSE)
 
 Third-party dependencies and their licenses are disclosed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## 仓库语言构成
+
+<!-- BEGIN GENERATED readme-language-stats -->
+<div align="center">
+<img src="docs/assets/language-composition.svg" width="480" alt="仓库语言构成">
+</div>
+<!-- END GENERATED readme-language-stats -->
