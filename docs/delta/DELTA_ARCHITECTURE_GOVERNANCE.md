@@ -118,7 +118,7 @@ DeepSeek API 适配器对协议基础字段及辅助顶层字段实施白名单�
 
 `engine/dsh` 是 DSH 官方上游的只读纯净镜像，只保留官方原始 commit SHA、提交历史和源码树；不在镜像中加入 Delta 源码、配置、补丁、适配器、治理规则或工作流，也不把镜像设为默认分支。镜像版本由现有 Action Worker DSH 上游发现与选择策略决定，可选版本可领先于 Custom；候选验证继续绑定不可变候选 SHA，`engine/lock.json` 仍是 Custom 实际运行版本的唯一权威锁，`upstream.lock.json` 仅保留首轮导入和人工选择性吸收历史。
 
-镜像同步入口是 `scripts/acceptance/dsh-engine-mirror.mjs`（`pnpm run dsh:mirror`），受控触发的薄工作流是 `.github/workflows/dsh-engine-mirror.yml`。该入口只接受现有发现或验证流程给出的 `candidate_tag`、`candidate_version`、`candidate_sha`，校验官方 tag 解析结果、拒绝可匹配 `engine/dsh` 的上游 `push` 工作流、检查快进历史，并在写入后复核远端 HEAD；无变化时不写入。当前工作流仅支持人工触发，长期自动调度须复用 Action Worker 现有发现/验证入口并配置受保护的最小权限同步身份：仓库变量 `DSH_MIRROR_CLIENT_ID` 与仓库 Secret `DSH_MIRROR_PRIVATE_KEY` 对应的最小权限 GitHub App，仅授予 `contents: write` 与 `workflows: write` 且仅安装于本仓库；在保护规则、写入身份和中央调度接入前不得执行首次真实推送。
+镜像同步入口是 `scripts/acceptance/dsh-engine-mirror.mjs`，受控触发的薄工作流是 `.github/workflows/dsh-engine-mirror.yml`。该入口只接受现有发现或验证流程给出的 `candidate_tag`、`candidate_version`、`candidate_sha`，校验官方 tag 解析结果、拒绝可匹配 `engine/dsh` 的上游 `push` 工作流、检查快进历史，并在写入后复核远端 HEAD；无变化时不写入。当前工作流仅支持人工触发，长期自动调度须复用 Action Worker 现有发现/验证入口，在候选 L1 验证前调用该工作流并传入相同候选身份，不得建立第二套发现或验证机制。保护规则与写入身份使用仓库变量 `DSH_MIRROR_CLIENT_ID` 与仓库 Secret `DSH_MIRROR_PRIVATE_KEY` 对应的最小权限 GitHub App，仅授予 `contents: write` 与 `workflows: write` 且仅安装于本仓库；`refs/heads/engine/dsh` 仅允许该同步身份更新。
 
 Custom 生产构建、打包和发行仍消费 `engine/lock.json` 中的官方来源、不可变 SHA 与完整性约束，不读取 `engine/dsh` 当前 HEAD；镜像同步失败或暂时不可用不得阻断已锁定版本的构建、运行、发行或产品回滚。产品回滚只调整 Custom 已采用版本，不回滚镜像；候选验证失败继续保留已采用版本。
 
@@ -134,6 +134,8 @@ git diff --numstat "$ADOPTED_DSH_SHA" origin/custom
 ```
 
 若本地缺少已采用 SHA，应从可信官方来源获取并验证，不得因镜像已更新而丢失历史采用版本的审计能力；`origin/engine/dsh` 到 `origin/custom` 的差异同时包含上游变化和 Delta 改动，不得单独作为 Delta 自有代码统计依据。
+
+真实远端镜像与隔离性可以用 `node scripts/acceptance/dsh-engine-mirror-audit.mjs` 只读复核：默认校验 `engine/lock.json` 已采用的候选，镜像领先时可显式传入 `--candidate-tag`、`--candidate-version`、`--candidate-sha`。该审计校验 `engine/dsh` 的官方不可变提交与纯净树、仅允许同步身份更新的 Ruleset、镜像推送未触发产品工作流/合并请求/发布/标签，以及真实同步与幂等复跑日志。
 
 ## 九、分支、验收与发行
 
