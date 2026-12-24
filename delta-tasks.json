@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-24T10:37:48.142Z",
+  "last_updated": "2026-12-24T10:42:58.849Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -16447,6 +16447,30 @@
               "input_fingerprint": "sha256:0cfc671c65b9e74770acf51eb539184a5ebad20277a0da71099a19bc60f7a646",
               "recorded_at": "2026-12-23T06:20:22.098Z",
               "pr": null
+            },
+            {
+              "source_sha": "a154463fb6ffea9872a7f4761467f178c235f0b2",
+              "command": "pnpm run build:artifacts",
+              "test_entry": "scripts/acceptance/native-plugins.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:9b2b16b6d77b7c21c661ecc03f405d93f582b9aba915c007a790c1a9c5dd036b",
+              "input_fingerprint": "sha256:6803531ac11bc1457cb1de09bbc2a07ee901799850cad0c3e518a9d08722ff09",
+              "recorded_at": "2026-12-24T10:39:49.502Z",
+              "pr": null
+            },
+            {
+              "source_sha": "a154463fb6ffea9872a7f4761467f178c235f0b2",
+              "command": "node scripts/acceptance/native-plugins.mjs",
+              "test_entry": "scripts/acceptance/native-plugins.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:bdd1d1954c8d1d01d454e117b8350cda3b18c5e62f8d1102540d46f603182fe0",
+              "input_fingerprint": "sha256:6803531ac11bc1457cb1de09bbc2a07ee901799850cad0c3e518a9d08722ff09",
+              "recorded_at": "2026-12-24T10:40:39.360Z",
+              "pr": null
             }
           ]
         },
@@ -16660,6 +16684,30 @@
               "artifact_digest": "sha256:991679739668c0028b9189fd713d52c7301f8275fb5623fa198e6d0b2f58995c",
               "input_fingerprint": "sha256:7410b82f98333d839f9e246715328b60ea407fa0e60161a1d026e5d8f45e3d4e",
               "recorded_at": "2026-12-23T06:22:00.693Z",
+              "pr": null
+            },
+            {
+              "source_sha": "a154463fb6ffea9872a7f4761467f178c235f0b2",
+              "command": "pnpm run build:artifacts",
+              "test_entry": "scripts/acceptance/native-plugin-isolation.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:51f7313f481e0372aaa1101d79a6ab9bfd019000e2d8963b348025dd8259e853",
+              "input_fingerprint": "sha256:5019be6f2324feaa342c211a5f07ba4c6acd7345c1250464776cd212124658be",
+              "recorded_at": "2026-12-24T10:41:19.067Z",
+              "pr": null
+            },
+            {
+              "source_sha": "a154463fb6ffea9872a7f4761467f178c235f0b2",
+              "command": "node scripts/acceptance/native-plugin-isolation.mjs",
+              "test_entry": "scripts/acceptance/native-plugin-isolation.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:7266be4cc799230b8bc8ccdb8b7f0e56274bca9fb47cb318cd1459aee454ca21",
+              "input_fingerprint": "sha256:5019be6f2324feaa342c211a5f07ba4c6acd7345c1250464776cd212124658be",
+              "recorded_at": "2026-12-24T10:41:23.297Z",
               "pr": null
             }
           ]
@@ -16893,6 +16941,30 @@
               "artifact_digest": "sha256:d557b576907bd366fdeb6e12f53093185f8f3f319e9c014028804d847e3d6835",
               "input_fingerprint": "sha256:a98429ea50e90335c5961ae4b9f33e3e39e43948530cdad100a3f8145f8e8f16",
               "recorded_at": "2026-12-23T06:27:01.423Z",
+              "pr": null
+            },
+            {
+              "source_sha": "a154463fb6ffea9872a7f4761467f178c235f0b2",
+              "command": "pnpm run build:artifacts",
+              "test_entry": "scripts/acceptance/native-plugins.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:8b8c531748cb3ef5555037673339c53ba6ed6625317c1994237bf0dbbd73a0c7",
+              "input_fingerprint": "sha256:3bafd988d7183b08878302670a46b835e3a669c26cbbfec5b488aa1e7a78dc8c",
+              "recorded_at": "2026-12-24T10:42:07.295Z",
+              "pr": null
+            },
+            {
+              "source_sha": "a154463fb6ffea9872a7f4761467f178c235f0b2",
+              "command": "node scripts/acceptance/native-plugins.mjs",
+              "test_entry": "scripts/acceptance/native-plugins.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:bdd1d1954c8d1d01d454e117b8350cda3b18c5e62f8d1102540d46f603182fe0",
+              "input_fingerprint": "sha256:3bafd988d7183b08878302670a46b835e3a669c26cbbfec5b488aa1e7a78dc8c",
+              "recorded_at": "2026-12-24T10:42:58.849Z",
               "pr": null
             }
           ]
