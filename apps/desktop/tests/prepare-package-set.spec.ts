@@ -227,13 +227,15 @@ it('stages the centrally assembled portable layout with configured names', () =>
   expect(portable).toContain('createPortableCliLauncher(executableName, commandName)')
   expect(createPortableCliLauncher('Delta.exe', 'delta')).toContain('"%~dp0Delta.exe" --expose-internals')
   const verifier = readFileSync(new URL('../scripts/verify-delta-release.mjs', import.meta.url), 'utf8')
-  expect(verifier).toContain('readdirSync(extractionRoot, { withFileTypes: true })')
-  expect(verifier).toContain('join(extractionRoot, roots[0].name)')
+  expect(verifier).toContain('process.env.RELEASE_EXTRACTED_DIR')
   expect(verifier).toContain('`App/${executableName}`')
   expect(verifier).toContain('path === launcherName')
   expect(verifier).toContain("existsSync(join(directory, 'App/debug.log'))")
   expect(verifier.indexOf('Checksum mismatch')).toBeGreaterThan(-1)
   expect(verifier.indexOf('Checksum mismatch')).toBeLessThan(verifier.indexOf("'--version'"))
+  expect(verifier).not.toContain('extractionRoot')
+  expect(verifier).not.toContain('tar.exe')
+  expect(verifier).not.toContain('7z.exe')
 })
 
 it('uses bounded family pack concurrency and retains both validation entrypoints', () => {
