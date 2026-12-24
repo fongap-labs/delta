@@ -105,7 +105,7 @@ it('keeps feature stylesheets on alias tokens', () => {
 
 it('keeps the product accent on the Delta palette in both themes', () => {
   const theme = readFileSync(new URL('../src/styles/design-platform.css', import.meta.url), 'utf8')
-  expect(theme).toContain('--delta-color-brand-primary-light: #2458CC;')
+  expect(theme).toContain('--delta-color-brand-primary-light: #005A9C;')
   expect(theme).toContain('--delta-color-brand-primary-dark: #7DA6F5;')
   expect(theme).toContain('--delta-color-brand-dark: #1D47A6;')
   expect(theme).toContain('--delta-color-brand-light: #E8EFFC;')
@@ -150,8 +150,8 @@ it('meets WCAG 2.2 AA contrast for brand actions, links, and focus rings in both
     const hover = token('--delta-alias-button-primary-hover')
     const foreground = token('--delta-alias-label-primary-foreground')
     const ring = token('--delta-alias-state-focus-ring')
-    expect(primary.toLowerCase()).toBe(theme === 'light' ? '#2458cc' : '#7da6f5')
-    expect(link.toLowerCase()).toBe(theme === 'light' ? '#2458cc' : '#7da6f5')
+    expect(primary.toLowerCase()).toBe(theme === 'light' ? '#005a9c' : '#7da6f5')
+    expect(link.toLowerCase()).toBe(theme === 'light' ? '#005a9c' : '#7da6f5')
     expect(contrastRatio(link, surface)).toBeGreaterThanOrEqual(4.5)
     expect(contrastRatio(link, layer)).toBeGreaterThanOrEqual(4.5)
     expect(contrastRatio(primary, layer)).toBeGreaterThanOrEqual(4.5)

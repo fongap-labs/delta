@@ -23,7 +23,7 @@ it('ships Delta install metadata and branded icons with the built web applicatio
     scope: './',
     display: 'standalone',
     background_color: '#F5F7F7',
-    theme_color: '#2458CC',
+    theme_color: '#005A9C',
     icons: [
       { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

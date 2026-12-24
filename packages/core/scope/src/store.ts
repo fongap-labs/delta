@@ -264,4 +264,52 @@ export class ScopedLayers<L extends ScopeLayer> {
     // oxlint-disable-next-line typescript/no-misused-promises -- exact synchronous disposer preserves Cordis effect identity
     return dispose
   }
+
+  effectAsync(
+    ctx: Context,
+    action: (layer: L) => () => Promise<void>,
+    options: { label: string; notify?: boolean },
+  ): () => void {
+    const scope = scopeOf(ctx)
+    const notify = options.notify ?? true
+    const dispose = ctx.effect(function* (this: ScopedLayers<L>) {
+      let layer: L
+      let created = false
+      if (scope === undefined) {
+        layer = this.global
+      } else {
+        const existing = this.scoped.get(scope)
+        if (existing === undefined) {
+          layer = this.createLayer(scope)
+          this.scoped.set(scope, layer)
+          created = true
+        } else {
+          layer = existing
+        }
+      }
+
+      let undo: () => Promise<void>
+      try {
+        undo = action(layer)
+      } catch (error) {
+        if (scope !== undefined && created && layer.isEmpty()) this.scoped.delete(scope)
+        throw error
+      }
+
+      yield () => {
+        const pending = undo()
+        if (scope !== undefined && layer.isEmpty()) this.scoped.delete(scope)
+        if (!notify) return pending
+        try {
+          this.onChange()
+        } catch (error: unknown) {
+          return pending.then(() => { throw error })
+        }
+        return pending
+      }
+      if (notify) this.onChange()
+    }.bind(this), options.label)
+    // oxlint-disable-next-line typescript/no-misused-promises -- Cordis awaits this disposer during fiber teardown
+    return dispose
+  }
 }
