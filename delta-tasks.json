@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-24T21:01:59.084Z",
+  "last_updated": "2026-12-24T21:41:53.783Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -39201,13 +39201,13 @@
       "depends_on": [
         "G103"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": {
         "number": 493,
         "state": "merged"
       },
       "blocked_reason": null,
-      "notes": "按 DSH 引擎镜像与受控升级指令 v4.1 执行。P0 核查确认 engine/lock.json 是运行时唯一锁、upstream.lock.json 为首轮导入与选择性吸收历史记录，现有发现/选择策略位于 Action Worker dsh-upstream-discovery 与 policies/dsh-upstream-validation.json（候选渠道 stable/beta/rc，自动升级渠道 stable），当前无 engine/dsh 或 upstream/dsh 分支。P1/P4 新增 scripts/acceptance/dsh-engine-mirror.mjs 与最小手动触发工作流 .github/workflows/dsh-engine-mirror.yml：仅接受现有发现提供的不可变 candidate_tag/candidate_version/candidate_sha，校验官方 tag 解析、拒绝可匹配 engine/dsh 的上游 push 工作流、校验快进历史与预期旧引用 lease、推送后复核远端 HEAD，无变化跳过；脚本不修改 engine/lock.json 或产品分支。P2 核查 DSH 目标版本 41 个工作流，7 个 push 工作流均限定 master/main/release 分支且不匹配 engine/dsh，无 submodule；Delta notify 工作流不在纯镜像树中，镜像推送不会触发 Custom 全量 CI。P3 复用现有候选 SHA 绑定与升级 PR/报告机制，镜像同步顺序接入需跨仓 Action Worker 调度改动，按指令未修改 Action Worker 仓库。P4 补充权威文档镜像说明与三种差异审计命令，并运行镜像同步最小测试、幂等/并发/失败路径测试、候选版本绑定测试及静态门禁。凭据引用已按要求统一为 DSH_MIRROR_CLIENT_ID 与 DSH_MIRROR_PRIVATE_KEY；存储成本增量约 150-300 MiB 已获批准。 2026-12-24 P5/P6 真实远端验收完成：首次 workflow_dispatch 运行 51478854102（workflow_sha 为 PR #493 合并提交）以现有发现基线候选 dsh-v0.3.0-rc.5 / 0.3.0-rc.5 / https://github.com/deepseek-ai/deepseek-harness/commit/42235f1263a2e7bd2e07617d27f498dcbb77a261 成功执行 SYNCED（mode=create，tree=eeda5a52162f877e505fb195361f0f3798a7da30，workflows_checked=41，无匹配 engine/dsh 的上游 push 触发），推送后远端 engine/dsh HEAD 与官方 tag 解析提交、原始树和父提交完全一致，树内仅含官方 26,022 个 blob 且不含 delta-tasks.json、engine/lock.json、upstream.lock.json 或 notify-action-worker.yml。随后同输入复跑运行 51479985653 成功返回 NO_CHANGE（mode=unchanged、workflows_checked=0），远端 HEAD 未变化。Ruleset 30379126（Protect engine Branch）为 active，仅匹配 refs/heads/engine/dsh，启用 deletion、non_fast_forward、update，不启用 PR/状态检查/合并队列，唯一旁路为最小权限同步 App（Integration 6370894，always）；默认分支仍为 custom，engine/dsh 保护启用。镜像推送期间与之后 headBranch=engine/dsh 的工作流运行数为 0，无 Release 或 Tag 指向镜像提交，无 engine/dsh→custom 自动 PR；Custom 生产锁 engine/lock.json 仍为 0.3.0-rc.5@https://github.com/deepseek-ai/deepseek-harness/commit/42235f1263a2e7bd2e07617d27f498dcbb77a261，未被镜像写入，main 保持 https://github.com/fongap-labs/delta/commit/df25632af942b5c9065cc81a155627f34855d14c；后续 custom 推进来自独立 PR #498。实际存储测量：完整单分支裸克隆 engine/dsh 收到 888,289 个对象、pack 501,589,367 字节（478.35 MiB）；GitHub API diskUsage 目前仍显示 44,191 KiB 尚未刷新，实际存储增量可能高于最初 150-300 MiB 估算，需以 GitHub 重新计算为准。Action Worker 现有发现/验证入口在候选 L1 前自动派发本镜像工作流的跨仓接入仍为外部后续项，本任务按指令未修改 Action Worker 仓库。 2026-12-24 P0 对账：其 passed 依赖任务 acceptance inputs 已失效（验证输入变更），依赖不再满足通过条件；状态由 passed 降级为 verification_pending，留待对应阶段按当前基线重跑验收命令生成新证据。",
+      "notes": "按 DSH 引擎镜像与受控升级指令 v4.1 执行。P0 核查确认 engine/lock.json 是运行时唯一锁、upstream.lock.json 为首轮导入与选择性吸收历史记录，现有发现/选择策略位于 Action Worker dsh-upstream-discovery 与 policies/dsh-upstream-validation.json（候选渠道 stable/beta/rc，自动升级渠道 stable），当前无 engine/dsh 或 upstream/dsh 分支。P1/P4 新增 scripts/acceptance/dsh-engine-mirror.mjs 与最小手动触发工作流 .github/workflows/dsh-engine-mirror.yml：仅接受现有发现提供的不可变 candidate_tag/candidate_version/candidate_sha，校验官方 tag 解析、拒绝可匹配 engine/dsh 的上游 push 工作流、校验快进历史与预期旧引用 lease、推送后复核远端 HEAD，无变化跳过；脚本不修改 engine/lock.json 或产品分支。P2 核查 DSH 目标版本 41 个工作流，7 个 push 工作流均限定 master/main/release 分支且不匹配 engine/dsh，无 submodule；Delta notify 工作流不在纯镜像树中，镜像推送不会触发 Custom 全量 CI。P3 复用现有候选 SHA 绑定与升级 PR/报告机制，镜像同步顺序接入需跨仓 Action Worker 调度改动，按指令未修改 Action Worker 仓库。P4 补充权威文档镜像说明与三种差异审计命令，并运行镜像同步最小测试、幂等/并发/失败路径测试、候选版本绑定测试及静态门禁。凭据引用已按要求统一为 DSH_MIRROR_CLIENT_ID 与 DSH_MIRROR_PRIVATE_KEY；存储成本增量约 150-300 MiB 已获批准。 2026-12-24 P5/P6 真实远端验收完成：首次 workflow_dispatch 运行 51478854102（workflow_sha 为 PR #493 合并提交）以现有发现基线候选 dsh-v0.3.0-rc.5 / 0.3.0-rc.5 / https://github.com/deepseek-ai/deepseek-harness/commit/42235f1263a2e7bd2e07617d27f498dcbb77a261 成功执行 SYNCED（mode=create，tree=eeda5a52162f877e505fb195361f0f3798a7da30，workflows_checked=41，无匹配 engine/dsh 的上游 push 触发），推送后远端 engine/dsh HEAD 与官方 tag 解析提交、原始树和父提交完全一致，树内仅含官方 26,022 个 blob 且不含 delta-tasks.json、engine/lock.json、upstream.lock.json 或 notify-action-worker.yml。随后同输入复跑运行 51479985653 成功返回 NO_CHANGE（mode=unchanged、workflows_checked=0），远端 HEAD 未变化。Ruleset 30379126（Protect engine Branch）为 active，仅匹配 refs/heads/engine/dsh，启用 deletion、non_fast_forward、update，不启用 PR/状态检查/合并队列，唯一旁路为最小权限同步 App（Integration 6370894，always）；默认分支仍为 custom，engine/dsh 保护启用。镜像推送期间与之后 headBranch=engine/dsh 的工作流运行数为 0，无 Release 或 Tag 指向镜像提交，无 engine/dsh→custom 自动 PR；Custom 生产锁 engine/lock.json 仍为 0.3.0-rc.5@https://github.com/deepseek-ai/deepseek-harness/commit/42235f1263a2e7bd2e07617d27f498dcbb77a261，未被镜像写入，main 保持 https://github.com/fongap-labs/delta/commit/df25632af942b5c9065cc81a155627f34855d14c；后续 custom 推进来自独立 PR #498。实际存储测量：完整单分支裸克隆 engine/dsh 收到 888,289 个对象、pack 501,589,367 字节（478.35 MiB）；GitHub API diskUsage 目前仍显示 44,191 KiB 尚未刷新，实际存储增量可能高于最初 150-300 MiB 估算，需以 GitHub 重新计算为准。Action Worker 现有发现/验证入口在候选 L1 前自动派发本镜像工作流的跨仓接入仍为外部后续项，本任务按指令未修改 Action Worker 仓库。 2026-12-24 P0 对账：其 passed 依赖任务 acceptance inputs 已失效（验证输入变更），依赖不再满足通过条件；状态由 passed 降级为 verification_pending，留待对应阶段按当前基线重跑验收命令生成新证据。 2026-12-25 在新版镜像与审计脚本、真实远端切换后重录全部验收命令通过（G105-A01/A02），状态恢复通过。",
       "phase": "P2",
       "acceptance": [
         {
@@ -39334,6 +39334,42 @@
               "input_fingerprint": "sha256:26cb2dac55a1a79111ce65d9a16d4b4ba05a29f7dd9218b7c128fb6e1e85bf56",
               "recorded_at": "2026-12-24T01:21:17.407Z",
               "pr": 493
+            },
+            {
+              "source_sha": "160aa8cf902ffc86305a79508e3cd21ecabdd24b",
+              "command": "node scripts/acceptance/dsh-engine-mirror.mjs --self-test",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:77f128df1a8aa28e5177f674f2a5689b04a9b88314a0bac12885686e12a9bd08",
+              "input_fingerprint": "sha256:c796f7a5881d20fe91066fea422f57bca5812171979bf5c2ba12001319b8929f",
+              "recorded_at": "2026-12-24T21:39:09.749Z",
+              "pr": null
+            },
+            {
+              "source_sha": "160aa8cf902ffc86305a79508e3cd21ecabdd24b",
+              "command": "node --test scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:4f903a4a2ec5191ae9342b2f07d70419a75253ffccc0e74d98abb0e7d838514b",
+              "input_fingerprint": "sha256:c796f7a5881d20fe91066fea422f57bca5812171979bf5c2ba12001319b8929f",
+              "recorded_at": "2026-12-24T21:39:36.353Z",
+              "pr": null
+            },
+            {
+              "source_sha": "160aa8cf902ffc86305a79508e3cd21ecabdd24b",
+              "command": "node --test scripts/acceptance/dsh-upstream-candidate-report.spec.mjs",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:1e48cde7272331adcc3f7cb11d356f63b483c6a66a43b695814f2a34d8bbdf83",
+              "input_fingerprint": "sha256:c796f7a5881d20fe91066fea422f57bca5812171979bf5c2ba12001319b8929f",
+              "recorded_at": "2026-12-24T21:39:36.661Z",
+              "pr": null
             }
           ]
         },
@@ -39390,6 +39426,42 @@
               "artifact_digest": "sha256:8acfd88aadd9344c790b2a501f9509e7f82234d338f828ac6393a3f080c4b59a",
               "input_fingerprint": "sha256:ac2b3ade1de20482ec94a2dbffc743281473743e830788f99a298f20ef5cabb4",
               "recorded_at": "2026-12-24T01:20:12.646Z",
+              "pr": null
+            },
+            {
+              "source_sha": "160aa8cf902ffc86305a79508e3cd21ecabdd24b",
+              "command": "node scripts/acceptance/dsh-engine-mirror-audit.mjs",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:9ad099a393292d3856656a664c8d9936beb1a445fc3e04fa04d7b5c87133c4a8",
+              "input_fingerprint": "sha256:eec1d94106a3fe4e4bfa5eb25ac2cc33e59101744cc6fabf98b916d4d6721806",
+              "recorded_at": "2026-12-24T21:40:08.644Z",
+              "pr": null
+            },
+            {
+              "source_sha": "160aa8cf902ffc86305a79508e3cd21ecabdd24b",
+              "command": "node scripts/acceptance/dsh-upgrade-status.mjs --self-test",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:409ec9c0a134401f426618a2e84dc10fab6160723a87996ba088b4f18abe29b2",
+              "input_fingerprint": "sha256:eec1d94106a3fe4e4bfa5eb25ac2cc33e59101744cc6fabf98b916d4d6721806",
+              "recorded_at": "2026-12-24T21:40:08.742Z",
+              "pr": null
+            },
+            {
+              "source_sha": "160aa8cf902ffc86305a79508e3cd21ecabdd24b",
+              "command": "node --test scripts/acceptance/dsh-upstream-candidate-report.spec.mjs",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:b8bf2ee4cb2d7a739601fe370d5a20ca1d020cb39124aec6cb86043d53fba2bb",
+              "input_fingerprint": "sha256:eec1d94106a3fe4e4bfa5eb25ac2cc33e59101744cc6fabf98b916d4d6721806",
+              "recorded_at": "2026-12-24T21:40:09.174Z",
               "pr": null
             }
           ]
@@ -39759,6 +39831,54 @@
               "input_fingerprint": "sha256:73c2e3427b1aaaeec472c9dca9ea6685b9599d626df0e4f0a569156513c7750f",
               "recorded_at": "2026-12-24T20:47:47.596Z",
               "pr": null
+            },
+            {
+              "source_sha": "160aa8cf902ffc86305a79508e3cd21ecabdd24b",
+              "command": "node scripts/acceptance/dsh-engine-mirror.mjs --self-test",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:77f128df1a8aa28e5177f674f2a5689b04a9b88314a0bac12885686e12a9bd08",
+              "input_fingerprint": "sha256:25847288143c6b4009f8192a299ed3dca5087a059a35bba755a6198e8c78bdf1",
+              "recorded_at": "2026-12-24T21:37:46.422Z",
+              "pr": null
+            },
+            {
+              "source_sha": "160aa8cf902ffc86305a79508e3cd21ecabdd24b",
+              "command": "node --test scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:6e068463d07304a03790e07d51b24746a86c0a72a09fdc7358fd9beb643faddd",
+              "input_fingerprint": "sha256:25847288143c6b4009f8192a299ed3dca5087a059a35bba755a6198e8c78bdf1",
+              "recorded_at": "2026-12-24T21:38:14.756Z",
+              "pr": null
+            },
+            {
+              "source_sha": "160aa8cf902ffc86305a79508e3cd21ecabdd24b",
+              "command": "node --check scripts/acceptance/dsh-engine-mirror-audit.mjs",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "input_fingerprint": "sha256:25847288143c6b4009f8192a299ed3dca5087a059a35bba755a6198e8c78bdf1",
+              "recorded_at": "2026-12-24T21:38:14.833Z",
+              "pr": null
+            },
+            {
+              "source_sha": "160aa8cf902ffc86305a79508e3cd21ecabdd24b",
+              "command": "node --check scripts/acceptance/dsh-mirror-app-identity.mjs",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "input_fingerprint": "sha256:25847288143c6b4009f8192a299ed3dca5087a059a35bba755a6198e8c78bdf1",
+              "recorded_at": "2026-12-24T21:38:14.893Z",
+              "pr": null
             }
           ]
         },
@@ -39855,6 +39975,42 @@
               "input_fingerprint": "sha256:8144035b00ac3e90d1c76d80a23765bced0bec509d8884fa7790ebf31c36c957",
               "recorded_at": "2026-12-24T20:48:49.858Z",
               "pr": null
+            },
+            {
+              "source_sha": "160aa8cf902ffc86305a79508e3cd21ecabdd24b",
+              "command": "node scripts/acceptance/p8-engine-rebuild.mjs",
+              "test_entry": "scripts/acceptance/p8-engine-rebuild.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f26f59fb1bd51f317558210a8bd659806a450fd2f67cd623837ec9b1d99fa4ab",
+              "input_fingerprint": "sha256:8144035b00ac3e90d1c76d80a23765bced0bec509d8884fa7790ebf31c36c957",
+              "recorded_at": "2026-12-24T21:38:15.508Z",
+              "pr": null
+            },
+            {
+              "source_sha": "160aa8cf902ffc86305a79508e3cd21ecabdd24b",
+              "command": "node scripts/acceptance/dsh-upgrade-status.mjs --assert-validation",
+              "test_entry": "scripts/acceptance/p8-engine-rebuild.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:b40ea91cf4edaae9ad4ec346de7cb1d403384a6d8a577b8a2e9e4734ae14dad1",
+              "input_fingerprint": "sha256:8144035b00ac3e90d1c76d80a23765bced0bec509d8884fa7790ebf31c36c957",
+              "recorded_at": "2026-12-24T21:38:38.854Z",
+              "pr": null
+            },
+            {
+              "source_sha": "160aa8cf902ffc86305a79508e3cd21ecabdd24b",
+              "command": "node scripts/acceptance/dsh-upgrade-fault-matrix.mjs",
+              "test_entry": "scripts/acceptance/p8-engine-rebuild.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:5cdb5f9244c5aa5f3d0cfea5a85cb337f76a5a2a8962b52682bd846e0d2505d2",
+              "input_fingerprint": "sha256:8144035b00ac3e90d1c76d80a23765bced0bec509d8884fa7790ebf31c36c957",
+              "recorded_at": "2026-12-24T21:39:09.021Z",
+              "pr": null
             }
           ]
         }
@@ -39866,11 +40022,11 @@
       "depends_on": [
         "G107"
       ],
-      "status": "blocked",
+      "status": "passed",
       "pr": null,
-      "blocked_reason": "当前实现尚未合入 custom 的可信 workflow_dispatch 环境。远端 engine/dsh 仍指向旧多父提交 42235f1263a2e7bd2e07617d27f498dcbb77a261（parents 6e2b46dba294c25f0206f34301b58f52a93a3da1、70e4c2ebb98220759053e97bb3034a13f7cc2498），只读审计因缺少快照来源映射而失败；真实同步 App 的安装范围与已授予权限尚未核实。现有 gh 认证读取组织 App 安装清单时返回 403（Resource not accessible by personal access token）；不申请或扩大权限，须由已有具备组织级只读权限的可信审计环境复核。PR 分支已加入 Fongap AUX 自身安装范围与权限自检：复用现有私钥短时 JWT 与内存临时 installation token，只读核对唯一有效安装、fongap-labs 组织、selected 范围、contents/workflows write（metadata read）及唯一仓库 fongap-labs/delta，并绑定运行日志 marker；该自检须在实现合入 custom 后由可信 workflow_dispatch 实际运行验证。未新增 Secret、Variable 或权限。",
+      "blocked_reason": null,
       "phase": "P4",
-      "notes": "只允许在 G107 合入 custom 后，通过该分支的可信 workflow_dispatch 执行首次快照迁移和幂等复跑；切换前需审计实际 App 安装与权限、所有适用 branch/push Ruleset 和绕过主体，并检查上游 commit 当前 workflow tree。不得用仓内夹具或旧 G105 远端证据替代生产门禁。",
+      "notes": "只允许在 G107 合入 custom 后，通过该分支的可信 workflow_dispatch 执行首次快照迁移和幂等复跑；切换前需审计实际 App 安装与权限、所有适用 branch/push Ruleset 和绕过主体，并检查上游 commit 当前 workflow tree。不得用仓内夹具或旧 G105 远端证据替代生产门禁。 2026-12-25 已完成可信切换：PR #511 合入 custom 后，通过可信 workflow_dispatch 以候选 dsh-v0.3.0-rc.5 / 0.3.0-rc.5 / 42235f1263a2e7bd2e07617d27f498dcbb77a261 执行首次同步（运行 51669884409，SYNCED，无父快照镜像），同参数复跑（运行 51670050205，NO_CHANGE）。Fongap AUX 数值 App ID 6370894、Client ID Iv23likOO2tGnMftoq9g 对应唯一安装 196762883，账户 fongap-labs，范围 selected，权限仅 contents:write、workflows:write、metadata:read，仓库仅 fongap-labs/delta；规则集、隔离性、生产锁独立性审计全部通过，engine/lock.json 保持 0.3.0-rc.5 且实际运行版本不变。",
       "acceptance": [
         {
           "id": "G108-A01",
@@ -39936,6 +40092,30 @@
               "artifact_digest": "sha256:20c76a966a4b0a0f4f12f58e4378e2068c50a12135448a6f782ce0585313796e",
               "input_fingerprint": "sha256:c3b52723b317771064cdfb6856a22e4384c618eb2eea2f3c10bc2c8a598a3db3",
               "recorded_at": "2026-12-24T21:01:59.084Z",
+              "pr": null
+            },
+            {
+              "source_sha": "160aa8cf902ffc86305a79508e3cd21ecabdd24b",
+              "command": "node scripts/acceptance/dsh-engine-mirror-audit.mjs",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:9ad099a393292d3856656a664c8d9936beb1a445fc3e04fa04d7b5c87133c4a8",
+              "input_fingerprint": "sha256:98b8d834a631d43414f3ec4849145565f21bce5a760e934c1493c367c3c6e07d",
+              "recorded_at": "2026-12-24T21:40:42.384Z",
+              "pr": null
+            },
+            {
+              "source_sha": "160aa8cf902ffc86305a79508e3cd21ecabdd24b",
+              "command": "node scripts/acceptance/dsh-upgrade-status.mjs --assert-validation",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:abab0e154ec474875c20b912081545ca189c59006bb254f858a03af33999f2dd",
+              "input_fingerprint": "sha256:98b8d834a631d43414f3ec4849145565f21bce5a760e934c1493c367c3c6e07d",
+              "recorded_at": "2026-12-24T21:41:05.913Z",
               "pr": null
             }
           ]
