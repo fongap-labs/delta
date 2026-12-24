@@ -13,6 +13,16 @@ export const TASK_STATUSES = Object.freeze([
   'verification_pending',
   'passed',
   'blocked',
+  'deferred',
+  'not_planned',
+])
+
+/** Statuses that are closed to selection and automatic synchronization. */
+export const TERMINAL_TASK_STATUSES = Object.freeze([
+  'passed',
+  'blocked',
+  'deferred',
+  'not_planned',
 ])
 
 /** Evidence results recorded by an actual command run. */
@@ -396,6 +406,10 @@ export function validateTaskState(state, context) {
     if (task.status === 'blocked' && !isNonEmptyString(task.blocked_reason)) {
       violations.push(`${label}: blocked tasks need a blocked_reason`)
     }
+    if ((task.status === 'deferred' || task.status === 'not_planned')
+      && !isNonEmptyString(task.blocked_reason)) {
+      violations.push(`${label}: ${task.status} tasks need a blocked_reason`)
+    }
     if (!Array.isArray(task.acceptance) || task.acceptance.length === 0) {
       violations.push(`${label}: acceptance must be a non-empty array`)
       continue
@@ -545,19 +559,20 @@ export function acceptanceDependencySatisfied(task, dependency) {
 /**
  * Whether any P1 revision task is still active, which forces P1-only selection.
  * @param tasks - every task in the development record
- * @returns true while a non-gate P1 task is neither passed nor blocked
+ * @returns true while a non-gate P1 task is neither terminal nor closed
  */
 export function isPhasePriorityActive(tasks) {
   return tasks.some(task => task.phase === 'P1' && task.phase_gate !== true
-    && task.status !== 'passed' && task.status !== 'blocked')
+    && !TERMINAL_TASK_STATUSES.includes(task.status))
 }
 
 /**
  * Select the next executable task in fixed id order.
- * Passed, blocked, fully PR-carried, parent tasks and (before the phase gate
- * passes) P1 tasks awaiting centralized acceptance are skipped. While any P1
- * task is active, only P1 tasks are eligible. Dependencies must be passed, or
- * for P1 tasks implementation-complete P1 dependencies.
+ * Passed, blocked, deferred, not-planned, fully PR-carried, parent tasks and
+ * (before the phase gate passes) P1 tasks awaiting centralized acceptance are
+ * skipped. While any P1 task is active, only P1 tasks are eligible.
+ * Dependencies must be passed, or for P1 tasks implementation-complete P1
+ * dependencies.
  * @param state - parsed task record
  * @returns the next task, or null when nothing is executable
  */
@@ -569,8 +584,7 @@ export function selectNextTask(state) {
   const p1Active = isPhasePriorityActive(tasks)
   return tasks.find(task =>
     !(p1Active && task.phase !== 'P1')
-    && task.status !== 'passed'
-    && task.status !== 'blocked'
+    && !TERMINAL_TASK_STATUSES.includes(task.status)
     && !(task.pr?.state === 'open' && task.status === 'pr_open')
     && !(task.phase === 'P1' && task.phase_gate !== true && !phaseGatePassed && task.status === 'verification_pending')
     && !tasks.some(candidate => candidate.parent === task.id)
@@ -606,7 +620,7 @@ export function syncTaskStatuses(state, context) {
         task.status = 'verification_pending'
         changes.push(`${task.id}: passed -> verification_pending (evidence, dependencies or phase gate no longer valid)`)
         hasChanged = true
-      } else if (task.status === 'passed' || task.status === 'blocked') {
+      } else if (TERMINAL_TASK_STATUSES.includes(task.status)) {
         continue
       } else if (acceptanceDependenciesPassed && childrenPassed && evidenceComplete) {
         const target = isPhaseBlocked ? 'verification_pending' : 'passed'

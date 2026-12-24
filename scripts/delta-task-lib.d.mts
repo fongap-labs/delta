@@ -7,6 +7,9 @@
 /** Every status the development record may carry. */
 export const TASK_STATUSES: readonly string[]
 
+/** Statuses that are closed to selection and automatic synchronization. */
+export const TERMINAL_TASK_STATUSES: readonly string[]
+
 /** Evidence results recorded by an actual command run. */
 export const EVIDENCE_RESULTS: readonly string[]
 
