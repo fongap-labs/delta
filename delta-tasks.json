@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-24T10:29:01.865Z",
+  "last_updated": "2026-12-24T10:34:18.786Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -15227,6 +15227,42 @@
               "artifact_digest": "sha256:a6e24d3be68a64b929aacfaddf2db85b28f596a10df7d60f9f239ff04ca262ab",
               "input_fingerprint": "sha256:768a31c69b4d6759544d928aadafacca0750065168f7068c4cba6683f3f386da",
               "recorded_at": "2026-12-23T08:12:46.514Z",
+              "pr": 431
+            },
+            {
+              "source_sha": "fc832ffcaf29a15138f9be9025b931261499fb22",
+              "command": "node scripts/delta-task-verify.mjs --validate",
+              "test_entry": "scripts/delta-task-verify.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:dbc6e8e9e969e1d4acbc1d6fc289520b11ea3438416ed860c88f330865b6e6e2",
+              "input_fingerprint": "sha256:f58ad757d2cbf4164bd1e220a44d81346d0129587f1bd1c14990ff0e0118ded2",
+              "recorded_at": "2026-12-24T10:34:14.881Z",
+              "pr": 431
+            },
+            {
+              "source_sha": "fc832ffcaf29a15138f9be9025b931261499fb22",
+              "command": "node scripts/delta-task-select.mjs --validate",
+              "test_entry": "scripts/delta-task-verify.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:25e583fd6de8f0de1894ac5732551b1f68ed23d63253077f3183591614c5c3bb",
+              "input_fingerprint": "sha256:f58ad757d2cbf4164bd1e220a44d81346d0129587f1bd1c14990ff0e0118ded2",
+              "recorded_at": "2026-12-24T10:34:17.117Z",
+              "pr": 431
+            },
+            {
+              "source_sha": "fc832ffcaf29a15138f9be9025b931261499fb22",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts",
+              "test_entry": "scripts/delta-task-verify.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:c31a1ef212ca54768f96a5e6c4b2be143bb050d32eae44a5790e7b276bbdf81b",
+              "input_fingerprint": "sha256:f58ad757d2cbf4164bd1e220a44d81346d0129587f1bd1c14990ff0e0118ded2",
+              "recorded_at": "2026-12-24T10:34:18.786Z",
               "pr": 431
             }
           ]
