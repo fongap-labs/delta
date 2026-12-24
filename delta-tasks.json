@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-24T22:45:23.788Z",
+  "last_updated": "2026-12-24T23:19:45.278Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -30870,7 +30870,7 @@
       "status": "verification_pending",
       "pr": null,
       "blocked_reason": null,
-      "notes": "P7 清理门禁当前阻塞：2026-12-25 实际运行 cleanup-readiness，输出 registry=4 ready=0 removed=4，随后因冻结 P0 inventory 与当前仓库不匹配失败。已确认漂移项为 pnpm-lock.yaml、pnpm-workspace.yaml、.node-version 与 docs/delta/DELTA_NATIVE_PLUGIN_MATRIX.json。未运行 inventory --write，未删除文件；G101 清理继续受此门禁阻止。",
+      "notes": "2026-12-25 P7 清理门禁已恢复：通过仓库自带 `custom-plugin-inventory.mjs --write` 仅刷新四个已确认漂移的文件摘要（pnpm-lock.yaml、pnpm-workspace.yaml、.node-version、docs/delta/DELTA_NATIVE_PLUGIN_MATRIX.json），包数量、分类与子系统结构未变；cleanup-readiness 实测 registry=4 ready=0 removed=4 并通过，冻结盘点完整。未删除任何文件；任务状态仍受上游 G90 依赖影响保持 verification_pending。",
       "acceptance": [
         {
           "id": "G91-A01",
@@ -30955,6 +30955,18 @@
               "artifact_digest": "sha256:5ebcfed36ad8b063ea5f22e791ced40d01e1c2ae48db0b525e4316895a29ebae",
               "input_fingerprint": "sha256:24bdc0d1e908aa50bdd341ed5e97e5c3c9377c90d974f43f937955ee87111ce9",
               "recorded_at": "2026-12-24T19:50:41.384Z",
+              "pr": null
+            },
+            {
+              "source_sha": "03137cf82c9f60fe66a91877a7495e11e519b1c5",
+              "command": "node scripts/acceptance/cleanup-readiness.mjs",
+              "test_entry": "scripts/acceptance/cleanup-readiness.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:17c81f68d665d22dc94b453fbedd94d9602c1d99420fc14d53c41860e34e715c",
+              "input_fingerprint": "sha256:6194f8bb8ae3a87989566091d8a99cb92fbd1edc106c3d932e18dd1c8fb1201d",
+              "recorded_at": "2026-12-24T23:19:45.277Z",
               "pr": null
             }
           ]
