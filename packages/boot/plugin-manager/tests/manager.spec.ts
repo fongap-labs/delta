@@ -717,6 +717,18 @@ it('turns a plugin off and on without leaving a patch override the bundle alread
   expect(readFileSync(join(dir, 'cordis.patch.yml'), 'utf8')).not.toContain('id: managed')
 })
 
+it('serializes concurrent plugin toggles and keeps persisted and running state aligned', async () => {
+  const { manager, dir } = await fixture()
+  const id = (await manager.listPlugins()).find(row => row.patchId === 'managed')!.entryId
+  const results = await Promise.all([
+    manager.setPluginEnabled(id, false),
+    manager.setPluginEnabled(id, true),
+  ])
+  expect(results.map(result => result.application)).toEqual(['applied', 'applied'])
+  expect((await manager.listPlugins()).find(row => row.entryId === id)?.enabled).toBe(true)
+  expect(readFileSync(join(dir, 'cordis.patch.yml'), 'utf8')).not.toContain('id: managed')
+})
+
 it('retains installed dependencies when toggling a bundle and appends it when re-enabled', async () => {
   const { manager, dir, bundle } = await fixture()
   bundle('third', [])

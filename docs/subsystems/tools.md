@@ -662,7 +662,7 @@ type ObjectJsonSchema = JsonSchemaNode & { type: 'object' }
  * globals; duplicates within one layer and the reserved `run_code` name fail.
  * @param definition - tool schema, execution, and optional finalization/presentation callbacks.
  * @param options - optional step-time activation condition.
- * @returns the exact disposer that unregisters the tool.
+ * @returns the exact disposer that removes the tool and waits for active dispatches.
  */
 register(definition: ToolDefinition, options: ToolRegistrationOptions = {}): () => void
 
@@ -728,7 +728,7 @@ schemas(scope?: ScopeKey, toolSet?: ResolvedToolSet): ToolSchema[]
  * Rendering any executor-owned section requires the viewing scope's selection to remain available.
  * Disposal retires its sections; a replacement's same-name sections supersede those notices.
  * @param executor - initialized provider owned by the contributing plugin.
- * @returns the effect disposer. Unloading leaves the selection unavailable until it is replaced.
+ * @returns the disposer. Unloading hides the selection until replaced; accepted batches settle through their provider.
  */
 setExecutor(executor: ToolExecutor): () => void
 

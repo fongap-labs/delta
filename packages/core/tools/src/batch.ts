@@ -150,6 +150,7 @@ async function runGroup(
   }
 
   const inFlight = new Map<number, Promise<number>>()
+  const startedExecs: (ToolRunContext | undefined)[] = group.map(() => undefined)
 
   const startCall = async (index: number): Promise<void> => {
     // oxlint-disable-next-line typescript/no-non-null-assertion -- bounded index
@@ -158,6 +159,7 @@ async function runGroup(
     started++
     const prepared = await pipeline.prepare(call.exec)
     throwSchedulerFailure()
+    startedExecs[index] = prepared.exec
     switch (prepared.kind) {
       case 'dispatch': {
         const promise = pipeline.dispatch(prepared.exec).then(
@@ -219,6 +221,9 @@ async function runGroup(
   } catch (error: unknown) {
     schedulerFailure ??= { error }
     await Promise.allSettled(inFlight.values())
+    for (const exec of startedExecs) {
+      if (exec !== undefined) pipeline.releaseExecution(exec)
+    }
     throw schedulerFailure.error
   }
 

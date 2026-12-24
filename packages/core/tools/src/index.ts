@@ -10,6 +10,7 @@ import type { ToolSchema } from '@deepseek-ai/dsh-llm'
 import { projectToolSchema } from './schema.ts'
 import { assertSupportedJsonSchema } from './json-schema.ts'
 import { RUN_CODE_NAME, ToolActivationError } from './contracts.ts'
+import { bindToolsLifecycle, ExecutionGate } from './lifecycle.ts'
 import type {
   ToolDefinition, ToolRestriction, ToolExecution, ToolGuard, ToolGuardDenial,
   ResolvedToolSet, ToolActivationContext, ToolRegistrationOptions,
@@ -45,6 +46,7 @@ interface CompiledToolRestriction {
 interface ToolRegistration {
   readonly definition: ToolDefinition
   readonly when: ToolRegistrationOptions['when']
+  readonly activity: ExecutionGate
 }
 
 /** One scope's complete registry view, derived in a single layer traversal. */
@@ -115,6 +117,13 @@ export class ToolsService extends Service {
       const description = executor.describe(this.definitions(scope, toolSet))
       return { ...description, knownNames: description.knownNames ?? [...this.view(scope).knownNames] }
     })
+    bindToolsLifecycle(this, {
+      acquireExecution: (name, scope, definition) => {
+        const registration = this.view(scope).registrations.get(name)
+        if (registration?.definition !== definition) return undefined
+        return registration.activity.acquire()
+      },
+    })
   }
 
 
@@ -123,7 +132,7 @@ export class ToolsService extends Service {
    * globals; duplicates within one layer and the reserved `run_code` name fail.
    * @param definition - tool schema, execution, and optional finalization/presentation callbacks.
    * @param options - optional step-time activation condition.
-   * @returns the exact disposer that unregisters the tool.
+   * @returns the exact disposer that removes the tool and waits for active dispatches.
    */
   register(definition: ToolDefinition, options: ToolRegistrationOptions = {}): () => void {
     const name = definition.name
@@ -145,9 +154,17 @@ export class ToolsService extends Service {
     if (name === RUN_CODE_NAME) {
       throw new Error(`tool name "${RUN_CODE_NAME}" is reserved for the PTC mode presentation transport and cannot be registered or shadowed`)
     }
-    return this.layers.effect(
+    const registration: ToolRegistration = { definition, when: options.when, activity: new ExecutionGate() }
+    return this.layers.effectAsync(
       this.ctx,
-      layer => layer.tools.insert(name, { definition, when: options.when }),
+      (layer) => {
+        const undo = layer.tools.insert(name, registration)
+        return () => {
+          const drained = registration.activity.close()
+          undo()
+          return drained
+        }
+      },
       { label: 'tools.register()' },
     )
   }
@@ -321,7 +338,7 @@ export class ToolsService extends Service {
    * Rendering any executor-owned section requires the viewing scope's selection to remain available.
    * Disposal retires its sections; a replacement's same-name sections supersede those notices.
    * @param executor - initialized provider owned by the contributing plugin.
-   * @returns the effect disposer. Unloading leaves the selection unavailable until it is replaced.
+   * @returns the disposer. Unloading hides the selection until replaced; accepted batches settle through their provider.
    */
   setExecutor(executor: ToolExecutor): () => void {
     const scope = scopeOf(this.ctx)
@@ -356,15 +373,19 @@ export class ToolsService extends Service {
    * @returns the selected executor; throws when it is missing or unloaded.
    */
   private selectExecutor(scope?: ScopeKey): ToolExecutor {
+    const record = this.selectExecutorRecord(scope)
+    const executor = record?.executor
+    if (executor === undefined) throw new ToolExecutorUnavailableError()
+    return executor
+  }
+
+  private selectExecutorRecord(scope?: ScopeKey): Registration | undefined {
     let record: Registration | undefined
     for (const key of scopeChainOf(scope)) {
       record = this.scoped.get(key)
       if (record !== undefined) break
     }
-    record ??= this.root
-    const executor = record?.executor
-    if (executor === undefined) throw new ToolExecutorUnavailableError()
-    return executor
+    return record ?? this.root
   }
 
   /**

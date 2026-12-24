@@ -11,7 +11,7 @@ import {
 
 const BRAND_DIRECTORY = fileURLToPath(new URL('../../../packages/client/ui-theme/generated/brand/', import.meta.url))
 const REQUIRED_ICON_SIZES = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256, 512] as const
-const PRIMARY_RGB = [36, 88, 204] as const
+const PRIMARY_RGB = [0, 90, 156] as const
 const DARK_ACCENT_RGB = [125, 166, 245] as const
 const WHITE_RGB = [255, 255, 255] as const
 

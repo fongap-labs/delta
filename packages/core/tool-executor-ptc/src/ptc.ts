@@ -359,6 +359,7 @@ export function createRunCodeTransport(
           start(): Promise<void>
           classify(): 'parallel' | 'exclusive'
           abandon(): void
+          fail(error: unknown): void
           /** Ordered stage: post-execute + context deferral + settle event, in submission order. */
           commit(): Promise<void>
           /** The launched around-dispatch/body stage; resolved until start() replaces it. */
@@ -370,11 +371,17 @@ export function createRunCodeTransport(
         }
         const pendingQueue: PendingDispatch[] = []
         const inFlight = new Set<Promise<void>>()
+        const startedExecs = new Set<ToolRunContext>()
+        const releaseStartedExecs = (): void => {
+          for (const exec of startedExecs) executor.releaseExecution(exec)
+          startedExecs.clear()
+        }
         /** Tracked settle-event side work (log-content listener + append), drained at run settlement. */
         const logWork = new Set<Promise<void>>()
         const commitQueue: PendingDispatch[] = []
         let exclusiveActive = false
         let driving = false
+        let driverFailure: { error: unknown } | undefined
         let driverRun: Promise<void> = Promise.resolve()
         let wake: (() => void) | undefined
         const wakeup = (): void => {
@@ -391,6 +398,7 @@ export function createRunCodeTransport(
          */
         const drive = (): Promise<void> => {
           if (driving) return driverRun
+          if (driverFailure !== undefined) return Promise.resolve()
           driving = true
           driverRun = (async () => {
             try {
@@ -401,7 +409,12 @@ export function createRunCodeTransport(
                 const commitHead = commitQueue[0]
                 if (commitHead !== undefined && commitHead.settled) {
                   commitQueue.shift()
-                  await commitHead.commit()
+                  try {
+                    await commitHead.commit()
+                  } catch (error: unknown) {
+                    commitHead.fail(error)
+                    throw error
+                  }
                   // The barrier covers post-execute: later starts wait for the
                   // exclusive call's full pipeline, as under the native loop.
                   if (commitHead.mode === 'exclusive') exclusiveActive = false
@@ -437,6 +450,13 @@ export function createRunCodeTransport(
                 if (pendingQueue.length === 0 && commitQueue.length === 0 && inFlight.size === 0) return
                 await signal
               }
+            } catch (error: unknown) {
+              driverFailure = { error }
+              runController.abort(error)
+              for (const pending of pendingQueue.splice(0)) pending.abandon()
+              for (const committed of commitQueue.splice(0)) committed.fail(error)
+              await Promise.allSettled(inFlight.values())
+              releaseStartedExecs()
             } finally {
               driving = false
               wake = undefined
@@ -453,6 +473,7 @@ export function createRunCodeTransport(
           // Every settle event is appended inside the open run_code turn
           // (tasks self-remove on settlement).
           while (logWork.size > 0) await Promise.allSettled([...logWork])
+          if (driverFailure !== undefined) throw driverFailure.error
         }
 
         // Read through a call, not a bare property: the abort state genuinely
@@ -543,6 +564,7 @@ export function createRunCodeTransport(
               abandon: () => {
                 reject(new Error(`${toolName} run is over (${String(runController.signal.reason)}); ${name} tool call abandoned`))
               },
+              fail: (error: unknown) => { reject(error instanceof Error ? error : new Error(toolErrorMessage(error))) },
               async start(): Promise<void> {
                 exec.agent?.session.append('tool/ptc-dispatch-start', {
                   rootCallId: exec.rootCallId,
@@ -556,6 +578,7 @@ export function createRunCodeTransport(
                 // scheduler. Only the launched body below overlaps.
                 const prepared = await executor.prepare(input)
                 if (prepared.kind === 'dispatch') {
+                  startedExecs.add(prepared.exec)
                   this.flight = executor.dispatch(prepared.exec).then((dispatchOutcome) => {
                     parked = { kind: dispatchOutcome.kind, exec: prepared.exec, result: dispatchOutcome.result }
                     this.settled = true
@@ -569,6 +592,7 @@ export function createRunCodeTransport(
                 /* v8 ignore next -- commit() runs only after `settled` flipped, which set parked. */
                 if (parked === undefined) return
                 const result = await executor.complete(parked.exec, parked)
+                startedExecs.delete(parked.exec)
                 const images = result.content.filter(block => block.type === 'image')
                 // A value carrying every result image goes to the program; otherwise the content reaches the model directly.
                 let programValue: PtcJsonValue | undefined

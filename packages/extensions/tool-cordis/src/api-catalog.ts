@@ -3736,7 +3736,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         signature: 'register(definition: ToolDefinition, options: ToolRegistrationOptions = {}): () => void',
         description: 'Register globally or in the calling agent scope. Scoped tools shadow globals; duplicates within one layer and the reserved `run_code` name fail.',
         parameters: [{ name: 'definition', description: 'tool schema, execution, and optional finalization/presentation callbacks.' }, { name: 'options', description: 'optional step-time activation condition.' }],
-        returns: 'the exact disposer that unregisters the tool.',
+        returns: 'the exact disposer that removes the tool and waits for active dispatches.',
       },
       {
         signature: 'restrict(filter: ToolRestriction): () => void',
@@ -3778,7 +3778,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         signature: 'setExecutor(executor: ToolExecutor): () => void',
         description: 'Provide the executor for the calling scope; an unscoped contribution is the deployment default. Rendering any executor-owned section requires the viewing scope\'s selection to remain available. Disposal retires its sections; a replacement\'s same-name sections supersede those notices.',
         parameters: [{ name: 'executor', description: 'initialized provider owned by the contributing plugin.' }],
-        returns: 'the effect disposer. Unloading leaves the selection unavailable until it is replaced.',
+        returns: 'the disposer. Unloading hides the selection until replaced; accepted batches settle through their provider.',
       },
       {
         signature: 'async execute(input: ToolBatchInput): Promise<ToolBatchResult>',

@@ -59,7 +59,7 @@ describe('tray icon packaging', () => {
         for (let offset = 0; offset < data.length; offset += 4) {
           const [red, green, blue, alpha] = [data[offset]!, data[offset + 1]!, data[offset + 2]!, data[offset + 3]!]
           if (alpha > 0 && alpha < 255) partialAlpha += 1
-          if (alpha === 255 && red === 36 && green === 88 && blue === 204) primary += 1
+          if (alpha === 255 && red === 0 && green === 90 && blue === 156) primary += 1
           if (alpha === 255 && red === 255 && green === 255 && blue === 255) white += 1
         }
         expect(primary, `${path}:${String(entry.size)} primary`).toBeGreaterThan(0)
