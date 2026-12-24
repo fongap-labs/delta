@@ -13,7 +13,7 @@
  *   node scripts/acceptance/dsh-upgrade-status.mjs --self-test
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -24,7 +24,9 @@ const CLI_MANIFEST = join(ROOT, 'apps', 'cli', 'package.json')
 const ROOT_MANIFEST = join(ROOT, 'package.json')
 const REVIEW_PATH = join(ROOT, 'scripts', 'acceptance', 'upstream-source-review.json')
 const TARGET_REPO = 'fongap-labs/delta'
+const TARGET_BRANCH = 'custom'
 const UPSTREAM_REPO = 'deepseek-ai/deepseek-harness'
+const FULL_SHA = /^[0-9a-f]{40}$/u
 
 function readJson(path) {
   return JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/u, ''))
@@ -36,7 +38,7 @@ function run(command, args, timeout = 30_000) {
     encoding: 'utf8',
     timeout,
     windowsHide: true,
-    maxBuffer: 4 * 1024 * 1024,
+    maxBuffer: 32 * 1024 * 1024,
   })
   return { ok: result.status === 0, stdout: (result.stdout ?? '').trim(), stderr: (result.stderr ?? '').trim() }
 }
@@ -66,14 +68,128 @@ function ghPrList() {
 
 function ghValidationRuns() {
   const result = run('gh', [
-    'run', 'list', '--repo', TARGET_REPO, '--workflow', 'dsh-upstream-validation.yml',
-    '--limit', '30', '--json', 'databaseId,displayTitle,conclusion,status,headSha,createdAt,event',
+    'api', `repos/${TARGET_REPO}/actions/workflows/dsh-upstream-validation.yml/runs?branch=custom&event=workflow_dispatch&per_page=100`,
+    '--paginate', '--slurp',
   ])
   if (!result.ok) return { value: null, error: result.stderr.split(/\r?\n/u).find(Boolean) ?? 'gh run list failed' }
   try {
-    return { value: JSON.parse(result.stdout), error: null }
+    const pages = JSON.parse(result.stdout)
+    if (!Array.isArray(pages) || pages.length === 0) return { value: null, error: 'gh api returned invalid workflow run pages' }
+    const totalCount = pages[0]?.total_count
+    if (!Number.isSafeInteger(totalCount) || totalCount < 0 || totalCount > 1000) {
+      return { value: null, error: 'workflow run query is outside the complete audit range' }
+    }
+    if (pages.some(page => page?.total_count !== totalCount || !Array.isArray(page.workflow_runs))) {
+      return { value: null, error: 'gh api returned inconsistent workflow run pages' }
+    }
+    const runs = pages.flatMap(page => page.workflow_runs)
+    if (runs.length !== totalCount) return { value: null, error: 'workflow run pagination did not return every matching run' }
+    return { value: runs.map(run => ({
+      databaseId: run.id,
+      displayTitle: run.display_title,
+      conclusion: run.conclusion,
+      status: run.status,
+      headBranch: run.head_branch,
+      headSha: run.head_sha,
+      createdAt: run.created_at,
+      event: run.event,
+    })), error: null }
   } catch {
-    return { value: null, error: 'gh run list returned invalid JSON' }
+    return { value: null, error: 'gh api returned invalid workflow run JSON' }
+  }
+}
+
+function validationTierFromTitle(title, version) {
+  if (typeof title !== 'string') return null
+  const prefix = `DSH ${version} `
+  if (!title.startsWith(prefix)) return null
+  const match = /^(L1|L2|L3) /u.exec(title.slice(prefix.length))
+  return match?.[1] ?? null
+}
+
+export function validationReportMatchesRun(report, workflowRun, lock) {
+  const tier = validationTierFromTitle(workflowRun.displayTitle, lock.version)
+  const candidate = report?.candidate
+  const candidateSha = candidate?.commit_sha
+  return report?.tier === tier
+    && report?.target?.repository === TARGET_REPO
+    && report?.target?.branch === TARGET_BRANCH
+    && report?.upstream?.repository === UPSTREAM_REPO
+    && report?.upstream?.version === lock.version
+    && report?.upstream?.tag === lock.tag
+    && report?.upstream?.commit_sha === candidateSha
+    && candidate?.version === lock.version
+    && candidate?.tag === lock.tag
+    && FULL_SHA.test(candidateSha ?? '')
+    && report?.execution?.run_id === String(workflowRun.databaseId)
+    && report?.execution?.verifier_sha === workflowRun.headSha
+    && report?.execution?.workflow_ref === `${TARGET_REPO}/.github/workflows/dsh-upstream-validation.yml@refs/heads/${TARGET_BRANCH}`
+    && ['PASS', 'FAIL', 'BLOCKED', 'REVIEW_REQUIRED'].includes(report?.overall_status)
+}
+
+function validationReportFiles(root) {
+  const found = []
+  const walk = directory => {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const path = join(directory, entry.name)
+      if (entry.isDirectory()) walk(path)
+      else if (entry.name === 'report.json' && directory !== root) found.push(path)
+    }
+  }
+  walk(root)
+  return found
+}
+
+function downloadValidationReports(runs, lock) {
+  const relevant = runs.filter(run =>
+    run.headBranch === 'custom'
+    && run.event === 'workflow_dispatch'
+    && validationTierFromTitle(run.displayTitle, lock.version) !== null)
+  if (relevant.length === 0) return []
+  const temporary = mkdtempSync(join(ROOT, '.tmp-dsh-validation-reports-'))
+  try {
+    return relevant.map(workflowRun => {
+      if (!Number.isSafeInteger(workflowRun.databaseId) || workflowRun.databaseId <= 0) {
+        return { ...workflowRun, report_error: 'workflow run ID is invalid' }
+      }
+      const directory = join(temporary, String(workflowRun.databaseId))
+      const downloaded = run('gh', [
+        'run', 'download', String(workflowRun.databaseId), '--repo', TARGET_REPO,
+        '--pattern', 'dsh-validation-*', '--dir', directory,
+      ], 120_000)
+      if (!downloaded.ok) return { ...workflowRun, report_error: 'validation report artifact download failed' }
+      let files
+      try {
+        files = validationReportFiles(directory)
+      } catch {
+        return { ...workflowRun, report_error: 'validation report artifact is missing' }
+      }
+      if (files.length !== 1) return { ...workflowRun, report_error: 'expected exactly one validation report artifact' }
+      let report
+      try {
+        report = JSON.parse(readFileSync(files[0], 'utf8'))
+      } catch {
+        return { ...workflowRun, report_error: 'validation report artifact is not valid JSON' }
+      }
+      const tier = validationTierFromTitle(workflowRun.displayTitle, lock.version)
+      const candidate = report?.candidate
+      const candidateSha = candidate?.commit_sha
+      if (!validationReportMatchesRun(report, workflowRun, lock)) {
+        return { ...workflowRun, report_error: 'validation report identity is invalid' }
+      }
+      return {
+        ...workflowRun,
+        report: {
+          tier,
+          version: candidate.version,
+          tag: candidate.tag,
+          candidate_sha: candidateSha,
+          overall_status: report.overall_status,
+        },
+      }
+    })
+  } finally {
+    rmSync(temporary, { recursive: true, force: true })
   }
 }
 
@@ -136,21 +252,28 @@ export function classifyReleases(releases) {
   return { latest_stable: stable[0] ?? null, latest_prerelease: prerelease[0] ?? null }
 }
 
-function parseValidationTiers(runs, version) {
-  const prefix = `DSH ${version} `
+export function parseValidationTiers(runs, version, commitSha) {
   const tiers = {}
   for (const tier of ['L1', 'L2', 'L3']) {
     const matching = (Array.isArray(runs) ? runs : [])
-      .filter(run => typeof run?.displayTitle === 'string' && run.displayTitle.startsWith(`${prefix}${tier} `))
+      .filter(run => run?.headBranch === 'custom'
+        && run?.event === 'workflow_dispatch'
+        && validationTierFromTitle(run?.displayTitle, version) === tier)
       .sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt))
-    const latest = matching.find(run =>
-      run.status === 'completed' || (typeof run.conclusion === 'string' && run.conclusion.length > 0)) ?? matching[0]
+    const identityMismatches = matching.filter(run => run.report !== undefined
+      && run.report.candidate_sha !== commitSha)
+    const latest = matching[0]
     tiers[tier] = latest === undefined ? null : {
       run_id: latest.databaseId ?? null,
       status: latest.status ?? null,
       conclusion: latest.conclusion ?? null,
       created_at: latest.createdAt ?? null,
       title: latest.displayTitle,
+      candidate_sha: latest.report?.candidate_sha ?? null,
+      report_status: latest.report?.overall_status ?? null,
+      report_error: latest.report_error ?? null,
+      identity_mismatch: identityMismatches.length > 0,
+      report_errors: typeof latest?.report_error === 'string' ? 1 : 0,
     }
   }
   return tiers
@@ -196,12 +319,27 @@ export function deriveBlockers(state) {
       if (run === null || run === undefined) {
         blockers.push({
           code: `VALIDATION_${tier}_MISSING`,
-          detail: `No DSH ${state.production_lock.version} ${tier} validation workflow run was found.`,
+          detail: `No ${tier} report for DSH ${state.production_lock.version}@${state.production_lock.commit_sha} was found on trusted custom workflow dispatch.`,
+        })
+      } else if (run.report_error !== null || run.report_errors > 0) {
+        blockers.push({
+          code: `VALIDATION_${tier}_REPORT_INVALID`,
+          detail: run.report_error ?? `${String(run.report_errors)} matching validation report(s) could not be verified.`,
+        })
+      } else if (run.identity_mismatch || run.candidate_sha !== state.production_lock.commit_sha) {
+        blockers.push({
+          code: `VALIDATION_${tier}_IDENTITY_MISMATCH`,
+          detail: `${tier} report candidate does not match production lock commit ${state.production_lock.commit_sha}.`,
         })
       } else if (run.conclusion !== 'success') {
         blockers.push({
           code: `VALIDATION_${tier}_NOT_PASSED`,
           detail: `Latest DSH ${state.production_lock.version} ${tier} run ${String(run.run_id)} finished ${String(run.conclusion ?? run.status)}.`,
+        })
+      } else if (run.report_status !== 'PASS') {
+        blockers.push({
+          code: `VALIDATION_${tier}_REPORT_NOT_PASSED`,
+          detail: `${tier} structured report finished ${String(run.report_status ?? 'unknown')}.`,
         })
       }
     }
@@ -257,7 +395,7 @@ export function buildState(raw) {
   const candidateVersion = active === undefined
     ? null
     : /^automation\/dsh-upgrade-(.+)-([0-9a-f]{12})$/u.exec(active.headRefName)?.[1] ?? null
-  const tiers = parseValidationTiers(raw.runs, lock.engine.version)
+  const tiers = parseValidationTiers(raw.runs, lock.engine.version, lock.engine.commit)
   const latestRun = [...(Array.isArray(raw.runs) ? raw.runs : [])]
     .sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt))[0] ?? null
   const reviewed = raw.review?.candidate === undefined ? null : {
@@ -318,10 +456,40 @@ export function buildState(raw) {
 
 function selfTest() {
   const lock = { schema_version: 1, engine: { repository: 'https://github.com/deepseek-ai/deepseek-harness', version: '0.3.0-rc.5', ref: 'dsh-v0.3.0-rc.5', commit: 'a'.repeat(40) } }
+  const expectedLock = { version: lock.engine.version, tag: lock.engine.ref, commit: lock.engine.commit }
+  const reportRun = {
+    databaseId: 1,
+    displayTitle: 'DSH 0.3.0-rc.5 L1 PR #487 base-aa head-bb',
+    headSha: 'b'.repeat(40),
+  }
+  const report = {
+    tier: 'L1',
+    target: { repository: TARGET_REPO, branch: TARGET_BRANCH },
+    upstream: { repository: UPSTREAM_REPO, version: lock.engine.version, tag: lock.engine.ref, commit_sha: lock.engine.commit },
+    candidate: { version: lock.engine.version, tag: lock.engine.ref, commit_sha: lock.engine.commit },
+    execution: {
+      run_id: String(reportRun.databaseId),
+      verifier_sha: reportRun.headSha,
+      workflow_ref: `${TARGET_REPO}/.github/workflows/dsh-upstream-validation.yml@refs/heads/${TARGET_BRANCH}`,
+    },
+    overall_status: 'PASS',
+  }
+  if (!validationReportMatchesRun(report, reportRun, expectedLock)) {
+    throw new Error('trusted validation report identity was rejected')
+  }
+  if (validationReportMatchesRun({ ...report, execution: { ...report.execution, run_id: '2' } }, reportRun, expectedLock)) {
+    throw new Error('validation report from a different run was accepted')
+  }
+  if (validationReportMatchesRun({ ...report, execution: { ...report.execution, verifier_sha: 'c'.repeat(40) } }, reportRun, expectedLock)) {
+    throw new Error('validation report from a different workflow commit was accepted')
+  }
+  if (validationReportMatchesRun({ ...report, execution: { ...report.execution, workflow_ref: `${TARGET_REPO}/.github/workflows/dsh-upstream-validation.yml@refs/heads/main` } }, reportRun, expectedLock)) {
+    throw new Error('validation report from a different workflow ref was accepted')
+  }
   const runs = [
-    { databaseId: 1, displayTitle: 'DSH 0.3.0-rc.5 L1 PR #487 base-aa head-bb', conclusion: 'success', status: 'completed', createdAt: '2026-12-23T13:54:35Z' },
-    { databaseId: 2, displayTitle: 'DSH 0.3.0-rc.5 L2 PR #487 base-aa head-bb', conclusion: 'success', status: 'completed', createdAt: '2026-12-23T14:54:35Z' },
-    { databaseId: 3, displayTitle: 'DSH 0.3.0-rc.5 L3 PR #487 base-aa head-bb', conclusion: 'success', status: 'completed', createdAt: '2026-12-23T15:54:35Z' },
+    { databaseId: 1, displayTitle: 'DSH 0.3.0-rc.5 L1 PR #487 base-aa head-bb', conclusion: 'success', status: 'completed', headBranch: 'custom', headSha: 'b'.repeat(40), event: 'workflow_dispatch', createdAt: '2026-12-23T13:54:35Z', report: { tier: 'L1', version: '0.3.0-rc.5', tag: 'dsh-v0.3.0-rc.5', candidate_sha: 'a'.repeat(40), overall_status: 'PASS' } },
+    { databaseId: 2, displayTitle: 'DSH 0.3.0-rc.5 L2 PR #487 base-aa head-bb', conclusion: 'success', status: 'completed', headBranch: 'custom', headSha: 'b'.repeat(40), event: 'workflow_dispatch', createdAt: '2026-12-23T14:54:35Z', report: { tier: 'L2', version: '0.3.0-rc.5', tag: 'dsh-v0.3.0-rc.5', candidate_sha: 'a'.repeat(40), overall_status: 'PASS' } },
+    { databaseId: 3, displayTitle: 'DSH 0.3.0-rc.5 L3 PR #487 base-aa head-bb', conclusion: 'success', status: 'completed', headBranch: 'custom', headSha: 'b'.repeat(40), event: 'workflow_dispatch', createdAt: '2026-12-23T15:54:35Z', report: { tier: 'L3', version: '0.3.0-rc.5', tag: 'dsh-v0.3.0-rc.5', candidate_sha: 'a'.repeat(40), overall_status: 'PASS' } },
   ]
   const state = buildState({
     lock,
@@ -356,6 +524,19 @@ function selfTest() {
   if (!mismatch.upgrade_blockers.some(blocker => blocker.code === 'VALIDATION_L1_MISSING')) {
     throw new Error('missing validation tier was not reported')
   }
+  const wrongCandidate = buildState({
+    lock,
+    releases: [],
+    pulls: [],
+    runs: runs.map(run => ({ ...run, report: { ...run.report, candidate_sha: 'c'.repeat(40) } })),
+    review: null,
+    runtime: { version: '0.3.0-rc.5', source: 'cli --version', manifest_version: '0.3.0-rc.5', detail: 'measured' },
+    lockHistory: { commit_sha: null, committed_at: null, subject: null },
+    errors: { upstream: null, candidates: null, validation: null },
+  })
+  if (!wrongCandidate.upgrade_blockers.some(blocker => blocker.code === 'VALIDATION_L1_IDENTITY_MISMATCH')) {
+    throw new Error('validation candidate SHA mismatch was not reported')
+  }
   console.log('dsh-upgrade-status: self-test passed')
 }
 
@@ -368,11 +549,17 @@ async function main() {
   const releases = ghJson([`repos/${UPSTREAM_REPO}/releases?per_page=100`])
   const pulls = ghPrList()
   const runsResult = ghValidationRuns()
+  const lock = readJson(LOCK_PATH)
+  const validationRuns = runsResult.value === null ? null : downloadValidationReports(runsResult.value, {
+    version: lock.engine.version,
+    tag: lock.engine.ref,
+    commit: lock.engine.commit,
+  })
   const raw = {
-    lock: readJson(LOCK_PATH),
+    lock,
     releases: releases.value ?? [],
     pulls: pulls.value ?? [],
-    runs: runsResult.value ?? [],
+    runs: validationRuns ?? [],
     review: existsSync(REVIEW_PATH) ? readJson(REVIEW_PATH) : null,
     runtime: actualRuntime(),
     lockHistory: gitLockHistory(),
@@ -392,8 +579,15 @@ async function main() {
   }
   if (args.includes('--assert-validation')) {
     const version = state.production_lock.version
+    const commitSha = state.production_lock.commit_sha
     const tiers = state.latest_validation.tiers_by_tier
-    const missing = ['L1', 'L2', 'L3'].filter(tier => tiers[tier]?.conclusion !== 'success')
+    const missing = ['L1', 'L2', 'L3'].filter(tier =>
+      tiers[tier]?.conclusion !== 'success'
+      || tiers[tier]?.candidate_sha !== commitSha
+      || tiers[tier]?.report_status !== 'PASS'
+      || tiers[tier]?.report_error !== null
+      || tiers[tier]?.report_errors > 0
+      || tiers[tier]?.identity_mismatch === true)
     if (state.actual_runtime.version !== version || state.actual_runtime.source !== 'cli --version' || missing.length > 0) {
       console.error(`dsh-upgrade-status: validation not complete for ${String(version)}: runtime=${String(state.actual_runtime.version)} missing_or_failed_tiers=${missing.join(',') || 'none'}`)
       return 1

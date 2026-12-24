@@ -12,6 +12,7 @@ import type { Agent } from '@deepseek-ai/dsh-agent'
 import { bindScopeParent, createScope, type Scope } from '@deepseek-ai/dsh-scope'
 import { PtcInspectableValue, PtcRuntime, type PtcRunRequest, type PtcRunResult, type PtcRunSpec } from '@deepseek-ai/dsh-ptc-runtime'
 import McpResources, { type McpResourceProvider } from '../src/index.ts'
+import { disposeRegisteredTools } from '../src/tools.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
 const resourceToolNames = ['list_mcp_resources', 'list_mcp_resource_templates', 'read_mcp_resource']
@@ -167,6 +168,75 @@ describe('MCP resource tools', () => {
     } finally {
       cleanupGate.resolve(undefined)
     }
+  })
+
+  it('withdraws all resource tools synchronously while draining an in-flight request', async () => {
+    const ctx = await setup()
+    const requestStarted = Promise.withResolvers<undefined>()
+    const requestGate = Promise.withResolvers<undefined>()
+    const request = vi.fn<McpResourceProvider['request']>(async () => {
+      requestStarted.resolve(undefined)
+      await requestGate.promise
+      return { resources: [] }
+    })
+    const provider = await ctx.plugin({ inject: ['mcpResources'], apply(inner: Context) {
+      inner.mcpResources.register('docs', { request })
+    } })
+    const activeCall = call(ctx, 'list_mcp_resources', { server: 'docs' })
+    await requestStarted.promise
+    let disposalFinished = false
+    const disposal = provider.dispose().finally(() => { disposalFinished = true })
+    await nextEventLoopTurn()
+    expect(visibleResourceTools(ctx)).toEqual([])
+    expect(disposalFinished).toBe(false)
+    requestGate.resolve(undefined)
+    await Promise.all([activeCall, disposal])
+    expect(visibleResourceTools(ctx)).toEqual([])
+  })
+
+  it('invokes every tool disposer and propagates a synchronous failure after pending disposers drain', async () => {
+    const disposeGate = Promise.withResolvers<undefined>()
+    const syncFailure = new Error('synchronous tool disposal failed')
+    const calls: string[] = []
+    const disposal = disposeRegisteredTools([
+      () => { calls.push('list'); throw syncFailure },
+      () => { calls.push('templates') },
+      () => { calls.push('read'); return disposeGate.promise.then(() => { calls.push('read drained') }) },
+    ])
+    let disposalFinished = false
+    const observedDisposal = disposal.then(
+      () => ({ error: null }),
+      error => ({ error }),
+    ).finally(() => { disposalFinished = true })
+    await nextEventLoopTurn()
+    expect(calls).toEqual(['read', 'templates', 'list'])
+    expect(disposalFinished).toBe(false)
+    disposeGate.resolve(undefined)
+    const result = await observedDisposal
+    expect(result.error).toBe(syncFailure)
+    expect(calls).toEqual(['read', 'templates', 'list', 'read drained'])
+  })
+
+  it('propagates an asynchronous tool disposer rejection after all pending disposers drain', async () => {
+    const disposeGate = Promise.withResolvers<undefined>()
+    const asyncFailure = new Error('asynchronous tool disposal failed')
+    const calls: string[] = []
+    const disposal = disposeRegisteredTools([
+      () => { calls.push('reject'); return Promise.reject(asyncFailure) },
+      () => { calls.push('pending'); return disposeGate.promise.then(() => { calls.push('pending drained') }) },
+    ])
+    let disposalFinished = false
+    const observedDisposal = disposal.then(
+      () => ({ error: null }),
+      error => ({ error }),
+    ).finally(() => { disposalFinished = true })
+    await nextEventLoopTurn()
+    expect(calls).toEqual(['pending', 'reject'])
+    expect(disposalFinished).toBe(false)
+    disposeGate.resolve(undefined)
+    const result = await observedDisposal
+    expect(result.error).toBe(asyncFailure)
+    expect(calls).toEqual(['pending', 'reject', 'pending drained'])
   })
 
   it('exposes a scoped server only to its owner and descendants and falls back to inherited providers', async () => {
