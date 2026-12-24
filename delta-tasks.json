@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-23T23:25:41.697Z",
+  "last_updated": "2026-12-24T00:29:24.054Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -11178,9 +11178,9 @@
         "G10",
         "G11"
       ],
-      "status": "blocked",
+      "status": "deferred",
       "pr": null,
-      "blocked_reason": "缺少 Tauri 2/Rust 宿主迁移的权威范围、目录/构建链/验收命令与 Electron 替换门禁；仓库尚无 Tauri/Cargo 脚手架或 Rust 源文件，需明确专项范围后重开。",
+      "blocked_reason": "按主线收敛指令将 Tauri 2 / Rust 产品迁移移出当前主线并标记 deferred，等待后续专项范围、构建链与验收定义明确后重开；Electron 生产路径保持现状。",
       "acceptance": [
         {
           "id": "G25-A01",
@@ -11191,7 +11191,7 @@
           "evidence": []
         }
       ],
-      "notes": "2026-12-19 审计重开：仓库尚未迁移到 Tauri/Rust，原证据仅为引擎合同与运行时闭包静态门禁；真实迁移完成并通过验收前不得标记通过。\n2026-12-23 复核并标记 blocked：rustc 1.100.1 与 cargo 1.100.1 可用，但 `git ls-files` 中没有 Cargo.toml、.rs 源文件或 Tauri 配置；native/ 仅有 native/system 预编译系统原语。现有验收仅要求整体完成迁移，缺少可执行的阶段定义与产品验收命令。受影响后续：Electron 生产路径移除、桌面发行迁移。"
+      "notes": "2026-12-19 审计重开：仓库尚未迁移到 Tauri/Rust，原证据仅为引擎合同与运行时闭包静态门禁；真实迁移完成并通过验收前不得标记通过。\n2026-12-23 复核并标记 blocked：rustc 1.100.1 与 cargo 1.100.1 可用，但 `git ls-files` 中没有 Cargo.toml、.rs 源文件或 Tauri 配置；native/ 仅有 native/system 预编译系统原语。现有验收仅要求整体完成迁移，缺少可执行的阶段定义与产品验收命令。受影响后续：Electron 生产路径移除、桌面发行迁移。\n2026-12-23 主线收敛 P1.2 分类：标记为 deferred（后续规划，不是当前交付必需任务）；原阻塞证据与能力缺口保留，不改动 Electron 运行路径，不阻塞当前主线。"
     },
     {
       "id": "G26",
@@ -11201,18 +11201,18 @@
       ],
       "status": "blocked",
       "pr": null,
-      "blocked_reason": "本机未安装 Docker 命令且 WSL 未启用，缺少 Docker 镜像构建、启动、持久化、权限与数据布局验收环境。",
+      "blocked_reason": "按主线收敛指令，Docker 验收优先通过 GitHub Actions Linux runner 执行，本机缺少 Docker/WSL 不再是唯一阻塞；尚待接入并执行真实 Linux CI 镜像构建、启动、持久化、权限与数据布局验收。",
       "acceptance": [
         {
           "id": "G26-A01",
-          "description": "实际完成 Docker 镜像构建、启动、持久化、权限与数据布局验收，并完成适用的其他平台扩展验证。",
+          "description": "通过 GitHub Actions Linux runner 实际完成 Docker 镜像构建、启动、退出、Headless/Web 运行、数据持久化、权限边界、数据布局、失败恢复与镜像体积验收；本地 Docker/WSL 不作为唯一验收环境。",
           "test_entry": null,
           "commands": [],
           "inputs": [],
           "evidence": []
         }
       ],
-      "notes": "2026-12-19 审计重开：原证据仅为产品中立性与依赖门禁，没有真实 Docker 构建、启动或运行验收；完成真实验收前不得标记通过。\n2026-12-23 复核并标记 blocked：`docker --version` 返回命令不存在；`wsl --status` 报告未安装 Linux Windows 子系统。Docker/Web 组合的源码与入口检查已有证据，但真实 Docker 构建、启动、持久化、权限与数据布局验收无法在本机执行。受影响后续：Docker 部署与其他平台扩展验收。"
+      "notes": "2026-12-19 审计重开：原证据仅为产品中立性与依赖门禁，没有真实 Docker 构建、启动或运行验收；完成真实验收前不得标记通过。\n2026-12-23 复核并标记 blocked：`docker --version` 返回命令不存在；`wsl --status` 报告未安装 Linux Windows 子系统。Docker/Web 组合的源码与入口检查已有证据，但真实 Docker 构建、启动、持久化、权限与数据布局验收无法在本机执行。受影响后续：Docker 部署与其他平台扩展验收。\n2026-12-23 主线收敛 P1.2 调整：验收环境改为 GitHub Actions Linux runner（不再依赖本机 Docker/WSL）；当前仍为 blocked，等待真实 Linux CI 验收工作流接入与实际执行，不以静态检查或模拟结果替代。"
     },
     {
       "id": "G27",
@@ -24739,10 +24739,10 @@
       "id": "G73",
       "name": "P3.01 企业集成能力专项",
       "depends_on": [],
-      "status": "blocked",
+      "status": "deferred",
       "pr": null,
-      "blocked_reason": "缺少《企业集成能力专项开发指令》G02-G11 与 T01-T20 的逐项权威验收定义、真实企业服务环境及三条真实业务闭环所需凭据；A2A 协议实现不存在。",
-      "notes": "对应《企业集成能力专项开发指令》G01：现有能力全面复核（源码证据，非目录名判断）。 KEEP：API 控制器（gateway、remotes、remote-access 及 session/settings/terminal/workspace/workspace-files/job 控制器）；Headless（bundle/headless + CLI profile）；Docker/Web（docker 目录、web-app、host/webserver）；ACP（acp、acp-app）；MCP（mcp-client）；Agent Team；Workflow；Sandbox；Storage（含 storage-sqlite）；Plugin Host（app-boot plugin-host、plugin-manager）；运行时日志。 ADAPT：企业身份与权限（现有 OAuth 登录与 Remote 权限可复用，缺 OIDC/服务身份与主体隔离）；企业凭据契约（credentials-* 可复用，缺外部密钥管理对接）；结构化审计（gateway 仅有零散审计字段）；服务化 API（gateway/remotes 已部分具备，缺统一任务生命周期接口）。 ADD：OpenAPI 业务接入（无实现）；A2A 协议（无实现）；Webhook（仅测试夹具引用 @deepseek-ai/dsh-webhook，仓库无该包）。 REMOVE：无。 DEFER：多租户、行业连接器市场（P2，按实际需求单独立项）。 后续按指令阶段实施 G02-G11（临时编号顺延到现有台账编号），安全机制与接口同步实施，最终通过 T01-T20 验收场景与三条真实业务闭环。\n2026-12-23 复核并标记 blocked：`node scripts/acceptance/custom-plugin-inventory.mjs` 输出 `a2a=absent`；在 docs/scripts/apps/packages 中未找到 G02-G11、T01-T20 或企业集成专项的逐项验收定义。OpenAPI 与 Webhook 已有实现，但缺少 OIDC/服务身份、结构化审计、统一任务生命周期与 A2A 等剩余能力，且没有真实企业服务凭据执行真实业务闭环；`DEEPSEEK_API_KEY` 未配置。按指令不得以 Mock 替代，待提供权威验收定义与真实环境后重开。受影响后续：企业集成发布验收；不阻塞其他独立任务。",
+      "blocked_reason": "按主线收敛指令将企业集成能力专项移出当前主线阻塞范围并标记 deferred；A2A 等未实现能力保留为后续规划，等待专项权威验收定义、真实企业环境及凭据后重开，不阻塞当前主线。",
+      "notes": "对应《企业集成能力专项开发指令》G01：现有能力全面复核（源码证据，非目录名判断）。 KEEP：API 控制器（gateway、remotes、remote-access 及 session/settings/terminal/workspace/workspace-files/job 控制器）；Headless（bundle/headless + CLI profile）；Docker/Web（docker 目录、web-app、host/webserver）；ACP（acp、acp-app）；MCP（mcp-client）；Agent Team；Workflow；Sandbox；Storage（含 storage-sqlite）；Plugin Host（app-boot plugin-host、plugin-manager）；运行时日志。 ADAPT：企业身份与权限（现有 OAuth 登录与 Remote 权限可复用，缺 OIDC/服务身份与主体隔离）；企业凭据契约（credentials-* 可复用，缺外部密钥管理对接）；结构化审计（gateway 仅有零散审计字段）；服务化 API（gateway/remotes 已部分具备，缺统一任务生命周期接口）。 ADD：OpenAPI 业务接入（无实现）；A2A 协议（无实现）；Webhook（仅测试夹具引用 @deepseek-ai/dsh-webhook，仓库无该包）。 REMOVE：无。 DEFER：多租户、行业连接器市场（P2，按实际需求单独立项）。 后续按指令阶段实施 G02-G11（临时编号顺延到现有台账编号），安全机制与接口同步实施，最终通过 T01-T20 验收场景与三条真实业务闭环。\n2026-12-23 复核并标记 blocked：`node scripts/acceptance/custom-plugin-inventory.mjs` 输出 `a2a=absent`；在 docs/scripts/apps/packages 中未找到 G02-G11、T01-T20 或企业集成专项的逐项验收定义。OpenAPI 与 Webhook 已有实现，但缺少 OIDC/服务身份、结构化审计、统一任务生命周期与 A2A 等剩余能力，且没有真实企业服务凭据执行真实业务闭环；`DEEPSEEK_API_KEY` 未配置。按指令不得以 Mock 替代，待提供权威验收定义与真实环境后重开。受影响后续：企业集成发布验收；不阻塞其他独立任务。\n2026-12-23 主线收敛 P1.2 分类：标记为 deferred（后续规划）；保留 G01 能力审计的真实状态（已有 API/Headless/Docker/Web/ACP/MCP/Sandbox/Plugin Host 等 KEEP，OIDC/服务身份、结构化审计、统一任务生命周期及 A2A（a2a=absent）等缺口仍如实记录），不宣称企业集成或 A2A 已交付，不阻塞当前主线。",
       "phase": "P3",
       "acceptance": [
         {
@@ -31631,7 +31631,7 @@
       "status": "passed",
       "pr": null,
       "blocked_reason": null,
-      "notes": "复用 G72 已落地的上游能力审计、不可变 tag 基线与能力决策。G102-A01 的身份绑定、可信报告入口和本地自测通过。Action Worker PR #2855 已于 2026-12-23 合并（https://github.com/fongap-labs/action-worker/pull/2855，合并提交 https://github.com/fongap-labs/action-worker/commit/1e5db8eaf618493b7cf604738ba6cf8244ac88bf）；Delta 运行 51228255515 保留 RC4 结构化报告，upstream.source_diff 因 792 条源码路径变化为 REVIEW_REQUIRED。2026-12-23 完成 RC5（dsh-v0.3.0-rc.5）相对 RC4（dsh-v0.3.0-rc.4）的 469 条源码路径完整审查：449 个 package.json 仅版本从 0.3.0-rc.4 升到 0.3.0-rc.5，解析后除 version 字段完全一致；20 个非 manifest 路径逐项记录在 scripts/acceptance/upstream-source-review.json（18 个显式路径 + 1 个实验夹具目录前缀规则覆盖 2 个路径）；运行时闭包内 3 个代码文件分别为 packages/shell/tool-pwsh/src/index.ts（ADOPT，执行接受省略 description、模型 schema 仍要求）、packages/client/ui-tool/src/client/tool/models/terminal-card-model.ts（ADAPT，保留本地 shellCall 签名与 persistent-shell 语义并移植 promoted background-job 标记检测）和 packages/client/ui-tool/src/client/tool/toolviews/bash-sample.tsx（ADAPT）；packages/experimental 路径 REJECT（engine/lock.json 排除）；未携带的 README.zh、i18n 清单和 preview-boot e2e DEFER；其余上游文档与测试文件记录为 ADAPT。upstream-surface.json 与 upstream-decisions.json 基线已更新到 dsh-v0.3.0-rc.5（包集合不变）；候选报告新增源码审查记录校验，dsh-upstream-candidate-report.mjs --self-test、spec 测试、dsh-upstream-source-review.mjs 及本地 L1 候选报告均通过。engine/lock.json 仍锁定 RC4，未伪装源码升级。G102-A02 仍阻塞：隔离候选构建、DSH 运行时与 RPC、插件生命周期、安全、产品、性能、数据兼容性及 Action Worker 自动发现/报告消费的可信 L2/L3 验收证据缺失；生产自动升级保持关闭。 2026-12-23 新增隔离候选验收入口 scripts/acceptance/dsh-upstream-candidate-acceptance.mjs，并在本机 win32-x64 执行 --tier L3：独立源码目录克隆 dsh-v0.3.0-rc.5、安装依赖并构建产物（8 项构建门禁通过），候选 CLI 版本、SDK profile 配置、Delta SDK 客户端到候选 JSON-RPC 初始化/结构化拒绝/幂等关闭/异常退出、权限策略测试（7 个测试文件、94 通过、1 跳过）、无凭据 headless smoke（1 通过）及会话格式迁移测试（36 个测试文件、1195 通过）均通过。候选报告新增 --acceptance-dir 平台结果汇总与自检（9 项通过）；本地 L3 报告为 BLOCKED：Windows 5 项 PASS，Linux runtime.candidate_build、runtime.start.linux、runtime.connection.linux、security.permissions.linux、product.regression.linux、performance.regression.linux、data.compatibility.linux 仍 BLOCKED。G102-A02 继续阻塞；生产自动升级保持关闭。 2026-12-23 可信 GitHub Actions 工作流与 Action Worker 集成实现：.github/workflows/dsh-upstream-validation.yml 为 L2/L3 增加 ubuntu-24.04 与 windows-latest 平台矩阵任务，运行隔离候选验收入口并上传按 PR/head/tier/platform 命名的平台报告，validate 任务下载平台报告并以 --acceptance-dir 运行可信候选报告；Action Worker PR #2867（https://github.com/fongap-labs/action-worker/pull/2867）实现 validationStages 顺序 L1→L2→L3、按层级绑定的 run/artifact 身份、逐层 required_tier 报告评估与缺失/失败报告 REVIEW_REQUIRED，仅最终 L3 PASS 记录 VALIDATED；Action Worker 定向 DSH 测试 37 项、typecheck、lint 通过。Delta 报告 spec 增至 10 项通过，工作流 YAML 解析出 acceptance 与 validate 两个任务。尚无合并后的真实 L2/L3 工作流运行证据与 Action Worker 真实消费证据，G102-A02 继续阻塞。\n2026-12-23 G102-A02 真实验收完成：RC5 候选（dsh-v0.3.0-rc.5（上游 https://github.com/deepseek-ai/deepseek-harness/commit/42235f1263a2e7bd2e07617d27f498dcbb77a261），PR #487 base https://github.com/fongap-labs/delta/commit/994803b59b7a70eb93d9f7ce308e97f7c1578737 head https://github.com/fongap-labs/delta/commit/429673d68c5a4882398fdba9f92757ec083498bf）经修复后的可信流程完成 L1→L2→L3 与 Action Worker 消费。Delta 真实工作流运行：L1 51425892162 PASS（5/5，https://github.com/fongap-labs/delta/actions/runs/51425892162）；L2 51426608821 PASS（10/10，Linux/Windows 隔离构建与运行时/RPC 检查，https://github.com/fongap-labs/delta/actions/runs/51426608821）；L3 51433435322 attempt 2 PASS（17/17，Linux/Windows 平台报告汇总，https://github.com/fongap-labs/delta/actions/runs/51433435322）。Action Worker 真实消费：run 51437465115（https://github.com/fongap-labs/action-worker/actions/runs/51437465115，Recover persisted governance tasks 成功）依次确认 L1/L2 PASS 并记录 DSH L3 central decision for PR #487: PASS（仅最终 L3 PASS 写入 VALIDATED）；run 51437711948（https://github.com/fongap-labs/action-worker/actions/runs/51437711948）确认已验证候选对账为 MERGED 且不再作为活动候选消费。此前 PR #487 被通用自动合并提前合并的问题已由 Action Worker PR #2869（候选 PR 以草稿创建阻止自动合并）和 #2870（允许未完成验证的已合并候选按不可变 base/head 继续 L1→L2→L3 消费）修复；报告 digest schema 修复见 Delta PR #488，精确候选 SHA 拉取与 Linux bubblewrap 运行前提分别见 #489、#490。G102-A02 由 scripts/acceptance/dsh-upstream-integration-audit.mjs 复核上述运行、报告与消费日志并通过。",
+      "notes": "复用 G72 已落地的上游能力审计、不可变 tag 基线与能力决策。G102-A01 的身份绑定、可信报告入口和本地自测通过。Action Worker PR #2855 已于 2026-12-23 合并（https://github.com/fongap-labs/action-worker/pull/2855，合并提交 https://github.com/fongap-labs/action-worker/commit/1e5db8eaf618493b7cf604738ba6cf8244ac88bf）；Delta 运行 51228255515 保留 RC4 结构化报告，upstream.source_diff 因 792 条源码路径变化为 REVIEW_REQUIRED。2026-12-23 完成 RC5（dsh-v0.3.0-rc.5）相对 RC4（dsh-v0.3.0-rc.4）的 469 条源码路径完整审查：449 个 package.json 仅版本从 0.3.0-rc.4 升到 0.3.0-rc.5，解析后除 version 字段完全一致；20 个非 manifest 路径逐项记录在 scripts/acceptance/upstream-source-review.json（18 个显式路径 + 1 个实验夹具目录前缀规则覆盖 2 个路径）；运行时闭包内 3 个代码文件分别为 packages/shell/tool-pwsh/src/index.ts（ADOPT，执行接受省略 description、模型 schema 仍要求）、packages/client/ui-tool/src/client/tool/models/terminal-card-model.ts（ADAPT，保留本地 shellCall 签名与 persistent-shell 语义并移植 promoted background-job 标记检测）和 packages/client/ui-tool/src/client/tool/toolviews/bash-sample.tsx（ADAPT）；packages/experimental 路径 REJECT（engine/lock.json 排除）；未携带的 README.zh、i18n 清单和 preview-boot e2e DEFER；其余上游文档与测试文件记录为 ADAPT。upstream-surface.json 与 upstream-decisions.json 基线已更新到 dsh-v0.3.0-rc.5（包集合不变）；候选报告新增源码审查记录校验，dsh-upstream-candidate-report.mjs --self-test、spec 测试、dsh-upstream-source-review.mjs 及本地 L1 候选报告均通过。engine/lock.json 仍锁定 RC4，未伪装源码升级。G102-A02 仍阻塞：隔离候选构建、DSH 运行时与 RPC、插件生命周期、安全、产品、性能、数据兼容性及 Action Worker 自动发现/报告消费的可信 L2/L3 验收证据缺失；生产自动升级保持关闭。 2026-12-23 新增隔离候选验收入口 scripts/acceptance/dsh-upstream-candidate-acceptance.mjs，并在本机 win32-x64 执行 --tier L3：独立源码目录克隆 dsh-v0.3.0-rc.5、安装依赖并构建产物（8 项构建门禁通过），候选 CLI 版本、SDK profile 配置、Delta SDK 客户端到候选 JSON-RPC 初始化/结构化拒绝/幂等关闭/异常退出、权限策略测试（7 个测试文件、94 通过、1 跳过）、无凭据 headless smoke（1 通过）及会话格式迁移测试（36 个测试文件、1195 通过）均通过。候选报告新增 --acceptance-dir 平台结果汇总与自检（9 项通过）；本地 L3 报告为 BLOCKED：Windows 5 项 PASS，Linux runtime.candidate_build、runtime.start.linux、runtime.connection.linux、security.permissions.linux、product.regression.linux、performance.regression.linux、data.compatibility.linux 仍 BLOCKED。G102-A02 继续阻塞；生产自动升级保持关闭。 2026-12-23 可信 GitHub Actions 工作流与 Action Worker 集成实现：.github/workflows/dsh-upstream-validation.yml 为 L2/L3 增加 ubuntu-24.04 与 windows-latest 平台矩阵任务，运行隔离候选验收入口并上传按 PR/head/tier/platform 命名的平台报告，validate 任务下载平台报告并以 --acceptance-dir 运行可信候选报告；Action Worker PR #2867（https://github.com/fongap-labs/action-worker/pull/2867）实现 validationStages 顺序 L1→L2→L3、按层级绑定的 run/artifact 身份、逐层 required_tier 报告评估与缺失/失败报告 REVIEW_REQUIRED，仅最终 L3 PASS 记录 VALIDATED；Action Worker 定向 DSH 测试 37 项、typecheck、lint 通过。Delta 报告 spec 增至 10 项通过，工作流 YAML 解析出 acceptance 与 validate 两个任务。尚无合并后的真实 L2/L3 工作流运行证据与 Action Worker 真实消费证据，G102-A02 继续阻塞。\n2026-12-23 G102-A02 真实验收完成：RC5 候选（dsh-v0.3.0-rc.5（上游 https://github.com/deepseek-ai/deepseek-harness/commit/42235f1263a2e7bd2e07617d27f498dcbb77a261），PR #487 base https://github.com/fongap-labs/delta/commit/994803b59b7a70eb93d9f7ce308e97f7c1578737 head https://github.com/fongap-labs/delta/commit/429673d68c5a4882398fdba9f92757ec083498bf）经修复后的可信流程完成 L1→L2→L3 与 Action Worker 消费。Delta 真实工作流运行：L1 51425892162 PASS（5/5，https://github.com/fongap-labs/delta/actions/runs/51425892162）；L2 51426608821 PASS（10/10，Linux/Windows 隔离构建与运行时/RPC 检查，https://github.com/fongap-labs/delta/actions/runs/51426608821）；L3 51433435322 attempt 2 PASS（17/17，Linux/Windows 平台报告汇总，https://github.com/fongap-labs/delta/actions/runs/51433435322）。Action Worker 真实消费：run 51437465115（https://github.com/fongap-labs/action-worker/actions/runs/51437465115，Recover persisted governance tasks 成功）依次确认 L1/L2 PASS 并记录 DSH L3 central decision for PR #487: PASS（仅最终 L3 PASS 写入 VALIDATED）；run 51437711948（https://github.com/fongap-labs/action-worker/actions/runs/51437711948）确认已验证候选对账为 MERGED 且不再作为活动候选消费。此前 PR #487 被通用自动合并提前合并的问题已由 Action Worker PR #2869（候选 PR 以草稿创建阻止自动合并）和 #2870（允许未完成验证的已合并候选按不可变 base/head 继续 L1→L2→L3 消费）修复；报告 digest schema 修复见 Delta PR #488，精确候选 SHA 拉取与 Linux bubblewrap 运行前提分别见 #489、#490。G102-A02 由 scripts/acceptance/dsh-upstream-integration-audit.mjs 复核上述运行、报告与消费日志并通过。\n2026-12-23 主线收敛 P1.2 复核：engine/lock.json 锁定 dsh-v0.3.0-rc.5；dsh-upgrade-status 实测 actual_runtime.version=0.3.0-rc.5、upgrade_blockers=[]，与生产锁一致；G102 保持 passed，后续升级继续走既有候选与 L1/L2/L3 验证流程，不因工具链调整自动升降级。",
       "phase": "P2",
       "acceptance": [
         {
@@ -32230,6 +32230,54 @@
               "input_fingerprint": "sha256:9a4dc6aa50d4732348f14a0f7eec305cefa852735d4a68ccfe6c2f944529ca06",
               "recorded_at": "2026-12-23T21:38:55.048Z",
               "pr": null
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node scripts/acceptance/dsh-upstream-candidate-report.mjs --self-test",
+              "test_entry": "scripts/acceptance/dsh-upstream-candidate-report.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:02ee3c7a9b3b03a2e424008dbaad64e33ed447a70a24e58f6d5c0dbdeaa0163f",
+              "input_fingerprint": "sha256:d7435a8ef318390a20aadc7ec5e8cd34d707b945a1e701f845ce3e86b7c959e9",
+              "recorded_at": "2026-12-24T00:13:21.833Z",
+              "pr": null
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node --test scripts/acceptance/dsh-upstream-candidate-report.spec.mjs",
+              "test_entry": "scripts/acceptance/dsh-upstream-candidate-report.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:a8454a6611faa2f4ab536681f21e14619a9cd2d843d7da1eb8ab0934ec3bbc9e",
+              "input_fingerprint": "sha256:d7435a8ef318390a20aadc7ec5e8cd34d707b945a1e701f845ce3e86b7c959e9",
+              "recorded_at": "2026-12-24T00:13:22.654Z",
+              "pr": null
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node scripts/acceptance/upstream-surface.mjs",
+              "test_entry": "scripts/acceptance/dsh-upstream-candidate-report.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:b7ca73041fb4a2d5d4fb22b0335c129dec80389073818449abc4db10fdee4d1c",
+              "input_fingerprint": "sha256:d7435a8ef318390a20aadc7ec5e8cd34d707b945a1e701f845ce3e86b7c959e9",
+              "recorded_at": "2026-12-24T00:13:26.728Z",
+              "pr": null
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node scripts/acceptance/upstream-decisions.mjs",
+              "test_entry": "scripts/acceptance/dsh-upstream-candidate-report.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:0fd0ae7a28686d75923a30fee85ac222a697070527ec1f9428290cfb54e4540a",
+              "input_fingerprint": "sha256:d7435a8ef318390a20aadc7ec5e8cd34d707b945a1e701f845ce3e86b7c959e9",
+              "recorded_at": "2026-12-24T00:13:26.813Z",
+              "pr": null
             }
           ]
         },
@@ -32284,6 +32332,18 @@
               "artifact_digest": "sha256:587f88b9365a68fe4e56cf07a4390ba95a3298f14450ac589b9514bfe012af08",
               "input_fingerprint": "sha256:83ac656cd67aef7de258a85aa97f8fce79d4b484b90c65e3b2efc66ecb6d4b8e",
               "recorded_at": "2026-12-23T21:39:15.065Z",
+              "pr": null
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node scripts/acceptance/dsh-upstream-integration-audit.mjs",
+              "test_entry": "scripts/acceptance/dsh-upstream-integration-audit.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:587f88b9365a68fe4e56cf07a4390ba95a3298f14450ac589b9514bfe012af08",
+              "input_fingerprint": "sha256:93fb6073fac9b1696f48a3bd4e0d15ecfad275dd4d66d7b57b372546dc552d1e",
+              "recorded_at": "2026-12-24T00:13:50.855Z",
               "pr": null
             }
           ]
@@ -32815,6 +32875,78 @@
               "input_fingerprint": "sha256:a2cbff7626f77e447a1f51476bf9b2b481503a3f4068d7d7a1963dce4e998680",
               "recorded_at": "2026-12-23T21:39:22.213Z",
               "pr": null
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node scripts/acceptance/dsh-upstream-source-review.mjs",
+              "test_entry": "scripts/acceptance/dsh-upstream-source-review.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:de74b44a1cd5fb34553f67c2fcecf61a43542a59d4f33a388fec612328817cea",
+              "input_fingerprint": "sha256:a2cbff7626f77e447a1f51476bf9b2b481503a3f4068d7d7a1963dce4e998680",
+              "recorded_at": "2026-12-24T00:13:56.719Z",
+              "pr": null
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node scripts/acceptance/dsh-upstream-source-review.mjs --self-test",
+              "test_entry": "scripts/acceptance/dsh-upstream-source-review.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:4786f52d57de063fddbff242ffdd6cb01bd5694b350ab61fd0723c20d0f529b2",
+              "input_fingerprint": "sha256:a2cbff7626f77e447a1f51476bf9b2b481503a3f4068d7d7a1963dce4e998680",
+              "recorded_at": "2026-12-24T00:13:56.813Z",
+              "pr": null
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node scripts/acceptance/dsh-upstream-candidate-report.mjs --self-test",
+              "test_entry": "scripts/acceptance/dsh-upstream-source-review.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:02ee3c7a9b3b03a2e424008dbaad64e33ed447a70a24e58f6d5c0dbdeaa0163f",
+              "input_fingerprint": "sha256:a2cbff7626f77e447a1f51476bf9b2b481503a3f4068d7d7a1963dce4e998680",
+              "recorded_at": "2026-12-24T00:13:57.067Z",
+              "pr": null
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node --test scripts/acceptance/dsh-upstream-candidate-report.spec.mjs",
+              "test_entry": "scripts/acceptance/dsh-upstream-source-review.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:2b666f79a72210508e48c9e5920e1bfa12940abbd057f1dab6a9141270cf0717",
+              "input_fingerprint": "sha256:a2cbff7626f77e447a1f51476bf9b2b481503a3f4068d7d7a1963dce4e998680",
+              "recorded_at": "2026-12-24T00:13:57.850Z",
+              "pr": null
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node scripts/acceptance/upstream-surface.mjs",
+              "test_entry": "scripts/acceptance/dsh-upstream-source-review.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:b7ca73041fb4a2d5d4fb22b0335c129dec80389073818449abc4db10fdee4d1c",
+              "input_fingerprint": "sha256:a2cbff7626f77e447a1f51476bf9b2b481503a3f4068d7d7a1963dce4e998680",
+              "recorded_at": "2026-12-24T00:14:01.423Z",
+              "pr": null
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node scripts/acceptance/upstream-decisions.mjs",
+              "test_entry": "scripts/acceptance/dsh-upstream-source-review.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:0fd0ae7a28686d75923a30fee85ac222a697070527ec1f9428290cfb54e4540a",
+              "input_fingerprint": "sha256:a2cbff7626f77e447a1f51476bf9b2b481503a3f4068d7d7a1963dce4e998680",
+              "recorded_at": "2026-12-24T00:14:01.742Z",
+              "pr": null
             }
           ]
         },
@@ -33129,6 +33261,54 @@
               "input_fingerprint": "sha256:fbfb872490132a225aa4e96a100a2be684a696c3e3df5b9a6299e93a3bddc8ca",
               "recorded_at": "2026-12-23T21:41:15.730Z",
               "pr": null
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node scripts/acceptance/dsh-upstream-candidate-acceptance.mjs --tier L3",
+              "test_entry": "scripts/acceptance/dsh-upstream-candidate-acceptance.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f27149a9aa81dba84abac464e9a472fa924df4671e826d534a2b1c4758c9328d",
+              "input_fingerprint": "sha256:fbfb872490132a225aa4e96a100a2be684a696c3e3df5b9a6299e93a3bddc8ca",
+              "recorded_at": "2026-12-24T00:20:35.921Z",
+              "pr": null
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node scripts/acceptance/dsh-upstream-candidate-acceptance.mjs --self-test",
+              "test_entry": "scripts/acceptance/dsh-upstream-candidate-acceptance.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:29fb75371e13010677f03936bc1d6f9e98beb08f90f93aa737bed02dac83db2e",
+              "input_fingerprint": "sha256:fbfb872490132a225aa4e96a100a2be684a696c3e3df5b9a6299e93a3bddc8ca",
+              "recorded_at": "2026-12-24T00:20:36.177Z",
+              "pr": null
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node scripts/acceptance/dsh-upstream-candidate-report.mjs --self-test",
+              "test_entry": "scripts/acceptance/dsh-upstream-candidate-acceptance.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:02ee3c7a9b3b03a2e424008dbaad64e33ed447a70a24e58f6d5c0dbdeaa0163f",
+              "input_fingerprint": "sha256:fbfb872490132a225aa4e96a100a2be684a696c3e3df5b9a6299e93a3bddc8ca",
+              "recorded_at": "2026-12-24T00:20:36.481Z",
+              "pr": null
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node --test scripts/acceptance/dsh-upstream-candidate-report.spec.mjs",
+              "test_entry": "scripts/acceptance/dsh-upstream-candidate-acceptance.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:aa9b0c0cdebd385cf45ab10ae515d11157cc69d938f1ae491557fe51c0cd202e",
+              "input_fingerprint": "sha256:fbfb872490132a225aa4e96a100a2be684a696c3e3df5b9a6299e93a3bddc8ca",
+              "recorded_at": "2026-12-24T00:20:36.917Z",
+              "pr": null
             }
           ]
         }
@@ -33143,7 +33323,7 @@
       "status": "passed",
       "pr": {
         "number": 490,
-        "state": "open"
+        "state": "merged"
       },
       "blocked_reason": null,
       "notes": "按 DSH 自动升级闭环指令执行：复用 #469/#476/#481 及既有上游发现、源码审查、候选报告与隔离验收入口。 本次不把 engine/lock.json 登记为升级成功：将 Delta 工作区发布清单、运行时版本、引擎面与闭包统一到 dsh-v0.3.0-rc.5（https://github.com/deepseek-ai/deepseek-harness/commit/42235f1263a2e7bd2e07617d27f498dcbb77a261），并按已审查决策落地 ADOPT/ADAPT 源码与测试，构建后的实际 CLI 版本为 0.3.0-rc.5。 新增状态可观测入口 dsh-upgrade-status.mjs，分别报告上游最新 stable/prerelease、活动候选 PR、生产锁、实际 CLI 运行版本、最近验证工作流、阻塞原因与最近一次锁升级时间。 新增故障矩阵 dsh-upgrade-fault-matrix.mjs，验证版本不存在、完整性/身份不符、DSH API 与插件不兼容、权限回归、报告不一致、升级期间出现更新候选、合并后构建失败、新内核失败与失败版本重复发现等失败均不能改写生产锁或形成 PASS。 剩余外部证据：Linux/Windows 真实 L2/L3 可信工作流运行及 Action Worker 对活动候选 PR 的 L1→L2→L3 消费仍由 G102-A02 跟踪；当前上游已发布 dsh-v0.4.0-alpha.1，但中央候选渠道仅允许 stable/beta/rc，因此不会被自动提升。 2026-12-24 真实闭环验证补齐：Windows 实际构建后的 CLI --version 报告 0.3.0-rc.5；Linux/Windows 可信候选验证工作流在基线 0.3.0-rc.4 与候选锁定 0.3.0-rc.5 上完成 L2 运行 51424897884 与 L3 运行 51424915464，报告 overall_status=PASS，17/17 项检查通过（含双平台运行时启动、SDK JSON-RPC 连接、权限策略、无凭据 headless smoke、会话格式兼容及 Linux 对 rc.4 基线的启动性能 85ms vs 85ms 1.00x）。Action Worker 随后为原 PR #487 身份自动派发 L1 运行 51425892162 (success) 与 L2 运行 51426608821，证明中央发现/派发链路可实际运行；该调度仍在继续验证 L3 报告消费。 状态可观测入口 dsh-upgrade-status.mjs 在本次记录时报告生产锁 0.3.0-rc.5、实际运行版本 0.3.0-rc.5、最近成功升级提交 https://github.com/fongap-labs/delta/commit/3df45bec439d4570f11a6e7d1f4e64163f5b9c37、L1/L2/L3 最近完成结果均 success 且 upgrade_blockers=[]；上游最新 prerelease 单独显示为 0.4.0-alpha.1，不覆盖当前生产锁。",
@@ -33377,6 +33557,102 @@
               "input_fingerprint": "sha256:290e45c995204eec68148ae3951a05977ae802184d6bddd44498124f3aaae5bd",
               "recorded_at": "2026-12-23T22:15:12.299Z",
               "pr": 490
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "pnpm run build:artifacts",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:164ca664a3bec588c3332fd5c06723c5b3efb8e7b3f2f9542c8047edd66d9932",
+              "input_fingerprint": "sha256:f1867b26e5df062ee00e88a2ad9adc93be9cd38e5d5714be15f03822c32e933b",
+              "recorded_at": "2026-12-24T00:22:47.067Z",
+              "pr": 490
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node scripts/acceptance/dsh-upgrade-status.mjs --assert-runtime-version",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:a3ca2cb7e17b4ddcf413144bdf2d0d32b8236437f988787ca9df60f1f98738ed",
+              "input_fingerprint": "sha256:f1867b26e5df062ee00e88a2ad9adc93be9cd38e5d5714be15f03822c32e933b",
+              "recorded_at": "2026-12-24T00:22:53.344Z",
+              "pr": 490
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node scripts/acceptance/dsh-upstream-source-review.mjs",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:de74b44a1cd5fb34553f67c2fcecf61a43542a59d4f33a388fec612328817cea",
+              "input_fingerprint": "sha256:f1867b26e5df062ee00e88a2ad9adc93be9cd38e5d5714be15f03822c32e933b",
+              "recorded_at": "2026-12-24T00:22:58.974Z",
+              "pr": 490
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node scripts/acceptance/dsh-upstream-candidate-report.mjs --self-test",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:02ee3c7a9b3b03a2e424008dbaad64e33ed447a70a24e58f6d5c0dbdeaa0163f",
+              "input_fingerprint": "sha256:f1867b26e5df062ee00e88a2ad9adc93be9cd38e5d5714be15f03822c32e933b",
+              "recorded_at": "2026-12-24T00:22:59.312Z",
+              "pr": 490
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node --test scripts/acceptance/dsh-upstream-candidate-report.spec.mjs",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:60ac300369cc7468c5c3ec28ae99d37164fcf64da2845dad8f0f4bebe9c41cfd",
+              "input_fingerprint": "sha256:f1867b26e5df062ee00e88a2ad9adc93be9cd38e5d5714be15f03822c32e933b",
+              "recorded_at": "2026-12-24T00:22:59.930Z",
+              "pr": 490
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node scripts/acceptance/p8-engine-rebuild.mjs",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:02a211a4a9deb99eb9dc466adf12e0c36b683cefa2b2f56a2fb9c49ae29be4d0",
+              "input_fingerprint": "sha256:f1867b26e5df062ee00e88a2ad9adc93be9cd38e5d5714be15f03822c32e933b",
+              "recorded_at": "2026-12-24T00:23:00.938Z",
+              "pr": 490
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node node_modules/vitest/vitest.mjs run packages/shell/tool-pwsh/tests/tools.spec.ts --reporter=dot",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:c36919bda77caae747e542eae3aa36a99c626fa3f34b13ab70577f7f256550d3",
+              "input_fingerprint": "sha256:f1867b26e5df062ee00e88a2ad9adc93be9cd38e5d5714be15f03822c32e933b",
+              "recorded_at": "2026-12-24T00:23:12.626Z",
+              "pr": 490
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node node_modules/vitest/vitest.mjs run packages/client/ui-tool/tests/terminal-card.client.spec.tsx packages/client/ui-tool/tests/spill-policy-terminal.client.spec.ts --reporter=dot",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:3999413eb6f215d5243d1b2e36dcb4c1d0df6ad3aadcf3c26301f4c25a659203",
+              "input_fingerprint": "sha256:f1867b26e5df062ee00e88a2ad9adc93be9cd38e5d5714be15f03822c32e933b",
+              "recorded_at": "2026-12-24T00:24:17.776Z",
+              "pr": 490
             }
           ]
         },
@@ -33604,6 +33880,102 @@
               "input_fingerprint": "sha256:566ae31199ad1373694119af08446e20d619eb823f5619bc356222de5144e391",
               "recorded_at": "2026-12-23T22:16:41.782Z",
               "pr": 490
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node scripts/acceptance/native-plugins.mjs",
+              "test_entry": "scripts/acceptance/native-plugins.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:bdd1d1954c8d1d01d454e117b8350cda3b18c5e62f8d1102540d46f603182fe0",
+              "input_fingerprint": "sha256:076f8e7a7b427a1b851743ba77e7f6cfcf452932b9a8f9c07c9c2ccbe35165ce",
+              "recorded_at": "2026-12-24T00:25:43.846Z",
+              "pr": 490
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node node_modules/vitest/vitest.mjs run packages/shell/tool-pwsh/tests/integration.spec.ts --reporter=dot",
+              "test_entry": "scripts/acceptance/native-plugins.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:7ece6fb32827eb074741c2ac6a050f3887aa03888100c5f3cb8067e748e972d5",
+              "input_fingerprint": "sha256:076f8e7a7b427a1b851743ba77e7f6cfcf452932b9a8f9c07c9c2ccbe35165ce",
+              "recorded_at": "2026-12-24T00:26:06.683Z",
+              "pr": 490
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node node_modules/vitest/vitest.mjs run packages/boot/app-boot/tests/plugin-compatibility.spec.ts packages/boot/app-boot/tests/profile-compatibility.spec.ts apps/cli/tests/args.spec.ts apps/cli/tests/plugin.spec.ts --reporter=dot",
+              "test_entry": "scripts/acceptance/native-plugins.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:5d75abb5dbc59d8fd3b51335125f9da5b804b50fc315d0caf5f25ebfa7b40951",
+              "input_fingerprint": "sha256:076f8e7a7b427a1b851743ba77e7f6cfcf452932b9a8f9c07c9c2ccbe35165ce",
+              "recorded_at": "2026-12-24T00:26:13.621Z",
+              "pr": 490
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node node_modules/vitest/vitest.mjs run packages/sandbox/sandbox-policy/tests packages/interaction/permission-presets/tests --reporter=dot",
+              "test_entry": "scripts/acceptance/native-plugins.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:493adce294723d35eb9910b69ee4ff9d7be3959592e7808b48431a1a0586dc68",
+              "input_fingerprint": "sha256:076f8e7a7b427a1b851743ba77e7f6cfcf452932b9a8f9c07c9c2ccbe35165ce",
+              "recorded_at": "2026-12-24T00:26:22.074Z",
+              "pr": 490
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node node_modules/vitest/vitest.mjs run --config vitest.e2e.config.ts apps/cli/tests/profiles/headless/tests/keyless-smoke.e2e.ts --reporter=dot",
+              "test_entry": "scripts/acceptance/native-plugins.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:6de1d0611fb96af6ed9d3f23488a87469b446e42554ff3daf3e3e203de31b6ff",
+              "input_fingerprint": "sha256:076f8e7a7b427a1b851743ba77e7f6cfcf452932b9a8f9c07c9c2ccbe35165ce",
+              "recorded_at": "2026-12-24T00:26:39.816Z",
+              "pr": 490
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node node_modules/vitest/vitest.mjs run packages/core/agent-loop/tests --reporter=dot",
+              "test_entry": "scripts/acceptance/native-plugins.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:48efa748bb621318e1fdc840fa043277b8022ca8eef57998cb16131f6c38025d",
+              "input_fingerprint": "sha256:076f8e7a7b427a1b851743ba77e7f6cfcf452932b9a8f9c07c9c2ccbe35165ce",
+              "recorded_at": "2026-12-24T00:26:54.340Z",
+              "pr": 490
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/benchmark-product-runtime.ts",
+              "test_entry": "scripts/acceptance/native-plugins.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:d1289c7a56550c53823011970dbab38406c666690f951893409b7b8880a51c96",
+              "input_fingerprint": "sha256:076f8e7a7b427a1b851743ba77e7f6cfcf452932b9a8f9c07c9c2ccbe35165ce",
+              "recorded_at": "2026-12-24T00:26:57.683Z",
+              "pr": 490
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node node_modules/vitest/vitest.mjs run packages/session/session-format-v0-to-v1/tests packages/session/session-format-v1-to-v2/tests packages/session/session-format-v2-to-v3/tests --reporter=dot",
+              "test_entry": "scripts/acceptance/native-plugins.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:4a6e31fb9687020d61a2ed28813b9a4b4037cf46cf586286f3bc38f7cedd6d1f",
+              "input_fingerprint": "sha256:076f8e7a7b427a1b851743ba77e7f6cfcf452932b9a8f9c07c9c2ccbe35165ce",
+              "recorded_at": "2026-12-24T00:27:04.506Z",
+              "pr": 490
             }
           ]
         },
@@ -33703,6 +34075,42 @@
               "input_fingerprint": "sha256:b5755add4888f8483ebbb8a3737517880f399d833d71d4804ccaae92cabc3038",
               "recorded_at": "2026-12-23T22:16:58.204Z",
               "pr": 490
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node scripts/acceptance/dsh-upgrade-status.mjs --self-test",
+              "test_entry": "scripts/acceptance/dsh-upgrade-fault-matrix.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:409ec9c0a134401f426618a2e84dc10fab6160723a87996ba088b4f18abe29b2",
+              "input_fingerprint": "sha256:d8f43c39fde06da77779d0390ef48ea1d43133b4631594fe937633324218908b",
+              "recorded_at": "2026-12-24T00:27:04.806Z",
+              "pr": 490
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node scripts/acceptance/dsh-upgrade-status.mjs",
+              "test_entry": "scripts/acceptance/dsh-upgrade-fault-matrix.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:87067d33ac6b39271d4a0b6731af0b93075cddfe686d6ef33e8c8092417e3e60",
+              "input_fingerprint": "sha256:d8f43c39fde06da77779d0390ef48ea1d43133b4631594fe937633324218908b",
+              "recorded_at": "2026-12-24T00:27:12.810Z",
+              "pr": 490
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node scripts/acceptance/dsh-upgrade-fault-matrix.mjs",
+              "test_entry": "scripts/acceptance/dsh-upgrade-fault-matrix.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:5cdb5f9244c5aa5f3d0cfea5a85cb337f76a5a2a8962b52682bd846e0d2505d2",
+              "input_fingerprint": "sha256:d8f43c39fde06da77779d0390ef48ea1d43133b4631594fe937633324218908b",
+              "recorded_at": "2026-12-24T00:27:42.497Z",
+              "pr": 490
             }
           ]
         },
@@ -33745,6 +34153,18 @@
               "artifact_digest": "sha256:19359df2dd19530a69e64afc182f07a3ec8745dfcf75b1bb36c46fcedca43b45",
               "input_fingerprint": "sha256:e9332dd7d7d589fcabd349df6f292fa89b8b184f035d02605e8081eeb32f22eb",
               "recorded_at": "2026-12-23T22:17:02.970Z",
+              "pr": 490
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node scripts/acceptance/dsh-upgrade-status.mjs --assert-validation",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:9c13c437eb1269c9685dde5a72cc23d0ecb3bf3a24bbf004d550f9939ab9e44e",
+              "input_fingerprint": "sha256:7e23f6e51b0cb838d3aa302cceb9951b53023b4a946106d69ca46151323a3f62",
+              "recorded_at": "2026-12-24T00:27:49.650Z",
               "pr": 490
             }
           ]
@@ -33933,6 +34353,54 @@
               "artifact_digest": "sha256:bdd1d1954c8d1d01d454e117b8350cda3b18c5e62f8d1102540d46f603182fe0",
               "input_fingerprint": "sha256:b5947151556bac41d6615b94d054c28715f8c93f4fb743cb55c854e664e3d1a1",
               "recorded_at": "2026-12-23T22:32:11.834Z",
+              "pr": null
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node scripts/acceptance/dsh-upgrade-status.mjs --assert-validation",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:d85db4b981508ea52694ccca5cef400875492bd37ebd73a9fedbeee2ebacccb3",
+              "input_fingerprint": "sha256:1e97bd46082675dae1c8b27928b16ec7564db18c5b79b3d70c5feeef034979c3",
+              "recorded_at": "2026-12-24T00:28:05.506Z",
+              "pr": null
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node scripts/acceptance/p8-engine-rebuild.mjs",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:02a211a4a9deb99eb9dc466adf12e0c36b683cefa2b2f56a2fb9c49ae29be4d0",
+              "input_fingerprint": "sha256:1e97bd46082675dae1c8b27928b16ec7564db18c5b79b3d70c5feeef034979c3",
+              "recorded_at": "2026-12-24T00:28:06.380Z",
+              "pr": null
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node scripts/acceptance/dsh-upstream-source-review.mjs",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:de74b44a1cd5fb34553f67c2fcecf61a43542a59d4f33a388fec612328817cea",
+              "input_fingerprint": "sha256:1e97bd46082675dae1c8b27928b16ec7564db18c5b79b3d70c5feeef034979c3",
+              "recorded_at": "2026-12-24T00:28:11.906Z",
+              "pr": null
+            },
+            {
+              "source_sha": "a77364e03a5469003660a67d31a1e7a2bfab1563",
+              "command": "node scripts/acceptance/native-plugins.mjs",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v24.24.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:bdd1d1954c8d1d01d454e117b8350cda3b18c5e62f8d1102540d46f603182fe0",
+              "input_fingerprint": "sha256:1e97bd46082675dae1c8b27928b16ec7564db18c5b79b3d70c5feeef034979c3",
+              "recorded_at": "2026-12-24T00:29:24.053Z",
               "pr": null
             }
           ]

@@ -4,9 +4,9 @@
   "license": "MIT",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@11.28.5",
+  "packageManager": "pnpm@11.29.1",
   "engines": {
-    "node": "26.13.1"
+    "node": "24.24.0"
   },
   "workspaces": [
     "vendor/*",
@@ -255,7 +255,7 @@
     "oxlint": "1.81.0",
     "oxlint-tsgolint": "7.0.2001",
     "papaparse": "5.5.3",
-    "pnpm": "11.28.5",
+    "pnpm": "11.29.1",
     "publint": "^0.3.24",
     "semver": "^7.8.5",
     "spdx-expression-parse": "^5.0.0",
