@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  TERMINAL_TASK_STATUSES,
   dependencySatisfied,
   hasValidPassingEvidence,
   isPhasePriorityActive,
@@ -123,6 +124,14 @@ describe('isPhasePriorityActive', () => {
       task('G71', { phase: 'P1', phase_gate: true }),
     ])).toBe(false)
   })
+
+  it('treats deferred and not-planned P1 tasks as closed', () => {
+    expect(isPhasePriorityActive([
+      task('G63', { phase: 'P1', status: 'deferred', blocked_reason: 'later planning' }),
+      task('G64', { phase: 'P1', status: 'not_planned', blocked_reason: 'out of scope' }),
+    ])).toBe(false)
+    expect(TERMINAL_TASK_STATUSES).toEqual(['passed', 'blocked', 'deferred', 'not_planned'])
+  })
 })
 
 describe('selectNextTask', () => {
@@ -149,6 +158,16 @@ describe('selectNextTask', () => {
     ]))
 
     expect(next?.id).toBe('G71')
+  })
+
+  it('skips deferred and not-planned tasks', () => {
+    const next = selectNextTask(state([
+      task('G1', { status: 'deferred', blocked_reason: 'later planning' }),
+      task('G2', { status: 'not_planned', blocked_reason: 'out of scope' }),
+      task('G3'),
+    ]))
+
+    expect(next?.id).toBe('G3')
   })
 
   it('keeps the existing rules for graphs without P1 tasks', () => {
@@ -179,6 +198,17 @@ describe('validateTaskState', () => {
   it('rejects a phase gate outside P1', () => {
     expect(validateTaskState(state([task('G71', { phase: 'P2', phase_gate: true })])))
       .toContain('G71: phase_gate must belong to phase P1')
+  })
+
+  it('requires a reason for deferred and not-planned tasks', () => {
+    expect(validateTaskState(state([task('G25', { status: 'deferred' })])))
+      .toContain('G25: deferred tasks need a blocked_reason')
+    expect(validateTaskState(state([task('G26', { status: 'not_planned' })])))
+      .toContain('G26: not_planned tasks need a blocked_reason')
+    expect(validateTaskState(state([
+      task('G25', { status: 'deferred', blocked_reason: 'later planning' }),
+      task('G26', { status: 'not_planned', blocked_reason: 'out of scope' }),
+    ]))).toEqual([])
   })
 })
 
@@ -286,5 +316,15 @@ describe('syncTaskStatuses', () => {
     const record = state([task('G1', { phase: 'P2' })])
 
     expect(syncTaskStatuses(record, context)).toEqual(['G1: pending -> passed'])
+  })
+
+  it('keeps deferred and not-planned tasks closed even with passing evidence', () => {
+    const record = state([
+      task('G25', { status: 'deferred', blocked_reason: 'later planning' }),
+      task('G26', { status: 'not_planned', blocked_reason: 'out of scope' }),
+    ])
+
+    expect(syncTaskStatuses(record, context)).toEqual([])
+    expect(record.tasks.map(entry => entry.status)).toEqual(['deferred', 'not_planned'])
   })
 })
