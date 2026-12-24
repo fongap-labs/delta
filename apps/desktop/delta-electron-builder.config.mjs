@@ -59,6 +59,11 @@ export default {
   ],
   win: {
     icon: fileURLToPath(new URL('./resources/delta-brand/delta.ico', import.meta.url)),
+    // Keep the upstream PE bytes intact. Rewriting Electron's resources for
+    // the product icon creates a new binary context that fails the central
+    // release privacy scan; the portable root launcher still carries Delta's
+    // branded icon.
+    signAndEditExecutable: false,
     target: ['dir'],
   },
   publish: null,
