@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-24T14:08:02.011Z",
+  "last_updated": "2026-12-24T16:16:18.224Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -37722,6 +37722,159 @@
               "artifact_digest": "sha256:8acfd88aadd9344c790b2a501f9509e7f82234d338f828ac6393a3f080c4b59a",
               "input_fingerprint": "sha256:ac2b3ade1de20482ec94a2dbffc743281473743e830788f99a298f20ef5cabb4",
               "recorded_at": "2026-12-24T01:20:12.646Z",
+              "pr": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G106",
+      "name": "PR2 P3 应用统一、来源保留与能力去重",
+      "depends_on": [
+        "G66",
+        "G72"
+      ],
+      "status": "passed",
+      "pr": null,
+      "blocked_reason": null,
+      "phase": "P3",
+      "notes": "2026-12-25 本机额外重跑 scripts/acceptance/research-assembly.mjs 时，Windows pnpm deploy 在链接 @deepseek-ai/cordis 阶段返回 EPERM；G93-A04 相同输入的既有通过证据仍有效，未将失败重跑记为通过。当前环境 Node v26.13.0 与仓库要求的 Node 24.24.0 不一致。",
+      "acceptance": [
+        {
+          "id": "G106-A01",
+          "description": "默认与按需应用组合使用统一原生插件机制，默认产品隔离且不重复装配可选能力，官方目录与产品使用闭包一致。",
+          "test_entry": "scripts/verify-default-product-isolation.ts",
+          "commands": [
+            "pnpm run verify-default-product-isolation",
+            "pnpm run verify-official-bundle-catalog",
+            "pnpm run verify-product-use"
+          ],
+          "inputs": [
+            "packages",
+            "apps",
+            "scripts/verify-default-product-isolation.ts",
+            "scripts/gen-official-bundle-catalog.ts",
+            "scripts/verify-product-use.ts"
+          ],
+          "evidence": [
+            {
+              "source_sha": "7b77519c486589c07e7305d4c5805b80f7561700",
+              "command": "pnpm run verify-default-product-isolation",
+              "test_entry": "scripts/verify-default-product-isolation.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:db3c4f3243b2ee6b0f01a769276a5f8ae9f09ccf29c4e68cfae8121328d0942a",
+              "input_fingerprint": "sha256:e723832501ca4ecd2d5719c68e2dec1c7f32efb3e9b2f735841ae62ecdea13e5",
+              "recorded_at": "2026-12-24T16:15:02.531Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7b77519c486589c07e7305d4c5805b80f7561700",
+              "command": "pnpm run verify-official-bundle-catalog",
+              "test_entry": "scripts/verify-default-product-isolation.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:bcc42da6370a15ad8d97b4864a4854cdd0cce7ce9c0fbbaf7023e7d561478df8",
+              "input_fingerprint": "sha256:e723832501ca4ecd2d5719c68e2dec1c7f32efb3e9b2f735841ae62ecdea13e5",
+              "recorded_at": "2026-12-24T16:15:07.422Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7b77519c486589c07e7305d4c5805b80f7561700",
+              "command": "pnpm run verify-product-use",
+              "test_entry": "scripts/verify-default-product-isolation.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:8c7d7493986de0d480ec215ca734948970c0b11214e1197df1cf141683174fcf",
+              "input_fingerprint": "sha256:e723832501ca4ecd2d5719c68e2dec1c7f32efb3e9b2f735841ae62ecdea13e5",
+              "recorded_at": "2026-12-24T16:15:31.437Z",
+              "pr": null
+            }
+          ]
+        },
+        {
+          "id": "G106-A02",
+          "description": "应用展示统一使用产品品牌文案，同时保留技术包名及正式插件接口。",
+          "test_entry": "packages/client/ui-plugin-manager/tests/presentation.client.spec.ts",
+          "commands": [
+            "node node_modules/vitest/vitest.mjs run packages/client/ui-plugin-manager/tests/presentation.client.spec.ts --reporter=dot"
+          ],
+          "inputs": [
+            "packages/client/ui-plugin-manager/src/client/presentation.ts",
+            "packages/client/ui-plugin-manager/tests/presentation.client.spec.ts",
+            "packages/delta/product-brand",
+            "docs/delta/DELTA_BRANDING.md"
+          ],
+          "evidence": [
+            {
+              "source_sha": "7b77519c486589c07e7305d4c5805b80f7561700",
+              "command": "node node_modules/vitest/vitest.mjs run packages/client/ui-plugin-manager/tests/presentation.client.spec.ts --reporter=dot",
+              "test_entry": "packages/client/ui-plugin-manager/tests/presentation.client.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:35ece61e017f005e8d11f2672dc5be02bf9441671ef9af3055118b4a62971d7c",
+              "input_fingerprint": "sha256:d065d22387ba4ae4302510969eab6f45719ed49d6559fb83976840f711eeb1bf",
+              "recorded_at": "2026-12-24T16:15:34.283Z",
+              "pr": null
+            }
+          ]
+        },
+        {
+          "id": "G106-A03",
+          "description": "Memory 与 Research 作为可选原生插件保持公开依赖边界、独立存储及本地化来源，重复能力不依赖第二套应用运行机制。",
+          "test_entry": "scripts/acceptance/research-source-audit.mjs",
+          "commands": [
+            "node scripts/acceptance/research-source-audit.mjs",
+            "node scripts/acceptance/research-boundary.mjs",
+            "node node_modules/vitest/vitest.mjs run packages/delta/research/tests/schema-compat.spec.ts --reporter=dot"
+          ],
+          "inputs": [
+            "packages/delta/memory",
+            "packages/delta/research",
+            "packages/bundle/web-app/cordis.patch.yml",
+            "scripts/acceptance/research-source-audit.mjs",
+            "scripts/acceptance/research-boundary.mjs"
+          ],
+          "evidence": [
+            {
+              "source_sha": "7b77519c486589c07e7305d4c5805b80f7561700",
+              "command": "node scripts/acceptance/research-source-audit.mjs",
+              "test_entry": "scripts/acceptance/research-source-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:2eb8ecf2c07a309cc22c792a06b98a71c0cfcf931b130323687a6116936854fc",
+              "input_fingerprint": "sha256:fd947ff13eaaf297ba329b8e3f6ae0b0a325f9caec0ef4024f46221344301650",
+              "recorded_at": "2026-12-24T16:15:34.463Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7b77519c486589c07e7305d4c5805b80f7561700",
+              "command": "node scripts/acceptance/research-boundary.mjs",
+              "test_entry": "scripts/acceptance/research-source-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:fbf35b2b8e82e3923b5592b81936b1b904598f29dda21e8a6b48457cf87d63de",
+              "input_fingerprint": "sha256:fd947ff13eaaf297ba329b8e3f6ae0b0a325f9caec0ef4024f46221344301650",
+              "recorded_at": "2026-12-24T16:15:34.554Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7b77519c486589c07e7305d4c5805b80f7561700",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/research/tests/schema-compat.spec.ts --reporter=dot",
+              "test_entry": "scripts/acceptance/research-source-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:065476d27c9693e6eddcd8f378735af613be0248c4cff0b66f31d241b50be8b1",
+              "input_fingerprint": "sha256:fd947ff13eaaf297ba329b8e3f6ae0b0a325f9caec0ef4024f46221344301650",
+              "recorded_at": "2026-12-24T16:15:37.421Z",
               "pr": null
             }
           ]
