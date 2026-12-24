@@ -208,8 +208,10 @@ it('builds portable artifacts without repeating primary runtime preparation', ()
 
 it('stages the centrally assembled portable layout with configured names', () => {
   const release = readFileSync(new URL('../scripts/build-delta-release.ps1', import.meta.url), 'utf8')
-  expect(release).toContain("$pnpmVersion -cne '11.28.5'")
-  expect(release).toContain("(& pnpm.cmd --version | Out-String).Trim() -cne '11.28.5'")
+  expect(release).toContain("$packageManager -notmatch '^pnpm@(\\d+\\.\\d+\\.\\d+)$'")
+  expect(release).toContain('$pnpmVersion -cne $expectedPnpm')
+  expect(release).toContain('& npm.cmd install --global "pnpm@$expectedPnpm"')
+  expect(release).toContain('(& pnpm.cmd --version | Out-String).Trim() -cne $expectedPnpm')
   expect(release).toContain('& pnpm.cmd install --frozen-lockfile')
   expect(release).toContain('& pnpm.cmd run package:desktop:portable')
   expect(release).toContain("Join-Path $output '.packaging'")

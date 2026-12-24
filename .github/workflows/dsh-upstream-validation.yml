@@ -74,7 +74,12 @@ jobs:
 
       - name: Install pnpm
         shell: bash
-        run: npm install --global pnpm@11.28.5 --ignore-scripts --no-audit --no-fund
+        run: |
+          set -Eeuo pipefail
+          package_manager="$(node -p 'require("./package.json").packageManager')"
+          expected="${package_manager#pnpm@}"
+          npm install --global "$package_manager" --ignore-scripts --no-audit --no-fund
+          test "$(pnpm --version)" = "$expected"
 
       - name: Install Delta verifier dependencies
         shell: bash

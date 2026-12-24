@@ -149,6 +149,14 @@ it('keeps carrier pnpm versions aligned with the shared payload build', () => {
   expect(root.packageManager).toBe(`pnpm@${root.devDependencies.pnpm}`)
 })
 
+it('keeps derived Node declarations aligned with .node-version', () => {
+  const root = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as {
+    engines: { node: string }
+  }
+  const nodeVersion = readFileSync(new URL('../../.node-version', import.meta.url), 'utf8').trim()
+  expect(root.engines.node).toBe(nodeVersion)
+})
+
 it.each([
   ['darwin', 'arm64', ['reflink', 'reflink-darwin-arm64'], ['.bin', '@reflink', 'any-cpu', 'not-windows', 'semver']],
   ['darwin', 'x64', ['reflink', 'reflink-darwin-x64'], ['.bin', '@reflink', 'any-cpu', 'not-windows', 'semver']],
