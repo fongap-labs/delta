@@ -24,7 +24,7 @@ const DELTA = 'fongap-labs/delta'
 const DELTA_URL = `https://github.com/${DELTA}.git`
 const UPSTREAM = 'deepseek-ai/deepseek-harness'
 const UPSTREAM_URL = `https://github.com/${UPSTREAM}.git`
-const TARGET_BRANCH = 'custom'
+const TARGET_BRANCH = 'main'
 const MIRROR_BRANCH = 'engine/dsh'
 const MIRROR_BRANCH_REF = `refs/heads/${MIRROR_BRANCH}`
 const MIRROR_WORKFLOW = 'dsh-engine-mirror.yml'
@@ -407,7 +407,7 @@ export function verifyWorkflow(source = readFileSync(join(ROOT, '.github', 'work
   assert.deepEqual(trigger.events, ['workflow_dispatch'], 'mirror workflow must remain manually dispatched only')
   assert.match(source, /^permissions:\s*\{\}\s*$/mu, 'workflow must not grant the default token permissions')
   assert.deepEqual(exactJobTokenPermissions(source), ['contents:read'], 'workflow job token permissions changed')
-  assert.match(source, /if:\s*github\.repository\s*==\s*'fongap-labs\/delta'\s*&&\s*github\.ref\s*==\s*'refs\/heads\/custom'/u)
+  assert.match(source, /if:\s*github\.repository\s*==\s*'fongap-labs\/delta'\s*&&\s*github\.ref\s*==\s*'refs\/heads\/main'/u)
   assert.match(source, /ref:\s*\$\{\{\s*github\.workflow_sha\s*\}\}/u)
   assert.match(source, /persist-credentials:\s*false/u)
   assert.match(source, /^\s+owner:\s*fongap-labs\s*$/mu)

@@ -3,7 +3,7 @@
   "generated_by": "scripts/acceptance/custom-plugin-inventory.mjs",
   "base": {
     "repository": "fongap-labs/delta",
-    "target_branch": "custom",
+    "target_branch": "main",
     "archive_tag": "archive/custom-monorepo-legacy",
     "archive_target": "archive/custom-monorepo-legacy",
     "upstream_repository": "https://github.com/deepseek-ai/deepseek-harness",

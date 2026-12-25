@@ -213,43 +213,43 @@ test('ruleset audit matches exact and glob refs and fails closed on ambiguous pa
     assert.throws(() => verifyWorkflow(changed))
   }
   const ref = 'refs/heads/engine/dsh'
-  assert.equal(patternMatchesRef(ref, ref, 'custom'), true)
-  assert.equal(patternMatchesRef('refs/heads/engine/*', ref, 'custom'), true)
-  assert.equal(patternMatchesRef('refs/heads/**', ref, 'custom'), true)
-  assert.equal(patternMatchesRef('refs/heads/custom', ref, 'custom'), false)
-  assert.equal(patternMatchesRef('~DEFAULT_BRANCH', ref, 'custom'), false)
-  assert.deepEqual(rulesetApplies({ conditions: { ref_name: { include: ['refs/heads/**'], exclude: [] } } }, ref, 'custom'), {
+  assert.equal(patternMatchesRef(ref, ref, 'main'), true)
+  assert.equal(patternMatchesRef('refs/heads/engine/*', ref, 'main'), true)
+  assert.equal(patternMatchesRef('refs/heads/**', ref, 'main'), true)
+  assert.equal(patternMatchesRef('refs/heads/custom', ref, 'main'), false)
+  assert.equal(patternMatchesRef('~DEFAULT_BRANCH', ref, 'main'), false)
+  assert.deepEqual(rulesetApplies({ conditions: { ref_name: { include: ['refs/heads/**'], exclude: [] } } }, ref, 'main'), {
     applies: true,
     ambiguous: false,
   })
-  assert.deepEqual(rulesetApplies({ conditions: { ref_name: { include: ['refs/heads/**'], exclude: [ref] } } }, ref, 'custom'), {
+  assert.deepEqual(rulesetApplies({ conditions: { ref_name: { include: ['refs/heads/**'], exclude: [ref] } } }, ref, 'main'), {
     applies: false,
     ambiguous: false,
   })
-  assert.deepEqual(rulesetApplies({ conditions: { ref_name: { include: ['refs/heads/[engine]/*'] } } }, ref, 'custom'), {
+  assert.deepEqual(rulesetApplies({ conditions: { ref_name: { include: ['refs/heads/[engine]/*'] } } }, ref, 'main'), {
     applies: true,
     ambiguous: true,
   })
-  assert.deepEqual(rulesetApplies({ conditions: { ref_name: { include: ['refs/heads/custom'] } } }, ref, 'custom'), {
+  assert.deepEqual(rulesetApplies({ conditions: { ref_name: { include: ['refs/heads/custom'] } } }, ref, 'main'), {
     applies: false,
     ambiguous: false,
   })
-  assert.deepEqual(rulesetAppliesToMirrorRef({ target: 'push', conditions: { repository_name: { include: ['fongap-labs/delta'] } } }, ref, 'custom'), {
+  assert.deepEqual(rulesetAppliesToMirrorRef({ target: 'push', conditions: { repository_name: { include: ['fongap-labs/delta'] } } }, ref, 'main'), {
     applies: true,
     ambiguous: false,
   })
-  assert.deepEqual(rulesetApplies({ conditions: {} }, ref, 'custom'), {
+  assert.deepEqual(rulesetApplies({ conditions: {} }, ref, 'main'), {
     applies: true,
     ambiguous: true,
   })
   assert.deepEqual(mirrorPullRequests([
-    { state: 'closed', base: { ref: 'custom' }, head: { ref: 'engine/dsh', sha: 'a'.repeat(40), repo: { full_name: 'fongap-labs/delta' } } },
-    { state: 'merged', base: { ref: 'custom' }, head: { ref: 'removed-branch', sha: 'b'.repeat(40), repo: { full_name: 'fongap-labs/delta' } } },
+    { state: 'closed', base: { ref: 'main' }, head: { ref: 'engine/dsh', sha: 'a'.repeat(40), repo: { full_name: 'fongap-labs/delta' } } },
+    { state: 'merged', base: { ref: 'main' }, head: { ref: 'removed-branch', sha: 'b'.repeat(40), repo: { full_name: 'fongap-labs/delta' } } },
     { state: 'open', base: { ref: 'main' }, head: { ref: 'engine/dsh', sha: 'c'.repeat(40), repo: { full_name: 'fongap-labs/delta' } } },
-    { state: 'closed', base: { ref: 'custom' }, head: { ref: 'engine/dsh', sha: 'd'.repeat(40), repo: { full_name: 'example/fork' } } },
+    { state: 'closed', base: { ref: 'main' }, head: { ref: 'engine/dsh', sha: 'd'.repeat(40), repo: { full_name: 'example/fork' } } },
   ], 'b'.repeat(40)), [
-    { state: 'closed', base: { ref: 'custom' }, head: { ref: 'engine/dsh', sha: 'a'.repeat(40), repo: { full_name: 'fongap-labs/delta' } } },
-    { state: 'merged', base: { ref: 'custom' }, head: { ref: 'removed-branch', sha: 'b'.repeat(40), repo: { full_name: 'fongap-labs/delta' } } },
+    { state: 'closed', base: { ref: 'main' }, head: { ref: 'engine/dsh', sha: 'a'.repeat(40), repo: { full_name: 'fongap-labs/delta' } } },
+    { state: 'merged', base: { ref: 'main' }, head: { ref: 'removed-branch', sha: 'b'.repeat(40), repo: { full_name: 'fongap-labs/delta' } } },
   ])
 })
 
@@ -301,7 +301,7 @@ test('mirror workflow evidence binds successful runs to the configured GitHub Ap
   assert.equal(releaseTargetsMirror({ target_commitish: 'engine/dsh' }, 'a'.repeat(40)), true)
   assert.equal(releaseTargetsMirror({ target_commitish: 'refs/heads/engine/dsh' }, 'a'.repeat(40)), true)
   assert.equal(releaseTargetsMirror({ target_commitish: 'a'.repeat(40) }, 'a'.repeat(40)), true)
-  assert.equal(releaseTargetsMirror({ target_commitish: 'custom' }, 'a'.repeat(40)), false)
+  assert.equal(releaseTargetsMirror({ target_commitish: 'main' }, 'a'.repeat(40)), false)
 })
 
 test('mirror run log evidence is restricted to timestamped commands in the expected job and script block', () => {
