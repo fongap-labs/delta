@@ -94,6 +94,11 @@ function completeRuntimeRoot(root) {
       for (const match of readFileSync(full, 'utf8').matchAll(pattern)) imported.add(match[1].replace('@deepseek-ai/', ''))
     }
   }
+  for (const pkg of installed) {
+    const dir = join(scope, pkg)
+    if (!statSync(dir).isDirectory()) continue
+    for (const sub of ['lib', 'dist', 'src']) if (existsSync(join(dir, sub))) walk(join(dir, sub))
+  }
   const virtualStore = join(modules, '.pnpm')
   if (existsSync(virtualStore)) {
     for (const entry of readdirSync(virtualStore)) {
