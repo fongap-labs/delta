@@ -554,22 +554,30 @@ function mirrorRunCommitIsTrusted(runSha, headSha) {
 }
 
 function verifyMirrorRuns(target, mirrorHead, mirrorAppId, mirrorClientId, headSha) {
-  const runs = ghWorkflowRuns(`repos/${DELTA}/actions/workflows/${MIRROR_WORKFLOW}/runs?branch=${TARGET_BRANCH}&event=workflow_dispatch&per_page=100`)
-    .map(run => ({
-      databaseId: run.id,
-      status: run.status,
-      conclusion: run.conclusion,
-      event: run.event,
-      headBranch: run.head_branch,
-      headSha: run.head_sha,
-      createdAt: run.created_at,
-      url: run.html_url,
-    }))
+  // Historical mirror sync runs were dispatched on the former `custom` branch;
+  // include them as immutable history alongside current `main` runs.
+  const branches = [...new Set([TARGET_BRANCH, 'custom'])]
+  const byId = new Map()
+  for (const branch of branches) {
+    for (const run of ghWorkflowRuns(`repos/${DELTA}/actions/workflows/${MIRROR_WORKFLOW}/runs?branch=${branch}&event=workflow_dispatch&per_page=100`)) {
+      byId.set(run.id, {
+        databaseId: run.id,
+        status: run.status,
+        conclusion: run.conclusion,
+        event: run.event,
+        headBranch: run.head_branch,
+        headSha: run.head_sha,
+        createdAt: run.created_at,
+        url: run.html_url,
+      })
+    }
+  }
+  const runs = [...byId.values()]
   const successful = runs.filter(run =>
     run.status === 'completed'
     && run.conclusion === 'success'
     && run.event === 'workflow_dispatch'
-    && run.headBranch === TARGET_BRANCH
+    && branches.includes(run.headBranch)
     && mirrorRunCommitIsTrusted(run.headSha, headSha))
   assert.ok(successful.length >= 2, 'expected successful mirror sync and idempotence runs')
   const syncedMarker = `dsh-engine-mirror: SYNCED ${target.tag}@${target.sha} mirror=${mirrorHead}`

@@ -245,7 +245,7 @@ test('ruleset audit matches exact and glob refs and fails closed on ambiguous pa
   assert.deepEqual(mirrorPullRequests([
     { state: 'closed', base: { ref: 'main' }, head: { ref: 'engine/dsh', sha: 'a'.repeat(40), repo: { full_name: 'fongap-labs/delta' } } },
     { state: 'merged', base: { ref: 'main' }, head: { ref: 'removed-branch', sha: 'b'.repeat(40), repo: { full_name: 'fongap-labs/delta' } } },
-    { state: 'open', base: { ref: 'main' }, head: { ref: 'engine/dsh', sha: 'c'.repeat(40), repo: { full_name: 'fongap-labs/delta' } } },
+    { state: 'open', base: { ref: 'engine/dah' }, head: { ref: 'engine/dsh', sha: 'c'.repeat(40), repo: { full_name: 'fongap-labs/delta' } } },
     { state: 'closed', base: { ref: 'main' }, head: { ref: 'engine/dsh', sha: 'd'.repeat(40), repo: { full_name: 'example/fork' } } },
   ], 'b'.repeat(40)), [
     { state: 'closed', base: { ref: 'main' }, head: { ref: 'engine/dsh', sha: 'a'.repeat(40), repo: { full_name: 'fongap-labs/delta' } } },
