@@ -94,13 +94,16 @@ function completeRuntimeRoot(root) {
       for (const match of readFileSync(full, 'utf8').matchAll(pattern)) imported.add(match[1].replace('@deepseek-ai/', ''))
     }
   }
-  for (const entry of readdirSync(join(modules, '.pnpm'))) {
-    const inner = join(modules, '.pnpm', entry, 'node_modules', '@deepseek-ai')
-    if (!existsSync(inner)) continue
-    for (const pkg of readdirSync(inner)) {
-      const dir = join(inner, pkg)
-      if (!statSync(dir).isDirectory()) continue
-      for (const sub of ['lib', 'dist', 'src']) if (existsSync(join(dir, sub))) walk(join(dir, sub))
+  const virtualStore = join(modules, '.pnpm')
+  if (existsSync(virtualStore)) {
+    for (const entry of readdirSync(virtualStore)) {
+      const inner = join(virtualStore, entry, 'node_modules', '@deepseek-ai')
+      if (!existsSync(inner)) continue
+      for (const pkg of readdirSync(inner)) {
+        const dir = join(inner, pkg)
+        if (!statSync(dir).isDirectory()) continue
+        for (const sub of ['lib', 'dist', 'src']) if (existsSync(join(dir, sub))) walk(join(dir, sub))
+      }
     }
   }
   const workspace = workspacePackages()
@@ -126,7 +129,8 @@ export function prepareCleanEngine() {
   return withTransientDeployRetry(() => {
     const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'delta-engine-clean-')))
     try {
-      run(process.execPath, [pnpm, '--filter', '@deepseek-ai/dsh', 'deploy', '--legacy', '--shamefully-hoist', root], REPO_ROOT)
+      // Hoisted linker avoids Windows symlink EPERM/EBUSY races in temporary deploy roots.
+      run(process.execPath, [pnpm, '--filter', '@deepseek-ai/dsh', 'deploy', '--shamefully-hoist', '--config.node-linker=hoisted', root], REPO_ROOT)
       const completed = completeRuntimeRoot(root)
       console.log(`engine-clean-room: runtime root completed with ${completed} local package(s)`)
       return root
