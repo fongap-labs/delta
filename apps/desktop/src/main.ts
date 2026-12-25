@@ -211,6 +211,11 @@ function createWindow(preload: string, show = false, primary = false, isMandator
     minWidth: DESKTOP_DESIGN.windows.minWidth,
     minHeight: DESKTOP_DESIGN.windows.minHeight,
     show,
+    ...(process.platform === 'win32' ? {
+      icon: nativeImage.createFromPath(app.isPackaged
+        ? join(process.resourcesPath, 'tray.ico')
+        : join(app.getAppPath(), 'resources', 'tray-windows.ico')),
+    } : {}),
     ...(process.platform === 'win32' && primary ? {
       backgroundColor: chromeFallbackFill(),
       titleBarStyle: 'hidden' as const,

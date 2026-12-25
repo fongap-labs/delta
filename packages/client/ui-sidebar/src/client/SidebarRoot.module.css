@@ -304,8 +304,8 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: var(--delta-space-1-5);
-  margin: 0 var(--delta-sidebar-paint-inset) var(--delta-space-1-5);
+  gap: var(--delta-space-0-5);
+  margin: 0 var(--delta-sidebar-paint-inset) var(--delta-space-0-5);
 }
 
 .newSession {
@@ -317,7 +317,7 @@
   align-items: center;
   justify-content: flex-start;
   gap: 0;
-  height: var(--delta-size-38);
+  height: var(--delta-size-32);
   padding: 0 calc(var(--delta-sidebar-row-padding) - var(--delta-sidebar-paint-inset));
   padding-left: var(--delta-sidebar-row-padding);
   margin: 0;
@@ -606,8 +606,8 @@
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: var(--delta-space-0-5);
-  margin-bottom: var(--delta-space-0-5);
+  gap: var(--delta-space-0-25);
+  margin-bottom: var(--delta-space-0-25);
 }
 
 /* Panel entries use a 3px paint inset, the New Session bar's 12px radius,
@@ -617,8 +617,8 @@
   align-items: center;
   gap: var(--delta-sidebar-label-gap);
   margin: 0;
-  min-height: var(--delta-size-38);
-  padding: var(--delta-space-2-5) calc(var(--delta-sidebar-row-padding) - var(--delta-sidebar-paint-inset));
+  min-height: var(--delta-size-32);
+  padding: var(--delta-space-1) calc(var(--delta-sidebar-row-padding) - var(--delta-sidebar-paint-inset));
   box-sizing: border-box;
   border: none;
   border-inline: var(--delta-sidebar-paint-inset) solid transparent;
@@ -756,4 +756,4 @@
 }
 
 .pinnedNav { flex: none; margin: 0 var(--delta-sidebar-paint-inset); }
-.pinnedNav .panelList { grid-column: auto; grid-row: auto; margin-bottom: var(--delta-space-0-5); }
+.pinnedNav .panelList { grid-column: auto; grid-row: auto; margin-bottom: var(--delta-space-0-25); }

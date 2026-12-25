@@ -84,3 +84,15 @@ it('does not persist update cleanup diagnostics or activate qualification journa
   expect(coordinator).toContain('&& hasDeltaUpdateFeed()')
   expect(coordinator).not.toContain('dsh-desk')
 })
+
+it('wires the Delta brand icon into Windows windows, taskbar and both portable executables', () => {
+  expect(desktop).toContain('icon: nativeImage.createFromPath(')
+  expect(desktop).toContain("join(app.getAppPath(), 'resources', 'tray-windows.ico')")
+  expect(desktop).toContain("join(process.resourcesPath, 'tray.ico')")
+  const builder = readFileSync(new URL('../delta-electron-builder.config.mjs', import.meta.url), 'utf8')
+  expect(builder).toContain('signAndEditExecutable: true')
+  expect(builder).toContain("'./resources/delta-brand/delta.ico'")
+  const packager = readFileSync(new URL('../scripts/package-delta-portable.mjs', import.meta.url), 'utf8')
+  expect(packager).toContain('/win32icon:')
+  expect(packager).toContain("join(appRoot, 'resources', 'delta-brand', 'delta.ico')")
+})

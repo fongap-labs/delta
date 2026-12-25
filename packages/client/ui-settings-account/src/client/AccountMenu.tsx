@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import {
-  ShortcutKeys, Toast, IconSettingsOutlineRegular, IconUserOutlineRegular,
+  ShortcutKeys, Toast, IconSettingsOutlineRegular, IconUserOutlineMedium, IconUserOutlineRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { AccountUiOperations } from './account-contract.ts'
@@ -83,7 +83,7 @@ export function AccountMenu({
       <button ref={trigger} type="button" className={css.avatarButton} aria-label={t('menu')}
         aria-controls={cardId} aria-expanded={isOpen} onClick={() => { setIsOpen(true) }}>
         <span className={css.avatar} data-avatar-status={account.avatar?.status}>
-          {signedIn && <AccountAvatar avatar={account.avatar} avatarFailed={avatarFailed} />}
+          {signedIn ? <AccountAvatar avatar={account.avatar} avatarFailed={avatarFailed} /> : <IconUserOutlineMedium size={16} />}
         </span>
       </button>
       {isOpen && <div id={cardId} className={css.card} role="group" aria-label={t('menu')}>

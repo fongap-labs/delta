@@ -5,12 +5,12 @@
   align-items: center;
   gap: var(--delta-space-2);
   width: 100%;
-  margin: var(--delta-space-1) 0;
+  margin: var(--delta-space-1) 0 0;
 }
 
 .triggerRow.railRow {
   width: var(--delta-size-36);
-  margin: var(--delta-space-2) 0 var(--delta-space-2-5);
+  margin: var(--delta-space-2) 0 var(--delta-space-0-5);
 }
 
 .trigger {
