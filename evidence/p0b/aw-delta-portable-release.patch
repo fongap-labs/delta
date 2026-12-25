@@ -1,0 +1,44 @@
+WITHDRAWN — DO NOT APPLY (2026-12-25 cross-repository verification)
+
+Reason: action-worker/scripts/delta-portable-preflight.mjs:86-90 compares
+policy.harness_source against delta's upstream.lock.json upstream.commit
+(4b399c39a6d1479cd84ca591b4d7c88e24d38a96, immutable first-import baseline),
+NOT against engine/lock.json engine.commit (42235f1263a2e7bd2e07617d27f498dcbb77a261).
+The current policy value is consistent with upstream.lock.json; applying the
+patch below would break preflight with DELTA_PORTABLE_PREFLIGHT_UPSTREAM_PIN_MISMATCH
+and would overwrite immutable historical import evidence (docs/delta/README.md:13-14).
+
+Correct action: keep upstream.lock.json and policy.harness_source unchanged in PR1.
+For single-source elimination (PR3/P5), update preflight and windows-desktop-ci.ps1
+to distinguish immutable upstream import baseline from authoritative engine/lock.json
+runtime commit; see evidence/p0b/AW-independent-PR-instructions.md.
+
+Original withdrawn patch text preserved below for audit traceability:
+---
+
+From: P0B Baseline Repair <local>
+Subject: [PATCH] fix(policy): align delta portable harness_source with engine/lock.json
+
+Applies to: fongap-labs/action-worker @ 4eff92a2687899f20b837faf0c60d9d03a683a91
+Submit via: independent PR in action-worker (not applied locally: §33 forbids modifying unrelated repositories)
+Rationale: P0A found policies/delta-portable-release.json harness_source = 4b399c39...
+           (first-import historical baseline), while delta engine/lock.json authoritative
+           engine.commit = 42235f1263a2e7bd2e07617d27f498dcbb77a261 (verified against
+           upstream tag dsh-v0.3.0-rc.5).
+
+Note: scripts/delta-portable-preflight.mjs:49-58 requires exact key set
+      "harness_source,release_version,schema_version" and 40-hex commit;
+      tests/packs/delta/windows-desktop-ci.ps1:159-161 requires the same.
+      Removing the field alone would break preflight. Long-term single-source
+      elimination (PR3/P5) must update those consumers to read engine/lock.json.
+
+diff --git a/policies/delta-portable-release.json b/policies/delta-portable-release.json
+--- a/policies/delta-portable-release.json
++++ b/policies/delta-portable-release.json
+@@ -1,4 +1,4 @@
+ {
+   "schema_version": 1,
+   "release_version": "0.0.0-beta.1",
+-  "harness_source": "4b399c39a6d1479cd84ca591b4d7c88e24d38a96"
++  "harness_source": "42235f1263a2e7bd2e07617d27f498dcbb77a261"
+ }

@@ -1,0 +1,312 @@
+[
+  {
+    "id": "G28",
+    "garbled_name": "Delta ??????????????",
+    "status": "passed",
+    "pr": 283,
+    "acceptance_test_entries": [
+      "packages/client/ui-theme/tests/color-tokens.client.spec.ts"
+    ],
+    "reconstructed_name": "统一 Delta 蓝色品牌标识与图标生成链路（Token、WCAG、Logo PNG/ICO、Web/PWA）"
+  },
+  {
+    "id": "G29",
+    "garbled_name": "??????????????/??????",
+    "status": "verification_pending",
+    "pr": 288,
+    "acceptance_test_entries": [
+      "apps/desktop/tests/installed-update-package-content.spec.ts"
+    ],
+    "reconstructed_name": "修复打包桌面应用缺失 shell 主题样式表与 @electron/notarize 签名集成"
+  },
+  {
+    "id": "G30",
+    "garbled_name": "??????????????????",
+    "status": "passed",
+    "pr": null,
+    "acceptance_test_entries": [
+      "apps/desktop/tests/pack-local-packages.spec.ts"
+    ],
+    "reconstructed_name": "验证桌面本地打包清单与产物内容一致性"
+  },
+  {
+    "id": "G31",
+    "garbled_name": "??????????????????",
+    "status": "passed",
+    "pr": null,
+    "acceptance_test_entries": [
+      "packages/client/ui-settings-account/tests/access-revocation.client.spec.ts"
+    ],
+    "reconstructed_name": "验证账户设置中的访问撤销与权限回收"
+  },
+  {
+    "id": "G32",
+    "garbled_name": "?????????????????",
+    "status": "passed",
+    "pr": null,
+    "acceptance_test_entries": [
+      "packages/client/ui-sidebar/tests/sidebar-styles.client.spec.ts"
+    ],
+    "reconstructed_name": "统一侧边栏样式 Token 与 Windows/macOS/Linux 平台外观适配"
+  },
+  {
+    "id": "G33",
+    "garbled_name": "?????????? Token ??",
+    "status": "verification_pending",
+    "pr": null,
+    "acceptance_test_entries": [
+      "packages/client/ui-workspace/tests/browser-styles.client.spec.ts"
+    ],
+    "reconstructed_name": "统一聊天侧栏与通用设置样式并收敛 ui-sidebar/ui-settings-general 主题"
+  },
+  {
+    "id": "G34",
+    "garbled_name": "Web ?????????",
+    "status": "verification_pending",
+    "pr": null,
+    "acceptance_test_entries": [
+      "packages/web/web/tests/web.spec.ts"
+    ],
+    "reconstructed_name": "规范 Web 请求 User-Agent 与 DELTA_RELEASE_VERSION 版本标识"
+  },
+  {
+    "id": "G36",
+    "garbled_name": "Web ????????",
+    "status": "verification_pending",
+    "pr": null,
+    "acceptance_test_entries": [
+      "packages/web/web-fetch-http/tests/fetch-http.spec.ts"
+    ],
+    "reconstructed_name": "加固 Web HTTP 获取防止 DNS rebinding 与地址策略绕过"
+  },
+  {
+    "id": "G35",
+    "garbled_name": "???????????",
+    "status": "verification_pending",
+    "pr": null,
+    "acceptance_test_entries": [
+      "packages/client/ui-workspace/tests/apply.client.spec.ts"
+    ],
+    "reconstructed_name": "统一账户通知组件与客户端组件装配规范"
+  },
+  {
+    "id": "G37",
+    "garbled_name": "?????????????",
+    "status": "passed",
+    "pr": null,
+    "acceptance_test_entries": [
+      "packages/client/ui-plugin-manager/tests/components.client.spec.tsx"
+    ],
+    "reconstructed_name": "完善插件管理界面组件与 Delta 品牌呈现"
+  },
+  {
+    "id": "G39",
+    "garbled_name": "LLM ???????????",
+    "status": "verification_pending",
+    "pr": null,
+    "acceptance_test_entries": [
+      "packages/llm/llm-deepseek/tests/listed-catalog.spec.ts"
+    ],
+    "reconstructed_name": "统一 DeepSeek LLM 目录与 Delta 产品身份请求头标识"
+  },
+  {
+    "id": "G40",
+    "garbled_name": "?????????????",
+    "status": "passed",
+    "pr": null,
+    "acceptance_test_entries": [
+      "packages/interaction/permission-presets/tests/projection.spec.ts"
+    ],
+    "reconstructed_name": "校验权限预设投影与 Agent Loop 策略联动"
+  },
+  {
+    "id": "G41",
+    "garbled_name": "?????????????",
+    "status": "passed",
+    "pr": null,
+    "acceptance_test_entries": [
+      "packages/core/agent-loop/tests/resume.spec.ts"
+    ],
+    "reconstructed_name": "修正 Agent Loop 恢复语义与工具未启动错误投影"
+  },
+  {
+    "id": "G42",
+    "garbled_name": "dsh-doc ???????????",
+    "status": "passed",
+    "pr": null,
+    "acceptance_test_entries": [
+      "packages/preset/agent-preset/tests/skills.spec.ts"
+    ],
+    "reconstructed_name": "规范 Agent 预设技能与工作树清单目录"
+  },
+  {
+    "id": "G43",
+    "garbled_name": "ACP ???????",
+    "status": "passed",
+    "pr": null,
+    "acceptance_test_entries": [
+      "packages/acp/acp/tests/approval.spec.ts"
+    ],
+    "reconstructed_name": "验证 ACP 一次性权限审批（allow-once / reject-once）投影"
+  },
+  {
+    "id": "G44",
+    "garbled_name": "?????????",
+    "status": "passed",
+    "pr": null,
+    "acceptance_test_entries": [
+      "packages/core/session/tests/gen-persistence-catalog.spec.ts"
+    ],
+    "reconstructed_name": "生成并校验会话持久化目录清单"
+  },
+  {
+    "id": "G45",
+    "garbled_name": "????????????",
+    "status": "passed",
+    "pr": null,
+    "acceptance_test_entries": [
+      "packages/boot/plugin-market/tests/tools.spec.ts"
+    ],
+    "reconstructed_name": "验证插件市场工具发现与调用"
+  },
+  {
+    "id": "G46",
+    "garbled_name": "???????????????",
+    "status": "verification_pending",
+    "pr": null,
+    "acceptance_test_entries": [
+      "packages/boot/plugin-manager/tests/manager.spec.ts"
+    ],
+    "reconstructed_name": "验证插件管理器对 pnpm 被忽略构建脚本的安全处理"
+  },
+  {
+    "id": "G47",
+    "garbled_name": "?????? Cordis ???????",
+    "status": "verification_pending",
+    "pr": null,
+    "acceptance_test_entries": [
+      "scripts/gen-third-party-notices.spec.ts"
+    ],
+    "reconstructed_name": "生成并校验第三方许可证声明"
+  },
+  {
+    "id": "G48",
+    "garbled_name": "Office ?????????",
+    "status": "passed",
+    "pr": null,
+    "acceptance_test_entries": [
+      "packages/bundle/web-app/tests/desktop-office.spec.ts"
+    ],
+    "reconstructed_name": "验证桌面 Office 能力随包装配与交付"
+  },
+  {
+    "id": "G49",
+    "garbled_name": "??? TS ?????????????",
+    "status": "passed",
+    "pr": null,
+    "acceptance_test_entries": [
+      "scripts/client-tsconfig.spec.ts"
+    ],
+    "reconstructed_name": "校验客户端 TypeScript 配置与项目引用约束"
+  },
+  {
+    "id": "G50",
+    "garbled_name": "?????????????",
+    "status": "passed",
+    "pr": null,
+    "acceptance_test_entries": [
+      "packages/sdk/server/tests/resume.spec.ts"
+    ],
+    "reconstructed_name": "验证 SDK 服务端会话恢复与权限沙箱审批策略"
+  },
+  {
+    "id": "G51",
+    "garbled_name": "???????????",
+    "status": "passed",
+    "pr": null,
+    "acceptance_test_entries": [
+      "packages/boot/plugin-market/tests/configuration.spec.ts"
+    ],
+    "reconstructed_name": "校验插件市场配置项与启用策略"
+  },
+  {
+    "id": "G52",
+    "garbled_name": "???????????",
+    "status": "passed",
+    "pr": null,
+    "acceptance_test_entries": [
+      "packages/client/ui-sidebar-right/tests/expand-button.client.spec.tsx"
+    ],
+    "reconstructed_name": "完善右侧栏展开按钮与 Tooltip 可访问性"
+  },
+  {
+    "id": "G56",
+    "garbled_name": "????????",
+    "status": "passed",
+    "pr": null,
+    "acceptance_test_entries": [
+      "packages/web/web/tests/address-policy.spec.ts"
+    ],
+    "reconstructed_name": "校验 Web 地址策略与模块图/文档图访问边界"
+  },
+  {
+    "id": "G53",
+    "garbled_name": "????????",
+    "status": "verification_pending",
+    "pr": null,
+    "acceptance_test_entries": [
+      "scripts/doc-standard.spec.ts"
+    ],
+    "reconstructed_name": "校验文档规范与 vendor/hmr 到 boot/hmr 的归属约束"
+  },
+  {
+    "id": "G57",
+    "garbled_name": "ASAR ??????",
+    "status": "passed",
+    "pr": null,
+    "acceptance_test_entries": [
+      "scripts/primary-runtime/prune-python-tests.spec.ts"
+    ],
+    "reconstructed_name": "验证主运行时 Python 裁剪与 ASAR unpacked 放置策略"
+  },
+  {
+    "id": "G59",
+    "garbled_name": "AppContainer ??????",
+    "status": "passed",
+    "pr": null,
+    "acceptance_test_entries": [
+      "packages/subprocess/win32-process/tests/app-container.spec.ts"
+    ],
+    "reconstructed_name": "验证 Windows AppContainer 网络与 ACL 沙箱隔离（exit 10/20）"
+  },
+  {
+    "id": "G58",
+    "garbled_name": "??????????",
+    "status": "verification_pending",
+    "pr": null,
+    "acceptance_test_entries": [
+      "packages/boot/plugin-market/tests/repository-address.spec.ts"
+    ],
+    "reconstructed_name": "加固插件市场私有仓库地址策略与 DNS 校验"
+  },
+  {
+    "id": "G55",
+    "garbled_name": "???????????",
+    "status": "verification_pending",
+    "pr": null,
+    "acceptance_test_entries": [
+      "packages/test-support/client-runtime/tests/assembly-test-client.client.spec.ts"
+    ],
+    "reconstructed_name": "验证客户端测试运行时装配与官方品牌模块"
+  },
+  {
+    "id": "G54",
+    "garbled_name": "???????????",
+    "status": "passed",
+    "pr": null,
+    "acceptance_test_entries": [
+      "packages/guard/repeat-tool-reminder/tests/repeat-tool-reminder.spec.ts"
+    ],
+    "reconstructed_name": "校验重复工具提醒守卫的次数阈值与提示行为"
+  }
+]
