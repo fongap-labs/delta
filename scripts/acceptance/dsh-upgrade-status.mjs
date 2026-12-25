@@ -113,7 +113,8 @@ export function validationReportMatchesRun(report, workflowRun, lock) {
   const candidateSha = candidate?.commit_sha
   return report?.tier === tier
     && report?.target?.repository === TARGET_REPO
-    && report?.target?.branch === TARGET_BRANCH
+    && ['main', 'custom'].includes(report?.target?.branch)
+    && report?.target?.branch === workflowRun.headBranch
     && report?.upstream?.repository === UPSTREAM_REPO
     && report?.upstream?.version === lock.version
     && report?.upstream?.tag === lock.tag
@@ -123,7 +124,7 @@ export function validationReportMatchesRun(report, workflowRun, lock) {
     && FULL_SHA.test(candidateSha ?? '')
     && report?.execution?.run_id === String(workflowRun.databaseId)
     && report?.execution?.verifier_sha === workflowRun.headSha
-    && report?.execution?.workflow_ref === `${TARGET_REPO}/.github/workflows/dsh-upstream-validation.yml@refs/heads/${TARGET_BRANCH}`
+    && report?.execution?.workflow_ref === `${TARGET_REPO}/.github/workflows/dsh-upstream-validation.yml@refs/heads/${workflowRun.headBranch}`
     && ['PASS', 'FAIL', 'BLOCKED', 'REVIEW_REQUIRED'].includes(report?.overall_status)
 }
 
@@ -142,7 +143,7 @@ function validationReportFiles(root) {
 
 function downloadValidationReports(runs, lock) {
   const relevant = runs.filter(run =>
-    run.headBranch === 'main'
+    ['main', 'custom'].includes(run.headBranch)
     && run.event === 'workflow_dispatch'
     && validationTierFromTitle(run.displayTitle, lock.version) !== null)
   if (relevant.length === 0) return []
@@ -256,7 +257,7 @@ export function parseValidationTiers(runs, version, commitSha) {
   const tiers = {}
   for (const tier of ['L1', 'L2', 'L3']) {
     const matching = (Array.isArray(runs) ? runs : [])
-      .filter(run => run?.headBranch === 'main'
+      .filter(run => ['main', 'custom'].includes(run?.headBranch)
         && run?.event === 'workflow_dispatch'
         && validationTierFromTitle(run?.displayTitle, version) === tier)
       .sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt))
