@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-25T13:51:37.712Z",
+  "last_updated": "2026-12-25T13:53:08.378Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -44007,6 +44007,54 @@
               "input_fingerprint": "sha256:c248ee021ccec8bca217dd8ed1402edb93345fe9ae186b802897e49b7e3522ef",
               "recorded_at": "2026-12-24T21:55:53.109Z",
               "pr": null
+            },
+            {
+              "source_sha": "e561d6e8f6d995af20bfe9c380b46d0d490e68e9",
+              "command": "node scripts/acceptance/dsh-engine-mirror.mjs --self-test",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:77f128df1a8aa28e5177f674f2a5689b04a9b88314a0bac12885686e12a9bd08",
+              "input_fingerprint": "sha256:c248ee021ccec8bca217dd8ed1402edb93345fe9ae186b802897e49b7e3522ef",
+              "recorded_at": "2026-12-25T13:51:39.373Z",
+              "pr": null
+            },
+            {
+              "source_sha": "e561d6e8f6d995af20bfe9c380b46d0d490e68e9",
+              "command": "node --test scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:188c00b281c3c2e6d2d27235f641bb79c2be03470bc140327966fc4c0022fd8e",
+              "input_fingerprint": "sha256:c248ee021ccec8bca217dd8ed1402edb93345fe9ae186b802897e49b7e3522ef",
+              "recorded_at": "2026-12-25T13:52:10.671Z",
+              "pr": null
+            },
+            {
+              "source_sha": "e561d6e8f6d995af20bfe9c380b46d0d490e68e9",
+              "command": "node --check scripts/acceptance/dsh-engine-mirror-audit.mjs",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "input_fingerprint": "sha256:c248ee021ccec8bca217dd8ed1402edb93345fe9ae186b802897e49b7e3522ef",
+              "recorded_at": "2026-12-25T13:52:10.731Z",
+              "pr": null
+            },
+            {
+              "source_sha": "e561d6e8f6d995af20bfe9c380b46d0d490e68e9",
+              "command": "node --check scripts/acceptance/dsh-mirror-app-identity.mjs",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror.spec.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "input_fingerprint": "sha256:c248ee021ccec8bca217dd8ed1402edb93345fe9ae186b802897e49b7e3522ef",
+              "recorded_at": "2026-12-25T13:52:10.786Z",
+              "pr": null
             }
           ]
         },
@@ -44174,6 +44222,42 @@
               "artifact_digest": "sha256:5cdb5f9244c5aa5f3d0cfea5a85cb337f76a5a2a8962b52682bd846e0d2505d2",
               "input_fingerprint": "sha256:8144035b00ac3e90d1c76d80a23765bced0bec509d8884fa7790ebf31c36c957",
               "recorded_at": "2026-12-24T21:56:55.905Z",
+              "pr": null
+            },
+            {
+              "source_sha": "e561d6e8f6d995af20bfe9c380b46d0d490e68e9",
+              "command": "node scripts/acceptance/p8-engine-rebuild.mjs",
+              "test_entry": "scripts/acceptance/p8-engine-rebuild.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f26f59fb1bd51f317558210a8bd659806a450fd2f67cd623837ec9b1d99fa4ab",
+              "input_fingerprint": "sha256:4e1a245fffee55ecc7c5a1c5fe757177af56689ddf2301e1b600fef87b426e6d",
+              "recorded_at": "2026-12-25T13:52:11.421Z",
+              "pr": null
+            },
+            {
+              "source_sha": "e561d6e8f6d995af20bfe9c380b46d0d490e68e9",
+              "command": "node scripts/acceptance/dsh-upgrade-status.mjs --assert-validation",
+              "test_entry": "scripts/acceptance/p8-engine-rebuild.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:3a224ea58165f7035aa8901e3fc967da4bb2dcd6bbfd2502e3e4260da5a6e0e2",
+              "input_fingerprint": "sha256:4e1a245fffee55ecc7c5a1c5fe757177af56689ddf2301e1b600fef87b426e6d",
+              "recorded_at": "2026-12-25T13:52:36.854Z",
+              "pr": null
+            },
+            {
+              "source_sha": "e561d6e8f6d995af20bfe9c380b46d0d490e68e9",
+              "command": "node scripts/acceptance/dsh-upgrade-fault-matrix.mjs",
+              "test_entry": "scripts/acceptance/p8-engine-rebuild.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:5cdb5f9244c5aa5f3d0cfea5a85cb337f76a5a2a8962b52682bd846e0d2505d2",
+              "input_fingerprint": "sha256:4e1a245fffee55ecc7c5a1c5fe757177af56689ddf2301e1b600fef87b426e6d",
+              "recorded_at": "2026-12-25T13:53:08.378Z",
               "pr": null
             }
           ]
