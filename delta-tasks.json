@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-25T13:56:05.009Z",
+  "last_updated": "2026-12-25T13:56:52.579Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -43625,6 +43625,42 @@
               "input_fingerprint": "sha256:ee3b5c0634c3d524ace2d8ea9f6fef17e0b4d913129d6c819ce27f776243b176",
               "recorded_at": "2026-12-25T06:35:01.537Z",
               "pr": null
+            },
+            {
+              "source_sha": "f200beb9f944f49d01af3b785249e78072a8f942",
+              "command": "pnpm run verify-default-product-isolation",
+              "test_entry": "scripts/verify-default-product-isolation.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:97684704591c2dc16925d85f7cc908a584705f053bba741c86eb5d176489bd71",
+              "input_fingerprint": "sha256:464c8a0ad3d56f4d3240ad37c5d39158675ae33a67c12bc7012a5c1f9df47ef2",
+              "recorded_at": "2026-12-25T13:56:21.964Z",
+              "pr": null
+            },
+            {
+              "source_sha": "f200beb9f944f49d01af3b785249e78072a8f942",
+              "command": "pnpm run verify-official-bundle-catalog",
+              "test_entry": "scripts/verify-default-product-isolation.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:bcc42da6370a15ad8d97b4864a4854cdd0cce7ce9c0fbbaf7023e7d561478df8",
+              "input_fingerprint": "sha256:464c8a0ad3d56f4d3240ad37c5d39158675ae33a67c12bc7012a5c1f9df47ef2",
+              "recorded_at": "2026-12-25T13:56:24.728Z",
+              "pr": null
+            },
+            {
+              "source_sha": "f200beb9f944f49d01af3b785249e78072a8f942",
+              "command": "pnpm run verify-product-use",
+              "test_entry": "scripts/verify-default-product-isolation.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:cca7808f04c1d047be5020a6b48886cfe96f7c713fd86a6e429b5baa9fcd79cd",
+              "input_fingerprint": "sha256:464c8a0ad3d56f4d3240ad37c5d39158675ae33a67c12bc7012a5c1f9df47ef2",
+              "recorded_at": "2026-12-25T13:56:48.720Z",
+              "pr": null
             }
           ]
         },
@@ -43700,6 +43736,18 @@
               "artifact_digest": "sha256:b36a75ee40cb44c54a2b1ef519c9032c3fcea373051b2b37ed86b9c75bf704b0",
               "input_fingerprint": "sha256:d065d22387ba4ae4302510969eab6f45719ed49d6559fb83976840f711eeb1bf",
               "recorded_at": "2026-12-25T06:35:04.851Z",
+              "pr": null
+            },
+            {
+              "source_sha": "f200beb9f944f49d01af3b785249e78072a8f942",
+              "command": "node node_modules/vitest/vitest.mjs run packages/client/ui-plugin-manager/tests/presentation.client.spec.ts --reporter=dot",
+              "test_entry": "packages/client/ui-plugin-manager/tests/presentation.client.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:1824abbe250411d3169217327d2682a85ef71e572f53ec1f553080e6e349a059",
+              "input_fingerprint": "sha256:d065d22387ba4ae4302510969eab6f45719ed49d6559fb83976840f711eeb1bf",
+              "recorded_at": "2026-12-25T13:56:50.673Z",
               "pr": null
             }
           ]
@@ -43899,6 +43947,42 @@
               "artifact_digest": "sha256:d1ac102be44d8c0ba1934a4a3df852d90d6fc9ac4fa577dbd8d381f73c9a2d05",
               "input_fingerprint": "sha256:fd947ff13eaaf297ba329b8e3f6ae0b0a325f9caec0ef4024f46221344301650",
               "recorded_at": "2026-12-25T06:35:06.817Z",
+              "pr": null
+            },
+            {
+              "source_sha": "f200beb9f944f49d01af3b785249e78072a8f942",
+              "command": "node scripts/acceptance/research-source-audit.mjs",
+              "test_entry": "scripts/acceptance/research-source-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:2eb8ecf2c07a309cc22c792a06b98a71c0cfcf931b130323687a6116936854fc",
+              "input_fingerprint": "sha256:fd947ff13eaaf297ba329b8e3f6ae0b0a325f9caec0ef4024f46221344301650",
+              "recorded_at": "2026-12-25T13:56:50.824Z",
+              "pr": null
+            },
+            {
+              "source_sha": "f200beb9f944f49d01af3b785249e78072a8f942",
+              "command": "node scripts/acceptance/research-boundary.mjs",
+              "test_entry": "scripts/acceptance/research-source-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:fbf35b2b8e82e3923b5592b81936b1b904598f29dda21e8a6b48457cf87d63de",
+              "input_fingerprint": "sha256:fd947ff13eaaf297ba329b8e3f6ae0b0a325f9caec0ef4024f46221344301650",
+              "recorded_at": "2026-12-25T13:56:50.890Z",
+              "pr": null
+            },
+            {
+              "source_sha": "f200beb9f944f49d01af3b785249e78072a8f942",
+              "command": "node node_modules/vitest/vitest.mjs run packages/delta/research/tests/schema-compat.spec.ts --reporter=dot",
+              "test_entry": "scripts/acceptance/research-source-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:18d2389f649ecaa88866659c3adcf4b42878d63d518b1023668dff94e0efed11",
+              "input_fingerprint": "sha256:fd947ff13eaaf297ba329b8e3f6ae0b0a325f9caec0ef4024f46221344301650",
+              "recorded_at": "2026-12-25T13:56:52.579Z",
               "pr": null
             }
           ]
