@@ -41,7 +41,7 @@
 | `engine/dah` | **远端不存在** | 名称可用性核查见 §4 |
 
 - `git merge-base origin/main origin/custom` **无输出**：`main`（原 Delta Native）与 `custom` 为**无共同祖先的独立历史**，印证 AGENT_CONTEXT.md“不得混用两条分支的历史”。
-- remote origin: `https://fongap@github.com/fongap-labs/delta.git`（fetch/push）。
+- remote origin: `https://github.com/fongap-labs/delta.git`（凭据省略，fetch/push）。
 
 ### fongap-labs/action-worker（默认分支 `main`，公开）
 
