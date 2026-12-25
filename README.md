@@ -4,7 +4,7 @@
 
 # Delta
 
-本地优先、开放扩展、隐私受控的通用智能工作平台，支持多模型与多 Agent 协同，在经许可导入的成熟 Agent 架构上构建，由 Delta 自主掌握产品范围、数据边界、权限策略和发行方向。
+本地优先、开放扩展、隐私受控的通用智能工作平台，面向办公、研究、创作、编程、自驱五大能力，支持多模型与多 Agent 协同，在经许可导入的成熟 Agent 架构上构建，由 Delta 自主掌握产品范围、数据边界、权限策略和发行方向。
 
 <!-- README badges: generated centrally at fongap-labs/action-worker/governance/readme-badges. Do not edit colors locally. -->
 [![CI](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ffongap-labs%2Faction-worker%2Faw-state%2Fbadges%2Fv1%2Fdelta%2Fcustom%2Fnotify-action-worker.yml.json)](https://github.com/fongap-labs/delta/actions/workflows/notify-action-worker.yml) [![License](https://img.shields.io/badge/License-MIT-005A9C?style=flat-square&labelColor=15171B)](LICENSE) [![Platform](https://img.shields.io/badge/Platform-Windows-2458CC?style=flat-square&labelColor=15171B)](#快速开始)
@@ -15,11 +15,11 @@
 
 ## 项目定位
 
-Delta 是运行在本机的通用智能工作平台（Agent），覆盖日常办公、研究分析、内容创作与 Coding，支持多模型和多 Agent 协同。它基于经许可导入的成熟 Agent 架构构建，同时由 Delta 掌握产品范围、数据边界、权限策略和发行方向；当前桌面实现为 Electron + React/TypeScript Web 前端 + TypeScript/Cordis 执行内核，目标架构为 Tauri 2 + Rust 系统底座，后者尚未交付。
+Delta 是运行在本机的通用智能工作平台（Agent），面向办公（文档与数据处理）、研究（资料检索与分析）、创作（内容生成与编辑）、编程（代码开发与维护）、自驱（目标驱动的自主任务与自动化）五大产品能力，支持多模型和多 Agent 协同。自驱贯穿其他四项能力，涵盖任务规划、定时与后台执行、状态恢复及成果验证，执行受权限和审批约束。它基于经许可导入的成熟 Agent 架构构建，同时由 Delta 掌握产品范围、数据边界、权限策略和发行方向；当前桌面实现为 Electron + React/TypeScript Web 前端 + TypeScript/Cordis 执行内核，目标架构为 Tauri 2 + Rust 系统底座，后者尚未交付。
 
 | 职责 | 原则 |
 |---|---|
-| 产品范围 | 办公、研究、创作与 Coding 共用同一 Agent 执行内核、权限控制与成果验证流程；能力状态以[能力矩阵](docs/delta/DELTA_CAPABILITY_MATRIX.md)为准，源码存在不等于已验收 |
+| 产品范围 | 办公、研究、创作、编程、自驱共用同一 Agent 执行内核、权限控制与成果验证流程；能力状态以[能力矩阵](docs/delta/DELTA_CAPABILITY_MATRIX.md)为准，源码存在不等于已验收 |
 | 数据边界 | 本地优先，不默认云同步；永久禁止产品遥测、行为追踪、会话/插件清单/诊断自动外传；联网仅由用户配置或操作触发，并遵循最小数据原则 |
 | 运行时权威 | Host 与 Agent 执行内核统一负责启动关闭、插件装配、工具权限、持久化与验证，不建立第二套生产 Runtime；Electron 是当前桌面实现，Tauri 2 + Rust 属于目标路线 |
 | 平台与发行 | 当前发行合同仅覆盖 Windows x64 便携包 `Delta-win-x64.zip`（根目录 `App/`、`Data/`、`Other/`）；Docker、macOS、Linux 与 Tauri 迁移不代表已交付 |
