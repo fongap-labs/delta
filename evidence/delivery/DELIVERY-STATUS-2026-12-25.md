@@ -1,7 +1,7 @@
 # Delta 产品架构重构交付状态报告（截至 P4，P5–P7 待授权）
 
 - 基线: `custom` @ `基线/施工提交（SHA 可由 git rev-parse 取得）`
-- 施工分支: `refactor/custom-runtime`（本地，未推送），已按最小切片形成 7 个本地提交（`基线/施工提交（SHA 可由 git rev-parse 取得）`、`基线/施工提交（SHA 可由 git rev-parse 取得）`、`基线/施工提交（SHA 可由 git rev-parse 取得）`、`基线/施工提交（SHA 可由 git rev-parse 取得）`、`基线/施工提交（SHA 可由 git rev-parse 取得）`、`基线/施工提交（SHA 可由 git rev-parse 取得）`、`基线/施工提交（SHA 可由 git rev-parse 取得）`），工作区干净；`evidence/` 下 25 份核查/验收报告
+- 施工分支: `refactor/custom-runtime`（本地，未推送），已按最小切片形成多个本地提交（完整序列见 `git log`），工作区干净；`evidence/` 下 30 余份核查/验收报告
 - 远端状态: delta 与 action-worker 零改动（SHA、Ruleset、PR、Release 均未变）
 - 冻结规范: 《Delta 产品架构重构与受控内核治理开发指令 01 2026-12-25.md》（未修改）
 
@@ -50,9 +50,9 @@
 
 ## 8. 未完成事项、风险与交付状态（§36.8）
 
-- **未完成**：P4 双向权限矩阵（Delta 拒绝/DSH 允许反例）、移动浏览器真实设备与 Docker 容器真实启动（本机无 `docker`/`docker compose` 命令，环境 BLOCKED）、PL10 Web/Docker 端真实验收、P5 中央治理准备、P6 正式分支切换（需人工授权）、P7 切换后验证与清理、§36 完整工程收益对比。
+- **未完成**：移动浏览器真实设备与 Docker 容器真实启动（本机无 `docker`/`docker compose` 命令，环境 BLOCKED）、PL10 Web/Docker 端真实验收、同源码基线同构建选项的安装包体积归因（当前便携版较历史产物大 352 MB，待同条件复测）、P5 切换实施、P6 正式分支切换（需人工授权）、P7 切换后验证与清理、§36 完整工程收益对比。P4 直接双向权限矩阵与静态/动态性能对比已取得真实证据。
 - **如实 FAIL（环境限制，未跳过/未伪造）**：`manager.spec.ts` 4 项外部 Git/pnpm 5000ms 超时与 EPERM；`app-boot` 6/5687 与 `plugin-reference.spec.ts` 1 项 Windows symlink 权限；办公双入口门禁 2 blocked（对应能力由真实专项脚本通过）。
-- **台账证据 HEAD 历史绑定**：本地施工分支新增提交后，`delta-task-verify --validate` 报 27 项验收输入/HEAD 绑定失效；已按官方 `--record` 真实重录并全部通过 7 项（G108、G42、G62、G64、G75、G77、G78，见 `基线/施工提交（SHA 可由 git rev-parse 取得）`），其余 20 项待按官方入口重录（**REVIEW_REQUIRED**，不伪造通过）。
+- **台账证据 HEAD 历史绑定（已收口）**：27 项失效证据已按官方 `--record` 全部真实重录通过；G71 自引用死锁经人工授权移除前 2 条命令并拆分为 G71/G109/G110 三个可录制切片（命令总数与语义不变），123 项任务 `delta-task-verify --validate` 全通过（exit 0）。`--sync` 因 V8 fatal error 中断后以官方库 `hasValidPassingEvidence` 核验恢复三切片状态，未伪造证据。
 - **风险**：Node 引擎补丁差异（正式包 `>=26.13.1` vs 本地 `v26.13.0`）；nodejs.org/GitHub Release/外部 Git 不可达（已以 sha256 校验镜像缓存解除本地打包）；真实设备验收缺失。
 - **交付状态**：P0A–P0D、P1（含 §24.1）、P2 四切片及 P4 部分专项已取得真实证据；**不宣告整体重构完成**，等待 P4 剩余专项、P5 准备与 P6 人工授权。
 
