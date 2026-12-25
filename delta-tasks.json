@@ -21005,7 +21005,7 @@
         "G109",
         "G110"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "pr": null,
       "blocked_reason": null,
       "notes": "对应统一架构指令第 10 节 P1.11 与第 38 节；集中验收通过在记录中放行 P1，之前 P1 修订任务停留在 verification_pending。 2026-12-19 审计重开：原证据仅覆盖静态门禁和少量单测，缺少 T1—T8 集中验收及 F01—F07 全部必需项的真实证据；集中验收全部通过前不得放行。",
@@ -38910,7 +38910,7 @@
       "depends_on": [
         "G70"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "acceptance": [
         {
           "id": "G109-A01",
@@ -39251,7 +39251,7 @@
       "depends_on": [
         "G70"
       ],
-      "status": "verification_pending",
+      "status": "passed",
       "acceptance": [
         {
           "id": "G110-A01",
