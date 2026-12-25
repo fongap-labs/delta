@@ -1,6 +1,5 @@
-// One trigger-anchored stat dialog seat shared by the Turn-stat pills
-// (TurnUsagePanel) and the composer-dock session stats pills (StatsPills.tsx);
-// the matching dialog surface skin lives in stat-dialog.module.css.
+// One trigger-anchored stat dialog seat used by the composer-dock session
+// stats pills (StatsPills.tsx); the dialog skin lives in stat-dialog.module.css.
 
 import { useEffect, useId, useRef, useState, type MutableRefObject } from 'react'
 import { useDismissOnOutsidePointer } from '@deepseek-ai/dsh-client-ui-primitives'

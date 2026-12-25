@@ -86,10 +86,12 @@ it('does not persist update cleanup diagnostics or activate qualification journa
 })
 
 it('wires the Delta brand icon into Windows windows, taskbar and both portable executables', () => {
-  expect(desktop).toContain('icon: nativeImage.createFromPath(windowsBrandIconPath())')
+  expect(desktop).toContain('...(brandIcon ? { icon: brandIcon } : {})')
+  expect(desktop).toContain('...(quitIcon ? { icon: quitIcon } : {})')
   expect(desktop).toContain('const trayIconPath = windowsBrandIconPath()')
-  expect(desktop).toContain("join(app.getAppPath(), 'resources', 'tray-windows.ico')")
+  expect(desktop).toContain("join(app.getAppPath(), 'resources', 'delta-brand', 'delta.ico')")
   expect(desktop).toContain("join(process.resourcesPath, 'tray.ico')")
+  expect(desktop).toContain("console.warn('desktop brand icon: unavailable', path)")
   const builder = readFileSync(new URL('../delta-electron-builder.config.mjs', import.meta.url), 'utf8')
   expect(builder).toContain('signAndEditExecutable: true')
   expect(builder).toContain("'./resources/delta-brand/delta.ico'")

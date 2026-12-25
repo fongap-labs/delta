@@ -27,6 +27,7 @@ import {
   session,
   shell,
   type IpcMainInvokeEvent,
+  type NativeImage,
   type MenuItemConstructorOptions,
 } from 'electron'
 import { resolveDesktopPaths } from './paths.ts'
@@ -144,7 +145,17 @@ protocol.registerSchemesAsPrivileged([{
 function windowsBrandIconPath(): string {
   return app.isPackaged
     ? join(process.resourcesPath, 'tray.ico')
-    : join(app.getAppPath(), 'resources', 'tray-windows.ico')
+    : join(app.getAppPath(), 'resources', 'delta-brand', 'delta.ico')
+}
+
+function windowsBrandIcon(): NativeImage | undefined {
+  const path = windowsBrandIconPath()
+  const image = nativeImage.createFromPath(path)
+  if (image.isEmpty()) {
+    console.warn('desktop brand icon: unavailable', path)
+    return undefined
+  }
+  return image
 }
 
 interface RuntimeResources {
@@ -211,15 +222,14 @@ function platformLoginUrl(authorizeUrl: string): string {
 }
 
 function createWindow(preload: string, show = false, primary = false, isMandatoryOverlayEnabled = false): BrowserWindow {
+  const brandIcon = process.platform === 'win32' ? windowsBrandIcon() : undefined
   const window = new BrowserWindow({
     width: DESKTOP_DESIGN.windows.width,
     height: DESKTOP_DESIGN.windows.height,
     minWidth: DESKTOP_DESIGN.windows.minWidth,
     minHeight: DESKTOP_DESIGN.windows.minHeight,
     show,
-    ...(process.platform === 'win32' ? {
-      icon: nativeImage.createFromPath(windowsBrandIconPath()),
-    } : {}),
+    ...(brandIcon ? { icon: brandIcon } : {}),
     ...(process.platform === 'win32' && primary ? {
       backgroundColor: chromeFallbackFill(),
       titleBarStyle: 'hidden' as const,
@@ -1161,6 +1171,7 @@ async function main(): Promise<void> {
     ? new DesktopBackgroundNotice({ markerPath: join(app.getPath('userData'), 'background-close-confirmed'),
       locale: () => locale, show: ordinaryMessageBox, focus: () => { updateDialog.focus() } })
     : undefined
+  const quitIcon = process.platform === 'win32' ? windowsBrandIcon() : undefined
   const quitConfirmation = new DesktopQuitConfirmation({
     locale: () => locale,
     inspect: () => backend.host?.inspectQuit(),
@@ -1169,7 +1180,7 @@ async function main(): Promise<void> {
     focus: () => { if (process.platform === 'darwin') app.focus({ steal: true }); else updateDialog.focus() },
     // The task dialog draws its main icon at the system icon size; the multi-size ICO yields that
     // size directly, where the 1024 px PNG would be scaled down by GDI.
-    ...(process.platform === 'win32' ? { icon: nativeImage.createFromPath(trayIconPath) } : {}),
+    ...(quitIcon ? { icon: quitIcon } : {}),
   })
 
   if (process.platform === 'win32') {

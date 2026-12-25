@@ -16,6 +16,7 @@ type InvokeEvent = { sender?: unknown; senderFrame: { url: string } }
 type InvokeHandler = (event: InvokeEvent, ...args: unknown[]) => unknown
 
 const fileDrag = vi.hoisted(() => ({ dispose: vi.fn<() => Promise<void>>(), install: vi.fn() }))
+const brandIcon = vi.hoisted(() => ({ empty: false }))
 vi.mock('../src/file-drag.ts', () => ({ installDesktopFileDrag: () => { fileDrag.install(); return fileDrag.dispose } }))
 
 vi.mock('../src/web-document.ts', () => ({
@@ -304,7 +305,7 @@ vi.mock('electron', () => ({
   protocol: { registerSchemesAsPrivileged: vi.fn(), handle: harness.protocolHandle },
   powerMonitor: harness.powerMonitor,
   Tray: harness.FakeTray,
-  nativeImage: { createFromPath: (path: string) => ({ path }) },
+  nativeImage: { createFromPath: (path: string) => ({ path, isEmpty: () => brandIcon.empty }) },
 }))
 vi.mock('../src/background-notice.ts', () => ({ DesktopBackgroundNotice: class {
   constructor(options: { markerPath: string }) { harness.backgroundNotice.markerPath = options.markerPath }
@@ -1174,8 +1175,24 @@ describe('desktop main startup', () => {
     await harness.preparing.promise
     const expected = packaged
       ? join(process.resourcesPath, 'tray.ico')
-      : join(harness.app.getAppPath(), 'resources', 'tray-windows.ico')
-    expect(harness.windows[0]!.options.icon).toEqual({ path: expected })
+      : join(harness.app.getAppPath(), 'resources', 'delta-brand', 'delta.ico')
+    expect(harness.windows[0]!.options.icon).toMatchObject({ path: expected })
+    expect((harness.windows[0]!.options.icon as { isEmpty?: unknown }).isEmpty).toBeTypeOf('function')
+  })
+
+  it('warns and omits the Windows window icon when the brand ICO cannot be loaded', async () => {
+    vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
+    brandIcon.empty = true
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      await import('../src/main.ts')
+      await harness.preparing.promise
+      expect(harness.windows[0]!.options.icon).toBeUndefined()
+      expect(warn).toHaveBeenCalledWith('desktop brand icon: unavailable', expect.stringContaining('tray.ico'))
+    } finally {
+      brandIcon.empty = false
+      warn.mockRestore()
+    }
   })
 
   describe.each(['win32', 'darwin'] as const)('Host theme on %s', (platform) => {
@@ -1717,7 +1734,7 @@ describe('desktop main startup', () => {
     const host = await readyWorkspace()
     const window = harness.windows[0]!
     expect(harness.trays).toHaveLength(1)
-    expect(harness.trays[0]!.image).toEqual({ path: join('desktop-test-resources', 'tray.ico') })
+    expect(harness.trays[0]!.image).toMatchObject({ path: join('desktop-test-resources', 'tray.ico') })
     expect(harness.backgroundNotice.markerPath).toBe(join(harness.app.getPath('userData'), 'background-close-confirmed'))
     window.show.mockClear()
     window.close()

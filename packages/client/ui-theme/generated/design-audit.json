@@ -14,8 +14,8 @@
       "legacyDesignTokens": 0,
       "deepSeekDesignTokens": 0,
       "unauthorizedDesignLiterals": 0,
-      "sourceFilesScanned": 3451,
-      "visualSourceFilesAudited": 2107,
+      "sourceFilesScanned": 3448,
+      "visualSourceFilesAudited": 2105,
       "independentDesignExports": 1,
       "independentColorPaletteFiles": 0
     },
