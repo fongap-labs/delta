@@ -13,8 +13,19 @@
 | 引擎或适配器异常时安全失败 | `engine-process-contract.mjs` 异常退出上报与清理；`boot` 启动审计隔离告警、插件加载失败关闭 | 通过 |
 | 三大形态与不同来源插件安全底线一致 | `network-boundary.mjs` 3/3、`office-boundary.mjs`、`native-plugin-isolation.mjs`、PL3/PL4 矩阵 | 通过（桌面/Headless + 单测；Web/Docker 真机待验） |
 
-## 边界与未闭环
+## 直接双向交叉矩阵（已补齐，真实运行）
 
-上述为**已真实运行的组合证据**，不等同于单一双引擎交叉矩阵测试（同一工具调用同时注入「Delta 拒绝/DSH 允许」与「Delta 允许/DSH 拒绝」两个相反决策的自动化用例）。该直接交叉矩阵仍需以真实 `ToolExecutionPipeline` 与执行侧拒绝注入补齐，故 §27.6 不标记为全量通过。
+`pnpm exec tsx evidence/p4/permission-cross-matrix.mjs`（调用真实 `ToolExecutionPipeline`、`executeToolBatch`、`ToolRuntime`、`NativeToolExecutor`，无模型）：
 
-Docker/移动浏览器真实设备安全验收仍为环境 BLOCKED。
+```text
+permission-cross-matrix: Delta deny + DSH allow: denied=true, bodyCalls=0
+permission-cross-matrix: Delta allow + DSH deny: denied=true, bodyCalls=0
+permission-cross-matrix: Delta allow + DSH allow (control): denied=false, bodyCalls=1
+permission-cross-matrix ok
+```
+
+Exit 0：双向任一拒绝均使工具体 0 次执行；双方允许对照执行 1 次。§27.6 双向拒绝特别验证项已取得直接交叉证据。
+
+## 剩余边界
+
+Docker/移动浏览器真实设备安全验收仍为环境 BLOCKED，三类形态（Desktop/Docker/Headless）在真实设备上的安全底线一致性仍不得提前标记通过。
