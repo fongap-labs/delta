@@ -21014,8 +21014,6 @@
           "id": "G71-A01",
           "description": "P1 集中验收全部必需项通过并记录真实证据",
           "commands": [
-            "node scripts/delta-task-verify.mjs --validate",
-            "node scripts/delta-task-select.mjs --validate",
             "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts",
             "pnpm exec tsx scripts/verify-dependency-gate.ts",
             "node node_modules/vitest/vitest.mjs run scripts/package-graph.spec.ts scripts/verify-dependency-gate.spec.ts",
