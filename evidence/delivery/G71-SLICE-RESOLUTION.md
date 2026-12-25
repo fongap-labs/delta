@@ -17,11 +17,11 @@
 
 | 切片 | 命令数 | 记录提交 | 结果 |
 |---|---|---|---|
-| G71 | 11 | `022ac80c` | 11/11 passed |
-| G109 | 17 | `17173c58` | 17/17 passed |
-| G110 | 1 | `0e04e29b` | `clean-environment-build.mjs` passed |
+| G71 | 11 | G71 切片 1 重录提交（见 `git log`） | 11/11 passed |
+| G109 | 17 | G109 切片 2 重录提交（见 `git log`） | 17/17 passed |
+| G110 | 1 | G110 切片 3 重录提交（见 `git log`） | `clean-environment-build.mjs` passed |
 
-拆分与清理提交 `668eee85` 后 `delta-task-verify --validate` 即报 `123 tasks verified`（状态同步前）；全部三段重录完成后执行官方 `--sync` 恢复任务状态并复验。
+拆分与清理提交后 `delta-task-verify --validate` 即报 `123 tasks verified`（状态同步前）；全部三段重录完成后执行官方 `--sync` 恢复任务状态并复验。
 
 ## 边界
 
