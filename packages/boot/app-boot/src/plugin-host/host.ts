@@ -339,31 +339,48 @@ function collectReadRoots(profileDir: string, resolution: RuntimeResolution, mod
   }
   add(profileDir)
   add(dirname(modulePath))
+  let workspaceRoot: string | undefined
   const packageRoot = findPackageRoot(dirname(fileURLToPath(import.meta.url)))
   if (packageRoot !== undefined) {
     add(packageRoot)
-    const workspaceRoot = findWorkspaceRoot(packageRoot)
+    const found = findWorkspaceRoot(packageRoot)
+    if (found !== undefined) workspaceRoot = canonicalDir(found)
     if (workspaceRoot !== undefined) add(workspaceRoot)
   }
   for (const entry of resolution.entries) add(entry.packageDir)
   for (const root of resolution.linkedRoots) add(root.realPath)
-  const byDrive = new Map<string, string[]>()
+  const canonicalProfile = canonicalDir(profileDir)
+  const roots = new Set<string>()
+  const outside: string[] = []
   for (const path of paths) {
+    if (workspaceRoot !== undefined && (path === workspaceRoot || path.startsWith(workspaceRoot + sep))) {
+      roots.add(workspaceRoot)
+    } else if (path === canonicalProfile || path.startsWith(canonicalProfile + sep)) {
+      roots.add(canonicalProfile)
+    } else {
+      outside.push(path)
+    }
+  }
+  const byDrive = new Map<string, string[]>()
+  for (const path of outside) {
     const root = parse(path).root.toLowerCase()
     const list = byDrive.get(root) ?? []
     list.push(path)
     byDrive.set(root, list)
   }
-  const roots: string[] = []
   for (const group of byDrive.values()) {
     const ancestor = commonAncestor(group)
-    if (ancestor !== undefined && ancestor !== parse(ancestor).root) {
-      roots.push(ancestor)
+    const crossesBoundary = ancestor !== undefined && (
+      (workspaceRoot !== undefined && workspaceRoot.startsWith(ancestor + sep))
+      || canonicalProfile.startsWith(ancestor + sep)
+    )
+    if (ancestor !== undefined && ancestor !== parse(ancestor).root && !crossesBoundary) {
+      roots.add(ancestor)
     } else {
-      roots.push(...group)
+      for (const path of group) roots.add(path)
     }
   }
-  return [...new Set(roots)]
+  return [...roots]
 }
 
 function errorText(value: unknown, fallback: string): string {

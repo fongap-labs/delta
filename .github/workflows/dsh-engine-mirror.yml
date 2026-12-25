@@ -25,7 +25,7 @@ concurrency:
 jobs:
   sync:
     name: Synchronize pure engine/dsh mirror
-    if: github.repository == 'fongap-labs/delta' && github.ref == 'refs/heads/custom'
+    if: github.repository == 'fongap-labs/delta' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:

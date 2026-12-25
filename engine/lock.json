@@ -11,7 +11,7 @@
   },
   "source": {
     "mode": "fixed-commit",
-    "tarball_integrity": null
+    "tarball_integrity": "sha256:ddae093cb441714092e8c32693771e16dbaafdf4a736d9c63be2389371b247d7"
   },
   "excluded": [
     "packages/experimental"

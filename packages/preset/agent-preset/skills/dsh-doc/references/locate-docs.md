@@ -10,7 +10,7 @@ When `cordis_inspect` is available, read the running version from the Host's `Ru
 
 ## Source checkout
 
-A source launch usually points `DSH_INSTALL_DIR` at `<root>/apps/cli`. Verify `<root>/pnpm-workspace.yaml`, the root package.json name `@deepseek-ai/dsh-root`, and the CLI package.json name `@deepseek-ai/dsh`. You can also locate a candidate root five levels up from the skill's real directory `<root>/packages/preset/agent-preset/skills/dsh-doc`, then verify the same markers; a matching directory name alone does not prove the running installation.
+A source launch usually points `DSH_INSTALL_DIR` at `<root>/apps/cli`. Verify `<root>/pnpm-workspace.yaml`, the root package.json name `delta` (upstream historical checkouts used `@deepseek-ai/dsh-root`), and the CLI package.json name `@deepseek-ai/dsh`. You can also locate a candidate root five levels up from the skill's real directory `<root>/packages/preset/agent-preset/skills/dsh-doc`, then verify the same markers; a matching directory name alone does not prove the running installation.
 
 Read `<root>/docs/user/index.md` and `<root>/docs/upgrade-guide/CHANGELOG.md`; `apps/cli/docs` need not exist in a checkout. Locate a package under packages by its exact `name` in the workspace `package.json` files, and read its README.md and the owning files under src/; do not assume every package resolves from apps/cli/node_modules. Use the verified CLI version and state where the checkout came from.
 

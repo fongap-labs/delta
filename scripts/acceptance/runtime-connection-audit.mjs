@@ -143,9 +143,16 @@ if (!existsSync(join(PROFILE, 'cordis.patch.yml')) || !existsSync(join(DATA_HOME
   const child = launchApp()
   try {
     await waitPage()
+    const storagePath = join(DATA_HOME, 'storages', 'workspace.json')
+    const initialized = () => {
+      if (!existsSync(storagePath)) return false
+      const state = JSON.parse(readFileSync(storagePath, 'utf8'))
+      const id = state.global?.defaultWorkspaceId
+      return typeof id === 'string' && state.tables?.workspaces?.[id] !== undefined
+    }
     const deadline = Date.now() + 120_000
-    while (!existsSync(join(DATA_HOME, 'storages', 'workspace.json')) && Date.now() < deadline) await sleep(1000)
-    if (!existsSync(join(DATA_HOME, 'storages', 'workspace.json'))) throw new Error('the desktop app did not initialize its workspace storage')
+    while (!initialized() && Date.now() < deadline) await sleep(1000)
+    if (!initialized()) throw new Error('the desktop app did not initialize its workspace storage')
   } finally {
     stopApp(child)
     await sleep(2000)
