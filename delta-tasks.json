@@ -21145,30 +21145,6 @@
           "evidence": [
             {
               "source_sha": "4c49f34481c24ad7e2c9bd38435377b7c9a2ab31",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:6af328d96130529965f197835e812410d8bcb499affea61839f3be8219709797",
-              "input_fingerprint": "sha256:89acf183a0c1bab2abb6c544ec270a32eda51796deb1dc70535f8786cb284640",
-              "recorded_at": "2026-12-22T07:54:24.390Z",
-              "pr": null
-            },
-            {
-              "source_sha": "4c49f34481c24ad7e2c9bd38435377b7c9a2ab31",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:e4ce9b2cd7780b4342422c638059d24ea86c9e002d65ab373252e572667e3622",
-              "input_fingerprint": "sha256:89acf183a0c1bab2abb6c544ec270a32eda51796deb1dc70535f8786cb284640",
-              "recorded_at": "2026-12-22T07:55:27.618Z",
-              "pr": null
-            },
-            {
-              "source_sha": "4c49f34481c24ad7e2c9bd38435377b7c9a2ab31",
               "command": "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts",
               "test_entry": "G61-G70 acceptance commands (aggregated)",
               "environment": "win32-x64 node-v26.13.0",
@@ -21513,30 +21489,6 @@
               "artifact_digest": "sha256:0a775b810c6b729862e16eb32da987dc265fef4182c8e4aaabf2b8077dd1d03c",
               "input_fingerprint": "sha256:89acf183a0c1bab2abb6c544ec270a32eda51796deb1dc70535f8786cb284640",
               "recorded_at": "2026-12-22T08:08:15.725Z",
-              "pr": null
-            },
-            {
-              "source_sha": "3500e921d66fcbdce1e9937b81a54956a886fa50",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:6af328d96130529965f197835e812410d8bcb499affea61839f3be8219709797",
-              "input_fingerprint": "sha256:89acf183a0c1bab2abb6c544ec270a32eda51796deb1dc70535f8786cb284640",
-              "recorded_at": "2026-12-22T08:10:43.407Z",
-              "pr": null
-            },
-            {
-              "source_sha": "3500e921d66fcbdce1e9937b81a54956a886fa50",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:e4ce9b2cd7780b4342422c638059d24ea86c9e002d65ab373252e572667e3622",
-              "input_fingerprint": "sha256:89acf183a0c1bab2abb6c544ec270a32eda51796deb1dc70535f8786cb284640",
-              "recorded_at": "2026-12-22T08:11:41.931Z",
               "pr": null
             },
             {
@@ -21889,30 +21841,6 @@
             },
             {
               "source_sha": "d81e7ad01d35ebfc9ddb1eecac4b74a1f8820cf0",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:6af328d96130529965f197835e812410d8bcb499affea61839f3be8219709797",
-              "input_fingerprint": "sha256:df163c57a65fa3c4a984598d3e4edb19d0a7e4d6c4790a51ea1aa659c93c710d",
-              "recorded_at": "2026-12-22T10:40:55.711Z",
-              "pr": null
-            },
-            {
-              "source_sha": "d81e7ad01d35ebfc9ddb1eecac4b74a1f8820cf0",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:e4ce9b2cd7780b4342422c638059d24ea86c9e002d65ab373252e572667e3622",
-              "input_fingerprint": "sha256:df163c57a65fa3c4a984598d3e4edb19d0a7e4d6c4790a51ea1aa659c93c710d",
-              "recorded_at": "2026-12-22T10:42:29.411Z",
-              "pr": null
-            },
-            {
-              "source_sha": "d81e7ad01d35ebfc9ddb1eecac4b74a1f8820cf0",
               "command": "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts",
               "test_entry": "G61-G70 acceptance commands (aggregated)",
               "environment": "win32-x64 node-v26.13.0",
@@ -22257,30 +22185,6 @@
               "artifact_digest": "sha256:6e68a649670e62b087931839b728bdbd58dad5ff4043ef97b442c6f1f8bfc84f",
               "input_fingerprint": "sha256:df163c57a65fa3c4a984598d3e4edb19d0a7e4d6c4790a51ea1aa659c93c710d",
               "recorded_at": "2026-12-22T11:01:17.154Z",
-              "pr": null
-            },
-            {
-              "source_sha": "7582f51cd1ccc589563180b1831d920f9915c560",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:6af328d96130529965f197835e812410d8bcb499affea61839f3be8219709797",
-              "input_fingerprint": "sha256:5728519d4367e3c369fe73492c9924c28da3c085eb0b25724f36d20ddc7b5cc8",
-              "recorded_at": "2026-12-22T11:54:35.480Z",
-              "pr": null
-            },
-            {
-              "source_sha": "7582f51cd1ccc589563180b1831d920f9915c560",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:e4ce9b2cd7780b4342422c638059d24ea86c9e002d65ab373252e572667e3622",
-              "input_fingerprint": "sha256:5728519d4367e3c369fe73492c9924c28da3c085eb0b25724f36d20ddc7b5cc8",
-              "recorded_at": "2026-12-22T11:56:36.839Z",
               "pr": null
             },
             {
@@ -22633,30 +22537,6 @@
             },
             {
               "source_sha": "7582f51cd1ccc589563180b1831d920f9915c560",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:6af328d96130529965f197835e812410d8bcb499affea61839f3be8219709797",
-              "input_fingerprint": "sha256:5728519d4367e3c369fe73492c9924c28da3c085eb0b25724f36d20ddc7b5cc8",
-              "recorded_at": "2026-12-22T12:31:05.362Z",
-              "pr": null
-            },
-            {
-              "source_sha": "7582f51cd1ccc589563180b1831d920f9915c560",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:e4ce9b2cd7780b4342422c638059d24ea86c9e002d65ab373252e572667e3622",
-              "input_fingerprint": "sha256:5728519d4367e3c369fe73492c9924c28da3c085eb0b25724f36d20ddc7b5cc8",
-              "recorded_at": "2026-12-22T12:33:10.776Z",
-              "pr": null
-            },
-            {
-              "source_sha": "7582f51cd1ccc589563180b1831d920f9915c560",
               "command": "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts",
               "test_entry": "G61-G70 acceptance commands (aggregated)",
               "environment": "win32-x64 node-v26.13.0",
@@ -23001,30 +22881,6 @@
               "artifact_digest": "sha256:9aecb18fccae93cd1df83589a689383edddd383cbda9db94a0bc422ea3734ab4",
               "input_fingerprint": "sha256:5728519d4367e3c369fe73492c9924c28da3c085eb0b25724f36d20ddc7b5cc8",
               "recorded_at": "2026-12-22T13:04:32.482Z",
-              "pr": null
-            },
-            {
-              "source_sha": "a77d28b6503e5565d01b710540a91d413a220992",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:616ac479ad9276ad4785b7438c59ec3d87ebdf2e380aae402d291091f425e9a6",
-              "input_fingerprint": "sha256:7f76c33896a3f7a2b084f6b75189b1287bd7f4150d77099d0c43639c6672c777",
-              "recorded_at": "2026-12-22T13:38:27.912Z",
-              "pr": null
-            },
-            {
-              "source_sha": "a77d28b6503e5565d01b710540a91d413a220992",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:2c212d8b5b8f60ce3424d326b8af542a0e2463dcf3f4a10554e640c1f45c56dd",
-              "input_fingerprint": "sha256:7f76c33896a3f7a2b084f6b75189b1287bd7f4150d77099d0c43639c6672c777",
-              "recorded_at": "2026-12-22T13:39:45.423Z",
               "pr": null
             },
             {
@@ -23377,30 +23233,6 @@
             },
             {
               "source_sha": "fa8830bd15812a55ca2d1e097aae77cd0fb5fba4",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 1,
-              "result": "failed",
-              "artifact_digest": "sha256:eb91ea75f058585caf5b14f33349f609d6c8e46c6672ece9be46c0a5c8be04e5",
-              "input_fingerprint": "sha256:0fc0bc0e294d821770f92691a7d8ed23d721842b364925d3560315b5d5466eb2",
-              "recorded_at": "2026-12-22T14:25:16.426Z",
-              "pr": null
-            },
-            {
-              "source_sha": "fa8830bd15812a55ca2d1e097aae77cd0fb5fba4",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 1,
-              "result": "failed",
-              "artifact_digest": "sha256:a622a3f467b2633c0f1f1f2839f370ec3d5d910ef75d37405d5a8003d31a3253",
-              "input_fingerprint": "sha256:0fc0bc0e294d821770f92691a7d8ed23d721842b364925d3560315b5d5466eb2",
-              "recorded_at": "2026-12-22T14:30:13.343Z",
-              "pr": null
-            },
-            {
-              "source_sha": "fa8830bd15812a55ca2d1e097aae77cd0fb5fba4",
               "command": "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts",
               "test_entry": "G61-G70 acceptance commands (aggregated)",
               "environment": "win32-x64 node-v26.13.0",
@@ -23745,30 +23577,6 @@
               "artifact_digest": "sha256:2d4acd6f473b166d10e70b5d88d3e2e49812d1183b3f44119fd9c17b48b21175",
               "input_fingerprint": "sha256:0fc0bc0e294d821770f92691a7d8ed23d721842b364925d3560315b5d5466eb2",
               "recorded_at": "2026-12-22T14:43:25.554Z",
-              "pr": null
-            },
-            {
-              "source_sha": "849cbebf858a38a69babb9f02dd1f8dc0d5511ea",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:6ab4eb0a0fd8c394adade99b5bfcef58f19eec2b0111311d9bdbc37742274d84",
-              "input_fingerprint": "sha256:0fc0bc0e294d821770f92691a7d8ed23d721842b364925d3560315b5d5466eb2",
-              "recorded_at": "2026-12-22T14:59:36.635Z",
-              "pr": null
-            },
-            {
-              "source_sha": "849cbebf858a38a69babb9f02dd1f8dc0d5511ea",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:495d1c53e66ccf7d3b16cadd498851c0898b5771aad45634baa09938f6259f20",
-              "input_fingerprint": "sha256:0fc0bc0e294d821770f92691a7d8ed23d721842b364925d3560315b5d5466eb2",
-              "recorded_at": "2026-12-22T15:02:42.115Z",
               "pr": null
             },
             {
@@ -24121,30 +23929,6 @@
             },
             {
               "source_sha": "c2534f451cafa06b44ec735a65ccf81a2b6e7b21",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:0918ee19e6b543eef8e16b82761d174b0f49f1912ece987ffb887e52137cf16e",
-              "input_fingerprint": "sha256:0b043f4e4b94a3aaf3c3bd58cea548bb807572f7bd6fa8f1b69decb7cd34924a",
-              "recorded_at": "2026-12-22T16:57:21.962Z",
-              "pr": null
-            },
-            {
-              "source_sha": "c2534f451cafa06b44ec735a65ccf81a2b6e7b21",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:a154f63d1f598ec3d788608f9aebf10c5f3edab95f6f2c81c53148a3b0bb9ae3",
-              "input_fingerprint": "sha256:0b043f4e4b94a3aaf3c3bd58cea548bb807572f7bd6fa8f1b69decb7cd34924a",
-              "recorded_at": "2026-12-22T16:57:31.117Z",
-              "pr": null
-            },
-            {
-              "source_sha": "c2534f451cafa06b44ec735a65ccf81a2b6e7b21",
               "command": "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts",
               "test_entry": "G61-G70 acceptance commands (aggregated)",
               "environment": "win32-x64 node-v26.13.0",
@@ -24489,30 +24273,6 @@
               "artifact_digest": "sha256:dc9dac8cec5c32395ee803c7b946bfd2f81a70b047efb6e13f9525ac40557e66",
               "input_fingerprint": "sha256:0b043f4e4b94a3aaf3c3bd58cea548bb807572f7bd6fa8f1b69decb7cd34924a",
               "recorded_at": "2026-12-22T17:09:02.298Z",
-              "pr": null
-            },
-            {
-              "source_sha": "0515b73ebd53ee07f7c7a11fc3e199bf109d4eef",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:5d20e154f34a24d0109252420c5c0282409ff0481f07355730f71509e3b99342",
-              "input_fingerprint": "sha256:3e5946708a907398ea87be869e69f2a95c95fe3f29f38e983b936e659391287a",
-              "recorded_at": "2026-12-23T03:58:34.850Z",
-              "pr": null
-            },
-            {
-              "source_sha": "0515b73ebd53ee07f7c7a11fc3e199bf109d4eef",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:587a59760d30335a453d1af0e24750abbcd8c1596ac5a109da43113e32d80ebb",
-              "input_fingerprint": "sha256:3e5946708a907398ea87be869e69f2a95c95fe3f29f38e983b936e659391287a",
-              "recorded_at": "2026-12-23T03:59:55.969Z",
               "pr": null
             },
             {
@@ -24865,30 +24625,6 @@
             },
             {
               "source_sha": "324194ebd3c07de28dadbd41b99398d6561f2776",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:5d20e154f34a24d0109252420c5c0282409ff0481f07355730f71509e3b99342",
-              "input_fingerprint": "sha256:5d7c5596745216741946b25b390105ff6d9d1711a4d68100f3eb36e3bfe1c82d",
-              "recorded_at": "2026-12-23T05:51:25.045Z",
-              "pr": null
-            },
-            {
-              "source_sha": "324194ebd3c07de28dadbd41b99398d6561f2776",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:587a59760d30335a453d1af0e24750abbcd8c1596ac5a109da43113e32d80ebb",
-              "input_fingerprint": "sha256:5d7c5596745216741946b25b390105ff6d9d1711a4d68100f3eb36e3bfe1c82d",
-              "recorded_at": "2026-12-23T05:51:28.803Z",
-              "pr": null
-            },
-            {
-              "source_sha": "324194ebd3c07de28dadbd41b99398d6561f2776",
               "command": "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts",
               "test_entry": "G61-G70 acceptance commands (aggregated)",
               "environment": "win32-x64 node-v26.13.0",
@@ -25233,30 +24969,6 @@
               "artifact_digest": "sha256:dcbd44eeea919d42d5da470a63cb77d39f7b4a38c78c695af370302ec9e6fdae",
               "input_fingerprint": "sha256:5d7c5596745216741946b25b390105ff6d9d1711a4d68100f3eb36e3bfe1c82d",
               "recorded_at": "2026-12-23T06:12:03.130Z",
-              "pr": null
-            },
-            {
-              "source_sha": "d5d834f0e718b9233212ce0845cc9a0207a8881a",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:5d20e154f34a24d0109252420c5c0282409ff0481f07355730f71509e3b99342",
-              "input_fingerprint": "sha256:0addba81ed2221335aac3d73688009484dad0535514300c9f712f7054f0f376f",
-              "recorded_at": "2026-12-23T07:03:44.608Z",
-              "pr": null
-            },
-            {
-              "source_sha": "d5d834f0e718b9233212ce0845cc9a0207a8881a",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:587a59760d30335a453d1af0e24750abbcd8c1596ac5a109da43113e32d80ebb",
-              "input_fingerprint": "sha256:0addba81ed2221335aac3d73688009484dad0535514300c9f712f7054f0f376f",
-              "recorded_at": "2026-12-23T07:03:57.081Z",
               "pr": null
             },
             {
@@ -25609,30 +25321,6 @@
             },
             {
               "source_sha": "b7a43857fbeed0289c174360bb2b6fb8c749c874",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:5d20e154f34a24d0109252420c5c0282409ff0481f07355730f71509e3b99342",
-              "input_fingerprint": "sha256:3a94a670fbe142bff6037409cc8dd8663413cc5a2872a893847356d948f71137",
-              "recorded_at": "2026-12-23T07:35:11.678Z",
-              "pr": null
-            },
-            {
-              "source_sha": "b7a43857fbeed0289c174360bb2b6fb8c749c874",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:587a59760d30335a453d1af0e24750abbcd8c1596ac5a109da43113e32d80ebb",
-              "input_fingerprint": "sha256:3a94a670fbe142bff6037409cc8dd8663413cc5a2872a893847356d948f71137",
-              "recorded_at": "2026-12-23T07:35:24.587Z",
-              "pr": null
-            },
-            {
-              "source_sha": "b7a43857fbeed0289c174360bb2b6fb8c749c874",
               "command": "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts",
               "test_entry": "G61-G70 acceptance commands (aggregated)",
               "environment": "win32-x64 node-v26.13.0",
@@ -25977,30 +25665,6 @@
               "artifact_digest": "sha256:5ebda26e3ef86a9f791ff8ee13047855cb66c1f66041b5a8c5e7993815ced2b0",
               "input_fingerprint": "sha256:3a94a670fbe142bff6037409cc8dd8663413cc5a2872a893847356d948f71137",
               "recorded_at": "2026-12-23T07:55:37.330Z",
-              "pr": null
-            },
-            {
-              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:5d20e154f34a24d0109252420c5c0282409ff0481f07355730f71509e3b99342",
-              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
-              "recorded_at": "2026-12-23T08:13:48.217Z",
-              "pr": null
-            },
-            {
-              "source_sha": "7cf9a1ad33dfd2b47dc0f37f21d19ea868101920",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:587a59760d30335a453d1af0e24750abbcd8c1596ac5a109da43113e32d80ebb",
-              "input_fingerprint": "sha256:2933f578657ec6ee5e44477ab55eac5b16b3018eb9a52c4199d95be2671af338",
-              "recorded_at": "2026-12-23T08:13:55.057Z",
               "pr": null
             },
             {
@@ -26353,30 +26017,6 @@
             },
             {
               "source_sha": "6870635bfb75235377f688fbd5d9ee3fbe4d2645",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:dbc6e8e9e969e1d4acbc1d6fc289520b11ea3438416ed860c88f330865b6e6e2",
-              "input_fingerprint": "sha256:5f29e4f7eb5ddf298725866db7febb1f852cc329b4cfbfdcf4d0c47373b6adb3",
-              "recorded_at": "2026-12-24T11:17:13.795Z",
-              "pr": null
-            },
-            {
-              "source_sha": "6870635bfb75235377f688fbd5d9ee3fbe4d2645",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:25e583fd6de8f0de1894ac5732551b1f68ed23d63253077f3183591614c5c3bb",
-              "input_fingerprint": "sha256:5f29e4f7eb5ddf298725866db7febb1f852cc329b4cfbfdcf4d0c47373b6adb3",
-              "recorded_at": "2026-12-24T11:17:16.157Z",
-              "pr": null
-            },
-            {
-              "source_sha": "6870635bfb75235377f688fbd5d9ee3fbe4d2645",
               "command": "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts",
               "test_entry": "G61-G70 acceptance commands (aggregated)",
               "environment": "win32-x64 node-v26.13.0",
@@ -26721,30 +26361,6 @@
               "artifact_digest": "sha256:bd62c053d00cfc2f9680044b6149c54d387def017af1355743bbe01f603efe11",
               "input_fingerprint": "sha256:5f29e4f7eb5ddf298725866db7febb1f852cc329b4cfbfdcf4d0c47373b6adb3",
               "recorded_at": "2026-12-24T11:29:03.376Z",
-              "pr": null
-            },
-            {
-              "source_sha": "d218750c645536833d547b169ff3d06b2e68d3f7",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:dbc6e8e9e969e1d4acbc1d6fc289520b11ea3438416ed860c88f330865b6e6e2",
-              "input_fingerprint": "sha256:66d092133c49d3b33981803a94ad197a95a68d61d8ce0f9a8d5dbf45f34150d3",
-              "recorded_at": "2026-12-24T11:33:41.804Z",
-              "pr": null
-            },
-            {
-              "source_sha": "d218750c645536833d547b169ff3d06b2e68d3f7",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:25e583fd6de8f0de1894ac5732551b1f68ed23d63253077f3183591614c5c3bb",
-              "input_fingerprint": "sha256:66d092133c49d3b33981803a94ad197a95a68d61d8ce0f9a8d5dbf45f34150d3",
-              "recorded_at": "2026-12-24T11:33:45.482Z",
               "pr": null
             },
             {
@@ -27097,30 +26713,6 @@
             },
             {
               "source_sha": "715627eff1f11f621b24d50e2a9057beff86751f",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:dbc6e8e9e969e1d4acbc1d6fc289520b11ea3438416ed860c88f330865b6e6e2",
-              "input_fingerprint": "sha256:67aed6badb5ce940ab269631d24cfa9747e21bce3a53dec14e9c462596835714",
-              "recorded_at": "2026-12-24T12:23:20.669Z",
-              "pr": null
-            },
-            {
-              "source_sha": "715627eff1f11f621b24d50e2a9057beff86751f",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:25e583fd6de8f0de1894ac5732551b1f68ed23d63253077f3183591614c5c3bb",
-              "input_fingerprint": "sha256:67aed6badb5ce940ab269631d24cfa9747e21bce3a53dec14e9c462596835714",
-              "recorded_at": "2026-12-24T12:23:24.134Z",
-              "pr": null
-            },
-            {
-              "source_sha": "715627eff1f11f621b24d50e2a9057beff86751f",
               "command": "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts",
               "test_entry": "G61-G70 acceptance commands (aggregated)",
               "environment": "win32-x64 node-v26.13.0",
@@ -27465,30 +27057,6 @@
               "artifact_digest": "sha256:de7b8446fa297ad65a4273e096662d66da872bc1e6090c43392a209bc93c58f1",
               "input_fingerprint": "sha256:67aed6badb5ce940ab269631d24cfa9747e21bce3a53dec14e9c462596835714",
               "recorded_at": "2026-12-24T12:41:01.133Z",
-              "pr": null
-            },
-            {
-              "source_sha": "3ca7c936628c334ad09b7746e7982098a4b9b083",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 1,
-              "result": "failed",
-              "artifact_digest": "sha256:74d53c689e0ed95f6a3a35790856f844c2ba205e4ea4aaf202829109eb54e631",
-              "input_fingerprint": "sha256:57f9608fdd2c3bc025f2b952879647139d39f21b536acacbfd0ccb37fccc54b9",
-              "recorded_at": "2026-12-24T13:00:08.321Z",
-              "pr": null
-            },
-            {
-              "source_sha": "3ca7c936628c334ad09b7746e7982098a4b9b083",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 1,
-              "result": "failed",
-              "artifact_digest": "sha256:d7624f1cc5663548287446e4d1fe265f9b78429806e5bbc102b4b64b4e380c50",
-              "input_fingerprint": "sha256:57f9608fdd2c3bc025f2b952879647139d39f21b536acacbfd0ccb37fccc54b9",
-              "recorded_at": "2026-12-24T13:00:11.490Z",
               "pr": null
             },
             {
@@ -27841,30 +27409,6 @@
             },
             {
               "source_sha": "3ad97a4bda6626e7da2bdb72c5d8fec9e148c4cd",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:dbc6e8e9e969e1d4acbc1d6fc289520b11ea3438416ed860c88f330865b6e6e2",
-              "input_fingerprint": "sha256:57f9608fdd2c3bc025f2b952879647139d39f21b536acacbfd0ccb37fccc54b9",
-              "recorded_at": "2026-12-24T13:21:21.941Z",
-              "pr": null
-            },
-            {
-              "source_sha": "3ad97a4bda6626e7da2bdb72c5d8fec9e148c4cd",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:25e583fd6de8f0de1894ac5732551b1f68ed23d63253077f3183591614c5c3bb",
-              "input_fingerprint": "sha256:57f9608fdd2c3bc025f2b952879647139d39f21b536acacbfd0ccb37fccc54b9",
-              "recorded_at": "2026-12-24T13:21:26.302Z",
-              "pr": null
-            },
-            {
-              "source_sha": "3ad97a4bda6626e7da2bdb72c5d8fec9e148c4cd",
               "command": "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts",
               "test_entry": "G61-G70 acceptance commands (aggregated)",
               "environment": "win32-x64 node-v26.13.0",
@@ -28209,30 +27753,6 @@
               "artifact_digest": "sha256:b4cb2d844eaf7963683ea747a565fd22fe8742bef1b1c78da029edced3948560",
               "input_fingerprint": "sha256:57f9608fdd2c3bc025f2b952879647139d39f21b536acacbfd0ccb37fccc54b9",
               "recorded_at": "2026-12-24T13:38:13.482Z",
-              "pr": null
-            },
-            {
-              "source_sha": "e22d8abefc961ff73514ba1d5318e7cda9b25f97",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:9d1862f3e4453742cd796a14a2bebca6935a1133fc2d6b77b5b9633838c57d0f",
-              "input_fingerprint": "sha256:0bad1e02e2b5ff02da9b0d0abc4331f5a9e661e0666557ca3fa13907621853aa",
-              "recorded_at": "2026-12-24T19:52:42.087Z",
-              "pr": null
-            },
-            {
-              "source_sha": "e22d8abefc961ff73514ba1d5318e7cda9b25f97",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:daa7be9ac3becd9604db112e8b6ca09ebd809e26dbde17311a7657e71ed5e4e9",
-              "input_fingerprint": "sha256:0bad1e02e2b5ff02da9b0d0abc4331f5a9e661e0666557ca3fa13907621853aa",
-              "recorded_at": "2026-12-24T19:52:45.272Z",
               "pr": null
             },
             {
@@ -28585,30 +28105,6 @@
             },
             {
               "source_sha": "e22d8abefc961ff73514ba1d5318e7cda9b25f97",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:9d1862f3e4453742cd796a14a2bebca6935a1133fc2d6b77b5b9633838c57d0f",
-              "input_fingerprint": "sha256:0bad1e02e2b5ff02da9b0d0abc4331f5a9e661e0666557ca3fa13907621853aa",
-              "recorded_at": "2026-12-24T20:05:13.115Z",
-              "pr": null
-            },
-            {
-              "source_sha": "e22d8abefc961ff73514ba1d5318e7cda9b25f97",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:daa7be9ac3becd9604db112e8b6ca09ebd809e26dbde17311a7657e71ed5e4e9",
-              "input_fingerprint": "sha256:0bad1e02e2b5ff02da9b0d0abc4331f5a9e661e0666557ca3fa13907621853aa",
-              "recorded_at": "2026-12-24T20:05:16.605Z",
-              "pr": null
-            },
-            {
-              "source_sha": "e22d8abefc961ff73514ba1d5318e7cda9b25f97",
               "command": "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts",
               "test_entry": "G61-G70 acceptance commands (aggregated)",
               "environment": "win32-x64 node-v26.13.0",
@@ -28953,30 +28449,6 @@
               "artifact_digest": "sha256:c950b63dcf792263293f87bf9c6521c5bc24e14402b68b07ea7b7d16d5c7d1ef",
               "input_fingerprint": "sha256:0bad1e02e2b5ff02da9b0d0abc4331f5a9e661e0666557ca3fa13907621853aa",
               "recorded_at": "2026-12-24T20:16:39.272Z",
-              "pr": null
-            },
-            {
-              "source_sha": "77ff1ae147f6ef84dc3cd2a007bdd0ee76f8d354",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:9d1862f3e4453742cd796a14a2bebca6935a1133fc2d6b77b5b9633838c57d0f",
-              "input_fingerprint": "sha256:d4b9db01f568af48e88a69d2040e26c5e0388eb0566c8fca41156f3886eafaf3",
-              "recorded_at": "2026-12-24T20:48:58.008Z",
-              "pr": null
-            },
-            {
-              "source_sha": "77ff1ae147f6ef84dc3cd2a007bdd0ee76f8d354",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:daa7be9ac3becd9604db112e8b6ca09ebd809e26dbde17311a7657e71ed5e4e9",
-              "input_fingerprint": "sha256:d4b9db01f568af48e88a69d2040e26c5e0388eb0566c8fca41156f3886eafaf3",
-              "recorded_at": "2026-12-24T20:49:01.391Z",
               "pr": null
             },
             {
@@ -29329,30 +28801,6 @@
             },
             {
               "source_sha": "0fdaaa2be35b334ff4ae258ffdef3d3893663a1c",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:9d1862f3e4453742cd796a14a2bebca6935a1133fc2d6b77b5b9633838c57d0f",
-              "input_fingerprint": "sha256:549753c3b707caf4a2558545b3dc9b954b1e2c21c31ca0a697b3457f0ebecf55",
-              "recorded_at": "2026-12-24T22:27:17.649Z",
-              "pr": null
-            },
-            {
-              "source_sha": "0fdaaa2be35b334ff4ae258ffdef3d3893663a1c",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:daa7be9ac3becd9604db112e8b6ca09ebd809e26dbde17311a7657e71ed5e4e9",
-              "input_fingerprint": "sha256:549753c3b707caf4a2558545b3dc9b954b1e2c21c31ca0a697b3457f0ebecf55",
-              "recorded_at": "2026-12-24T22:27:26.943Z",
-              "pr": null
-            },
-            {
-              "source_sha": "0fdaaa2be35b334ff4ae258ffdef3d3893663a1c",
               "command": "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts",
               "test_entry": "G61-G70 acceptance commands (aggregated)",
               "environment": "win32-x64 node-v26.13.0",
@@ -29697,30 +29145,6 @@
               "artifact_digest": "sha256:0ecc47c8dfd4c624ae3ff06c330c3e172de91f18d28cc008c84d79f071f1cd38",
               "input_fingerprint": "sha256:549753c3b707caf4a2558545b3dc9b954b1e2c21c31ca0a697b3457f0ebecf55",
               "recorded_at": "2026-12-24T22:44:47.268Z",
-              "pr": null
-            },
-            {
-              "source_sha": "9e27e9b576ea5a87bf1a34320973945aa8f1f7d4",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:9d1862f3e4453742cd796a14a2bebca6935a1133fc2d6b77b5b9633838c57d0f",
-              "input_fingerprint": "sha256:8439b4c94642f90eba58c9ec144e35617b18fcc4e6d7e0c0fffe4487886d0bec",
-              "recorded_at": "2026-12-25T00:04:31.395Z",
-              "pr": null
-            },
-            {
-              "source_sha": "9e27e9b576ea5a87bf1a34320973945aa8f1f7d4",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:daa7be9ac3becd9604db112e8b6ca09ebd809e26dbde17311a7657e71ed5e4e9",
-              "input_fingerprint": "sha256:8439b4c94642f90eba58c9ec144e35617b18fcc4e6d7e0c0fffe4487886d0bec",
-              "recorded_at": "2026-12-25T00:04:40.048Z",
               "pr": null
             },
             {
@@ -30073,30 +29497,6 @@
             },
             {
               "source_sha": "8a556a5f365a93fb9662fd0dfd98f17c138e419c",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:9d1862f3e4453742cd796a14a2bebca6935a1133fc2d6b77b5b9633838c57d0f",
-              "input_fingerprint": "sha256:524d91ac59049dcf2358013f41c271764a2a3757d4d076bc0b0452fac2cc9c42",
-              "recorded_at": "2026-12-25T00:22:30.650Z",
-              "pr": null
-            },
-            {
-              "source_sha": "8a556a5f365a93fb9662fd0dfd98f17c138e419c",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:daa7be9ac3becd9604db112e8b6ca09ebd809e26dbde17311a7657e71ed5e4e9",
-              "input_fingerprint": "sha256:524d91ac59049dcf2358013f41c271764a2a3757d4d076bc0b0452fac2cc9c42",
-              "recorded_at": "2026-12-25T00:22:34.892Z",
-              "pr": null
-            },
-            {
-              "source_sha": "8a556a5f365a93fb9662fd0dfd98f17c138e419c",
               "command": "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts",
               "test_entry": "G61-G70 acceptance commands (aggregated)",
               "environment": "win32-x64 node-v26.13.0",
@@ -30441,30 +29841,6 @@
               "artifact_digest": "sha256:c935916e7d77d64eb3e650b89c48bc54092640567830902689ce995dca0ce147",
               "input_fingerprint": "sha256:524d91ac59049dcf2358013f41c271764a2a3757d4d076bc0b0452fac2cc9c42",
               "recorded_at": "2026-12-25T00:34:41.206Z",
-              "pr": null
-            },
-            {
-              "source_sha": "9b77fdc5d9fccc8e55b613ab527b3f518f784b9e",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 1,
-              "result": "failed",
-              "artifact_digest": "sha256:eb91ea75f058585caf5b14f33349f609d6c8e46c6672ece9be46c0a5c8be04e5",
-              "input_fingerprint": "sha256:f4abbec91ee26a041983f78fe441090c90735cce33058d3c60ab014cbc6f974b",
-              "recorded_at": "2026-12-25T04:50:41.891Z",
-              "pr": null
-            },
-            {
-              "source_sha": "9b77fdc5d9fccc8e55b613ab527b3f518f784b9e",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 1,
-              "result": "failed",
-              "artifact_digest": "sha256:a622a3f467b2633c0f1f1f2839f370ec3d5d910ef75d37405d5a8003d31a3253",
-              "input_fingerprint": "sha256:f4abbec91ee26a041983f78fe441090c90735cce33058d3c60ab014cbc6f974b",
-              "recorded_at": "2026-12-25T04:50:51.665Z",
               "pr": null
             },
             {
@@ -30816,78 +30192,6 @@
               "pr": null
             },
             {
-              "source_sha": "9b77fdc5d9fccc8e55b613ab527b3f518f784b9e",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:9d1862f3e4453742cd796a14a2bebca6935a1133fc2d6b77b5b9633838c57d0f",
-              "input_fingerprint": "sha256:f4abbec91ee26a041983f78fe441090c90735cce33058d3c60ab014cbc6f974b",
-              "recorded_at": "2026-12-25T05:05:39.422Z",
-              "pr": null
-            },
-            {
-              "source_sha": "9b77fdc5d9fccc8e55b613ab527b3f518f784b9e",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:9d1862f3e4453742cd796a14a2bebca6935a1133fc2d6b77b5b9633838c57d0f",
-              "input_fingerprint": "sha256:f4abbec91ee26a041983f78fe441090c90735cce33058d3c60ab014cbc6f974b",
-              "recorded_at": "2026-12-25T05:05:39.423Z",
-              "pr": null
-            },
-            {
-              "source_sha": "9b77fdc5d9fccc8e55b613ab527b3f518f784b9e",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:9d1862f3e4453742cd796a14a2bebca6935a1133fc2d6b77b5b9633838c57d0f",
-              "input_fingerprint": "sha256:f4abbec91ee26a041983f78fe441090c90735cce33058d3c60ab014cbc6f974b",
-              "recorded_at": "2026-12-25T05:06:00.525Z",
-              "pr": null
-            },
-            {
-              "source_sha": "9b77fdc5d9fccc8e55b613ab527b3f518f784b9e",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:daa7be9ac3becd9604db112e8b6ca09ebd809e26dbde17311a7657e71ed5e4e9",
-              "input_fingerprint": "sha256:f4abbec91ee26a041983f78fe441090c90735cce33058d3c60ab014cbc6f974b",
-              "recorded_at": "2026-12-25T05:06:10.798Z",
-              "pr": null
-            },
-            {
-              "source_sha": "42f47e6afe9e3f02f3d249b493e341d25d915072",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 1,
-              "result": "failed",
-              "artifact_digest": "sha256:eb91ea75f058585caf5b14f33349f609d6c8e46c6672ece9be46c0a5c8be04e5",
-              "input_fingerprint": "sha256:109e3cd48441e4510356c51140c54f63cac0766a907bc8845bbe322e4bf53d78",
-              "recorded_at": "2026-12-25T06:35:18.205Z",
-              "pr": null
-            },
-            {
-              "source_sha": "42f47e6afe9e3f02f3d249b493e341d25d915072",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 1,
-              "result": "failed",
-              "artifact_digest": "sha256:a622a3f467b2633c0f1f1f2839f370ec3d5d910ef75d37405d5a8003d31a3253",
-              "input_fingerprint": "sha256:109e3cd48441e4510356c51140c54f63cac0766a907bc8845bbe322e4bf53d78",
-              "recorded_at": "2026-12-25T06:35:28.910Z",
-              "pr": null
-            },
-            {
               "source_sha": "42f47e6afe9e3f02f3d249b493e341d25d915072",
               "command": "node node_modules/vitest/vitest.mjs run scripts/delta-task.spec.ts",
               "test_entry": "G61-G70 acceptance commands (aggregated)",
@@ -31233,54 +30537,6 @@
               "artifact_digest": "sha256:503ff498f0125f9fd1434f4ccd5fafe69bb89bfd5e6fa90b3554257ffebcba9b",
               "input_fingerprint": "sha256:109e3cd48441e4510356c51140c54f63cac0766a907bc8845bbe322e4bf53d78",
               "recorded_at": "2026-12-25T06:51:11.194Z",
-              "pr": null
-            },
-            {
-              "source_sha": "42f47e6afe9e3f02f3d249b493e341d25d915072",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:9d1862f3e4453742cd796a14a2bebca6935a1133fc2d6b77b5b9633838c57d0f",
-              "input_fingerprint": "sha256:109e3cd48441e4510356c51140c54f63cac0766a907bc8845bbe322e4bf53d78",
-              "recorded_at": "2026-12-25T06:51:47.490Z",
-              "pr": null
-            },
-            {
-              "source_sha": "42f47e6afe9e3f02f3d249b493e341d25d915072",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:9d1862f3e4453742cd796a14a2bebca6935a1133fc2d6b77b5b9633838c57d0f",
-              "input_fingerprint": "sha256:109e3cd48441e4510356c51140c54f63cac0766a907bc8845bbe322e4bf53d78",
-              "recorded_at": "2026-12-25T06:51:47.491Z",
-              "pr": null
-            },
-            {
-              "source_sha": "42f47e6afe9e3f02f3d249b493e341d25d915072",
-              "command": "node scripts/delta-task-verify.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:9d1862f3e4453742cd796a14a2bebca6935a1133fc2d6b77b5b9633838c57d0f",
-              "input_fingerprint": "sha256:109e3cd48441e4510356c51140c54f63cac0766a907bc8845bbe322e4bf53d78",
-              "recorded_at": "2026-12-25T06:52:07.639Z",
-              "pr": null
-            },
-            {
-              "source_sha": "42f47e6afe9e3f02f3d249b493e341d25d915072",
-              "command": "node scripts/delta-task-select.mjs --validate",
-              "test_entry": "G61-G70 acceptance commands (aggregated)",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:daa7be9ac3becd9604db112e8b6ca09ebd809e26dbde17311a7657e71ed5e4e9",
-              "input_fingerprint": "sha256:109e3cd48441e4510356c51140c54f63cac0766a907bc8845bbe322e4bf53d78",
-              "recorded_at": "2026-12-25T06:52:17.925Z",
               "pr": null
             }
           ],
