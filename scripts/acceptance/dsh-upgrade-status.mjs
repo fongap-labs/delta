@@ -461,6 +461,7 @@ function selfTest() {
   const reportRun = {
     databaseId: 1,
     displayTitle: 'DSH 0.3.0-rc.5 L1 PR #487 base-aa head-bb',
+    headBranch: TARGET_BRANCH,
     headSha: 'b'.repeat(40),
   }
   const report = {
