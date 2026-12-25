@@ -19,23 +19,11 @@ const localPolicy = file => readFileSync(`${AW_LOCAL}\\${file}`, 'utf8')
 const rulesets = JSON.parse(localPolicy('policies/rulesets.json'))
 const delta = rulesets.repositories['fongap-labs/delta']
 delta.default_branch = 'main'
-delta.governed_branches = {
-  main: delta.governed_branches.main,
-  'engine/dah': {
-    line_id: 'engine/dah',
-    release_id: 'delta',
-    channels: [],
-    merge_queue: false,
-    ruleset: { name: 'Protect engine/dah Branch' },
-  },
-  'engine/dsh': {
-    line_id: 'engine/dsh',
-    release_id: 'delta',
-    channels: [],
-    merge_queue: false,
-    ruleset: { name: 'Protect engine Branch' },
-  },
-}
+// aw-engine parse_branch_policy requires non-empty channels, a valid release
+// identity line_id, and a declared ruleset template for every governed branch.
+// engine/dah and engine/dsh are protected by dedicated GitHub Rulesets and are
+// intentionally excluded from product branch governance (§6.3, §19.5).
+delta.governed_branches = { main: delta.governed_branches.main }
 delete rulesets.release_routes['fongap-labs/delta'].custom
 
 const gate = JSON.parse(localPolicy('policies/gate-contract.json'))
@@ -52,14 +40,14 @@ const updates = {
 
 const base = api('GET', 'git/ref/heads/main')
 const baseSha = base.object.sha
-const baseCommit = api('GET', `git/commits/${baseSha}`)
-const baseTree = baseCommit.tree.sha
-
+let parentSha = baseSha
 try {
-  api('GET', `git/ref/heads/${HEAD_BRANCH}`)
+  parentSha = api('GET', `git/ref/heads/${HEAD_BRANCH}`).object.sha
 } catch {
   api('POST', 'git/refs', { ref: `refs/heads/${HEAD_BRANCH}`, sha: baseSha })
 }
+const parentCommit = api('GET', `git/commits/${parentSha}`)
+const baseTree = parentCommit.tree.sha
 
 const treeEntries = []
 for (const [path, content] of Object.entries(updates)) {
@@ -68,9 +56,9 @@ for (const [path, content] of Object.entries(updates)) {
 }
 const tree = api('POST', 'git/trees', { base_tree: baseTree, tree: treeEntries })
 const commit = api('POST', 'git/commits', {
-  message: 'chore(governance): align delta branch mapping with main cutover\n\nP6 分支切换后，将 delta 中央策略默认分支与自动升级目标更新为新 main，移除 custom 受管条目，并登记 engine/dah 历史保护与 engine/dsh 上游镜像职责映射；不改其他组织策略，不触发发布。',
+  message: 'chore(governance): align delta governed branches with main cutover\n\nP6 切换后将 delta 中央默认分支与自动升级目标对齐新 main，移除过时 custom 受管条目；engine/dah 与 engine/dsh 由独立 GitHub Ruleset 保护，不纳入产品受管分支（§6.3、§19.5）；符合 aw-engine 分支策略 schema；不触发发布。',
   tree: tree.sha,
-  parents: [baseSha],
+  parents: [parentSha],
 })
 api('PATCH', `git/refs/heads/${HEAD_BRANCH}`, { sha: commit.sha, force: false })
 
