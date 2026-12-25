@@ -11317,7 +11317,7 @@
     },
     {
       "id": "G28",
-      "name": "Delta ??????????????",
+      "name": "统一 Delta 蓝色品牌标识与图标生成链路（Token、WCAG、Logo PNG/ICO、Web/PWA）",
       "depends_on": [],
       "status": "passed",
       "pr": {
@@ -11988,7 +11988,7 @@
     },
     {
       "id": "G29",
-      "name": "??????????????/??????",
+      "name": "修复打包桌面应用缺失 shell 主题样式表与 @electron/notarize 签名集成",
       "depends_on": [],
       "status": "verification_pending",
       "pr": {
@@ -12425,7 +12425,7 @@
     },
     {
       "id": "G30",
-      "name": "??????????????????",
+      "name": "验证桌面本地打包清单与产物内容一致性",
       "depends_on": [],
       "status": "passed",
       "pr": null,
@@ -12529,7 +12529,7 @@
     },
     {
       "id": "G31",
-      "name": "??????????????????",
+      "name": "验证账户设置中的访问撤销与权限回收",
       "depends_on": [],
       "status": "passed",
       "pr": null,
@@ -12581,7 +12581,7 @@
     },
     {
       "id": "G32",
-      "name": "?????????????????",
+      "name": "统一侧边栏样式 Token 与 Windows/macOS/Linux 平台外观适配",
       "depends_on": [],
       "status": "passed",
       "pr": null,
@@ -12641,7 +12641,7 @@
     },
     {
       "id": "G33",
-      "name": "?????????? Token ??",
+      "name": "统一聊天侧栏与通用设置样式并收敛 ui-sidebar/ui-settings-general 主题",
       "depends_on": [],
       "status": "verification_pending",
       "pr": null,
@@ -12812,7 +12812,7 @@
     },
     {
       "id": "G34",
-      "name": "Web ?????????",
+      "name": "规范 Web 请求 User-Agent 与 DELTA_RELEASE_VERSION 版本标识",
       "depends_on": [],
       "status": "verification_pending",
       "pr": null,
@@ -12910,7 +12910,7 @@
     },
     {
       "id": "G36",
-      "name": "Web ????????",
+      "name": "加固 Web HTTP 获取防止 DNS rebinding 与地址策略绕过",
       "depends_on": [],
       "status": "verification_pending",
       "pr": null,
@@ -13020,7 +13020,7 @@
     },
     {
       "id": "G35",
-      "name": "???????????",
+      "name": "统一账户通知组件与客户端组件装配规范",
       "depends_on": [],
       "status": "verification_pending",
       "pr": null,
@@ -13110,7 +13110,7 @@
     },
     {
       "id": "G37",
-      "name": "?????????????",
+      "name": "完善插件管理界面组件与 Delta 品牌呈现",
       "depends_on": [],
       "status": "passed",
       "pr": null,
@@ -13186,7 +13186,7 @@
     },
     {
       "id": "G39",
-      "name": "LLM ???????????",
+      "name": "统一 DeepSeek LLM 目录与 Delta 产品身份请求头标识",
       "depends_on": [],
       "status": "verification_pending",
       "pr": null,
@@ -13436,7 +13436,7 @@
     },
     {
       "id": "G40",
-      "name": "?????????????",
+      "name": "校验权限预设投影与 Agent Loop 策略联动",
       "depends_on": [],
       "status": "passed",
       "pr": null,
@@ -13504,7 +13504,7 @@
     },
     {
       "id": "G41",
-      "name": "?????????????",
+      "name": "修正 Agent Loop 恢复语义与工具未启动错误投影",
       "depends_on": [],
       "status": "passed",
       "pr": null,
@@ -13547,7 +13547,7 @@
     },
     {
       "id": "G42",
-      "name": "dsh-doc ???????????",
+      "name": "规范 Agent 预设技能与工作树清单目录",
       "depends_on": [],
       "status": "passed",
       "pr": null,
@@ -13694,7 +13694,7 @@
     },
     {
       "id": "G43",
-      "name": "ACP ???????",
+      "name": "验证 ACP 一次性权限审批（allow-once / reject-once）投影",
       "depends_on": [],
       "status": "passed",
       "pr": null,
@@ -13734,7 +13734,7 @@
     },
     {
       "id": "G44",
-      "name": "?????????",
+      "name": "生成并校验会话持久化目录清单",
       "depends_on": [],
       "status": "passed",
       "pr": null,
@@ -13774,7 +13774,7 @@
     },
     {
       "id": "G45",
-      "name": "????????????",
+      "name": "验证插件市场工具发现与调用",
       "depends_on": [],
       "status": "passed",
       "pr": null,
@@ -13837,7 +13837,7 @@
     },
     {
       "id": "G46",
-      "name": "???????????????",
+      "name": "验证插件管理器对 pnpm 被忽略构建脚本的安全处理",
       "depends_on": [],
       "status": "verification_pending",
       "pr": null,
@@ -13900,7 +13900,7 @@
     },
     {
       "id": "G47",
-      "name": "?????? Cordis ???????",
+      "name": "生成并校验第三方许可证声明",
       "depends_on": [],
       "status": "verification_pending",
       "pr": null,
@@ -14148,7 +14148,7 @@
     },
     {
       "id": "G48",
-      "name": "Office ?????????",
+      "name": "验证桌面 Office 能力随包装配与交付",
       "depends_on": [],
       "status": "passed",
       "pr": null,
@@ -14216,7 +14216,7 @@
     },
     {
       "id": "G49",
-      "name": "??? TS ?????????????",
+      "name": "校验客户端 TypeScript 配置与项目引用约束",
       "depends_on": [],
       "status": "passed",
       "pr": null,
@@ -14255,7 +14255,7 @@
     },
     {
       "id": "G50",
-      "name": "?????????????",
+      "name": "验证 SDK 服务端会话恢复与权限沙箱审批策略",
       "depends_on": [],
       "status": "passed",
       "pr": null,
@@ -14307,7 +14307,7 @@
     },
     {
       "id": "G51",
-      "name": "???????????",
+      "name": "校验插件市场配置项与启用策略",
       "depends_on": [],
       "status": "passed",
       "pr": null,
@@ -14370,7 +14370,7 @@
     },
     {
       "id": "G52",
-      "name": "???????????",
+      "name": "完善右侧栏展开按钮与 Tooltip 可访问性",
       "depends_on": [],
       "status": "passed",
       "pr": null,
@@ -14421,7 +14421,7 @@
     },
     {
       "id": "G56",
-      "name": "????????",
+      "name": "校验 Web 地址策略与模块图/文档图访问边界",
       "depends_on": [],
       "status": "passed",
       "pr": null,
@@ -14486,7 +14486,7 @@
     },
     {
       "id": "G53",
-      "name": "????????",
+      "name": "校验文档规范与 vendor/hmr 到 boot/hmr 的归属约束",
       "depends_on": [],
       "status": "verification_pending",
       "pr": null,
@@ -14554,7 +14554,7 @@
     },
     {
       "id": "G57",
-      "name": "ASAR ??????",
+      "name": "验证主运行时 Python 裁剪与 ASAR unpacked 放置策略",
       "depends_on": [],
       "status": "passed",
       "pr": null,
@@ -14606,7 +14606,7 @@
     },
     {
       "id": "G59",
-      "name": "AppContainer ??????",
+      "name": "验证 Windows AppContainer 网络与 ACL 沙箱隔离（exit 10/20）",
       "depends_on": [],
       "status": "passed",
       "pr": null,
@@ -14861,7 +14861,7 @@
     },
     {
       "id": "G58",
-      "name": "??????????",
+      "name": "加固插件市场私有仓库地址策略与 DNS 校验",
       "depends_on": [],
       "status": "verification_pending",
       "pr": null,
@@ -14914,7 +14914,7 @@
     },
     {
       "id": "G55",
-      "name": "???????????",
+      "name": "验证客户端测试运行时装配与官方品牌模块",
       "depends_on": [],
       "status": "verification_pending",
       "pr": null,
@@ -14991,7 +14991,7 @@
     },
     {
       "id": "G54",
-      "name": "???????????",
+      "name": "校验重复工具提醒守卫的次数阈值与提示行为",
       "depends_on": [],
       "status": "passed",
       "pr": null,
