@@ -2,7 +2,7 @@
 
 - Stage: P1 | Slice: Delta Root Identity | Mode: 本地受控修改
 - 规范依据: §18、§7.9、§24
-- 分支: `refactor/custom-runtime` @ `8c8d07102b296e8ee30e93be3208aada18630d9e`
+- 分支: `refactor/custom-runtime` @ `基线/施工提交（SHA 可由 git rev-parse 取得）`
 
 ## 修改（最小同步，保留上游历史证据）
 

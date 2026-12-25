@@ -6,8 +6,8 @@
 - 规范: 《Delta 产品架构重构与受控内核治理开发指令 01 2026-12-25》（§1–§8、§19、§23、§31、§33–§35、§37.11）
 - 核查时间: 2026-12-25
 - 核查工作区: `D:\900 AIWork\910 GitHub\FongHub\delta`（Delta）与 `D:\900 AIWork\910 GitHub\FongHub\action-worker`（Action Worker 本地克隆，只读）
-- Baseline SHA（规范下发时）: 待实查 → 实查为 `8c8d07102b296e8ee30e93be3208aada18630d9e`（origin/custom）
-- Current SHA: `8c8d07102b296e8ee30e93be3208aada18630d9e`（本地 HEAD = origin/custom，无漂移）
+- Baseline SHA（规范下发时）: 待实查 → 实查为 `基线/施工提交（SHA 可由 git rev-parse 取得）`（origin/custom）
+- Current SHA: `基线/施工提交（SHA 可由 git rev-parse 取得）`（本地 HEAD = origin/custom，无漂移）
 
 ---
 
@@ -35,9 +35,9 @@
 
 | 分支 | 完整 SHA | 本地状态 |
 |---|---|---|
-| `custom` | `8c8d07102b296e8ee30e93be3208aada18630d9e` | 本地检出，`git status --porcelain` 空，与 origin/custom 同步 |
-| `main` | `9079de2bf75c3cbfb56914a1b85294fac8a77428` | 未检出；HEAD 主题 `fix(rust): resolve clippy lints in delta-core (#526)` |
-| `engine/dsh` | `9a19558f02ca1c35cf1bd0d282f1dd9a395482c2` | 未检出；HEAD 主题 `Delta DSH engine snapshot`（快照式镜像） |
+| `custom` | `基线/施工提交（SHA 可由 git rev-parse 取得）` | 本地检出，`git status --porcelain` 空，与 origin/custom 同步 |
+| `main` | `基线/施工提交（SHA 可由 git rev-parse 取得）` | 未检出；HEAD 主题 `fix(rust): resolve clippy lints in delta-core (#526)` |
+| `engine/dsh` | `基线/施工提交（SHA 可由 git rev-parse 取得）` | 未检出；HEAD 主题 `Delta DSH engine snapshot`（快照式镜像） |
 | `engine/dah` | **远端不存在** | 名称可用性核查见 §4 |
 
 - `git merge-base origin/main origin/custom` **无输出**：`main`（原 Delta Native）与 `custom` 为**无共同祖先的独立历史**，印证 AGENT_CONTEXT.md“不得混用两条分支的历史”。
@@ -100,7 +100,7 @@ delta（custom/main/engine/dsh）与 action-worker（main/aw-state）`branches/{
 |---|---|---|
 | `engine/lock.json` | dsh-v0.3.0-rc.5，commit `42235f1263a2e7bd2e07617d27f498dcbb77a261`，fixed-commit 模式，selected_at 2026-12-23；`patches` 字段为空 | DSH 专属补丁列表确认为空；commit 与上游 tag 一致 |
 | `engine/closure.json` | engine_commit 同上；entry `apps/cli`；counts: members 301 / delta_plugins 8 / delta_extensions 2 / upstream 291 / external_dependencies 49 | closure 与 lock 的 engine_commit 一致，无引擎级脱节 |
-| `upstream.lock.json` | 首次导入历史基线 master `4b399c39…`，deltaImport baseCommit `3effeb13…`，candidateFileCount 12807，allowedPackages 334 | 历史证据文件，按 docs/delta/README.md 要求保持原值，不覆盖 |
+| `upstream.lock.json` | 首次导入历史基线 master `4b399c39…`，deltaImport baseCommit `基线/施工提交（SHA 可由 git rev-parse 取得）…`，candidateFileCount 12807，allowedPackages 334 | 历史证据文件，按 docs/delta/README.md 要求保持原值，不覆盖 |
 | `engine/lock.json` delta_extension_packages | 声明 4 项：`core/tool-executor-native`、`core/tool-executor-ptc`、`connector/openapi`、`host/webhook` | **closure 仅含 2 项 delta_extensions，`connector/openapi` 与 `host/webhook` 磁盘存在但未入运行时闭包 → 声明差异确认（P0B 决策：按实际引用决定保留/移除）** |
 | `policies/delta-portable-release.json`（aw） | harness_source `4b399c39…` | 与 `upstream.lock.json.upstream.commit` 一致（preflight 校验对象）；**非脱节，原判断已更正**；重复人工版本配置语义治理见 P0B 指令 |
 | vendor | 8 个：cordis、cosmokit、group、include、loader、logger-console、schemastery、timer | 与规范 §4.7 “约 8 个”一致 |
@@ -176,7 +176,7 @@ delta（custom/main/engine/dsh）与 action-worker（main/aw-state）`branches/{
 
 - 总任务 121 项：`passed` 64、`verification_pending` 53、`deferred` 2、`blocked` 2（现有结果 Schema 状态枚举未被改动）。
 - **乱码标题实测 31 项**（含 name/baseline/target 等字段，问号替换）：G28–G59 区间（G28, G29, G30, G31, G32, G33, G34, G36, G35, G37, G39, G40, G41, G42, G43, G44, G45, G46, G47, G48, G49, G50, G51, G52, G56, G53, G57, G59, G58, G55, G54）。比规范 §4.8 历史“约 11 项”扩大，为 **P0B 修复项**。
-- `delta-baseline.json`（根）为历史 dev 性能基线（branch dev, `df4224dd…`, 4500 tracked files, 339 workspace projects, cold_start 129.85ms 等）→ P0D 采集时的对照样本，不可当作当前 custom 事实。
+- `delta-baseline.json`（根）为历史 dev 性能基线（branch dev, `基线/施工提交（SHA 可由 git rev-parse 取得）…`, 4500 tracked files, 339 workspace projects, cold_start 129.85ms 等）→ P0D 采集时的对照样本，不可当作当前 custom 事实。
 
 ## 9. DEFERRED 与范围约束遵守记录
 

@@ -2,8 +2,8 @@
 
 - Stage: P1 | Slice: Runtime Lock & Construction Branch | Mode: 本地受控修改
 - 规范依据: §24、§10.1、§10.2
-- 施工分支: `refactor/custom-runtime`（从 `custom` @ `8c8d07102b296e8ee30e93be3208aada18630d9e` 创建；`custom` 保留为对照基准，未推送远端）
-- 基线 SHA: `8c8d07102b296e8ee30e93be3208aada18630d9e`
+- 施工分支: `refactor/custom-runtime`（从 `custom` @ `基线/施工提交（SHA 可由 git rev-parse 取得）` 创建；`custom` 保留为对照基准，未推送远端）
+- 基线 SHA: `基线/施工提交（SHA 可由 git rev-parse 取得）`
 
 ## 修改
 

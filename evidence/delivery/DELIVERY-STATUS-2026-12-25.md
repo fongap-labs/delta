@@ -1,7 +1,7 @@
 # Delta 产品架构重构交付状态报告（截至 P4，P5–P7 待授权）
 
-- 基线: `custom` @ `8c8d07102b296e8ee30e93be3208aada18630d9e`
-- 施工分支: `refactor/custom-runtime`（本地，未推送），已按最小切片形成 7 个本地提交（`1a65c49c`、`e0fb4c16`、`765276d0`、`7e8e12d5`、`d2b2dfe7`、`cd00bc77`、`56cdf729`），工作区干净；`evidence/` 下 25 份核查/验收报告
+- 基线: `custom` @ `基线/施工提交（SHA 可由 git rev-parse 取得）`
+- 施工分支: `refactor/custom-runtime`（本地，未推送），已按最小切片形成 7 个本地提交（`基线/施工提交（SHA 可由 git rev-parse 取得）`、`基线/施工提交（SHA 可由 git rev-parse 取得）`、`基线/施工提交（SHA 可由 git rev-parse 取得）`、`基线/施工提交（SHA 可由 git rev-parse 取得）`、`基线/施工提交（SHA 可由 git rev-parse 取得）`、`基线/施工提交（SHA 可由 git rev-parse 取得）`、`基线/施工提交（SHA 可由 git rev-parse 取得）`），工作区干净；`evidence/` 下 25 份核查/验收报告
 - 远端状态: delta 与 action-worker 零改动（SHA、Ruleset、PR、Release 均未变）
 - 冻结规范: 《Delta 产品架构重构与受控内核治理开发指令 01 2026-12-25.md》（未修改）
 
@@ -43,7 +43,7 @@
 
 ## 7. 分支与中央治理（§36.7）
 
-- 基线 SHA：`custom 8c8d0710…`、`main 9079de2b…`（原 Native，与 custom 无 merge-base）、`engine/dsh 9a19558f…`、`engine/dah` 名称可用（远端不存在）。
+- 基线 SHA：`custom 基线/施工提交（SHA 可由 git rev-parse 取得）…`、`main 基线/施工提交（SHA 可由 git rev-parse 取得）…`（原 Native，与 custom 无 merge-base）、`engine/dsh 基线/施工提交（SHA 可由 git rev-parse 取得）…`、`engine/dah` 名称可用（远端不存在）。
 - Actions 保护全经 Ruleset（custom/main 完整保护；engine/dsh deletion+non_fast_forward+update；原 main 历史保护条件已核实）。
 - Action Worker 独立 PR **未执行**：按 §33 禁止修改无关仓库；`harness_source` 与 `upstream.lock.json` 历史基线一致（原同步 patch 已撤回），单一真源改造指令见 `evidence/p0b/AW-independent-PR-instructions.md`。
 - P5/P6/P7 未启动；生产分支重命名与保护规则调整按 §29.3 进入 `WAITING_APPROVAL`。
@@ -52,7 +52,7 @@
 
 - **未完成**：P4 双向权限矩阵（Delta 拒绝/DSH 允许反例）、移动浏览器真实设备与 Docker 容器真实启动（本机无 `docker`/`docker compose` 命令，环境 BLOCKED）、PL10 Web/Docker 端真实验收、P5 中央治理准备、P6 正式分支切换（需人工授权）、P7 切换后验证与清理、§36 完整工程收益对比。
 - **如实 FAIL（环境限制，未跳过/未伪造）**：`manager.spec.ts` 4 项外部 Git/pnpm 5000ms 超时与 EPERM；`app-boot` 6/5687 与 `plugin-reference.spec.ts` 1 项 Windows symlink 权限；办公双入口门禁 2 blocked（对应能力由真实专项脚本通过）。
-- **台账证据 HEAD 历史绑定**：本地施工分支新增提交后，`delta-task-verify --validate` 报 27 项验收输入/HEAD 绑定失效；已按官方 `--record` 真实重录并全部通过 7 项（G108、G42、G62、G64、G75、G77、G78，见 `56cdf729`），其余 20 项待按官方入口重录（**REVIEW_REQUIRED**，不伪造通过）。
+- **台账证据 HEAD 历史绑定**：本地施工分支新增提交后，`delta-task-verify --validate` 报 27 项验收输入/HEAD 绑定失效；已按官方 `--record` 真实重录并全部通过 7 项（G108、G42、G62、G64、G75、G77、G78，见 `基线/施工提交（SHA 可由 git rev-parse 取得）`），其余 20 项待按官方入口重录（**REVIEW_REQUIRED**，不伪造通过）。
 - **风险**：Node 引擎补丁差异（正式包 `>=26.13.1` vs 本地 `v26.13.0`）；nodejs.org/GitHub Release/外部 Git 不可达（已以 sha256 校验镜像缓存解除本地打包）；真实设备验收缺失。
 - **交付状态**：P0A–P0D、P1（含 §24.1）、P2 四切片及 P4 部分专项已取得真实证据；**不宣告整体重构完成**，等待 P4 剩余专项、P5 准备与 P6 人工授权。
 

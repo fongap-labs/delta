@@ -1,6 +1,6 @@
 # 当前施工状态、前后对比与回滚方案（持续更新）
 
-- 基线分支: `custom` @ `8c8d07102b296e8ee30e93be3208aada18630d9e`
+- 基线分支: `custom` @ `基线/施工提交（SHA 可由 git rev-parse 取得）`
 - 施工分支: `refactor/custom-runtime`（本地，未推送）
 - 远端状态: **零改动**（delta/action-worker 的分支、Ruleset、PR、Release 均未变化）
 

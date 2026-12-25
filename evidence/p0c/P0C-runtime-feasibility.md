@@ -2,7 +2,7 @@
 
 - Stage: P0C | Slice: Formal Runtime Feasibility | Mode: Read-only + 临时制品摘要校验（临时 tarball/解包目录已清理）
 - 规范依据: §10、§11（含 §11.8）、§12、§14、§17、§23 P0C
-- 基线 HEAD: `8c8d07102b296e8ee30e93be3208aada18630d9e`（custom）
+- 基线 HEAD: `基线/施工提交（SHA 可由 git rev-parse 取得）`（custom）
 - 唯一权威版本锁: `engine/lock.json` → `dsh-v0.3.0-rc.5` / `42235f1263a2e7bd2e07617d27f498dcbb77a261`
 
 ## 1. R0 正式 npm Runtime 真实校验
@@ -42,4 +42,4 @@
 
 P0C 结论：**R0 可行（条件：Node 引擎补丁升级或实测兼容 + P1 补入 tarball_integrity）**；ACP 实时流/授权记忆差距列入 P1 真实会话验收；Native、Vendor、补丁、回放基线维持 P0A 盘点结果（vendor 8 / patches 11 / snapshots/session / native/system）。
 
-Next slice: **P0D（Performance and Cost Baseline）**——在相同实测环境下采集 Git 跟踪规模、Workspace 包数量、依赖、构建耗时等基线，不将历史 `delta-baseline.json`（dev 分支 `df4224dd…`）当作当前 custom 事实。
+Next slice: **P0D（Performance and Cost Baseline）**——在相同实测环境下采集 Git 跟踪规模、Workspace 包数量、依赖、构建耗时等基线，不将历史 `delta-baseline.json`（dev 分支 `基线/施工提交（SHA 可由 git rev-parse 取得）…`）当作当前 custom 事实。

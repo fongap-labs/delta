@@ -1,7 +1,7 @@
 # P1 无模型最小闭环验收汇总
 
 - Stage: P1 | Slice: Minimal Runtime & Host Closure | Mode: 无模型确定性真实运行（用户决策 3）
-- 分支: `refactor/custom-runtime`（基于 custom @ `8c8d0710…`，未推送）
+- 分支: `refactor/custom-runtime`（基于 custom @ `基线/施工提交（SHA 可由 git rev-parse 取得）…`，未推送）
 - 便携版产物: `D:\900 AIWork\910 GitHub\outputs\Delta-v1-win-x64-p1`（用户决策 1，未覆盖历史产物）
 
 ## 真实验收结果（全部退出码 0，除如实标注项）
