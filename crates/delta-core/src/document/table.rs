@@ -663,7 +663,7 @@ fn evaluate(expression: &Expr, value_of: &dyn Fn(&str) -> Option<f64>) -> Option
                 '+' => Some(a + b),
                 '-' => Some(a - b),
                 '*' => Some(a * b),
-                '/' => (b != 0.0).then(|| a / b),
+                '/' => (b != 0.0).then_some(a / b),
                 _ => None,
             }
         }
