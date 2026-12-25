@@ -4,22 +4,24 @@
 
 # Delta
 
-本地优先、开放扩展、隐私受控的通用智能工作平台，支持多模型与多 Agent 协同，在经许可导入的成熟 Agent 架构上构建，由 Delta 自主掌握产品范围、数据边界、权限策略和发行方向。
+本地优先、开放扩展、隐私受控的通用 AI 工作平台。
+
+办公 · 研究 · 创作 · 编程 · 自驱
 
 <!-- README badges: generated centrally at fongap-labs/action-worker/governance/readme-badges. Do not edit colors locally. -->
 [![CI](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ffongap-labs%2Faction-worker%2Faw-state%2Fbadges%2Fv1%2Fdelta%2Fcustom%2Fnotify-action-worker.yml.json)](https://github.com/fongap-labs/delta/actions/workflows/notify-action-worker.yml) [![License](https://img.shields.io/badge/License-MIT-005A9C?style=flat-square&labelColor=15171B)](LICENSE) [![Platform](https://img.shields.io/badge/Platform-Windows-2458CC?style=flat-square&labelColor=15171B)](#快速开始)
 
-[快速开始](#快速开始) · [系统架构](#系统架构) · [文档导航](#文档导航) · [安全策略](SECURITY.md)
+[产品能力](#产品能力) · [快速开始](#快速开始) · [系统架构](#系统架构) · [文档导航](#文档导航) · [安全策略](SECURITY.md)
 
 </div>
 
 ## 项目定位
 
-Delta 是运行在本机的通用智能工作平台（Agent），覆盖日常办公、研究分析、内容创作与 Coding，支持多模型和多 Agent 协同。它基于经许可导入的成熟 Agent 架构构建，同时由 Delta 掌握产品范围、数据边界、权限策略和发行方向；当前桌面实现为 Electron + React/TypeScript Web 前端 + TypeScript/Cordis 执行内核，目标架构为 Tauri 2 + Rust 系统底座，后者尚未交付。
+Delta 是运行在本机的通用智能工作平台（Agent），覆盖办公、研究、创作、编程、自驱五大产品能力，支持多模型和多 Agent 协同。它基于经许可导入的成熟 Agent 架构构建，同时由 Delta 掌握产品范围、数据边界、权限策略和发行方向；当前桌面实现为 Electron + React/TypeScript Web 前端 + TypeScript/Cordis 执行内核，目标架构为 Tauri 2 + Rust 系统底座，后者尚未交付。
 
 | 职责 | 原则 |
 |---|---|
-| 产品范围 | 办公、研究、创作与 Coding 共用同一 Agent 执行内核、权限控制与成果验证流程；能力状态以[能力矩阵](docs/delta/DELTA_CAPABILITY_MATRIX.md)为准，源码存在不等于已验收 |
+| 产品范围 | 办公、研究、创作、编程、自驱共用同一 Agent 执行内核、权限控制与成果验证流程；能力状态以[能力矩阵](docs/delta/DELTA_CAPABILITY_MATRIX.md)为准，源码存在不等于已验收 |
 | 数据边界 | 本地优先，不默认云同步；永久禁止产品遥测、行为追踪、会话/插件清单/诊断自动外传；联网仅由用户配置或操作触发，并遵循最小数据原则 |
 | 运行时权威 | Host 与 Agent 执行内核统一负责启动关闭、插件装配、工具权限、持久化与验证，不建立第二套生产 Runtime；Electron 是当前桌面实现，Tauri 2 + Rust 属于目标路线 |
 | 平台与发行 | 当前发行合同仅覆盖 Windows x64 便携包 `Delta-win-x64.zip`（根目录 `App/`、`Data/`、`Other/`）；Docker、macOS、Linux 与 Tauri 迁移不代表已交付 |
@@ -28,6 +30,20 @@ Delta 是运行在本机的通用智能工作平台（Agent），覆盖日常办
 本 README 属于 `custom` 分支线路：它与 `main` 分支没有共同祖先，是两条独立历史。`custom` 保留早期 monorepo 布局（`apps/`、`packages/`、`vendor/`、`native/` 等），当前桌面实现为 Electron。两边的目录、文档链接和发行状态互不代表对方，请以所在分支的文档为准。
 
 第一方界面仅提供简体中文和英文，应用界面语言与会话回复语言相互独立；协议标识、工具 schema 和 Agent 指令使用英文，面向人的维护文档使用简体中文。产品定位、隐私与兼容的权威规则见[架构治理](docs/delta/DELTA_ARCHITECTURE_GOVERNANCE.md)，品牌与兼容标识见[品牌与身份治理](docs/delta/DELTA_BRANDING.md)。
+
+## 产品能力
+
+| 能力 | 产品方向 |
+|---|---|
+| 办公 · Office | 文档处理、表格分析与办公成果交付 |
+| 研究 · Research | 信息检索、证据核查、资料整理与研究分析 |
+| 创作 · Create | 内容撰写、编辑与创意表达 |
+| 编程 · Code | 软件开发、调试、测试与项目维护 |
+| 自驱 · Autonomy | 目标驱动的任务规划、定时与后台执行、状态恢复及受控自动化 |
+
+自驱贯穿其他四项能力，在用户授权与风险约束下推进任务。多模型、多 Agent、浏览器与计算机操作、MCP、Skills 和插件是共享支撑能力，而非独立产品分类。
+
+以上为产品能力定位，不代表全部功能已实现或验收。实际支持范围、权限要求与发行状态以[能力矩阵](docs/delta/DELTA_CAPABILITY_MATRIX.md)为准。
 
 ## 系统架构
 
