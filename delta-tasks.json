@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "custom",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-25T13:56:52.579Z",
+  "last_updated": "2026-12-25T13:58:12.185Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -31955,6 +31955,18 @@
               "input_fingerprint": "sha256:db489d52d2566b8c7b7eda3388686e3b480380196d05f6f6ab4b1df6c464a55c",
               "recorded_at": "2026-12-25T01:29:39.968Z",
               "pr": null
+            },
+            {
+              "source_sha": "9d63934e6ed6bd8ee6477fa73ce653d31222e9e1",
+              "command": "pnpm exec tsx engine/build.ts",
+              "test_entry": "engine/build.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f61cffa06f658ac305d160d8b3c4ffe50884df4a5d5c7053204ef3ee828e2c18",
+              "input_fingerprint": "sha256:59f96a255c2ca53dd9c053f6c66d2a68935bad676178d5dd78f9f63e3cf380d6",
+              "recorded_at": "2026-12-25T13:57:23.458Z",
+              "pr": null
             }
           ]
         },
@@ -32058,6 +32070,18 @@
               "artifact_digest": "sha256:7df719aa6f1d445860c3ebb2ba4b6510fc7717ca5e885590426b292b450ed933",
               "input_fingerprint": "sha256:96673e08d1e42a682c3855052bda70ed3e1ffcb4a6159612993b1b01f70a340b",
               "recorded_at": "2026-12-25T01:30:26.857Z",
+              "pr": null
+            },
+            {
+              "source_sha": "9d63934e6ed6bd8ee6477fa73ce653d31222e9e1",
+              "command": "pnpm run build",
+              "test_entry": "scripts/build.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:a9d8489972064cab72eca34f8b9c6a39b4cd3562a3795e6078fd9f6661973410",
+              "input_fingerprint": "sha256:d2a523ea2657c20020c2d6fb464337a6bad9b9615509a776c1852cf4e269216f",
+              "recorded_at": "2026-12-25T13:58:12.185Z",
               "pr": null
             }
           ]
