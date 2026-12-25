@@ -159,11 +159,11 @@
   "lock_files": [
     {
       "path": "pnpm-lock.yaml",
-      "digest": "sha256:b7b0581e028b23b486e68192ef5cb627909e9e44253e062e409a47c5aa9ef493"
+      "digest": "sha256:e4c11b2904504b20d5c399de1a049953de1e7cfc37e3bcd3b7627600cfb8fba1"
     },
     {
       "path": "pnpm-workspace.yaml",
-      "digest": "sha256:ac76385018c071f541af9385a0038bf39c078e8eb8435014e69f70d5d5d79ac7"
+      "digest": "sha256:16b290c8101119d10e2cab82e1500445f70901fd56223f039556d0d3b9181f3d"
     },
     {
       "path": "upstream.lock.json",
@@ -171,7 +171,7 @@
     },
     {
       "path": ".node-version",
-      "digest": "sha256:5c293036fc0a61ad76e15d85f454c3c7cec157e181e035b69f95058a2c239144"
+      "digest": "sha256:c4ade2e66069e99fbaf073fd79df2ce24302e5f5965423bcf5ed04e1022f91d4"
     }
   ],
   "upstream_import": {
@@ -195,7 +195,7 @@
   "compatibility": {
     "native_plugin_matrix": {
       "path": "docs/delta/DELTA_NATIVE_PLUGIN_MATRIX.json",
-      "digest": "sha256:802e1a6d6491a8286cb8c2f6540c6477973410dd06815ca70655fd86a6f1241b"
+      "digest": "sha256:401c75215bf24da653171ff86b25ff3305f31be69ee0c369d901c7252d34cc5f"
     }
   },
   "classification": [
