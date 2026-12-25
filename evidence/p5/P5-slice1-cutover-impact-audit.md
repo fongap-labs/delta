@@ -11,8 +11,8 @@
 | delta Release | `[]`（0） |
 | delta Ruleset（5 active） | Protect Formal Tags / Legacy Branches / custom Branch / engine Branch / main Branch |
 | delta 默认分支 | `custom` |
-| delta 远端 SHA | custom `8c8d0710…`、main `9079de2b…`、engine/dsh `9a19558f…`；`engine/dah` 名称可用 |
-| action-worker 远端 SHA | `main 4eff92a2…`（P0A 基线后未变） |
+| delta 远端 SHA | custom / main / engine/dsh 完整 SHA 见 P0A 报告（可由 `git ls-remote --heads origin` 复测）；`engine/dah` 名称可用 |
+| action-worker 远端 SHA | `main`（P0A 基线后未变，完整 SHA 见 P0A 报告） |
 
 ## 分支重命名影响面
 
