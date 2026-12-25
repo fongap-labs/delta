@@ -7,13 +7,28 @@
  * production runtime). The repository, its vendor tree and its node_modules
  * are never on the runtime module resolution path.
  */
+import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url))
+const TRANSIENT_DEPLOY_ERROR = /\b(?:EPERM|EBUSY)\b/u
+const DEPLOY_ATTEMPTS = 3
+
+export function withTransientDeployRetry(operation, attempts = DEPLOY_ATTEMPTS) {
+  assert.ok(Number.isInteger(attempts) && attempts > 0, 'deploy retry attempts must be a positive integer')
+  for (let index = 1; index <= attempts; index += 1) {
+    try {
+      return operation(index)
+    } catch (error) {
+      if (!TRANSIENT_DEPLOY_ERROR.test(String(error)) || index === attempts) throw error
+    }
+  }
+  throw new Error('deploy retry exhausted')
+}
 
 const PNPM_CANDIDATES = [
   join(REPO_ROOT, 'node_modules', 'pnpm', 'bin', 'pnpm.cjs'),
@@ -108,9 +123,16 @@ export function prepareCleanEngine() {
   if (!existsSync(entry)) throw new Error(`missing ${entry}; run pnpm run build first`)
   const pnpm = PNPM_CANDIDATES.find(candidate => existsSync(candidate))
   if (pnpm === undefined) throw new Error('no pnpm CLI found')
-  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'delta-engine-clean-')))
-  run(process.execPath, [pnpm, '--filter', '@deepseek-ai/dsh', 'deploy', '--legacy', '--shamefully-hoist', root], REPO_ROOT)
-  const completed = completeRuntimeRoot(root)
-  console.log(`engine-clean-room: runtime root completed with ${completed} local package(s)`)
-  return root
+  return withTransientDeployRetry(() => {
+    const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'delta-engine-clean-')))
+    try {
+      run(process.execPath, [pnpm, '--filter', '@deepseek-ai/dsh', 'deploy', '--legacy', '--shamefully-hoist', root], REPO_ROOT)
+      const completed = completeRuntimeRoot(root)
+      console.log(`engine-clean-room: runtime root completed with ${completed} local package(s)`)
+      return root
+    } catch (error) {
+      try { rmSync(root, { recursive: true, force: true }) } catch (cleanupError) { void cleanupError }
+      throw error
+    }
+  })
 }
