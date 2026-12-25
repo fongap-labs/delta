@@ -400,190 +400,6 @@ fn read_csv_header(path: &Path) -> std::io::Result<Option<Vec<String>>> {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn empty_artifacts_below_min_fails() {
-        let criteria = json!({"min_artifacts": 1, "max_artifacts": 5});
-        let r = run_validation(&[], &criteria, None, None).unwrap();
-        assert!(!r.ok);
-        assert_eq!(r.checks[0].name, "artifact_count");
-    }
-
-    #[test]
-    fn empty_artifacts_min_zero_passes_count() {
-        let criteria = json!({"min_artifacts": 0, "max_artifacts": 5, "require_complete": false});
-        let r = run_validation(&[], &criteria, None, None).unwrap();
-        assert!(r.ok);
-    }
-
-    #[test]
-    fn artifacts_above_max_fails() {
-        let criteria = json!({"min_artifacts": 1, "max_artifacts": 2});
-        let artifacts = vec![
-            json!({"path": "a.md", "size": 1, "incomplete": false}),
-            json!({"path": "b.md", "size": 1, "incomplete": false}),
-            json!({"path": "c.md", "size": 1, "incomplete": false}),
-        ];
-        let r = run_validation(&artifacts, &criteria, None, None).unwrap();
-        assert!(!r.ok);
-    }
-
-    #[test]
-    fn incomplete_artifact_fails_completeness() {
-        let criteria = json!({"min_artifacts": 1, "max_artifacts": 5, "require_complete": true});
-        let artifacts = vec![json!({"path": "a.md", "size": 1, "incomplete": true})];
-        let r = run_validation(&artifacts, &criteria, None, None).unwrap();
-        assert!(!r.ok);
-        assert!(r
-            .checks
-            .iter()
-            .any(|c| c.name == "all_artifacts_complete" && !c.ok));
-    }
-
-    #[test]
-    fn require_complete_false_allows_incomplete() {
-        let criteria = json!({"min_artifacts": 1, "max_artifacts": 5, "require_complete": false});
-        let artifacts = vec![json!({"path": "a.md", "size": 1, "incomplete": true})];
-        let r = run_validation(&artifacts, &criteria, None, None).unwrap();
-        assert!(r.ok);
-    }
-
-    #[test]
-    fn missing_required_path_fails() {
-        let criteria = json!({
-            "min_artifacts": 1, "max_artifacts": 5,
-            "required_paths": ["missing.md"],
-        });
-        let artifacts = vec![json!({"path": "a.md", "size": 1, "incomplete": false})];
-        let r = run_validation(&artifacts, &criteria, None, None).unwrap();
-        assert!(!r.ok);
-    }
-
-    #[test]
-    fn size_gate_min_fails() {
-        let criteria = json!({
-            "min_artifacts": 1, "max_artifacts": 5,
-            "min_size": {"a.md": 100},
-        });
-        let artifacts = vec![json!({"path": "a.md", "size": 50, "incomplete": false})];
-        let r = run_validation(&artifacts, &criteria, None, None).unwrap();
-        assert!(!r.ok);
-    }
-
-    #[test]
-    fn size_gate_max_fails() {
-        let criteria = json!({
-            "min_artifacts": 1, "max_artifacts": 5,
-            "max_size": {"a.md": 10},
-        });
-        let artifacts = vec![json!({"path": "a.md", "size": 50, "incomplete": false})];
-        let r = run_validation(&artifacts, &criteria, None, None).unwrap();
-        assert!(!r.ok);
-    }
-
-    #[test]
-    fn citation_floor_under_min_fails() {
-        let criteria = json!({
-            "min_artifacts": 1, "max_artifacts": 5,
-            "require_citations": true, "min_valid_citations": 3,
-        });
-        let artifacts = vec![json!({"path": "a.md", "size": 1, "incomplete": false})];
-        let r = run_validation(&artifacts, &criteria, None, Some(1)).unwrap();
-        assert!(!r.ok);
-    }
-
-    #[test]
-    fn citation_floor_at_min_passes() {
-        let criteria = json!({
-            "min_artifacts": 1, "max_artifacts": 5,
-            "require_citations": true, "min_valid_citations": 2,
-        });
-        let artifacts = vec![json!({"path": "a.md", "size": 1, "incomplete": false})];
-        let r = run_validation(&artifacts, &criteria, None, Some(2)).unwrap();
-        assert!(r.ok);
-    }
-
-    #[test]
-    fn citation_floor_fails_closed_when_count_is_none() {
-        let criteria = json!({
-            "min_artifacts": 1, "max_artifacts": 5,
-            "require_citations": true, "min_valid_citations": 1,
-        });
-        let artifacts = vec![json!({"path": "a.md", "size": 1, "incomplete": false})];
-        let r = run_validation(&artifacts, &criteria, None, None).unwrap();
-        assert!(!r.ok);
-        assert_eq!(
-            r.checks.last().unwrap().detail,
-            "valid citation count unavailable"
-        );
-        assert_eq!(r.evidence["valid_citation_count"], Value::Null);
-    }
-
-    #[test]
-    fn substring_check_against_workspace() {
-        use tempfile::tempdir;
-        let dir = tempdir().unwrap();
-        let ws = dir.path();
-        std::fs::write(ws.join("a.md"), "hello world\n").unwrap();
-        let criteria = json!({
-            "min_artifacts": 1, "max_artifacts": 5,
-            "required_substrings": {"a.md": ["hello"]},
-        });
-        let artifacts = vec![json!({"path": "a.md", "size": 12, "incomplete": false})];
-        let r = run_validation(&artifacts, &criteria, Some(ws), None).unwrap();
-        assert!(r.ok);
-    }
-
-    #[test]
-    fn substring_missing_fails() {
-        use tempfile::tempdir;
-        let dir = tempdir().unwrap();
-        let ws = dir.path();
-        std::fs::write(ws.join("a.md"), "hello world\n").unwrap();
-        let criteria = json!({
-            "min_artifacts": 1, "max_artifacts": 5,
-            "required_substrings": {"a.md": ["absent"]},
-        });
-        let artifacts = vec![json!({"path": "a.md", "size": 12, "incomplete": false})];
-        let r = run_validation(&artifacts, &criteria, Some(ws), None).unwrap();
-        assert!(!r.ok);
-    }
-
-    #[test]
-    fn csv_header_check_passes() {
-        use tempfile::tempdir;
-        let dir = tempdir().unwrap();
-        let ws = dir.path();
-        std::fs::write(ws.join("data.csv"), "name,age\nalice,30\n").unwrap();
-        let criteria = json!({
-            "min_artifacts": 1, "max_artifacts": 5,
-            "csv_required_headers": {"data.csv": ["name", "age"]},
-        });
-        let artifacts = vec![json!({"path": "data.csv", "size": 20, "incomplete": false})];
-        let r = run_validation(&artifacts, &criteria, Some(ws), None).unwrap();
-        assert!(r.ok);
-    }
-
-    #[test]
-    fn csv_header_missing_fails() {
-        use tempfile::tempdir;
-        let dir = tempdir().unwrap();
-        let ws = dir.path();
-        std::fs::write(ws.join("data.csv"), "name,age\nalice,30\n").unwrap();
-        let criteria = json!({
-            "min_artifacts": 1, "max_artifacts": 5,
-            "csv_required_headers": {"data.csv": ["name", "missing_col"]},
-        });
-        let artifacts = vec![json!({"path": "data.csv", "size": 20, "incomplete": false})];
-        let r = run_validation(&artifacts, &criteria, Some(ws), None).unwrap();
-        assert!(!r.ok);
-    }
-}
-
 /// Write authority for Validation trusted facts (R2, ADR-028).
 ///
 /// Appends `validation.registered` and `validation.evaluated` events to the
@@ -800,5 +616,189 @@ impl<'a> ValidationWriter<'a> {
             workspace,
         )?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn empty_artifacts_below_min_fails() {
+        let criteria = json!({"min_artifacts": 1, "max_artifacts": 5});
+        let r = run_validation(&[], &criteria, None, None).unwrap();
+        assert!(!r.ok);
+        assert_eq!(r.checks[0].name, "artifact_count");
+    }
+
+    #[test]
+    fn empty_artifacts_min_zero_passes_count() {
+        let criteria = json!({"min_artifacts": 0, "max_artifacts": 5, "require_complete": false});
+        let r = run_validation(&[], &criteria, None, None).unwrap();
+        assert!(r.ok);
+    }
+
+    #[test]
+    fn artifacts_above_max_fails() {
+        let criteria = json!({"min_artifacts": 1, "max_artifacts": 2});
+        let artifacts = vec![
+            json!({"path": "a.md", "size": 1, "incomplete": false}),
+            json!({"path": "b.md", "size": 1, "incomplete": false}),
+            json!({"path": "c.md", "size": 1, "incomplete": false}),
+        ];
+        let r = run_validation(&artifacts, &criteria, None, None).unwrap();
+        assert!(!r.ok);
+    }
+
+    #[test]
+    fn incomplete_artifact_fails_completeness() {
+        let criteria = json!({"min_artifacts": 1, "max_artifacts": 5, "require_complete": true});
+        let artifacts = vec![json!({"path": "a.md", "size": 1, "incomplete": true})];
+        let r = run_validation(&artifacts, &criteria, None, None).unwrap();
+        assert!(!r.ok);
+        assert!(r
+            .checks
+            .iter()
+            .any(|c| c.name == "all_artifacts_complete" && !c.ok));
+    }
+
+    #[test]
+    fn require_complete_false_allows_incomplete() {
+        let criteria = json!({"min_artifacts": 1, "max_artifacts": 5, "require_complete": false});
+        let artifacts = vec![json!({"path": "a.md", "size": 1, "incomplete": true})];
+        let r = run_validation(&artifacts, &criteria, None, None).unwrap();
+        assert!(r.ok);
+    }
+
+    #[test]
+    fn missing_required_path_fails() {
+        let criteria = json!({
+            "min_artifacts": 1, "max_artifacts": 5,
+            "required_paths": ["missing.md"],
+        });
+        let artifacts = vec![json!({"path": "a.md", "size": 1, "incomplete": false})];
+        let r = run_validation(&artifacts, &criteria, None, None).unwrap();
+        assert!(!r.ok);
+    }
+
+    #[test]
+    fn size_gate_min_fails() {
+        let criteria = json!({
+            "min_artifacts": 1, "max_artifacts": 5,
+            "min_size": {"a.md": 100},
+        });
+        let artifacts = vec![json!({"path": "a.md", "size": 50, "incomplete": false})];
+        let r = run_validation(&artifacts, &criteria, None, None).unwrap();
+        assert!(!r.ok);
+    }
+
+    #[test]
+    fn size_gate_max_fails() {
+        let criteria = json!({
+            "min_artifacts": 1, "max_artifacts": 5,
+            "max_size": {"a.md": 10},
+        });
+        let artifacts = vec![json!({"path": "a.md", "size": 50, "incomplete": false})];
+        let r = run_validation(&artifacts, &criteria, None, None).unwrap();
+        assert!(!r.ok);
+    }
+
+    #[test]
+    fn citation_floor_under_min_fails() {
+        let criteria = json!({
+            "min_artifacts": 1, "max_artifacts": 5,
+            "require_citations": true, "min_valid_citations": 3,
+        });
+        let artifacts = vec![json!({"path": "a.md", "size": 1, "incomplete": false})];
+        let r = run_validation(&artifacts, &criteria, None, Some(1)).unwrap();
+        assert!(!r.ok);
+    }
+
+    #[test]
+    fn citation_floor_at_min_passes() {
+        let criteria = json!({
+            "min_artifacts": 1, "max_artifacts": 5,
+            "require_citations": true, "min_valid_citations": 2,
+        });
+        let artifacts = vec![json!({"path": "a.md", "size": 1, "incomplete": false})];
+        let r = run_validation(&artifacts, &criteria, None, Some(2)).unwrap();
+        assert!(r.ok);
+    }
+
+    #[test]
+    fn citation_floor_fails_closed_when_count_is_none() {
+        let criteria = json!({
+            "min_artifacts": 1, "max_artifacts": 5,
+            "require_citations": true, "min_valid_citations": 1,
+        });
+        let artifacts = vec![json!({"path": "a.md", "size": 1, "incomplete": false})];
+        let r = run_validation(&artifacts, &criteria, None, None).unwrap();
+        assert!(!r.ok);
+        assert_eq!(
+            r.checks.last().unwrap().detail,
+            "valid citation count unavailable"
+        );
+        assert_eq!(r.evidence["valid_citation_count"], Value::Null);
+    }
+
+    #[test]
+    fn substring_check_against_workspace() {
+        use tempfile::tempdir;
+        let dir = tempdir().unwrap();
+        let ws = dir.path();
+        std::fs::write(ws.join("a.md"), "hello world\n").unwrap();
+        let criteria = json!({
+            "min_artifacts": 1, "max_artifacts": 5,
+            "required_substrings": {"a.md": ["hello"]},
+        });
+        let artifacts = vec![json!({"path": "a.md", "size": 12, "incomplete": false})];
+        let r = run_validation(&artifacts, &criteria, Some(ws), None).unwrap();
+        assert!(r.ok);
+    }
+
+    #[test]
+    fn substring_missing_fails() {
+        use tempfile::tempdir;
+        let dir = tempdir().unwrap();
+        let ws = dir.path();
+        std::fs::write(ws.join("a.md"), "hello world\n").unwrap();
+        let criteria = json!({
+            "min_artifacts": 1, "max_artifacts": 5,
+            "required_substrings": {"a.md": ["absent"]},
+        });
+        let artifacts = vec![json!({"path": "a.md", "size": 12, "incomplete": false})];
+        let r = run_validation(&artifacts, &criteria, Some(ws), None).unwrap();
+        assert!(!r.ok);
+    }
+
+    #[test]
+    fn csv_header_check_passes() {
+        use tempfile::tempdir;
+        let dir = tempdir().unwrap();
+        let ws = dir.path();
+        std::fs::write(ws.join("data.csv"), "name,age\nalice,30\n").unwrap();
+        let criteria = json!({
+            "min_artifacts": 1, "max_artifacts": 5,
+            "csv_required_headers": {"data.csv": ["name", "age"]},
+        });
+        let artifacts = vec![json!({"path": "data.csv", "size": 20, "incomplete": false})];
+        let r = run_validation(&artifacts, &criteria, Some(ws), None).unwrap();
+        assert!(r.ok);
+    }
+
+    #[test]
+    fn csv_header_missing_fails() {
+        use tempfile::tempdir;
+        let dir = tempdir().unwrap();
+        let ws = dir.path();
+        std::fs::write(ws.join("data.csv"), "name,age\nalice,30\n").unwrap();
+        let criteria = json!({
+            "min_artifacts": 1, "max_artifacts": 5,
+            "csv_required_headers": {"data.csv": ["name", "missing_col"]},
+        });
+        let artifacts = vec![json!({"path": "data.csv", "size": 20, "incomplete": false})];
+        let r = run_validation(&artifacts, &criteria, Some(ws), None).unwrap();
+        assert!(!r.ok);
     }
 }
