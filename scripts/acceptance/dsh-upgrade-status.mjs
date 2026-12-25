@@ -483,7 +483,7 @@ function selfTest() {
   if (validationReportMatchesRun({ ...report, execution: { ...report.execution, verifier_sha: 'c'.repeat(40) } }, reportRun, expectedLock)) {
     throw new Error('validation report from a different workflow commit was accepted')
   }
-  if (validationReportMatchesRun({ ...report, execution: { ...report.execution, workflow_ref: `${TARGET_REPO}/.github/workflows/dsh-upstream-validation.yml@refs/heads/main` } }, reportRun, expectedLock)) {
+  if (validationReportMatchesRun({ ...report, execution: { ...report.execution, workflow_ref: `${TARGET_REPO}/.github/workflows/dsh-upstream-validation.yml@refs/heads/custom` } }, reportRun, expectedLock)) {
     throw new Error('validation report from a different workflow ref was accepted')
   }
   const runs = [
