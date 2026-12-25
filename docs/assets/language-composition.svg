@@ -1,4 +1,4 @@
-<!-- action-worker multi-product 1011bb05837c95e2e4cc2d8f83b355e358d1f4c70777cddd376f160d461ee3ca -->
+<!-- action-worker multi-product 6dfb18e718ff9591f85d895cce530a6772f0b11066681f8ce5f2d4ca09f7cf6e -->
 <svg xmlns="http://www.w3.org/2000/svg" width="480" height="240" viewBox="0 0 480 240" role="img" aria-label="Rust 65.8%, TypeScript 24.5%, Python 6.9%, CSS 2.0%, PowerShell 0.5%, Shell 0.2%, Other 0.0%">
 <style>svg{font-family:system-ui,sans-serif;fill:#1f2328;font-variant-numeric:tabular-nums}@media(prefers-color-scheme:dark){svg{fill:#f0f6fc}}</style>
 <circle cx="123" cy="120" r="90" fill="none" stroke="#dea584" stroke-width="30" pathLength="1" stroke-dasharray="0.6576124750464925 1" transform="rotate(-90 123 120)"/>
@@ -16,9 +16,6 @@
 <circle cx="123" cy="120" r="90" fill="none" stroke="#8b949e" stroke-width="30" pathLength="1" stroke-dasharray="0.00022053195839541348 1" transform="rotate(269.92060849497767 123 120)"/>
 <g font-size="13"><circle cx="258" cy="192" r="6" fill="#8b949e"/><text x="272" y="196.5">Other</text><text x="462" y="196.5" text-anchor="end">0.0%</text></g>
 <g text-anchor="middle">
-<text font-size="11" font-weight="600" fill="#000" transform="translate(123 120) rotate(118.37024550836864) translate(0 -90) rotate(180)" y="4" textLength="40" lengthAdjust="spacingAndGlyphs">65.8%</text>
-<text font-size="11" font-weight="600" fill="#000" transform="translate(123 120) rotate(280.8536552255997) translate(0 -90) rotate(0)" y="4" textLength="40" lengthAdjust="spacingAndGlyphs">24.5%</text>
-<text font-size="11" font-weight="600" fill="#fff" transform="translate(123 120) rotate(337.4767079775437) translate(0 -90) rotate(0)" y="4" textLength="30.06084408494931" lengthAdjust="spacingAndGlyphs">6.9%</text>
 <text x="123" y="107" font-size="16">Rust</text>
 <text x="123" y="147" font-size="36" font-weight="600" textLength="128" lengthAdjust="spacingAndGlyphs">65.8%</text>
 </g>
