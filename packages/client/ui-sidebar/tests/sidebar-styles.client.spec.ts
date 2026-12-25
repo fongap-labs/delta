@@ -50,20 +50,26 @@ const ROW_CONTENT_SELECTOR = ROW_CONTENT.replace(SLOT_ANCHOR, "[data-slot='sideb
 
 describe('SidebarRoot.module.css', () => {
   it('keeps expanded navigation rows readable without shrinking the collapsed rail spacing', () => {
-    expect(declarations('.panelList')?.get('gap')).toBe('var(--delta-space-0-5)')
+    expect(declarations('.panelList')?.get('gap')).toBe('var(--delta-space-0-25)')
     expect(declarations('.collapsed .panelList')?.get('gap')).toBe('var(--delta-space-3)')
   })
 
-  it('fits expanded navigation into 40px rows while retaining 36px rail controls', () => {
+  it('fits expanded navigation into compact rows while retaining 36px rail controls', () => {
     const row = declarations('.panelRow')
-    expect(row?.get('min-height')).toBe('var(--delta-size-38)')
-    expect(row?.get('padding')).toBe('var(--delta-space-2-5) calc(var(--delta-sidebar-row-padding) - var(--delta-sidebar-paint-inset))')
+    expect(row?.get('min-height')).toBe('var(--delta-size-32)')
+    expect(row?.get('padding')).toBe('var(--delta-space-1) calc(var(--delta-sidebar-row-padding) - var(--delta-sidebar-paint-inset))')
     expect(row?.get('line-height')).toBe('var(--delta-line-height-22)')
     expect(row?.get('box-sizing')).toBe('border-box')
     expect(row?.get('border')).toBe('none')
     expect(declarations('.collapsed .panelRow')?.get('width')).toBe('var(--delta-size-36)')
     expect(declarations('.collapsed .panelRow')?.get('height')).toBe('var(--delta-size-36)')
     expect(declarations('.collapsed .panelRow')?.get('padding')).toBe('0')
+  })
+
+  it('keeps the unpin button within the compact panel row', () => {
+    const unpin = declarations('.panelUnpin')
+    expect(unpin?.get('top')).toBe('var(--delta-size-1)')
+    expect(unpin?.get('height')).toBe('var(--delta-size-28)')
   })
 
   it('owns a shared scrollport whose gaps scroll away', () => {
@@ -111,7 +117,7 @@ describe('SidebarRoot.module.css', () => {
   it('keeps the reviewed expanded spacing separate from rail and caption controls', () => {
     expect(declarations('.headerRow')?.get('padding')).toBe('var(--delta-space-2) 0 var(--delta-space-2) var(--delta-space-2)')
     expect(declarations('.headerRow')?.get('margin-bottom')).toBe('0')
-    expect(declarations('.newSessionRow')?.get('margin')).toBe('0 var(--delta-sidebar-paint-inset) var(--delta-space-1-5)')
+    expect(declarations('.newSessionRow')?.get('margin')).toBe('0 var(--delta-sidebar-paint-inset) var(--delta-space-0-5)')
     expect(declarations('.newSession')?.get('margin')).toBe('0')
     expect(declarations('.newSessionContent')?.get('justify-content')).toBe('flex-start')
     expect(declarations(":global(html[data-platform='darwin']:not([data-fullscreen])) .root:not(.collapsed) > .topStrip > .toggle")?.get('transform')).toBe('translateX(var(--delta-size-4))')
@@ -205,7 +211,7 @@ describe('SidebarRoot.module.css', () => {
     // The block that also reveals the unpin action on hover.
     const hover = /@media \(hover: hover\) \{((?:[^{}]*\{[^{}]*\})*[^{}]*\.panelUnpin \{ opacity: 0; \}(?:[^{}]*\{[^{}]*\})*)\s*\}/.exec(withoutComments)?.[1] ?? ''
     const rule = (selector: string): string => new RegExp(`${selector.replace(/[.()[\]:]/g, '\\$&')}\\s*\\{([^{}]*)\\}`).exec(hover)?.[1]?.replace(/\s+/g, ' ').trim() ?? ''
-    // 7px to the unpin glyph's trailing edge and 31px of content box fill the 38px a row keeps for the action elsewhere.
+    // 7px to the unpin glyph's trailing edge and 31px of content box fill the 32px a row keeps for the action elsewhere.
     expect(rule('.panelEntryWide .panelRow')).toBe('padding-right: var(--delta-size-7);')
     expect(rule('.panelEntryWide .panelTrailing')).toBe('justify-content: flex-end; min-width: 31px;')
     // Only a row that has the action hides its content, on hover and on keyboard focus alike.

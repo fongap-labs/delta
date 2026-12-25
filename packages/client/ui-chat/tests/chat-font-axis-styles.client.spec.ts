@@ -93,51 +93,6 @@ describe('chat flow font-size axis', () => {
       .toEqual(expect.arrayContaining(['margin: var(--delta-space-1) 0 0 calc(var(--delta-space-5-5) + var(--delta-content-font-delta, 0px))']))
   })
 
-  it('the usage-details trigger reads the secondary tier like its clock label', () => {
-    const css = read('TurnUsagePanel.module.css')
-    expect(declarationsFrom(css, '.trigger')).toEqual(expect.arrayContaining([
-      'font-size: calc(var(--delta-content-font-size-secondary, var(--delta-font-size-13)) - var(--delta-font-size-1))',
-      'line-height: calc(var(--delta-line-height-24) + var(--delta-content-font-delta, 0px))',
-    ]))
-  })
-
-  it('the usage pill sizes its glyph and hit height like the sibling action buttons', () => {
-    // The pill sits in the icon row right of the branch action; its data glyph
-    // and 28px hit height follow the same delta rule as `.action` so the row
-    // stays one height at every font size.
-    const css = read('TurnUsagePanel.module.css')
-    expect(declarationsFrom(css, '.trigger')).toEqual(expect.arrayContaining([
-      'height: calc(var(--delta-size-28) + var(--delta-content-font-delta, 0px))',
-      'white-space: nowrap',
-      'min-width: 0',
-    ]))
-    expect(declarationsFrom(css, '.trigger svg')).toEqual(expect.arrayContaining([
-      'width: calc(var(--delta-size-15) + var(--delta-content-font-delta, 0px))',
-      'height: calc(var(--delta-size-15) + var(--delta-content-font-delta, 0px))',
-    ]))
-    // A narrow column trims the pill label to an ellipsis instead of letting
-    // it overflow or widen the chat column.
-    expect(declarationsFrom(css, '.label')).toEqual(expect.arrayContaining([
-      'min-width: 0',
-      'overflow: hidden',
-      'text-overflow: ellipsis',
-    ]))
-  })
-
-  it('narrow viewports collapse the stat pills to the action-button circle', () => {
-    // Below 480px the label hides and the pill takes the sibling `.action`
-    // geometry (28px width, 6px padding, centered glyph); the -6px
-    // label-padding rebate between adjacent pills resets so the icon pair
-    // keeps the row's plain 8px rhythm instead of overlapping.
-    const css = read('TurnUsagePanel.module.css')
-    const narrow = /@media \(--delta-breakpoint-phone\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? ''
-    expect(narrow).toMatch(/\.trigger \{[^}]*justify-content: center/)
-    expect(narrow).toMatch(/\.trigger \{[^}]*width: calc\(var\(--delta-size-28\) \+ var\(--delta-content-font-delta, 0px\)\)/)
-    expect(narrow).toMatch(/\.trigger \{[^}]*padding: var\(--delta-space-1-5\)/s)
-    expect(narrow).toMatch(/\.trigger \.label \{[^}]*display: none/)
-    expect(narrow).toMatch(/\.root \+ \.root \{[^}]*margin-left: 0/)
-  })
-
   it('non-latest turn tails hide the whole actions row until hover or focus', () => {
     // TurnTailNodeView tags its root data-actions-reveal='hover' for every
     // turn but the latest; the gate lives under @media (hover: hover) so

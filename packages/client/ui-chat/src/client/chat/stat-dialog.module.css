@@ -1,4 +1,4 @@
-/* Shared surface for TurnUsagePanel and the session statistics pills.
+/* Shared surface for the session statistics pills.
    CSS anchors place the portaled panel above its trigger, with a 12px window inset. */
 .panel {
   position: fixed;

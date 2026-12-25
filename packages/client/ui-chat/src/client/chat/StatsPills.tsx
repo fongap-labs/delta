@@ -317,11 +317,9 @@ export const UsagePill = memo(function UsagePill({ useProjection, usePerformance
       title={t('stats.dialog.usageTitle')}
       titleValue={exactCount(total, t)}
     >
-      {/* jscpd:ignore-start -- the session-total bucket rows deliberately mirror
-          TurnUsagePanel's per-turn dl: same skin, different data contract (the
-          buckets are always present here; per-turn fields are optional). A
-          session that never wrote cache drops the row, as the per-turn panel
-          drops its absent fields. */}
+      {/* jscpd:ignore-start -- the session-total bucket rows use the shared
+          dialog detail skin; empty buckets are omitted when a session never
+          wrote them. */}
       <dl className={dialogCss.details} data-session-stats-usage>
         {cacheHit !== null && (
           <>

@@ -274,7 +274,6 @@
   display: inline-flex;
   align-items: center;
   min-width: 0;
-  gap: var(--delta-space-1-5);
   margin-top: var(--delta-space-1);
   height: calc(var(--delta-size-28) + var(--delta-content-font-delta, 0px));
 }

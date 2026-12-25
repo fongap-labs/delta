@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import {
-  ShortcutKeys, Toast, IconSettingsOutlineRegular, IconUserOutlineRegular,
+  ShortcutKeys, Toast, IconSettingsOutlineRegular, IconUserOutlineMedium, IconUserOutlineRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { AccountUiOperations } from './account-contract.ts'
@@ -14,7 +14,7 @@ import css from './AccountMenu.module.css'
 export type AccountMenuProps = PropsRuntime<'settings.launcher'> & PropsLocale<'settings.account'> & InjectFace<AccountUiOperations>
 
 /**
- * Foot row: account avatar or the themed Delta mark.
+ * Foot row: account avatar or the signed-out user icon.
  * @param props - sidebar geometry, settings navigation and account operations.
  * @returns account foot row.
  */
@@ -83,7 +83,7 @@ export function AccountMenu({
       <button ref={trigger} type="button" className={css.avatarButton} aria-label={t('menu')}
         aria-controls={cardId} aria-expanded={isOpen} onClick={() => { setIsOpen(true) }}>
         <span className={css.avatar} data-avatar-status={account.avatar?.status}>
-          {signedIn && <AccountAvatar avatar={account.avatar} avatarFailed={avatarFailed} />}
+          {signedIn ? <AccountAvatar avatar={account.avatar} avatarFailed={avatarFailed} /> : <IconUserOutlineMedium size={16} />}
         </span>
       </button>
       {isOpen && <div id={cardId} className={css.card} role="group" aria-label={t('menu')}>
