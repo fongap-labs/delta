@@ -141,6 +141,12 @@ protocol.registerSchemesAsPrivileged([{
   },
 }])
 
+function windowsBrandIconPath(): string {
+  return app.isPackaged
+    ? join(process.resourcesPath, 'tray.ico')
+    : join(app.getAppPath(), 'resources', 'tray-windows.ico')
+}
+
 interface RuntimeResources {
   readonly nodeBin: string
   readonly node: string
@@ -212,9 +218,7 @@ function createWindow(preload: string, show = false, primary = false, isMandator
     minHeight: DESKTOP_DESIGN.windows.minHeight,
     show,
     ...(process.platform === 'win32' ? {
-      icon: nativeImage.createFromPath(app.isPackaged
-        ? join(process.resourcesPath, 'tray.ico')
-        : join(app.getAppPath(), 'resources', 'tray-windows.ico')),
+      icon: nativeImage.createFromPath(windowsBrandIconPath()),
     } : {}),
     ...(process.platform === 'win32' && primary ? {
       backgroundColor: chromeFallbackFill(),
@@ -1145,7 +1149,7 @@ async function main(): Promise<void> {
     tray?.relabel()
   }
   refreshApplicationMenu()
-  const trayIconPath = development ? join(app.getAppPath(), 'resources', 'tray-windows.ico') : join(process.resourcesPath, 'tray.ico')
+  const trayIconPath = windowsBrandIconPath()
   if (process.platform === 'win32') {
     // The tray is the way back to a hidden window; without it, relaunching the application still focuses it.
     try {

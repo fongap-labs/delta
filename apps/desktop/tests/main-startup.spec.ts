@@ -92,7 +92,7 @@ const harness = await vi.hoisted(async () => {
     readonly setTitleBarOverlay = vi.fn()
     readonly setVibrancy = vi.fn()
     readonly setBackgroundColor = vi.fn()
-    constructor(readonly options: { show: boolean; modal?: boolean }) {
+    constructor(readonly options: { show: boolean; modal?: boolean; icon?: unknown }) {
       super(); if (windowFailure !== undefined) throw windowFailure; windows.push(this)
     }
     isDestroyed() { return this.destroyed }
@@ -1165,6 +1165,17 @@ describe('desktop main startup', () => {
     await import('../src/main.ts')
     await harness.preparing.promise
     expect(harness.windows[0]!.options).toMatchObject({ backgroundColor: color })
+  })
+
+  it.each([true, false] as const)('sets the Delta brand icon on the Windows workspace window (packaged=%s)', async (packaged) => {
+    vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
+    harness.app.isPackaged = packaged
+    await import('../src/main.ts')
+    await harness.preparing.promise
+    const expected = packaged
+      ? join(process.resourcesPath, 'tray.ico')
+      : join(harness.app.getAppPath(), 'resources', 'tray-windows.ico')
+    expect(harness.windows[0]!.options.icon).toEqual({ path: expected })
   })
 
   describe.each(['win32', 'darwin'] as const)('Host theme on %s', (platform) => {

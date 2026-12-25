@@ -540,7 +540,7 @@
 .panelUnpin {
   position: absolute;
   right: 0;
-  top: var(--delta-size-2);
+  top: var(--delta-size-1);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -590,7 +590,7 @@
 
   /* The unpin action shows only while its row is hovered or holds keyboard focus, so trailing content rests in the
      action's place, as a Session row's time rests in the place of its actions: its trailing edge is the unpin glyph's,
-     7px from the row's, and its box fills the rest of the 38px the row keeps for the action. */
+     7px from the row's, and its box fills the rest of the 32px the row keeps for the action. */
   .panelEntryWide .panelRow { padding-right: var(--delta-size-7); }
   .panelEntryWide .panelTrailing {
     justify-content: flex-end;

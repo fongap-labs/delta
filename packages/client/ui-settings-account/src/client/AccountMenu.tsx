@@ -14,7 +14,7 @@ import css from './AccountMenu.module.css'
 export type AccountMenuProps = PropsRuntime<'settings.launcher'> & PropsLocale<'settings.account'> & InjectFace<AccountUiOperations>
 
 /**
- * Foot row: account avatar or the themed Delta mark.
+ * Foot row: account avatar or the signed-out user icon.
  * @param props - sidebar geometry, settings navigation and account operations.
  * @returns account foot row.
  */

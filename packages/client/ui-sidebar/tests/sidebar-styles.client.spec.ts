@@ -66,6 +66,12 @@ describe('SidebarRoot.module.css', () => {
     expect(declarations('.collapsed .panelRow')?.get('padding')).toBe('0')
   })
 
+  it('keeps the unpin button within the compact panel row', () => {
+    const unpin = declarations('.panelUnpin')
+    expect(unpin?.get('top')).toBe('var(--delta-size-1)')
+    expect(unpin?.get('height')).toBe('var(--delta-size-28)')
+  })
+
   it('owns a shared scrollport whose gaps scroll away', () => {
     const root = declarations('.root')
     const scrollport = declarations('.scrollArea')
@@ -205,7 +211,7 @@ describe('SidebarRoot.module.css', () => {
     // The block that also reveals the unpin action on hover.
     const hover = /@media \(hover: hover\) \{((?:[^{}]*\{[^{}]*\})*[^{}]*\.panelUnpin \{ opacity: 0; \}(?:[^{}]*\{[^{}]*\})*)\s*\}/.exec(withoutComments)?.[1] ?? ''
     const rule = (selector: string): string => new RegExp(`${selector.replace(/[.()[\]:]/g, '\\$&')}\\s*\\{([^{}]*)\\}`).exec(hover)?.[1]?.replace(/\s+/g, ' ').trim() ?? ''
-    // 7px to the unpin glyph's trailing edge and 31px of content box fill the 38px a row keeps for the action elsewhere.
+    // 7px to the unpin glyph's trailing edge and 31px of content box fill the 32px a row keeps for the action elsewhere.
     expect(rule('.panelEntryWide .panelRow')).toBe('padding-right: var(--delta-size-7);')
     expect(rule('.panelEntryWide .panelTrailing')).toBe('justify-content: flex-end; min-width: 31px;')
     // Only a row that has the action hides its content, on hover and on keyboard focus alike.
