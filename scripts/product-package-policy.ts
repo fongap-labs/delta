@@ -16,7 +16,6 @@ export interface ProductPackagePolicy {
  * Optional integrations may be reached by an optional bundle without becoming default capabilities.
  */
 export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolicy>> = {
-  'packages/session-query/tool-session-list': { category: 'optional', reason: 'Explicitly grants model callers read access to runtime Workspace and Session metadata.' },
   'packages/host/authentication-desktop': { category: 'optional', reason: 'Mounted by the private Desktop Host with its parent-process credential, outside default Web profiles.' },
   'packages/client/script-realm': { category: 'optional', reason: 'Script environment provider registry for explicitly selected Client integrations.' },
   'packages/session/tool-session-control': { category: 'optional', reason: 'Cross-Session messaging enabled explicitly on the disabled dsh-web-app row.' },
@@ -26,7 +25,6 @@ export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolic
   'packages/lsp/tool-lsp': { category: 'optional', reason: 'Model tools selected together with a configured LSP provider.' },
   'packages/client/ui-account-notifications': { category: 'optional', reason: 'Account notifications surface mounted only by profiles that enable it.' },
   'packages/client/ui-brand-official': { category: 'optional', reason: 'Official brand presentation mounted only by profiles that enable it.' },
-  'packages/client/ui-plugin-market': { category: 'optional', reason: 'Plugin market surface mounted only by profiles that enable it.' },
   'packages/delta/browser-use': { category: 'optional', reason: 'Delta-owned browser capability enabled by an explicitly selected bundle patch.' },
   'packages/delta/computer-use': { category: 'optional', reason: 'Delta-owned computer capability enabled by an explicitly selected bundle patch.' },
   'packages/delta/forge': { category: 'optional', reason: 'Delta-owned Forge integration enabled by an explicitly selected bundle patch.' },
@@ -35,15 +33,8 @@ export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolic
   'packages/delta/worktree': { category: 'optional', reason: 'Delta-owned worktree integration enabled by an explicitly selected bundle patch.' },
   'packages/connector/openapi': { category: 'optional', reason: 'Separately installed connector that imports a user-supplied OpenAPI document.' },
   'packages/host/webhook': { category: 'optional', reason: 'Opt-in inbound webhook verification primitives mounted by a deployment that configures them.' },
-  'packages/context/latest-reminder': { category: 'optional', reason: 'Opt-in user metadata context line mounted by profiles that want it.' },
-  'packages/storage/storage-sqlite': { category: 'optional', reason: 'Selected through profile patches when a deployment wants a SQLite-backed storage medium.' },
-  'packages/subagent/subagent-acp': { category: 'optional', reason: 'Requires a configured external ACP agent command.' },
   'packages/subagent/subagent-claude-code': { category: 'optional', reason: 'Separately installed native Claude Code agent integration.' },
   'packages/subagent/subagent-codex': { category: 'optional', reason: 'Separately installed native Codex agent integration.' },
-  'packages/subagent/subagent-dsh-sdk': { category: 'optional', reason: 'Requires an explicitly configured external DSH home.' },
-  'packages/connector/linear': { category: 'optional', reason: 'Separately installed app plugin that requires the user to authorize a Linear account.' },
-  'packages/connector/notion': { category: 'optional', reason: 'Separately installed app plugin that requires the user to authorize a Notion account.' },
-  'packages/connector/tencent-docs': { category: 'optional', reason: 'Separately installed app plugin that requires the user to authorize a Tencent Docs account.' },
   'packages/connector/wecom': { category: 'optional', reason: 'Separately installed app plugin that requires wecom-cli and a user-authorized WeCom bot.' },
   'packages/connector/dingtalk': { category: 'optional', reason: 'Separately installed app plugin that downloads dws and requires a DingTalk account in an organization with CLI access.' },
   'packages/context/tmux-context': { category: 'optional', reason: 'Context contribution requiring a tmux pane.' },

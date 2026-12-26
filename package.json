@@ -209,15 +209,13 @@
     "@deepseek-ai/dsh-feishu": "workspace:*",
     "@deepseek-ai/dsh-llm-replay": "workspace:*",
     "@deepseek-ai/dsh-session-snapshot": "workspace:*",
-    "@deepseek-ai/dsh-subagent-dsh-sdk": "workspace:*",
+
     "@deepseek-ai/dsh-llm": "workspace:*",
     "@deepseek-ai/dsh-wecom": "workspace:*",
     "@deepseek-ai/dsh-tencent-meeting": "workspace:*",
     "@deepseek-ai/dsh-mcp-client": "workspace:*",
     "@deepseek-ai/dsh-mcp-manager": "workspace:*",
-    "@deepseek-ai/dsh-linear": "workspace:*",
-    "@deepseek-ai/dsh-notion": "workspace:*",
-    "@deepseek-ai/dsh-tencent-docs": "workspace:*",
+
     "@deepseek-ai/dsh-web-fetch-http": "workspace:*",
     "@stylistic/eslint-plugin": "^5.10.0",
     "@testing-library/dom": "^10.4.1",
@@ -269,7 +267,6 @@
     "@deepseek-ai/dsh-skill-office": "workspace:*",
     "@deepseek-ai/dsh-tool-workspace-dependencies": "workspace:*",
     "@deepseek-ai/dsh-working-directory": "workspace:*",
-    "@deepseek-ai/dsh-action-cards": "workspace:*",
-    "@deepseek-ai/dsh-tool-session-list": "workspace:*"
+    "@deepseek-ai/dsh-action-cards": "workspace:*"
   }
 }

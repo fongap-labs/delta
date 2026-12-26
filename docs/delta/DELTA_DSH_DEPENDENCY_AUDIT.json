@@ -6,8 +6,8 @@
     "retained-mature-technology": 8,
     "delta-owned-product": 4,
     "delta-owned-capability": 7,
-    "delta-managed-runtime-and-capability-source": 299,
-    "optional-integration-or-compatibility": 21,
+    "delta-managed-runtime-and-capability-source": 295,
+    "optional-integration-or-compatibility": 16,
     "test-support": 8
   },
   "workspacePackages": [
@@ -397,11 +397,6 @@
       "category": "delta-managed-runtime-and-capability-source"
     },
     {
-      "name": "@deepseek-ai/dsh-client-ui-plugin-market",
-      "directory": "packages/client/ui-plugin-market",
-      "category": "delta-managed-runtime-and-capability-source"
-    },
-    {
       "name": "@deepseek-ai/dsh-client-ui-plugin-recommendations",
       "directory": "packages/client/ui-plugin-recommendations",
       "category": "delta-managed-runtime-and-capability-source"
@@ -617,23 +612,8 @@
       "category": "optional-integration-or-compatibility"
     },
     {
-      "name": "@deepseek-ai/dsh-linear",
-      "directory": "packages/connector/linear",
-      "category": "optional-integration-or-compatibility"
-    },
-    {
-      "name": "@deepseek-ai/dsh-notion",
-      "directory": "packages/connector/notion",
-      "category": "optional-integration-or-compatibility"
-    },
-    {
       "name": "@deepseek-ai/dsh-openapi",
       "directory": "packages/connector/openapi",
-      "category": "optional-integration-or-compatibility"
-    },
-    {
-      "name": "@deepseek-ai/dsh-tencent-docs",
-      "directory": "packages/connector/tencent-docs",
       "category": "optional-integration-or-compatibility"
     },
     {
@@ -669,11 +649,6 @@
     {
       "name": "@deepseek-ai/dsh-harness-dev-context",
       "directory": "packages/context/harness-dev-context",
-      "category": "delta-managed-runtime-and-capability-source"
-    },
-    {
-      "name": "@deepseek-ai/dsh-latest-reminder",
-      "directory": "packages/context/latest-reminder",
       "category": "delta-managed-runtime-and-capability-source"
     },
     {
@@ -1177,11 +1152,6 @@
       "category": "delta-managed-runtime-and-capability-source"
     },
     {
-      "name": "@deepseek-ai/dsh-tool-session-list",
-      "directory": "packages/session-query/tool-session-list",
-      "category": "delta-managed-runtime-and-capability-source"
-    },
-    {
       "name": "@deepseek-ai/dsh-message-quotes",
       "directory": "packages/session/message-quotes",
       "category": "delta-managed-runtime-and-capability-source"
@@ -1387,19 +1357,9 @@
       "category": "delta-managed-runtime-and-capability-source"
     },
     {
-      "name": "@deepseek-ai/dsh-storage-sqlite",
-      "directory": "packages/storage/storage-sqlite",
-      "category": "delta-managed-runtime-and-capability-source"
-    },
-    {
       "name": "@deepseek-ai/dsh-storage",
       "directory": "packages/storage/storage",
       "category": "delta-managed-runtime-and-capability-source"
-    },
-    {
-      "name": "@deepseek-ai/dsh-subagent-acp",
-      "directory": "packages/subagent/subagent-acp",
-      "category": "optional-integration-or-compatibility"
     },
     {
       "name": "@deepseek-ai/dsh-subagent-claude-code",
@@ -1409,11 +1369,6 @@
     {
       "name": "@deepseek-ai/dsh-subagent-codex",
       "directory": "packages/subagent/subagent-codex",
-      "category": "optional-integration-or-compatibility"
-    },
-    {
-      "name": "@deepseek-ai/dsh-subagent-dsh-sdk",
-      "directory": "packages/subagent/subagent-dsh-sdk",
       "category": "optional-integration-or-compatibility"
     },
     {

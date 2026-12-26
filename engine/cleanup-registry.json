@@ -9,7 +9,9 @@
       "license": "LICENSE",
       "phase": "P7",
       "status": "removed",
-      "evidence": ["G101-A01"],
+      "evidence": [
+        "G101-A01"
+      ],
       "reason": "Deprecated tool-presentation selector replaced by the direct tool-executor-native and tool-executor-ptc plugins; shipped profiles already mount the executors directly."
     },
     {
@@ -19,7 +21,9 @@
       "license": "LICENSE",
       "phase": "P7",
       "status": "removed",
-      "evidence": ["G101-A02"],
+      "evidence": [
+        "G101-A02"
+      ],
       "reason": "One-time pre-rescope migration codemod is obsolete after the vendor names moved to the @deepseek-ai scope; vendor/README.md documents the current invariant."
     },
     {
@@ -29,7 +33,9 @@
       "license": "LICENSE",
       "phase": "P7",
       "status": "removed",
-      "evidence": ["G101-A02"],
+      "evidence": [
+        "G101-A02"
+      ],
       "reason": "Tests for the removed one-time rescope codemod."
     },
     {
@@ -39,8 +45,127 @@
       "license": "LICENSE",
       "phase": "P7",
       "status": "removed",
-      "evidence": ["G101-A02"],
+      "evidence": [
+        "G101-A02"
+      ],
       "reason": "Historical rescope migration page removed with the codemod; vendor/README.md is the maintained vendor contract."
+    },
+    {
+      "id": "ui-plugin-market",
+      "legacy": "packages/client/ui-plugin-market",
+      "replacement": "evidence/p3/P3-B-optional-package-removal.md",
+      "license": "LICENSE",
+      "phase": "P7",
+      "status": "removed",
+      "evidence": [
+        "G91-A01",
+        "G101-A01"
+      ],
+      "reason": "User-authorized B cleanup (§16.2/§26.4): @deepseek-ai/dsh-client-ui-plugin-market had zero production references in packages/apps/vendor after the Delta architecture converged; optional capability removed, baselines and dedicated e2e fixtures synchronized."
+    },
+    {
+      "id": "connector-linear",
+      "legacy": "packages/connector/linear",
+      "replacement": "evidence/p3/P3-B-optional-package-removal.md",
+      "license": "LICENSE",
+      "phase": "P7",
+      "status": "removed",
+      "evidence": [
+        "G91-A01",
+        "G101-A01"
+      ],
+      "reason": "User-authorized B cleanup (§16.2/§26.4): @deepseek-ai/dsh-linear had zero production references in packages/apps/vendor after the Delta architecture converged; optional capability removed, baselines and dedicated e2e fixtures synchronized."
+    },
+    {
+      "id": "connector-notion",
+      "legacy": "packages/connector/notion",
+      "replacement": "evidence/p3/P3-B-optional-package-removal.md",
+      "license": "LICENSE",
+      "phase": "P7",
+      "status": "removed",
+      "evidence": [
+        "G91-A01",
+        "G101-A01"
+      ],
+      "reason": "User-authorized B cleanup (§16.2/§26.4): @deepseek-ai/dsh-notion had zero production references in packages/apps/vendor after the Delta architecture converged; optional capability removed, baselines and dedicated e2e fixtures synchronized."
+    },
+    {
+      "id": "connector-tencent-docs",
+      "legacy": "packages/connector/tencent-docs",
+      "replacement": "evidence/p3/P3-B-optional-package-removal.md",
+      "license": "LICENSE",
+      "phase": "P7",
+      "status": "removed",
+      "evidence": [
+        "G91-A01",
+        "G101-A01"
+      ],
+      "reason": "User-authorized B cleanup (§16.2/§26.4): @deepseek-ai/dsh-tencent-docs had zero production references in packages/apps/vendor after the Delta architecture converged; optional capability removed, baselines and dedicated e2e fixtures synchronized."
+    },
+    {
+      "id": "context-latest-reminder",
+      "legacy": "packages/context/latest-reminder",
+      "replacement": "evidence/p3/P3-B-optional-package-removal.md",
+      "license": "LICENSE",
+      "phase": "P7",
+      "status": "removed",
+      "evidence": [
+        "G91-A01",
+        "G101-A01"
+      ],
+      "reason": "User-authorized B cleanup (§16.2/§26.4): @deepseek-ai/dsh-latest-reminder had zero production references in packages/apps/vendor after the Delta architecture converged; optional capability removed, baselines and dedicated e2e fixtures synchronized."
+    },
+    {
+      "id": "session-tool-session-list",
+      "legacy": "packages/session-query/tool-session-list",
+      "replacement": "evidence/p3/P3-B-optional-package-removal.md",
+      "license": "LICENSE",
+      "phase": "P7",
+      "status": "removed",
+      "evidence": [
+        "G91-A01",
+        "G101-A01"
+      ],
+      "reason": "User-authorized B cleanup (§16.2/§26.4): @deepseek-ai/dsh-tool-session-list had zero production references in packages/apps/vendor after the Delta architecture converged; optional capability removed, baselines and dedicated e2e fixtures synchronized."
+    },
+    {
+      "id": "storage-storage-sqlite",
+      "legacy": "packages/storage/storage-sqlite",
+      "replacement": "evidence/p3/P3-B-optional-package-removal.md",
+      "license": "LICENSE",
+      "phase": "P7",
+      "status": "removed",
+      "evidence": [
+        "G91-A01",
+        "G101-A01"
+      ],
+      "reason": "User-authorized B cleanup (§16.2/§26.4): @deepseek-ai/dsh-storage-sqlite had zero production references in packages/apps/vendor after the Delta architecture converged; optional capability removed, baselines and dedicated e2e fixtures synchronized."
+    },
+    {
+      "id": "subagent-acp",
+      "legacy": "packages/subagent/subagent-acp",
+      "replacement": "evidence/p3/P3-B-optional-package-removal.md",
+      "license": "LICENSE",
+      "phase": "P7",
+      "status": "removed",
+      "evidence": [
+        "G91-A01",
+        "G101-A01"
+      ],
+      "reason": "User-authorized B cleanup (§16.2/§26.4): @deepseek-ai/dsh-subagent-acp had zero production references in packages/apps/vendor after the Delta architecture converged; optional capability removed, baselines and dedicated e2e fixtures synchronized."
+    },
+    {
+      "id": "subagent-dsh-sdk",
+      "legacy": "packages/subagent/subagent-dsh-sdk",
+      "replacement": "evidence/p3/P3-B-optional-package-removal.md",
+      "license": "LICENSE",
+      "phase": "P7",
+      "status": "removed",
+      "evidence": [
+        "G91-A01",
+        "G101-A01"
+      ],
+      "reason": "User-authorized B cleanup (§16.2/§26.4): @deepseek-ai/dsh-subagent-dsh-sdk had zero production references in packages/apps/vendor after the Delta architecture converged; optional capability removed, baselines and dedicated e2e fixtures synchronized."
     }
   ]
 }
