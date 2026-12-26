@@ -23,5 +23,5 @@ patches/*.patch whitespace=-blank-at-eol,-space-before-tab
 # types-only module is part of its interface.
 packages/*/*/locale/*.json dsh-review-layer=test
 locales.ts dsh-review-layer=test
-snapshots/** dsh-review-layer=test
+tests/snapshots/** dsh-review-layer=test
 packages/*/*/src/types.ts dsh-review-layer=interface

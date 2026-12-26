@@ -166,6 +166,19 @@
         "G101-A01"
       ],
       "reason": "User-authorized B cleanup (§16.2/§26.4): @deepseek-ai/dsh-subagent-dsh-sdk had zero production references in packages/apps/vendor after the Delta architecture converged; optional capability removed, baselines and dedicated e2e fixtures synchronized."
+    },
+    {
+      "id": "deepseek-replay-baseline-migration",
+      "legacy": "snapshots",
+      "replacement": "tests/snapshots",
+      "license": "LICENSE",
+      "phase": "P7",
+      "status": "removed",
+      "evidence": [
+        "G106-A01",
+        "G39-A01"
+      ],
+      "reason": "Directive 17.4: the DeepSeek degraded-messages replay baseline is preserved and migrated from the top-level snapshots/ directory into tests/snapshots/ with its configuration, documentation and test references updated; the root snapshots/ directory is removed."
     }
   ]
 }
