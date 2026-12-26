@@ -1,0 +1,714 @@
+{
+  "schemaVersion": 1,
+  "upstreamTag": "dsh-v0.3.0-rc.5",
+  "decisions": {
+    "@deepseek-ai/cordis-element": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@deepseek-ai/cordis-fetch-file": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@deepseek-ai/cordis-plugin-hmr": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@deepseek-ai/cordis-plugin-http": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@deepseek-ai/cordis-plugin-im-adapter-lark": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@deepseek-ai/cordis-plugin-im-adapter-qq": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@deepseek-ai/cordis-plugin-im-adapter-telegram": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@deepseek-ai/cordis-plugin-im-core": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@deepseek-ai/cordis-plugin-im-markdown": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@deepseek-ai/dsh-agent-tool-presentation": {
+      "decision": "REJECT",
+      "reason": "deprecated compatibility selector removed in P7; shipped profiles mount the tool-executor-native and tool-executor-ptc plugins directly"
+    },
+    "@deepseek-ai/dsh-anonymous-user-id": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-app-cast": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-benchmarks": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@deepseek-ai/dsh-client-product-analytics": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-client-script-realm-iframe": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-client-ui-connectors": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-client-ui-device-info": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-client-ui-exec-host": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-client-ui-im-connector": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-client-ui-message-feedback": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-client-ui-office-frame-forwarding": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-client-ui-react": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-client-ui-read-aloud": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-client-ui-responsive": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-client-ui-settings-session-log": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-client-ui-sidechat": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-client-ui-slot-inspector": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-command-feedback": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-cua": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-cua-animations": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-cua-macos": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-cua-mcp": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-cua-windows": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-deepseek-chat-import": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-desktop-publisher": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-device-hub": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-exec-host": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-exec-host-local": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-exec-host-ssh": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-exec-host-ssh-config": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-experimental-api-speech-to-text": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-auto-review": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-badge-skill-bundle": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-browser-use-chrome-devtools-mcp": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-browser-use-playwright-mcp": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-browser-use-runtime": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-browser-use-stagehand-native": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-claude-code-mods": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-client-ui-claude-code-mods": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-client-ui-cot-translation": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-client-ui-forge": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-client-ui-stats": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-client-ui-voice-input": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-computer-use-cua-driver-mcp": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-computer-use-cua-driver-native": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-cot-translation-bundle": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-forge": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-forge-bundle": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-forge-github": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-forge-session": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-inspector": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-inspector-profile": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-liveshare": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-liveshare-protocol": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-plugin-market-bundle": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-ralph-bundle": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-session-inspector": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-session-search": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-session-titles-bundle": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-speech-to-text": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-speech-to-text-sensevoice": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-subagent-oar": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-terminal-bundle": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-tool-subagent-oar": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-tool-worktree": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-translator": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-voice-input-bundle": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-webworker-packer": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-webworker-runtime": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-experimental-worktree": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-forge-gitlab": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-frame-forwarding": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-fs-exec-host": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@deepseek-ai/dsh-fs-ssh": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-hook-protocol": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-hooks-claude-code": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-hooks-codex": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-host-environment": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-host-product-telemetry-otel": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@deepseek-ai/dsh-im": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-im-bundle": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-im-connector": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-im-connector-lark": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-im-connector-qq": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-im-session-commands": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-im-telegram-store": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-llm-mock": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@deepseek-ai/dsh-message-feedback": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-office-frame-forwarding-bundle": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-otel": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-plugin-market-generator": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-plugin-package-inventory-deepseek": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-read-aloud": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-read-aloud-bundle": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-remote-config": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-root": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-sandbox-policy-git": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-sandbox-ssh": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-sdk-preset": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-session-auto-resume": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-session-data": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-session-data-persisted": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-session-log-deepseek": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-session-store": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-session-telemetry": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@deepseek-ai/dsh-session-telemetry-otel": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@deepseek-ai/dsh-session-title-all-prompts-llm": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-shared-texture": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-skill-badge": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-speech-to-text-deepseek": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-ssh": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-ssh-helper-runtime": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-subprocess-ssh": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-terminal-panel": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-text-to-speech": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-text-to-speech-deepseek": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-timeline": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-tool-document": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-tool-exec-host": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@deepseek-ai/dsh-tool-ralph": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-tool-registry-native": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-tool-registry-ptc": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-tool-session-query": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-tool-terminal": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-util-bwrap": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-util-file-operations": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-webhook-github": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-working-directory-context": {
+      "decision": "DEFER",
+      "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/node-addon-system": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@deepseek-ai/node-addon-system-darwin-arm64": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@deepseek-ai/node-addon-system-darwin-x64": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@deepseek-ai/node-addon-system-linux-arm64": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@deepseek-ai/node-addon-system-linux-x64": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@deepseek-ai/node-addon-system-workspace": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@deepseek-ai/satori-element": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@deepseek-ai/website": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@fixture/document-hooks": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@fixture/package-specifiers": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@fixture/settings-slots-custom": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@fixture/settings-slots-grouped": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@fixture/settings-slots-legacy": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@fixture/sidebar-footer-popover": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@fixture/style-scope-addon": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@fixture/style-scope-global": {
+      "decision": "DEFER",
+      "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "Search plugin": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "dsh-python-runtime-closure": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "tsc-compat": {
+      "decision": "REJECT",
+      "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-openapi": {
+      "decision": "KEEP",
+      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
+    },
+    "@deepseek-ai/dsh-tool-executor-native": {
+      "decision": "KEEP",
+      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
+    },
+    "@deepseek-ai/dsh-tool-executor-ptc": {
+      "decision": "KEEP",
+      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
+    },
+    "@deepseek-ai/dsh-tool-office": {
+      "decision": "KEEP",
+      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
+    },
+    "@delta/browser-use": {
+      "decision": "KEEP",
+      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
+    },
+    "@delta/computer-use": {
+      "decision": "KEEP",
+      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
+    },
+    "@delta/forge": {
+      "decision": "KEEP",
+      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
+    },
+    "@delta/memory": {
+      "decision": "KEEP",
+      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
+    },
+    "@delta/product-brand": {
+      "decision": "KEEP",
+      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
+    },
+    "@delta/research": {
+      "decision": "KEEP",
+      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
+    },
+    "@delta/worktree": {
+      "decision": "KEEP",
+      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
+    },
+    "@deepseek-ai/dsh-client-ui-plugin-market": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
+    },
+    "@deepseek-ai/dsh-latest-reminder": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
+    },
+    "@deepseek-ai/dsh-linear": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
+    },
+    "@deepseek-ai/dsh-notion": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
+    },
+    "@deepseek-ai/dsh-storage-sqlite": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
+    },
+    "@deepseek-ai/dsh-subagent-acp": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
+    },
+    "@deepseek-ai/dsh-subagent-dsh-sdk": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
+    },
+    "@deepseek-ai/dsh-tencent-docs": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
+    },
+    "@deepseek-ai/dsh-tool-session-list": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
+    }
+  }
+}

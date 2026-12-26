@@ -1,0 +1,21 @@
+{
+  "schema_version": "1",
+  "repairs": [
+    {
+      "id": "pnpm-lock",
+      "adapter": "pnpm-lock",
+      "runner_profile": "linux-standard",
+      "trusted_actor": "dependabot[bot]",
+      "trigger_paths": [
+        "package.json",
+        "pnpm-workspace.yaml"
+      ],
+      "output_paths": [
+        "pnpm-lock.yaml"
+      ],
+      "tool_version": "central",
+      "head_prefix": "dependabot/",
+      "working_directory": "."
+    }
+  ]
+}
