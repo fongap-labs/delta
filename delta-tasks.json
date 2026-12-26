@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "main",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-26T00:56:58.552Z",
+  "last_updated": "2026-12-26T00:58:59.942Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -37311,6 +37311,54 @@
               "artifact_digest": "sha256:bdd1d1954c8d1d01d454e117b8350cda3b18c5e62f8d1102540d46f603182fe0",
               "input_fingerprint": "sha256:d45c37c68da9f25345543ea8b727561a971fafc08b67b53ba745eb4f509bf8b9",
               "recorded_at": "2026-12-25T13:54:55.171Z",
+              "pr": null
+            },
+            {
+              "source_sha": "da65d51c61d378c6e2d56676b2cf68d95798e5f7",
+              "command": "node scripts/acceptance/dsh-upgrade-status.mjs --assert-validation",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:b414f04433b08d7ba08d379907eb2d944f9bcb82fe976432bc548c7261990c2f",
+              "input_fingerprint": "sha256:b1139805ccad5d159587edd8eac04c0bf988fafd359235ee08dfdb89d9e1a434",
+              "recorded_at": "2026-12-26T00:57:28.409Z",
+              "pr": null
+            },
+            {
+              "source_sha": "da65d51c61d378c6e2d56676b2cf68d95798e5f7",
+              "command": "node scripts/acceptance/p8-engine-rebuild.mjs",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f26f59fb1bd51f317558210a8bd659806a450fd2f67cd623837ec9b1d99fa4ab",
+              "input_fingerprint": "sha256:b1139805ccad5d159587edd8eac04c0bf988fafd359235ee08dfdb89d9e1a434",
+              "recorded_at": "2026-12-26T00:57:28.830Z",
+              "pr": null
+            },
+            {
+              "source_sha": "da65d51c61d378c6e2d56676b2cf68d95798e5f7",
+              "command": "node scripts/acceptance/dsh-upstream-source-review.mjs",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:de74b44a1cd5fb34553f67c2fcecf61a43542a59d4f33a388fec612328817cea",
+              "input_fingerprint": "sha256:b1139805ccad5d159587edd8eac04c0bf988fafd359235ee08dfdb89d9e1a434",
+              "recorded_at": "2026-12-26T00:57:32.490Z",
+              "pr": null
+            },
+            {
+              "source_sha": "da65d51c61d378c6e2d56676b2cf68d95798e5f7",
+              "command": "node scripts/acceptance/native-plugins.mjs",
+              "test_entry": "scripts/acceptance/dsh-upgrade-status.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:bdd1d1954c8d1d01d454e117b8350cda3b18c5e62f8d1102540d46f603182fe0",
+              "input_fingerprint": "sha256:b1139805ccad5d159587edd8eac04c0bf988fafd359235ee08dfdb89d9e1a434",
+              "recorded_at": "2026-12-26T00:58:59.942Z",
               "pr": null
             }
           ]
