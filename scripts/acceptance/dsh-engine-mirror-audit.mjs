@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 /**
  * Audit the real remote DSH engine mirror acceptance evidence.
  *
