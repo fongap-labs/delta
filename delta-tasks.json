@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "main",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-26T06:22:31.180Z",
+  "last_updated": "2026-12-26T06:23:11.118Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -25646,9 +25646,9 @@
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
-              "artifact_digest": "sha256:443b302525575daccee9b6d5ef8b503eb0001e1d3379500400b3a70bfc7f70d2",
+              "artifact_digest": "sha256:072c3431777900f35733d2bbd79ea7f0d019875dca60807f8fb355caecc0ba38",
               "input_fingerprint": "sha256:c1ef2cea4740a69b7c01c4be519a167dee72e3877cdb592487a06357e234ee85",
-              "recorded_at": "2026-12-26T06:19:26.572Z",
+              "recorded_at": "2026-12-26T06:21:16.682Z",
               "pr": null
             },
             {
@@ -25660,7 +25660,7 @@
               "result": "passed",
               "artifact_digest": "sha256:25e7a44cc93edca7088f1bc032dea9ae161257c6b4d4a54844822ed5a8fe747f",
               "input_fingerprint": "sha256:c1ef2cea4740a69b7c01c4be519a167dee72e3877cdb592487a06357e234ee85",
-              "recorded_at": "2026-12-26T06:19:30.508Z",
+              "recorded_at": "2026-12-26T06:21:20.454Z",
               "pr": null
             },
             {
@@ -25670,9 +25670,9 @@
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
-              "artifact_digest": "sha256:3076f064432a2c7bfa184543a75fb53ac9b91c49c2bb353dc272dfa5671ae774",
+              "artifact_digest": "sha256:bafcf7c20dd2691c156616ceda06cd9dc7c510a9dad09f257a87135d43472c3b",
               "input_fingerprint": "sha256:c1ef2cea4740a69b7c01c4be519a167dee72e3877cdb592487a06357e234ee85",
-              "recorded_at": "2026-12-26T06:19:35.445Z",
+              "recorded_at": "2026-12-26T06:21:25.167Z",
               "pr": null
             },
             {
@@ -25684,7 +25684,7 @@
               "result": "passed",
               "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
               "input_fingerprint": "sha256:c1ef2cea4740a69b7c01c4be519a167dee72e3877cdb592487a06357e234ee85",
-              "recorded_at": "2026-12-26T06:19:39.280Z",
+              "recorded_at": "2026-12-26T06:21:27.568Z",
               "pr": null
             },
             {
@@ -25696,7 +25696,7 @@
               "result": "passed",
               "artifact_digest": "sha256:c0ab828674564255df8991f1d31b55260388bb1d99e1242fb47c17cb6bfa491f",
               "input_fingerprint": "sha256:c1ef2cea4740a69b7c01c4be519a167dee72e3877cdb592487a06357e234ee85",
-              "recorded_at": "2026-12-26T06:19:42.824Z",
+              "recorded_at": "2026-12-26T06:21:31.478Z",
               "pr": null
             },
             {
@@ -25706,9 +25706,9 @@
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
-              "artifact_digest": "sha256:2f182714186d6d217547fdef9b2225aeebe13d0b080875f4555ec7e4192efcce",
+              "artifact_digest": "sha256:1eede79d77d798b32dd0150a29d9d2b14a227c596553a8024a459bc820cd6fd3",
               "input_fingerprint": "sha256:c1ef2cea4740a69b7c01c4be519a167dee72e3877cdb592487a06357e234ee85",
-              "recorded_at": "2026-12-26T06:19:52.933Z",
+              "recorded_at": "2026-12-26T06:21:42.053Z",
               "pr": null
             },
             {
@@ -25720,7 +25720,7 @@
               "result": "passed",
               "artifact_digest": "sha256:aeca8937f5a9b3ef86a6e2b318752a1fd9e0a1e98d0a438f9759213add8cea7b",
               "input_fingerprint": "sha256:c1ef2cea4740a69b7c01c4be519a167dee72e3877cdb592487a06357e234ee85",
-              "recorded_at": "2026-12-26T06:19:56.964Z",
+              "recorded_at": "2026-12-26T06:21:45.663Z",
               "pr": null
             },
             {
@@ -25730,9 +25730,9 @@
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
-              "artifact_digest": "sha256:7c21a2079b9a4710ee2e49793fe2a0f2e26abd5274f1084fba0fbc1db6187bbf",
+              "artifact_digest": "sha256:69955953404118d1f3ecb1acb1c6c80bc061c1bd6582940f70fa78089cf6ffa8",
               "input_fingerprint": "sha256:c1ef2cea4740a69b7c01c4be519a167dee72e3877cdb592487a06357e234ee85",
-              "recorded_at": "2026-12-26T06:20:05.572Z",
+              "recorded_at": "2026-12-26T06:21:53.466Z",
               "pr": null
             },
             {
@@ -25744,7 +25744,7 @@
               "result": "passed",
               "artifact_digest": "sha256:a92a29a7a8149de50fb39749f0726b7b9d779e90b594429e077723733a77bc59",
               "input_fingerprint": "sha256:c1ef2cea4740a69b7c01c4be519a167dee72e3877cdb592487a06357e234ee85",
-              "recorded_at": "2026-12-26T06:20:09.267Z",
+              "recorded_at": "2026-12-26T06:21:56.365Z",
               "pr": null
             },
             {
@@ -25756,7 +25756,7 @@
               "result": "passed",
               "artifact_digest": "sha256:bdab446f7c0f2b35386e708f2072adbcc67fc41c8b1974b259748011bbff3397",
               "input_fingerprint": "sha256:c1ef2cea4740a69b7c01c4be519a167dee72e3877cdb592487a06357e234ee85",
-              "recorded_at": "2026-12-26T06:20:13.306Z",
+              "recorded_at": "2026-12-26T06:21:59.348Z",
               "pr": null
             },
             {
@@ -25766,9 +25766,9 @@
               "environment": "win32-x64 node-v26.13.0",
               "exit_status": 0,
               "result": "passed",
-              "artifact_digest": "sha256:0dfda1980e757c4a306215859c41f31e15a3c5355d6dc4557f95983675c75372",
+              "artifact_digest": "sha256:8faa6e76ec4bea1e7903abf2cfb66e780c51a541a231212e15c74a5a7446d6c3",
               "input_fingerprint": "sha256:c1ef2cea4740a69b7c01c4be519a167dee72e3877cdb592487a06357e234ee85",
-              "recorded_at": "2026-12-26T06:21:24.418Z",
+              "recorded_at": "2026-12-26T06:23:11.118Z",
               "pr": null
             }
           ],
@@ -27177,18 +27177,6 @@
               "artifact_digest": "sha256:fea6e238cb2f9cca058de4c790ad186184dfcd909f1165fdd21a8dcb4be2d7c7",
               "input_fingerprint": "sha256:1b2d4436a08d5e3dbf761c9474b4faf23ab5d9b03b51334ce45e7be4335ee782",
               "recorded_at": "2026-12-26T05:06:31.630Z",
-              "pr": null
-            },
-            {
-              "source_sha": "2b641e7a784024c1c6680e2fc4ba7f36815c5e85",
-              "command": "node scripts/acceptance/engine-process-contract.mjs",
-              "test_entry": "scripts/acceptance/engine-process-contract.mjs",
-              "environment": "win32-x64 node-v26.13.0",
-              "exit_status": 0,
-              "result": "passed",
-              "artifact_digest": "sha256:fea6e238cb2f9cca058de4c790ad186184dfcd909f1165fdd21a8dcb4be2d7c7",
-              "input_fingerprint": "sha256:2c3bf7afb34d0a3f9c91c1e314f0e8a7e321bf6db089d745c36919bf72bd3af5",
-              "recorded_at": "2026-12-26T06:22:31.178Z",
               "pr": null
             }
           ]
