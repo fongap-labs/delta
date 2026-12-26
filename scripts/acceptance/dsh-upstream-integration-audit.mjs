@@ -24,7 +24,7 @@ const UPSTREAM = {
   tag: 'dsh-v0.3.0-rc.5',
   version: '0.3.0-rc.5',
 }
-const TARGET = { branch: 'custom', pr: 487 }
+const TARGET = { branch: 'main', pr: 487 }
 const FULL_SHA = /^[0-9a-f]{40}$/u
 const SHA256 = /^sha256:[0-9a-f]{64}$/u
 

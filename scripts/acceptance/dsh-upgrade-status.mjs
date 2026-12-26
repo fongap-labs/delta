@@ -24,7 +24,7 @@ const CLI_MANIFEST = join(ROOT, 'apps', 'cli', 'package.json')
 const ROOT_MANIFEST = join(ROOT, 'package.json')
 const REVIEW_PATH = join(ROOT, 'scripts', 'acceptance', 'upstream-source-review.json')
 const TARGET_REPO = 'fongap-labs/delta'
-const TARGET_BRANCH = 'custom'
+const TARGET_BRANCH = 'main'
 const UPSTREAM_REPO = 'deepseek-ai/deepseek-harness'
 const FULL_SHA = /^[0-9a-f]{40}$/u
 
@@ -113,7 +113,8 @@ export function validationReportMatchesRun(report, workflowRun, lock) {
   const candidateSha = candidate?.commit_sha
   return report?.tier === tier
     && report?.target?.repository === TARGET_REPO
-    && report?.target?.branch === TARGET_BRANCH
+    && ['main', 'custom'].includes(report?.target?.branch)
+    && report?.target?.branch === workflowRun.headBranch
     && report?.upstream?.repository === UPSTREAM_REPO
     && report?.upstream?.version === lock.version
     && report?.upstream?.tag === lock.tag
@@ -123,7 +124,7 @@ export function validationReportMatchesRun(report, workflowRun, lock) {
     && FULL_SHA.test(candidateSha ?? '')
     && report?.execution?.run_id === String(workflowRun.databaseId)
     && report?.execution?.verifier_sha === workflowRun.headSha
-    && report?.execution?.workflow_ref === `${TARGET_REPO}/.github/workflows/dsh-upstream-validation.yml@refs/heads/${TARGET_BRANCH}`
+    && report?.execution?.workflow_ref === `${TARGET_REPO}/.github/workflows/dsh-upstream-validation.yml@refs/heads/${workflowRun.headBranch}`
     && ['PASS', 'FAIL', 'BLOCKED', 'REVIEW_REQUIRED'].includes(report?.overall_status)
 }
 
@@ -142,7 +143,7 @@ function validationReportFiles(root) {
 
 function downloadValidationReports(runs, lock) {
   const relevant = runs.filter(run =>
-    run.headBranch === 'custom'
+    ['main', 'custom'].includes(run.headBranch)
     && run.event === 'workflow_dispatch'
     && validationTierFromTitle(run.displayTitle, lock.version) !== null)
   if (relevant.length === 0) return []
@@ -256,7 +257,7 @@ export function parseValidationTiers(runs, version, commitSha) {
   const tiers = {}
   for (const tier of ['L1', 'L2', 'L3']) {
     const matching = (Array.isArray(runs) ? runs : [])
-      .filter(run => run?.headBranch === 'custom'
+      .filter(run => ['main', 'custom'].includes(run?.headBranch)
         && run?.event === 'workflow_dispatch'
         && validationTierFromTitle(run?.displayTitle, version) === tier)
       .sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt))
@@ -460,6 +461,7 @@ function selfTest() {
   const reportRun = {
     databaseId: 1,
     displayTitle: 'DSH 0.3.0-rc.5 L1 PR #487 base-aa head-bb',
+    headBranch: TARGET_BRANCH,
     headSha: 'b'.repeat(40),
   }
   const report = {
@@ -483,13 +485,13 @@ function selfTest() {
   if (validationReportMatchesRun({ ...report, execution: { ...report.execution, verifier_sha: 'c'.repeat(40) } }, reportRun, expectedLock)) {
     throw new Error('validation report from a different workflow commit was accepted')
   }
-  if (validationReportMatchesRun({ ...report, execution: { ...report.execution, workflow_ref: `${TARGET_REPO}/.github/workflows/dsh-upstream-validation.yml@refs/heads/main` } }, reportRun, expectedLock)) {
+  if (validationReportMatchesRun({ ...report, execution: { ...report.execution, workflow_ref: `${TARGET_REPO}/.github/workflows/dsh-upstream-validation.yml@refs/heads/custom` } }, reportRun, expectedLock)) {
     throw new Error('validation report from a different workflow ref was accepted')
   }
   const runs = [
-    { databaseId: 1, displayTitle: 'DSH 0.3.0-rc.5 L1 PR #487 base-aa head-bb', conclusion: 'success', status: 'completed', headBranch: 'custom', headSha: 'b'.repeat(40), event: 'workflow_dispatch', createdAt: '2026-12-23T13:54:35Z', report: { tier: 'L1', version: '0.3.0-rc.5', tag: 'dsh-v0.3.0-rc.5', candidate_sha: 'a'.repeat(40), overall_status: 'PASS' } },
-    { databaseId: 2, displayTitle: 'DSH 0.3.0-rc.5 L2 PR #487 base-aa head-bb', conclusion: 'success', status: 'completed', headBranch: 'custom', headSha: 'b'.repeat(40), event: 'workflow_dispatch', createdAt: '2026-12-23T14:54:35Z', report: { tier: 'L2', version: '0.3.0-rc.5', tag: 'dsh-v0.3.0-rc.5', candidate_sha: 'a'.repeat(40), overall_status: 'PASS' } },
-    { databaseId: 3, displayTitle: 'DSH 0.3.0-rc.5 L3 PR #487 base-aa head-bb', conclusion: 'success', status: 'completed', headBranch: 'custom', headSha: 'b'.repeat(40), event: 'workflow_dispatch', createdAt: '2026-12-23T15:54:35Z', report: { tier: 'L3', version: '0.3.0-rc.5', tag: 'dsh-v0.3.0-rc.5', candidate_sha: 'a'.repeat(40), overall_status: 'PASS' } },
+    { databaseId: 1, displayTitle: 'DSH 0.3.0-rc.5 L1 PR #487 base-aa head-bb', conclusion: 'success', status: 'completed', headBranch: 'main', headSha: 'b'.repeat(40), event: 'workflow_dispatch', createdAt: '2026-12-23T13:54:35Z', report: { tier: 'L1', version: '0.3.0-rc.5', tag: 'dsh-v0.3.0-rc.5', candidate_sha: 'a'.repeat(40), overall_status: 'PASS' } },
+    { databaseId: 2, displayTitle: 'DSH 0.3.0-rc.5 L2 PR #487 base-aa head-bb', conclusion: 'success', status: 'completed', headBranch: 'main', headSha: 'b'.repeat(40), event: 'workflow_dispatch', createdAt: '2026-12-23T14:54:35Z', report: { tier: 'L2', version: '0.3.0-rc.5', tag: 'dsh-v0.3.0-rc.5', candidate_sha: 'a'.repeat(40), overall_status: 'PASS' } },
+    { databaseId: 3, displayTitle: 'DSH 0.3.0-rc.5 L3 PR #487 base-aa head-bb', conclusion: 'success', status: 'completed', headBranch: 'main', headSha: 'b'.repeat(40), event: 'workflow_dispatch', createdAt: '2026-12-23T15:54:35Z', report: { tier: 'L3', version: '0.3.0-rc.5', tag: 'dsh-v0.3.0-rc.5', candidate_sha: 'a'.repeat(40), overall_status: 'PASS' } },
   ]
   const state = buildState({
     lock,

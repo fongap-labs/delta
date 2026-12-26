@@ -164,7 +164,7 @@ const inventory = {
     repository: upstream.upstream.repository.startsWith('https://github.com/')
       ? 'fongap-labs/delta'
       : 'unknown',
-    target_branch: 'custom',
+    target_branch: 'main',
     archive_tag: 'archive/custom-monorepo-legacy',
     archive_target: 'archive/custom-monorepo-legacy',
     upstream_repository: upstream.upstream.repository,
