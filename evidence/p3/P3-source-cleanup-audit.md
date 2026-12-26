@@ -1,7 +1,7 @@
 # P3 源码清理处置矩阵与实测依据（§17 / §26.4）
 
 - 依据：《Delta 产品架构重构与受控内核治理开发指令 01 2026-12-25》§16.2、§17.1–17.5、§26.4
-- 基线：远端 `main` @ `adcc3b68`（P0 冻结盘点 `scripts/acceptance/custom-plugin-inventory.json`：341 packages / 63 groups，a2a=absent，office engines=6，vendor=8）
+- 基线：P3 施工前远端 `main`（P0 冻结盘点 `scripts/acceptance/custom-plugin-inventory.json`：341 packages / 63 groups，a2a=absent，office engines=6，vendor=8）
 - 门禁：`node scripts/acceptance/cleanup-readiness.mjs`；`node scripts/acceptance/custom-plugin-inventory.mjs`；`node scripts/delta-task-verify.mjs --validate`
 
 ## 1. 已执行删除与迁移（可验证替代 + 零残留）
