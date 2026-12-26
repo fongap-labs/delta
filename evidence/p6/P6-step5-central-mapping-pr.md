@@ -17,7 +17,7 @@
 
 1. **delta PR #527**（`chore(cutover): align mirror workflow and ledger with new main`）：
    - `.github/workflows/dsh-engine-mirror.yml` 分支过滤 `refs/heads/custom` → `refs/heads/main`；
-   - `delta-tasks.json` `target_branch` → `main`；
+   - `task-handoff.json` `target_branch` → `main`；
    - 本地复验 `delta-task-verify --validate`：123 tasks verified。
    - 当前 `main PR Governance` / `main validate-merge` 为 FAILURE，根因为中央策略尚未切到 main（待 PR #2920 合并后重跑）。
 2. **Action Worker PR #2920**（`chore(governance): align delta branch mapping with main cutover`，通过 GitHub API 原子提交，未写 aw 本地工作区）：

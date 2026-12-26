@@ -172,7 +172,7 @@ delta（custom/main/engine/dsh）与 action-worker（main/aw-state）`branches/{
 3. 便携版打包链（package-delta-portable.mjs + aw preflight）不可回退 → 每阶段跑便携预检。
 4. 31 项台账乱码影响任务依赖判定 → P0B 修复后重跑 `node scripts/delta-task-verify.mjs --validate`。
 
-## 8. 任务台账状态（delta-tasks.json，只读）
+## 8. 任务台账状态（task-handoff.json，只读）
 
 - 总任务 121 项：`passed` 64、`verification_pending` 53、`deferred` 2、`blocked` 2（现有结果 Schema 状态枚举未被改动）。
 - **乱码标题实测 31 项**（含 name/baseline/target 等字段，问号替换）：G28–G59 区间（G28, G29, G30, G31, G32, G33, G34, G36, G35, G37, G39, G40, G41, G42, G43, G44, G45, G46, G47, G48, G49, G50, G51, G52, G56, G53, G57, G59, G58, G55, G54）。比规范 §4.8 历史“约 11 项”扩大，为 **P0B 修复项**。
@@ -188,7 +188,7 @@ delta（custom/main/engine/dsh）与 action-worker（main/aw-state）`branches/{
 ## 10. 进入 P0B 的阻塞项清单（按优先级）
 
 1. **【已更正：非版本锁脱节】** aw `policies/delta-portable-release.json` harness_source 与 delta `upstream.lock.json`（不可变首次导入基线）一致；待治理的是中央策略重复人工维护版本配置、未区分历史导入基线与 `engine/lock.json` 当前 Runtime 权威版本（§10.3，独立 PR，详见 `evidence/p0b/AW-independent-PR-instructions.md`）。
-2. **台账乱码**：delta-tasks.json 31 项任务标题/字段乱码（G28–G59 区间）→ 修复后重跑 `node scripts/delta-task-verify.mjs --validate`。
+2. **台账乱码**：task-handoff.json 31 项任务标题/字段乱码（G28–G59 区间）→ 修复后重跑 `node scripts/delta-task-verify.mjs --validate`。
 3. **依赖闭包差异**：lock 声明 4 项 delta_extension_packages vs closure 实含 2 项（`packages/connector/openapi`、`packages/host/webhook` 磁盘存在但未入闭包）→ 按实际引用决定保留或移除。
 4. **中央治理映射缺口（切换前置，P5 范围）**：aw `rulesets.json` governed_branches 与 `gate-contract.json` 均未涵盖 `engine/dah` / `engine/dsh`；`dsh-upstream-validation.json` target_branch 仍为 `custom` → 正式切换前需扩展（本轮仅记录，不修改）。
 5. **engine/dah 历史保护前置**：GitHub Ruleset 无 `refs/heads/engine/dah` 条目；原 main 重命名时保护条件需随迁（P5/P6 前置核查项）。

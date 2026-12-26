@@ -1,5 +1,0 @@
-- menu:
-  - menuitem "请求批准"
-  - menuitem "帮我批准"
-  - menuitem "完全权限"
-  - menuitem "自动审查 EXP"

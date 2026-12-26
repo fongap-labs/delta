@@ -4,7 +4,7 @@
 - 规范依据: 《Delta 产品架构重构与受控内核治理开发指令 01 2026-12-25》§23 P0B、§31、§34
 - 原始基线证据: `evidence/p0a/P0A-baseline-inspection-2026-12-25.md`（完整保留，未改动）
 - 修复前 HEAD: `基线/施工提交（SHA 可由 git rev-parse 取得）`（custom，未变动）
-- 修复范围: 仅 `delta-tasks.json` 31 项乱码标题 + 隔离证据目录 `evidence/p0b/`
+- 修复范围: 仅 `task-handoff.json` 31 项乱码标题 + 隔离证据目录 `evidence/p0b/`
 
 ## 1. 验收标准与真实结果
 
@@ -12,11 +12,11 @@
 |---|---|---|---|
 | 1 | 31 项乱码标题重建且台账有效、121 任务与状态枚举不变 | `node scripts/delta-task-verify.mjs --validate` | `delta-task-verify: schema valid, dependencies acyclic, evidence current. 121 tasks verified.`（退出码 0） |
 | 2 | closure/lock 差异按实际引用核查收敛 | `pnpm exec tsx engine/closure.ts` | `engine-closure: 301 members (291 upstream, 8 Delta plugins, 2 Delta extensions), 49 external dependencies`（与冻结 `engine/closure.json` 完全一致，退出码 0） |
-| 3 | 原始证据保留、隔离目录写入、无远端状态变更 | `git status --porcelain`、`git diff --stat` | `M delta-tasks.json`（31+/31-）、`?? evidence/`；`git rev-parse HEAD` 仍为 `基线/施工提交（SHA 可由 git rev-parse 取得）…`；无 push/PR/保护规则变更 |
+| 3 | 原始证据保留、隔离目录写入、无远端状态变更 | `git status --porcelain`、`git diff --stat` | `M task-handoff.json`（31+/31-）、`?? evidence/`；`git rev-parse HEAD` 仍为 `基线/施工提交（SHA 可由 git rev-parse 取得）…`；无 push/PR/保护规则变更 |
 
 ## 2. 台账乱码修复明细
 
-- **根因**：历史早期提交（可追溯至 `基线/施工提交（SHA 可由 git rev-parse 取得）` 之前）中文字段被不可逆替换为 `?`，`基线/施工提交（SHA 可由 git rev-parse 取得）~1:delta-tasks.json` 甚至存在损坏的 JSON 字符串；git 历史无原始中文可恢复。
+- **根因**：历史早期提交（可追溯至 `基线/施工提交（SHA 可由 git rev-parse 取得）` 之前）中文字段被不可逆替换为 `?`，`基线/施工提交（SHA 可由 git rev-parse 取得）~1:task-handoff.json` 甚至存在损坏的 JSON 字符串；git 历史无原始中文可恢复。
 - **原始证据留档**：`evidence/p0b/ledger-garbled-baseline.json` 记录全部 31 项 `garbled_name`、状态、PR 号与测试入口（可追溯、可审计）。
 - **重建依据**（仅据此重建 `name`，不臆造验收结论）：
   - G28 ← PR #283 `feat(brand): unify Delta blue identity and icon pipeline` + `design-system-cli.ts`；
