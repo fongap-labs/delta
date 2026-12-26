@@ -39,7 +39,6 @@ SDK 家族让另一进程通过按换行分帧的 JSON-RPC 驱动完整的 Delta
 - [SDK 应用组合包](../bundle/sdk-app/README.md)——启动 JSON-RPC 服务器的 `dsh --profile sdk` 应用。
 - [架构](../../docs/architecture.md) — TypeScript 客户端如何启动相同的具名 profile。
 - SDK 项目工具链移除 — 本组为何从不创建、配置或构建开发者项目。
-- [SDK subagent 提供方](../subagent/subagent-dsh-sdk/README.md) — harness 内部使用 TypeScript 客户端的提供方。
 
 <a id="dev-note"></a>
 ## 开发备注
