@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const ROOT = resolve(import.meta.dirname, '../..')
-const LEDGER = resolve(ROOT, 'delta-tasks.json')
+const LEDGER = resolve(ROOT, 'task-handoff.json')
 const BASELINE = resolve(import.meta.dirname, 'ledger-garbled-baseline.json')
 
 const RECONSTRUCTED = {

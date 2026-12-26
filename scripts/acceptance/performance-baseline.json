@@ -1,7 +1,0 @@
-{
-  "metric": "portable CLI --version wall time (ms)",
-  "runs": 5,
-  "median": 101,
-  "spread": 15,
-  "note": "Pre-migration portable baseline reported by the recording session; only the summary was persisted. Re-measure after a portable rebuild and compare, do not optimize against this file."
-}

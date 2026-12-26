@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="apps/desktop/resources/delta-brand/delta-logo-256x256.png" width="112" alt="Delta 标志">
+<img src="resources/brand/delta-logo-256x256.png" width="112" alt="Delta 标志">
 
 # Delta
 

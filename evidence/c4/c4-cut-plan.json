@@ -1,0 +1,419 @@
+{
+  "schema_version": 1,
+  "source": "@deepseek-ai/dsh@0.3.0-rc.5",
+  "authority": [
+    "engine/lock.json",
+    "engine/upstream-decisions.json",
+    "upstream.lock.json"
+  ],
+  "direct_dependencies": 98,
+  "keep": 0,
+  "exclude": 23,
+  "excluded_names": [
+    "@deepseek-ai/dsh-agent-tool-presentation",
+    "@deepseek-ai/dsh-client-ui-connectors",
+    "@deepseek-ai/dsh-client-ui-exec-host",
+    "@deepseek-ai/dsh-cua-mcp",
+    "@deepseek-ai/dsh-experimental-auto-review",
+    "@deepseek-ai/dsh-experimental-badge-skill-bundle",
+    "@deepseek-ai/dsh-experimental-cot-translation-bundle",
+    "@deepseek-ai/dsh-experimental-forge-bundle",
+    "@deepseek-ai/dsh-experimental-inspector-profile",
+    "@deepseek-ai/dsh-experimental-liveshare",
+    "@deepseek-ai/dsh-experimental-plugin-market-bundle",
+    "@deepseek-ai/dsh-experimental-ralph-bundle",
+    "@deepseek-ai/dsh-experimental-session-search",
+    "@deepseek-ai/dsh-experimental-session-titles-bundle",
+    "@deepseek-ai/dsh-experimental-terminal-bundle",
+    "@deepseek-ai/dsh-experimental-tool-worktree",
+    "@deepseek-ai/dsh-experimental-voice-input-bundle",
+    "@deepseek-ai/dsh-latest-reminder",
+    "@deepseek-ai/dsh-office-frame-forwarding-bundle",
+    "@deepseek-ai/dsh-read-aloud-bundle",
+    "@deepseek-ai/dsh-sdk-preset",
+    "@deepseek-ai/dsh-session-auto-resume",
+    "@deepseek-ai/dsh-timeline"
+  ],
+  "undecided": [
+    {
+      "name": "@deepseek-ai/cordis",
+      "range": "~4.2.1",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/cordis-plugin-include",
+      "range": "~1.2.1",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/cordis-plugin-loader",
+      "range": "~1.2.1",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/cordis-plugin-timer",
+      "range": "~1.3.1",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-acp-app",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-agent-instructions",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-agent-preset",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-app-boot",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-atomic-write",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-base",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-agent-preset",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-cordis",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-cmdline",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-command-compact",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-command-goal",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-compaction-basic",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-compaction-tool-result-pruner",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-cordis-client-runner",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-fs-local",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-goal",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-goal-round-driver",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-headless",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-hmr",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-home-paths",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-http-proxy",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-jobs-local",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-launch-environment",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-mcp-client",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-mcp-resources",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-official-bundles",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-persona",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-plan-mode",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-plugin-manager",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-pwsh-local",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-pwsh-sandbox",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-schedule",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-sdk-app",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-sdk-minimal",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-persistence-sqlite",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-projection",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-session-reference",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-skill",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-skill-filesystem",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-skill-office",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-terminal",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-terminal-bash",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-time-context",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-tmux-context",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-token-meter",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-ask-user",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-bash",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-bash-persistent",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-cordis",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-fs",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-fs-search",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-goal",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-jobs",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-present",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-pwsh",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-pwsh-persistent",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-schedule",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-skill",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-str-replace-editor",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-subagent",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-subagent-control",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-todo",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-web",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-workflow",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-tool-workspace-dependencies",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-web-app",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-workflow-ptc",
+      "range": "0.3.0-rc.5",
+      "decision": null
+    },
+    {
+      "name": "@deepseek-ai/schemastery",
+      "range": "~3.20.1",
+      "decision": null
+    },
+    {
+      "name": "commander",
+      "range": "^15.0.0",
+      "decision": null
+    },
+    {
+      "name": "js-yaml",
+      "range": "^4.3.2",
+      "decision": null
+    },
+    {
+      "name": "node-addon-require-builtin",
+      "range": "^0.1.10",
+      "decision": null
+    }
+  ],
+  "status": "FAIL",
+  "problems": [
+    "75 official direct dependency lacks a reviewed decision",
+    "privacy package present in cut plan"
+  ]
+}

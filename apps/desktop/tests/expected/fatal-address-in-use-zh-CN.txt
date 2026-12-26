@@ -1,5 +1,0 @@
-Delta 无法使用
-应用无法启动或已意外停止。
-另一个 Delta 进程（例如 `delta web`）正在运行。请先退出，再重启 Delta。
-退出 Delta
-重启

@@ -1,8 +1,0 @@
-.visuallyHidden {
-  position: absolute;
-  width: var(--delta-size-1);
-  height: var(--delta-size-1);
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
