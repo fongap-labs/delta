@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/fongap-labs/delta",
+  "branch": "main",
+  "baseline_sha": "ad0f3cb124e2868d3890180144b93087b61c558a",
+  "created_at": "2026-12-26",
+  "metrics": {
+    "git_tracked_files": null,
+    "pnpm_workspace_projects": null,
+    "markdown_files": null,
+    "git_tracked_file_size_bytes": null,
+    "cold_start_ms": null,
+    "cold_start_p95_ms": null,
+    "local_tool_dispatch_ms": null,
+    "local_tool_dispatch_p95_ms": null,
+    "task_execution_success_rate": null,
+    "recovery_success_rate": null,
+    "model_call_count": null,
+    "token_consumption": null
+  },
+  "notes": "Previous product and runtime measurements were reset after the zero-inheritance cleanup. New metrics have not been collected; null values are unmeasured, not passing results."
+}

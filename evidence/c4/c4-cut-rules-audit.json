@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "engine": "dsh-v0.3.0-rc.5@42235f1263a2e7bd2e07617d27f498dcbb77a261",
+  "decisions": 177,
+  "counts": {
+    "DEFER": 100,
+    "REJECT": 57,
+    "KEEP": 11,
+    "REMOVE": 9
+  },
+  "privacy_rejects": 6,
+  "telemetry_excluded": 3,
+  "allowed_packages": 334,
+  "excluded_experimental_packages": 59,
+  "status": "PASS",
+  "problems": []
+}
