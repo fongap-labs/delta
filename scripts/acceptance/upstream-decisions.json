@@ -673,6 +673,42 @@
     "@delta/worktree": {
       "decision": "KEEP",
       "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
+    },
+    "@deepseek-ai/dsh-client-ui-plugin-market": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
+    },
+    "@deepseek-ai/dsh-latest-reminder": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
+    },
+    "@deepseek-ai/dsh-linear": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
+    },
+    "@deepseek-ai/dsh-notion": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
+    },
+    "@deepseek-ai/dsh-storage-sqlite": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
+    },
+    "@deepseek-ai/dsh-subagent-acp": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
+    },
+    "@deepseek-ai/dsh-subagent-dsh-sdk": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
+    },
+    "@deepseek-ai/dsh-tencent-docs": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
+    },
+    "@deepseek-ai/dsh-tool-session-list": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
     }
   }
 }
