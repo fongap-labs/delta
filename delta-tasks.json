@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "main",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-26T01:07:08.243Z",
+  "last_updated": "2026-12-26T01:08:18.600Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -39330,6 +39330,30 @@
               "artifact_digest": "sha256:ab136519d2d52035fae84f916fdbcf3d4601ee1feb50598f5b832a677736c3c4",
               "input_fingerprint": "sha256:6fa62f3bf1a4f57a93842ca01dacc145c37ef8ba48b6e6485e6e33b9ad640c2a",
               "recorded_at": "2026-12-26T00:53:43.124Z",
+              "pr": null
+            },
+            {
+              "source_sha": "fadf736cc2acc8404339266f5738aa73cfab7cf2",
+              "command": "node scripts/acceptance/dsh-engine-mirror-audit.mjs",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:d7bdfaf40b08c56cb338eee47b85a716800355232f99586a9431049bb1cb2005",
+              "input_fingerprint": "sha256:6b383429708196ee10194f035ea8080d59e0e5785464f92d1c57c3ece1fa0975",
+              "recorded_at": "2026-12-26T01:07:49.909Z",
+              "pr": null
+            },
+            {
+              "source_sha": "fadf736cc2acc8404339266f5738aa73cfab7cf2",
+              "command": "node scripts/acceptance/dsh-upgrade-status.mjs --assert-validation",
+              "test_entry": "scripts/acceptance/dsh-engine-mirror-audit.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:dee6ab2a0a904e32e284e6a34774d6e3bdbe44cb5ee51c2393ce7638e5add41b",
+              "input_fingerprint": "sha256:6b383429708196ee10194f035ea8080d59e0e5785464f92d1c57c3ece1fa0975",
+              "recorded_at": "2026-12-26T01:08:18.600Z",
               "pr": null
             }
           ]
