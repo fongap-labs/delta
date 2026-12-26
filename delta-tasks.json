@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "main",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-26T05:07:08.879Z",
+  "last_updated": "2026-12-26T05:07:15.561Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -27549,6 +27549,18 @@
               "artifact_digest": "sha256:44d214d2c99735fbce762ca219590bae314f70e11b30d858354922b1f6e461d6",
               "input_fingerprint": "sha256:41e787858fa70f7abdfde55a6011ec9e01ee63c82e6958b9765ed02cdb9846da",
               "recorded_at": "2026-12-25T01:48:17.174Z",
+              "pr": null
+            },
+            {
+              "source_sha": "055f29828fc1ec3002bf6098da6ecde20a792922",
+              "command": "node node_modules/vitest/vitest.mjs run packages/document packages/delta/memory --reporter=dot",
+              "test_entry": "packages/document",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:e1d6e104372feb7e96bb1dd7f6787d48bed241e3a314bd47be776d6910968220",
+              "input_fingerprint": "sha256:8004dab5fc89067427bc699f2faf6f31a27aac21f66393e9d4f888ad0007c9ad",
+              "recorded_at": "2026-12-26T05:07:15.558Z",
               "pr": null
             }
           ]
