@@ -49,3 +49,9 @@ P3–P4 仅完成 [实际文件证据、最小 Patch 候选及独立产品契约
 - 第二次中央 PR Governance [51934665255](https://github.com/fongap-labs/action-worker/actions/runs/51934665255) 通过，自动合并步骤跳过；Central CI [51934766583](https://github.com/fongap-labs/action-worker/actions/runs/51934766583) 真实执行，安全检查通过，Linux job `160571960735` 在运行时探针之前因 `Trusted Linux CI manifest changed paths are unavailable.` exit 65 停止，证实大规模删除时的旧 64 KiB 缓冲缺陷。
 - 中央通用修复 [Action Worker #2932](https://github.com/fongap-labs/action-worker/pull/2932) 已合入 `d1607fae2ed1c4549d8fdaac4c4110899d1c8a93`。最新同步主线后的 [51934709074](https://github.com/fongap-labs/action-worker/actions/runs/51934709074) Security、Change governance、Static analysis、Contract tests、Real private sandbox integration、validate-merge 均通过。仅未修改 manifest 时跳过无需的全量路径读取；修改 manifest 与异常状态仍失败关闭。
 - 本次更新证据触发原有中央重新验证，保留同一执行入口、完整 namespace 检查及总体验收阻断；不能把中央修复合并等同于 DSH 隔离启动通过。P2 仍 BLOCKED，P3–P5 尚未开始实施。
+
+## 中央执行器与项目测试包边界（2026-12-26）
+
+- [51935346400](https://github.com/fongap-labs/action-worker/actions/runs/51935346400) 已实际检出含 #2932 的中央 SHA `d1607fae2ed1c4549d8fdaac4c4110899d1c8a93`，安全通过，但 Linux job `160573767321` 仍在探针之前 exit 65。精确原因是 `prepare-test-pack.ts` 将 aw 工作树切换至目标固定测试包 `16acebbeedc7b0363c3b5a3cc4261b14e0074995`，随后从 aw 内启动旧中央执行器。目标 main、head、不可变 PR merge SHA 的执行清单 blob 一致，非清单改变或浅克隆问题。Windows job `160573767189` 在 product-policy 阶段真实返回 BLOCKED/1，阻止未验收产品进入 main。
+- 中央根因修复 [#2934](https://github.com/fongap-labs/action-worker/pull/2934) 已按正式门禁合入 `69dea024e59e1ad25c145da12561c7db9fea3450`。最新同步主线 [51936604025](https://github.com/fongap-labs/action-worker/actions/runs/51936604025) 强制检查通过；实际 108 项相关本地回归通过。中央当前受信工作树与项目精确版本测试包独立，未改变安全规则、权限、隔离或项目 pack pin。
+- 本 PR 当前由仓库维护者标为 ready 并启用自动合并，但全局 `--ci` 仍强制失败关闭；未取得 P2 原生隔离启动证据和 P3–P5 真实验收前不得合并。此次只追加真实证据，复用现有中央重新验证入口，不改变合并状态或门禁。
