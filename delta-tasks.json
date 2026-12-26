@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "main",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-26T04:50:26.618Z",
+  "last_updated": "2026-12-26T04:51:01.395Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -19060,6 +19060,66 @@
               "input_fingerprint": "sha256:d07d2e5b799d19a0b9f4014143a7460d749ef8434429e4fd62cc9ec1d6fcf043",
               "recorded_at": "2026-12-24T13:47:04.564Z",
               "pr": 435
+            },
+            {
+              "source_sha": "2ed768f0fde41233567af458fd0af1a0aa37c7de",
+              "command": "pnpm exec tsx scripts/verify-delta-autonomy.ts",
+              "test_entry": "scripts/verify-delta-autonomy.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:c0ab828674564255df8991f1d31b55260388bb1d99e1242fb47c17cb6bfa491f",
+              "input_fingerprint": "sha256:2e024c74908f7f2939048e2a56c87a134ac70dc4de8ffd30193248536fa08016",
+              "recorded_at": "2026-12-26T04:50:31.177Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "2ed768f0fde41233567af458fd0af1a0aa37c7de",
+              "command": "pnpm exec tsx scripts/verify-delta-autonomy.ts --self-test",
+              "test_entry": "scripts/verify-delta-autonomy.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:841398d2f1984934553c9897469f34c9b1bf2028dd73a738283f53bc5d0b1551",
+              "input_fingerprint": "sha256:2e024c74908f7f2939048e2a56c87a134ac70dc4de8ffd30193248536fa08016",
+              "recorded_at": "2026-12-26T04:50:33.157Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "2ed768f0fde41233567af458fd0af1a0aa37c7de",
+              "command": "pnpm exec tsx scripts/verify-default-product-isolation.ts",
+              "test_entry": "scripts/verify-delta-autonomy.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:3127b1828a26908906ff3d29f59c5c6d9cee5d57b5d9e2b2af357a1e29db29b2",
+              "input_fingerprint": "sha256:2e024c74908f7f2939048e2a56c87a134ac70dc4de8ffd30193248536fa08016",
+              "recorded_at": "2026-12-26T04:50:48.034Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "2ed768f0fde41233567af458fd0af1a0aa37c7de",
+              "command": "pnpm exec tsx scripts/verify-product-neutrality.ts",
+              "test_entry": "scripts/verify-delta-autonomy.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
+              "input_fingerprint": "sha256:2e024c74908f7f2939048e2a56c87a134ac70dc4de8ffd30193248536fa08016",
+              "recorded_at": "2026-12-26T04:50:49.884Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "2ed768f0fde41233567af458fd0af1a0aa37c7de",
+              "command": "node scripts/delta-verify.mjs --ci",
+              "test_entry": "scripts/verify-delta-autonomy.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:94914644e8c41d3045b360696c0994bcf60671aa47f204c283af63f413df1223",
+              "input_fingerprint": "sha256:2e024c74908f7f2939048e2a56c87a134ac70dc4de8ffd30193248536fa08016",
+              "recorded_at": "2026-12-26T04:50:50.922Z",
+              "pr": 435
             }
           ]
         },
@@ -19168,6 +19228,18 @@
               "artifact_digest": "sha256:def0e22067fbe610866932d5f93d5b381a7f8c298c134fda7b64354309195885",
               "input_fingerprint": "sha256:1ef23dbde68b0028ed4d70188510e406679ab0f2c6a0aa2c8093364e1438c2ee",
               "recorded_at": "2026-12-24T13:47:22.679Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "2ed768f0fde41233567af458fd0af1a0aa37c7de",
+              "command": "node scripts/acceptance/external-independence.mjs",
+              "test_entry": "scripts/acceptance/external-independence.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:def0e22067fbe610866932d5f93d5b381a7f8c298c134fda7b64354309195885",
+              "input_fingerprint": "sha256:1ef23dbde68b0028ed4d70188510e406679ab0f2c6a0aa2c8093364e1438c2ee",
+              "recorded_at": "2026-12-26T04:51:01.395Z",
               "pr": 435
             }
           ]
