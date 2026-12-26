@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "main",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-26T06:11:51.023Z",
+  "last_updated": "2026-12-26T06:12:36.897Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -18155,6 +18155,42 @@
               "input_fingerprint": "sha256:078fc120782553fe89636c555fc3f3efeb6a414bc78020d72439ad7840c9c5b9",
               "recorded_at": "2026-12-26T04:50:11.454Z",
               "pr": 435
+            },
+            {
+              "source_sha": "d4990fd9a9f1861a2e3ea08fa17827a6e2cb5c92",
+              "command": "pnpm exec tsx scripts/verify-client-domain-graph.ts",
+              "test_entry": "scripts/verify-client-domain-graph.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:eff419325f7b97ea2c7e33bdc68c25378ccf1a5ec189d311500511545021449d",
+              "input_fingerprint": "sha256:d7be6a1f792d90dc86f45ab279674b293d772914b8eec4b0d9be121f32ed0d01",
+              "recorded_at": "2026-12-26T06:11:57.710Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "d4990fd9a9f1861a2e3ea08fa17827a6e2cb5c92",
+              "command": "pnpm exec tsx scripts/verify-product-neutrality.ts",
+              "test_entry": "scripts/verify-client-domain-graph.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:605007f6d494bcbe75b8cb7dc6aa1b547facc6e075bef8dedb7f61d506e587bc",
+              "input_fingerprint": "sha256:d7be6a1f792d90dc86f45ab279674b293d772914b8eec4b0d9be121f32ed0d01",
+              "recorded_at": "2026-12-26T06:12:00.209Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "d4990fd9a9f1861a2e3ea08fa17827a6e2cb5c92",
+              "command": "pnpm exec tsx scripts/verify-package-boundaries.ts",
+              "test_entry": "scripts/verify-client-domain-graph.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:aeca8937f5a9b3ef86a6e2b318752a1fd9e0a1e98d0a438f9759213add8cea7b",
+              "input_fingerprint": "sha256:d7be6a1f792d90dc86f45ab279674b293d772914b8eec4b0d9be121f32ed0d01",
+              "recorded_at": "2026-12-26T06:12:04.194Z",
+              "pr": 435
             }
           ]
         },
@@ -18327,6 +18363,18 @@
               "artifact_digest": "sha256:67ef4818ec6949affa8f1597b6b896c770d5282abc3a6806e126a0303d1e9206",
               "input_fingerprint": "sha256:a2ae3d5da7bc93fa941e92b82e447e98e5457d177eeb867a94a5359cd56b7a23",
               "recorded_at": "2026-12-26T04:50:16.040Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "d4990fd9a9f1861a2e3ea08fa17827a6e2cb5c92",
+              "command": "node node_modules/vitest/vitest.mjs run packages/api/session-controller/tests/projection-discovery.host.spec.ts packages/api/session-controller/tests/manager.client.spec.ts",
+              "test_entry": "packages/api/session-controller/tests/manager.client.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:beb0492e4c4fb9d12d0c1a7119715f7b09f454b88bd3c3e30d5342b67a71934b",
+              "input_fingerprint": "sha256:a2ae3d5da7bc93fa941e92b82e447e98e5457d177eeb867a94a5359cd56b7a23",
+              "recorded_at": "2026-12-26T06:12:14.228Z",
               "pr": 435
             }
           ]
@@ -18669,6 +18717,30 @@
               "artifact_digest": "sha256:f5722b131729e31cd1f62d1aa8f4bc0beac1a9b3e2c93052dbde4482627500e9",
               "input_fingerprint": "sha256:d1f6205954e21562cea4410cc1d458d2090aac3c8bb7a85759c0016eced638bb",
               "recorded_at": "2026-12-26T04:50:26.618Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "d4990fd9a9f1861a2e3ea08fa17827a6e2cb5c92",
+              "command": "node node_modules/vitest/vitest.mjs run --config vitest.e2e.config.ts apps/cli/tests/profiles/headless/tests/keyless-smoke.e2e.ts",
+              "test_entry": "apps/cli/tests/profiles/headless/tests/keyless-smoke.e2e.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:46ab58313a17e260fe5d61ef4eb269ae7f14a125a7919325e9201b240e44f9aa",
+              "input_fingerprint": "sha256:d1f6205954e21562cea4410cc1d458d2090aac3c8bb7a85759c0016eced638bb",
+              "recorded_at": "2026-12-26T06:12:26.661Z",
+              "pr": 435
+            },
+            {
+              "source_sha": "d4990fd9a9f1861a2e3ea08fa17827a6e2cb5c92",
+              "command": "node node_modules/vitest/vitest.mjs run packages/workflow/workflow/tests/workflow.spec.ts packages/document/tool-office/tests/tool-office.spec.ts packages/skill/skill-office/tests/skill-office.spec.ts packages/mcp/mcp-client/tests/mcp-client.spec.ts packages/schedule/schedule/tests/management.spec.ts packages/core/tools/tests/tools.spec.ts",
+              "test_entry": "apps/cli/tests/profiles/headless/tests/keyless-smoke.e2e.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:211d5f2b475b564dab0756136d592aeab1165b978bc9f547d8dbb46ecb1800a4",
+              "input_fingerprint": "sha256:d1f6205954e21562cea4410cc1d458d2090aac3c8bb7a85759c0016eced638bb",
+              "recorded_at": "2026-12-26T06:12:36.897Z",
               "pr": 435
             }
           ]
