@@ -28,4 +28,18 @@
 - `engine/cleanup-registry.json` 登记 10 项 `removed`，`replacement` 指向本处置文档、`license` 指向根 `LICENSE`。
 - 通过仓库自带生成器/刷新入口同步：tsconfig 生成别名、pnpm 锁文件、冻结盘点 `custom-plugin-inventory.json`、`upstream-surface.json`、catalog、文档清单与图、受影响的台账证据。
 
-## 3. 真实验证（待本切片完成后回填）
+## 3. 真实验证
+
+```text
+cleanup-readiness: registry=14 ready=0 removed=14
+custom-plugin-inventory: 332 packages in 63 groups match the frozen baseline
+upstream-surface: dsh-v0.3.0-rc.5 matches the reviewed baseline (166 upstream-only, 11 local-only)
+verify-delta-autonomy: 338 workspace packages audited; zero product-autonomy violations
+verify-product-use: 292 default, 2 optional packages; 2174 source modules
+verify-client-packages: 74 client packages (69 dynamic, 5 statically linked)
+pnpm run typecheck: 5 passed, 0 failed
+verify-doc-refs: 4040 file(s) checked, all documentation references resolve
+verify-repository-references: maintained files contain no prohibited references
+```
+
+保留项与历史记录：`scripts/acceptance/upstream-surface.json` 保留完整上游包清单用于面差比对；`docs/upgrade-guide/CHANGELOG.md` 与 `docs/delta/DELTA_PACKAGE_INVENTORY.json` 属历史发行与盘点记录，不改写。维护中的 `docs/tool-catalog.md` 与 `packages/preset/agent-preset/skills/dsh-doc/references/packages.md` 已同步移除已删包条目。
