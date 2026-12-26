@@ -14,7 +14,8 @@
     "tarball_integrity": "sha256:ddae093cb441714092e8c32693771e16dbaafdf4a736d9c63be2389371b247d7",
     "package": "@deepseek-ai/dsh",
     "url": "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-0.3.0-rc.5.tgz",
-    "registry_integrity": "sha512-EhmlJGikusfAdsk1JNXL6xZB56KL534ABYAzPFAX+/iRoiJuWrFE1ODtIp3goasOMCK6bVOShf0CNhHvO3K85g=="
+    "registry_integrity": "sha512-EhmlJGikusfAdsk1JNXL6xZB56KL534ABYAzPFAX+/iRoiJuWrFE1ODtIp3goasOMCK6bVOShf0CNhHvO3K85g==",
+    "tarball_size_bytes": 5862840
   },
   "excluded": [
     "packages/experimental"
@@ -26,5 +27,10 @@
     "dependency_overrides": {},
     "build_scripts": "deny-unreviewed",
     "production_install": "BLOCKED_PENDING_TRIMMING_AND_RUNTIME_ACCEPTANCE"
+  },
+  "probe": {
+    "lockfile": "evidence/rebuild/r0-probe-lock.json",
+    "lock_sha256": "98910a0b15438d2edc7c754dd3111782cc10859dcf4d1d8c9d962e4e824cf83c",
+    "purpose": "isolated official baseline only; contains rejected packages, never use for product installation"
   }
 }
