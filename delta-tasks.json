@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "main",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-26T05:03:24.903Z",
+  "last_updated": "2026-12-26T05:03:50.793Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -25621,6 +25621,30 @@
               "input_fingerprint": "sha256:4e765f0ca7627e40eaf49513ab21f3d972f6cc67f4045c158aaa175c136b9e3d",
               "recorded_at": "2026-12-24T14:03:44.045Z",
               "pr": null
+            },
+            {
+              "source_sha": "7a36cff5b7bac817b97343c0e8f7157577635f7d",
+              "command": "node scripts/acceptance/upstream-surface.mjs",
+              "test_entry": "scripts/acceptance/upstream-surface.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:b48b198cff11ac319cdd3d2ceb5c25da15035571775d354e301f3c1002312fa1",
+              "input_fingerprint": "sha256:641c5ea3ba37cc11fc14ac2c96c8831e6bf3d842b03e007c90c2dfe09655658b",
+              "recorded_at": "2026-12-26T05:03:29.461Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7a36cff5b7bac817b97343c0e8f7157577635f7d",
+              "command": "node scripts/acceptance/upstream-surface.mjs --self-test",
+              "test_entry": "scripts/acceptance/upstream-surface.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:7f349ec571019ffaa8bfda6b155622e09131c6fc9bce7c600fea441259b31dbe",
+              "input_fingerprint": "sha256:641c5ea3ba37cc11fc14ac2c96c8831e6bf3d842b03e007c90c2dfe09655658b",
+              "recorded_at": "2026-12-26T05:03:29.527Z",
+              "pr": null
             }
           ]
         },
@@ -25731,6 +25755,18 @@
               "artifact_digest": "sha256:0fd0ae7a28686d75923a30fee85ac222a697070527ec1f9428290cfb54e4540a",
               "input_fingerprint": "sha256:b63c014f904ec4ae2bf68771d2a88acab048913f942caffa536fb9738924d08e",
               "recorded_at": "2026-12-24T14:03:44.410Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7a36cff5b7bac817b97343c0e8f7157577635f7d",
+              "command": "node scripts/acceptance/upstream-decisions.mjs",
+              "test_entry": "scripts/acceptance/upstream-decisions.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 1,
+              "result": "failed",
+              "artifact_digest": "sha256:999d50e269116500fc065813c7767d20e012b467c64e2e5f4a711e44b8ea6c61",
+              "input_fingerprint": "sha256:02dbe08ad5d1d70e79b8cd10da8dd709029b97a52223dadf4a4bb44965e96deb",
+              "recorded_at": "2026-12-26T05:03:29.852Z",
               "pr": null
             }
           ]
@@ -25888,6 +25924,18 @@
               "input_fingerprint": "sha256:1407a80031f64450cb8530c345b4a5b1409a1d801df063727bfab4f105c788ab",
               "recorded_at": "2026-12-26T00:56:39.045Z",
               "pr": null
+            },
+            {
+              "source_sha": "7a36cff5b7bac817b97343c0e8f7157577635f7d",
+              "command": "node scripts/acceptance/custom-plugin-inventory.mjs",
+              "test_entry": "scripts/acceptance/custom-plugin-inventory.mjs",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:406b93710e838e287d4c66fbc5fde10e46b7fff5e5d1be145a75fa781a210559",
+              "input_fingerprint": "sha256:095eb4250790e94561da49caae39627e070a22807dd35ab111f1f48b1011b623",
+              "recorded_at": "2026-12-26T05:03:33.286Z",
+              "pr": null
             }
           ]
         },
@@ -25990,6 +26038,18 @@
               "artifact_digest": "sha256:39b56f0f4c3fbee4cc4ffebdaa01d590ec3a13531097dce6428e07f5410d6169",
               "input_fingerprint": "sha256:7d2368998608e5e90918416f57b19121630b23ec944dc6255d08913f68dfff0e",
               "recorded_at": "2026-12-26T00:56:54.934Z",
+              "pr": null
+            },
+            {
+              "source_sha": "7a36cff5b7bac817b97343c0e8f7157577635f7d",
+              "command": "pnpm run typecheck",
+              "test_entry": "scripts/build.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:6ce551c06718d27896fb16a0a15aba961d70547e7097ef12e2c4b73aa8e4f788",
+              "input_fingerprint": "sha256:f4a3dbb1312a47f1ba301bca6e7681132be553870d3df0611790cc605b07d91c",
+              "recorded_at": "2026-12-26T05:03:50.793Z",
               "pr": null
             }
           ]
