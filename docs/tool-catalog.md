@@ -35,7 +35,6 @@
 | `@deepseek-ai/dsh-tool-goal` | `create_goal`、`get_goal`、`update_goal` | `ctx.tools`、`ctx.agents`、`ctx.goals`、`ctx.systemPrompt`、`a calling Agent in an authorized open turn` | `tool/call`、`goal/change for mutations`、`tool/result` | - | create、edit、pause 和 resume 要求直接来自人类的根权限；complete 和 blocked 也接受确切的当前 Goal Round。blocked 的默认下限是 3 个获准的 Round。 |
 | `@deepseek-ai/dsh-tool-schedule` | `schedule_create`、`schedule_edit`、`schedule_list`、`schedule_view` | `ctx.tools`、`ctx.schedule`、`ctx.systemPrompt` | `tool/call`、Schedule storage domain 创建、更新或删除、`tool/result` | - | preset 或 Agent scope 挂载本包，并决定哪些 Agent 获得工具。管理工具按 id 跨会话读写 Host 的任务。任务保存 RFC 5545 重复规则，执行位置可选已有会话、首次创建后复用的会话或每次运行新建的会话。委派子 Agent 不能调用这些工具。 |
 | `@deepseek-ai/dsh-tool-skill` | `skill` | `ctx.workingDirectory`、`ctx.tools`、`ctx.agents`、`ctx.skills` | `tool/call`、`tool/result`、`user/message replacement catalogs via agent.inject()` | - | - |
-| `@deepseek-ai/dsh-tool-session-list` | `list_session`、`list_workspace`、`search_session_history` | `ctx.tools`、`ctx.sessions`、`ctx.sessionQuery`、`ctx.workspaceRegistry`、`ctx.sessionProjections` | `tool/call`、`tool/result` | - | 选择启用后，可读取已挂载运行时的 Workspace 和 Session 列表元数据；显式选择 Workspace 后可全文搜索其当前成员的会话内容，返回有界摘录及事件序号。不会激活 Agent。 |
 | `@delta/memory` | `memory_save`、`memory_search`、`memory_forget` | `ctx.tools`、`ctx.storageDomain`、`ctx.workspaceRegistry`、`ctx.approval`、calling Agent | `tool/call`、`delta-memory per-record local storage`、`tool/result` | - | 默认禁用；只有用户明确要求时才保存，且每次读取、写入和删除都需一次性审批；记录只对调用 Session 所属 Workspace 可见，使用 Delta 本地数据存储，不自动注入上下文，检索采用字面词项匹配。 |
 | `@deepseek-ai/dsh-tool-subagent` | `list_subagent_models`、`subagent` | `ctx.tools`、`ctx.subagents`、`ctx.systemPrompt`、`ctx.sessionProjections`、`用于模型发现和所选路由校验的 ctx.llm` | `tool/call`、`tool/result`、`child session events through the chosen provider` | `subagent`、`subagent_fork` | 加载时的 `toolName` 选择委派名称（默认为 `subagent`）；`modelSelection` 增加可选路由字段。`modelDiscovery` 默认关闭，每个作用域由一个实例注册共享发现工具。Web 与 Desktop preset 启用 spawn 发现和路由字段，并为 `subagent_fork` 保持路由字段关闭。Host 设置服务为每个新顶层 Session 记录授权；子 Session 继承该授权。没有已记录策略时，发现和显式选择只允许当前父级路由。每次委派都会立即返回子代理的名称；本地子代理接受后续消息，外部后端自动汇报单次执行结果。 |
 | `@deepseek-ai/dsh-tool-subagent-control` | `interrupt_agent`、`list_agents`、`send_message`、`wait_agent` | `ctx.tools`、`ctx.subagents`、`ctx.agents` | `tool/call`、`tool/result`、`child session events through ctx.subagents` | - | 共享控制工具发现并联系 subagent 树中的 Agent，中断有权控制的后代，并等待调用者收件箱中的输入。绑定提供方的 `tool-subagent` 实例提供委派工具。 |
@@ -1358,95 +1357,6 @@ preset 或 Agent scope 挂载本包，并决定哪些 Agent 获得工具。管�
 ```
 
 来源：[`packages/skill/tool-skill/src/index.ts`](../packages/skill/tool-skill/src/index.ts)
-
-<a id="deepseek-aidsh-tool-session-list"></a>
-
-## `@deepseek-ai/dsh-tool-session-list`
-
-### `search_session_history`
-
-在一个显式指定的 Workspace 中搜索其当前记录的非 subagent Session 事件全文，按查询后端相关性返回最多 3 条结果，最多可请求 5 条。只读返回匹配事件的 Session ID、事件序号、类型、表面状态、ISO 时间和最多 240 个 Unicode 码点的纯文本摘录；不会恢复 Session 或激活 Agent。该工具读取会话内容，只有调用者获准访问所选 Workspace 时才应启用。全文搜索依赖已启用的 `ctx.sessionQuery.searchSessions` 提供方；该功能是字面全文搜索，不提供长期记忆管理或语义检索。
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "workspace_id": {
-      "type": "string",
-      "description": "Required Workspace ID from list_workspace. Search never spans outside this Workspace."
-    },
-    "query": {
-      "type": "string",
-      "description": "Literal full-text query. Requires an enabled Session history search provider."
-    },
-    "archived": {
-      "type": "boolean",
-      "description": "Search only archived Workspace members when true, otherwise only unarchived members. Defaults to false."
-    },
-    "limit": {
-      "type": "integer",
-      "description": "Maximum matching Sessions to return, from 1 to 5. Defaults to 3."
-    }
-  },
-  "required": ["workspace_id", "query"]
-}
-```
-
-来源：[`packages/session-query/tool-session-list/src/index.ts`](../packages/session-query/tool-session-list/src/index.ts)
-
-### `list_session`
-
-按最近人工提示词时间从新到旧列出非 subagent 会话，时间相同时按 ID 排列。返回 ID、可用标题以及 ISO 创建时间和更新时间。缺少活动元数据时使用创建时间；标题不可用时为 null。
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "workspace_id": {
-      "type": "string",
-      "description": "Workspace ID from list_workspace. Lists only its member sessions. Omit to list sessions in every workspace and outside all workspaces."
-    },
-    "archived": {
-      "type": "boolean",
-      "description": "Return only archived sessions when true, otherwise only unarchived sessions. Defaults to false."
-    },
-    "limit": {
-      "type": "integer",
-      "description": "Maximum entries to return, from 1 to 100. Defaults to 20."
-    },
-    "offset": {
-      "type": "integer",
-      "description": "Number of matching entries to skip. Defaults to 0."
-    }
-  }
-}
-```
-
-来源：[`packages/session-query/tool-session-list/src/index.ts`](../packages/session-query/tool-session-list/src/index.ts)
-
-### `list_workspace`
-
-按注册表顺序列出工作区，包括空工作区。返回 ID、标题、路径以及创建时间和更新时间。
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "limit": {
-      "type": "integer",
-      "description": "Maximum entries to return, from 1 to 100. Defaults to 20."
-    },
-    "offset": {
-      "type": "integer",
-      "description": "Number of matching entries to skip. Defaults to 0."
-    }
-  }
-}
-```
-
-来源：[`packages/session-query/tool-session-list/src/index.ts`](../packages/session-query/tool-session-list/src/index.ts)
-
-选择启用后，可读取已挂载运行时中全部 Workspace 和 Session 的列表元数据。冷会话的标题和活动时间使用可选的投影缓存；值缺失时，标题为 null，最近活动时间取创建时间。不会激活 Agent。
 
 <a id="deepseek-aidsh-tool-subagent"></a>
 

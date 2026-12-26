@@ -85,7 +85,6 @@ kind: "package-group"
 | [`ui-plugin-manager/`](ui-plugin-manager/README.md) | 贡献侧栏的“插件”面板：安装、启用、停用、重试与组合已安装的包 | — |
 | [`ui-connector-account/`](ui-connector-account/README.md) | 保存连接器插件在 Host 上注册的账号，并在插件页显示每个插件包的账号区块、标签、开启引导、确认和提示 | `ctx.connectorAccounts` |
 | [`ui-entry-customization/`](ui-entry-customization/README.md) | 添加分区域的“更多”菜单，固定或收起插件入口，并开始创建插件的草稿 | — |
-| [`ui-plugin-market/`](ui-plugin-market/README.md) | 为“插件”页面贡献“发现”标签页：浏览市场索引并安装其中的组合包 | — |
 | [`ui-deliverables/`](ui-deliverables/README.md) | 生成改动文件卡片及其对比 tab、交付文件卡片与可点击的最终响应文件引用 | — |
 | [`ui-action-cards/`](ui-action-cards/README.md) | 展示已完成回答下方的卡片框架、种类正文，以及隐藏卡片代码块的层 | — |
 | [`ui-creation-recommendations/`](ui-creation-recommendations/README.md) | 展示个性化页面卡片正文、位置选择和撤销 | — |

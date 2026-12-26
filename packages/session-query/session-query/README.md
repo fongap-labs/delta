@@ -109,7 +109,7 @@ kind: "package-reference"
 <a id="session-list-metadata"></a>
 ### Session 列表元数据
 
-服务启动时注册记录 Session 空白状态与最近人工提示词时间的 `sessionListMetadata` 投影，释放服务时移除该注册；因此服务依赖 `sessionProjections`。`getListMetadata(session)` 同步读取实时或已准备 Session 的该投影。Session API 与可选的[列表工具](../tool-session-list/README.md)通过 `ctx.sessionQuery` 读取。
+服务启动时注册记录 Session 空白状态与最近人工提示词时间的 `sessionListMetadata` 投影，释放服务时移除该注册；因此服务依赖 `sessionProjections`。`getListMetadata(session)` 同步读取实时或已准备 Session 的该投影。Session API 通过 `ctx.sessionQuery` 读取。
 
 ### 观察缓存
 

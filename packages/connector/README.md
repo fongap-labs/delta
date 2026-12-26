@@ -28,9 +28,6 @@ kind: "package-group"
 | [`tencent-meeting/`](tencent-meeting/README.md) | 腾讯会议插件：安装官方 `tmeet`，把它的绝对路径告诉模型，注册其 skill，并执行插件页发起的账号操作 | 注册到 `ctx.cliAccounts` 与 `ctx.upstreamSkills` |
 | [`dingtalk/`](dingtalk/README.md) | 钉钉插件：下载固定版本的官方 `dws` 及其技能，把 `dws` 的绝对路径告诉模型，注册其 skill，并执行插件页发起的账号操作 | 注册到 `ctx.cliAccounts` 与 `ctx.skills` |
 | [`upstream-skills/`](upstream-skills/README.md) | 保存 CLI 应用插件注册的入口技能：从厂商 GitHub 仓库的固定提交下载每个入口索引的上游文件，校验并缓存，再在这些文件之上列出入口技能 | `ctx.upstreamSkills` |
-| [`linear/`](linear/README.md) | 通过共用的 MCP 管理器以 OAuth 注册 Linear 托管的 MCP 服务器，添加 Linear 插件称呼指引，并在插件页面显示账号 | 注册到 `ctx.mcpManager`、`ctx.systemPrompt` 与 `ctx.mcpAccounts` |
-| [`notion/`](notion/README.md) | 通过共用的 MCP 管理器以 OAuth 注册 Notion 托管的 MCP 服务器，添加 Notion 插件称呼指引，并在插件页面显示账号 | 注册到 `ctx.mcpManager`、`ctx.systemPrompt` 与 `ctx.mcpAccounts` |
-| [`tencent-docs/`](tencent-docs/README.md) | 通过共用的 MCP 管理器以 OAuth 注册腾讯文档托管的 MCP 服务器，添加腾讯文档插件称呼指引，并在插件页面显示账号 | 注册到 `ctx.mcpManager`、`ctx.systemPrompt` 与 `ctx.mcpAccounts` |
 | [`wecom/`](wecom/README.md) | 企业微信插件：安装官方 `wecom-cli`，把它的绝对路径告诉模型，注册其 skill，并执行插件页发起的授权操作 | 注册到 `ctx.cliAccounts` 与 `ctx.upstreamSkills` |
 
 -----

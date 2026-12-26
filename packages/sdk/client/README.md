@@ -165,7 +165,6 @@ console.log(result.finalResponse)
 
 - [SDK 协议格式](../protocol/README.md)——本客户端使用的 JSON-RPC 方法与载荷结构。
 - [JSON-RPC 服务插件](../server/README.md)——服务本客户端的运行时插件。
-- [SDK subagent 后端](../../subagent/subagent-dsh-sdk/README.md) — harness 内部消费本客户端的例子。
 - [SDK 应用组合包](../../bundle/sdk-app/README.md) — 本客户端启动的 `dsh --profile sdk` 运行时应用。
 
 -----

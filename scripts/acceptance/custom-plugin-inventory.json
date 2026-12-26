@@ -19,7 +19,7 @@
     ]
   },
   "workspace": {
-    "packages": 341,
+    "packages": 332,
     "groups": {
       "apps/cli": 1,
       "apps/desktop": 1,
@@ -32,11 +32,11 @@
       "packages/boot": 6,
       "packages/browser-use": 1,
       "packages/bundle": 6,
-      "packages/client": 75,
+      "packages/client": 74,
       "packages/compaction": 5,
       "packages/computer-use": 1,
-      "packages/connector": 10,
-      "packages/context": 8,
+      "packages/connector": 7,
+      "packages/context": 7,
       "packages/core": 9,
       "packages/credentials": 3,
       "packages/deliverables": 3,
@@ -59,13 +59,13 @@
       "packages/schedule": 2,
       "packages/sdk": 3,
       "packages/session": 20,
-      "packages/session-query": 4,
+      "packages/session-query": 3,
       "packages/settings": 1,
       "packages/shell": 10,
       "packages/skill": 5,
       "packages/spill": 3,
-      "packages/storage": 4,
-      "packages/subagent": 9,
+      "packages/storage": 3,
+      "packages/subagent": 7,
       "packages/subprocess": 3,
       "packages/team": 2,
       "packages/terminal": 2,
@@ -159,7 +159,7 @@
   "lock_files": [
     {
       "path": "pnpm-lock.yaml",
-      "digest": "sha256:e4c11b2904504b20d5c399de1a049953de1e7cfc37e3bcd3b7627600cfb8fba1"
+      "digest": "sha256:a257d53b9727b37b09ef24a3e38834c91d6ff69fb7094482ee7d7669bdb097f5"
     },
     {
       "path": "pnpm-workspace.yaml",

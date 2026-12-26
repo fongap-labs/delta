@@ -29,7 +29,6 @@ subagent 包家族让 agent（智能体）将任务委派给子 agent、继续�
 | `subagent-acp/` | 经 Agent Client Protocol 运行进程外子 agent | 注册到 `ctx.subagents` |
 | `subagent-codex/` | 经官方 app-server 协议运行真实 Codex 子 agent | 注册到 `ctx.subagents` |
 | `subagent-claude-code/` | 经官方 Agent SDK 运行真实 Claude Code 子 agent | 注册到 `ctx.subagents` |
-| [`subagent-dsh-sdk/`](subagent-dsh-sdk/README.md) | 经 TypeScript SDK 运行进程外 Harness 子 agent | 注册到 `ctx.subagents` |
 | [`tool-subagent/`](tool-subagent/README.md) | 向模型公开委派 | 注册到 `ctx.tools` |
 | [`tool-subagent-control/`](tool-subagent-control/README.md) | 向模型提供向相邻 agent 发送消息、中断工作和列出子级状态的操作 | 注册到 `ctx.tools` |
 

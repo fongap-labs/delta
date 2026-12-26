@@ -183,10 +183,8 @@ export function classifyWorkspacePackage(directory: string, name: string): Auton
   if (directory.startsWith('packages/test-support/')) return 'test-support'
   if (directory.startsWith('packages/account/') || directory.startsWith('packages/connector/')
     || directory.startsWith('packages/sdk/')
-    || directory === 'packages/subagent/subagent-acp'
     || directory === 'packages/subagent/subagent-claude-code'
     || directory === 'packages/subagent/subagent-codex'
-    || directory === 'packages/subagent/subagent-dsh-sdk'
     || directory === 'packages/client/ui-account-notifications'
     || directory === 'packages/client/ui-brand-official') return 'optional-integration-or-compatibility'
   return 'delta-managed-runtime-and-capability-source'
