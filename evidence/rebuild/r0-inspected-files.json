@@ -1,0 +1,67 @@
+{
+  "version": "0.3.0-rc.5",
+  "upstream_commit": "42235f1263a2e7bd2e07617d27f498dcbb77a261",
+  "resolution_lock_sha256": "98910a0b15438d2edc7c754dd3111782cc10859dcf4d1d8c9d962e4e824cf83c",
+  "files": [
+    {
+      "package_file": "@deepseek-ai/dsh/package.json",
+      "sha256": "fe1647c581a684e0ed0ae5b7ac223965cf57720957a98107286a88c3d83a6399"
+    },
+    {
+      "package_file": "@deepseek-ai/dsh-base/package.json",
+      "sha256": "5db6d97d4da0aa5b4f5def20bdc2ac17136c5a56ebd4bfe3a892c9695825042e"
+    },
+    {
+      "package_file": "@deepseek-ai/dsh-base/cordis.patch.yml",
+      "sha256": "846fdee7e4847b661d906fdd6fc08c0d267bdade2826da06679a91c91ad7e3fb"
+    },
+    {
+      "package_file": "@deepseek-ai/dsh-llm-deepseek/package.json",
+      "sha256": "167ac6e95b787fe0960ea7d443f7ced7f806fdfad5f835b824bdd398f2821fd6"
+    },
+    {
+      "package_file": "@deepseek-ai/dsh-llm-deepseek/src/adapter.ts",
+      "sha256": "b288496def92c9182b3ff4c94e482b79a764da60a7e0338d5fba5149fde18951"
+    },
+    {
+      "package_file": "@deepseek-ai/dsh-llm-deepseek/src/host.ts",
+      "sha256": "de280c15aca5fb35594954a8017398c053d4f08d04b9c26b8b0dc39c58b7f6a3"
+    },
+    {
+      "package_file": "@deepseek-ai/dsh-llm-deepseek/src/types.ts",
+      "sha256": "050ec2f76e156523becb62837cac77d520afaeab233cff67dfe2dbc8d776e45a"
+    },
+    {
+      "package_file": "@deepseek-ai/dsh-llm-deepseek/lib/index.js",
+      "sha256": "01957ea15b98476d67b8c4e1f8bd1c48682ffdb6bc184e4afe42289a120a8782"
+    },
+    {
+      "package_file": "@deepseek-ai/dsh-official-bundles/lib/index.js",
+      "sha256": "b2e24f93a3b30f88cab11e77310c938b9d78cece253090b21c6d37fe6dd6afb1"
+    },
+    {
+      "package_file": "@deepseek-ai/dsh-acp/src/index.ts",
+      "sha256": "42cbfcdf68633b508b95397be395e8d6fb40c61d37ea2a298a5c176f3ce25789"
+    },
+    {
+      "package_file": "@deepseek-ai/dsh-acp/src/session.ts",
+      "sha256": "1eeed4b338d7e26bda1cffd7819b7c25b9bc87e5e46580904162cdad1dc75e79"
+    },
+    {
+      "package_file": "@deepseek-ai/dsh-acp/src/updates.ts",
+      "sha256": "b4c48504777ad309b3b461d92275a39add79914f9202f9d94ff1c29e9e561d0d"
+    },
+    {
+      "package_file": "@deepseek-ai/dsh-acp/src/mcp.ts",
+      "sha256": "b5f29d192bba71d043c27d37989e36a51d907e2060b78e6dc990d55338aebc2e"
+    },
+    {
+      "package_file": "@deepseek-ai/dsh-acp-app/cordis.patch.yml",
+      "sha256": "b2191971be86e253c4a53b27aaa5951a36b31721abad4fbd2e06352f2898cfa0"
+    },
+    {
+      "package_file": "@deepseek-ai/dsh-headless/cordis.patch.yml",
+      "sha256": "fbe3d6ef8234b7acd7445b333cfc41725a24a220306438fdaccbd176648e54a1"
+    }
+  ]
+}

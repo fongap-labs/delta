@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync, existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
@@ -23,6 +23,21 @@ for (const path of execFileSync('git', ['ls-files', '--cached', '--others', '--e
 assert.equal(lock.policy.baseline_sha, policy.baseline_sha)
 assert.equal(lock.policy.production_install, 'BLOCKED_PENDING_TRIMMING_AND_RUNTIME_ACCEPTANCE')
 console.log('PASS: clean candidate tree; this is not product acceptance.')
+if (process.argv.includes('--ci')) {
+  // The existing central manifest calls this entry point. This is evidence-only
+  // while the reconstruction is incomplete: even a successful probe cannot
+  // turn the product CI gate green. Never replace namespace isolation with a
+  // direct Node invocation.
+  const probe = spawnSync(process.execPath, ['engine/probe-runtime.mjs'], {
+    timeout: 390000,
+    stdio: 'inherit',
+  })
+  if (probe.error || probe.status !== 0) {
+    console.error('BLOCKED: official runtime isolation/start probe did not pass.')
+  } else {
+    console.log('PASS: official runtime help probe; full product remains blocked.')
+  }
+}
 if (process.argv.includes('--ci') || !process.argv.includes('--static-rebuild')) {
   console.error('BLOCKED: production trimming, runtime permission enforcement, product and release acceptance remain incomplete.')
   process.exitCode = 1

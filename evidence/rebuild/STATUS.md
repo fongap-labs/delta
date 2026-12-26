@@ -27,3 +27,17 @@
 | Web app | 460 | 7 |
 
 ACP app 与 Headless 都叠加官方 base profile，因此其单包闭包的 0 REJECT 不代表完整运行装配无禁包。base 对 session-log-deepseek、plugin-package-inventory-deepseek、otel、session-telemetry-otel、command-feedback 有实际默认装配；llm-deepseek 编译入口调用匿名身份生成器。这些均须移除依赖和实际装配，不能只设环境开关。未通过隔离启动及动态权限、网络验证前，不采用不可验证的 R2 patch。
+
+## 既有中央执行入口与限制
+
+- 当前中央 main `f717dc88d72f092f9f880da7f7e36aeb40ac6479`，公开仓库普通 PR 的 Linux 路径为 central-ci-dispatch → central-ci-sandbox → execute-linux-ci.ts。可信执行清单已声明 `node {target_root}/scripts/delta-verify.mjs --ci`，本候选只在这个入口增加证据探针，探针成功仍保留整体 CI 阻断。
+- 现有公共 fallback 的 changed-path capture 上限为 64 KiB；本地重建 diff 的已有文件路径输出为 491,660 bytes，不能确认当前中央流程可到达探针。需先以不放宽安全门禁的方式修订中央缓冲策略。
+- 现有 runner-isolation-canary 仅支持合成隔离测试及 Windows public source capacity；不能当作官方 Runtime Linux 探针。现有 DSH 上游候选验证与旧工作区 SDK 构建耦合，不代替 npm R0 隔离。
+- central-ci-sandbox 的 Bubblewrap 安装步骤只面向 private Linux。公开 runner 的完整网络和文件隔离能力未实测；不得修改系统 AppArmor 禁用限制或在隔离失败后裸跑。
+- 施工分支尚无 PR，禁止自动合并或发布。真实运行证据优先通过中央已有受控入口获得；需中央侧最小、经审批的接入调整后再启动验证。
+
+中央前置的最小通用修复建议：`scripts/execute-linux-ci.ts` 中现有 manifest 的公开路径无条件获取完整 diff，其目的仅判定单文件 manifest bootstrap。先使用 `git diff --quiet --no-ext-diff --no-renames <base> <head> -- .github/execution-manifest.json`，退出 0（未变）直走现有 trusted manifest command；退出 1（变更）保留原完整变更列表/单文件校验；异常退出拒绝。补中央现有 `tests/execute-linux-ci.test.ts` 大量文件、manifest 未变/修改以及异常负例，既不提高权限也不放宽 gate。本施工分支不修改中央文件。
+
+既有 `scripts/run-private-linux-ci.ts` 要求 TARGET_PRIVATE=true，采用 user/pid/ipc/uts namespace（安装依赖仍需网络）而非完整断网。不能借用私有入口或假标公开仓库为私有。公开候选 probe 自行清空 env、只读 mount、全 namespace，bwrap 功能预检不通过则失败。现有中央契约测试及旧 Delta 上游候选脚本存在 sysctl 降低 AppArmor userns 限制的步骤；不采用此方式。
+
+P3–P4 仅完成 [实际文件证据、最小 Patch 候选及独立产品契约的验收准备](P3-P4-PREPARATION.md)，未引入产品源码。
