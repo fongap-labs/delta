@@ -103,7 +103,6 @@
 | `@deepseek-ai/dsh-client-ui-permission-presets` | 否 |
 | `@deepseek-ai/dsh-client-ui-plan` | 否 |
 | `@deepseek-ai/dsh-client-ui-plugin-manager` | 是 |
-| `@deepseek-ai/dsh-client-ui-plugin-market` | 否 |
 | `@deepseek-ai/dsh-client-ui-plugin-recommendations` | 否 |
 | `@deepseek-ai/dsh-client-ui-reference` | 否 |
 | `@deepseek-ai/dsh-client-ui-renderer` | 否 |
@@ -158,9 +157,6 @@
 | `@deepseek-ai/dsh-cli-account` | 是 |
 | `@deepseek-ai/dsh-dingtalk` | 是 |
 | `@deepseek-ai/dsh-feishu` | 是 |
-| `@deepseek-ai/dsh-linear` | 是 |
-| `@deepseek-ai/dsh-notion` | 是 |
-| `@deepseek-ai/dsh-tencent-docs` | 是 |
 | `@deepseek-ai/dsh-tencent-meeting` | 是 |
 | `@deepseek-ai/dsh-upstream-skills` | 是 |
 | `@deepseek-ai/dsh-wecom` | 是 |
@@ -172,7 +168,6 @@
 | `@deepseek-ai/dsh-agent-instructions` | 是 |
 | `@deepseek-ai/dsh-file-reference-local` | 是 |
 | `@deepseek-ai/dsh-harness-dev-context` | 否 |
-| `@deepseek-ai/dsh-latest-reminder` | 是 |
 | `@deepseek-ai/dsh-session-reference` | 是 |
 | `@deepseek-ai/dsh-time-context` | 是 |
 | `@deepseek-ai/dsh-tmux-context` | 是 |
@@ -383,7 +378,6 @@
 |---|---|
 | `@deepseek-ai/dsh-session-log-export` | 是 |
 | `@deepseek-ai/dsh-session-query-sqlite` | 是 |
-| `@deepseek-ai/dsh-tool-session-list` | 否 |
 
 ## settings
 
@@ -429,17 +423,14 @@
 | `@deepseek-ai/dsh-storage` | 否 |
 | `@deepseek-ai/dsh-storage-domain` | 是 |
 | `@deepseek-ai/dsh-storage-json` | 是 |
-| `@deepseek-ai/dsh-storage-sqlite` | 是 |
 
 ## subagent
 
 | 插件包 | 接受配置 |
 |---|---|
 | `@deepseek-ai/dsh-subagent` | 是 |
-| `@deepseek-ai/dsh-subagent-acp` | 是 |
 | `@deepseek-ai/dsh-subagent-claude-code` | 是 |
 | `@deepseek-ai/dsh-subagent-codex` | 是 |
-| `@deepseek-ai/dsh-subagent-dsh-sdk` | 是 |
 | `@deepseek-ai/dsh-subagent-fork-in-process` | 是 |
 | `@deepseek-ai/dsh-subagent-spawn-in-process` | 是 |
 | `@deepseek-ai/dsh-tool-subagent` | 是 |
