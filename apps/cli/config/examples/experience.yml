@@ -1,7 +1,0 @@
-# Product overlay: mount Delta's reusable experience capability through the
-# existing @delta/memory plugin with its experience domain enabled.
-- insert:
-    - id: delta-experience
-      name: '@delta/memory'
-      config:
-        enableExperience: true

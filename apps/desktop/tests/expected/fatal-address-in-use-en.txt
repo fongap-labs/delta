@@ -1,5 +1,0 @@
-Delta is unavailable
-The application could not start or stopped unexpectedly.
-Another Delta process, such as `delta web`, is already running. Quit it, then restart Delta.
-Exit Delta
-Restart

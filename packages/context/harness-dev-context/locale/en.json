@@ -1,6 +1,0 @@
-{
-  "meta": {
-    "title": "Delta development context",
-    "description": "Give the model the Delta source directory and Web URL without changing its system prompt."
-  }
-}

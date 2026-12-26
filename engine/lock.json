@@ -10,29 +10,21 @@
     "selection": "Candidate DSH dsh-v0.3.0-rc.5 resolved to immutable commit 42235f1263a2e7bd2e07617d27f498dcbb77a261; validation and review are required before merge."
   },
   "source": {
-    "mode": "fixed-commit",
-    "tarball_integrity": "sha256:ddae093cb441714092e8c32693771e16dbaafdf4a736d9c63be2389371b247d7"
+    "mode": "npm-release",
+    "tarball_integrity": "sha256:ddae093cb441714092e8c32693771e16dbaafdf4a736d9c63be2389371b247d7",
+    "package": "@deepseek-ai/dsh",
+    "url": "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-0.3.0-rc.5.tgz",
+    "registry_integrity": "sha512-EhmlJGikusfAdsk1JNXL6xZB56KL534ABYAzPFAX+/iRoiJuWrFE1ODtIp3goasOMCK6bVOShf0CNhHvO3K85g=="
   },
   "excluded": [
     "packages/experimental"
   ],
-  "bundled_plugin_bundles": [
-    "packages/bundle/base",
-    "packages/bundle/headless",
-    "packages/bundle/web-app",
-    "packages/bundle/acp-app",
-    "packages/bundle/sdk-app",
-    "packages/bundle/sdk-minimal"
-  ],
-  "delta_plugin_groups": [
-    "packages/delta",
-    "packages/document/tool-office"
-  ],
-  "delta_extension_packages": [
-    "packages/core/tool-executor-native",
-    "packages/core/tool-executor-ptc",
-    "packages/connector/openapi",
-    "packages/host/webhook"
-  ],
-  "patches": []
+  "patches": [],
+  "policy": {
+    "path": "engine/rebuild-policy.json",
+    "baseline_sha": "0dd5d4eaca6f390db1094e3470da1a8062e4b0cf",
+    "dependency_overrides": {},
+    "build_scripts": "deny-unreviewed",
+    "production_install": "BLOCKED_PENDING_TRIMMING_AND_RUNTIME_ACCEPTANCE"
+  }
 }

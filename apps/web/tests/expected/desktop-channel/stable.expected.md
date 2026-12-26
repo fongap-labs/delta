@@ -1,3 +1,0 @@
-- group "Update channel":
-  - text: Update channel Stable is suitable for everyday use. Beta offers early access to new features but may be unstable.
-  - button "Update channel": Stable
