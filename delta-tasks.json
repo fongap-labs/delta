@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "main",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-26T05:06:31.632Z",
+  "last_updated": "2026-12-26T05:06:56.948Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -26786,6 +26786,18 @@
               "input_fingerprint": "sha256:f3686e3e63f680d3f43d0cdeeb9783befb039b95284828a54807ee10499d9d54",
               "recorded_at": "2026-12-25T01:45:57.491Z",
               "pr": null
+            },
+            {
+              "source_sha": "62b6a450fd3cfd8e9c3ad18aa92d45a501701991",
+              "command": "node node_modules/vitest/vitest.mjs run packages/document/tool-office/tests/output.spec.ts",
+              "test_entry": "packages/document/tool-office/tests/output.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:f4423865e5bd05ed5cd5e8ed0bdd807a4766aa0fc00d10e0d7289b0491387840",
+              "input_fingerprint": "sha256:f3686e3e63f680d3f43d0cdeeb9783befb039b95284828a54807ee10499d9d54",
+              "recorded_at": "2026-12-26T05:06:35.511Z",
+              "pr": null
             }
           ]
         },
@@ -26898,6 +26910,30 @@
               "artifact_digest": "sha256:4603f7f817b36b1514ef8d2ef77ffa95cfaaa126c30d06426cd638b679aabefd",
               "input_fingerprint": "sha256:79759ea87b96e819af17f51dc91fc257667db00b059ac32f02f6c33f263f67ef",
               "recorded_at": "2026-12-25T01:46:14.931Z",
+              "pr": null
+            },
+            {
+              "source_sha": "62b6a450fd3cfd8e9c3ad18aa92d45a501701991",
+              "command": "node node_modules/vitest/vitest.mjs run packages/document/tool-office/tests/tool-office.spec.ts",
+              "test_entry": "packages/document/tool-office/tests/tool-office.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:5102a5de9173e8d94b5377ce924fcae1075a2673a937fa5045c625a6fb4c7d06",
+              "input_fingerprint": "sha256:e6bfc2ce2b3688b385ad5602d3d08f690efab7c16e463e4f8c6cc693523ed41e",
+              "recorded_at": "2026-12-26T05:06:40.022Z",
+              "pr": null
+            },
+            {
+              "source_sha": "62b6a450fd3cfd8e9c3ad18aa92d45a501701991",
+              "command": "pnpm run typecheck",
+              "test_entry": "packages/document/tool-office/tests/tool-office.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:104880a54c93bb35d1ac3d4e64d2bdf69be6fb819df992ac865383c5d21ec680",
+              "input_fingerprint": "sha256:e6bfc2ce2b3688b385ad5602d3d08f690efab7c16e463e4f8c6cc693523ed41e",
+              "recorded_at": "2026-12-26T05:06:56.948Z",
               "pr": null
             }
           ]
