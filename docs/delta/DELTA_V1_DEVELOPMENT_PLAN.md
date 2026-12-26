@@ -68,5 +68,5 @@ Delta 普通开发从最新 `main` 创建职责清晰的任务分支，通过 PR
 - [首轮导入基线](DELTA_FIRST_IMPORT_BASELINE.md)
 - [四项产品能力来源](DELTA_FEATURE_SOURCES.md)
 - [实验实现排除边界](DELTA_EXPERIMENTAL_EXCLUSIONS.md)
-- [静态包清单](DELTA_PACKAGE_INVENTORY.json)
+- 旧静态包清单已随零继承清理移除；它绑定首次导入的历史工作区，不能作为未来 DSH 候选的依赖闭包。新候选须按锁定源码重新生成清单并绑定候选 SHA。
 - [上游锁定文件](../../upstream.lock.json)

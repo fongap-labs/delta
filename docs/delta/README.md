@@ -4,6 +4,8 @@
 
 仓库级文档分类与生命周期见[文档地图](../README.md)；通用架构、子系统、开发流程和生成参考不在本目录重复维护。本目录中的结论若与通用文档冲突，以更接近产品决策的本目录文档为准，并同步修正另一处。
 
+> 当前 `main` 已执行零继承清理，产品源码处于空白重建基线。本目录中涉及旧源码、依赖闭包和验收的记录均绑定清理前基线，不代表当前实现。后续 DSH 候选必须按不可变候选 SHA 重新生成依赖与插件证据；逐包裁剪决策见 [`engine/upstream-decisions.json`](../../engine/upstream-decisions.json)，实际版本见 [`engine/lock.json`](../../engine/lock.json)。
+
 ## 当前开发基线
 
 以下历史基线保留记录当时的分支名和提交；`dev` 已移除，当前分支结构以[架构治理第九节](DELTA_ARCHITECTURE_GOVERNANCE.md#九分支验收与发行)为准。
@@ -14,7 +16,7 @@
 - `upstream.lock.json` 中首轮来源与验收字段保持原值；不得用当前 dev CI 或新文档覆盖首次导入的历史事实。
 - 当前没有绑定 PR #181 代码基线的最终发行产物和产物 SHA-256；中央 Windows 构建不等于用户设备上的真实桌面发行验收。
 - `scripts/delta-verify.mjs` 提供 Delta 本地静态源码及隐私门禁；通过它不能证明运行期网络行为、完整依赖闭包、中央策略或发行包已验收。
-- 当前 `main` 的 DSH 依赖边界、默认数据根 `~/.delta`、默认 API Key 模型路由、兼容契约和 D01-D08 验收状态见[产品与工程自主化审计](DELTA_AUTONOMY_AUDIT.md)及[DSH 依赖审计清单](DELTA_DSH_DEPENDENCY_AUDIT.json)；源码门禁通过不等于真实桌面、真实模型或发行验收完成。
+- 清理前工作区的 DSH 依赖和产品自主化审计见[产品与工程自主化审计](DELTA_AUTONOMY_AUDIT.md)；其中的源码路径、依赖状态和验收结论不代表当前 `main`。
 - 内置产品源码和 Bundle 不含遥测采集包或默认遥测装配行；CLI 不再读取 `DSH_TELEMETRY_DISABLED`。Profile 组合 API 保留显式传入的旧 opt-out 字段，以兼容调用方自行装配的扩展；这不等于对第三方插件实施统一网络控制。
 - 当前源码的模型扩展注册表不批准辅助请求字段，DeepSeek 适配器对基础字段及扩展字段实施白名单；该控制不覆盖其他模型提供方、插件或子进程的所有网络行为。
 - Action Worker 的 `AW_DELTA_PRUNE_POLICY`、中央策略版本和实际 CI 激活状态须由其受控配置与运行证据核实；本目录不宣称中央精简策略已启用。
@@ -23,8 +25,7 @@
 
 - [架构治理](DELTA_ARCHITECTURE_GOVERNANCE.md)：产品定位、目标架构、模块边界、隐私、兼容及验收原则。
 - [产品与工程自主化审计](DELTA_AUTONOMY_AUDIT.md)：DSH 依赖分类、解耦前后关系、保留技术、兼容契约及 D01-D08 验收状态。
-- [DSH 依赖审计清单](DELTA_DSH_DEPENDENCY_AUDIT.json)：当前工作区分包分类、兼容契约消费者、已隔离产品依赖与可选外部服务清单。
-- [原生插件验收矩阵](DELTA_NATIVE_PLUGIN_MATRIX.json)：代表性官方及第三方原包版本、注册表完整性、已验证插件合同与尚未验证范围；由真实原包验收入口校验，宿主隔离等未完成项不得据此宣称通过。
+- [DSH 逐包裁剪决策](../../engine/upstream-decisions.json)：保留的 `dsh-v0.3.0-rc.5` KEEP/DEFER/REJECT/REMOVE 决策；新候选须重新审查，旧工作区依赖闭包与插件矩阵不直接套用。
 - [品牌与身份治理](DELTA_BRANDING.md)：产品名称、代理身份、提示词覆盖、兼容标识及上游同步要求。
 - [能力矩阵](DELTA_CAPABILITY_MATRIX.md)：产品目标、实现状态、证据和待验收事项。
 - [持续开发计划](DELTA_V1_DEVELOPMENT_PLAN.md)：分阶段审计、重构与验收范围。
@@ -32,7 +33,6 @@
 - [首次导入基线](DELTA_FIRST_IMPORT_BASELINE.md)：不可变历史基线与后续开发基线的区分。
 - [实验实现排除](DELTA_EXPERIMENTAL_EXCLUSIONS.md)：上游实验实现与 Delta 产品能力的边界。
 - [保留功能](DELTA_RETAINED_FEATURES.md)：已批准的 Delta 产品能力范围。
-- [静态包清单](DELTA_PACKAGE_INVENTORY.json)：固定于 Harness 首次导入候选提交的历史来源盘点；其中后来已删除的包路径用于保留导入证据，不代表当前文件。它不等同运行时依赖闭包、保留白名单或验收结论。
 
 ## 证据边界
 

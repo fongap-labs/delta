@@ -1,6 +1,6 @@
 # Delta 产品与工程自主化审计
 
-本文记录 Delta 对 DeepSeek Harness（DSH）依赖边界的审计结论、实际解耦变更、保留的成熟实现、自主业务契约及 D01-D08 验收状态。机器可读的当前工作区依赖清单见 [DSH 依赖审计清单](DELTA_DSH_DEPENDENCY_AUDIT.json)，来源固定值见 [`upstream.lock.json`](../../upstream.lock.json)，产品治理总则见[架构治理](DELTA_ARCHITECTURE_GOVERNANCE.md)。
+本文是清理前 Delta 产品源码的历史审计，记录当时对 DeepSeek Harness（DSH）依赖边界、解耦变更、成熟实现、自主业务契约及 D01-D08 验收状态的检查。当前 `main` 已执行零继承清理，本文不代表当前源码实现或验收状态。旧工作区依赖清单和插件矩阵已移除；后续 DSH 候选必须按锁定的精确源码重新生成依赖与插件证据。逐包裁剪决策见 [`engine/upstream-decisions.json`](../../engine/upstream-decisions.json)，版本来源见 [`upstream.lock.json`](../../upstream.lock.json)，产品治理总则见[架构治理](DELTA_ARCHITECTURE_GOVERNANCE.md)。
 
 ## 一、总体结论
 
@@ -146,4 +146,4 @@ node node_modules/vitest/vitest.mjs run --config vitest.e2e.config.ts apps/cli/t
 node scripts/delta-task-verify.mjs --validate
 ```
 
-`--write` 只在依赖边界发生变化并完成审查后更新 [DSH 依赖审计清单](DELTA_DSH_DEPENDENCY_AUDIT.json)。审计清单与门禁结果绑定当前源码；真实发行、真实模型和跨平台证据必须另行绑定源码 SHA、环境与产物。
+清理前的 `--write` 流程曾在依赖边界变化并完成审查后更新机器清单；该生成脚本与旧快照随源码清理移除。未来候选应从 `engine/lock.json` 指定的不可变 DSH 源码重新生成并审阅依赖闭包和插件兼容证据，再绑定候选 SHA。真实发行、真实模型和跨平台证据仍须另行绑定源码 SHA、环境与产物。
