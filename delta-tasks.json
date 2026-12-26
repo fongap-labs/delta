@@ -3,7 +3,7 @@
   "repository": "https://github.com/fongap-labs/delta",
   "target_branch": "main",
   "created_at": "2026-12-10T08:00:00+08:00",
-  "last_updated": "2026-12-26T04:44:47.159Z",
+  "last_updated": "2026-12-26T04:44:52.504Z",
   "dependency_exceptions": [
     {
       "task": "G08",
@@ -13427,6 +13427,42 @@
               "artifact_digest": "sha256:faf17a6c4bc42a016371827d0b3539341aa3feb04dea2641267722859f651392",
               "input_fingerprint": "sha256:15f20da52a32f92670f0a6b3821ef15a3608e28ed4e0323bfc94052d1c5472cb",
               "recorded_at": "2026-12-20T13:28:30.435Z",
+              "pr": null
+            },
+            {
+              "source_sha": "ed8d6760ca1ee45d5201b893a3dd6ddaff75ae6c",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-delta-autonomy.ts --self-test",
+              "test_entry": "scripts/verify-delta-autonomy.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:841398d2f1984934553c9897469f34c9b1bf2028dd73a738283f53bc5d0b1551",
+              "input_fingerprint": "sha256:af3d28e9f7fa9c1fddbaad556b9b7ebcd8cb0fb7bbc16872e88c7664d6908689",
+              "recorded_at": "2026-12-26T04:44:49.034Z",
+              "pr": null
+            },
+            {
+              "source_sha": "ed8d6760ca1ee45d5201b893a3dd6ddaff75ae6c",
+              "command": "node node_modules/vitest/vitest.mjs run scripts/verify-delta-autonomy.spec.ts --testTimeout=120000",
+              "test_entry": "scripts/verify-delta-autonomy.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:9499a1d2e3a0525eabe242dc681dbad20bc69c23cbb9c9b221c2c7a499968c50",
+              "input_fingerprint": "sha256:af3d28e9f7fa9c1fddbaad556b9b7ebcd8cb0fb7bbc16872e88c7664d6908689",
+              "recorded_at": "2026-12-26T04:44:51.503Z",
+              "pr": null
+            },
+            {
+              "source_sha": "ed8d6760ca1ee45d5201b893a3dd6ddaff75ae6c",
+              "command": "node node_modules/tsx/dist/cli.mjs scripts/verify-delta-autonomy.ts",
+              "test_entry": "scripts/verify-delta-autonomy.spec.ts",
+              "environment": "win32-x64 node-v26.13.0",
+              "exit_status": 0,
+              "result": "passed",
+              "artifact_digest": "sha256:c0ab828674564255df8991f1d31b55260388bb1d99e1242fb47c17cb6bfa491f",
+              "input_fingerprint": "sha256:af3d28e9f7fa9c1fddbaad556b9b7ebcd8cb0fb7bbc16872e88c7664d6908689",
+              "recorded_at": "2026-12-26T04:44:52.503Z",
               "pr": null
             }
           ]
