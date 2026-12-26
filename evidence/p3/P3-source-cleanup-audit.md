@@ -40,19 +40,21 @@
 
 11 个补丁全部登记于 `pnpm-workspace.yaml:patchedDependencies` 并锁定于 `pnpm-lock.yaml:patchedDependencies`，无失效或上游已修复补丁：
 
-| 补丁 | 分类 | 用途（按补丁正文） |
+以下补丁键见 `pnpm-workspace.yaml:118-128`，对应文件名为 `patches/<补丁键标准化名>.patch`：
+
+| 补丁目标与版本（`pnpm-workspace.yaml` 键） | 分类 | 用途（按补丁正文） |
 |---|---|---|
-| `@earendil-works__pi-ai-1.10.0.patch` | 产品依赖补丁 | Gemini OpenAI 兼容回放的 `thought_signature` 保留 |
-| `@fortune-sheet__core@1.0.4.patch` | 产品依赖补丁 | 只读表格转义与触控板平移 |
-| `@fortune-sheet__react@1.0.4.patch` | 产品依赖补丁 | 只读公式引用与 XSS 防护 |
-| `exceljs@4.4.0.patch` | 产品依赖补丁 | OOXML 命名空间前缀规范化 |
-| `lexical@0.49.0.patch` | 产品依赖补丁 | 键盘平移时视口坐标对齐 |
-| `mdast-util-gfm-autolink-literal@2.0.1.patch` | 产品依赖补丁 | CJK 标点截断自动链接 |
-| `micromark-extension-gfm-autolink-literal@2.1.0.patch` | 产品依赖补丁 | CJK/代理对标点自动链接 |
-| `@electron__osx-sign@1.3.3.patch` | 平台打包补丁 | macOS 签名改用 `lstat` 避免符号链接跟随 |
-| `app-builder-lib@26.17.0.patch` | 平台打包补丁 | 追加 `ULMO` 磁盘格式 |
-| `@yao-pkg__pkg@6.21.0.patch` | 平台打包 / DSH 专属补丁 | Brotli quality 6 降低打包耗时 |
-| `node-pty@1.2.0-beta.15.patch` | 平台打包 / DSH 专属补丁 | `DSH_NODE_PTY_SPAWN_HELPER` 外部嵌入式运行时 helper 路径 |
+| `@earendil-works/pi-ai` 1.10.0 | 产品依赖补丁 | Gemini OpenAI 兼容回放的 `thought_signature` 保留 |
+| `@fortune-sheet/core` 1.0.4 | 产品依赖补丁 | 只读表格转义与触控板平移 |
+| `@fortune-sheet/react` 1.0.4 | 产品依赖补丁 | 只读公式引用与 XSS 防护 |
+| `exceljs` 4.4.0 | 产品依赖补丁 | OOXML 命名空间前缀规范化 |
+| `lexical` 0.49.0 | 产品依赖补丁 | 键盘平移时视口坐标对齐 |
+| `mdast-util-gfm-autolink-literal` 2.0.1 | 产品依赖补丁 | CJK 标点截断自动链接 |
+| `micromark-extension-gfm-autolink-literal` 2.1.0 | 产品依赖补丁 | CJK/代理对标点自动链接 |
+| `@electron/osx-sign` 1.3.3 | 平台打包补丁 | macOS 签名改用 `lstat` 避免符号链接跟随 |
+| `app-builder-lib` 26.17.0 | 平台打包补丁 | 追加 `ULMO` 磁盘格式 |
+| `@yao-pkg/pkg` 6.21.0 | 平台打包 / DSH 专属补丁 | Brotli quality 6 降低打包耗时 |
+| `node-pty` 1.2.0-beta.15 | 平台打包 / DSH 专属补丁 | `DSH_NODE_PTY_SPAWN_HELPER` 外部嵌入式运行时 helper 路径 |
 
 ## 5. 无效脚本及配置审计（无可删除项）
 
