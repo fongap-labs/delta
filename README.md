@@ -99,7 +99,7 @@ Delta 负责产品设计、实现与验收；[Action Worker](https://github.com/
 | 使用 | [用户指南](docs/user/index.md) · [Web UI](docs/user/guide/index.md) · [模型配置](docs/user/guide/providers.md) · [便携版](docs/delta/portable/README.md) · [升级与保护](docs/delta/portable/UPGRADE.md) |
 | 架构 | [架构说明](docs/architecture.md) · [子系统](docs/subsystems/README.md) · [架构治理](docs/delta/DELTA_ARCHITECTURE_GOVERNANCE.md) · [能力矩阵](docs/delta/DELTA_CAPABILITY_MATRIX.md) |
 | 开发与扩展 | [开发指南](docs/development.md) · [测试策略](docs/testing.md) · [插件开发](docs/user/develop/basic/index.md) · [Cookbook](docs/cookbook/README.md) · [核心准则](docs/core-guidelines/README.md) · [防御性模式](docs/defensive-patterns/README.md) |
-| 治理与记录 | [中央治理](https://github.com/fongap-labs/action-worker/blob/main/docs/01_SHARED_GOVERNANCE.md) · [仓库约定](AGENT_CONTEXT.md) · [品牌规范](docs/delta/DELTA_BRANDING.md) · [Delta 文档及验收证据](docs/delta/README.md) · [更新日志](CHANGELOG.md) |
+| 治理与记录 | [中央治理](https://github.com/fongap-labs/action-worker/blob/main/docs/01_SHARED_GOVERNANCE.md) · [仓库约定](AGENTS.md) · [品牌规范](docs/delta/DELTA_BRANDING.md) · [Delta 文档及验收证据](docs/delta/README.md) · [更新日志](CHANGELOG.md) |
 
 贡献及工程验证遵循[中央治理](https://github.com/fongap-labs/action-worker/blob/main/docs/01_SHARED_GOVERNANCE.md)与[开发指南](docs/development.md)，漏洞请按 [安全策略](SECURITY.md) 指定的私密渠道报告。
 

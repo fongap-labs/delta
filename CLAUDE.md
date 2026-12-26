@@ -1,3 +1,3 @@
 # Claude instructions
 
-Read and follow [AGENTS.md](AGENTS.md) and [AGENT_CONTEXT.md](AGENT_CONTEXT.md).
+Read and follow [AGENTS.md](AGENTS.md), the central policy it references, and applicable directory-level `AGENTS.md` files.

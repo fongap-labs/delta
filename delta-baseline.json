@@ -1,22 +1,22 @@
 {
   "schema_version": 1,
   "repository": "https://github.com/fongap-labs/delta",
-  "branch": "dev",
-  "baseline_sha": "df4224ddb4eb8aad49d916fc6c3456a3d874623e",
-  "created_at": "2026-12-10T08:00:00+08:00",
+  "branch": "main",
+  "baseline_sha": "ad0f3cb124e2868d3890180144b93087b61c558a",
+  "created_at": "2026-12-26",
   "metrics": {
-    "git_tracked_files": 4500,
-    "pnpm_workspace_projects": 339,
-    "markdown_files": 283,
-    "git_tracked_file_size_bytes": 40626649,
-    "cold_start_ms": 129.85,
-    "cold_start_p95_ms": 150.53,
-    "local_tool_dispatch_ms": 0.21,
-    "local_tool_dispatch_p95_ms": 0.56,
+    "git_tracked_files": null,
+    "pnpm_workspace_projects": null,
+    "markdown_files": null,
+    "git_tracked_file_size_bytes": null,
+    "cold_start_ms": null,
+    "cold_start_p95_ms": null,
+    "local_tool_dispatch_ms": null,
+    "local_tool_dispatch_p95_ms": null,
     "task_execution_success_rate": null,
     "recovery_success_rate": null,
     "model_call_count": null,
     "token_consumption": null
   },
-  "notes": "Product-runtime baseline measured on win32-x64 node-v26.13.0 with `node node_modules/tsx/dist/cli.mjs scripts/benchmark-product-runtime.ts`: CLI cold start 30 runs median 129.85ms / P95 150.53ms, deterministic tool dispatch 50 runs median 0.21ms / P95 0.56ms, 4000 session events heap growth 2.57MB. Other metrics remain unmeasured. Repeats under concurrent portable packaging showed high variance (cold-start P95 154-274ms, tool-dispatch P95 0.28-0.68ms), so candidate-versus-baseline comparisons require an otherwise idle environment."
+  "notes": "Previous product and runtime measurements were reset after the zero-inheritance cleanup. New metrics have not been collected; null values are unmeasured, not passing results."
 }

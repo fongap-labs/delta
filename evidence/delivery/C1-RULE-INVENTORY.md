@@ -43,3 +43,11 @@
 3. **禁止放宽裁剪、安全、隐私与正式验收标准**，不得绕过中央治理或分支保护，不得未经授权启用 R3，不得发布未通过正式验收的制品。
 4. **重建顺序**：先读本清单、`task-handoff.json` 与冻结规范 → 装配未修改的官方 DSH Runtime（`engine/lock.json`）→ 验证纯净基线 → 按既有裁剪规则装配 → 再建 Delta 自主模块与产品入口。
 5. **PUSH 需用户明确通知**；本地单根提交未推送前，不得擅自推送或开 PR。
+
+## 5. 清理后基线调整（2026-12-26）
+
+- `AGENT_CONTEXT.md` 的有效约定已合并到 `AGENTS.md`；`CLAUDE.md` 与 README 仓库约定链接同步更新后移除该文件。
+- `delta-baseline.json` 的旧产品与运行时测量已清空，基线锚定到零继承清理后的 `main`；新指标尚未测量。
+- `tests/snapshots/session/deepseek-messages-degraded-replay/session.v2.jsonl` 保留路径但清空记录，等待新基线数据。
+- `LICENSE` 的版权声明更正为 Fongap Labs；`upstream.lock.json` 保持原样，历史导入与实验排除职责不变。
+- 本次不改写 Git 历史；旧内容仍可从既有提交中访问。
