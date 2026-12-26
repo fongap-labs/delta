@@ -7,7 +7,7 @@
 
 - insert:
     - id: cua-mcp-fixture-provider
-      name: '../../../../../snapshots/session/cua-run-code/provider.mjs'
+      name: '../../../../../tests/snapshots/session/cua-run-code/provider.mjs'
       config:
         screenshotTarget:
           longEdge: 1

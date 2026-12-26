@@ -106,7 +106,7 @@ pnpm run typecheck
 | `docs/` | 文档地图、用户指南、架构与子系统、Delta 治理与验收文档 |
 | `scripts/` | 构建、发布、文档与仓库门禁脚本 |
 | `patches/` | pnpm 第三方包补丁 |
-| `snapshots/` | 录制会话与快照测试夹具 |
+| `tests/snapshots/` | DeepSeek 消息降级回放基线及录制会话快照测试夹具 |
 | `.github/` | 中央 CI 分发、Action Worker 通知工作流及仓库协作模板 |
 
 ## 文档导航
