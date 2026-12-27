@@ -1,0 +1,46 @@
+<!-- action-worker engine-status dde15340619a28b5bde0a71002ebe945656b510550e3f346cfa4870b18b5cc9c -->
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="449" viewBox="0 0 660 449" role="img" aria-label="DSH and DAH language composition">
+<style>svg{font-family:system-ui,sans-serif;fill:#1f2328;font-variant-numeric:tabular-nums} .card{fill:#fff;stroke:#d0d7de} .muted{fill:#57606a}.dsh{fill:#4D6BFE}.dah{fill:#286F78}@media(prefers-color-scheme:dark){svg{fill:#f0f6fc}.card{fill:#161b22;stroke:#30363d}.muted{fill:#b1bac4}.dsh,.dah{fill:#f0f6fc}}</style>
+<rect class="card" x="8" y="8" width="314" height="433" rx="10"/>
+<rect x="24" y="25" width="5" height="19" rx="2" fill="#4D6BFE"/>
+<text x="37" y="40" font-size="17" font-weight="bold" class="dsh">DSH · DeepSeek Harness</text>
+<circle cx="165" cy="130" r="63" fill="none" stroke="#3178c6" stroke-width="23" pathLength="1" stroke-dasharray="0.9422147623074852 1" transform="rotate(-90 165 130)"/>
+<circle cx="165" cy="130" r="63" fill="none" stroke="#663399" stroke-width="23" pathLength="1" stroke-dasharray="0.013735221607987357 1" transform="rotate(249.1973144306947 165 130)"/>
+<circle cx="165" cy="130" r="63" fill="none" stroke="#F05138" stroke-width="23" pathLength="1" stroke-dasharray="0.011084023504606497 1" transform="rotate(254.14199420957016 165 130)"/>
+<circle cx="165" cy="130" r="63" fill="none" stroke="#3572A5" stroke-width="23" pathLength="1" stroke-dasharray="0.009766155609233579 1" transform="rotate(258.1322426712285 165 130)"/>
+<circle cx="165" cy="130" r="63" fill="none" stroke="#f1e05a" stroke-width="23" pathLength="1" stroke-dasharray="0.007381669823731547 1" transform="rotate(261.6480586905526 165 130)"/>
+<circle cx="165" cy="130" r="63" fill="none" stroke="#7355dd" stroke-width="23" pathLength="1" stroke-dasharray="0.006101517094310943 1" transform="rotate(264.30545982709594 165 130)"/>
+<circle cx="165" cy="130" r="63" fill="none" stroke="#f34b7d" stroke-width="23" pathLength="1" stroke-dasharray="0.005181564822858485 1" transform="rotate(266.5020059810479 165 130)"/>
+<circle cx="165" cy="130" r="63" fill="none" stroke="#012456" stroke-width="23" pathLength="1" stroke-dasharray="0.002818235344104311 1" transform="rotate(268.36736931727694 165 130)"/>
+<circle cx="165" cy="130" r="63" fill="none" stroke="#8b949e" stroke-width="23" pathLength="1" stroke-dasharray="0.001716849885682002 1" transform="rotate(269.38193404115447 165 130)"/>
+<text x="165" y="122" text-anchor="middle" font-size="13">TypeScript</text>
+<text x="165" y="150" text-anchor="middle" font-size="24" font-weight="bold">94.2%</text>
+<circle cx="30" cy="222" r="5" fill="#3178c6"/><text x="43" y="226" font-size="13">TypeScript</text><text x="302" y="226" font-size="13" text-anchor="end">94.2%</text>
+<circle cx="30" cy="245" r="5" fill="#663399"/><text x="43" y="249" font-size="13">CSS</text><text x="302" y="249" font-size="13" text-anchor="end">1.4%</text>
+<circle cx="30" cy="268" r="5" fill="#F05138"/><text x="43" y="272" font-size="13">Swift</text><text x="302" y="272" font-size="13" text-anchor="end">1.1%</text>
+<circle cx="30" cy="291" r="5" fill="#3572A5"/><text x="43" y="295" font-size="13">Python</text><text x="302" y="295" font-size="13" text-anchor="end">1.0%</text>
+<circle cx="30" cy="314" r="5" fill="#f1e05a"/><text x="43" y="318" font-size="13">JavaScript</text><text x="302" y="318" font-size="13" text-anchor="end">0.7%</text>
+<circle cx="30" cy="337" r="5" fill="#7355dd"/><text x="43" y="341" font-size="13">C#</text><text x="302" y="341" font-size="13" text-anchor="end">0.6%</text>
+<circle cx="30" cy="360" r="5" fill="#f34b7d"/><text x="43" y="364" font-size="13">C++</text><text x="302" y="364" font-size="13" text-anchor="end">0.5%</text>
+<circle cx="30" cy="383" r="5" fill="#012456"/><text x="43" y="387" font-size="13">PowerShell</text><text x="302" y="387" font-size="13" text-anchor="end">0.3%</text>
+<circle cx="30" cy="406" r="5" fill="#8b949e"/><text x="43" y="410" font-size="13">Other</text><text x="302" y="410" font-size="13" text-anchor="end">0.2%</text>
+<rect class="card" x="338" y="8" width="314" height="433" rx="10"/>
+<rect x="354" y="25" width="5" height="19" rx="2" fill="#286F78"/>
+<text x="367" y="40" font-size="17" font-weight="bold" class="dah">DAH · Delta Agent Harness</text>
+<circle cx="495" cy="130" r="63" fill="none" stroke="#dea584" stroke-width="23" pathLength="1" stroke-dasharray="0.6576125891059581 1" transform="rotate(-90 495 130)"/>
+<circle cx="495" cy="130" r="63" fill="none" stroke="#3178c6" stroke-width="23" pathLength="1" stroke-dasharray="0.24507305285253161 1" transform="rotate(146.7405320781449 495 130)"/>
+<circle cx="495" cy="130" r="63" fill="none" stroke="#3572A5" stroke-width="23" pathLength="1" stroke-dasharray="0.06949935764258744 1" transform="rotate(234.96683110505631 495 130)"/>
+<circle cx="495" cy="130" r="63" fill="none" stroke="#663399" stroke-width="23" pathLength="1" stroke-dasharray="0.02030675585438033 1" transform="rotate(259.9865998563878 495 130)"/>
+<circle cx="495" cy="130" r="63" fill="none" stroke="#012456" stroke-width="23" pathLength="1" stroke-dasharray="0.005473654684711861 1" transform="rotate(267.2970319639647 495 130)"/>
+<circle cx="495" cy="130" r="63" fill="none" stroke="#89e051" stroke-width="23" pathLength="1" stroke-dasharray="0.0018140579749010063 1" transform="rotate(269.267547650461 495 130)"/>
+<circle cx="495" cy="130" r="63" fill="none" stroke="#8b949e" stroke-width="23" pathLength="1" stroke-dasharray="0.0002205318849296605 1" transform="rotate(269.9206085214253 495 130)"/>
+<text x="495" y="122" text-anchor="middle" font-size="13">Rust</text>
+<text x="495" y="150" text-anchor="middle" font-size="24" font-weight="bold">65.8%</text>
+<circle cx="360" cy="222" r="5" fill="#dea584"/><text x="373" y="226" font-size="13">Rust</text><text x="632" y="226" font-size="13" text-anchor="end">65.8%</text>
+<circle cx="360" cy="245" r="5" fill="#3178c6"/><text x="373" y="249" font-size="13">TypeScript</text><text x="632" y="249" font-size="13" text-anchor="end">24.5%</text>
+<circle cx="360" cy="268" r="5" fill="#3572A5"/><text x="373" y="272" font-size="13">Python</text><text x="632" y="272" font-size="13" text-anchor="end">6.9%</text>
+<circle cx="360" cy="291" r="5" fill="#663399"/><text x="373" y="295" font-size="13">CSS</text><text x="632" y="295" font-size="13" text-anchor="end">2.0%</text>
+<circle cx="360" cy="314" r="5" fill="#012456"/><text x="373" y="318" font-size="13">PowerShell</text><text x="632" y="318" font-size="13" text-anchor="end">0.5%</text>
+<circle cx="360" cy="337" r="5" fill="#89e051"/><text x="373" y="341" font-size="13">Shell</text><text x="632" y="341" font-size="13" text-anchor="end">0.2%</text>
+<circle cx="360" cy="360" r="5" fill="#8b949e"/><text x="373" y="364" font-size="13">Other</text><text x="632" y="364" font-size="13" text-anchor="end">0.0%</text>
+</svg>
