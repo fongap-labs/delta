@@ -1,10 +1,5 @@
 # Dependabot configuration for the Delta repository.
 #
-# GitHub reads this file from the repository default branch. Both candidate
-# default branches (`main` and `custom`) keep byte-identical copies with
-# explicit target-branch entries so switching the default branch never changes
-# which product line receives version updates.
-#
 # Policy:
 # - Runtime/production dependencies are updated individually.
 # - Development-only dependencies may be grouped to reduce PR noise.
@@ -70,12 +65,3 @@ updates:
       timezone: "Asia/Shanghai"
     open-pull-requests-limit: 5
 
-  # Delta Custom (custom) — pnpm workspace
-  - package-ecosystem: "npm"
-    directory: "/"
-    target-branch: "custom"
-    schedule:
-      interval: "monthly"
-      time: "07:00"
-      timezone: "Asia/Shanghai"
-    open-pull-requests-limit: 8
