@@ -6,8 +6,8 @@
     svg{font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;text-anchor:middle}
     .panel{fill:#F5F8FB;stroke:#D1DBE7;stroke-width:1.5}
     .card{fill:#FFFFFF;stroke:#C9D7E5;stroke-width:1.5}
-    .product{fill:#005A9C;stroke:#005A9C;stroke-width:1.5}
-    .product-outline{fill:#FFFFFF;stroke:#005A9C;stroke-width:1.8}
+    .product{fill:#2458CC;stroke:#2458CC;stroke-width:1.5}
+    .product-outline{fill:#FFFFFF;stroke:#2458CC;stroke-width:1.8}
     .dsh{fill:#4D6BFE}
     .dah{fill:#286F78}
     .label{fill:#19283E}
