@@ -6,6 +6,8 @@
 
 本地优先的个人 AI 工作助手，帮助完成日常办公、研究分析、内容创作与 Coding，并使用同一套 Runtime、安全控制和成果验证流程。
 
+<img src="resources/brand/dah-logo-32x32.png" width="24" alt="DAH 标识"> DAH · Delta Agent Harness（自研内核）
+
 <!-- README badges: generated centrally at fongap-labs/action-worker/governance/readme-badges. Do not edit colors locally. -->
 [![CI](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ffongap-labs%2Faction-worker%2Faw-state%2Fbadges%2Fv1%2Fdelta%2Fmain%2Fnotify-action-worker.yml.json)](https://github.com/fongap-labs/delta/actions/workflows/notify-action-worker.yml) [![License](https://img.shields.io/badge/License-Apache%202.0-005A9C?style=flat-square&labelColor=15171B)](LICENSE) [![Platform](https://img.shields.io/badge/Platform-Windows-2458CC?style=flat-square&labelColor=15171B)](#快速开始)
 
