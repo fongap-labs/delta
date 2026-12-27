@@ -41,14 +41,17 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: .node-version
+          node-version: '24.24.0' # Action Worker toolchain policy
+
+      - name: Validate mirror synchronizer
+        run: node --test engine/mirror/dsh-engine-mirror.spec.mjs
 
       - name: Verify configured mirror App identity
         env:
           DSH_MIRROR_CLIENT_ID: ${{ vars.DSH_MIRROR_CLIENT_ID }}
           DSH_MIRROR_PRIVATE_KEY: ${{ secrets.DSH_MIRROR_PRIVATE_KEY }}
           DSH_MIRROR_WORKFLOW_SHA: ${{ github.workflow_sha }}
-        run: node scripts/acceptance/dsh-mirror-app-identity.mjs
+        run: node engine/mirror/dsh-mirror-app-identity.mjs
 
       - name: Mint scoped mirror branch writer
         id: writer
@@ -70,7 +73,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          node scripts/acceptance/dsh-engine-mirror.mjs \
+          node engine/mirror/dsh-engine-mirror.mjs \
             --candidate-tag "$DSH_MIRROR_TAG" \
             --candidate-version "$DSH_MIRROR_VERSION" \
             --candidate-sha "$DSH_MIRROR_SHA"
