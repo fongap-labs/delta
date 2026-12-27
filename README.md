@@ -115,11 +115,6 @@ Delta 采用 [MIT License](LICENSE)，导入源码与第三方许可见 [THIRD_P
 <img src="docs/assets/engine-status.svg" width="860" alt="DSH 镜像 0.3.0-rc.5，锁定 0.4.0-rc.1，同步日期 2026-12-24；DAH 未发布，未接入，基线日期 2026-12-25。两内核语言构成。">
 </div>
 
-| DSH | DAH |
-| :---: | :---: |
-| [查看上游镜像](https://github.com/fongap-labs/delta/tree/engine/dsh) · [版本说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5) | [查看自研内核](https://github.com/fongap-labs/delta/tree/engine/dah) |
-| [上游 Commit](https://github.com/deepseek-ai/deepseek-harness/commit/42235f1263a2e7bd2e07617d27f498dcbb77a261) | [基线 Commit](https://github.com/fongap-labs/delta/commit/9079de2bf75c3cbfb56914a1b85294fac8a77428) |
-
-锁定版本以 [engine/lock.json](engine/lock.json) 为准，不代表实际发行。DAH 未发布期间展示固定研发基线。语言占比按中央统计规则计算，低于 0.1% 合并为 Other。
+锁定版本以 [engine/lock.json](engine/lock.json) 为准，不代表实际发行。DSH [版本说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5) · [提交](https://github.com/deepseek-ai/deepseek-harness/commit/42235f1263a2e7bd2e07617d27f498dcbb77a261)；DAH 未发布期间展示[固定研发基线](https://github.com/fongap-labs/delta/commit/9079de2bf75c3cbfb56914a1b85294fac8a77428)。语言占比按中央统计规则计算，低于 0.1% 合并为 Other。
 
 <!-- DELTA_ENGINE_STATUS_END -->
