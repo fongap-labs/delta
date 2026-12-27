@@ -112,17 +112,13 @@ Delta 采用 [MIT License](LICENSE)，导入源码与第三方许可见 [THIRD_P
 <!-- AW_ENGINE_STATUS_V1 eyJzY2hlbWEiOjEsInNjYW5uZXIiOiJsaW5ndWlzdC1qcy0zLjAuNS12MSIsImRzaCI6eyJyZWYiOiJlbmdpbmUvZHNoIiwic2hhIjoiOWExOTU1OGYwMmNhMWMzNWNmMWJkMGQyODJmMWRkOWEzOTU0ODJjMiIsInRyZWUiOiJlZWRhNWE1MjE2MmY4NzdlNTA1ZmIxOTUzNjFmMGYzNzk4YTdkYTMwIiwidmVyc2lvbiI6IjAuMy4wLXJjLjUiLCJzb3VyY2UiOiI0MjIzNWYxMjYzYTJlN2JkMmUwNzYxN2QyN2Y0OThkY2JiNzdhMjYxIiwiaGFzUmVsZWFzZU5vdGVzIjp0cnVlLCJkYXRlIjoiMjAyNi0xMi0yNFQyMToyNzoyMloiLCJwcmV2aW91cyI6bnVsbCwiY29tbWl0cyI6bnVsbCwibGFuZ3VhZ2VzIjpbeyJuYW1lIjoiVHlwZVNjcmlwdCIsImJ5dGVzIjo5MzY1ODk1OCwiY29sb3IiOiIjMzE3OGM2In0seyJuYW1lIjoiQ1NTIiwiYnl0ZXMiOjEzNjUzMjIsImNvbG9yIjoiIzY2MzM5OSJ9LHsibmFtZSI6IlN3aWZ0IiwiYnl0ZXMiOjExMDE3ODUsImNvbG9yIjoiI0YwNTEzOCJ9LHsibmFtZSI6IlB5dGhvbiIsImJ5dGVzIjo5NzA3ODUsImNvbG9yIjoiIzM1NzJBNSJ9LHsibmFtZSI6IkphdmFTY3JpcHQiLCJieXRlcyI6NzMzNzYwLCJjb2xvciI6IiNmMWUwNWEifSx7Im5hbWUiOiJDIyIsImJ5dGVzIjo2MDY1MDksImNvbG9yIjoiIzczNTVkZCJ9LHsibmFtZSI6IkMrKyIsImJ5dGVzIjo1MTUwNjMsImNvbG9yIjoiI2YzNGI3ZCJ9LHsibmFtZSI6IlBvd2VyU2hlbGwiLCJieXRlcyI6MjgwMTQxLCJjb2xvciI6IiMwMTI0NTYifSx7Im5hbWUiOiJOU0lTIiwiYnl0ZXMiOjUxODIwLCJjb2xvciI6IiM4Yjk0OWUifSx7Im5hbWUiOiJTaGVsbCIsImJ5dGVzIjozNzE3MywiY29sb3IiOiIjODllMDUxIn0seyJuYW1lIjoiQyIsImJ5dGVzIjozMzQ3MywiY29sb3IiOiIjNTU1NTU1In0seyJuYW1lIjoiSFRNTCIsImJ5dGVzIjoyMzQ5MSwiY29sb3IiOiIjZTM0YzI2In0seyJuYW1lIjoiQXNzZW1ibHkiLCJieXRlcyI6MTk3MjEsImNvbG9yIjoiIzZFNEMxMyJ9LHsibmFtZSI6Ik1ldGFsIiwiYnl0ZXMiOjEzMzYsImNvbG9yIjoiIzhmMTRlOSJ9LHsibmFtZSI6IkJhdGNoZmlsZSIsImJ5dGVzIjoxMjYyLCJjb2xvciI6IiNDMUYxMkUifSx7Im5hbWUiOiJNYWtlZmlsZSIsImJ5dGVzIjoxMTk4LCJjb2xvciI6IiM0Mjc4MTkifSx7Im5hbWUiOiJITFNMIiwiYnl0ZXMiOjExODYsImNvbG9yIjoiI2FhY2U2MCJ9XX0sImRhaCI6eyJyZWYiOiJlbmdpbmUvZGFoIiwic2hhIjoiOTA3OWRlMmJmNzVjM2NiZmI1NjkxNGExYjg1Mjk0ZmFjOGE3NzQyOCIsInNvdXJjZSI6IjkwNzlkZTJiZjc1YzNjYmZiNTY5MTRhMWI4NTI5NGZhYzhhNzc0MjgiLCJ0cmVlIjoiZDI5MzM1ODMxZTY5YjRhN2Q0ZTRiOWI1NTdhOGRlOTBkMWJiOTVlOSIsInZlcnNpb24iOm51bGwsImJhc2VsaW5lIjoiOTA3OWRlMmJmNzVjM2NiZmI1NjkxNGExYjg1Mjk0ZmFjOGE3NzQyOCIsInB1Ymxpc2hlZCI6ZmFsc2UsInJlbGVhc2VUYWciOm51bGwsImRhdGUiOiIyMDI2LTEyLTI1VDA4OjIxOjE4WiIsInByZXZpb3VzIjpudWxsLCJjb21taXRzIjpudWxsLCJsYW5ndWFnZXMiOlt7Im5hbWUiOiJSdXN0IiwiYnl0ZXMiOjM5NDgwODcsImNvbG9yIjoiI2RlYTU4NCJ9LHsibmFtZSI6IlR5cGVTY3JpcHQiLCJieXRlcyI6MTQ3MTMzNywiY29sb3IiOiIjMzE3OGM2In0seyJuYW1lIjoiUHl0aG9uIiwiYnl0ZXMiOjQxNzI1MSwiY29sb3IiOiIjMzU3MkE1In0seyJuYW1lIjoiQ1NTIiwiYnl0ZXMiOjEyMTkxNSwiY29sb3IiOiIjNjYzMzk5In0seyJuYW1lIjoiUG93ZXJTaGVsbCIsImJ5dGVzIjozMjg2MiwiY29sb3IiOiIjMDEyNDU2In0seyJuYW1lIjoiU2hlbGwiLCJieXRlcyI6MTA4OTEsImNvbG9yIjoiIzg5ZTA1MSJ9LHsibmFtZSI6IkhUTUwiLCJieXRlcyI6ODEzLCJjb2xvciI6IiNlMzRjMjYifSx7Im5hbWUiOiJKYXZhU2NyaXB0IiwiYnl0ZXMiOjUxMSwiY29sb3IiOiIjZjFlMDVhIn1dfSwibG9jayI6eyJ2ZXJzaW9uIjoiMC40LjAtcmMuMSIsInNoYSI6ImEyN2FmOGIyNzI2ZWNjZmNiZGJmZmMxYzc5YjUxMDAyNDhiYjgxYmMifX0= -->
 
 <div align="center">
-<img src="docs/assets/engine-status.svg" width="660" alt="DSH 与 DAH 内核语言构成圆环图">
+<img src="docs/assets/engine-status.svg" width="860" alt="DSH 镜像 0.3.0-rc.5，锁定 0.4.0-rc.1，同步日期 2026-12-24；DAH 未发布，未接入，基线日期 2026-12-25。两内核语言构成。">
 </div>
 
-| 状态 | DSH | DAH |
-| :--- | :--- | :--- |
-| 版本 | [0.3.0-rc.5](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5)（镜像） | 未发布 |
-| 锁定 / 接入 | [0.4.0-rc.1](https://github.com/deepseek-ai/deepseek-harness/commit/a27af8b2726eccfcbdbffc1c79b5100248bb81bc)（主线锁定） | 未接入 |
-| 日期（UTC） | 2026-12-24（镜像快照提交） | 2026-12-25（研发基线） |
-| Commit | [42235f1263a2](https://github.com/deepseek-ai/deepseek-harness/commit/42235f1263a2e7bd2e07617d27f498dcbb77a261)（上游） | [9079de2bf75c](https://github.com/fongap-labs/delta/commit/9079de2bf75c3cbfb56914a1b85294fac8a77428) |
-| 变更 | 暂无数据（首次展示） | 首次建立研发基线；暂无正式版本变更 |
-| 源码入口 | [engine/dsh](https://github.com/fongap-labs/delta/tree/engine/dsh) | [engine/dah](https://github.com/fongap-labs/delta/tree/engine/dah) |
+| DSH | DAH |
+| :---: | :---: |
+| [查看上游镜像](https://github.com/fongap-labs/delta/tree/engine/dsh) · [版本说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5) | [查看自研内核](https://github.com/fongap-labs/delta/tree/engine/dah) |
+| [上游 Commit](https://github.com/deepseek-ai/deepseek-harness/commit/42235f1263a2e7bd2e07617d27f498dcbb77a261) | [基线 Commit](https://github.com/fongap-labs/delta/commit/9079de2bf75c3cbfb56914a1b85294fac8a77428) |
 
 锁定版本以 [engine/lock.json](engine/lock.json) 为准，不代表实际发行。DAH 未发布期间展示固定研发基线。语言占比按中央统计规则计算，低于 0.1% 合并为 Other。
 
