@@ -28,8 +28,9 @@ use windows_sys::Win32::Security::Isolation::{
     CreateAppContainerProfile, DeleteAppContainerProfile, GetAppContainerFolderPath,
 };
 use windows_sys::Win32::Security::{
-    EqualSid, FreeSid, GetAce, IsValidAcl, ACCESS_ALLOWED_ACE, ACL, DACL_SECURITY_INFORMATION,
-    PSID, SECURITY_ATTRIBUTES, SECURITY_CAPABILITIES, SUB_CONTAINERS_AND_OBJECTS_INHERIT,
+    AclSizeInformation, EqualSid, FreeSid, GetAclInformation, IsValidAcl, IsValidSid, ACL,
+    ACL_SIZE_INFORMATION, DACL_SECURITY_INFORMATION, PSID, SECURITY_ATTRIBUTES,
+    SECURITY_CAPABILITIES, SUB_CONTAINERS_AND_OBJECTS_INHERIT,
 };
 use windows_sys::Win32::Storage::FileSystem::{
     FILE_DELETE_CHILD, FILE_GENERIC_EXECUTE, FILE_GENERIC_READ, FILE_GENERIC_WRITE, FILE_TRAVERSE,
@@ -382,36 +383,101 @@ impl Drop for AclGrants {
 /// of them needs no extra ACE. Not mutating shared ancestors matters twice: the
 /// write can block for minutes behind an ACL filter, and every added ACE must be
 /// revoked later.
-fn acl_grants_traverse(acl: *const ACL, trustees: &[PSID]) -> bool {
+///
+/// # Safety
+/// `acl` must be null or point to a live, initialized Windows ACL allocation
+/// that is not modified during this call. Each trustee must be a live valid SID.
+unsafe fn acl_grants_traverse(acl: *const ACL, trustees: &[PSID]) -> bool {
     if acl.is_null() || unsafe { IsValidAcl(acl) } == 0 {
         return false;
     }
-    // SAFETY: IsValidAcl confirmed that `acl` points to a valid ACL.
-    let count = unsafe { (*acl).AceCount };
-    for index in 0..u32::from(count) {
-        let mut raw = null_mut();
-        // SAFETY: the index is below AceCount and `raw` is a valid output.
-        if unsafe { GetAce(acl, index, &mut raw) } == 0 || raw.is_null() {
+    let mut info = ACL_SIZE_INFORMATION {
+        AceCount: 0,
+        AclBytesInUse: 0,
+        AclBytesFree: 0,
+    };
+    // SAFETY: the caller owns a live validated ACL; info is a writable local.
+    if unsafe {
+        GetAclInformation(
+            acl,
+            std::ptr::addr_of_mut!(info).cast(),
+            std::mem::size_of::<ACL_SIZE_INFORMATION>() as u32,
+            AclSizeInformation,
+        )
+    } == 0
+    {
+        return false;
+    }
+    let used = info.AclBytesInUse as usize;
+    let header_size = std::mem::size_of::<ACL>();
+    if used < header_size || used > usize::from(u16::MAX) {
+        return false;
+    }
+    // SAFETY: the successful ACL size query bounds the initialized bytes in
+    // the caller-owned ACL. The allocation stays alive and unmodified here.
+    let bytes = unsafe { std::slice::from_raw_parts(acl.cast::<u8>(), used) };
+    let Some(entries) = bytes.get(header_size..) else {
+        return false;
+    };
+    // SAFETY: trustees remain live and valid by this function's contract.
+    unsafe { acl_entries_grant_traverse(entries, info.AceCount, trustees) }
+}
+
+/// Parse only bounded ACE bytes. Never cast an arbitrary ACE to a larger Rust
+/// struct: different ACE types and SIDs have different sizes.
+/// # Safety
+/// Each trustee must be a live valid SID for the duration of the call.
+unsafe fn acl_entries_grant_traverse(mut entries: &[u8], count: u32, trustees: &[PSID]) -> bool {
+    const ACE_HEADER_SIZE: usize = 4;
+    const MASK_END: usize = 8;
+    const SID_HEADER_SIZE: usize = 8;
+    let mut granted = false;
+    for _ in 0..count {
+        let Some(header) = entries.get(..ACE_HEADER_SIZE) else {
+            return false;
+        };
+        let size = usize::from(u16::from_le_bytes([header[2], header[3]]));
+        if size < ACE_HEADER_SIZE || size % 4 != 0 {
             return false;
         }
-        // SAFETY: IsValidAcl validated the ACL and GetAce returned this ACE by index.
-        let ace = unsafe { &*(raw as *const ACCESS_ALLOWED_ACE) };
-        if u32::from(ace.Header.AceType) != ACCESS_ALLOWED_ACE_TYPE {
+        let Some(ace) = entries.get(..size) else {
+            return false;
+        };
+        entries = &entries[size..];
+        if u32::from(header[0]) != ACCESS_ALLOWED_ACE_TYPE {
             continue;
         }
-        if ace.Mask & FILE_TRAVERSE == 0 {
-            continue;
+        let Some(mask) = ace.get(ACE_HEADER_SIZE..MASK_END) else {
+            return false;
+        };
+        let mask = u32::from_le_bytes([mask[0], mask[1], mask[2], mask[3]]);
+        let Some(sid_bytes) = ace.get(MASK_END..) else {
+            return false;
+        };
+        if sid_bytes.len() < SID_HEADER_SIZE {
+            return false;
         }
-        let sid = std::ptr::addr_of!(ace.SidStart) as PSID;
-        // SAFETY: the SID starts at SidStart and each trustee is a valid SID.
-        if trustees
-            .iter()
-            .any(|trustee| unsafe { EqualSid(sid, *trustee) } != 0)
+        let sid_size = SID_HEADER_SIZE + usize::from(sid_bytes[1]) * 4;
+        if sid_size > sid_bytes.len() || sid_bytes.as_ptr().align_offset(4) != 0 {
+            return false;
+        }
+        let sid = sid_bytes.as_ptr().cast_mut().cast();
+        // SAFETY: SID header and its variable-length subauthorities are fully
+        // inside this ACE, DWORD-aligned, and remain alive for both API calls.
+        if unsafe { IsValidSid(sid) } == 0 {
+            return false;
+        }
+        if mask & FILE_TRAVERSE != 0
+            && trustees.iter().any(|trustee| {
+                // SAFETY: checked SID and caller-owned valid trustees; no writes.
+                (unsafe { EqualSid(sid, *trustee) }) != 0
+            })
         {
-            return true;
+            granted = true;
         }
     }
-    false
+    // A malformed/trailing entry must not cause an optimistic early success.
+    granted && entries.is_empty()
 }
 
 /// Whether the directory already grants traverse to this sandbox token.
@@ -446,7 +512,9 @@ fn ancestor_is_traversable(path: &Path, sid: PSID) -> bool {
             &mut descriptor,
         )
     };
-    let granted = status == 0 && acl_grants_traverse(acl, &trustees);
+    // SAFETY: on success the descriptor owns the ACL until LocalFree below;
+    // every trustee was supplied by the caller or allocated above.
+    let granted = status == 0 && unsafe { acl_grants_traverse(acl, &trustees) };
     unsafe {
         if !descriptor.is_null() {
             LocalFree(descriptor as HLOCAL);
@@ -1294,7 +1362,9 @@ mod tests {
         (exit.code.unwrap_or(-1), output)
     }
 
-    use windows_sys::Win32::Security::{AddAccessAllowedAce, InitializeAcl, ACL_REVISION};
+    use windows_sys::Win32::Security::{
+        AddAccessAllowedAce, AddAccessDeniedAce, InitializeAcl, ACL_REVISION,
+    };
 
     fn test_sid(text: &str) -> PSID {
         let text = wide(text);
@@ -1323,21 +1393,64 @@ mod tests {
             unsafe { AddAccessAllowedAce(acl, ACL_REVISION, FILE_GENERIC_READ, everyone) },
             0
         );
-        assert!(!acl_grants_traverse(acl, &[everyone]));
-        assert!(!acl_grants_traverse(acl, &[packages]));
+        assert!(!unsafe { acl_grants_traverse(acl, &[everyone]) });
+        assert!(!unsafe { acl_grants_traverse(acl, &[packages]) });
+        // A deny ACE is not an access-allowed ACE and cannot grant traversal.
+        assert_ne!(
+            unsafe { AddAccessDeniedAce(acl, ACL_REVISION, FILE_TRAVERSE, everyone) },
+            0
+        );
+        assert!(!unsafe { acl_grants_traverse(acl, &[everyone]) });
         // Adding traverse for the package SID satisfies that trustee only.
         assert_ne!(
             unsafe { AddAccessAllowedAce(acl, ACL_REVISION, FILE_TRAVERSE, packages) },
             0
         );
-        assert!(acl_grants_traverse(acl, &[packages]));
-        assert!(acl_grants_traverse(acl, &[everyone, packages]));
-        assert!(!acl_grants_traverse(acl, &[everyone]));
+        assert!(unsafe { acl_grants_traverse(acl, &[packages]) });
+        assert!(unsafe { acl_grants_traverse(acl, &[everyone, packages]) });
+        assert!(!unsafe { acl_grants_traverse(acl, &[everyone]) });
         // SAFETY: both SIDs were allocated by ConvertStringSidToSidW.
         unsafe {
             LocalFree(everyone as HLOCAL);
             LocalFree(packages as HLOCAL);
         }
+    }
+
+    #[test]
+    fn traverse_detection_rejects_truncated_ace_and_sid() {
+        // A DWORD-aligned access-allowed ACE for S-1-1-0 (Everyone), with
+        // one subauthority. The parser checks header, mask and SID separately.
+        let valid = [
+            u32::from_le_bytes([ACCESS_ALLOWED_ACE_TYPE as u8, 0, 20, 0]),
+            FILE_TRAVERSE,
+            u32::from_le_bytes([1, 1, 0, 0]),
+            u32::from_le_bytes([0, 0, 0, 1]),
+            0,
+        ];
+        let everyone = test_sid("S-1-1-0");
+        // SAFETY: `valid` is an initialized, aligned array and everyone is live.
+        let bytes = unsafe {
+            std::slice::from_raw_parts(valid.as_ptr().cast::<u8>(), std::mem::size_of_val(&valid))
+        };
+        assert!(unsafe { acl_entries_grant_traverse(bytes, 1, &[everyone]) });
+        // Reject a short header and out-of-bounds ACE before reading any payload.
+        for length in [0, 1, 3, 4, 8, 12, 19] {
+            assert!(!unsafe { acl_entries_grant_traverse(&bytes[..length], 1, &[everyone]) });
+        }
+        let mut truncated_sid = valid;
+        truncated_sid[2] = u32::from_le_bytes([1, 15, 0, 0]);
+        // SAFETY: this initialized local has the same valid allocation length;
+        // the malformed SID declares subauthorities outside the ACE.
+        let malformed = unsafe {
+            std::slice::from_raw_parts(
+                truncated_sid.as_ptr().cast::<u8>(),
+                std::mem::size_of_val(&truncated_sid),
+            )
+        };
+        assert!(!unsafe { acl_entries_grant_traverse(malformed, 1, &[everyone]) });
+        assert!(!unsafe { acl_entries_grant_traverse(bytes, 2, &[everyone]) });
+        // SAFETY: everyone was allocated by ConvertStringSidToSidW.
+        unsafe { LocalFree(everyone as HLOCAL) };
     }
 
     #[test]
