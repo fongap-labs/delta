@@ -19,3 +19,9 @@
 | `packaging/portable/launcher/icon.ico` | 便携版启动器的窗口图标 |
 
 使用 `python scripts/check_brand_icons.py --verify` 确认每个生成产物均已存在，且比品牌源文件新。
+
+## DAH 自研内核标识
+
+DAH（Delta Agent Harness）的独立识别主色为 `#286F78`。同目录下 `dah-logo-512x512.png`、`dah-logo-256x256.png`、`dah-logo-48x48.png`、`dah-logo-32x32.png` 为正式标识的四种原始尺寸，保持透明背景与图形比例。
+
+DAH 标识仅用于自研内核身份展示，不替代 Delta 产品标识，不改变现有桌面与便携发行图标，也不代表已接入产品主线。
