@@ -11,7 +11,9 @@
   },
   "source": {
     "mode": "fixed-commit",
-    "tarball_integrity": "sha256:eaf28241648509bf3ad284941bfa80487603cc80f654664f317a8c3d11ead6ce"
+    "tarball_integrity": "sha256:eaf28241648509bf3ad284941bfa80487603cc80f654664f317a8c3d11ead6ce",
+    "package_manifest_sha256": "sha256:fdcd0d4f848f3e881926104cfafecf4a818fdff482eb9a8ac1bcbfaef5d5c5e8",
+    "install_tree_sha256": "sha256:b840cfc01c7e74a3d6498dd4fc0d44259dd7732e77b22d7ad0083c25bee2fc45"
   },
   "excluded": [
     "packages/experimental"

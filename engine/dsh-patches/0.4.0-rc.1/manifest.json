@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "engine": "dsh-v0.4.0-rc.1",
+  "version": "0.4.0-rc.1",
+  "patches": [
+    {
+      "order": 1,
+      "patch_id": "dsh-base-0.4.0-rc.1-prune-privacy-deps-01",
+      "file": "01-prune-base-privacy-deps.json",
+      "sha256": "55abcc592eeaf3d61a04b0b5df3039dd21521913b7fef9a291b9476332740202",
+      "target": "@deepseek-ai/dsh-base",
+      "target_version": "0.4.0-rc.1"
+    },
+    {
+      "order": 2,
+      "patch_id": "dsh-llm-deepseek-0.4.0-rc.1-remove-anonymous-user-id-02",
+      "file": "02-remove-anonymous-user-id.json",
+      "sha256": "3a7d4854dab395ab18f09a0bb28bfa033616776cc5a5cd9b43b88a3dd379e94c",
+      "target": "@deepseek-ai/dsh-llm-deepseek",
+      "target_version": "0.4.0-rc.1"
+    },
+    {
+      "order": 3,
+      "patch_id": "dsh-web-0.4.0-rc.1-trim-to-local-native-ui-03",
+      "file": "03-trim-web-native-ui.json",
+      "sha256": "1adca72281893c530bcabadf42d7c3170a42230728b6d22bb71984d5fe79c754",
+      "target": "@deepseek-ai/dsh-web-app",
+      "target_version": "0.4.0-rc.1"
+    },
+    {
+      "order": 4,
+      "patch_id": "dsh-api-remotes-0.4.0-rc.1-trim-client-and-events-04",
+      "file": "04-trim-web-api-remotes.json",
+      "sha256": "9133474db70c772a313ae8aef1c552f6b9777ddcf46217363c6363427d1f6f82",
+      "target": "@deepseek-ai/dsh-api-remotes",
+      "target_version": "0.4.0-rc.1"
+    },
+    {
+      "order": 5,
+      "patch_id": "dsh-session-0.4.0-rc.1-operations-05",
+      "file": "05-session-operations.json",
+      "sha256": "36224b28af8c8402689bd61278a16c3df87e80824fedf9fed7476f593ce80eb5",
+      "target": "@deepseek-ai/dsh-api-session-controller",
+      "target_version": "0.4.0-rc.1"
+    },
+    {
+      "order": 6,
+      "patch_id": "dsh-acp-0.4.0-rc.1-persisted-history-06",
+      "file": "06-acp-persisted-history.json",
+      "sha256": "0bdb7b541bd08938dea016b4ecb6278e4e20188d745e16efe92a5f9d86c82b60",
+      "target": "@deepseek-ai/dsh-acp",
+      "target_version": "0.4.0-rc.1"
+    },
+    {
+      "order": 7,
+      "patch_id": "dsh-client-0.4.0-rc.1-desktop-shortcut-storage-07",
+      "file": "07-desktop-shortcut-storage.json",
+      "sha256": "0b58a05c32f6e53a88e393e4ad773037c22db9e4a1238f3e848da540ee569c18",
+      "target": "@deepseek-ai/dsh-client-shortcuts",
+      "target_version": "0.4.0-rc.1"
+    },
+    {
+      "order": 8,
+      "patch_id": "dsh-entry-customization-0.4.0-rc.1-use-approved-standard-preset-08",
+      "file": "08-entry-creator-approved-preset.json",
+      "sha256": "5245059cf5643ac159903fca1b4796fe82307e4a8873b84cab5df6800967ce9e",
+      "target": "@deepseek-ai/dsh-client-ui-entry-customization",
+      "target_version": "0.4.0-rc.1"
+    },
+    {
+      "order": 9,
+      "patch_id": "dsh-session-title-llm-0.4.0-rc.1-primary-default-09",
+      "file": "09-session-title-primary-default.json",
+      "sha256": "bb880bd2b8e5b9650925de43b9c1b38892a5053b5824b75861a63ad0201d6bbb",
+      "target": "@deepseek-ai/dsh-session-title-llm",
+      "target_version": "0.4.0-rc.1"
+    }
+  ]
+}

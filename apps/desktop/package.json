@@ -1,0 +1,30 @@
+{
+  "name": "delta",
+  "productName": "Delta",
+  "version": "0.0.0-beta.1",
+  "private": true,
+  "type": "module",
+  "deltaReleaseVersion": "0.0.0-beta.1",
+  "description": "Delta cross-platform desktop entry with a Windows x64 portable release.",
+  "main": "resources/app/electron-main.mjs",
+  "deltaDesktopWindow": {
+    "width": 1180,
+    "height": 780,
+    "minWidth": 820,
+    "minHeight": 600
+  },
+  "deltaRuntime": {
+    "checkTimeoutMs": 15000,
+    "maxVersionOutputBytes": 4096,
+    "webStartupTimeoutMs": 30000,
+    "maxWebStartupOutputBytes": 16384
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "install:electron": "node scripts/install-electron-runtime.mjs",
+    "desktop": "electron ."
+  },
+  "devDependencies": {
+    "electron": "45.8.2"
+  }
+}

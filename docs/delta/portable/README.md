@@ -4,9 +4,9 @@ Delta 是独立的桌面智能体应用。运行时复用部分 DeepSeek Harness
 
 ## 启动和数据目录
 
-将发行 ZIP 完整解压至可写目录，保持 App、Data、Other 三个同级目录。运行 `App/Delta.exe` 启动桌面应用；在 App 目录运行 `delta.cmd --help` 查看实际支持的命令和参数。Other 中的 VERSION.json 标识发行版本，SHA256SUMS.txt 用于核验包内应用和随附文件。
+将发行 ZIP 完整解压至可写目录，保持 App、Data、Other 三个同级目录。运行根目录 `Delta.exe` 启动桌面应用；在 App 目录运行 `delta.cmd --help` 查看实际支持的命令和参数。Other 中的 VERSION.json 标识发行版本，SHA256SUMS.txt 用于核验包内应用和随附文件。
 
-Data 包含 UserData、Session、Logs、Temp 和 Home，可能保存用户配置、凭据和会话内容。不要将整个 Data 目录上传至公共平台。移动便携应用前退出应用及相关进程；移动时保持三个目录的相对布局。
+Data 包含 UserData、Session、Logs、Temp、Home、Runtime 和 Workspaces，可能保存用户配置、凭据、会话内容、快捷键配置及默认工作区文件。Runtime 中的桌面默认配置由应用在每次启动时生成，不是用户配置入口；请将自定义设置保存在 Home 的用户配置中，桌面快捷键写入 `Data/Home/desktop-shortcuts.json`。不要将整个 Data 目录上传至公共平台。移动便携应用前退出应用及相关进程；移动时保持三个目录的相对布局。
 
 ## 使用边界
 
