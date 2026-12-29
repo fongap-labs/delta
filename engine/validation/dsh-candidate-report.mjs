@@ -194,8 +194,11 @@ async function verifyPreparedData(base,head,baseline,candidate,paths,trusted) {
 function digestInputs(baseLock,candidateLock) {
   const read = path => readFileSync(join(root,path),'utf8')
   return {
-    policy_digest:digest(JSON.stringify({baselineLock:baseLock,candidateLock,reviewedSurface:read('.github/execution-manifest.json'),capabilityDecisions:read('engine/upstream-decisions.json')})),
-    test_digest:digest(JSON.stringify({verifier:read('engine/validation/dsh-candidate-report.mjs'),upstreamSurfaceAudit:read('engine/validation/dsh-candidate-report.spec.mjs'),capabilityDecisionAudit:read('.github/workflows/dsh-upstream-validation.yml')})),
+    policy_digest:digest(JSON.stringify({baselineLock:baseLock,candidateLock,reviewedSurface:read('.github/execution-manifest.json'),capabilityDecisions:read('engine/upstream-decisions.json'),
+      dshPatchRules:read('engine/dsh-patches/rules.json')})),
+    test_digest:digest(JSON.stringify({verifier:read('engine/validation/dsh-candidate-report.mjs'),upstreamSurfaceAudit:read('engine/validation/dsh-candidate-report.spec.mjs'),capabilityDecisionAudit:read('.github/workflows/dsh-upstream-validation.yml'),dshRuleEvaluator:read('scripts/dsh-patch-rules.mjs'),
+      dshPatchPlanner:read('scripts/check-dsh-patch-upgrade.mjs'),dshPatchApplier:read('scripts/apply-dsh-patches.mjs'),
+      candidatePreparation:read('engine/validation/dsh-candidate-prepare.mjs'),dshRuleTests:read('scripts/dsh-patch-rules.test.mjs')})),
     environment_digest:digest(JSON.stringify({platform:process.platform,arch:process.arch,node:process.version}))
   }
 }

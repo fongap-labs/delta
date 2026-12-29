@@ -1,17 +1,15 @@
 /**
  * Plan or generate the next versioned DSH patch set from an older patch set and a new source tree.
- * Existing patch files are never applied to the new source: each edit anchor is re-verified against
- * the new files and fresh baseline/patched digests are computed. Changed anchors are reported as
- * REBASE_REQUIRED and require manual patch rework instead of silently reusing stale hashes or edits.
+ * Re-evaluate shared rules and exact versioned edit anchors against the candidate source.
+ * Record fresh file digests and report REBASE_REQUIRED when a policy or anchor fails.
  *
  * Usage: node scripts/check-dsh-patch-upgrade.mjs --source <new-node_modules> [--from <old-version>]
  *          [--to <current-lock-version>] [--from-dir <dir>] [--out-dir <dir>] [--lock <path>] [--write]
  */
-import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
+import { assertRequiredRules, evaluatePatchRule, hash } from './dsh-patch-rules.mjs'
 
-const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 const args = process.argv.slice(2)
 function option(name, fallback) {
   const index = args.indexOf(name)
@@ -67,8 +65,11 @@ const report = {
   from: oldManifest.version,
   to: toVersion,
   source: sourceRoot,
+  candidate_commit: lock.engine.commit ?? null,
+  candidate_artifact_digest: lock.source?.tarball_integrity ?? null,
   status: 'PASS',
   rebasable: [],
+  rules: [],
   manual: [],
   written: null,
 }
@@ -81,12 +82,29 @@ for (const entry of oldManifest.patches) {
   const oldPatchRaw = readFileSync(join(fromDir, oldFile))
   if (hash(oldPatchRaw) !== entry.sha256) throw new Error(`Old patch digest mismatch: ${oldFile}`)
   const oldPatch = JSON.parse(oldPatchRaw)
-  if (oldPatch.patch_id !== entry.patch_id || oldPatch.order !== entry.order || oldPatch.target !== entry.target) {
+  if (oldPatch.patch_id !== entry.patch_id || oldPatch.order !== entry.order || oldPatch.target !== entry.target
+    || oldPatch.version !== oldManifest.version || entry.target_version !== oldManifest.version) {
     throw new Error(`Old patch manifest record mismatch: ${oldFile}`)
   }
   const patchId = adaptVersion(oldPatch.patch_id, oldManifest.version, toVersion)
   if (patchId === oldPatch.patch_id) throw new Error(`Old patch id does not carry version ${oldManifest.version}: ${oldPatch.patch_id}`)
   const itemReport = { patch_id: patchId, order: oldPatch.order, target: oldPatch.target, files: [] }
+  if (Object.hasOwn(oldPatch, 'rule_id')) {
+    const { report: ruleReport, files } = evaluatePatchRule(oldPatch, sourceRoot, toVersion, { verifyDigests: false })
+    report.rules.push(ruleReport)
+    if (ruleReport.status !== 'APPLIED' && ruleReport.status !== 'ALREADY_SATISFIED') {
+      report.manual.push(`${oldPatch.rule_id}: ${ruleReport.error ?? ruleReport.status}`)
+      continue
+    }
+    const receipts = files.map(file => ({
+      path: file.file,
+      baseline_sha256: file.before,
+      patched_sha256: file.after,
+    }))
+    report.rebasable.push({ ...itemReport, files: receipts })
+    newPatches.push({ ...oldPatch, patch_id: patchId, version: toVersion, files: receipts })
+    continue
+  }
   const patchProblems = []
   const targetPackageJson = join(sourceRoot, oldPatch.target, 'package.json')
   if (!existsSync(targetPackageJson)) {
@@ -125,7 +143,7 @@ for (const entry of oldManifest.patches) {
         patchProblems.push(`${oldPatch.target}/${relativeFile} edit#${editIndex + 1}: anchor count ${count}`)
         continue
       }
-      text = text.split(find).join(replace)
+      text = text.replace(find, () => replace)
       newEdits.push({ file: relativeFile, find, replace })
     }
     if (newEdits.length !== fileEntry.edits.length) continue
@@ -174,6 +192,11 @@ for (const entry of oldManifest.patches) {
     ...adapted,
     files: newFiles,
   })
+}
+try {
+  assertRequiredRules(lock, new Set(report.rules.map(rule => rule.rule_id)))
+} catch (error) {
+  report.manual.push(error.message)
 }
 if (report.manual.length > 0) report.status = 'REBASE_REQUIRED'
 

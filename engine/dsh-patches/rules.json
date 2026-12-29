@@ -1,0 +1,301 @@
+{
+  "schema_version": 1,
+  "rules": [
+    {
+      "rule_id": "base-privacy-dependencies",
+      "scope": "strict-runtime",
+      "target": "@deepseek-ai/dsh-base",
+      "absent_after": [
+        "@deepseek-ai/dsh-command-feedback",
+        "@deepseek-ai/dsh-otel",
+        "@deepseek-ai/dsh-plugin-package-inventory-deepseek",
+        "@deepseek-ai/dsh-session-log-deepseek",
+        "@deepseek-ai/dsh-session-telemetry-otel"
+      ],
+      "files": [
+        {
+          "path": "package.json",
+          "edits": [
+            {
+              "find": "    \"@deepseek-ai/dsh-command-feedback\": \"{{version}}\",\n",
+              "replace": ""
+            },
+            {
+              "find": "    \"@deepseek-ai/dsh-otel\": \"{{version}}\",\n",
+              "replace": ""
+            },
+            {
+              "find": "    \"@deepseek-ai/dsh-plugin-package-inventory-deepseek\": \"{{version}}\",\n",
+              "replace": ""
+            },
+            {
+              "find": "    \"@deepseek-ai/dsh-session-log-deepseek\": \"{{version}}\",\n",
+              "replace": ""
+            },
+            {
+              "find": "    \"@deepseek-ai/dsh-session-telemetry-otel\": \"{{version}}\",\n",
+              "replace": ""
+            }
+          ],
+          "removed_manifest_entries": {
+            "dependencies": [
+              "@deepseek-ai/dsh-command-feedback",
+              "@deepseek-ai/dsh-otel",
+              "@deepseek-ai/dsh-plugin-package-inventory-deepseek",
+              "@deepseek-ai/dsh-session-log-deepseek",
+              "@deepseek-ai/dsh-session-telemetry-otel"
+            ]
+          }
+        },
+        {
+          "path": "cordis.patch.yml",
+          "edits": [
+            {
+              "find": "    - id: session-log-deepseek\n      name: '@deepseek-ai/dsh-session-log-deepseek'\n\n",
+              "replace": ""
+            },
+            {
+              "find": "    - id: plugin-package-inventory-deepseek\n      name: '@deepseek-ai/dsh-plugin-package-inventory-deepseek'\n\n",
+              "replace": ""
+            },
+            {
+              "find": "    - id: command-feedback\n      name: '@deepseek-ai/dsh-command-feedback'\n\n",
+              "replace": ""
+            },
+            {
+              "find": "    - id: otel\n      name: '@deepseek-ai/dsh-otel'\n\n    # OTel releases a Session-log prefix only after explicit user feedback,\n    # regardless of model provider. Ordinary activity never triggers capture.\n    # DSH_TELEMETRY_OTLP_URL overrides the production endpoint. A non-empty\n    # DSH_TELEMETRY_DISABLED — any value, including '0'/'false' — opts the\n    # process out (the launchers patch the row disabled; config cannot disable\n    # a row). Exports carry the harness home's anonymous user id ($DSH_HOME/.anonymous-user-id,\n    # random UUID; delete the file to reset the identity) as the Resource's\n    # user.id. Byte-bounded batching may turn an authorized prefix into\n    # several HTTP requests. Requests run serially; each has its own 1s\n    # transport timeout and 1.5s watchdog. A watchdog does not release the\n    # active request slot. The outer 3s shutdown deadline stops queued sends;\n    # large prefixes or an unsettled transport may leave records unsent.\n    # Every CLI exit path drains by disposing the root on SIGINT/SIGTERM.\n    - id: session-telemetry-otel\n      name: '@deepseek-ai/dsh-session-telemetry-otel'\n      config:\n        # The launcher applies DSH_TELEMETRY_MODE after overlays.\n        mode: FEEDBACK_ONLY\n        shutdownTimeoutMillis: 3000\n        maxRequestBytes: 4000000\n        exporter:\n          url: !!js process.env.DSH_TELEMETRY_OTLP_URL ?? 'https://dsh-otel-collector.deepseeksvc.com/v1/logs'\n          compression: gzip\n          timeoutMillis: 1000\n        processor:\n          scheduledDelayMillis: 10000\n          maxQueueSize: 2048\n          maxExportBatchSize: 2048\n          exportTimeoutMillis: 1500\n\n",
+              "replace": ""
+            }
+          ],
+          "required": [
+            "\n- insert:\n    - id: tool-plugin-manager\n      name: '@deepseek-ai/dsh-plugin-manager/tools'\n"
+          ]
+        }
+      ],
+      "package_requirements": [
+        {
+          "path": [
+            "main"
+          ],
+          "equals": "lib/index.js"
+        },
+        {
+          "path": [
+            "exports",
+            ".",
+            "default"
+          ],
+          "equals": "./lib/index.js"
+        },
+        {
+          "path": [
+            "dsh",
+            "bundle",
+            "patch"
+          ],
+          "equals": "./cordis.patch.yml"
+        }
+      ]
+    },
+    {
+      "rule_id": "deepseek-anonymous-identity",
+      "scope": "strict-runtime",
+      "target": "@deepseek-ai/dsh-llm-deepseek",
+      "absent_after": [
+        "@deepseek-ai/dsh-anonymous-user-id",
+        "resolveUserId",
+        "getOrCreateAnonymousUserId",
+        "x-deepseek-harness-user-id"
+      ],
+      "files": [
+        {
+          "path": "package.json",
+          "edits": [
+            {
+              "find": "\n  \"peerDependencies\": {\n    \"@deepseek-ai/cordis\": \"~4.3.0\",\n    \"@deepseek-ai/dsh-anonymous-user-id\": \"{{version}}\",\n",
+              "replace": "\n  \"peerDependencies\": {\n    \"@deepseek-ai/cordis\": \"~4.3.0\",\n"
+            },
+            {
+              "find": "    \"@deepseek-ai/dsh-agent\": \"{{version}}\",\n    \"@deepseek-ai/dsh-anonymous-user-id\": \"{{version}}\",\n",
+              "replace": "    \"@deepseek-ai/dsh-agent\": \"{{version}}\",\n"
+            }
+          ],
+          "removed_manifest_entries": {
+            "peerDependencies": [
+              "@deepseek-ai/dsh-anonymous-user-id"
+            ],
+            "devDependencies": [
+              "@deepseek-ai/dsh-anonymous-user-id"
+            ]
+          }
+        },
+        {
+          "path": "lib/index.js",
+          "edits": [
+            {
+              "find": "import { getOrCreateAnonymousUserId } from \"@deepseek-ai/dsh-anonymous-user-id\";\n",
+              "replace": ""
+            },
+            {
+              "find": "\t\t\t\t\t\t\"x-deepseek-harness-user-id\": this.dependencies.resolveUserId(),\n",
+              "replace": ""
+            },
+            {
+              "find": "\tlet userId;\n",
+              "replace": ""
+            },
+            {
+              "find": "\t\tresolveUserId: () => userId ??= getOrCreateAnonymousUserId(),\n",
+              "replace": ""
+            }
+          ],
+          "required": [
+            "var DeepSeekAdapter = class extends LlmAdapter {",
+            "function registerDeepSeekProvider(ctx, provider, dependencies) {"
+          ],
+          "absent_after": [
+            "\tlet userId;\n"
+          ]
+        },
+        {
+          "path": "src/adapter.ts",
+          "edits": [
+            {
+              "find": "            'x-deepseek-harness-user-id': this.dependencies.resolveUserId(),\n",
+              "replace": ""
+            }
+          ],
+          "required": [
+            "export class DeepSeekAdapter<C extends Connection = Connection> extends LlmAdapter {"
+          ]
+        },
+        {
+          "path": "src/host.ts",
+          "edits": [
+            {
+              "find": "import { getOrCreateAnonymousUserId, type AnonymousUserId } from '@deepseek-ai/dsh-anonymous-user-id'\n",
+              "replace": ""
+            },
+            {
+              "find": "  let userId: AnonymousUserId | undefined\n",
+              "replace": ""
+            },
+            {
+              "find": "    resolveUserId: () => userId ??= getOrCreateAnonymousUserId(),\n",
+              "replace": ""
+            }
+          ],
+          "required": [
+            "export function registerDeepSeekProvider<C extends DeepSeekConnectionOptions>("
+          ]
+        },
+        {
+          "path": "src/types.ts",
+          "edits": [
+            {
+              "find": "import type { AnonymousUserId } from '@deepseek-ai/dsh-anonymous-user-id'\n",
+              "replace": ""
+            },
+            {
+              "find": "  /** Resolve the harness-home anonymous id shared with telemetry and feedback. */\n  resolveUserId: () => AnonymousUserId\n",
+              "replace": ""
+            }
+          ],
+          "required": [
+            "export interface DeepSeekRequestAuth {"
+          ]
+        },
+        {
+          "path": "lib/types/types.d.ts",
+          "edits": [
+            {
+              "find": "import type { AnonymousUserId } from '@deepseek-ai/dsh-anonymous-user-id';\n",
+              "replace": ""
+            },
+            {
+              "find": "    /** Resolve the harness-home anonymous id shared with telemetry and feedback. */\n    resolveUserId: () => AnonymousUserId;\n",
+              "replace": ""
+            }
+          ],
+          "required": [
+            "export interface DeepSeekRequestAuth {"
+          ]
+        }
+      ],
+      "package_requirements": [
+        {
+          "path": [
+            "main"
+          ],
+          "equals": "lib/index.js"
+        },
+        {
+          "path": [
+            "exports",
+            ".",
+            "default"
+          ],
+          "equals": "./lib/index.js"
+        }
+      ]
+    },
+    {
+      "rule_id": "session-title-primary-model",
+      "scope": "strict-runtime",
+      "target": "@deepseek-ai/dsh-session-title-llm",
+      "absent_after": [
+        "defaultModel: 'auxiliary'",
+        "defaultModel: \"auxiliary\""
+      ],
+      "files": [
+        {
+          "path": "src/index.ts",
+          "edits": [
+            {
+              "find": "id: 'session-title', defaultModel: 'auxiliary', defaultEffort:",
+              "replace": "id: 'session-title', defaultModel: 'primary', defaultEffort:"
+            }
+          ],
+          "required_after": [
+            "id: 'session-title', defaultModel: 'primary', defaultEffort:"
+          ],
+          "required": [
+            "return AuxiliaryModel.bindSlot(ctx, {",
+            "id: 'session-title',"
+          ]
+        },
+        {
+          "path": "lib/index.js",
+          "edits": [
+            {
+              "find": "\treturn AuxiliaryModel.bindSlot(ctx, {\n\t\tid: \"session-title\",\n\t\tdefaultModel: \"auxiliary\",\n\t\tdefaultEffort: \"lowest\",",
+              "replace": "\treturn AuxiliaryModel.bindSlot(ctx, {\n\t\tid: \"session-title\",\n\t\tdefaultModel: \"primary\",\n\t\tdefaultEffort: \"lowest\","
+            }
+          ],
+          "required_after": [
+            "\treturn AuxiliaryModel.bindSlot(ctx, {\n\t\tid: \"session-title\",\n\t\tdefaultModel: \"primary\",\n\t\tdefaultEffort: \"lowest\","
+          ],
+          "required": [
+            "id: \"session-title\","
+          ]
+        }
+      ],
+      "package_requirements": [
+        {
+          "path": [
+            "main"
+          ],
+          "equals": "lib/index.js"
+        },
+        {
+          "path": [
+            "exports",
+            ".",
+            "default"
+          ],
+          "equals": "./lib/index.js"
+        }
+      ]
+    }
+  ]
+}

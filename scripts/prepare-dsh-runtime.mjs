@@ -286,14 +286,20 @@ try {
   const patchesDir = resolve(option('--patches', join('engine', 'dsh-patches', version)))
   const patchManifestPath = join(patchesDir, 'manifest.json')
   const patchedModules = join(output, '.patched-node-modules')
-  const patchResult = run(process.execPath, [
+  const patchResult = spawnSync(process.execPath, [
     join(repoRoot, 'scripts', 'apply-dsh-patches.mjs'),
     '--lock', lockPath,
     '--source', join(installRoot, 'node_modules'),
     '--output', patchedModules,
     '--patches', patchesDir,
-  ], { cwd: repoRoot })
+  ], { cwd: repoRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  if (patchResult.error) throw patchResult.error
+  if (patchResult.status !== 0) {
+    if (patchResult.stdout) process.stderr.write(patchResult.stdout)
+    throw new Error(`DSH patch application failed: ${patchResult.stderr.trim() || patchResult.status}`)
+  }
   const applied = JSON.parse(patchResult.stdout)
+  if (applied.status !== 'PASS') throw new Error('DSH patch application did not pass')
   const patchedManifest = JSON.parse(readFileSync(patchManifestPath, 'utf8'))
   if (applied.patches?.length !== patchedManifest.patches.length) throw new Error('Patch application report is incomplete')
   for (const entry of applied.patches) {
@@ -346,7 +352,7 @@ try {
     excluded_package_count: excluded.size,
   }
   writeFileSync(join(output, 'runtime.json'), `${JSON.stringify(stamp, null, 2)}\n`)
-  console.log(JSON.stringify({ status: 'PASS', output, ...stamp }, null, 2))
+  console.log(JSON.stringify({ status: 'PASS', output, ...stamp, rules: applied.rules }, null, 2))
 } catch (error) {
   if (outputCreated) {
     throw new Error(`Runtime preparation failed; output was left untouched at ${output}: ${error.message}`, { cause: error })

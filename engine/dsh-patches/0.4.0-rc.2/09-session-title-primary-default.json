@@ -14,34 +14,18 @@
     "source and executable bundle both declare the primary model as the title default",
     "strict Web profile rejects the Session Log package and auxiliary title default"
   ],
-  "absent_after": [
-    "defaultModel: 'auxiliary'",
-    "defaultModel: \"auxiliary\""
-  ],
   "files": [
     {
       "path": "src/index.ts",
       "baseline_sha256": "eba140ca0727f05e8e5fd4c4337a7a8a4fc76773ec1987dc0b8ea4e6f10c99df",
-      "patched_sha256": "8fd42446098b502798c15e7afc02327d6a89153f86fb77beacfd4e80400cea2d",
-      "edits": [
-        {
-          "file": "src/index.ts",
-          "find": "id: 'session-title', defaultModel: 'auxiliary', defaultEffort:",
-          "replace": "id: 'session-title', defaultModel: 'primary', defaultEffort:"
-        }
-      ]
+      "patched_sha256": "8fd42446098b502798c15e7afc02327d6a89153f86fb77beacfd4e80400cea2d"
     },
     {
       "path": "lib/index.js",
       "baseline_sha256": "6c9225edf93cd68a751fc5027599ef4d4e74b0e1758e2e7cdd2ca4ed530af46c",
-      "patched_sha256": "6d77865767a908134c46b24f5187817f797af690d93117076eff7bf283bf4fc4",
-      "edits": [
-        {
-          "file": "lib/index.js",
-          "find": "defaultModel: \"auxiliary\",",
-          "replace": "defaultModel: \"primary\","
-        }
-      ]
+      "patched_sha256": "6d77865767a908134c46b24f5187817f797af690d93117076eff7bf283bf4fc4"
     }
-  ]
+  ],
+  "rule_id": "session-title-primary-model",
+  "rule_sha256": "1ca302aa7b04f08a1b848691bff8cd6162875fd8c8cebc57fb6c76a6a3d4405a"
 }
