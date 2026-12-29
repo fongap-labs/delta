@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2024",
+    "module": "NodeNext",
+    "strict": true,
+    "noEmitOnError": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "declaration": true,
+    "newLine": "lf",
+    "lib": [
+      "ES2024",
+      "DOM"
+    ],
+    "types": [],
+    "rootDir": ".",
+    "outDir": ".work/product-types"
+  },
+  "include": [
+    "packages/*/src/**/*.mts",
+    "packages/*/src/**/*.cts",
+    "apps/desktop/resources/app/**/*.mts",
+    "apps/desktop/resources/app/**/*.cts"
+  ]
+}

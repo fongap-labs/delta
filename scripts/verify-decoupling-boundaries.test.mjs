@@ -43,6 +43,13 @@ test('decoupling boundary verifier rejects engine imports and global leaks', t =
     problem.includes('packages/delta-core/src/app.tsx') && problem.includes('@deepseek-ai/')))
   writeFileSync(uiFile, 'export const title = "Delta"\n')
 
+  const typedFile = join(uiSource, 'contract.mts')
+  writeFileSync(typedFile, 'import type {} from "@deepseek-ai/dsh-session"\n')
+  const typedLeak = runVerifier(root)
+  assert.equal(typedLeak.status, 1)
+  assert.ok(JSON.parse(typedLeak.output).problems.some(problem => problem.includes('src/contract.mts')))
+  writeFileSync(typedFile, 'export type SessionId = string\n')
+
   writeFileSync(desktopFile, 'const host = window.dshDesktop\nexport const entry = host\n')
   const globalLeak = runVerifier(root)
   assert.equal(globalLeak.status, 1, globalLeak.output)

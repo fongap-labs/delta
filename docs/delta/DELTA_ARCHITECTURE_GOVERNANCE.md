@@ -31,6 +31,8 @@ Delta 不依赖 DeepSeek Harness（DSH）产品持续存在、更新或提供产
 
 当前发行合同仅覆盖 Windows x64 便携包 `Delta-win-x64.zip`，发行根目录为 `App/`、`Data/`、`Other/`。当前仓库有四个应用目录：`apps/desktop`、`apps/desktop-host`、`apps/web` 和 `apps/cli`。Desktop Host 和 CLI 是运行及兼容组件，不表示批准独立 CLI、TUI 或 SDK 产品发行。内部 CLI、SDK、Headless 和插件调用接口在有实际消费者时可继续使用。
 
+产品自有源码默认使用 TypeScript，开启严格类型检查；已稳定的工程脚本可保留 JavaScript。现有 Node ESM/CJS 产品入口分别采用 `.mts` / `.cts` 权威源码，使用锁定的开发期编译器生成原路径 `.mjs` / `.cjs`，不改变运行时、模块契约和制品布局。运行时代码由 `pnpm run build:product-types` 生成，禁止手工修改生成文件；`pnpm run check:product-types` 检查严格类型、生成一致性及历史 JS 例外。便携包只装配现有运行时入口，不包含 TypeScript 编译器或源码。DSH 上游和 DAH Rust 路线维持各自技术选型，不设语言占比指标。
+
 Tauri 桌面迁移、Docker 部署、macOS/Linux 发行、桌面与 Docker 共用一套前端和外部 Agent 接入均为目标，不得描述为已完成。平台或发行范围只有在对应产品代码、受控运行环境和发行验收通过后才能扩大。
 
 ## 四、仓库目标架构
