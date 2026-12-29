@@ -14,6 +14,7 @@ import {
 import { readFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readNodeLicense } from './release-contract.mjs'
 import { applyDeltaWebBranding } from './apply-delta-web-brand.mjs'
 
 const args = process.argv.slice(2)
@@ -88,6 +89,9 @@ if (desktopManifest.deltaReleaseVersion !== releaseVersion) {
 const expectedNode = readFileSync(join(repoRoot, '.node-version'), 'utf8').trim()
 const actualNode = run(process.execPath, ['--version']).stdout.trim().replace(/^v/, '')
 if (actualNode !== expectedNode) fail(`Node version mismatch: project=${expectedNode} running=${actualNode}`)
+const licensePath = process.env.DELTA_NODE_LICENSE || join(dirname(process.execPath), 'LICENSE')
+if (!existsSync(licensePath)) fail('Set DELTA_NODE_LICENSE to LICENSE from the pinned Node distribution.')
+const nodeLicense = readNodeLicense(licensePath, expectedNode)
 run(process.execPath, [join(desktopRoot, 'scripts', 'install-electron-runtime.mjs')], { cwd: desktopRoot })
 if (!existsSync(join(electronDist, 'electron.exe'))) fail('Electron Windows x64 runtime is missing.')
 if (!existsSync(brandIcon)) fail('Delta Windows icon is missing.')
@@ -139,7 +143,7 @@ mkdirSync(join(appOutput, 'resources', 'dsh'), { recursive: true })
 
 cloneDirectory(electronDist, appOutput)
 copyFileSync(process.execPath, join(appOutput, 'runtime', 'node.exe'))
-copyFileSync(join(desktopRoot, `node-v${expectedNode}.LICENSE`), join(appOutput, 'runtime', 'LICENSE'))
+writeFileSync(join(appOutput, 'runtime', 'LICENSE'), nodeLicense)
 for (const file of ['main.mjs', 'electron-main.mjs', 'desktop-runtime.mjs', 'preload.cjs', 'workspace.css']) {
   copyFileSync(join(desktopRoot, 'resources', 'app', file), join(appOutput, 'resources', 'app', file))
 }

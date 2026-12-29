@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url'
 import {
   assertRequiredChecksumMembers,
   checkChecksums,
+  nodeLicensePin,
+  readNodeLicense,
   requiredChecksumMembers,
 } from '../scripts/release-contract.mjs'
 
@@ -125,14 +127,15 @@ test('packaging applies Delta branding to the bundled DSH Web frontend', () => {
 
 test('portable staging includes pinned Node and checksummed Electron licenses', () => {
   const version = readFileSync(join(repoRoot, '.node-version'), 'utf8').trim()
-  const nodeLicense = join(desktopRoot, `node-v${version}.LICENSE`)
+  assert.equal(nodeLicensePin.version, version)
   const packager = readFileSync(join(desktopRoot, 'scripts', 'package-delta-portable.mjs'), 'utf8')
   const verifier = readFileSync(join(desktopRoot, 'scripts', 'verify-delta-release.mjs'), 'utf8')
   const activeVerifier = verifier
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/(^|[^:])\/\/.*$/gm, '$1')
-  assert.equal(existsSync(nodeLicense), true)
-  assert.match(packager, /node-v\$\{expectedNode\}\.LICENSE/)
+  assert.throws(() => readNodeLicense(join(repoRoot, '.node-version'), version), /DELTA_VERIFY_NODE_LICENSE_MISMATCH/)
+  assert.match(packager, /readNodeLicense\(licensePath, expectedNode\)/)
+  assert.match(packager, /writeFileSync\(join\(appOutput, 'runtime', 'LICENSE'\), nodeLicense\)/)
   assert.match(activeVerifier, /await checkChecksums\(extracted\)/)
   for (const path of ['App/runtime/LICENSE', 'App/LICENSE', 'App/LICENSES.chromium.html']) {
     assert(requiredChecksumMembers.includes(path), `missing required checksum: ${path}`)
@@ -142,7 +145,7 @@ test('portable staging includes pinned Node and checksummed Electron licenses', 
       error => error.message === `DELTA_VERIFY_CHECKSUM_REQUIRED:${path}`,
     )
   }
-  assert.match(verifier, /DELTA_VERIFY_NODE_LICENSE_MISMATCH/)
+  assert.match(activeVerifier, /readNodeLicense\(join\(root, 'App', 'runtime', 'LICENSE'\), expectedNode\)/)
 })
 
 test('portable checksum verifier rejects each missing runtime license entry', async t => {

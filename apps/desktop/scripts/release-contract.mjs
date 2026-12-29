@@ -3,6 +3,21 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 
+// SHA-256 of the Node distribution LICENSE with LF line endings.
+export const nodeLicensePin = Object.freeze({
+  version: '24.24.0',
+  sha256: '0e557fa91ab5ccb2118f440d355989fb678f95044ab42d7cde967df716ee6d00',
+})
+
+export function readNodeLicense(path, version) {
+  const bytes = readFileSync(path)
+  const digest = createHash('sha256').update(bytes.toString('utf8').replace(/\r\n/g, '\n')).digest('hex')
+  if (version !== nodeLicensePin.version || digest !== nodeLicensePin.sha256) {
+    throw new Error('DELTA_VERIFY_NODE_LICENSE_MISMATCH')
+  }
+  return bytes
+}
+
 export const requiredChecksumMembers = Object.freeze([
   'Delta.exe',
   'App/delta.exe',

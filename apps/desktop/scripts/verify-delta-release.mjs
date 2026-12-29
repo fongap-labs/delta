@@ -13,7 +13,7 @@ import {
 } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { checkChecksums } from './release-contract.mjs'
+import { checkChecksums, readNodeLicense } from './release-contract.mjs'
 
 function fail(code) {
   throw new Error(code)
@@ -248,9 +248,7 @@ async function checkRuntimeBehavior(root, excluded, runtime) {
     const versionCheck = runChecked(nodeExe, ['--version'], { env })
     if (versionCheck.status !== 0) fail('DELTA_VERIFY_NODE_RUNTIME_VERSION')
     const expectedNode = readFileSync(join(repoRoot, '.node-version'), 'utf8').trim()
-    if (!readFileSync(join(root, 'App', 'runtime', 'LICENSE')).equals(
-      readFileSync(join(repoRoot, 'apps', 'desktop', `node-v${expectedNode}.LICENSE`)),
-    )) fail('DELTA_VERIFY_NODE_LICENSE_MISMATCH')
+    readNodeLicense(join(root, 'App', 'runtime', 'LICENSE'), expectedNode)
     if (versionCheck.stdout.trim().replace(/^v/, '') !== expectedNode) fail('DELTA_VERIFY_NODE_RUNTIME_MISMATCH')
 
     const dshVersion = runChecked(nodeExe, [dshBin, '--version'], { env, cwd: join(root, 'App', 'resources', 'dsh') })
