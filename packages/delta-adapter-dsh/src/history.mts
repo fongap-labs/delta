@@ -1,0 +1,117 @@
+import { operationHashOf } from '../../delta-core/src/security.mjs'
+import { createProductEvent } from '../../delta-core/src/events.mjs'
+import type { EventPayload, ProductEvent, RunState } from '../../delta-core/src/events.mjs'
+
+export interface PersistedRecord {
+  type: string
+  seq: number
+  time?: number
+  surfaceOp?: string
+  sourceEventSeqs?: number[]
+  data?: {
+    id?: string
+    source?: { kind?: string }
+    content?: unknown
+    message?: { id?: string; content?: unknown; toolCallId?: string; isError?: boolean }
+    arguments?: unknown
+    name?: string
+    callId?: string
+    turn?: string | number
+    reason?: { kind?: string }
+  }
+}
+
+
+const textOf = (content: unknown) => Array.isArray(content) ? content.map((part: unknown) => part && typeof part === 'object' && 'type' in part && part.type === 'text' && 'text' in part ? part.text ?? '' : '').join('') : ''
+
+function contentOf(message: { content?: unknown } | undefined) {
+  const text = textOf(message?.content)
+  return text ? [{ type: 'text', text }] : []
+}
+
+function terminalState(reason: unknown): RunState {
+  if (reason === 'completed') return 'idle'
+  if (reason === 'cancelled') return 'cancelled'
+  return 'failed'
+}
+
+/**
+ * Project persisted DSH log records into the stable delta product event subset.
+ * Approvals and internal reasoning are intentionally not replayed as actionable history.
+ */
+export function mapPersistedHistory(sessionId: string, records: readonly PersistedRecord[]) {
+  const events: ProductEvent[] = []
+  let currentRun: string | undefined
+  for (const record of records) {
+    if (!record || typeof record.type !== 'string' || !Number.isSafeInteger(record.seq) || record.seq < 0) {
+      throw new Error('Malformed persisted DSH session record')
+    }
+    const occurredAt = new Date(typeof record.time === 'number' ? record.time : 0).toISOString()
+    let type
+    let payload: EventPayload
+    let runId: string | undefined
+    if (record.type === 'user/message') {
+      if (record.data?.source?.kind !== 'user') continue
+      const content = contentOf(record.data)
+      if (!content.length) continue
+      type = 'message.commit'
+      payload = { messageId: record.data?.id ?? `history:user:${record.seq}`, role: 'user', content }
+      runId = currentRun
+    } else if (record.type === 'assistant/message') {
+      const content = contentOf(record.data?.message)
+      if (!content.length) continue
+      type = 'message.commit'
+      payload = { messageId: record.data?.message?.id ?? `history:assistant:${record.seq}`, role: 'assistant', content }
+      runId = currentRun
+    } else if (record.type === 'tool/call') {
+      const raw = record.data?.arguments
+      let args = raw
+      if (typeof raw === 'string') {
+        try { args = JSON.parse(raw) } catch { args = raw }
+      }
+      const toolName = record.data?.name ?? 'tool'
+      const target = args && typeof args === 'object' && 'file_path' in args && typeof args.file_path === 'string' ? args.file_path : undefined
+      type = 'tool.request'
+      payload = {
+        toolCallId: record.data?.callId,
+        toolName,
+        kind: 'other',
+        arguments: args,
+        operationHash: operationHashOf({ toolName, target, arguments: args }),
+      }
+      runId = currentRun
+    } else if (record.type === 'tool/result') {
+      const failed = record.data?.message?.isError === true
+      type = 'tool.finish'
+      payload = {
+        toolCallId: record.data?.message?.toolCallId,
+        status: failed ? 'failed' : 'completed',
+        ...(failed ? { error: textOf(record.data?.message?.content) || 'tool failed' } : { result: { content: record.data?.message?.content ?? [] } }),
+      }
+      runId = currentRun
+    } else if (record.type === 'turn/start') {
+      currentRun = `history:${sessionId}:turn:${record.data?.turn ?? 'unknown'}`
+      type = 'run.state'
+      payload = { runId: currentRun, state: 'running' }
+      runId = currentRun
+    } else if (record.type === 'turn/end') {
+      const state = terminalState(record.data?.reason?.kind)
+      type = 'run.state'
+      payload = { runId: currentRun ?? `history:${sessionId}:turn:${record.data?.turn ?? 'unknown'}`, state, stopReason: record.data?.reason?.kind }
+      runId = currentRun ?? `history:${sessionId}:turn:${record.data?.turn ?? 'unknown'}`
+    } else {
+      continue
+    }
+    const seq = events.length + 1
+    events.push(createProductEvent({
+      sessionId,
+      runId,
+      eventId: `${sessionId}:history:${seq}`,
+      seq,
+      type,
+      payload,
+      occurredAt,
+    }))
+  }
+  return events
+}
