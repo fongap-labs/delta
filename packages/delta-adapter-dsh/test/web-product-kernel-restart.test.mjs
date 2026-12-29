@@ -96,12 +96,12 @@ async function stopChild(child) {
   await Promise.race([closed, delay(2_000)])
 }
 
-async function runProfile(t, root, overlay, probeEnv, resultPath) {
+async function runProfile(t, root, overlay, probeEnv, resultPath, selectedRuntime = runtimeRoot) {
   const child = spawn(process.execPath, [
-    join(runtimeRoot, 'lib', 'bin.js'), '--profile', 'web', '--patch', overlay, '--no-open',
+    join(selectedRuntime, 'lib', 'bin.js'), '--profile', 'web', '--patch', overlay, '--no-open',
     '--host', '127.0.0.1', '--port', '0',
   ], {
-    cwd: runtimeRoot,
+    cwd: selectedRuntime,
     env: isolatedEnv(root, probeEnv),
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
@@ -187,7 +187,7 @@ test('locked web profile reuses persisted blank sessions and adopts restored ses
     }
   })
 
-  const seed = await runProfile(t, root, seedOverlay, {}, seedResultPath)
+  const seed = await runProfile(t, root, seedOverlay, {}, seedResultPath, process.env.DELTA_DSH_BASELINE_ROOT || runtimeRoot)
   assert.equal(seed.ok, true, seed.error)
   assert.equal(seed.blankPersisted, true)
   await delay(300)
