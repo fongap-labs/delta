@@ -22,6 +22,13 @@
 
 ## DAH 自研内核标识
 
-DAH（Delta Agent Harness）的独立识别主色为 `#286F78`。同目录下 `dah-logo-512x512.png`、`dah-logo-256x256.png`、`dah-logo-48x48.png`、`dah-logo-32x32.png` 为正式标识的四种原始尺寸，保持透明背景与图形比例。
+DAH（Delta Agent Harness）的独立识别主色为 `#286F78`。以下文件构成 DAH 的正式品牌资源，均来自最新品牌源文件，保持图形比例及配色。
+
+| 资源 | 用途 |
+| --- | --- |
+| `dah-logo-512x512.png`、`dah-logo-256x256.png`、`dah-logo-48x48.png`、`dah-logo-32x32.png` | 品牌底色、白色标识的圆角图标 |
+| `dah-avatar-240x240.png` | 品牌底色、白色标识的方形头像 |
+| `dah-logo-transparent-256x256.png` | 透明背景、品牌色标识 |
+| `dah-logo-master-rounded.svg`、`dah-logo-master-square.svg`、`dah-logo-master-transparent.svg` | 圆角、方形及透明矢量母版 |
 
 DAH 标识仅用于自研内核身份展示，不替代 Delta 产品标识，不改变现有桌面与便携发行图标，也不代表已接入产品主线。
