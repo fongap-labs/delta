@@ -12,7 +12,9 @@
       "ES2024",
       "DOM"
     ],
-    "types": [],
+    "types": [
+      "node"
+    ],
     "rootDir": ".",
     "outDir": ".work/product-types"
   },
