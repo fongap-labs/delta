@@ -86,8 +86,21 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Desktop dependency installation failed.' }
   }
 
+  if ($env:CI -eq 'true' -and $env:CENTRAL_CI_AW_ROOT) {
+    $nodeArchive = Join-Path $workRoot 'node-win-x64.zip'
+    Invoke-WebRequest -Uri ("https://nodejs.org/dist/v{0}/node-v{0}-win-x64.zip" -f $pinnedNode) -OutFile $nodeArchive -TimeoutSec 180
+    $nodeArchiveHash = (Get-FileHash -LiteralPath $nodeArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($nodeArchiveHash -cne '97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc') {
+      throw 'Official Node win-x64 archive digest mismatch.'
+    }
+    $nodeLicenseRoot = Join-Path $workRoot 'node-license'
+    Expand-Archive -LiteralPath $nodeArchive -DestinationPath $nodeLicenseRoot
+    $env:DELTA_NODE_LICENSE = Join-Path $nodeLicenseRoot ("node-v{0}-win-x64\LICENSE" -f $pinnedNode)
+  }
+
   & $nodeExe (Join-Path $repoRoot 'apps\desktop\scripts\package-delta-portable.mjs') `
     --output-dir $outputRoot --version $Version --target $Target --dsh-runtime $strictRoot
+  Remove-Item Env:DELTA_NODE_LICENSE -ErrorAction SilentlyContinue
   if ($LASTEXITCODE -ne 0) {
     throw "Portable staging failed with exit $LASTEXITCODE."
   }
