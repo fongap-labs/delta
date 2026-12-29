@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {assertReviewedDependencySurface,assertPreparationIdentity} from './dsh-candidate-prepare.mjs'
+import {assertReviewedDependencySurface,assertPreparationIdentity,seedDshUpgradeLock,assertIndependentDependencyPins} from './dsh-candidate-prepare.mjs'
 const integrity='sha512-'+'a'.repeat(86)+'=='
 const pkg={resolved:'https://registry.npmjs.org/example/-/example-1.tgz',integrity}
 const old={packages:{'':{version:'1.0.0'},'node_modules/example':pkg}}
@@ -21,4 +21,19 @@ test('cross-platform preparation report cannot be reused for another head or att
   assert.throws(()=>assertPreparationIdentity({...report,head_sha:'d'.repeat(40)},identity),/snapshot mismatch/)
   assert.throws(()=>assertPreparationIdentity({...report,run_attempt:2},identity),/snapshot mismatch/)
   assert.throws(()=>assertPreparationIdentity({...report,status:'FAIL'},identity),/Invalid/)
+})
+
+test('seed resolves entire DSH family while preserving reviewed independent pins',()=>{
+  const baseline={lockfileVersion:3,packages:{'':{version:'1.0.0'},'node_modules/@deepseek-ai/dsh-acp':{version:'1.0.0'},'node_modules/@deepseek-ai/dsh-acp/node_modules/zod':{version:'4.6.6'},'node_modules/example':{version:'2.0.0'}}}
+  const seed=seedDshUpgradeLock(baseline)
+  assert.deepEqual(Object.keys(seed.packages),['','node_modules/example'])
+  assert.equal(Object.keys(baseline.packages).length,4)
+  const candidate=structuredClone(baseline)
+  candidate.packages['node_modules/@deepseek-ai/dsh-acp'].version='1.1.0'
+  assert.doesNotThrow(()=>assertIndependentDependencyPins(baseline,candidate))
+  candidate.packages['node_modules/example'].version='2.1.0'
+  assert.throws(()=>assertIndependentDependencyPins(baseline,candidate),/REVIEW_REQUIRED/)
+  candidate.packages['node_modules/example'].version='2.0.0'
+  candidate.packages['node_modules/@deepseek-ai/dsh-acp/node_modules/zod'].version='4.7.0'
+  assert.throws(()=>assertIndependentDependencyPins(baseline,candidate),/REVIEW_REQUIRED/)
 })

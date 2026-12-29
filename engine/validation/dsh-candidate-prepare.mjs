@@ -27,6 +27,21 @@ const npm = (args,cwd) => {
 }
 const flags=['--ignore-scripts','--omit=dev','--no-audit','--no-fund','--registry=https://registry.npmjs.org/','--fetch-retries=1']
 const nameSet = lock => new Set(Object.keys(lock.packages??{}).filter(Boolean).map(path=>path.split('node_modules/').at(-1)))
+// Resolve the DSH release family atomically; retain exact independent dependency pins.
+const isDshFamilyPath = path => /(?:^|\/)node_modules\/@deepseek-ai\/dsh(?:-|\/|$)/.test(path)
+const isDshFamilyLeaf = path => /^@deepseek-ai\/dsh(?:-|$)/.test(path.split('node_modules/').at(-1))
+export function seedDshUpgradeLock(previous) {
+  if(previous?.lockfileVersion!==3 || !previous.packages?.['']) throw new Error('Invalid baseline dependency lock')
+  const next=structuredClone(previous)
+  for(const path of Object.keys(next.packages)) if(isDshFamilyPath(path)) delete next.packages[path]
+  return next
+}
+export function assertIndependentDependencyPins(previous,candidate) {
+  const paths=new Set([...Object.keys(previous.packages),...Object.keys(candidate.packages)])
+  const changed=[...paths].filter(path=>path&&!isDshFamilyLeaf(path)&&
+    JSON.stringify(previous.packages[path])!==JSON.stringify(candidate.packages[path]))
+  if(changed.length) throw new Error('REVIEW_REQUIRED: independent dependency pins changed: '+changed.join(', '))
+}
 export function assertReviewedDependencySurface(previous, candidate, manifest, decisions) {
   if(candidate.name!=='@deepseek-ai/dsh' || candidate.version!==manifest.version ||
       candidate.lockfileVersion!==3 || candidate.packages?.['']?.version!==manifest.version) throw new Error('Candidate dependency lock identity mismatch')
@@ -41,6 +56,7 @@ export function assertReviewedDependencySurface(previous, candidate, manifest, d
     if(!path.startsWith('node_modules/') || path.includes('\\') || path.split('/').includes('..') || typeof entry.resolved!=='string' || !entry.resolved.startsWith('https://registry.npmjs.org/') ||
       !/^sha512-[A-Za-z0-9+/]{86}==$/.test(entry.integrity??'')) throw new Error('REVIEW_REQUIRED: unverified package source or integrity')
   }
+  assertIndependentDependencyPins(previous,candidate)
 }
 export function assertPreparationIdentity(report, expected) {
   for(const key of ['base_sha','head_sha','version','commit_sha','run_id','run_attempt']) {
@@ -104,7 +120,7 @@ async function main() {
     if(Object.hasOwn(inputs,archiveDigest)) throw new Error('Candidate archive already has input data; review required')
     let linuxReport
     if(process.platform==='linux'){
-      writeFileSync(join(install,'package-lock.json'),oldLock)
+      writeFileSync(join(install,'package-lock.json'),serialize(seedDshUpgradeLock(JSON.parse(oldLock))))
       npm(['install','--package-lock-only',...flags],install)
     } else {
       if(!env.DSH_PREPARE_LINUX_REPORT) throw new Error('Missing exact Linux report')
