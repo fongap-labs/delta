@@ -13,7 +13,7 @@ export function readNodeLicense(path, version) {
   const bytes = readFileSync(path)
   const digest = createHash('sha256').update(bytes.toString('utf8').replace(/\r\n/g, '\n')).digest('hex')
   if (version !== nodeLicensePin.version || digest !== nodeLicensePin.sha256) {
-    throw new Error('DELTA_VERIFY_NODE_LICENSE_MISMATCH')
+    throw new Error(`DELTA_VERIFY_NODE_LICENSE_MISMATCH version=${version} sha256=${digest} path=${path}`)
   }
   return bytes
 }
