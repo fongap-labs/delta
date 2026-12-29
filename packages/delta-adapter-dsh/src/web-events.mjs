@@ -8,18 +8,21 @@ export function projectWebHistoryPage(request, page) {
     if (request?.address?.kind !== 'session' || typeof request.address.sessionId !== 'string' || !request.address.sessionId) {
         throw new Error('Product event projection supports ordinary session addresses only');
     }
-    if (!page || typeof page !== 'object' || !Array.isArray(page.records)
-        || !Number.isSafeInteger(page.cursor) || page.cursor < 0 || typeof page.hasMore !== 'boolean') {
+    if (!page || typeof page !== 'object' || !('records' in page) || !Array.isArray(page.records)
+        || !('cursor' in page) || typeof page.cursor !== 'number' || !Number.isSafeInteger(page.cursor) || page.cursor < 0
+        || !('hasMore' in page) || typeof page.hasMore !== 'boolean') {
         throw new Error('Malformed native Web history page');
     }
     const records = [];
     let lastSeq = -1;
     for (const record of page.records) {
-        if (!record || record.type !== 'event' || !record.event || typeof record.event !== 'object') {
+        if (!record || typeof record !== 'object' || !('type' in record) || record.type !== 'event'
+            || !('event' in record) || !record.event || typeof record.event !== 'object') {
             throw new Error('Malformed native Web history record');
         }
         const event = record.event;
-        if (typeof event.type !== 'string' || !Number.isSafeInteger(event.seq) || event.seq <= lastSeq) {
+        if (!('type' in event) || typeof event.type !== 'string' || !('seq' in event)
+            || typeof event.seq !== 'number' || !Number.isSafeInteger(event.seq) || event.seq <= lastSeq) {
             throw new Error('Native Web history sequence is not strictly increasing');
         }
         lastSeq = event.seq;

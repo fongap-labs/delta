@@ -9,12 +9,6 @@ const mode = process.argv[2]
 if (!['--check', '--write'].includes(mode) || process.argv.length !== 3) {
   throw new Error('Usage: node scripts/product-types.mjs --check|--write')
 }
-const legacy = new Set([
-  'packages/delta-adapter-dsh/src/web-acp-kernel.mjs',
-  'packages/delta-adapter-dsh/src/web-product-runtime.mjs',
-  'apps/desktop/resources/app/electron-main.mjs',
-  'apps/desktop/resources/app/main.mjs',
-])
 const units = [
   ...readdirSync(join(root, 'packages'), { withFileTypes: true })
     .filter(entry => entry.isDirectory() && existsSync(join(root, 'packages', entry.name, 'src')))
@@ -32,6 +26,16 @@ const pinned = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).devD
 if (!existsSync(compiler) || JSON.parse(readFileSync(join(root, 'node_modules/typescript/package.json'), 'utf8')).version !== pinned) {
   throw new Error('Install the frozen development dependencies before compiling product TypeScript.')
 }
+// The desktop entry uses the official Electron API types from its existing
+// independently frozen development dependencies (no duplicate root pin).
+const desktopRoot = join(root, 'apps/desktop')
+const desktopElectron = join(desktopRoot, 'node_modules/electron')
+const pinnedElectron = JSON.parse(readFileSync(join(desktopRoot, 'package.json'), 'utf8')).devDependencies.electron
+if (!existsSync(join(desktopElectron, 'electron.d.ts')) ||
+    !existsSync(join(desktopElectron, 'package.json')) ||
+    JSON.parse(readFileSync(join(desktopElectron, 'package.json'), 'utf8')).version !== pinnedElectron) {
+  throw new Error('Install the existing frozen desktop development dependencies (pnpm --dir apps/desktop install --frozen-lockfile --ignore-scripts) before compiling product TypeScript.')
+}
 mkdirSync(join(root, '.work'), { recursive: true })
 const output = mkdtempSync(join(root, '.work/product-types-'))
 try {
@@ -47,19 +51,17 @@ try {
       if (!/\.[mc]ts$/.test(file) || /\.d\.[mc]ts$/.test(file)) continue
       const name = relative(source, file).replaceAll('\\', '/').replace(/\.([mc])ts$/, '.$1js')
       const target = `${unit.output}/${name}`
-      if (legacy.has(target)) throw new Error(`Remove migrated entry from legacy source list: ${target}`)
       const emitted = join(output, unit.source, name)
       const contents = `// Generated from ${relative(root, file).replaceAll('\\', '/')}; do not edit.\n${normalize(readFileSync(emitted, 'utf8'))}`
       generated.set(target, contents)
     }
     for (const file of files(join(root, unit.output))) {
       const path = relative(root, file).replaceAll('\\', '/')
-      if (/\.[cm]?jsx?$/.test(path) && !legacy.has(path) && !generated.has(path)) errors.push(`Unmapped product JavaScript: ${path}`)
+      if (/\.[cm]?jsx?$/.test(path) && !generated.has(path)) errors.push(`Unmapped product JavaScript: ${path}`)
       if (/\.tsx?$/.test(path) && !/\.d\.ts$/.test(path)) errors.push(`Use .mts or .cts for current Node entrypoints: ${path}`)
     }
   }
   if (!generated.size) errors.push('No compiled product source found')
-  for (const path of legacy) if (!existsSync(join(root, path))) errors.push(`Stale legacy source entry: ${path}`)
   for (const [path, contents] of generated) {
     const target = join(root, path)
     if (mode === '--write') {
@@ -70,7 +72,7 @@ try {
     }
   }
   if (errors.length) throw new Error(errors.join('\n'))
-  console.log(`Product TypeScript: ${generated.size} strict modules, ${legacy.size} remaining legacy JS modules; ${mode === '--check' ? 'verified' : 'generated'}.`)
+  console.log(`Product TypeScript: ${generated.size} strict modules, 0 remaining legacy JS modules; ${mode === '--check' ? 'verified' : 'generated'}.`)
 } finally {
   rmSync(output, { recursive: true, force: true })
 }

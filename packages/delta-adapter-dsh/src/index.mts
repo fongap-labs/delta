@@ -613,7 +613,7 @@ export class DshAcpAdapter implements KernelAdapter {
     }
   }
 
-  async resolveApproval({ requestId, decision, grantId }: { requestId: string; decision: ApprovalOutcome['decision']; grantId?: string }) {
+  async resolveApproval({ requestId, decision, grantId }: { requestId: string; decision: ApprovalOutcome['decision'] | 'cancel'; grantId?: string }) {
     const pending = this.#pending.get(requestId)
     if (!pending) throw new Error(`Unknown ACP approval request: ${requestId}`)
     this.#pending.delete(requestId)
