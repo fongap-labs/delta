@@ -238,8 +238,10 @@ function ensureInstallRoot() {
   renameSync(extracted, join(installRoot, 'package'))
   copyFileSync(join(installRoot, 'package', 'package.json'), join(installRoot, 'package.json'))
   rmSync(extractRoot, { recursive: true, force: true })
+  const dependencyLock = join(dirname(lockPath), 'dsh-dependencies', version, 'package-lock.json')
+  copyFileSync(dependencyLock, join(installRoot, 'package-lock.json'))
   runNpm([
-    'install', '--prefix', relative(repoRoot, installRoot), '--cache', relative(repoRoot, join(cacheDir, 'npm-cache')),
+    'ci', '--prefix', relative(repoRoot, installRoot), '--cache', relative(repoRoot, join(cacheDir, 'npm-cache')),
     '--omit=dev', '--ignore-scripts', '--no-fund', '--no-audit', '--fetch-retries=1',
     '--registry=https://registry.npmjs.org/',
   ], { cwd: repoRoot })

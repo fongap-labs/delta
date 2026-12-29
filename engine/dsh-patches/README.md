@@ -2,7 +2,7 @@
 
 该目录只保存针对精确 DSH 版本和文件摘要的受控 R2 补丁。每个版本单独一个子目录；补丁不会跨版本自动复用，补丁应用器也只接受与 `engine/lock.json` 完全一致的版本和源文件摘要。
 
-`engine/lock.json` 锁定引擎版本和官方归档摘要。`engine/runtime-inputs.json` 按该归档摘要记录包内 `package.json` 和已审查安装树的摘要。更换归档后必须重新核验这两项，未匹配时构建失败。strict Runtime 构建必须使用本地安装树或显式本地归档，本地构建不会隐式在线抓取 DSH。中央 CI 在未提供本地输入时从 npm 官方仓库下载锁定版本，交给相同的归档与安装树校验流程；构建前核对安装树实际文件。补丁应用只覆盖已裁剪树中的补丁文件，随后递归检查所有 `DEFER`/`REJECT`/`REMOVE` 包。离线 C4 门禁只接受与锁定 `package.json` 摘要一致的本地清单，不能以同名同版本的空清单替代。
+`engine/lock.json` 锁定引擎版本和官方归档摘要。`engine/runtime-inputs.json` 按该归档摘要记录包内 `package.json` 和已审查安装树的摘要。从归档构建时使用 `engine/dsh-dependencies/<版本>/package-lock.json` 和 `npm ci --ignore-scripts` 固定传递依赖。更换归档后必须重新核验这两项，未匹配时构建失败。strict Runtime 构建必须使用本地安装树或显式本地归档，本地构建不会隐式在线抓取 DSH。中央 CI 在未提供本地输入时从 npm 官方仓库下载锁定版本，交给相同的归档与安装树校验流程；构建前核对安装树实际文件。补丁应用只覆盖已裁剪树中的补丁文件，随后递归检查所有 `DEFER`/`REJECT`/`REMOVE` 包。离线 C4 门禁只接受与锁定 `package.json` 摘要一致的本地清单，不能以同名同版本的空清单替代。
 
 ## 目录结构
 

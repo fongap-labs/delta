@@ -80,6 +80,8 @@ try {
   }
 
   if ($env:CI -eq 'true' -and $env:CENTRAL_CI_AW_ROOT) {
+    & pnpm.cmd --dir $repoRoot install --frozen-lockfile --ignore-scripts
+    if ($LASTEXITCODE -ne 0) { throw 'Package test dependency installation failed.' }
     & pnpm.cmd --dir (Join-Path $repoRoot 'apps\desktop') install --frozen-lockfile --ignore-scripts
     if ($LASTEXITCODE -ne 0) { throw 'Desktop dependency installation failed.' }
   }

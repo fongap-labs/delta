@@ -273,6 +273,7 @@ test('runtime output redirected into the verified source tree is rejected before
 })
 
 test('runtime preparation rejects an output on an unavailable Windows volume', t => {
+  if (process.platform !== "win32") return t.skip("Windows drive letters require Windows")
   mkdirSync(workRoot, { recursive: true })
   const fixture = createFixture()
   t.after(() => rmSync(fixture.root, { recursive: true, force: true }))
