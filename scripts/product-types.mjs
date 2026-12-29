@@ -10,7 +10,6 @@ if (!['--check', '--write'].includes(mode) || process.argv.length !== 3) {
   throw new Error('Usage: node scripts/product-types.mjs --check|--write')
 }
 const legacy = new Set([
-  'packages/delta-adapter-dsh/src/index.mjs',
   'packages/delta-adapter-dsh/src/web-acp-kernel.mjs',
   'packages/delta-adapter-dsh/src/web-product-runtime.mjs',
   'apps/desktop/resources/app/electron-main.mjs',

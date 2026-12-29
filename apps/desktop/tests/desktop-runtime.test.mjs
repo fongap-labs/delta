@@ -196,10 +196,12 @@ test('DSH web startup resolves without exposing query tokens and stops on invali
   const timeoutPidFile = join(root, 'timeout.pid')
   await assert.rejects(startDshWeb(paths, {
     ...configuration,
-    webStartupTimeoutMs: 100,
+    // Leave enough time for the fixture process to record its PID even on a
+    // loaded runner; the delayed readiness must still exceed the test timeout.
+    webStartupTimeoutMs: 1000,
   }, childEnvironment(timeoutPidFile, {
     DELTA_TEST_WEB_MODE: 'delay',
-    DELTA_TEST_WEB_DELAY_MS: '1000',
+    DELTA_TEST_WEB_DELAY_MS: '10000',
   })), /timed out/)
   await assertProcessExited(Number(readFileSync(timeoutPidFile, 'utf8')))
 

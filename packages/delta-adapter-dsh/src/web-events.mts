@@ -98,7 +98,7 @@ export function pagePersistedWebHistory(request: WebHistoryRequest, events: read
     let groupStart = event.seq
     if (event.sourceEventSeqs !== undefined) {
       if (!Array.isArray(event.sourceEventSeqs)
-        || event.sourceEventSeqs.some((seq: number) => !Number.isSafeInteger(seq) || seq < 0)) return undefined
+        || !event.sourceEventSeqs.every((seq: unknown): seq is number => typeof seq === 'number' && Number.isSafeInteger(seq) && seq >= 0)) return undefined
       for (const seq of event.sourceEventSeqs) groupStart = Math.min(groupStart, seq)
     }
     if (count >= maxMessages) {

@@ -5,24 +5,19 @@ import type { EventPayload, ProductEvent, RunState } from '../../delta-core/src/
 export interface PersistedRecord {
   type: string
   seq: number
-  time?: number
-  surfaceOp?: string
-  sourceEventSeqs?: number[]
-  data?: {
-    id?: string
-    source?: { kind?: string }
-    content?: unknown
-    message?: { id?: string; content?: unknown; toolCallId?: string; isError?: boolean }
-    arguments?: unknown
-    name?: string
-    callId?: string
-    turn?: string | number
-    reason?: { kind?: string }
-  }
+  time?: unknown
+  surfaceOp?: unknown
+  sourceEventSeqs?: unknown
+  /** The upstream log is extensible; only projected fields are interpreted. */
+  data?: unknown
 }
 
 
 const textOf = (content: unknown) => Array.isArray(content) ? content.map((part: unknown) => part && typeof part === 'object' && 'type' in part && part.type === 'text' && 'text' in part ? part.text ?? '' : '').join('') : ''
+
+function objectOf(value: unknown): Record<string, unknown> | undefined {
+  return value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined
+}
 
 function contentOf(message: { content?: unknown } | undefined) {
   const text = textOf(message?.content)
@@ -47,33 +42,35 @@ export function mapPersistedHistory(sessionId: string, records: readonly Persist
       throw new Error('Malformed persisted DSH session record')
     }
     const occurredAt = new Date(typeof record.time === 'number' ? record.time : 0).toISOString()
+    const data = objectOf(record.data)
+    const message = objectOf(data?.message)
     let type
     let payload: EventPayload
     let runId: string | undefined
     if (record.type === 'user/message') {
-      if (record.data?.source?.kind !== 'user') continue
-      const content = contentOf(record.data)
+      if (objectOf(data?.source)?.kind !== 'user') continue
+      const content = contentOf(data)
       if (!content.length) continue
       type = 'message.commit'
-      payload = { messageId: record.data?.id ?? `history:user:${record.seq}`, role: 'user', content }
+      payload = { messageId: data?.id ?? `history:user:${record.seq}`, role: 'user', content }
       runId = currentRun
     } else if (record.type === 'assistant/message') {
-      const content = contentOf(record.data?.message)
+      const content = contentOf(message)
       if (!content.length) continue
       type = 'message.commit'
-      payload = { messageId: record.data?.message?.id ?? `history:assistant:${record.seq}`, role: 'assistant', content }
+      payload = { messageId: message?.id ?? `history:assistant:${record.seq}`, role: 'assistant', content }
       runId = currentRun
     } else if (record.type === 'tool/call') {
-      const raw = record.data?.arguments
+      const raw = data?.arguments
       let args = raw
       if (typeof raw === 'string') {
         try { args = JSON.parse(raw) } catch { args = raw }
       }
-      const toolName = record.data?.name ?? 'tool'
+      const toolName = data?.name ?? 'tool'
       const target = args && typeof args === 'object' && 'file_path' in args && typeof args.file_path === 'string' ? args.file_path : undefined
       type = 'tool.request'
       payload = {
-        toolCallId: record.data?.callId,
+        toolCallId: data?.callId,
         toolName,
         kind: 'other',
         arguments: args,
@@ -81,24 +78,24 @@ export function mapPersistedHistory(sessionId: string, records: readonly Persist
       }
       runId = currentRun
     } else if (record.type === 'tool/result') {
-      const failed = record.data?.message?.isError === true
+      const failed = message?.isError === true
       type = 'tool.finish'
       payload = {
-        toolCallId: record.data?.message?.toolCallId,
+        toolCallId: message?.toolCallId,
         status: failed ? 'failed' : 'completed',
-        ...(failed ? { error: textOf(record.data?.message?.content) || 'tool failed' } : { result: { content: record.data?.message?.content ?? [] } }),
+        ...(failed ? { error: textOf(message?.content) || 'tool failed' } : { result: { content: message?.content ?? [] } }),
       }
       runId = currentRun
     } else if (record.type === 'turn/start') {
-      currentRun = `history:${sessionId}:turn:${record.data?.turn ?? 'unknown'}`
+      currentRun = `history:${sessionId}:turn:${data?.turn ?? 'unknown'}`
       type = 'run.state'
       payload = { runId: currentRun, state: 'running' }
       runId = currentRun
     } else if (record.type === 'turn/end') {
-      const state = terminalState(record.data?.reason?.kind)
+      const state = terminalState(objectOf(data?.reason)?.kind)
       type = 'run.state'
-      payload = { runId: currentRun ?? `history:${sessionId}:turn:${record.data?.turn ?? 'unknown'}`, state, stopReason: record.data?.reason?.kind }
-      runId = currentRun ?? `history:${sessionId}:turn:${record.data?.turn ?? 'unknown'}`
+      payload = { runId: currentRun ?? `history:${sessionId}:turn:${data?.turn ?? 'unknown'}`, state, stopReason: objectOf(data?.reason)?.kind }
+      runId = currentRun ?? `history:${sessionId}:turn:${data?.turn ?? 'unknown'}`
     } else {
       continue
     }

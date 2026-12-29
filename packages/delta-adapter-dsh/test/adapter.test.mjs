@@ -628,6 +628,25 @@ test('DSH ACP adapter binds approval hashes to recorded tool input and settles v
   await assert.rejects(adapter.resolveApproval({ requestId: approvals[1].payload.requestId, decision: 'cancel' }),
     /Unknown ACP approval request/)
 
+  // A valid grant must never select a persistent option or an incomplete one-shot option.
+  verifyGrantImpl = () => true
+  for (const [index, options] of [
+    [{ kind: 'allow_once' }, { kind: 'allow_always', optionId: 'persistent' }],
+    [{ kind: 'allow_once', optionId: '' }],
+    { kind: 'allow_once', optionId: 'not-an-array' },
+  ].entries()) {
+    const toolCallId = `malformed-option:${index}`
+    recordToolCall(toolCallId, 'malformed-option.txt')
+    const outcome = triggers.onServerRequest('session/request_permission', {
+      sessionId, toolCall: { toolCallId }, options,
+    })
+    const approval = events.filter(event => event.type === 'approval.request').at(-1)
+    assert.deepEqual(await adapter.resolveApproval({
+      requestId: approval.payload.requestId, decision: 'allow_once', grantId: 'valid-grant',
+    }), { accepted: false, decision: 'cancelled' })
+    assert.deepEqual(await outcome, { outcome: { outcome: 'cancelled' } })
+  }
+
   resolvePrompt({ stopReason: 'end_turn' })
   await new Promise(resolveTick => setImmediate(resolveTick))
   const exit = await adapter.stop()
