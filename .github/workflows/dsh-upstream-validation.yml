@@ -20,7 +20,7 @@ on:
         description: Validation tier to execute
         required: true
         type: choice
-        options: [L1, L2, L3]
+        options: [PREPARE, L1, L2, L3]
       target_branch:
         description: Delta target branch
         required: true
@@ -48,9 +48,9 @@ concurrency:
 jobs:
   validate:
     name: Validate DSH ${{ inputs.candidate_version }} ${{ inputs.tier }}
-    if: github.repository == 'fongap-labs/delta' && github.ref == 'refs/heads/main'
+    if: github.repository == 'fongap-labs/delta' && github.ref == format('refs/heads/{0}', inputs.target_branch)
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 75
     steps:
       - name: Check out trusted verifier
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -80,7 +80,7 @@ jobs:
           node-version: '24.24.0' # Action Worker toolchain policy
 
       - name: Test independent verifier
-        run: node --test engine/validation/dsh-candidate-report.spec.mjs
+        run: node --test engine/validation/*.spec.mjs
 
       - name: Run trusted candidate report verifier
         id: report
@@ -94,9 +94,154 @@ jobs:
           DSH_TARGET_BASE_SHA: ${{ inputs.target_base_sha }}
           DSH_TARGET_HEAD_SHA: ${{ inputs.target_head_sha }}
           DSH_REPORT_PATH: ${{ runner.temp }}/dsh-validation/report.json
-        run: node engine/validation/dsh-candidate-report.mjs
+        shell: bash
+        run: |
+          if [[ "$DSH_TIER" == PREPARE ]]; then
+            node engine/validation/dsh-candidate-prepare.mjs
+          else
+            node engine/validation/dsh-candidate-report.mjs
+          fi
 
       - name: Preserve machine-readable validation report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.tier == 'PREPARE' && format('dsh-prepare-linux-{0}-{1}', inputs.target_pr_number, inputs.target_head_sha) || inputs.tier == 'L1' && format('dsh-validation-{0}-{1}-L1', inputs.target_pr_number, inputs.target_head_sha) || format('dsh-native-linux-{0}-{1}-{2}', inputs.target_pr_number, inputs.target_head_sha, inputs.tier) }}
+          path: ${{ runner.temp }}/dsh-validation/report.json
+          if-no-files-found: error
+          retention-days: 30
+
+  prepare-windows:
+    name: Complete DSH preparation on Windows
+    if: inputs.tier == 'PREPARE'
+    needs: validate
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+      - name: Check out trusted verifier
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch immutable target commits
+        shell: pwsh
+        env:
+          DSH_TARGET_BASE_SHA: ${{ inputs.target_base_sha }}
+          DSH_TARGET_HEAD_SHA: ${{ inputs.target_head_sha }}
+        run: |
+          foreach ($sha in @($env:DSH_TARGET_BASE_SHA, $env:DSH_TARGET_HEAD_SHA)) {
+            if ($sha -cnotmatch '^[0-9a-f]{40}$') { throw 'Invalid SHA' }
+            git fetch --no-tags origin $sha
+            if ($LASTEXITCODE -ne 0) { throw 'Immutable commit unavailable' }
+          }
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.24.0'
+      - name: Download Linux preparation data
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dsh-prepare-linux-${{ inputs.target_pr_number }}-${{ inputs.target_head_sha }}
+          path: ${{ runner.temp }}/dsh-prepare-linux
+      - name: Reproduce install and patch inputs on Windows
+        env:
+          DSH_CANDIDATE_TAG: ${{ inputs.candidate_tag }}
+          DSH_CANDIDATE_VERSION: ${{ inputs.candidate_version }}
+          DSH_CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+          DSH_TIER: ${{ inputs.tier }}
+          DSH_TARGET_BRANCH: ${{ inputs.target_branch }}
+          DSH_TARGET_PR_NUMBER: ${{ inputs.target_pr_number }}
+          DSH_TARGET_BASE_SHA: ${{ inputs.target_base_sha }}
+          DSH_TARGET_HEAD_SHA: ${{ inputs.target_head_sha }}
+          DSH_PREPARE_LINUX_REPORT: ${{ runner.temp }}/dsh-prepare-linux/report.json
+          DSH_REPORT_PATH: ${{ runner.temp }}/dsh-validation/report.json
+        run: node engine/validation/dsh-candidate-prepare.mjs
+      - name: Preserve complete preparation report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dsh-validation-${{ inputs.target_pr_number }}-${{ inputs.target_head_sha }}-PREPARE
+          path: ${{ runner.temp }}/dsh-validation/report.json
+          if-no-files-found: error
+          retention-days: 30
+
+  validate-windows:
+    name: Real native Windows acceptance
+    if: github.repository == 'fongap-labs/delta' && github.ref == format('refs/heads/{0}', inputs.target_branch) && (inputs.tier == 'L2' || inputs.tier == 'L3')
+    runs-on: windows-2025
+    timeout-minutes: 75
+    steps:
+      - name: Check out trusted verifier
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch immutable target commits
+        shell: pwsh
+        env:
+          DSH_TARGET_BASE_SHA: ${{ inputs.target_base_sha }}
+          DSH_TARGET_HEAD_SHA: ${{ inputs.target_head_sha }}
+        run: |
+          foreach ($sha in @($env:DSH_TARGET_BASE_SHA, $env:DSH_TARGET_HEAD_SHA)) {
+            if ($sha -cnotmatch '^[0-9a-f]{40}$') { throw 'Invalid SHA' }
+            git fetch --no-tags origin $sha
+            if ($LASTEXITCODE -ne 0) { throw 'Immutable commit unavailable' }
+          }
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.24.0'
+      - name: Run real product acceptance
+        env:
+          DSH_CANDIDATE_TAG: ${{ inputs.candidate_tag }}
+          DSH_CANDIDATE_VERSION: ${{ inputs.candidate_version }}
+          DSH_CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+          DSH_TIER: ${{ inputs.tier }}
+          DSH_TARGET_BRANCH: ${{ inputs.target_branch }}
+          DSH_TARGET_PR_NUMBER: ${{ inputs.target_pr_number }}
+          DSH_TARGET_BASE_SHA: ${{ inputs.target_base_sha }}
+          DSH_TARGET_HEAD_SHA: ${{ inputs.target_head_sha }}
+          DSH_REPORT_PATH: ${{ runner.temp }}/dsh-validation/report.json
+        run: node engine/validation/dsh-candidate-report.mjs
+      - name: Preserve Windows acceptance report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dsh-native-windows-${{ inputs.target_pr_number }}-${{ inputs.target_head_sha }}-${{ inputs.tier }}
+          path: ${{ runner.temp }}/dsh-validation/report.json
+          if-no-files-found: error
+          retention-days: 30
+
+  aggregate:
+    name: Combine native acceptance evidence
+    if: always() && (inputs.tier == 'L2' || inputs.tier == 'L3') && needs.validate.result != 'skipped' && needs.validate-windows.result != 'skipped'
+    needs: [validate, validate-windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out trusted report aggregator
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.24.0'
+      - name: Download Linux report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dsh-native-linux-${{ inputs.target_pr_number }}-${{ inputs.target_head_sha }}-${{ inputs.tier }}
+          path: ${{ runner.temp }}/dsh-linux
+      - name: Download Windows report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dsh-native-windows-${{ inputs.target_pr_number }}-${{ inputs.target_head_sha }}-${{ inputs.tier }}
+          path: ${{ runner.temp }}/dsh-windows
+      - name: Combine reports
+        run: node engine/validation/dsh-candidate-aggregate.mjs "${{ runner.temp }}/dsh-linux/report.json" "${{ runner.temp }}/dsh-windows/report.json" "${{ runner.temp }}/dsh-validation/report.json"
+      - name: Preserve combined report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

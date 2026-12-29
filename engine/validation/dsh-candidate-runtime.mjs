@@ -1,0 +1,102 @@
+/** Real product acceptance. Never publish, write a branch, or use a live model/key. */
+import { execFileSync, spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { performance } from 'node:perf_hooks'
+import { downloadArchive } from './dsh-candidate-prepare.mjs'
+
+const platform=process.platform==='win32'?'windows-x64':'linux-x64'
+const cleanEnv=extra=>{
+  const env={}
+  const allowed=/^(PATH|PATHEXT|SYSTEMROOT|SYSTEMDRIVE|WINDIR|COMSPEC|HOME|USERPROFILE|APPDATA|LOCALAPPDATA|TEMP|TMP|TMPDIR|LANG|LC_[A-Z_]+|CI|RUNNER_TEMP|HTTP_PROXY|HTTPS_PROXY|NO_PROXY)$/i
+  for(const [key,value] of Object.entries(process.env)) if(allowed.test(key)) env[key]=value
+  return {...env,...extra}
+}
+function checked(command,args,cwd,env=cleanEnv({}),timeout=20*60*1000){
+  const result=spawnSync(command,args,{cwd,env,encoding:'utf8',timeout,maxBuffer:16*1024*1024})
+  if(result.error||result.status!==0) throw new Error(`${args[0]} failed or timed out (exit ${result.status??'unavailable'})`)
+  return result.stdout
+}
+export function assertRealTests(output,minimum){
+  const count=name=>Number(new RegExp(`^# ${name} (\\d+)$`,'m').exec(output)?.[1]??NaN)
+  const total=count('tests'),passed=count('pass')
+  if(!Number.isInteger(total)||total<minimum||passed!==total||count('fail')!==0||count('skipped')!==0||count('cancelled')!==0||count('todo')!==0) throw new Error('Real product test suite incomplete, failed, or skipped')
+  return total
+}
+const suite={
+  connection:['packages/delta-runtime/test/acp-runtime.test.mjs'],
+  permissions:['packages/delta-runtime/test/acp-local-model.test.mjs'],
+  product:['packages/delta-adapter-dsh/test/dsh-integration.test.mjs','packages/delta-adapter-dsh/test/web-product-kernel.test.mjs'],
+  compatibility:['packages/delta-adapter-dsh/test/web-product-kernel-restart.test.mjs'],
+}
+function runTests(root,runtime,files,minimum,extra={}){
+  const start=performance.now()
+  const out=checked(process.execPath,['--test','--test-reporter=tap','--test-concurrency=1',...files],root,
+    cleanEnv({DELTA_DSH_CANDIDATE_ROOT:runtime,...extra}),10*60*1000)
+  return {tests:assertRealTests(out,minimum),milliseconds:Math.round(performance.now()-start)}
+}
+function check(id,status,layer,reason=null){return {id,layer,platform,required:true,status,error_code:status==='PASS'?null:'PRODUCT_ACCEPTANCE_FAILED',reason}}
+export function median(values){
+  if(values.length!==3||values.some(x=>!Number.isFinite(x)||x<=0))throw new Error('Three finite timings required')
+  return [...values].sort((a,b)=>a-b)[1]
+}
+export function assertPerformance(baseline,candidate){
+  const b=median(baseline),c=median(candidate)
+  // Same executor, cold disposable homes, paired runs. Limit a sustained regression to 25%, with a 500 ms noise floor.
+  if(c>Math.max(b*1.25,b+500))throw new Error(`Cold ACP suite regression: baseline ${b} ms; candidate ${c} ms`)
+  return {baseline_ms:b,candidate_ms:c}
+}
+export async function validateRuntime({root,base,head,tier}){
+  const temp=mkdtempSync(join(tmpdir(),'dsh-runtime-validation-'))
+  const worktrees=[]
+  const checks=[]
+  const runGit=args=>execFileSync('git',args,{cwd:root,encoding:'utf8',timeout:120000,maxBuffer:8*1024*1024,env:cleanEnv({})})
+  async function prepare(ref,label){
+    const target=join(temp,label)
+    runGit(['worktree','add','--detach',target,ref])
+    worktrees.push(target)
+    const lock=JSON.parse(readFileSync(join(target,'engine/lock.json'),'utf8'))
+    const tarball=join(temp,label+'.tgz')
+    await downloadArchive(lock.engine.version,lock.source.tarball_integrity,tarball)
+    const output=join(temp,label+'-strict')
+    const report=checked(process.execPath,['scripts/prepare-dsh-runtime.mjs','--output',output,'--tarball',tarball,'--cache-dir',join(temp,label+'-cache')],target)
+    if(JSON.parse(report).status!=='PASS')throw new Error('Strict runtime preparation did not pass')
+    return {root:target,runtime:join(output,'package')}
+  }
+  const attempt=async(id,layer,fn)=>{
+    try {const result=await fn();console.log(id,JSON.stringify(result??{}));checks.push(check(id,'PASS',layer));return true}
+    catch(error){console.error(id,String(error?.message??error).slice(0,300));checks.push(check(id,'FAIL',layer,'Real product acceptance failed.'));return false}
+  }
+  try{
+    let candidate
+    try{candidate=await prepare(head,'candidate')}
+    catch(error){console.error('Runtime build failed:',String(error?.message??error));if(platform==='linux-x64')checks.push(check('runtime.candidate_build','FAIL','L2','Candidate runtime could not be built.'))}
+    if(candidate&&platform==='linux-x64')checks.push(check('runtime.candidate_build','PASS','L2'))
+    const suffix=platform==='linux-x64'?'linux':'windows'
+    const start=await attempt('runtime.start.'+suffix,'L2',()=>runTests(candidate.root,candidate.runtime,suite.connection,3))
+    checks.push(check('runtime.connection.'+suffix,start?'PASS':'FAIL','L2',start?null:'Real ACP lifecycle did not pass.'))
+    if(tier==='L3'){
+      await attempt('security.permissions.'+suffix,'L3',()=>runTests(candidate.root,candidate.runtime,suite.permissions,1))
+      await attempt('product.regression.'+suffix,'L3',()=>runTests(candidate.root,candidate.runtime,suite.product,3))
+      let baseline
+      try{baseline=await prepare(base,'baseline')}catch(error){console.error('Baseline build failed:',String(error?.message??error))}
+      await attempt('data.compatibility.'+suffix,'L3',()=>runTests(candidate.root,candidate.runtime,suite.compatibility,1,{DELTA_DSH_BASELINE_ROOT:baseline.runtime}))
+      if(platform==='linux-x64')await attempt('performance.regression.linux','L3',()=>{
+        const before=[],after=[]
+        for(let i=0;i<3;i++){
+          before.push(runTests(baseline.root,baseline.runtime,suite.connection,3).milliseconds)
+          after.push(runTests(candidate.root,candidate.runtime,suite.connection,3).milliseconds)
+        }
+        console.log('Paired cold ACP timings',JSON.stringify({before,after}))
+        return assertPerformance(before,after)
+      })
+    }
+    return checks
+  }finally{
+    for(const worktree of worktrees.reverse()){
+      try{runGit(['worktree','remove','--force',worktree])}catch{ /* temporary directory only */ }
+    }
+    rmSync(temp,{recursive:true,force:true})
+  }
+}

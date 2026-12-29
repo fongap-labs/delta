@@ -1591,8 +1591,8 @@
       "reason": "no capability gap proven against the local surface; kept out of this round"
     },
     "@deepseek-ai/node-addon-system-linux-x64": {
-      "decision": "DEFER",
-      "reason": "no capability gap proven against the local surface; kept out of this round"
+      "decision": "KEEP",
+      "reason": "Linux x64-only native dependency of the already reviewed node-addon-system: locked 0.1.2 BSD-3-Clause package supplies Landlock and Node-API flock required for session persistence and sandboxing. Real Linux candidate startup/connection tests failed when this dependency was deferred; no additional plugin or permission is enabled."
     },
     "@deepseek-ai/node-addon-system-workspace": {
       "decision": "DEFER",

@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "patch_id": "dsh-client-0.4.0-rc.2-desktop-shortcut-storage-07",
+  "order": 7,
+  "target": "@deepseek-ai/dsh-client-shortcuts",
+  "version": "0.4.0-rc.2",
+  "reason": "Persist native keybindings through Delta desktop IPC because random loopback ports change browser localStorage origins.",
+  "risk": "Only the existing shortcuts storage adapter falls back to the authenticated desktop bridge; native browser localStorage behavior is unchanged without the bridge.",
+  "impact": "No new UI, protocol method, process or network exposure; desktop host stores one size-bounded JSON file under Data/Home.",
+  "upstream_status": "not-submitted",
+  "exit_condition": "Remove when upstream exposes an origin-independent desktop shortcut storage adapter.",
+  "tests": [
+    "native-settings-smoke.mjs",
+    "desktop-runtime.test.mjs"
+  ],
+  "absent_after": [],
+  "files": [
+    {
+      "path": "lib/client.js",
+      "baseline_sha256": "be6536ba4052d37adb182da0c52f1d2ec34b5b1f620eb1f415fc0ef329747327",
+      "patched_sha256": "1be6d03543be328af5e481dcb7c30d814553d1885043d02057da42d2320b65d2",
+      "edits": [
+        {
+          "file": "lib/client.js",
+          "find": "const persistence=new ShortcutPersistence({read:()=>window.localStorage.getItem(SHORTCUT_STORAGE_KEY),write:raw=>{window.localStorage.setItem(SHORTCUT_STORAGE_KEY,raw)}},`web`,platform,true,publish);",
+          "replace": "const bridge=window.deltaDesktop;const persistentBridge=bridge&&typeof bridge.readShortcutConfig===`function`&&typeof bridge.writeShortcutConfig===`function`;const persistence=new ShortcutPersistence({read:()=>persistentBridge?bridge.readShortcutConfig():window.localStorage.getItem(SHORTCUT_STORAGE_KEY),write:async raw=>{if(persistentBridge){if(!await bridge.writeShortcutConfig(raw))throw new Error(`desktop shortcut write failed`)}else window.localStorage.setItem(SHORTCUT_STORAGE_KEY,raw)}},`web`,platform,true,publish);"
+        }
+      ]
+    }
+  ]
+}

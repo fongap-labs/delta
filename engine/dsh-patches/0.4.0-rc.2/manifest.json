@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "engine": "dsh-v0.4.0-rc.2",
+  "version": "0.4.0-rc.2",
+  "rebased_from": "0.4.0-rc.1",
+  "patches": [
+    {
+      "order": 1,
+      "patch_id": "dsh-base-0.4.0-rc.2-prune-privacy-deps-01",
+      "file": "01-prune-base-privacy-deps.json",
+      "sha256": "72dea86492348e4005bb548765d97f6dce87b5316cd420259e74fa1288b1dba3",
+      "target": "@deepseek-ai/dsh-base",
+      "target_version": "0.4.0-rc.2"
+    },
+    {
+      "order": 2,
+      "patch_id": "dsh-llm-deepseek-0.4.0-rc.2-remove-anonymous-user-id-02",
+      "file": "02-remove-anonymous-user-id.json",
+      "sha256": "f654e516ec64105063cdf1787c3c59eabd112240de1365d7aa2a3a284dead17b",
+      "target": "@deepseek-ai/dsh-llm-deepseek",
+      "target_version": "0.4.0-rc.2"
+    },
+    {
+      "order": 3,
+      "patch_id": "dsh-web-0.4.0-rc.2-trim-to-local-native-ui-03",
+      "file": "03-trim-web-native-ui.json",
+      "sha256": "97929d2131b721b96f4f9d2a5e354ca6ee6781c88edbc9d41ac2a7e53c0a579e",
+      "target": "@deepseek-ai/dsh-web-app",
+      "target_version": "0.4.0-rc.2"
+    },
+    {
+      "order": 4,
+      "patch_id": "dsh-api-remotes-0.4.0-rc.2-trim-client-and-events-04",
+      "file": "04-trim-web-api-remotes.json",
+      "sha256": "f22b76307f14b2a7c52c20ddc4fa6ef9fd5ce587ca72e198d10d6bb453e4dab9",
+      "target": "@deepseek-ai/dsh-api-remotes",
+      "target_version": "0.4.0-rc.2"
+    },
+    {
+      "order": 5,
+      "patch_id": "dsh-session-0.4.0-rc.2-operations-05",
+      "file": "05-session-operations.json",
+      "sha256": "40bb78f9564e024728e10a7e334e7778298490e7a8867ac33a38185f1f9b921d",
+      "target": "@deepseek-ai/dsh-api-session-controller",
+      "target_version": "0.4.0-rc.2"
+    },
+    {
+      "order": 6,
+      "patch_id": "dsh-acp-0.4.0-rc.2-persisted-history-06",
+      "file": "06-acp-persisted-history.json",
+      "sha256": "f4e2d614fa98ca4601b50d2c20c9c6e7bf1549ff38ecb1fdcb3faf1d97b88529",
+      "target": "@deepseek-ai/dsh-acp",
+      "target_version": "0.4.0-rc.2"
+    },
+    {
+      "order": 7,
+      "patch_id": "dsh-client-0.4.0-rc.2-desktop-shortcut-storage-07",
+      "file": "07-desktop-shortcut-storage.json",
+      "sha256": "6dfd0f6ea7e0cce64476ff91b64b765789d8f0f0252867022d2fe1fe120d001c",
+      "target": "@deepseek-ai/dsh-client-shortcuts",
+      "target_version": "0.4.0-rc.2"
+    },
+    {
+      "order": 8,
+      "patch_id": "dsh-entry-customization-0.4.0-rc.2-use-approved-standard-preset-08",
+      "file": "08-entry-creator-approved-preset.json",
+      "sha256": "163fa1bd0151913c1161c820cb90818268c438ac6b713b049b41eaa0dba45f9d",
+      "target": "@deepseek-ai/dsh-client-ui-entry-customization",
+      "target_version": "0.4.0-rc.2"
+    },
+    {
+      "order": 9,
+      "patch_id": "dsh-session-title-llm-0.4.0-rc.2-primary-default-09",
+      "file": "09-session-title-primary-default.json",
+      "sha256": "91aeed3522b50d2576207183d012b4006e6bf785ad6d99dfdc9c57f1ea3d1f92",
+      "target": "@deepseek-ai/dsh-session-title-llm",
+      "target_version": "0.4.0-rc.2"
+    },
+    {
+      "order": 10,
+      "patch_id": "dsh-fs-0.4.0-rc.2-private-text-creation-10",
+      "file": "10-private-text-creation.json",
+      "sha256": "bc87d7dc260d835c4e707ec6203f50996586f4916f509de02a37a4762baf4fb5",
+      "target": "@deepseek-ai/dsh-util-file-operations",
+      "target_version": "0.4.0-rc.2"
+    }
+  ],
+  "reviewed_source": {
+    "baseline_commit": "a27af8b2726eccfcbdbffc1c79b5100248bb81bc",
+    "candidate_commit": "29eacede0b60be1d4943f53ab40854d55a207ffd",
+    "artifact_digest": "sha256:133eac8e5a8d5b85da6c9d8f1c1197d0d6390f3837a6c80b3d9fc2ed28e66c07",
+    "source_diff_sha256": "sha256:992a8bb0ef4991802790567836c972c0399ad3f199e54ad0107104c77a95c847"
+  }
+}

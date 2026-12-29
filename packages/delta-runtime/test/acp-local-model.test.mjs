@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
-import { copyFileSync, existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -126,7 +126,12 @@ async function closeServer(server) {
   })
 }
 
-test('real DSH denies, allows once, re-prompts on overwrite, cancels and exits cleanly', { skip }, () => runTurn())
+test('real DSH denies, allows once, re-prompts on overwrite, cancels and exits cleanly', { skip }, async () => {
+  // Test the shipped host boundary under a common permissive parent mask; never mask the regression inside the probe.
+  if (process.platform === 'win32') return runTurn()
+  const previous = process.umask(0o022)
+  try { await runTurn() } finally { process.umask(previous) }
+})
 
 async function runTurn(portable) {
   const runtimeRoot = portable?.runtimeRoot ?? process.env.DELTA_DSH_CANDIDATE_ROOT
@@ -233,6 +238,7 @@ async function runTurn(portable) {
     assert.equal((await client.prompt(session.sessionId, 'Allow the test write once.')).stopReason, 'end_turn')
     assert.equal(permissionRequests.length, 2)
     assert.equal(readFileSync(marker, 'utf8'), content)
+    if (process.platform !== 'win32') assert.equal(statSync(marker).mode & 0o777, 0o600, 'Approved new text files must retain owner-only permissions')
 
     content = 'unapproved overwrite'
     nextResponseIsToolCall = true
