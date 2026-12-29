@@ -61,9 +61,27 @@ try {
   if ($env:DELTA_DSH_TARBALL) {
     $prepareArgs += @('--tarball', $env:DELTA_DSH_TARBALL)
   }
+  elseif (-not $effectiveSource -and $env:CI -eq 'true' -and $env:CENTRAL_CI_AW_ROOT) {
+    # A clean central runner has no developer cache. The preparer verifies the
+    # locked archive digest before extraction and the install tree before use.
+    $lock = Get-Content -Raw -LiteralPath (Join-Path $repoRoot 'engine/lock.json') | ConvertFrom-Json
+    $dshVersion = [string]$lock.engine.version
+    if ($dshVersion -cnotmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') {
+      throw 'Invalid DSH archive version.'
+    }
+    $archive = Join-Path $workRoot 'dsh.tgz'
+    $uri = "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-$dshVersion.tgz"
+    Invoke-WebRequest -Uri $uri -OutFile $archive -MaximumRedirection 0 -TimeoutSec 120
+    $prepareArgs += @('--tarball', $archive)
+  }
   & $nodeExe @prepareArgs
   if ($LASTEXITCODE -ne 0) {
     throw "DSH runtime preparation failed with exit $LASTEXITCODE."
+  }
+
+  if ($env:CI -eq 'true' -and $env:CENTRAL_CI_AW_ROOT) {
+    & pnpm.cmd --dir (Join-Path $repoRoot 'apps\desktop') install --frozen-lockfile --ignore-scripts
+    if ($LASTEXITCODE -ne 0) { throw 'Desktop dependency installation failed.' }
   }
 
   & $nodeExe (Join-Path $repoRoot 'apps\desktop\scripts\package-delta-portable.mjs') `
