@@ -1,6 +1,6 @@
 /** Real product acceptance. Never publish, write a branch, or use a live model/key. */
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { performance } from 'node:perf_hooks'
@@ -47,6 +47,20 @@ export function assertPerformance(baseline,candidate){
   if(c>Math.max(b*1.25,b+500))throw new Error(`Cold ACP suite regression: baseline ${b} ms; candidate ${c} ms`)
   return {baseline_ms:b,candidate_ms:c}
 }
+function buildProduct(target){
+  // Older benchmarks can still carry their runnable entrypoints in Git.
+  if(existsSync(join(target,'packages/delta-runtime/src/index.mjs'))) return
+  const {packageManager}=JSON.parse(readFileSync(join(target,'package.json'),'utf8'))
+  if(!/^pnpm@\d+\.\d+\.\d+$/.test(packageManager)) throw new Error('Missing pinned pnpm for product build')
+  const install=directory=>{
+    const args=['exec','--yes',`--package=${packageManager}`,'--','pnpm','install','--frozen-lockfile','--ignore-scripts']
+    if(platform==='windows-x64') checked('cmd.exe',['/d','/s','/c',`npm ${args.join(' ')}`],directory)
+    else checked('npm',args,directory)
+  }
+  install(target)
+  install(join(target,'apps/desktop'))
+  checked(process.execPath,['scripts/product-types.mjs','--write'],target)
+}
 export async function validateRuntime({root,base,head,tier}){
   const temp=mkdtempSync(join(tmpdir(),'dsh-runtime-validation-'))
   const worktrees=[]
@@ -56,6 +70,7 @@ export async function validateRuntime({root,base,head,tier}){
     const target=join(temp,label)
     runGit(['worktree','add','--detach',target,ref])
     worktrees.push(target)
+    buildProduct(target)
     const lock=JSON.parse(readFileSync(join(target,'engine/lock.json'),'utf8'))
     const tarball=join(temp,label+'.tgz')
     await downloadArchive(lock.engine.version,lock.source.tarball_integrity,tarball)

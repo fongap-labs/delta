@@ -20,9 +20,10 @@
     "maxWebStartupOutputBytes": 16384
   },
   "scripts": {
-    "test": "node --test tests/*.test.mjs",
+    "test": "pnpm --dir ../.. run build:product-types && node --test tests/*.test.mjs",
     "install:electron": "node scripts/install-electron-runtime.mjs",
-    "desktop": "electron ."
+    "desktop": "pnpm --dir ../.. run build:product-types && electron .",
+    "headless": "pnpm --dir ../.. run build:product-types 1>&2 && node resources/app/main.mjs --product-headless"
   },
   "devDependencies": {
     "electron": "45.8.2"

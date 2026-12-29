@@ -2,3 +2,10 @@
 node_modules/
 *.tgz
 apps/desktop/resources/app/ui-dist/
+
+# JavaScript emitted beside the authoritative product TypeScript.
+# Handwritten scripts and tests live outside these source directories.
+/packages/*/src/**/*.mjs
+/packages/*/src/**/*.cjs
+/apps/desktop/resources/app/**/*.mjs
+/apps/desktop/resources/app/**/*.cjs

@@ -192,11 +192,12 @@ test('portable checksum verifier rejects unlisted application files', async t =>
   await assert.rejects(checkChecksums(root), /DELTA_VERIFY_CHECKSUM_UNEXPECTED_FILE:App\/unlisted\.mjs/)
 })
 
-test('portable build verifies generated product entrypoints and excludes TypeScript implementation', () => {
+test('portable build generates and tests product entrypoints and excludes TypeScript implementation', () => {
   const source = readFileSync(join(desktopRoot, 'scripts', 'package-delta-portable.mjs'), 'utf8')
-  const verify = source.indexOf("join(repoRoot, 'scripts', 'product-types.mjs'), '--check'")
+  const generate = source.indexOf("join(repoRoot, 'scripts', 'product-types.mjs'), '--write'")
+  const test = source.indexOf("'--test', '--test-concurrency=1'")
   const assemble = source.indexOf("cloneDirectory(join(repoRoot, 'packages', 'delta-core', 'src')")
-  assert(verify >= 0 && verify < assemble)
+  assert(generate >= 0 && generate < test && test < assemble)
   for (const name of ['delta-core', 'delta-runtime', 'delta-adapter-dsh']) {
     const line = source.split('\n').find(line => line.startsWith(`cloneDirectory(join(repoRoot, 'packages', '${name}', 'src')`))
     assert(line?.includes(String.raw`name => !/\.[mc]ts$/.test(name)`), name)

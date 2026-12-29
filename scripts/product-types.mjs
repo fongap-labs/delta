@@ -1,5 +1,5 @@
 // Compile the authoritative TypeScript sources before shipping the established JS entrypoints.
-import { spawnSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -62,6 +62,13 @@ try {
     }
   }
   if (!generated.size) errors.push('No compiled product source found')
+  const tracked = execFileSync('git', ['ls-files', '-z', '--', ...units.map(unit => unit.output)], {
+    cwd: root, encoding: 'utf8', windowsHide: true,
+  }).split('\0')
+  for (const path of tracked) {
+    if (generated.has(path)) errors.push(`Generated entrypoint must not be tracked: ${path}`)
+  }
+  if (errors.length) throw new Error(errors.join('\n'))
   for (const [path, contents] of generated) {
     const target = join(root, path)
     if (mode === '--write') {

@@ -50,6 +50,11 @@ try {
   }
   New-Item -ItemType Directory -Force -Path $workRoot | Out-Null
 
+  & pnpm.cmd --dir $repoRoot install --frozen-lockfile --ignore-scripts
+  if ($LASTEXITCODE -ne 0) { throw 'Package test dependency installation failed.' }
+  & pnpm.cmd --dir (Join-Path $repoRoot 'apps\desktop') install --frozen-lockfile --ignore-scripts
+  if ($LASTEXITCODE -ne 0) { throw 'Desktop dependency installation failed.' }
+
   $prepareArgs = @(
     (Join-Path $repoRoot 'scripts\prepare-dsh-runtime.mjs'),
     '--output', $strictRoot
@@ -77,13 +82,6 @@ try {
   & $nodeExe @prepareArgs
   if ($LASTEXITCODE -ne 0) {
     throw "DSH runtime preparation failed with exit $LASTEXITCODE."
-  }
-
-  if ($env:CI -eq 'true' -and $env:CENTRAL_CI_AW_ROOT) {
-    & pnpm.cmd --dir $repoRoot install --frozen-lockfile --ignore-scripts
-    if ($LASTEXITCODE -ne 0) { throw 'Package test dependency installation failed.' }
-    & pnpm.cmd --dir (Join-Path $repoRoot 'apps\desktop') install --frozen-lockfile --ignore-scripts
-    if ($LASTEXITCODE -ne 0) { throw 'Desktop dependency installation failed.' }
   }
 
   if ($env:CI -eq 'true' -and $env:CENTRAL_CI_AW_ROOT) {

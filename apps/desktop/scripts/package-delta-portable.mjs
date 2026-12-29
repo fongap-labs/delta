@@ -92,13 +92,11 @@ if (desktopManifest.deltaReleaseVersion !== releaseVersion) {
 const expectedNode = readFileSync(join(repoRoot, '.node-version'), 'utf8').trim()
 const actualNode = run(process.execPath, ['--version']).stdout.trim().replace(/^v/, '')
 if (actualNode !== expectedNode) fail(`Node version mismatch: project=${expectedNode} running=${actualNode}`)
-// Verify the exact compiled product entries before assembling any runtime artifacts.
-run(process.execPath, [join(repoRoot, 'scripts', 'product-types.mjs'), '--check'], { cwd: repoRoot, stdio: 'inherit' })
+// Strictly check and regenerate the product entries before any staging.
+run(process.execPath, [join(repoRoot, 'scripts', 'product-types.mjs'), '--write'], { cwd: repoRoot, stdio: 'inherit' })
 const licensePath = option('--node-license', process.env.DELTA_NODE_LICENSE || join(dirname(process.execPath), 'LICENSE'))
 if (!existsSync(licensePath)) fail('Set DELTA_NODE_LICENSE to LICENSE from the pinned Node win-x64 ZIP.')
 const nodeLicense = readNodeLicense(licensePath, expectedNode)
-run(process.execPath, [join(desktopRoot, 'scripts', 'install-electron-runtime.mjs')], { cwd: desktopRoot })
-if (!existsSync(join(electronDist, 'electron.exe'))) fail('Electron Windows x64 runtime is missing.')
 if (!existsSync(brandIcon)) fail('Delta Windows icon is missing.')
 for (const requiredPath of [
   join(dshRuntime, 'package', 'lib', 'bin.js'),
@@ -129,6 +127,16 @@ for (const file of JSON.parse(patchData).files) {
   const source = join(dshRuntime, 'node_modules', sessionPatch.target, file.path)
   if (digest(readFileSync(source)) !== file.patched_sha256) fail('Native session controller digest mismatch.')
 }
+
+// Exercise the generated files against the locked, prepared runtime before copying them.
+run(process.execPath, [
+  '--test', '--test-concurrency=1', 'packages/*/test/*.test.mjs', 'apps/desktop/tests/*.test.mjs',
+], {
+  cwd: repoRoot, stdio: 'inherit',
+  env: { ...process.env, DELTA_DSH_CANDIDATE_ROOT: join(dshRuntime, 'package') },
+})
+run(process.execPath, [join(desktopRoot, 'scripts', 'install-electron-runtime.mjs')], { cwd: desktopRoot })
+if (!existsSync(join(electronDist, 'electron.exe'))) fail('Electron Windows x64 runtime is missing.')
 
 const git = gitArgs => run('git', gitArgs, { cwd: repoRoot }).stdout.trim()
 const sourceCommit = option('--source-commit') ?? git(['rev-parse', 'HEAD'])
