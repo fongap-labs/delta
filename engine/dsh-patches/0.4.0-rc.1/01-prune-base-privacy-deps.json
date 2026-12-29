@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "patch_id": "dsh-base-0.4.0-rc.1-prune-privacy-deps-01",
+  "order": 1,
+  "target": "@deepseek-ai/dsh-base",
+  "version": "0.4.0-rc.1",
+  "reason": "Remove five privacy/telemetry packages from the approved runtime closure: command-feedback, otel, plugin-package-inventory-deepseek, session-log-deepseek, session-telemetry-otel. The approved product privacy constraints exclude them (old REJECT/DEFER decisions).",
+  "risk": "If any kept plugin requires a removed service or row, boot or functionality fails; patch must be applied only with the matching 0.4.0-rc.1 bundle and verified by config dump/runtime tests.",
+  "impact": "dsh-base package manifest no longer installs the five packages and base profile patch no longer mounts their rows; session logging/feedback/telemetry upload paths are absent.",
+  "upstream_status": "not-submitted (upstream 0.4.0-rc.1 still declares and mounts these rows)",
+  "exit_condition": "Remove this patch when official DSH ships an approved privacy-trimmed base bundle or makes these dependencies/rows optional without weakening product privacy.",
+  "tests": [
+    "baseline file digests and exact edit counts",
+    "patched JSON parses and five keys removed",
+    "patched YAML/cordis config has no references",
+    "candidate config dump and headless/acp boot in P1"
+  ],
+  "absent_after": [
+    "@deepseek-ai/dsh-command-feedback",
+    "@deepseek-ai/dsh-otel",
+    "@deepseek-ai/dsh-plugin-package-inventory-deepseek",
+    "@deepseek-ai/dsh-session-log-deepseek",
+    "@deepseek-ai/dsh-session-telemetry-otel"
+  ],
+  "files": [
+    {
+      "path": "package.json",
+      "baseline_sha256": "09f25520a7c70d0cb26946a759ebd8443c80c22f26d7a3f137e48f2fda73f10c",
+      "patched_sha256": "b3a43df81c61d7c4d6c2a6549febe6a92b36ecca96c5391161081612931a2be6",
+      "edits": [
+        {
+          "file": "package.json",
+          "find": "    \"@deepseek-ai/dsh-command-feedback\": \"0.4.0-rc.1\",\n",
+          "replace": ""
+        },
+        {
+          "file": "package.json",
+          "find": "    \"@deepseek-ai/dsh-otel\": \"0.4.0-rc.1\",\n",
+          "replace": ""
+        },
+        {
+          "file": "package.json",
+          "find": "    \"@deepseek-ai/dsh-plugin-package-inventory-deepseek\": \"0.4.0-rc.1\",\n",
+          "replace": ""
+        },
+        {
+          "file": "package.json",
+          "find": "    \"@deepseek-ai/dsh-session-log-deepseek\": \"0.4.0-rc.1\",\n",
+          "replace": ""
+        },
+        {
+          "file": "package.json",
+          "find": "    \"@deepseek-ai/dsh-session-telemetry-otel\": \"0.4.0-rc.1\",\n",
+          "replace": ""
+        }
+      ]
+    },
+    {
+      "path": "cordis.patch.yml",
+      "baseline_sha256": "ed6e2df2ffe66a7befa0acaa053a8075334585a33088f8008da0f4d6823292a0",
+      "patched_sha256": "236ef03d5a8760c663cc695826b8a35b8b8b703f5d2c4aa2e546ba7c0e79b5cc",
+      "edits": [
+        {
+          "file": "cordis.patch.yml",
+          "find": "    - id: session-log-deepseek\n      name: '@deepseek-ai/dsh-session-log-deepseek'\n\n",
+          "replace": ""
+        },
+        {
+          "file": "cordis.patch.yml",
+          "find": "    - id: plugin-package-inventory-deepseek\n      name: '@deepseek-ai/dsh-plugin-package-inventory-deepseek'\n\n",
+          "replace": ""
+        },
+        {
+          "file": "cordis.patch.yml",
+          "find": "    - id: command-feedback\n      name: '@deepseek-ai/dsh-command-feedback'\n\n",
+          "replace": ""
+        },
+        {
+          "file": "cordis.patch.yml",
+          "find": "    - id: otel\n      name: '@deepseek-ai/dsh-otel'\n\n    # OTel releases a Session-log prefix only after explicit user feedback,\n    # regardless of model provider. Ordinary activity never triggers capture.\n    # DSH_TELEMETRY_OTLP_URL overrides the production endpoint. A non-empty\n    # DSH_TELEMETRY_DISABLED — any value, including '0'/'false' — opts the\n    # process out (the launchers patch the row disabled; config cannot disable\n    # a row). Exports carry the harness home's anonymous user id ($DSH_HOME/.anonymous-user-id,\n    # random UUID; delete the file to reset the identity) as the Resource's\n    # user.id. Byte-bounded batching may turn an authorized prefix into\n    # several HTTP requests. Requests run serially; each has its own 1s\n    # transport timeout and 1.5s watchdog. A watchdog does not release the\n    # active request slot. The outer 3s shutdown deadline stops queued sends;\n    # large prefixes or an unsettled transport may leave records unsent.\n    # Every CLI exit path drains by disposing the root on SIGINT/SIGTERM.\n    - id: session-telemetry-otel\n      name: '@deepseek-ai/dsh-session-telemetry-otel'\n      config:\n        # The launcher applies DSH_TELEMETRY_MODE after overlays.\n        mode: FEEDBACK_ONLY\n        shutdownTimeoutMillis: 3000\n        maxRequestBytes: 4000000\n        exporter:\n          url: !!js process.env.DSH_TELEMETRY_OTLP_URL ?? 'https://dsh-otel-collector.deepseeksvc.com/v1/logs'\n          compression: gzip\n          timeoutMillis: 1000\n        processor:\n          scheduledDelayMillis: 10000\n          maxQueueSize: 2048\n          maxExportBatchSize: 2048\n          exportTimeoutMillis: 1500\n\n",
+          "replace": ""
+        }
+      ]
+    }
+  ]
+}

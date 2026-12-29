@@ -1,0 +1,2 @@
+engine/dsh-dependencies/*/package-lock.json text eol=lf
+engine/dsh-patches/**/*.json text eol=lf

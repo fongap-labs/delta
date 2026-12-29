@@ -1,7 +1,11 @@
 {
   "schemaVersion": 1,
-  "upstreamTag": "dsh-v0.3.0-rc.5",
+  "upstreamTag": "dsh-v0.4.0-rc.1",
   "decisions": {
+    "@deepseek-ai/cordis": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-01.md): Cordis lifecycle/DI framework imported by 133 installed packages; required for profile boot and plugin runtime."
+    },
     "@deepseek-ai/cordis-element": {
       "decision": "DEFER",
       "reason": "no capability gap proven against the local surface; kept out of this round"
@@ -9,6 +13,10 @@
     "@deepseek-ai/cordis-fetch-file": {
       "decision": "DEFER",
       "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@deepseek-ai/cordis-plugin-group": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): Cordis nested plugin group required by the approved standard preset compaction group."
     },
     "@deepseek-ai/cordis-plugin-hmr": {
       "decision": "DEFER",
@@ -38,6 +46,50 @@
       "decision": "DEFER",
       "reason": "no capability gap proven against the local surface; kept out of this round"
     },
+    "@deepseek-ai/cordis-plugin-include": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-01.md): Profile include and YAML patch parsing used by app-boot, preset registry and config editor."
+    },
+    "@deepseek-ai/cordis-plugin-loader": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-01.md): Core plugin loader/EntryTree used by app-boot and settings; protected by official bundle management."
+    },
+    "@deepseek-ai/cordis-plugin-timer": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-01.md): std:timer service mounted by default headless/web/acp profiles and injected by hmr."
+    },
+    "@deepseek-ai/cosmokit": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): shared utility library required by Cordis/DSH core runtime; no networking or device identity."
+    },
+    "@deepseek-ai/dsh-acp-app": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-01.md): Official ACP profile startup/stdin provider required for the product ACP runtime path."
+    },
+    "@deepseek-ai/dsh-action-cards": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-agent": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): local Agent interface, registry and event vocabulary consumed by the session controller and native session UI."
+    },
+    "@deepseek-ai/dsh-agent-default-model": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): default model selection shared by approved Agent entry points and the model-selection UI."
+    },
+    "@deepseek-ai/dsh-agent-instructions": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-02.md): Workspace AGENTS.md/CLAUDE.md instruction context mounted in all base profiles; file and prompt-injection controls required."
+    },
+    "@deepseek-ai/dsh-agent-preset": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-02.md): Declares Agent capability presets used by web/sdk/cua compositions; preset rows require cut review."
+    },
+    "@deepseek-ai/dsh-agent-preset-registry": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
     "@deepseek-ai/dsh-agent-tool-presentation": {
       "decision": "REJECT",
       "reason": "deprecated compatibility selector removed in P7; shipped profiles mount the tool-executor-native and tool-executor-ptc plugins directly"
@@ -46,73 +98,489 @@
       "decision": "REJECT",
       "reason": "privacy/autonomy or experimental scope excluded by product constraints"
     },
+    "@deepseek-ai/dsh-api-gateway": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-api-job-controller": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-api-remotes": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-api-session-controller": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-api-settings-controller": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-api-terminal-controller": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH native Desktop UI restoration): provides the explicitly user-operated interactive terminal Remote. Shell commands run with the OS user permissions and are not Agent-sandboxed; keep out of Agent tool scope and require real Windows terminal acceptance."
+    },
+    "@deepseek-ai/dsh-api-workspace-controller": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-api-workspace-files": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-app-boot": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-02.md): Shared profile boot library imported by root launcher and eight packages; boot security controls required."
+    },
     "@deepseek-ai/dsh-app-cast": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-atomic-write": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-02.md): Atomic file replacement and writer locking used by credentials, config, plugins and CUA writers."
+    },
+    "@deepseek-ai/dsh-attachment": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): durable immutable local attachment storage seam consumed by the approved attachment UI."
+    },
+    "@deepseek-ai/dsh-auxiliary-model": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): auxiliary model selection for session titles and other user-session tasks; no background telemetry or device identity."
+    },
+    "@deepseek-ai/dsh-base": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-02.md): Official shared core profile bundle; conditional on an approved cut that removes rejected rows."
     },
     "@deepseek-ai/dsh-benchmarks": {
       "decision": "DEFER",
       "reason": "no capability gap proven against the local surface; kept out of this round"
     },
+    "@deepseek-ai/dsh-brand": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-chunked-list": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): persistent local append-only chunked list with bounded JSON checkpoints for session storage."
+    },
+    "@deepseek-ai/dsh-client-commands": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-connection": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-file-upload": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-hmr": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-client-input-trigger": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-locale": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-modules": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
     "@deepseek-ai/dsh-client-product-analytics": {
       "decision": "REJECT",
       "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-client-remote-connection": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-client-resources": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-script-realm": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
     },
     "@deepseek-ai/dsh-client-script-realm-iframe": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
     },
+    "@deepseek-ai/dsh-client-shortcuts": {
+      "decision": "KEEP",
+      "reason": "KEEP (required by the user-authorized DSH native Web UI composition): provides the shared shortcut service required by native workspace/sidebar UI. No market, dynamic runner, feedback, session-reference, or remote-pairing service is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-account-notifications": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-client-ui-action-cards": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-client-ui-agent-preset": {
+      "decision": "DEFER",
+      "reason": "DEFER (user-authorized P0C review, evidence/p0c/unmatched-03.md): DSH web-only Agent preset UI surface; product uses shared delta-ui and unified product API."
+    },
+    "@deepseek-ai/dsh-client-ui-agent-team": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-client-ui-approval": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-attachment": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-brand-official": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-client-ui-chat": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-code-viewer": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-client-ui-commands": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-connector-account": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
     "@deepseek-ai/dsh-client-ui-connectors": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-client-ui-context-menu": {
+      "decision": "KEEP",
+      "reason": "KEEP (required by the user-authorized DSH native Web UI composition): provides local context-menu service required by the native workspace and right sidebar UI. No market, dynamic runner, feedback, session-reference, or remote-pairing service is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-conversation": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-cordis": {
+      "decision": "DEFER",
+      "reason": "DEFER (user-authorized P0C review, evidence/p0c/unmatched-03.md): DSH web-only dynamic-plugin developer card; not required for core ACP/headless and is a privileged UI surface."
+    },
+    "@deepseek-ai/dsh-client-ui-creation-recommendations": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-client-ui-deliverables": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
     },
     "@deepseek-ai/dsh-client-ui-device-info": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
     },
+    "@deepseek-ai/dsh-client-ui-directory-picker-browse": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-directory-picker-native": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-dockkit": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-entry-customization": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH native Desktop UI restoration): restores the existing More-menu entry customization and Creator draft navigation in the native UI; it is not a plugin marketplace or a second plugin runtime."
+    },
     "@deepseek-ai/dsh-client-ui-exec-host": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-client-ui-file-actions": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-client-ui-file-drag": {
+      "decision": "KEEP",
+      "reason": "KEEP (required by the user-authorized DSH native Web UI composition): provides local file-drop service required by native chat attachments. No market, dynamic runner, feedback, session-reference, or remote-pairing service is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-goal": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
     },
     "@deepseek-ai/dsh-client-ui-im-connector": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
     },
+    "@deepseek-ai/dsh-client-ui-input-trigger": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-jobs": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-layout": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
     "@deepseek-ai/dsh-client-ui-message-feedback": {
       "decision": "REJECT",
       "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-client-ui-model-selection": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
     },
     "@deepseek-ai/dsh-client-ui-office-frame-forwarding": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
     },
-    "@deepseek-ai/dsh-client-ui-react": {
+    "@deepseek-ai/dsh-client-ui-open-in-app": {
       "decision": "DEFER",
-      "reason": "out of this refactor round; tracked for a later scoped review"
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-client-ui-permission-presets": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-plan": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-client-ui-plugin-manager": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH native Desktop UI restoration): restores the local Plugins page for installed-bundle lifecycle and settings. Install/update network access remains user initiated; the separate plugin-market package and market Remote stay excluded."
+    },
+    "@deepseek-ai/dsh-client-ui-plugin-market": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
+    },
+    "@deepseek-ai/dsh-client-ui-plugin-recommendations": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-client-ui-primitives": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-react": {
+      "decision": "KEEP",
+      "reason": "KEEP only as a required local UI/authentication dependency; do not mount device-directory, device-info, remote-connection, or pairing services."
     },
     "@deepseek-ai/dsh-client-ui-read-aloud": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
     },
-    "@deepseek-ai/dsh-client-ui-responsive": {
+    "@deepseek-ai/dsh-client-ui-reference": {
       "decision": "DEFER",
-      "reason": "out of this refactor round; tracked for a later scoped review"
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-client-ui-renderer": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-responsive": {
+      "decision": "KEEP",
+      "reason": "KEEP (required by the user-authorized DSH native Web UI composition): provides responsive UI state required by native sidebar and dock UI. No market, dynamic runner, feedback, session-reference, or remote-pairing service is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-schedule": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-secret-mask": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-session": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-session-panel": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-client-ui-session-status": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-settings": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-settings-account": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-client-ui-settings-agent-loop": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-client-ui-settings-general": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-settings-models": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
     },
     "@deepseek-ai/dsh-client-ui-settings-session-log": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
     },
+    "@deepseek-ai/dsh-client-ui-settings-shell": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-client-ui-settings-subagent": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-client-ui-settings-web-search": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-client-ui-shortcuts": {
+      "decision": "KEEP",
+      "reason": "KEEP (required by the user-authorized DSH native Web UI composition): provides keyboard shortcut UI integrations used by the native shell. No market, dynamic runner, feedback, session-reference, or remote-pairing service is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-sidebar": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-sidebar-browser": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH native Desktop UI restoration): restores the Desktop right-sidebar browser tabs. Navigation is user initiated, and visited content receives no Electron or Node bridge."
+    },
+    "@deepseek-ai/dsh-client-ui-sidebar-documentpreview": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-client-ui-sidebar-files": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized native DSH Web UI): supplies the workspace file-tree surface registered by the active sidebar/workspace rows; the composition contains no file drag, remote pairing, or external sync module."
+    },
+    "@deepseek-ai/dsh-client-ui-sidebar-right": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-sidebar-terminal": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH native Desktop UI restoration): restores interactive terminal tabs for direct user operation. The terminal uses OS-user permissions rather than Agent permissions; no terminal Agent tool is enabled."
+    },
     "@deepseek-ai/dsh-client-ui-sidechat": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-client-ui-skill": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
     },
     "@deepseek-ai/dsh-client-ui-slot-inspector": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
     },
+    "@deepseek-ai/dsh-client-ui-slots": {
+      "decision": "KEEP",
+      "reason": "KEEP (required by the user-authorized DSH native Web UI composition): provides the shared UI slot registry required by all native client modules. No market, dynamic runner, feedback, session-reference, or remote-pairing service is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-subagent": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-client-ui-theme": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-client-ui-tool": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-client-ui-trajectory": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-client-ui-user-questions": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-client-ui-workspace": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-cmdline": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-03.md): Immutable CLI handoff and exit/readiness services used by five app binaries including ACP."
+    },
+    "@deepseek-ai/dsh-command-compact": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-03.md): Official /compact command mounted in base and web presets for long-session compaction."
+    },
     "@deepseek-ai/dsh-command-feedback": {
       "decision": "REJECT",
       "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-command-goal": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-03.md): Official /goal command mounted in base and web presets for durable same-session goals."
+    },
+    "@deepseek-ai/dsh-commands": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): plugin-owned command registry for the native command UI; its builtin catalog only names feedback as a type string and never imports it."
+    },
+    "@deepseek-ai/dsh-compaction": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): abstract local compaction seam used by the approved compaction-basic preset group."
+    },
+    "@deepseek-ai/dsh-compaction-basic": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-04.md): Base-mounted token-pressure compaction policy and summarization backend."
+    },
+    "@deepseek-ai/dsh-compaction-image-offload": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): local image placeholder/offload support for image-capable model routes; no external upload service."
+    },
+    "@deepseek-ai/dsh-compaction-tool-result-pruner": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-04.md): Base-mounted deterministic model-free pruning of oversized tool results."
+    },
+    "@deepseek-ai/dsh-computer-use": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-config-editor": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): local plugin configuration persistence through profile patches; no remote configuration fetch."
+    },
+    "@deepseek-ai/dsh-cordis-client-runner": {
+      "decision": "DEFER",
+      "reason": "DEFER (user-authorized P0C review, evidence/p0c/unmatched-04.md): Web-only dynamic browser plugin runtime with new Function/WebSocket surface; product UI uses delta-ui."
+    },
+    "@deepseek-ai/dsh-cordis-host-runner": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-creation-recommendations": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-credentials": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
     },
     "@deepseek-ai/dsh-cua": {
       "decision": "DEFER",
@@ -138,13 +606,25 @@
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
     },
+    "@deepseek-ai/dsh-deliverable-file-references": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-deque": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
     "@deepseek-ai/dsh-desktop-publisher": {
       "decision": "REJECT",
       "reason": "privacy/autonomy or experimental scope excluded by product constraints"
     },
     "@deepseek-ai/dsh-device-hub": {
-      "decision": "DEFER",
-      "reason": "out of this refactor round; tracked for a later scoped review"
+      "decision": "KEEP",
+      "reason": "KEEP only as a required local UI/authentication dependency; do not mount device-directory, device-info, remote-connection, or pairing services."
+    },
+    "@deepseek-ai/dsh-error": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
     },
     "@deepseek-ai/dsh-exec-host": {
       "decision": "DEFER",
@@ -322,6 +802,14 @@
       "decision": "REJECT",
       "reason": "privacy/autonomy or experimental scope excluded by product constraints"
     },
+    "@deepseek-ai/dsh-file-reference": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-file-reference-local": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
     "@deepseek-ai/dsh-forge-gitlab": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
@@ -330,13 +818,49 @@
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
     },
+    "@deepseek-ai/dsh-fs": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): abstract local filesystem capability seam consumed by the approved tool-fs and tool-fs-search."
+    },
     "@deepseek-ai/dsh-fs-exec-host": {
-      "decision": "DEFER",
-      "reason": "no capability gap proven against the local surface; kept out of this round"
+      "decision": "KEEP",
+      "reason": "KEEP: closure resolution; execution-host filesystem dependency required by tool-fs and skill-filesystem. (user-authorized closure resolution, evidence/p0c/closure-update.md)"
+    },
+    "@deepseek-ai/dsh-fs-local": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-04.md): Local filesystem backend required by fs-sandbox; must be composed with sandbox/approval policy."
+    },
+    "@deepseek-ai/dsh-fs-patch": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): pure local patch parser and LF text updater used by filesystem editing tools."
     },
     "@deepseek-ai/dsh-fs-ssh": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-goal": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-04.md): Base-mounted event-sourced durable goal state service for Autonomy and /goal."
+    },
+    "@deepseek-ai/dsh-goal-round-driver": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-05.md): Base-mounted driver for unattended goal rounds; product authorization, cancellation and budget tests required."
+    },
+    "@deepseek-ai/dsh-harness-dev-context": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-headless": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-05.md): Official headless profile bundle and one-shot runner required for the Headless product form."
+    },
+    "@deepseek-ai/dsh-hmr": {
+      "decision": "KEEP",
+      "reason": "KEEP: closure resolution; required by dsh-base package dependency. Headless/acp keep the row disabled; enabling requires approval. (user-authorized closure resolution, evidence/p0c/closure-update.md)"
+    },
+    "@deepseek-ai/dsh-home-paths": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-05.md): Shared DSH/Agent home path helpers used by 13 packages; preserve portable data layout compatibility."
     },
     "@deepseek-ai/dsh-hook-protocol": {
       "decision": "DEFER",
@@ -350,13 +874,53 @@
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
     },
+    "@deepseek-ai/dsh-host-authentication-token": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-host-directory-picker": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): abstract local workspace-directory picking seam consumed by the approved directory-picker rows."
+    },
+    "@deepseek-ai/dsh-host-directory-picker-auto": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-host-directory-picker-browse": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-host-directory-picker-native": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
     "@deepseek-ai/dsh-host-environment": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
     },
+    "@deepseek-ai/dsh-host-frontend-static": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-host-open-in-app": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-host-plugin-inventory": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH native Desktop UI restoration): exposes a read-only projection of the local Loader plugin state required by the Plugins page; it does not publish or sync the inventory."
+    },
     "@deepseek-ai/dsh-host-product-telemetry-otel": {
       "decision": "DEFER",
       "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@deepseek-ai/dsh-host-webserver": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-http-proxy": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-05.md): Launcher-installed outbound proxy policy for Node fetch; egress and credential-redaction tests required."
     },
     "@deepseek-ai/dsh-im": {
       "decision": "DEFER",
@@ -386,21 +950,121 @@
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
     },
+    "@deepseek-ai/dsh-jobs": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): local background job registry with owner isolation consumed by the approved jobs UI and tool-jobs."
+    },
+    "@deepseek-ai/dsh-jobs-local": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-06.md): Base-mounted process-local background job registry used by bash/pwsh tools."
+    },
+    "@deepseek-ai/dsh-latest-reminder": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
+    },
+    "@deepseek-ai/dsh-launch-environment": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-06.md): Root/app-boot launch environment snapshot with source ordering used by credentials and providers; secret handling tests required."
+    },
+    "@deepseek-ai/dsh-lazy-require": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the user-authorized terminal UI): caller-relative lazy loading for the literal subprocess provider dependency; failed loads are retryable and the package has no network behavior."
+    },
+    "@deepseek-ai/dsh-linear": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
+    },
+    "@deepseek-ai/dsh-llm": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
     "@deepseek-ai/dsh-llm-mock": {
       "decision": "DEFER",
       "reason": "no capability gap proven against the local surface; kept out of this round"
+    },
+    "@deepseek-ai/dsh-llm-retry": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): provider-routed LLM retry policy for user-configured model endpoints; no session-trace attachment."
+    },
+    "@deepseek-ai/dsh-mcp-account": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-mcp-client": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-06.md): Official MCP client bridge required for MCP connectivity; no server enabled by default, security tests required."
+    },
+    "@deepseek-ai/dsh-mcp-manager": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-mcp-resources": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-06.md): Base-mounted scoped MCP resource discovery/reading tools; untrusted resource content controls required."
     },
     "@deepseek-ai/dsh-message-feedback": {
       "decision": "REJECT",
       "reason": "privacy/autonomy or experimental scope excluded by product constraints"
     },
+    "@deepseek-ai/dsh-message-quotes": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized native DSH Web UI): supplies the core chat text-selection quote interaction used by the shipped Web frontend; it handles selected message text locally and does not provide session-reference, analytics, or feedback services."
+    },
+    "@deepseek-ai/dsh-native-command": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): shell-free local command and path-opening helpers; desktop detection serves local file opening only, no pairing or network."
+    },
+    "@deepseek-ai/dsh-notion": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
+    },
     "@deepseek-ai/dsh-office-frame-forwarding-bundle": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
     },
+    "@deepseek-ai/dsh-office-kit": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-official-bundles": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-06.md): Profile templates and official bundle metadata required by launcher/app-boot; approved cut must filter excluded bundles."
+    },
+    "@deepseek-ai/dsh-openapi": {
+      "decision": "KEEP",
+      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
+    },
     "@deepseek-ai/dsh-otel": {
       "decision": "REJECT",
       "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-output-retention": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): bounded local text/item retention primitive used for output trimming; no upload."
+    },
+    "@deepseek-ai/dsh-package-manifest": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): type-only declarations for package.json.dsh fields used by the local plugin/loader contract; no runtime service."
+    },
+    "@deepseek-ai/dsh-permission-presets": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-persona": {
+      "decision": "DEFER",
+      "reason": "DEFER (user-authorized P0C review, evidence/p0c/unmatched-07.md): Prompt-only persona row used only by DSH web/sdk presets; product owns persona policy."
+    },
+    "@deepseek-ai/dsh-plan-mode": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-07.md): Base-mounted /plan review workflow present in all three forms; sandbox/approval still must enforce limits."
+    },
+    "@deepseek-ai/dsh-plugin-manager": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-07.md): Official current-profile plugin/bundle manager required for native plugin lifecycle; strict supply-chain and authorization controls required."
+    },
+    "@deepseek-ai/dsh-plugin-market": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
     },
     "@deepseek-ai/dsh-plugin-market-generator": {
       "decision": "REJECT",
@@ -409,6 +1073,22 @@
     "@deepseek-ai/dsh-plugin-package-inventory-deepseek": {
       "decision": "REJECT",
       "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@deepseek-ai/dsh-plugin-recommendations": {
+      "decision": "DEFER",
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-progress-updates": {
+      "decision": "DEFER",
+      "reason": "DEFER (user-authorized P0C review, evidence/p0c/unmatched-07.md): Prompt-only progress row used only by DSH web/sdk presets; product progress semantics belong in delta-ui/ACP."
+    },
+    "@deepseek-ai/dsh-pwsh-local": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-07.md): Windows PowerShell executor required by pwsh-sandbox; must only run under sandbox/approval policy."
+    },
+    "@deepseek-ai/dsh-pwsh-sandbox": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-08.md): Windows sandbox-consuming PowerShell executor mounted in all base profiles; fail-closed confinement required."
     },
     "@deepseek-ai/dsh-read-aloud": {
       "decision": "DEFER",
@@ -426,6 +1106,14 @@
       "decision": "REJECT",
       "reason": "privacy/autonomy or experimental scope excluded by product constraints"
     },
+    "@deepseek-ai/dsh-sandbox": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): abstract local process-sandbox seam used by workspace command enforcement; no remote sandbox service."
+    },
+    "@deepseek-ai/dsh-sandbox-policy": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): per-call local sandbox policy resolver shared by enforcing capability families."
+    },
     "@deepseek-ai/dsh-sandbox-policy-git": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
@@ -434,29 +1122,105 @@
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
     },
+    "@deepseek-ai/dsh-schedule": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-08.md): Host-wide durable automation/reminder scheduler for Autonomy; unattended delivery authorization and restart tests required."
+    },
+    "@deepseek-ai/dsh-scope": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-sdk-app": {
+      "decision": "DEFER",
+      "reason": "DEFER (user-authorized P0C review, evidence/p0c/unmatched-08.md): SDK JSON-RPC profile bundle outside the three product forms; ACP is the selected runtime protocol."
+    },
+    "@deepseek-ai/dsh-sdk-minimal": {
+      "decision": "DEFER",
+      "reason": "DEFER (user-authorized P0C review, evidence/p0c/unmatched-08.md): Standalone SDK profile with danger-full-access default and rejected package rows; outside approved product scope."
+    },
     "@deepseek-ai/dsh-sdk-preset": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-session": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): local session types, constants and validators shared across the native chat UI and session store; no external transfer."
     },
     "@deepseek-ai/dsh-session-auto-resume": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
     },
     "@deepseek-ai/dsh-session-data": {
-      "decision": "DEFER",
-      "reason": "out of this refactor round; tracked for a later scoped review"
+      "decision": "KEEP",
+      "reason": "KEEP: closure resolution; core session data layer required by session projections and agents. (user-authorized closure resolution, evidence/p0c/closure-update.md)"
     },
     "@deepseek-ai/dsh-session-data-persisted": {
-      "decision": "DEFER",
-      "reason": "out of this refactor round; tracked for a later scoped review"
+      "decision": "KEEP",
+      "reason": "KEEP: closure resolution; base-persisted session data service. (user-authorized closure resolution, evidence/p0c/closure-update.md)"
+    },
+    "@deepseek-ai/dsh-session-format": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): local adjacent-format streaming migration machinery for persisted sessions."
+    },
+    "@deepseek-ai/dsh-session-format-catalog": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): local session format codec and migration catalog needed to read persisted sessions."
+    },
+    "@deepseek-ai/dsh-session-format-v0-to-v1": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): local persisted-session migration codec for released v0 logs."
+    },
+    "@deepseek-ai/dsh-session-format-v1-to-v2": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): local persisted-session migration codec for released v1 logs."
+    },
+    "@deepseek-ai/dsh-session-format-v2-to-v3": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): local persisted-session migration codec; only handles stored message-format vocabulary, does not mount session-reference."
+    },
+    "@deepseek-ai/dsh-session-format-v3-to-v4": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): local persisted-session migration codec; only handles stored message-format vocabulary, does not mount session-reference."
     },
     "@deepseek-ai/dsh-session-log-deepseek": {
       "decision": "REJECT",
       "reason": "privacy/autonomy or experimental scope excluded by product constraints"
     },
-    "@deepseek-ai/dsh-session-store": {
+    "@deepseek-ai/dsh-session-log-export": {
       "decision": "DEFER",
-      "reason": "out of this refactor round; tracked for a later scoped review"
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-session-persistence": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): abstract durable local session persistence seam; storage backend stays within the product Data directory."
+    },
+    "@deepseek-ai/dsh-session-persistence-sqlite": {
+      "decision": "DEFER",
+      "reason": "DEFER (user-authorized P0C review, evidence/p0c/unmatched-08.md): Explicit opt-in SQLite backend not used by shipped profiles; native dependency and migration review pending."
+    },
+    "@deepseek-ai/dsh-session-projection": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-09.md): Base-mounted session projection registry underpinning goals, todos, approvals and UI state."
+    },
+    "@deepseek-ai/dsh-session-query": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): local session query contract consumed by the session UI and search surfaces."
+    },
+    "@deepseek-ai/dsh-session-reference": {
+      "decision": "DEFER",
+      "reason": "DEFER (user-authorized P0C review, evidence/p0c/unmatched-09.md): Opt-in web-only cross-session snapshot context; cross-session data exposure and prompt-injection risk."
+    },
+    "@deepseek-ai/dsh-session-search": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): local session full-text search service definition consumed by the native sidebar search."
+    },
+    "@deepseek-ai/dsh-session-stats": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-session-store": {
+      "decision": "KEEP",
+      "reason": "KEEP: closure resolution; core session event store providing ctx.sessions and base dependency. (user-authorized closure resolution, evidence/p0c/closure-update.md)"
     },
     "@deepseek-ai/dsh-session-telemetry": {
       "decision": "DEFER",
@@ -466,21 +1230,57 @@
       "decision": "DEFER",
       "reason": "no capability gap proven against the local surface; kept out of this round"
     },
+    "@deepseek-ai/dsh-session-title": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): local log-backed session title service and provider registry; any auxiliary model call is user-session triggered."
+    },
     "@deepseek-ai/dsh-session-title-all-prompts-llm": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-session-turn-outline": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-settings": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
     },
     "@deepseek-ai/dsh-shared-texture": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
     },
+    "@deepseek-ai/dsh-shell": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): abstract local bash executor seam used by the approved tool-jobs and workspace surfaces."
+    },
+    "@deepseek-ai/dsh-shell-env": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-skill": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-09.md): Base-mounted Agent Skills provider registry required for section 9.2 skills."
+    },
     "@deepseek-ai/dsh-skill-badge": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
     },
+    "@deepseek-ai/dsh-skill-filesystem": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-09.md): Base-mounted local SKILL.md provider; filesystem, symlink and untrusted-content tests required."
+    },
+    "@deepseek-ai/dsh-skill-office": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-09.md): Official bundled Office skill for required Office capability; document and Python sandbox controls required."
+    },
     "@deepseek-ai/dsh-speech-to-text-deepseek": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-spill": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): abstract local spill-storage seam for oversized tool text; stores no data without a mounted backend."
     },
     "@deepseek-ai/dsh-ssh": {
       "decision": "DEFER",
@@ -490,9 +1290,53 @@
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
     },
+    "@deepseek-ai/dsh-storage": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): local named storage backend registry and data forms owned by the Delta Home data root."
+    },
+    "@deepseek-ai/dsh-storage-domain": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): schema-validated local KV domain form used by DSH session/settings storage; no cloud sync."
+    },
+    "@deepseek-ai/dsh-storage-sqlite": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
+    },
+    "@deepseek-ai/dsh-subagent": {
+      "decision": "KEEP",
+      "reason": "KEEP (required by the user-authorized DSH native Web UI composition): provides the session subagent Remote required by the DSH session controller; does not mount cross-session reference APIs. No market, dynamic runner, feedback, session-reference, or remote-pairing service is authorized."
+    },
+    "@deepseek-ai/dsh-subagent-acp": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
+    },
+    "@deepseek-ai/dsh-subagent-dsh-sdk": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
+    },
+    "@deepseek-ai/dsh-subprocess": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
     "@deepseek-ai/dsh-subprocess-ssh": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-system-prompt": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): local system-prompt assembly registry consumed by the approved standard preset agent-instructions."
+    },
+    "@deepseek-ai/dsh-tencent-docs": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
+    },
+    "@deepseek-ai/dsh-terminal": {
+      "decision": "DEFER",
+      "reason": "DEFER (user-authorized P0C review, evidence/p0c/unmatched-10.md): Persistent PTY session registry mounted only by DSH minimal/SDK presets; not needed for one-shot base execution."
+    },
+    "@deepseek-ai/dsh-terminal-bash": {
+      "decision": "DEFER",
+      "reason": "DEFER (user-authorized P0C review, evidence/p0c/unmatched-10.md): Persistent bash/pwsh PTY backend tied to minimal/SDK terminal presets; process-lifecycle risk deferred."
     },
     "@deepseek-ai/dsh-terminal-panel": {
       "decision": "DEFER",
@@ -506,9 +1350,41 @@
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
     },
+    "@deepseek-ai/dsh-time-context": {
+      "decision": "DEFER",
+      "reason": "DEFER (user-authorized P0C review, evidence/p0c/unmatched-10.md): Prompt time-context row used only by DSH web/sdk presets; product owns time semantics."
+    },
     "@deepseek-ai/dsh-timeline": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
+    },
+    "@deepseek-ai/dsh-timeout": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-tmux-context": {
+      "decision": "DEFER",
+      "reason": "DEFER (user-authorized P0C review, evidence/p0c/unmatched-10.md): Opt-in tmux pane context not mounted by any shipped profile; outside target product forms."
+    },
+    "@deepseek-ai/dsh-token-meter": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-10.md): Base-mounted deterministic token measurement service driving compaction and occupancy projections."
+    },
+    "@deepseek-ai/dsh-tool-ask-user": {
+      "decision": "DEFER",
+      "reason": "DEFER (user-authorized P0C review, evidence/p0c/unmatched-11.md): Model ask-user tool mounted only by DSH web/sdk presets and sdk-app; product Q&A/approval uses unified UI/API."
+    },
+    "@deepseek-ai/dsh-tool-bash": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-11.md): Base-mounted POSIX bash tool with background jobs and escalation approval; strict approval/sandbox tests required."
+    },
+    "@deepseek-ai/dsh-tool-bash-persistent": {
+      "decision": "DEFER",
+      "reason": "DEFER (user-authorized P0C review, evidence/p0c/unmatched-11.md): Persistent bash tool only in minimal/SDK presets; depends on deferred persistent terminal service."
+    },
+    "@deepseek-ai/dsh-tool-cordis": {
+      "decision": "DEFER",
+      "reason": "DEFER (user-authorized P0C review, evidence/p0c/unmatched-11.md): Developer-only cordis_inspect runtime inspection tool mounted only by DSH web/sdk developer presets."
     },
     "@deepseek-ai/dsh-tool-document": {
       "decision": "DEFER",
@@ -518,45 +1394,189 @@
       "decision": "DEFER",
       "reason": "no capability gap proven against the local surface; kept out of this round"
     },
+    "@deepseek-ai/dsh-tool-executor-native": {
+      "decision": "KEEP",
+      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
+    },
+    "@deepseek-ai/dsh-tool-executor-ptc": {
+      "decision": "KEEP",
+      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
+    },
+    "@deepseek-ai/dsh-tool-fs": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-11.md): Base-mounted read/write/edit/patch file tools; must be governed by fs-sandbox/approval/observation policy."
+    },
+    "@deepseek-ai/dsh-tool-fs-search": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-12.md): Base-mounted glob/grep discovery tools using packaged ripgrep; search root and spill privacy controls required."
+    },
+    "@deepseek-ai/dsh-tool-goal": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-12.md): Base-mounted model-facing goal tools with execution-time authority checks; authority and compare-and-set tests required."
+    },
+    "@deepseek-ai/dsh-tool-jobs": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-12.md): Base-mounted background job control tools; wake-budget and output privacy tests required."
+    },
+    "@deepseek-ai/dsh-tool-office": {
+      "decision": "KEEP",
+      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
+    },
+    "@deepseek-ai/dsh-tool-present": {
+      "decision": "KEEP",
+      "reason": "KEEP: closure resolution; required by dsh-base package dependency. Only web/sdk presets mount it; headless/acp do not. (user-authorized closure resolution, evidence/p0c/closure-update.md)"
+    },
+    "@deepseek-ai/dsh-tool-pwsh": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-12.md): Base-mounted Windows pwsh tool; sandbox escalation approval, background jobs and cleanup tests required."
+    },
+    "@deepseek-ai/dsh-tool-pwsh-persistent": {
+      "decision": "DEFER",
+      "reason": "DEFER (user-authorized P0C review, evidence/p0c/unmatched-13.md): Persistent PowerShell tool only in minimal/SDK presets; depends on deferred persistent terminal service."
+    },
     "@deepseek-ai/dsh-tool-ralph": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
     },
     "@deepseek-ai/dsh-tool-registry-native": {
-      "decision": "DEFER",
-      "reason": "out of this refactor round; tracked for a later scoped review"
+      "decision": "KEEP",
+      "reason": "KEEP: closure resolution; base default native tool registry row. (user-authorized closure resolution, evidence/p0c/closure-update.md)"
     },
     "@deepseek-ai/dsh-tool-registry-ptc": {
+      "decision": "KEEP",
+      "reason": "KEEP: closure resolution; required by base manifest; PTC row stays disabled by default. (user-authorized closure resolution, evidence/p0c/closure-update.md)"
+    },
+    "@deepseek-ai/dsh-tool-schedule": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-13.md): Model-facing schedule tools paired with retained scheduler; cross-session task authorization and approval required."
+    },
+    "@deepseek-ai/dsh-tool-session-control": {
       "decision": "DEFER",
-      "reason": "out of this refactor round; tracked for a later scoped review"
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+    },
+    "@deepseek-ai/dsh-tool-session-list": {
+      "decision": "REMOVE",
+      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
     },
     "@deepseek-ai/dsh-tool-session-query": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
     },
+    "@deepseek-ai/dsh-tool-skill": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-13.md): Base-mounted skill catalog and loader tool required for section 9.2 Agent Skills."
+    },
+    "@deepseek-ai/dsh-tool-str-replace-editor": {
+      "decision": "DEFER",
+      "reason": "DEFER (user-authorized P0C review, evidence/p0c/unmatched-13.md): Standalone optional alternative editor tool not mounted by any shipped profile; overlaps retained tool-fs."
+    },
+    "@deepseek-ai/dsh-tool-subagent": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-13.md): Base-mounted subagent delegation tools; child permission, depth and cleanup security tests required."
+    },
+    "@deepseek-ai/dsh-tool-subagent-control": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-14.md): Base-mounted subagent messaging/interrupt/discovery/wait tools; tree scoping and cleanup tests required."
+    },
     "@deepseek-ai/dsh-tool-terminal": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
     },
-    "@deepseek-ai/dsh-util-bwrap": {
+    "@deepseek-ai/dsh-tool-todo": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-14.md): Base-mounted todo_write and durable session task-list projection."
+    },
+    "@deepseek-ai/dsh-tool-web": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-14.md): Base-mounted web_search/web_fetch tools; egress, SSRF and untrusted-content controls required."
+    },
+    "@deepseek-ai/dsh-tool-workspace-dependencies": {
       "decision": "DEFER",
-      "reason": "out of this refactor round; tracked for a later scoped review"
+      "reason": "DEFER (user-authorized P0C review, evidence/p0c/unmatched-14.md): Deployment-specific bundled runtime path helper only in desktop/SDK runtime compositions; runtime layout not approved."
+    },
+    "@deepseek-ai/dsh-tools": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): tool registry and execution pipeline consumed by the approved standard preset tools; no dynamic package loading."
+    },
+    "@deepseek-ai/dsh-typert-protocol": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-typert-registry": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): runtime reflection registry for generated Remote schemas; no dynamic plugin installation."
+    },
+    "@deepseek-ai/dsh-user-approval": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-util-bwrap": {
+      "decision": "KEEP",
+      "reason": "KEEP: closure resolution; pure Linux bubblewrap argument helper required by sandbox-local and exec-host. (user-authorized closure resolution, evidence/p0c/closure-update.md)"
+    },
+    "@deepseek-ai/dsh-util-code-language": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): local file-extension to syntax-highlighting language table used by native UI code surfaces."
+    },
+    "@deepseek-ai/dsh-util-crypto": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): browser-safe UUID and byte-encoding helpers for local session and UI identifiers; not an installation or device identity."
     },
     "@deepseek-ai/dsh-util-file-operations": {
-      "decision": "DEFER",
-      "reason": "out of this refactor round; tracked for a later scoped review"
+      "decision": "KEEP",
+      "reason": "KEEP: closure resolution; shared filesystem operation rules required by fs-local and skill-filesystem. (user-authorized closure resolution, evidence/p0c/closure-update.md)"
+    },
+    "@deepseek-ai/dsh-util-ripgrep": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): packaged local ripgrep resolution and subprocess streaming helper used by tool-fs-search."
+    },
+    "@deepseek-ai/dsh-util-time": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): strict instant and Cron/RRULE arithmetic helpers used by the approved schedule feature."
+    },
+    "@deepseek-ai/dsh-util-values": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-util-workspace-path": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): browser-safe local workspace path and display helpers for the native sidebar UI."
+    },
+    "@deepseek-ai/dsh-web": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): abstract web search/fetch capability seam used by the approved standard tool-web; no built-in upload or telemetry."
+    },
+    "@deepseek-ai/dsh-web-app": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized native DSH UI): only with the versioned Delta Web composition trim, loopback-only Electron launch, and the explicitly approved dependency roster; upstream default composition is not approved."
+    },
+    "@deepseek-ai/dsh-web-frontend": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
     },
     "@deepseek-ai/dsh-webhook-github": {
       "decision": "DEFER",
       "reason": "out of this refactor round; tracked for a later scoped review"
     },
+    "@deepseek-ai/dsh-working-directory": {
+      "decision": "KEEP",
+      "reason": "KEEP (reviewed transitive dependency of the locked DSH 0.4.0-rc.1 native Web UI): local session working-directory state and change notices consumed by the workspace UI."
+    },
     "@deepseek-ai/dsh-working-directory-context": {
+      "decision": "KEEP",
+      "reason": "KEEP: closure resolution; base-mounted working directory validation and runtime context. (user-authorized closure resolution, evidence/p0c/closure-update.md)"
+    },
+    "@deepseek-ai/dsh-workspace": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
+    },
+    "@deepseek-ai/dsh-workspace-changes": {
       "decision": "DEFER",
-      "reason": "out of this refactor round; tracked for a later scoped review"
+      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
     },
     "@deepseek-ai/node-addon-system": {
-      "decision": "DEFER",
-      "reason": "no capability gap proven against the local surface; kept out of this round"
+      "decision": "KEEP",
+      "reason": "KEEP: closure resolution; required by sandbox-local and session-persistence-jsonl. Upstream manifest and native/system/LICENSE at pinned commit a27af8b2726eccfcbdbffc1c79b5100248bb81bc are BSD-3-Clause; tarball LICENSE says MIT (upstream packaging discrepancy). Attribute BSD-3-Clause and keep the discrepancy in SBOM evidence. (user-authorized closure resolution, evidence/p0c/closure-update.md)"
     },
     "@deepseek-ai/node-addon-system-darwin-arm64": {
       "decision": "DEFER",
@@ -582,9 +1602,41 @@
       "decision": "DEFER",
       "reason": "no capability gap proven against the local surface; kept out of this round"
     },
+    "@deepseek-ai/schemastery": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-15.md): Shared schema validation library with 183 parent declarations and 243 imports across runtime."
+    },
     "@deepseek-ai/website": {
       "decision": "REJECT",
       "reason": "privacy/autonomy or experimental scope excluded by product constraints"
+    },
+    "@delta/browser-use": {
+      "decision": "KEEP",
+      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
+    },
+    "@delta/computer-use": {
+      "decision": "KEEP",
+      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
+    },
+    "@delta/forge": {
+      "decision": "KEEP",
+      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
+    },
+    "@delta/memory": {
+      "decision": "KEEP",
+      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
+    },
+    "@delta/product-brand": {
+      "decision": "KEEP",
+      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
+    },
+    "@delta/research": {
+      "decision": "KEEP",
+      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
+    },
+    "@delta/worktree": {
+      "decision": "KEEP",
+      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
     },
     "@fixture/document-hooks": {
       "decision": "DEFER",
@@ -618,11 +1670,23 @@
       "decision": "DEFER",
       "reason": "no capability gap proven against the local surface; kept out of this round"
     },
-    "Search plugin": {
+    "commander": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-15.md): CLI argument parser used by root bin and five shipped app entry packages."
+    },
+    "dsh-python-runtime-closure": {
       "decision": "REJECT",
       "reason": "privacy/autonomy or experimental scope excluded by product constraints"
     },
-    "dsh-python-runtime-closure": {
+    "js-yaml": {
+      "decision": "DEFER",
+      "reason": "DEFER (user-authorized P0C review, evidence/p0c/unmatched-15.md): No runtime consumer found in installed tree or root lib; shipped profiles use the yaml package instead."
+    },
+    "node-addon-require-builtin": {
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized P0C review, evidence/p0c/unmatched-15.md): Native require-builtin wrapper required by app-boot runtime interception and loader; pinned binary and internal-access controls required."
+    },
+    "Search plugin": {
       "decision": "REJECT",
       "reason": "privacy/autonomy or experimental scope excluded by product constraints"
     },
@@ -630,85 +1694,9 @@
       "decision": "REJECT",
       "reason": "privacy/autonomy or experimental scope excluded by product constraints"
     },
-    "@deepseek-ai/dsh-openapi": {
+    "@deepseek-ai/dsh-plugin-detail": {
       "decision": "KEEP",
-      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
-    },
-    "@deepseek-ai/dsh-tool-executor-native": {
-      "decision": "KEEP",
-      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
-    },
-    "@deepseek-ai/dsh-tool-executor-ptc": {
-      "decision": "KEEP",
-      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
-    },
-    "@deepseek-ai/dsh-tool-office": {
-      "decision": "KEEP",
-      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
-    },
-    "@delta/browser-use": {
-      "decision": "KEEP",
-      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
-    },
-    "@delta/computer-use": {
-      "decision": "KEEP",
-      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
-    },
-    "@delta/forge": {
-      "decision": "KEEP",
-      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
-    },
-    "@delta/memory": {
-      "decision": "KEEP",
-      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
-    },
-    "@delta/product-brand": {
-      "decision": "KEEP",
-      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
-    },
-    "@delta/research": {
-      "decision": "KEEP",
-      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
-    },
-    "@delta/worktree": {
-      "decision": "KEEP",
-      "reason": "Delta-owned capability or bundled runtime; no upstream counterpart"
-    },
-    "@deepseek-ai/dsh-client-ui-plugin-market": {
-      "decision": "REMOVE",
-      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
-    },
-    "@deepseek-ai/dsh-latest-reminder": {
-      "decision": "REMOVE",
-      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
-    },
-    "@deepseek-ai/dsh-linear": {
-      "decision": "REMOVE",
-      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
-    },
-    "@deepseek-ai/dsh-notion": {
-      "decision": "REMOVE",
-      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
-    },
-    "@deepseek-ai/dsh-storage-sqlite": {
-      "decision": "REMOVE",
-      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
-    },
-    "@deepseek-ai/dsh-subagent-acp": {
-      "decision": "REMOVE",
-      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
-    },
-    "@deepseek-ai/dsh-subagent-dsh-sdk": {
-      "decision": "REMOVE",
-      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
-    },
-    "@deepseek-ai/dsh-tencent-docs": {
-      "decision": "REMOVE",
-      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
-    },
-    "@deepseek-ai/dsh-tool-session-list": {
-      "decision": "REMOVE",
-      "reason": "User-authorized P3 B cleanup (§16.2/§26.4): zero production references in the converged Delta architecture; removed with baselines and dedicated e2e fixtures synchronized (evidence/p3/P3-B-optional-package-removal.md)."
+      "reason": "KEEP (reviewed transitive dependency of the user-authorized DSH Plugins UI): installed bundle documents are read from the local package; details for an offered bundle may fetch only its exact package/version/path from a configured public npm file CDN after the user opens that detail. The fetch is bounded by timeout and size and does not send the local inventory or credentials. The separate plugin-market package remains excluded."
     }
   }
 }

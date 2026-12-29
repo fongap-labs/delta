@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "patch_id": "dsh-session-title-llm-0.4.0-rc.1-primary-default-09",
+  "order": 9,
+  "target": "@deepseek-ai/dsh-session-title-llm",
+  "version": "0.4.0-rc.1",
+  "reason": "Keep automatic session-title generation on the conversation's primary model by default instead of routing it through the shared auxiliary Automatic candidates, which include DeepSeek Flash.",
+  "risk": "Title generation now follows the selected primary provider and model, so its existing title input is sent to that configured provider and may use its credentials or incur its normal request cost. Explicit per-task model preferences remain available.",
+  "impact": "The title slot's declared default changes from auxiliary to primary in both package source and executable bundle; shared auxiliary-model behavior for other tasks is unchanged.",
+  "upstream_status": "not-submitted (upstream 0.4.0-rc.1 defaults the session-title task to auxiliary)",
+  "exit_condition": "Remove this patch when upstream defaults session-title to the primary model or supplies an equivalent privacy-safe default verified in the strict profile.",
+  "tests": [
+    "locked baseline digests and exact single-anchor edits",
+    "source and executable bundle both declare the primary model as the title default",
+    "strict Web profile rejects the Session Log package and auxiliary title default"
+  ],
+  "absent_after": [
+    "defaultModel: 'auxiliary'",
+    "defaultModel: \"auxiliary\""
+  ],
+  "files": [
+    {
+      "path": "src/index.ts",
+      "baseline_sha256": "eba140ca0727f05e8e5fd4c4337a7a8a4fc76773ec1987dc0b8ea4e6f10c99df",
+      "patched_sha256": "8fd42446098b502798c15e7afc02327d6a89153f86fb77beacfd4e80400cea2d",
+      "edits": [
+        {
+          "find": "id: 'session-title', defaultModel: 'auxiliary', defaultEffort:",
+          "replace": "id: 'session-title', defaultModel: 'primary', defaultEffort:"
+        }
+      ]
+    },
+    {
+      "path": "lib/index.js",
+      "baseline_sha256": "6c9225edf93cd68a751fc5027599ef4d4e74b0e1758e2e7cdd2ca4ed530af46c",
+      "patched_sha256": "6d77865767a908134c46b24f5187817f797af690d93117076eff7bf283bf4fc4",
+      "edits": [
+        {
+          "find": "defaultModel: \"auxiliary\",",
+          "replace": "defaultModel: \"primary\","
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "patch_id": "dsh-llm-deepseek-0.4.0-rc.1-remove-anonymous-user-id-02",
+  "order": 2,
+  "target": "@deepseek-ai/dsh-llm-deepseek",
+  "version": "0.4.0-rc.1",
+  "reason": "Remove the rejected anonymous-user-id peer dependency, static import, resolveUserId helper and x-deepseek-harness-user-id request header from the DeepSeek provider so the approved candidate carries no anonymous telemetry/identity identifier.",
+  "risk": "DeepSeek API may require or prefer x-deepseek-harness-user-id; if requests fail, this provider must be blocked and an approved alternative used. Removing the header changes provider request metadata.",
+  "impact": "dsh-llm-deepseek no longer imports @deepseek-ai/dsh-anonymous-user-id and no longer sends the harness anonymous user id header; model requests otherwise keep authentication, attribution headers and request extension handling.",
+  "upstream_status": "not-submitted (upstream 0.4.0-rc.1 still imports and sends anonymous user id)",
+  "exit_condition": "Remove this patch when an official privacy-preserving provider option or upstream release omits the anonymous id header by configuration without weakening the product privacy constraint.",
+  "tests": [
+    "baseline file digests and exact edit counts",
+    "package.json peer dependency removed and all six patched files free of anonymous id references",
+    "provider request header inspection and model call regression in P1"
+  ],
+  "absent_after": [
+    "@deepseek-ai/dsh-anonymous-user-id",
+    "resolveUserId",
+    "getOrCreateAnonymousUserId",
+    "x-deepseek-harness-user-id"
+  ],
+  "files": [
+    {
+      "path": "package.json",
+      "baseline_sha256": "b86c5198e9c35f799c8d8c6cdf27c35bc0b18b47637addf5bdd921d8659f9d9a",
+      "patched_sha256": "179c7aec34b5898ea55b0d353bd108456bee96d908924e24865783638e147796",
+      "edits": [
+        {
+          "file": "package.json",
+          "find": "  \"peerDependencies\": {\n    \"@deepseek-ai/cordis\": \"~4.3.0\",\n    \"@deepseek-ai/dsh-anonymous-user-id\": \"0.4.0-rc.1\",\n",
+          "replace": "  \"peerDependencies\": {\n    \"@deepseek-ai/cordis\": \"~4.3.0\",\n"
+        },
+        {
+          "file": "package.json",
+          "find": "    \"@deepseek-ai/dsh-anonymous-user-id\": \"0.4.0-rc.1\",\n",
+          "replace": ""
+        }
+      ]
+    },
+    {
+      "path": "lib/index.js",
+      "baseline_sha256": "47d3f76b089877302b677603478948016acdbe8e3c980537a2b3430e974ae706",
+      "patched_sha256": "e3a7c55ba654c74c69f85d45006b6ce050590c4043a94a280402dc405f370fa2",
+      "edits": [
+        {
+          "file": "lib/index.js",
+          "find": "import { getOrCreateAnonymousUserId } from \"@deepseek-ai/dsh-anonymous-user-id\";\n",
+          "replace": ""
+        },
+        {
+          "file": "lib/index.js",
+          "find": "\t\t\t\t\t\t\"x-deepseek-harness-user-id\": this.dependencies.resolveUserId(),\n",
+          "replace": ""
+        },
+        {
+          "file": "lib/index.js",
+          "find": "\tlet userId;\n",
+          "replace": ""
+        },
+        {
+          "file": "lib/index.js",
+          "find": "\t\tresolveUserId: () => userId ??= getOrCreateAnonymousUserId(),\n",
+          "replace": ""
+        }
+      ]
+    },
+    {
+      "path": "src/adapter.ts",
+      "baseline_sha256": "8e961a671ee11408e6a3509a89541223ffdb56308abcc947465ea9456bd39706",
+      "patched_sha256": "90009297f3f0b8ff306a377b056120429be4539d3ccd3aef40642b2c29a7401e",
+      "edits": [
+        {
+          "file": "src/adapter.ts",
+          "find": "            'x-deepseek-harness-user-id': this.dependencies.resolveUserId(),\n",
+          "replace": ""
+        }
+      ]
+    },
+    {
+      "path": "src/host.ts",
+      "baseline_sha256": "de280c15aca5fb35594954a8017398c053d4f08d04b9c26b8b0dc39c58b7f6a3",
+      "patched_sha256": "90075084c900fbeee9318a19b95cf1107873029d8bf7acc440143162a5cc9ebb",
+      "edits": [
+        {
+          "file": "src/host.ts",
+          "find": "import { getOrCreateAnonymousUserId, type AnonymousUserId } from '@deepseek-ai/dsh-anonymous-user-id'\n",
+          "replace": ""
+        },
+        {
+          "file": "src/host.ts",
+          "find": "  let userId: AnonymousUserId | undefined\n",
+          "replace": ""
+        },
+        {
+          "file": "src/host.ts",
+          "find": "    resolveUserId: () => userId ??= getOrCreateAnonymousUserId(),\n",
+          "replace": ""
+        }
+      ]
+    },
+    {
+      "path": "src/types.ts",
+      "baseline_sha256": "fa70bcdfca218137fd865a4f83e001c39d527ab9ca341c6e946aecfe417cee71",
+      "patched_sha256": "eee00aa143517b3bd3bafacfb82f730055eed1467c4d6deabbb6aac11c0fa7ba",
+      "edits": [
+        {
+          "file": "src/types.ts",
+          "find": "import type { AnonymousUserId } from '@deepseek-ai/dsh-anonymous-user-id'\n",
+          "replace": ""
+        },
+        {
+          "file": "src/types.ts",
+          "find": "  /** Resolve the harness-home anonymous id shared with telemetry and feedback. */\n  resolveUserId: () => AnonymousUserId\n",
+          "replace": ""
+        }
+      ]
+    },
+    {
+      "path": "lib/types/types.d.ts",
+      "baseline_sha256": "7583b0f12500984e6c7003d50e2d220fde3bae2106ed62baa0687eccd7ff890a",
+      "patched_sha256": "0f6147d416ef8a3fdbdfd912a2e411add64d08bb19c56cf1fd21cd2e3b258f34",
+      "edits": [
+        {
+          "file": "lib/types/types.d.ts",
+          "find": "import type { AnonymousUserId } from '@deepseek-ai/dsh-anonymous-user-id';\n",
+          "replace": ""
+        },
+        {
+          "file": "lib/types/types.d.ts",
+          "find": "    /** Resolve the harness-home anonymous id shared with telemetry and feedback. */\n    resolveUserId: () => AnonymousUserId;\n",
+          "replace": ""
+        }
+      ]
+    }
+  ]
+}

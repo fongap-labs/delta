@@ -1,0 +1,8 @@
+{
+  "name": "delta-workspace",
+  "private": true,
+  "packageManager": "pnpm@11.29.1",
+  "devDependencies": {
+    "vitest": "^4.1.12"
+  }
+}
