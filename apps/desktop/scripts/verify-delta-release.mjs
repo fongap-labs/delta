@@ -165,6 +165,10 @@ function checkForbiddenPackages(root, excluded) {
       if (entry.name.startsWith('@')) {
         for (const nested of readdirSync(join(directory, entry.name), { withFileTypes: true })) {
           if (!nested.isDirectory()) continue
+          if (nested.name === 'node_modules') {
+            visitNodeModules(join(directory, entry.name, nested.name))
+            continue
+          }
           const name = `${entry.name}/${nested.name}`
           if (excludedSet.has(name)) fail(`DELTA_VERIFY_FORBIDDEN_PACKAGE:${name}`)
           inspected++

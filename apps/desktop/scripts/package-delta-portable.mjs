@@ -16,6 +16,7 @@ import { readFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readNodeLicense } from './release-contract.mjs'
+import { compactRuntimeZod } from './compact-runtime-zod.mjs'
 import { applyDeltaWebBranding } from './apply-delta-web-brand.mjs'
 
 const args = process.argv.slice(2)
@@ -66,13 +67,13 @@ function linkOrCopy(source, destination) {
     copyFileSync(source, destination)
   }
 }
-function cloneDirectory(source, destination) {
+function cloneDirectory(source, destination, includeFile = () => true) {
   mkdirSync(destination, { recursive: true })
   for (const entry of readdirSync(source, { withFileTypes: true })) {
     const from = join(source, entry.name)
     const to = join(destination, entry.name)
-    if (entry.isDirectory()) cloneDirectory(from, to)
-    else linkOrCopy(from, to)
+    if (entry.isDirectory()) cloneDirectory(from, to, includeFile)
+    else if (includeFile(entry.name)) linkOrCopy(from, to)
   }
 }
 function sha256File(path) {
@@ -90,9 +91,9 @@ if (desktopManifest.deltaReleaseVersion !== releaseVersion) {
 const expectedNode = readFileSync(join(repoRoot, '.node-version'), 'utf8').trim()
 const actualNode = run(process.execPath, ['--version']).stdout.trim().replace(/^v/, '')
 if (actualNode !== expectedNode) fail(`Node version mismatch: project=${expectedNode} running=${actualNode}`)
-const licensePath = process.env.DELTA_NODE_LICENSE || join(dirname(process.execPath), 'LICENSE')
+const licensePath = option('--node-license', process.env.DELTA_NODE_LICENSE || join(dirname(process.execPath), 'LICENSE'))
 if (!existsSync(licensePath)) fail('Set DELTA_NODE_LICENSE to LICENSE from the pinned Node win-x64 ZIP.')
-const nodeLicense = readNodeLicense(option('--node-license', process.env.DELTA_NODE_LICENSE || licensePath), expectedNode)
+const nodeLicense = readNodeLicense(licensePath, expectedNode)
 run(process.execPath, [join(desktopRoot, 'scripts', 'install-electron-runtime.mjs')], { cwd: desktopRoot })
 if (!existsSync(join(electronDist, 'electron.exe'))) fail('Electron Windows x64 runtime is missing.')
 if (!existsSync(brandIcon)) fail('Delta Windows icon is missing.')
@@ -159,8 +160,11 @@ copyFileSync(join(repoRoot, 'packages', 'delta-core', 'package.json'), join(appO
 cloneDirectory(join(repoRoot, 'packages', 'delta-adapter-dsh', 'src'), join(appOutput, 'resources', 'app', 'lib', 'delta-adapter-dsh', 'src'))
 copyFileSync(join(repoRoot, 'packages', 'delta-adapter-dsh', 'package.json'), join(appOutput, 'resources', 'app', 'lib', 'delta-adapter-dsh', 'package.json'))
 
-cloneDirectory(join(dshRuntime, 'package'), join(appOutput, 'resources', 'dsh'))
-cloneDirectory(join(dshRuntime, 'node_modules'), join(appOutput, 'resources', 'dsh', 'node_modules'))
+// Compiled source maps are useful for development and omitted from portable releases.
+const isRuntimeFile = name => !/\.(?:[cm]?js|[cm]?ts)\.map$/.test(name)
+cloneDirectory(join(dshRuntime, 'package'), join(appOutput, 'resources', 'dsh'), isRuntimeFile)
+cloneDirectory(join(dshRuntime, 'node_modules'), join(appOutput, 'resources', 'dsh', 'node_modules'), isRuntimeFile)
+compactRuntimeZod(join(appOutput, 'resources', 'dsh', 'node_modules'))
 copyFileSync(join(dshRuntime, 'runtime.json'), join(appOutput, 'resources', 'dsh', 'runtime.json'))
 copyFileSync(brandIcon, join(appOutput, 'resources', 'delta.ico'))
 applyDeltaWebBranding({
