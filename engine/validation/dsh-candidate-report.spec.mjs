@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { assertLockIdentity, verifyArtifact } from './dsh-candidate-report.mjs'
+import { assertLockIdentity, verifyArtifact, assertTrustedPatchReview, assertReviewableUpstreamDiff, assertCandidateDataPaths } from './dsh-candidate-report.mjs'
 const version='0.4.0-rc.1',tag='dsh-v'+version,sha='a'.repeat(40),bytes=Buffer.from('artifact fixture')
 const integrity='sha256:'+createHash('sha256').update(bytes).digest('hex')
 const meta={name:'@deepseek-ai/dsh',version,dist:{tarball:`https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-${version}.tgz`,integrity:'sha512-'+createHash('sha512').update(bytes).digest('base64')}}
@@ -19,4 +19,21 @@ test('lock requires exact immutable tag, version, source and digest',()=>{
   assert.doesNotThrow(()=>assertLockIdentity(lock,tag,version,sha))
   assert.throws(()=>assertLockIdentity(lock,tag,version,'b'.repeat(40)),/mismatch/)
   assert.throws(()=>assertLockIdentity({...lock,source:{mode:'fixed-commit'}},tag,version,sha),/mismatch/)
+})
+
+test('a pre-reviewed patch cohort is immutable and bound to the exact source pair and digest',()=>{
+  const baseline={engine:{version:'1.0.0',commit:'a'.repeat(40)}}
+  const candidate={engine:{version:'1.1.0',ref:'dsh-v1.1.0',commit:'b'.repeat(40)},source:{tarball_integrity:'sha256:'+'c'.repeat(64)}}
+  const source_diff_sha256='sha256:'+'d'.repeat(64)
+  const reviewed_source={baseline_commit:baseline.engine.commit,candidate_commit:candidate.engine.commit,artifact_digest:candidate.source.tarball_integrity,source_diff_sha256}
+  const manifest={schema_version:1,engine:candidate.engine.ref,version:candidate.engine.version,rebased_from:baseline.engine.version,patches:[{}],reviewed_source}
+  assert.deepEqual(assertTrustedPatchReview(manifest,baseline,candidate),reviewed_source)
+  assert.throws(()=>assertTrustedPatchReview(manifest,baseline,{...candidate,engine:{...candidate.engine,commit:'e'.repeat(40)}}),/REVIEW_REQUIRED/)
+  assert.throws(()=>assertReviewableUpstreamDiff(['packages/security/test.ts']),/REVIEW_REQUIRED/)
+  assert.equal(assertReviewableUpstreamDiff(['packages/security/test.ts'],reviewed_source,source_diff_sha256),1)
+  assert.throws(()=>assertReviewableUpstreamDiff(['packages/security/test.ts'],reviewed_source,'sha256:'+'0'.repeat(64)),/REVIEW_REQUIRED/)
+  const data='M\tengine/lock.json\nM\tengine/runtime-inputs.json\nM\tengine/upstream-decisions.json\nA\tengine/dsh-dependencies/1.1.0/package-lock.json'
+  assert.equal(assertCandidateDataPaths(data,'1.1.0',true).length,4)
+  assert.throws(()=>assertCandidateDataPaths(data,'1.1.0'),/Incomplete/)
+  assert.throws(()=>assertCandidateDataPaths(data+'\nA\tengine/dsh-patches/1.1.0/manifest.json','1.1.0',true),/Unexpected/)
 })

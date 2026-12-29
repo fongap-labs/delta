@@ -58,33 +58,39 @@ function tagIdentity(tag, commit) {
   const peeled = rows.find(x=>x.endsWith(`\trefs/tags/${tag}^{}`))
   if (!direct || (peeled??direct).split('\t')[0]!==commit) throw new Error('Official tag identity mismatch')
 }
-export function assertReviewableUpstreamDiff(paths) {
+export function assertReviewableUpstreamDiff(paths, reviewed = null, actualDigest = null) {
+  if(reviewed!==null){
+    if(reviewed.source_diff_sha256!==actualDigest) throw new Error('REVIEW_REQUIRED: reviewed upstream diff digest changed')
+    return paths.length
+  }
   // Changes to the trust boundary cannot be approved by general functional regression alone.
   const sensitive=/(?:^|[\/_.-])(?:permission|sandbox|security|credential|telemetry|analytics|anonymous|liveshare|feedback|auth|authorization|network|remote|webhook)(?:[\/_.-]|$)/i
   if(paths.some(path=>sensitive.test(path))) throw new Error('REVIEW_REQUIRED: upstream trust-boundary source changed')
   return paths.length
 }
-function sourceDiff(baseline,candidate) {
+function sourceDiff(baseline,candidate,reviewed) {
   const dir=mkdtempSync(join(tmpdir(),'dsh-source-diff-'))
   try {
     git(['init','--bare'],dir)
     git(['fetch','--no-tags','--filter=blob:none',upstream,baseline,candidate],dir)
     git(['merge-base','--is-ancestor',baseline,candidate],dir)
-    return assertReviewableUpstreamDiff(git(['diff','--no-renames','--name-only',baseline,candidate,'--'],dir).trim().split('\n').filter(Boolean))
+    const paths=git(['diff','--no-renames','--name-only',baseline,candidate,'--'],dir).trim().split('\n').filter(Boolean)
+    const raw=git(['diff','--raw','-z','--no-renames','--no-abbrev',baseline,candidate,'--'],dir)
+    return assertReviewableUpstreamDiff(paths,reviewed,digest(raw))
   } finally { rmSync(dir,{recursive:true,force:true}) }
 }
-export function assertCandidateDataPaths(changes, version) {
+export function assertCandidateDataPaths(changes, version, trustedPatches = false) {
   if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) throw new Error('Invalid candidate version')
   const expected = new Map([
     ['engine/lock.json','M'],['engine/runtime-inputs.json','M'],['engine/upstream-decisions.json','M'],
     [`engine/dsh-dependencies/${version}/package-lock.json`,'A'],
-    [`engine/dsh-patches/${version}/manifest.json`,'A'],
+    ...(!trustedPatches?[[`engine/dsh-patches/${version}/manifest.json`,'A']]:[]),
   ])
   const prefix=`engine/dsh-patches/${version}/`
   const seen=new Set()
   for(const raw of changes.trim().split('\n')){
     const [status,path,...extra]=raw.split('\t')
-    if(extra.length || seen.has(path) || (expected.has(path) ? expected.get(path)!==status : status!=='A'||!path.startsWith(prefix)||! /^[0-9A-Za-z][0-9A-Za-z._-]*\.json$/.test(path.slice(prefix.length)))) throw new Error('Unexpected candidate change')
+    if(extra.length || seen.has(path) || (expected.has(path) ? expected.get(path)!==status : trustedPatches||status!=='A'||!path.startsWith(prefix)||! /^[0-9A-Za-z][0-9A-Za-z._-]*\.json$/.test(path.slice(prefix.length)))) throw new Error('Unexpected candidate change')
     seen.add(path)
   }
   if([...expected.keys()].some(path=>!seen.has(path))) throw new Error('Incomplete prepared candidate')
@@ -99,7 +105,44 @@ function readAt(ref,path){
   if(!/^100644 blob [0-9a-f]{40}\t/.test(git(['ls-tree',ref,'--',path]))) throw new Error('Not a regular data file')
   return git(['show',`${ref}:${path}`])
 }
-async function verifyPreparedData(base,head,baseline,candidate,paths) {
+/** A prospective patch set is trusted only from the already merged immutable base.
+ * No candidate-supplied review declaration is accepted.
+ */
+export function assertTrustedPatchReview(manifest,baseline,candidate){
+  const reviewed=manifest?.reviewed_source
+  if(manifest?.schema_version!==1||manifest.version!==candidate.engine.version||
+     manifest.engine!==candidate.engine.ref||manifest.rebased_from!==baseline.engine.version||
+     reviewed?.baseline_commit!==baseline.engine.commit||reviewed?.candidate_commit!==candidate.engine.commit||
+     reviewed?.artifact_digest!==candidate.source.tarball_integrity||
+     !/^sha256:[0-9a-f]{64}$/.test(reviewed?.source_diff_sha256??'')||
+     !Array.isArray(manifest.patches)||manifest.patches.length===0||manifest.patches.length>50)
+    throw new Error('REVIEW_REQUIRED: trusted patch review identity mismatch')
+  return reviewed
+}
+export function readTrustedPatchSet(base,baseline,candidate){
+  const prefix=`engine/dsh-patches/${candidate.engine.version}/`
+  const path=prefix+'manifest.json'
+  const listed=git(['ls-tree','-r','--name-only',base,'--',prefix]).trim()
+  if(!listed) return null
+  const raw=readAt(base,path),manifest=JSON.parse(raw)
+  const reviewed=assertTrustedPatchReview(manifest,baseline,candidate)
+  const files={[path]:raw}
+  for(const entry of manifest.patches){
+    if(!/^[0-9A-Za-z][0-9A-Za-z._-]*\.json$/.test(entry.file)||entry.target_version!==candidate.engine.version)
+      throw new Error('REVIEW_REQUIRED: reviewed patch path or version invalid')
+    const p=prefix+entry.file
+    if(Object.hasOwn(files,p)) throw new Error('Duplicate trusted patch path')
+    const bytes=readAt(base,p)
+    if(digest(bytes)!=='sha256:'+entry.sha256) throw new Error('Trusted patch digest mismatch')
+    const patch=JSON.parse(bytes)
+    if(patch.patch_id!==entry.patch_id||patch.order!==entry.order||patch.target!==entry.target||patch.version!==entry.target_version)
+      throw new Error('Trusted patch identity mismatch')
+    files[p]=bytes
+  }
+  if(listed.split('\n').sort().join('\n')!==Object.keys(files).sort().join('\n')) throw new Error('Unlisted trusted patch file')
+  return {files,reviewed}
+}
+async function verifyPreparedData(base,head,baseline,candidate,paths,trusted) {
   const version=candidate.engine.version
   const oldInputs=JSON.parse(readAt(base,'engine/runtime-inputs.json'))
   const inputs=JSON.parse(readAt(head,'engine/runtime-inputs.json'))
@@ -117,21 +160,27 @@ async function verifyPreparedData(base,head,baseline,candidate,paths) {
   const dependency=JSON.parse(readAt(head,`engine/dsh-dependencies/${version}/package-lock.json`))
   const oldDependency=JSON.parse(readAt(base,`engine/dsh-dependencies/${baseline.engine.version}/package-lock.json`))
   const prefix=`engine/dsh-patches/${version}/`
-  const patchManifest=JSON.parse(readAt(head,prefix+'manifest.json'))
-  const priorManifest=JSON.parse(readAt(base,`engine/dsh-patches/${baseline.engine.version}/manifest.json`))
-  if(patchManifest.version!==version||patchManifest.engine!==candidate.engine.ref||patchManifest.rebased_from!==baseline.engine.version||
-     !Array.isArray(patchManifest.patches)||patchManifest.patches.length!==priorManifest.patches.length) throw new Error('Patch manifest mismatch')
-  const patchPaths=new Set([prefix+'manifest.json'])
-  for(let i=0;i<patchManifest.patches.length;i++){
-    const entry=patchManifest.patches[i],old=priorManifest.patches[i]
-    if(!/^[0-9A-Za-z][0-9A-Za-z._-]*\.json$/.test(entry.file)||entry.file!==old.file||entry.order!==old.order||
-       entry.target!==old.target||entry.patch_id!==old.patch_id.split(baseline.engine.version).join(version)||entry.target_version!==version) throw new Error('Patch inventory changed')
-    const path=prefix+entry.file
-    if(patchPaths.has(path)||!paths.includes(path)) throw new Error('Unexpected patch entry')
-    patchPaths.add(path)
-    if(digest(readAt(head,path))!=='sha256:'+entry.sha256) throw new Error('Patch digest mismatch')
+  if(trusted){
+    for(const [path,bytes] of Object.entries(trusted.files)){
+      if(paths.includes(path)||readAt(head,path)!==bytes) throw new Error('Previously reviewed patch changed')
+    }
+  }else{
+    const patchManifest=JSON.parse(readAt(head,prefix+'manifest.json'))
+    const priorManifest=JSON.parse(readAt(base,`engine/dsh-patches/${baseline.engine.version}/manifest.json`))
+    if(patchManifest.version!==version||patchManifest.engine!==candidate.engine.ref||patchManifest.rebased_from!==baseline.engine.version||
+       !Array.isArray(patchManifest.patches)||patchManifest.patches.length!==priorManifest.patches.length) throw new Error('Patch manifest mismatch')
+    const patchPaths=new Set([prefix+'manifest.json'])
+    for(let i=0;i<patchManifest.patches.length;i++){
+      const entry=patchManifest.patches[i],old=priorManifest.patches[i]
+      if(!/^[0-9A-Za-z][0-9A-Za-z._-]*\.json$/.test(entry.file)||entry.file!==old.file||entry.order!==old.order||
+         entry.target!==old.target||entry.patch_id!==old.patch_id.split(baseline.engine.version).join(version)||entry.target_version!==version) throw new Error('Patch inventory changed')
+      const path=prefix+entry.file
+      if(patchPaths.has(path)||!paths.includes(path)) throw new Error('Unexpected patch entry')
+      patchPaths.add(path)
+      if(digest(readAt(head,path))!=='sha256:'+entry.sha256) throw new Error('Patch digest mismatch')
+    }
+    if(paths.filter(path=>path.startsWith(prefix)).length!==patchPaths.size) throw new Error('Unlisted patch file')
   }
-  if(paths.filter(path=>path.startsWith(prefix)).length!==patchPaths.size) throw new Error('Unlisted patch file')
   const work=mkdtempSync(join(tmpdir(),'dsh-verified-manifest-'))
   try{
     const tarball=join(work,'dsh.tgz'),install=join(work,'install')
@@ -160,7 +209,7 @@ async function main() {
   const baseRaw=git(['show',`${base}:engine/lock.json`])
   const candidateRaw=git(['show',`${head}:engine/lock.json`])
   const baseline=JSON.parse(baseRaw), candidate=JSON.parse(candidateRaw)
-  const checks=[]; let artifactDigest=null; let paths=[]
+  const checks=[]; let artifactDigest=null; let paths=[],trusted=null
   const execute=async (id, fn)=>{
     try { await fn(); checks.push(check(id,'PASS')) }
     catch(error) { const review=String(error?.message??'').startsWith('REVIEW_REQUIRED:'); checks.push(check(id,review?'REVIEW_REQUIRED':'FAIL',review?'Upstream trust boundary or dependency changes need review.':'Immutable identity or integrity verification failed.')) }
@@ -168,7 +217,8 @@ async function main() {
   await execute('candidate.identity',async ()=>{
     assertLockIdentity(candidate,tag,version,commit)
     if (verifier!==base || git(['rev-parse','HEAD']).trim()!==base || scopeLock(baseline)!==scopeLock(candidate)) throw new Error('Untrusted snapshot')
-    paths=assertCandidateDataPaths(git(['diff','--no-renames','--name-status',base,head,'--']),version)
+    trusted=readTrustedPatchSet(base,baseline,candidate)
+    paths=assertCandidateDataPaths(git(['diff','--no-renames','--name-status',base,head,'--']),version,Boolean(trusted))
     for(const file of paths) readAt(head,file)
     tagIdentity(tag,commit)
     artifactDigest=await verifyArtifact(version,candidate.source.tarball_integrity)
@@ -178,8 +228,8 @@ async function main() {
     tagIdentity(baseline.engine.ref,baseline.engine.commit)
     await verifyArtifact(baseline.engine.version,baseline.source.tarball_integrity)
   })
-  await execute('upstream.source_diff',()=>sourceDiff(baseline.engine.commit,commit))
-  await execute('upstream.surface',()=>verifyPreparedData(base,head,baseline,candidate,paths))
+  await execute('upstream.source_diff',()=>sourceDiff(baseline.engine.commit,commit,trusted?.reviewed??null))
+  await execute('upstream.surface',()=>verifyPreparedData(base,head,baseline,candidate,paths,trusted))
   const surfaceStatus=checks.find(item=>item.id==='upstream.surface')?.status??'FAIL'
   checks.push(check('upstream.decisions',surfaceStatus,surfaceStatus==='PASS'?null:'Prepared input or reviewed capability decision closure not accepted.'))
   if(tier!=='L1' && checks.every(item=>item.status==='PASS')) checks.push(...await validateRuntime({root,base,head,tier}))

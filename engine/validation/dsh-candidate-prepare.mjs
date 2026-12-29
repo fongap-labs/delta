@@ -8,7 +8,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, readdirSync, rmSyn
 import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
-import { assertLockIdentity, verifyArtifact } from './dsh-candidate-report.mjs'
+import { assertLockIdentity, verifyArtifact, readTrustedPatchSet } from './dsh-candidate-report.mjs'
 import { hashInstallTree } from '../../scripts/dsh-runtime-integrity.mjs'
 
 const root = fileURLToPath(new URL('../../',import.meta.url))
@@ -134,14 +134,23 @@ async function main() {
     if(readFileSync(join(install,'package-lock.json'),'utf8')!==dependencyRaw) throw new Error('npm changed immutable candidate lock')
     const treeDigest='sha256:'+hashInstallTree(install).sha256
     const lockPath=join(workspace,'lock.json');writeFileSync(lockPath,candidateRaw)
-    const patchDir=join(workspace,'patches')
-    execFileSync(process.execPath,[join(root,'scripts/check-dsh-patch-upgrade.mjs'),'--source',join(install,'node_modules'),
-      '--lock',lockPath,'--from',baseline.engine.version,'--out-dir',patchDir,'--write'],{cwd:root,stdio:'inherit',timeout:120000})
-    const prefix=`engine/dsh-patches/${version}/`
+    const trusted=readTrustedPatchSet(base,baseline,candidate)
     const files={[dependencyPath]:dependencyRaw,'engine/upstream-decisions.json':serialize({...decisions,upstreamTag:tag})}
-    for(const name of readdirSync(patchDir).sort()){
-      if(!/^[0-9A-Za-z][0-9A-Za-z._-]*\.json$/.test(name)||!lstatSync(join(patchDir,name)).isFile()) throw new Error('Unexpected generated patch entry')
-      files[prefix+name]=readFileSync(join(patchDir,name),'utf8')
+    if(trusted){
+      const patchDir=join(root,'engine/dsh-patches',version)
+      // Prove every anchor/digest against the actual installed package on each OS.
+      execFileSync(process.execPath,[join(root,'scripts/apply-dsh-patches.mjs'),'--source',join(install,'node_modules'),
+        '--lock',lockPath,'--patches',patchDir,'--output',join(workspace,'patch-verified')],{cwd:root,stdio:'inherit',timeout:120000})
+      Object.assign(files,trusted.files)
+    }else{
+      const patchDir=join(workspace,'patches')
+      execFileSync(process.execPath,[join(root,'scripts/check-dsh-patch-upgrade.mjs'),'--source',join(install,'node_modules'),
+        '--lock',lockPath,'--from',baseline.engine.version,'--out-dir',patchDir,'--write'],{cwd:root,stdio:'inherit',timeout:120000})
+      const prefix=`engine/dsh-patches/${version}/`
+      for(const name of readdirSync(patchDir).sort()){
+        if(!/^[0-9A-Za-z][0-9A-Za-z._-]*\.json$/.test(name)||!lstatSync(join(patchDir,name)).isFile()) throw new Error('Unexpected generated patch entry')
+        files[prefix+name]=readFileSync(join(patchDir,name),'utf8')
+      }
     }
     const manifestDigest=digest(manifestBytes)
     if(process.platform==='linux'){

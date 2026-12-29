@@ -84,5 +84,11 @@
       "target": "@deepseek-ai/dsh-util-file-operations",
       "target_version": "0.4.0-rc.2"
     }
-  ]
+  ],
+  "reviewed_source": {
+    "baseline_commit": "a27af8b2726eccfcbdbffc1c79b5100248bb81bc",
+    "candidate_commit": "29eacede0b60be1d4943f53ab40854d55a207ffd",
+    "artifact_digest": "sha256:133eac8e5a8d5b85da6c9d8f1c1197d0d6390f3837a6c80b3d9fc2ed28e66c07",
+    "source_diff_sha256": "sha256:992a8bb0ef4991802790567836c972c0399ad3f199e54ad0107104c77a95c847"
+  }
 }
