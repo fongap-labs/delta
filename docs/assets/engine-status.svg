@@ -1,4 +1,4 @@
-<!-- action-worker engine-status 6c90916d848b1c98b8f7a048c32ae6c21b7ea015f694bb4fab8c19db1b5a6154 -->
+<!-- action-worker engine-status e27d91a0103adbbae0d38a7aa73dc70200ed3926459c1ff674dd6ebd4d71348b -->
 <svg xmlns="http://www.w3.org/2000/svg" width="860" height="817" viewBox="0 0 860 817" role="img" aria-label="DSH and DAH engine status and language composition">
 <style>svg{font-family:system-ui,sans-serif;fill:#1f2328;font-variant-numeric:tabular-nums}.card{fill:#fff;stroke:#d0d7de}.muted{fill:#57606a}.rule{fill:#d0d7de}.dsh{fill:#4D6BFE}.dah{fill:#286F78}@media(prefers-color-scheme:dark){svg{fill:#f0f6fc}.card{fill:#0d1117;stroke:#30363d}.muted{fill:#b1bac4}.rule{fill:#30363d}.dsh{fill:#92a5ff}.dah{fill:#79bbc1}}</style>
 <rect class="card" x="1" y="1" width="858" height="815" rx="14"/>
@@ -8,27 +8,27 @@
 <text x="18" y="101" font-size="15" text-anchor="start" class="muted">上游镜像</text>
 <rect class="rule" x="18" y="115" width="403" height="1"/>
 <text x="18" y="138" font-size="15" text-anchor="start" class="muted">镜像版本</text>
-<text x="18" y="172" font-size="29" text-anchor="start" font-weight="bold">0.4.0-rc.1</text>
+<text x="18" y="172" font-size="29" text-anchor="start" font-weight="bold">0.4.0-rc.2</text>
 <text x="18" y="199" font-size="15" text-anchor="start" class="muted">锁定版本</text>
 <text x="421" y="199" font-size="15" text-anchor="end">0.4.0-rc.1</text>
 <text x="18" y="224" font-size="15" text-anchor="start" class="muted">同步日期</text>
-<text x="421" y="224" font-size="15" text-anchor="end">2026-12-27</text>
+<text x="421" y="224" font-size="15" text-anchor="end">2026-12-29</text>
 <text x="18" y="249" font-size="15" text-anchor="start" class="muted">Commit</text>
-<text x="421" y="249" font-size="15" text-anchor="end">a27af8b2726e</text>
+<text x="421" y="249" font-size="15" text-anchor="end">29eacede0b60</text>
 <rect class="rule" x="18" y="264" width="403" height="1"/>
 <text x="18" y="289" font-size="19" text-anchor="start" font-weight="bold">版本变更</text>
-<text x="18" y="313" font-size="16" text-anchor="start">1125 个提交</text>
+<text x="18" y="313" font-size="16" text-anchor="start">27 个提交</text>
 <text x="18" y="335" font-size="15" text-anchor="start" class="muted">版本说明见下方链接</text>
 <rect class="rule" x="18" y="350" width="403" height="1"/>
-<circle cx="219.5" cy="437" r="62" fill="none" stroke="#3178c6" stroke-width="21" stroke-dasharray="366.872246516099 389.55748904513433" transform="rotate(-90 219.5 437)"/>
-<circle cx="219.5" cy="437" r="62" fill="none" stroke="#663399" stroke-width="21" stroke-dasharray="5.413065890349232 389.55748904513433" transform="rotate(249.03598944928376 219.5 437)"/>
-<circle cx="219.5" cy="437" r="62" fill="none" stroke="#F05138" stroke-width="21" stroke-dasharray="4.471940025167989 389.55748904513433" transform="rotate(254.03834154191657 219.5 437)"/>
-<circle cx="219.5" cy="437" r="62" fill="none" stroke="#3572A5" stroke-width="21" stroke-dasharray="3.666368165479394 389.55748904513433" transform="rotate(258.1709752463965 219.5 437)"/>
-<circle cx="219.5" cy="437" r="62" fill="none" stroke="#f1e05a" stroke-width="21" stroke-dasharray="2.9696951665379734 389.55748904513433" transform="rotate(261.55915947257535 219.5 437)"/>
-<circle cx="219.5" cy="437" r="62" fill="none" stroke="#7355dd" stroke-width="21" stroke-dasharray="2.516708087499552 389.55748904513433" transform="rotate(264.303530431979 219.5 437)"/>
-<circle cx="219.5" cy="437" r="62" fill="none" stroke="#f34b7d" stroke-width="21" stroke-dasharray="1.936400397466731 389.55748904513433" transform="rotate(266.62928449133653 219.5 437)"/>
-<circle cx="219.5" cy="437" r="62" fill="none" stroke="#012456" stroke-width="21" stroke-dasharray="1.05287069836457 389.55748904513433" transform="rotate(268.4187614304059 219.5 437)"/>
-<circle cx="219.5" cy="437" r="62" fill="none" stroke="#8b949e" stroke-width="21" stroke-dasharray="0.6581940981699191 389.55748904513433" transform="rotate(269.39174606571686 219.5 437)"/>
+<circle cx="219.5" cy="437" r="62" fill="none" stroke="#3178c6" stroke-width="21" stroke-dasharray="366.81189952947483 389.55748904513433" transform="rotate(-90 219.5 437)"/>
+<circle cx="219.5" cy="437" r="62" fill="none" stroke="#663399" stroke-width="21" stroke-dasharray="5.4126682747054575 389.55748904513433" transform="rotate(248.98022126154348 219.5 437)"/>
+<circle cx="219.5" cy="437" r="62" fill="none" stroke="#F05138" stroke-width="21" stroke-dasharray="4.468805774001055 389.55748904513433" transform="rotate(253.98220590743028 219.5 437)"/>
+<circle cx="219.5" cy="437" r="62" fill="none" stroke="#3572A5" stroke-width="21" stroke-dasharray="3.6913779622468166 389.55748904513433" transform="rotate(258.11194317055856 219.5 437)"/>
+<circle cx="219.5" cy="437" r="62" fill="none" stroke="#f1e05a" stroke-width="21" stroke-dasharray="3.0128845108639846 389.55748904513433" transform="rotate(261.52323958708024 219.5 437)"/>
+<circle cx="219.5" cy="437" r="62" fill="none" stroke="#7355dd" stroke-width="21" stroke-dasharray="2.5149442008607146 389.55748904513433" transform="rotate(264.30752291986806 219.5 437)"/>
+<circle cx="219.5" cy="437" r="62" fill="none" stroke="#f34b7d" stroke-width="21" stroke-dasharray="1.935043231411003 389.55748904513433" transform="rotate(266.6316469266458 219.5 437)"/>
+<circle cx="219.5" cy="437" r="62" fill="none" stroke="#012456" stroke-width="21" stroke-dasharray="1.0521327722751306 389.55748904513433" transform="rotate(268.4198696739878 219.5 437)"/>
+<circle cx="219.5" cy="437" r="62" fill="none" stroke="#8b949e" stroke-width="21" stroke-dasharray="0.6577327892953261 389.55748904513433" transform="rotate(269.39217237300016 219.5 437)"/>
 <text x="219.5" y="436" font-size="23" text-anchor="middle" class="dsh" font-weight="bold">DSH</text>
 <text x="219.5" y="456" font-size="13" text-anchor="middle">engine/dsh</text>
 <circle cx="24" cy="523" r="5.5" fill="#3178c6"/>
