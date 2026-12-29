@@ -10,13 +10,9 @@ if (!['--check', '--write'].includes(mode) || process.argv.length !== 3) {
   throw new Error('Usage: node scripts/product-types.mjs --check|--write')
 }
 const legacy = new Set([
-  'packages/delta-adapter-dsh/src/history.mjs',
-  'packages/delta-adapter-dsh/src/in-process-acp-client.mjs',
   'packages/delta-adapter-dsh/src/index.mjs',
   'packages/delta-adapter-dsh/src/web-acp-kernel.mjs',
-  'packages/delta-adapter-dsh/src/web-events.mjs',
   'packages/delta-adapter-dsh/src/web-product-runtime.mjs',
-  'packages/delta-adapter-dsh/src/web-session.mjs',
   'apps/desktop/resources/app/desktop-runtime.mjs',
   'apps/desktop/resources/app/electron-main.mjs',
   'apps/desktop/resources/app/main.mjs',
