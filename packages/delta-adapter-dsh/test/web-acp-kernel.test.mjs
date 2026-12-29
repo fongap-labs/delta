@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { DshWebAcpKernel } from '../src/web-acp-kernel.mjs'
+import { createWebAcpHost, DshWebAcpKernel } from '../src/web-acp-kernel.mjs'
 import { createDshWebProductRuntime } from '../src/web-product-runtime.mjs'
 
 function createFakeAcp(overrides = {}) {
@@ -803,4 +803,18 @@ test('DshWebKernelAdapter routes kernel-capable operations and keeps host projec
   }
   await runtime.stop()
   assert.equal(kernelCalls.stop, 1)
+})
+
+test('Cordis workspace directory resolution never falls back to the default for an invalid workspace', () => {
+  let registry = { get: () => ({ defaultEnvironmentId: 'env:1' }) }
+  const host = createWebAcpHost({ ctx: { get: key => key === 'workspaceRegistry' ? registry : undefined } })
+  assert.throws(() => host.workspaceCwd('workspace:1'), /Workspace directory resolution is unavailable/)
+  registry = { archivedSessionIds: ['session:1'] }
+  assert.equal(host.canReuseBlankSession({ sessionId: 'session:1', workspaceId: 'workspace:1' }), false)
+  registry = {
+    get: () => ({ defaultEnvironmentId: 'env:1', sessionIds: ['session:1'] }),
+    environments: { mainDirectory: id => id === 'env:1' ? '/workspace/one' : undefined },
+  }
+  assert.equal(host.workspaceCwd('workspace:1'), '/workspace/one')
+  assert.equal(host.canReuseBlankSession({ sessionId: 'session:1', workspaceId: 'workspace:1' }), true)
 })

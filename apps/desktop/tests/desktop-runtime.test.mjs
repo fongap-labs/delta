@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { runInNewContext } from 'node:vm'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
@@ -195,10 +196,12 @@ test('DSH web startup resolves without exposing query tokens and stops on invali
   const timeoutPidFile = join(root, 'timeout.pid')
   await assert.rejects(startDshWeb(paths, {
     ...configuration,
-    webStartupTimeoutMs: 100,
+    // Leave enough time for the fixture process to record its PID even on a
+    // loaded runner; the delayed readiness must still exceed the test timeout.
+    webStartupTimeoutMs: 1000,
   }, childEnvironment(timeoutPidFile, {
     DELTA_TEST_WEB_MODE: 'delay',
-    DELTA_TEST_WEB_DELAY_MS: '1000',
+    DELTA_TEST_WEB_DELAY_MS: '10000',
   })), /timed out/)
   await assertProcessExited(Number(readFileSync(timeoutPidFile, 'utf8')))
 
@@ -258,3 +261,41 @@ async function assertProcessExited(pid) {
   }
   assert.fail(`Fixture process ${pid} is still running.`)
 }
+
+// The sandbox preload is a classic script, not an exports-dependent CommonJS module.
+// Exercise its bridge with only the globals needed for a non-top-level frame.
+test('generated sandbox preload exposes only the four product IPC operations without exports', async () => {
+  const source = readFileSync(new URL('../resources/app/preload.cjs', import.meta.url), 'utf8')
+  let bridge
+  const calls = []
+  const window = { top: {} }
+  runInNewContext(source, {
+    require(specifier) {
+      assert.equal(specifier, 'electron')
+      return {
+        contextBridge: { exposeInMainWorld(key, api) {
+          assert.equal(key, 'deltaDesktop')
+          bridge = api
+        } },
+        ipcRenderer: { async invoke(...args) {
+          calls.push(args)
+          return true
+        } },
+      }
+    },
+    window,
+    location: { hostname: '127.0.0.1' },
+  })
+  assert.equal(Object.isFrozen(bridge), true)
+  assert.deepEqual(Object.keys(bridge).sort(), [
+    'checkRuntimeVersion', 'openDataDirectory', 'readShortcutConfig', 'writeShortcutConfig',
+  ])
+  await bridge.checkRuntimeVersion()
+  await bridge.openDataDirectory()
+  await bridge.readShortcutConfig()
+  await bridge.writeShortcutConfig('{"version":1}')
+  assert.deepEqual(calls, [
+    ['delta:runtime-version'], ['delta:open-data-directory'],
+    ['delta:shortcut-read'], ['delta:shortcut-write', '{"version":1}'],
+  ])
+})
