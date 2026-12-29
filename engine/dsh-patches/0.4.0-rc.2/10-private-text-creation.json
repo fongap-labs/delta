@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "order": 10,
+  "patch_id": "dsh-fs-0.4.0-rc.2-private-text-creation-10",
+  "target": "@deepseek-ai/dsh-util-file-operations",
+  "version": "0.4.0-rc.2",
+  "reason": "Retain the Delta RC.1 owner-only mode for newly created text after upstream RC.2 changed POSIX text creation to 0644 subject to umask.",
+  "risk": "Exact version and byte-bound edit in upstream file publication only; preserve existing destination mode, byte writes, move modes, staging and Windows DACL hooks.",
+  "impact": "New files retain 0600 as in RC.1. No global process umask or system permission changes.",
+  "upstream_status": "upstream-behavior-change",
+  "exit_condition": "Remove when official DSH supports a verified owner-only creation policy that Delta enables and tests.",
+  "tests": [
+    "packages/delta-runtime/test/acp-local-model.test.mjs",
+    "official file-operation permission matrix"
+  ],
+  "files": [
+    {
+      "path": "lib/index.js",
+      "baseline_sha256": "2d301ae7b20bb3c369d4c6569b7f1bc4ac215afb62d82128805044a2fd3bc674",
+      "patched_sha256": "3bac2c05c48ea1a8c78e4f532228076e4ffb622c3f4f9731e0718b1009f2af75",
+      "edits": [
+        {
+          "find": "const newText = mode === void 0 && typeof content === \"string\" && platform !== \"win32\";\n\t\t\tconst createMode = newText ? 420 : 384;\n\t\t\thandle = await fs.open(tempPath, \"wx\", createMode);\n\t\t\tconst finalMode = newText ? (await handle.stat()).mode & createMode : mode;",
+          "replace": "handle = await fs.open(tempPath, \"wx\", 384);\n\t\t\tconst finalMode = mode;"
+        }
+      ]
+    }
+  ],
+  "absent_after": [
+    "const createMode = newText ? 420 : 384;"
+  ]
+}

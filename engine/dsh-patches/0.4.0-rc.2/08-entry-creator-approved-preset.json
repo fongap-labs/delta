@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "patch_id": "dsh-entry-customization-0.4.0-rc.2-use-approved-standard-preset-08",
+  "order": 8,
+  "target": "@deepseek-ai/dsh-client-ui-entry-customization",
+  "version": "0.4.0-rc.2",
+  "reason": "Keep the local Creator draft available in Delta’s strict Web profile, where the approved standard preset is mounted and the dynamic Cordis preset/runtime is intentionally absent.",
+  "risk": "Creator drafts use the approved standard preset and remain editable until the user submits them. This does not enable the dynamic Cordis runtime, install plugins, or send model requests.",
+  "impact": "The existing More-menu Creator action prepares its localized plugin prompt with the available standard preset; all other entry customization behavior is unchanged.",
+  "upstream_status": "not-submitted",
+  "exit_condition": "Remove only after upstream makes Creator select a product-approved preset or provides a product-selectable creator preset that does not require dynamic Cordis.",
+  "tests": [
+    "hash-anchored source and bundled-client edits",
+    "strict Web profile verifier rejects the absent Cordis preset and requires standard",
+    "Windows Creator action produces an editable local draft without a model request"
+  ],
+  "absent_after": [],
+  "files": [
+    {
+      "path": "src/client/index.ts",
+      "baseline_sha256": "8dae0130614baf11c952c7d9fb93cccf24f797ab7bc5bf3f73f8eedd8cd43858",
+      "patched_sha256": "20c8768cd7900b4ed56531b18b13305649a1a43ca40a79bd0a4fb437f054563e",
+      "edits": [
+        {
+          "file": "src/client/index.ts",
+          "find": "agentPreset: 'cordis'",
+          "replace": "agentPreset: 'standard'"
+        }
+      ]
+    },
+    {
+      "path": "lib/client.js",
+      "baseline_sha256": "677e3fa9157e5033ccd59f08859516e3ecbd2787c2827074ffce089a67951a4e",
+      "patched_sha256": "9e7162a61fbe6b9efbd108a675422ed8495e3c20d62f3a9d2a0404a69fffec3a",
+      "edits": [
+        {
+          "file": "lib/client.js",
+          "find": "agentPreset:`cordis`",
+          "replace": "agentPreset:`standard`"
+        }
+      ]
+    }
+  ]
+}
