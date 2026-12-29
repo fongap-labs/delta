@@ -17,6 +17,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readNodeLicense } from './release-contract.mjs'
 import { compactRuntimeZod } from './compact-runtime-zod.mjs'
+import { pruneDshRuntime } from './prune-dsh-runtime.mjs'
 import { applyDeltaWebBranding } from './apply-delta-web-brand.mjs'
 
 const args = process.argv.slice(2)
@@ -164,6 +165,7 @@ copyFileSync(join(repoRoot, 'packages', 'delta-adapter-dsh', 'package.json'), jo
 const isRuntimeFile = name => !/\.(?:[cm]?js|[cm]?ts)\.map$/.test(name)
 cloneDirectory(join(dshRuntime, 'package'), join(appOutput, 'resources', 'dsh'), isRuntimeFile)
 cloneDirectory(join(dshRuntime, 'node_modules'), join(appOutput, 'resources', 'dsh', 'node_modules'), isRuntimeFile)
+pruneDshRuntime(join(appOutput, 'resources', 'dsh'))
 compactRuntimeZod(join(appOutput, 'resources', 'dsh', 'node_modules'))
 copyFileSync(join(dshRuntime, 'runtime.json'), join(appOutput, 'resources', 'dsh', 'runtime.json'))
 copyFileSync(brandIcon, join(appOutput, 'resources', 'delta.ico'))
