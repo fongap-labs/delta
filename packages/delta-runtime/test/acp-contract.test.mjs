@@ -44,6 +44,17 @@ test('single rejection never selects a persistent decision', () => {
   assert.deepEqual(rejectPermissionOutcome({ options: [{ kind: 'reject_always', optionId: 'always' }] }), cancelPermissionOutcome())
 })
 
+test('malformed rejection option fails closed without selecting a persistent or missing option', () => {
+  assert.deepEqual(rejectPermissionOutcome({ options: [
+    { kind: 'reject_once' },
+    { kind: 'allow_always', optionId: 'always' },
+  ] }), cancelPermissionOutcome())
+  assert.deepEqual(rejectPermissionOutcome({ options: [
+    { kind: 'reject_once', optionId: 0 },
+    { kind: 'reject_once', optionId: 'deny-once' },
+  ] }), { outcome: { outcome: 'selected', optionId: 'deny-once' } })
+})
+
 test('prompt timeout cancels pending approval and discards a late allow', async t => {
   const root = createWorkspace()
   const decision = Promise.withResolvers()
