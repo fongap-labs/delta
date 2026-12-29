@@ -136,16 +136,25 @@ async function main() {
     const lockPath=join(workspace,'lock.json');writeFileSync(lockPath,candidateRaw)
     const trusted=readTrustedPatchSet(base,baseline,candidate)
     const files={[dependencyPath]:dependencyRaw,'engine/upstream-decisions.json':serialize({...decisions,upstreamTag:tag})}
+    // Apply the reviewed set, or plan the next set from the locked baseline.
+    const patchDir=trusted?join(root,'engine/dsh-patches',version):join(workspace,'patches')
+    const patchCommand=trusted?'apply-dsh-patches.mjs':'check-dsh-patch-upgrade.mjs'
+    const patchArgs=trusted
+      ? ['--patches',patchDir,'--output',join(workspace,'patch-verified')]
+      : ['--from',baseline.engine.version,'--out-dir',patchDir,'--write']
+    let patchReport
+    try {
+      const output=execFileSync(process.execPath,[join(root,'scripts',patchCommand),'--source',join(install,'node_modules'),
+        '--lock',lockPath,...patchArgs],{cwd:root,encoding:'utf8',stdio:['ignore','pipe','inherit'],timeout:120000})
+      patchReport=JSON.parse(output)
+      if(patchReport.status!=='PASS'||!Array.isArray(patchReport.rules)) throw new Error('Incomplete patch preparation report')
+    } catch (error) {
+      if(error.stdout) process.stderr.write(error.stdout)
+      throw error
+    }
     if(trusted){
-      const patchDir=join(root,'engine/dsh-patches',version)
-      // Prove every anchor/digest against the actual installed package on each OS.
-      execFileSync(process.execPath,[join(root,'scripts/apply-dsh-patches.mjs'),'--source',join(install,'node_modules'),
-        '--lock',lockPath,'--patches',patchDir,'--output',join(workspace,'patch-verified')],{cwd:root,stdio:'inherit',timeout:120000})
       Object.assign(files,trusted.files)
     }else{
-      const patchDir=join(workspace,'patches')
-      execFileSync(process.execPath,[join(root,'scripts/check-dsh-patch-upgrade.mjs'),'--source',join(install,'node_modules'),
-        '--lock',lockPath,'--from',baseline.engine.version,'--out-dir',patchDir,'--write'],{cwd:root,stdio:'inherit',timeout:120000})
       const prefix=`engine/dsh-patches/${version}/`
       for(const name of readdirSync(patchDir).sort()){
         if(!/^[0-9A-Za-z][0-9A-Za-z._-]*\.json$/.test(name)||!lstatSync(join(patchDir,name)).isFile()) throw new Error('Unexpected generated patch entry')
@@ -165,7 +174,7 @@ async function main() {
     }
     files['engine/runtime-inputs.json']=serialize(inputs)
     mkdirSync(dirname(env.DSH_REPORT_PATH),{recursive:true})
-    writeFileSync(env.DSH_REPORT_PATH,serialize({...identity,files}),{flag:'wx'})
+    writeFileSync(env.DSH_REPORT_PATH,serialize({...identity,files,patch_rules:patchReport.rules}),{flag:'wx'})
     console.log('Prepared version-specific DSH inputs for '+process.platform+'; not a product acceptance.')
   }finally{rmSync(workspace,{recursive:true,force:true})}
 }

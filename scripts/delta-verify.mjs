@@ -111,6 +111,16 @@ const hasProductTests = tracked.some(file =>
 record('product.tests', hasProductTests ? 'PASS' : 'BLOCKED',
   hasProductTests ? 'product test suite present' : 'no product test suite in zero-inheritance baseline; runtime/platform acceptance not proven')
 
+if (args.includes('--ci') && hasProductTests) {
+  const result = spawnSync(process.execPath, ['--test', 'scripts/dsh-patch-rules.test.mjs'], {
+    encoding: 'utf8',
+    timeout: 60_000,
+  })
+  record('runtime.patch_rules', result.status === 0 ? 'PASS' : 'FAIL',
+    result.status === 0 ? 'DSH rule and candidate failure tests passed'
+      : result.error?.message ?? (result.stderr + result.stdout).trim().slice(-2400))
+}
+
 const order = { PASS: 0, REVIEW_REQUIRED: 1, BLOCKED: 2, FAIL: 3 }
 const overallStatus = Object.values(checks)
   .map(item => item.status)

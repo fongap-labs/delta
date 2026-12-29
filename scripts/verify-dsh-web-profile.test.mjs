@@ -5,6 +5,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdir
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { applyRuleFile, patchRule } from './dsh-patch-rules.mjs'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const verifier = join(repoRoot, 'scripts', 'verify-dsh-web-profile.mjs')
@@ -59,7 +60,12 @@ function patchSource(relative, source) {
     if (digest !== file.baseline_sha256) {
       throw new Error(`Profile test source digest mismatch: ${patch.patch_id}/${file.path}`)
     }
-    for (const edit of file.edits) {
+    const rule = patch.rule_id && patchRule(patch)
+    if (rule) {
+      source = applyRuleFile(rule, rule.files.find(entry => entry.path === file.path),
+        Buffer.from(source), patch.version).bytes.toString('utf8')
+    }
+    for (const edit of file.edits ?? []) {
       const count = source.split(edit.find).length - 1
       if (count !== 1) {
         throw new Error(`Profile test patch anchor mismatch: ${patch.patch_id}/${file.path} (${count})`)

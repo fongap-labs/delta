@@ -1,12 +1,11 @@
 /**
- * Apply versioned R2 DSH package patches into a new staging packages root.
+ * Apply manifest-bound DSH policies and versioned patches into a new staging packages root.
  * Usage: node scripts/apply-dsh-patches.mjs --source <node_modules> --output <new-staging-node_modules> [--patches <dir>]
  */
-import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { assertRequiredRules, evaluatePatchRule, hash } from './dsh-patch-rules.mjs'
 
-const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 const args = process.argv.slice(2)
 function option(name) {
   const index = args.indexOf(name)
@@ -44,6 +43,8 @@ if (!Array.isArray(manifest.patches) || manifest.patches.length === 0) throw new
 
 const validated = []
 const seenIds = new Set()
+const seenTargets = new Set()
+const ruleReports = []
 let previousOrder = 0
 for (const entry of manifest.patches) {
   const patchRaw = readFileSync(join(patchesDir, safeRelative(entry.file)))
@@ -56,8 +57,18 @@ for (const entry of manifest.patches) {
   if (typeof patch.reason !== 'string' || !patch.reason.trim()) throw new Error(`Patch reason missing: ${patch.patch_id}`)
   const target = safeRelative(patch.target)
   if (target !== safeRelative(entry.target)) throw new Error(`Unsafe or mismatched patch target: ${entry.target}`)
+  if (seenTargets.has(target)) throw new Error(`Duplicate patch target: ${target}`)
+  seenTargets.add(target)
   const packageDir = target.replaceAll('/', sep)
   const sourcePackage = join(sourceRoot, packageDir)
+  if (Object.hasOwn(patch, 'rule_id')) {
+    const { report, files } = evaluatePatchRule(patch, sourceRoot, version)
+    ruleReports.push(report)
+    if (report.status === 'APPLIED' || report.status === 'ALREADY_SATISFIED') {
+      validated.push({ patch, packageDir, sourcePackage, files })
+    }
+    continue
+  }
   const sourcePackageJson = JSON.parse(readFileSync(join(sourcePackage, 'package.json'), 'utf8'))
   if (sourcePackageJson.name !== patch.target || sourcePackageJson.version !== version) throw new Error(`Target package identity mismatch: ${patch.target}`)
   const files = []
@@ -83,6 +94,13 @@ for (const entry of manifest.patches) {
   validated.push({ patch, packageDir, sourcePackage, files })
 }
 
+if (ruleReports.some(rule => rule.status === 'FAILED')) {
+  console.log(JSON.stringify({ schema_version: 1, status: 'FAILED', engine: lock.engine.ref,
+    version, patches: [], rules: ruleReports }, null, 2))
+  process.exit(1)
+}
+
+assertRequiredRules(lock, new Set(ruleReports.map(rule => rule.rule_id)))
 mkdirSync(dirname(outputRoot), { recursive: true })
 const staging = `${outputRoot}.tmp-${process.pid}`
 try {
@@ -100,6 +118,7 @@ try {
 const report = {
   schema_version: 1,
   status: 'PASS',
+  rules: ruleReports,
   engine: lock.engine.ref,
   version,
   patches: validated.map(item => ({

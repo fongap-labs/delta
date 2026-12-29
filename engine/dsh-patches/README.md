@@ -1,14 +1,25 @@
 # DSH 版本化补丁
 
-该目录只保存针对精确 DSH 版本和文件摘要的受控 R2 补丁。每个版本单独一个子目录；补丁不会跨版本自动复用，补丁应用器也只接受与 `engine/lock.json` 完全一致的版本和源文件摘要。
+该目录保存 strict Runtime 的通用补丁规则及逐版本字节凭证。构建应用器只接受与 `engine/lock.json` 对应的版本、补丁清单以及逐文件输入和输出摘要。版本升级计划器复用通用规则，使用候选安装树计算待审查的字节凭证。
 
 `engine/lock.json` 锁定引擎版本和官方归档摘要。`engine/runtime-inputs.json` 按该归档摘要记录包内 `package.json` 和已审查安装树的摘要。从归档构建时使用 `engine/dsh-dependencies/<版本>/package-lock.json` 和 `npm ci --ignore-scripts` 固定传递依赖。更换归档后必须重新核验这两项，未匹配时构建失败。strict Runtime 构建必须使用本地安装树或显式本地归档，本地构建不会隐式在线抓取 DSH。中央 CI 在未提供本地输入时从 npm 官方仓库下载锁定版本，交给相同的归档与安装树校验流程；构建前核对安装树实际文件。补丁应用只覆盖已裁剪树中的补丁文件，随后递归检查所有 `DEFER`/`REJECT`/`REMOVE` 包。离线 C4 门禁只接受与锁定 `package.json` 摘要一致的本地清单，不能以同名同版本的空清单替代。
 
 ## 目录结构
 
-- `0.4.0-rc.1/manifest.json`：补丁顺序、文件摘要、目标包与目标版本。
-- `0.4.0-rc.1/*.json`：单个补丁的精确锚点替换、修改前后摘要、风险、退出条件与缺失标识检查。
-- 历史版本目录保留作为审计记录，不参与新版本应用。
+- `rules.json` 保存唯一规则 ID、strict Runtime 适用范围、目标包及文件、结构前置条件、精确编辑和策略后置条件。
+- 每个版本的 `manifest.json` 按顺序绑定补丁文件摘要、目标包及目标版本。01、02、09 的补丁文件绑定规则 ID、规则摘要和逐文件摘要。其余补丁继续保存经审查的版本专属编辑和摘要，包括 `0.4.0-rc.2` 的 10。
+- 产品层迁移和未满足的验收条件见[九项补丁审计](../../docs/delta/DSH_PATCH_POLICY_AUDIT.md)。
+
+应用器和升级计划器共享规则执行器。每个原始编辑锚点必须恰好出现一次。对于已经完全满足策略的文件，结构前置条件、禁止项和正向锚点仍需通过。规则结果为：
+
+| 结果 | 含义 |
+| --- | --- |
+| `APPLIED` | 精确应用，验证预期结果并确认再执行时不会产生改动。 |
+| `ALREADY_SATISFIED` | 文件结构与策略验证通过，输入和输出字节相同。 |
+| `NOT_APPLICABLE` | 调用方显式选择上游纯源码审计范围。strict Runtime 要求三项规则始终纳入检查。 |
+| `FAILED` | 目标缺失、身份或结构偏移、匹配数异常、后置条件或摘要不符。 |
+
+应用和计划报告记录候选版本、规则摘要、文件路径、可取得的输入与输出摘要、匹配数及失败原因。计划报告中的 `APPLIED` 表示候选编辑已在内存验证。只有整个计划通过且显式指定 `--write` 时才写入新目录。
 
 ### 原生会话适配
 
@@ -40,37 +51,21 @@
 
 ## 引擎升级后的补丁检查与重做流程
 
-1. 先完成新版本官方归档核验并更新 `engine/lock.json`、上游决策与发行完整性证据。
-2. 用新版本干净安装树做只读检查（默认不写文件）：
+1. 从 Action Worker 的候选身份开始。在独立候选工作区核对官方标签、不可变提交、npm 元数据完整性及归档 SHA-256，复查基线至候选的依赖、接口、权限和装配差异。候选的 `engine/lock.json` 锁定版本。版本专属依赖锁和 `engine/runtime-inputs.json` 记录受审查的构建输入。
+2. 对候选原始安装树执行只读计划：
 
    ```powershell
-   node scripts/check-dsh-patch-upgrade.mjs --source <新版本 node_modules> --from 0.4.0-rc.1
+   node scripts/check-dsh-patch-upgrade.mjs --lock <候选工作区的 engine/lock.json> --source <候选原始 node_modules> --from <当前已采用版本>
    ```
 
-   - 退出码 0 且 `status: PASS`：所有旧补丁锚点在新源码中仍各命中一次，可自动生成新的基线/补丁后摘要。
-   - 退出码 1 且 `status: REBASE_REQUIRED`：`manual` 列出变化的锚点、缺失文件、目标包版本不符或残留禁止标识，必须人工检查新上游实现后重写补丁或按退出条件移除补丁，禁止直接复用旧补丁。
-
-3. 仅在检查为 `PASS` 后生成新版本目录（目录已存在时拒绝覆盖）：
-
-   ```powershell
-   node scripts/check-dsh-patch-upgrade.mjs --source <新版本 node_modules> --from 0.4.0-rc.1 --write
-   ```
-
-   新目录会生成新的补丁 ID、基线摘要、补丁后摘要，以及适配后的版本相关锚点和元数据；旧版本目录不修改。
-
-4. 用新目录执行确定性应用器并复验静态闭包、配置导出与真实运行测试：
-
-   ```powershell
-   node scripts/apply-dsh-patches.mjs --source <新版本 node_modules> --output <新暂存目录> --patches engine/dsh-patches/<新版本>
-   node evidence/p0c/patched-closure.mjs <新清单> <新暂存目录>
-   ```
-
-5. 若上游已满足补丁的 `exit_condition`（例如官方提供符合隐私约束的可选裁剪配置或移除匿名标识请求头），应删除对应补丁并记录依据，而不是继续沿用。
+3. `PASS` 表示精确编辑和规则验证通过。复核旧版 03–08 对新接口和运行边界的适用性后，可以在同一命令加 `--write --out-dir <新版本补丁目录>` 生成候选凭证。若 `REBASE_REQUIRED`，根据 `rules` 和 `manual` 检查失败。通过现有受控修复流程处理结构变化或版本绑定补丁，并重新计划。上游原生满足规则时保留规则及相同的前后摘要，以便构建持续核实策略。
+4. 使用官方归档、固定依赖锁和已审查安装树通过 `scripts/prepare-dsh-runtime.mjs`。运行 Web profile、会话/历史/权限、平台交付、Word、供应链和性能回归。对两次独立构建比较文件摘要，并将验收证据绑定至候选 PR 的准确提交。
+5. Action Worker 汇总报告、执行风险分级、控制候选升级。任一必需证据缺失或失败时保留现有产品锁及已验证发行。现有 `PREPARE` 任务把规则收据写入制品的 `patch_rules`，受保护基线上已审查的候选补丁仍按精确字节和摘要核验。L1–L3 决定使用来源、依赖、真实运行及权限等证据。补丁计划的 `PASS` 只覆盖本步骤的输入和结果。最终放行由确定性门禁决定。
 
 ## 自动化验证
 
 ```powershell
-node --test scripts/check-dsh-patch-upgrade.test.mjs
+node --test scripts/dsh-patch-rules.test.mjs scripts/check-dsh-patch-upgrade.test.mjs scripts/prepare-dsh-runtime.test.mjs
 ```
 
-测试覆盖：新版本自动重基与重新应用、锚点变化/版本不符时拒绝并列出人工项、篡改旧补丁摘要拒绝、同版本拒绝、已存在输出目录拒绝。
+现有中央 Linux CI 使用 `scripts/delta-verify.mjs --ci` 执行规则回归。测试覆盖版本通用性、重复执行、上游原生满足策略、结构变化、目标缺失或重复、原子失败、版本与摘要校验和失败时保留原锁。

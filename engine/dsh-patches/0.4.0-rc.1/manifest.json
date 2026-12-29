@@ -7,7 +7,7 @@
       "order": 1,
       "patch_id": "dsh-base-0.4.0-rc.1-prune-privacy-deps-01",
       "file": "01-prune-base-privacy-deps.json",
-      "sha256": "55abcc592eeaf3d61a04b0b5df3039dd21521913b7fef9a291b9476332740202",
+      "sha256": "225b1a623d15d625480f1bdefb69ee8148e88bc03ab282e1a6247bbf14e0bcdf",
       "target": "@deepseek-ai/dsh-base",
       "target_version": "0.4.0-rc.1"
     },
@@ -15,7 +15,7 @@
       "order": 2,
       "patch_id": "dsh-llm-deepseek-0.4.0-rc.1-remove-anonymous-user-id-02",
       "file": "02-remove-anonymous-user-id.json",
-      "sha256": "3a7d4854dab395ab18f09a0bb28bfa033616776cc5a5cd9b43b88a3dd379e94c",
+      "sha256": "a67f8f7ca926464b5afddbdd958580df9b463060a34aeb946724ac68c469fc00",
       "target": "@deepseek-ai/dsh-llm-deepseek",
       "target_version": "0.4.0-rc.1"
     },
@@ -71,7 +71,7 @@
       "order": 9,
       "patch_id": "dsh-session-title-llm-0.4.0-rc.1-primary-default-09",
       "file": "09-session-title-primary-default.json",
-      "sha256": "bb880bd2b8e5b9650925de43b9c1b38892a5053b5824b75861a63ad0201d6bbb",
+      "sha256": "6f65ba38fdc3693df14578f595bb64cace9c634ad228688e6bd387c0895d2aad",
       "target": "@deepseek-ai/dsh-session-title-llm",
       "target_version": "0.4.0-rc.1"
     }
