@@ -92,7 +92,7 @@ const actualNode = run(process.execPath, ['--version']).stdout.trim().replace(/^
 if (actualNode !== expectedNode) fail(`Node version mismatch: project=${expectedNode} running=${actualNode}`)
 const licensePath = process.env.DELTA_NODE_LICENSE || join(dirname(process.execPath), 'LICENSE')
 if (!existsSync(licensePath)) fail('Set DELTA_NODE_LICENSE to LICENSE from the pinned Node win-x64 ZIP.')
-const nodeLicense = readNodeLicense(licensePath, expectedNode)
+const nodeLicense = readNodeLicense(option('--node-license', process.env.DELTA_NODE_LICENSE || licensePath), expectedNode)
 run(process.execPath, [join(desktopRoot, 'scripts', 'install-electron-runtime.mjs')], { cwd: desktopRoot })
 if (!existsSync(join(electronDist, 'electron.exe'))) fail('Electron Windows x64 runtime is missing.')
 if (!existsSync(brandIcon)) fail('Delta Windows icon is missing.')

@@ -98,8 +98,15 @@ try {
     $env:DELTA_NODE_LICENSE = Join-Path $nodeLicenseRoot ("node-v{0}-win-x64\LICENSE" -f $pinnedNode)
   }
 
-  & $nodeExe (Join-Path $repoRoot 'apps\desktop\scripts\package-delta-portable.mjs') `
-    --output-dir $outputRoot --version $Version --target $Target --dsh-runtime $strictRoot
+  $packageArgs = @(
+    (Join-Path $repoRoot 'apps\desktop\scripts\package-delta-portable.mjs'),
+    '--output-dir', $outputRoot, '--version', $Version, '--target', $Target,
+    '--dsh-runtime', $strictRoot
+  )
+  if ($env:CI -eq 'true' -and $env:CENTRAL_CI_AW_ROOT) {
+    $packageArgs += @('--node-license', $env:DELTA_NODE_LICENSE)
+  }
+  & $nodeExe @packageArgs
   Remove-Item Env:DELTA_NODE_LICENSE -ErrorAction SilentlyContinue
   if ($LASTEXITCODE -ne 0) {
     throw "Portable staging failed with exit $LASTEXITCODE."
