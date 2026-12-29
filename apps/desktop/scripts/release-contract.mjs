@@ -3,10 +3,10 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 
-// SHA-256 of the official Node win-x64 ZIP LICENSE with LF line endings.
+// SHA-256 of the official Node win-x64 ZIP root LICENSE with LF line endings.
 export const nodeLicensePin = Object.freeze({
   version: '24.24.0',
-  sha256: 'dd39a2a98872eb5bc3927c0b2263bb5c2d2a582014a10addb48906ec958f6624',
+  sha256: '0d3371e921ea91519c5fb046f169eb2fb3ac3a9cee53d06a7e87604425dc491b',
 })
 
 export function readNodeLicense(path, version) {
