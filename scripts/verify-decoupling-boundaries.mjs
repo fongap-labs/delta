@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 
 const SCAN_ROOTS = ['packages/delta-core/src', 'apps/desktop/resources/app']
-const EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.css'])
+const EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.mts', '.cts', '.css'])
 const SKIP_DIRECTORIES = new Set(['node_modules', '.work', 'dist', 'ui-dist'])
 const FORBIDDEN = ['@deepseek-ai/', '__DSH_BOOT__', '__DSH_TRANSPORT__', 'dshDesktop', 'DeepSeek Harness', 'DELTA_PRODUCT_UI', 'deltaProduct', 'ui-dist']
 
@@ -35,7 +35,7 @@ const scannedFiles = []
 const problems = []
 for (const entry of ['packages/delta-ui/src', 'apps/desktop/src', 'apps/desktop/resources/app/ui-dist']) {
   const path = join(root, entry)
-  if (existsSync(path) && readdirSync(path, { recursive: true }).some(file => /\.(?:tsx?|jsx?|html|css|mjs)$/i.test(file))) {
+  if (existsSync(path) && readdirSync(path, { recursive: true }).some(file => /\.(?:tsx?|jsx?|html|css|[cm][jt]s)$/i.test(file))) {
     problems.push(`Unexpected second UI: ${entry}`)
   }
 }

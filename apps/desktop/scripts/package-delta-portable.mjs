@@ -92,6 +92,8 @@ if (desktopManifest.deltaReleaseVersion !== releaseVersion) {
 const expectedNode = readFileSync(join(repoRoot, '.node-version'), 'utf8').trim()
 const actualNode = run(process.execPath, ['--version']).stdout.trim().replace(/^v/, '')
 if (actualNode !== expectedNode) fail(`Node version mismatch: project=${expectedNode} running=${actualNode}`)
+// Verify the exact compiled product entries before assembling any runtime artifacts.
+run(process.execPath, [join(repoRoot, 'scripts', 'product-types.mjs'), '--check'], { cwd: repoRoot, stdio: 'inherit' })
 const licensePath = option('--node-license', process.env.DELTA_NODE_LICENSE || join(dirname(process.execPath), 'LICENSE'))
 if (!existsSync(licensePath)) fail('Set DELTA_NODE_LICENSE to LICENSE from the pinned Node win-x64 ZIP.')
 const nodeLicense = readNodeLicense(licensePath, expectedNode)
@@ -154,11 +156,11 @@ writeFileSync(join(appOutput, 'resources', 'app', 'package.json'), `${JSON.strin
   ...desktopManifest,
   main: 'electron-main.mjs',
 }, null, 2)}\n`)
-cloneDirectory(join(repoRoot, 'packages', 'delta-runtime', 'src'), join(appOutput, 'resources', 'app', 'lib', 'delta-runtime', 'src'))
+cloneDirectory(join(repoRoot, 'packages', 'delta-runtime', 'src'), join(appOutput, 'resources', 'app', 'lib', 'delta-runtime', 'src'), name => !/\.[mc]ts$/.test(name))
 copyFileSync(join(repoRoot, 'packages', 'delta-runtime', 'package.json'), join(appOutput, 'resources', 'app', 'lib', 'delta-runtime', 'package.json'))
-cloneDirectory(join(repoRoot, 'packages', 'delta-core', 'src'), join(appOutput, 'resources', 'app', 'lib', 'delta-core', 'src'))
+cloneDirectory(join(repoRoot, 'packages', 'delta-core', 'src'), join(appOutput, 'resources', 'app', 'lib', 'delta-core', 'src'), name => !/\.[mc]ts$/.test(name))
 copyFileSync(join(repoRoot, 'packages', 'delta-core', 'package.json'), join(appOutput, 'resources', 'app', 'lib', 'delta-core', 'package.json'))
-cloneDirectory(join(repoRoot, 'packages', 'delta-adapter-dsh', 'src'), join(appOutput, 'resources', 'app', 'lib', 'delta-adapter-dsh', 'src'))
+cloneDirectory(join(repoRoot, 'packages', 'delta-adapter-dsh', 'src'), join(appOutput, 'resources', 'app', 'lib', 'delta-adapter-dsh', 'src'), name => !/\.[mc]ts$/.test(name))
 copyFileSync(join(repoRoot, 'packages', 'delta-adapter-dsh', 'package.json'), join(appOutput, 'resources', 'app', 'lib', 'delta-adapter-dsh', 'package.json'))
 
 // Compiled source maps are useful for development and omitted from portable releases.
