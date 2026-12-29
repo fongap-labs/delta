@@ -8,6 +8,6 @@
     "./security": "./src/security.mjs"
   },
   "scripts": {
-    "test": "node --test test/*.test.mjs"
+    "test": "pnpm --dir ../.. run build:product-types && node --test test/*.test.mjs"
   }
 }
