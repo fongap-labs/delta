@@ -6,6 +6,7 @@
  * every keep/exclude decision is derived from the existing reviewed rules.
  * Usage: node evidence/c4/c4-cut-plan.mjs [--write] [--manifest <locked-package-manifest.json>]
  */
+import { readRuntimeInputs } from '../../scripts/runtime-inputs.mjs'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -19,11 +20,11 @@ if (manifestIndex >= 0 && (!manifestPath || manifestPath.startsWith('--'))) {
   process.exit(1)
 }
 
-const lock = JSON.parse(readFileSync('engine/lock.json', 'utf8'))
+const lock = readRuntimeInputs('engine/lock.json')
 const decisions = JSON.parse(readFileSync('engine/upstream-decisions.json', 'utf8')).decisions ?? {}
 const VALID = new Set(['KEEP', 'UPDATE', 'RESTORE', 'ADOPT', 'ADAPT', 'REPLACE', 'DEFER', 'REJECT', 'REMOVE'])
 const PRIVACY = /liveshare|anonymous-user-id|product-analytics|message-feedback/i
-const AUTHORITY = ['engine/lock.json', 'engine/upstream-decisions.json', 'upstream.lock.json']
+const AUTHORITY = ['engine/lock.json', 'engine/runtime-inputs.json', 'engine/upstream-decisions.json', 'upstream.lock.json']
 const problems = []
 let status = 'PASS'
 

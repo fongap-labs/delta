@@ -6,6 +6,7 @@
  * Usage: node apps/desktop/scripts/package-delta-portable.mjs --output-dir <dir> --version <version>
  *          --dsh-runtime <strict-runtime-root> [--target x86_64-pc-windows-msvc]
  */
+import { readRuntimeInputs } from '../../../scripts/runtime-inputs.mjs'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
@@ -103,7 +104,7 @@ for (const requiredPath of [
   if (!existsSync(requiredPath)) fail(`Prepared DSH runtime is incomplete: ${requiredPath}`)
 }
 
-const engineLockDocument = JSON.parse(readFileSync(join(repoRoot, 'engine', 'lock.json'), 'utf8'))
+const engineLockDocument = readRuntimeInputs(join(repoRoot, 'engine', 'lock.json'))
 const engineLock = engineLockDocument.engine
 const patchRoot = join(repoRoot, 'engine', 'dsh-patches', engineLock.version)
 const patchBytes = readFileSync(join(patchRoot, 'manifest.json'))

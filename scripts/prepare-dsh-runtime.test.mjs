@@ -109,6 +109,10 @@ function createFixture() {
     },
     source: {
       tarball_integrity: `sha256:${'b'.repeat(64)}`,
+    },
+  })
+  writeJson(join(root, 'runtime-inputs.json'), {
+    [`sha256:${'b'.repeat(64)}`]: {
       package_manifest_sha256: `sha256:${hash(readFileSync(join(source, 'package', 'package.json')))}`,
       install_tree_sha256: `sha256:${hashInstallTree(source).sha256}`,
     },
@@ -140,7 +144,7 @@ test('strict runtime verifies install bytes and overlays only patched files afte
     false,
   )
   const runtime = JSON.parse(readFileSync(join(output, 'runtime.json'), 'utf8'))
-  assert.equal(runtime.source_install_tree_sha256, JSON.parse(readFileSync(fixture.lock, 'utf8')).source.install_tree_sha256)
+  assert.equal(runtime.source_install_tree_sha256, Object.values(JSON.parse(readFileSync(join(fixture.root, 'runtime-inputs.json'), 'utf8')))[0].install_tree_sha256)
 
   writeFileSync(join(fixture.source, 'package', 'lib', 'bin.js'), 'process.exit(1)\n')
   const tamperedOutput = join(fixture.root, 'tampered-runtime')

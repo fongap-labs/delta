@@ -7,6 +7,7 @@
  * Usage: node scripts/prepare-dsh-runtime.mjs --output <strict-root> [--source <install-root>]
  *          [--tarball <official-dsh.tgz>] [--cache-dir <dir>] [--lock <path>] [--decisions <path>]
  */
+import { readRuntimeInputs } from './runtime-inputs.mjs'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
@@ -153,7 +154,7 @@ function clonePackage(source, destination, isExcluded) {
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const lockPath = resolve(option('--lock', 'engine/lock.json'))
 const decisionsPath = resolve(option('--decisions', 'engine/upstream-decisions.json'))
-const lock = JSON.parse(readFileSync(lockPath, 'utf8'))
+const lock = readRuntimeInputs(lockPath)
 const version = lock.engine?.version
 if (typeof version !== 'string' || lock.engine?.ref !== `dsh-v${version}`) {
   throw new Error('Engine lock identity is invalid')

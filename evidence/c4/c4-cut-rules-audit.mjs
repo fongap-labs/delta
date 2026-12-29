@@ -5,11 +5,12 @@
  * single-source cut contract with no weakened privacy exclusions.
  * Usage: node evidence/c4/c4-cut-rules-audit.mjs [--write]
  */
+import { readRuntimeInputs } from '../../scripts/runtime-inputs.mjs'
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 
 const WRITE = process.argv.includes('--write')
-const lock = JSON.parse(readFileSync('engine/lock.json', 'utf8'))
+const lock = readRuntimeInputs('engine/lock.json')
 const upstream = JSON.parse(readFileSync('upstream.lock.json', 'utf8'))
 const decisions = JSON.parse(readFileSync('engine/upstream-decisions.json', 'utf8'))
 const VALID = new Set(['KEEP', 'UPDATE', 'RESTORE', 'ADOPT', 'ADAPT', 'REPLACE', 'DEFER', 'REJECT', 'REMOVE'])

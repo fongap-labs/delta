@@ -19,7 +19,7 @@ import { writeFixtureLock } from '../evidence/c4/test-lock.mjs'
 function resetTree() {
   rmSync(dir, { recursive: true, force: true })
   mkdirSync(dir, { recursive: true })
-  const files = ['engine/lock.json', 'engine/upstream-decisions.json', 'upstream.lock.json',
+  const files = ['scripts/runtime-inputs.mjs', 'engine/lock.json', 'engine/upstream-decisions.json', 'upstream.lock.json',
     '.github/release.manifest.json', '.github/execution-manifest.json', '.gitignore']
   for (const file of files) {
     const dest = join(dir, file)
@@ -75,25 +75,25 @@ try {
   resetTree()
   const lockPath = join(dir, 'engine/lock.json')
   const lock = JSON.parse(readFileSync(lockPath, 'utf8'))
-  lock.source.tarball_integrity = 'sha256:deadbeef'
+  lock.source.tarball_integrity = `sha256:${'e'.repeat(64)}`
   writeFileSync(lockPath, JSON.stringify(lock, null, 2))
-  results.push(run('invalid tarball digest fails', {
+  results.push(run('unreviewed archive digest fails', {
     exit: 1, overall: 'FAIL', checks: { 'engine.lock': 'FAIL' },
   }))
 
   resetTree()
-  const installLockPath = join(dir, 'engine/lock.json')
+  const installLockPath = join(dir, 'engine/runtime-inputs.json')
   const installLock = JSON.parse(readFileSync(installLockPath, 'utf8'))
-  installLock.source.install_tree_sha256 = 'sha256:deadbeef'
+  Object.values(installLock)[0].install_tree_sha256 = 'sha256:deadbeef'
   writeFileSync(installLockPath, JSON.stringify(installLock, null, 2))
   results.push(run('invalid install tree digest fails', {
     exit: 1, overall: 'FAIL', checks: { 'engine.lock': 'FAIL' },
   }))
 
   resetTree()
-  const packageLockPath = join(dir, 'engine/lock.json')
+  const packageLockPath = join(dir, 'engine/runtime-inputs.json')
   const packageLock = JSON.parse(readFileSync(packageLockPath, 'utf8'))
-  packageLock.source.package_manifest_sha256 = 'sha256:deadbeef'
+  Object.values(packageLock)[0].package_manifest_sha256 = 'sha256:deadbeef'
   writeFileSync(packageLockPath, JSON.stringify(packageLock, null, 2))
   results.push(run('invalid package manifest digest fails', {
     exit: 1, overall: 'FAIL', checks: { 'engine.lock': 'FAIL' },

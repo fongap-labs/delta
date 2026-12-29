@@ -6,6 +6,7 @@
  * Usage: node apps/desktop/scripts/verify-delta-release.mjs --target x86_64-pc-windows-msvc
  *          --version <version> --output-dir <release-output-dir>
  */
+import { readRuntimeInputs } from '../../../scripts/runtime-inputs.mjs'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
@@ -183,7 +184,7 @@ function checkForbiddenPackages(root, excluded) {
 }
 
 function checkRuntimeStamp(root, excluded) {
-  const lock = JSON.parse(readFileSync(join(repoRoot, 'engine', 'lock.json'), 'utf8'))
+  const lock = readRuntimeInputs(join(repoRoot, 'engine', 'lock.json'))
   const decisionsRaw = readFileSync(join(repoRoot, 'engine', 'upstream-decisions.json'))
   const patchManifestPath = join(repoRoot, 'engine', 'dsh-patches', lock.engine.version, 'manifest.json')
   const runtime = JSON.parse(readFileSync(join(root, 'App', 'resources', 'dsh', 'runtime.json'), 'utf8'))

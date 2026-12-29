@@ -5,10 +5,11 @@
  * engine lock and forbidden-content boundary, and reports missing product
  * runtime/platform checks explicitly instead of aggregating them as PASS.
  * Without --manifest, the cut-plan check queries registry.npmjs.org; offline runs
- * require --manifest to match the exact package-manifest digest in engine/lock.json.
+ * require --manifest to match the exact package-manifest digest in engine/runtime-inputs.json.
  * --ci additionally requires the running Node version to match the project pin.
  * Usage: node scripts/delta-verify.mjs [--ci] [--manifest <same-version-manifest.json>] [--write <report.json>]
  */
+import { readRuntimeInputs } from './runtime-inputs.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
@@ -41,9 +42,9 @@ function runJson(script, extraArgs = []) {
 
 // 1. Engine lock presence and structural integrity.
 let lock = null
-try { lock = JSON.parse(readFileSync('engine/lock.json', 'utf8')) } catch { /* missing or invalid */ }
+try { lock = readRuntimeInputs('engine/lock.json') } catch { /* missing or invalid */ }
 if (!lock) {
-  record('engine.lock', 'FAIL', 'engine/lock.json missing or invalid JSON')
+  record('engine.lock', 'FAIL', 'engine lock or runtime inputs missing or invalid')
 } else {
   const problems = []
   if (lock.engine?.ref !== `dsh-v${lock.engine?.version}`) problems.push('engine ref/version mismatch')
