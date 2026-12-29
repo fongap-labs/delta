@@ -177,7 +177,7 @@ applyDeltaWebBranding({
 const csc = process.env.DELTA_CSC || 'C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe'
 if (!existsSync(csc)) fail(`C# compiler is missing: ${csc}`)
 run(csc, [
-  '/nologo', '/optimize+', '/target:exe', `/out:${launcherOutput}`, `/win32icon:${brandIcon}`,
+  '/nologo', '/optimize+', '/target:exe', '/platform:x64', `/out:${launcherOutput}`, `/win32icon:${brandIcon}`,
   join(repoRoot, 'apps', 'desktop', 'host', 'DeltaLauncher.cs'),
 ])
 copyFileSync(launcherOutput, join(appOutput, 'delta.exe'))
