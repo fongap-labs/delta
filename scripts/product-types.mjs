@@ -13,10 +13,8 @@ const legacy = new Set([
   'packages/delta-adapter-dsh/src/index.mjs',
   'packages/delta-adapter-dsh/src/web-acp-kernel.mjs',
   'packages/delta-adapter-dsh/src/web-product-runtime.mjs',
-  'apps/desktop/resources/app/desktop-runtime.mjs',
   'apps/desktop/resources/app/electron-main.mjs',
   'apps/desktop/resources/app/main.mjs',
-  'apps/desktop/resources/app/preload.cjs',
 ])
 const units = [
   ...readdirSync(join(root, 'packages'), { withFileTypes: true })
