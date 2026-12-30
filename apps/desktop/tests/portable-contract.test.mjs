@@ -32,6 +32,7 @@ test('the Windows release declares pnpm and can bootstrap on a clean GitHub runn
   const manifest = JSON.parse(readFileSync(join(repoRoot, '.github', 'release.manifest.json'), 'utf8'))
   const build = manifest.builds.find(entry => entry.id === 'windows-x64')
   assert.ok(build.build_tools.includes('pnpm'))
+  assert.equal(build.packaging.archive_name, build.assets[0])
   const script = readFileSync(join(repoRoot, build.script), 'utf8')
   assert.match(script, /\$hostedBuild = .*\$env:GITHUB_ACTIONS -eq 'true'/)
   assert.match(script, /elseif \(-not \$effectiveSource -and \$hostedBuild\)/)
