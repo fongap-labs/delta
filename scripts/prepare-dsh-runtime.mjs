@@ -152,8 +152,8 @@ function clonePackage(source, destination, isExcluded) {
   cloneDirectory(source, destination, isExcluded)
 }
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const lockPath = resolve(option('--lock', 'engine/lock.json'))
-const decisionsPath = resolve(option('--decisions', 'engine/upstream-decisions.json'))
+const lockPath = resolve(option('--lock', join(repoRoot, 'engine', 'lock.json')))
+const decisionsPath = resolve(option('--decisions', join(repoRoot, 'engine', 'upstream-decisions.json')))
 const lock = readRuntimeInputs(lockPath)
 const version = lock.engine?.version
 if (typeof version !== 'string' || lock.engine?.ref !== `dsh-v${version}`) {
@@ -179,7 +179,7 @@ const isExcluded = name => excluded.has(name)
 
 let output = resolve(required('--output'))
 if (existsSync(output)) throw new Error(`Output already exists: ${output}`)
-const cacheDir = resolve(option('--cache-dir', '.work/dsh-runtime-build'))
+const cacheDir = resolve(option('--cache-dir', join(repoRoot, '.work', 'dsh-runtime-build')))
 
 function validateInstallRoot(root) {
   const packageJsonPath = join(root, 'package', 'package.json')
@@ -283,7 +283,7 @@ try {
   clonePackage(join(installRoot, 'package'), join(output, 'package'), isExcluded)
   cloneNodeModules(join(installRoot, 'node_modules'), join(output, 'node_modules'), isExcluded)
 
-  const patchesDir = resolve(option('--patches', join('engine', 'dsh-patches', version)))
+  const patchesDir = resolve(option('--patches', join(repoRoot, 'engine', 'dsh-patches', version)))
   const patchManifestPath = join(patchesDir, 'manifest.json')
   const patchedModules = join(output, '.patched-node-modules')
   const patchResult = spawnSync(process.execPath, [
