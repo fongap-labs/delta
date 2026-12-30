@@ -5,7 +5,7 @@
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync, lstatSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, win32 } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { assertLockIdentity, verifyArtifact, readTrustedPatchSet } from './dsh-candidate-report.mjs'
@@ -18,12 +18,31 @@ const digest = data => 'sha256:'+hex(data)
 const serialize = value => JSON.stringify(value,null,2)+'\n'
 const git = args => execFileSync('git',args,{cwd:root,encoding:'utf8',timeout:120000,maxBuffer:4*1024*1024})
 const read = path => readFileSync(join(root,path),'utf8')
+// Use the npm CLI packaged with the pinned Node on Windows. Killing cmd.exe
+// on timeout does not terminate its npm child, which can keep extracting into
+// the temporary tree while cleanup runs. No shell or candidate lifecycle scripts.
+export function npmPreparationCommand(args,platform=process.platform,nodeExecutable=process.execPath) {
+  if(platform==='win32') return {
+    executable:nodeExecutable,
+    args:[win32.join(win32.dirname(nodeExecutable),'node_modules','npm','bin','npm-cli.js'),...args],
+    timeout:25*60*1000,
+  }
+  return {executable:'npm',args,timeout:15*60*1000}
+}
 const npm = (args,cwd) => {
-  const opts={cwd,stdio:'inherit',timeout:15*60*1000,env:{...process.env,npm_config_cache:join(dirname(cwd),'npm-cache')}}
-  if(process.platform==='win32') {
-    // All arguments are constants; cwd is passed independently. No candidate data enters a shell.
-    execFileSync(process.env.ComSpec || 'cmd.exe',['/d','/s','/c','npm '+args.join(' ')],opts)
-  } else execFileSync('npm',args,opts)
+  const command=npmPreparationCommand(args)
+  if(process.platform==='win32'&&!lstatSync(command.args[0]).isFile()) throw new Error('Pinned Node npm CLI unavailable')
+  execFileSync(command.executable,command.args,{cwd,stdio:'inherit',timeout:command.timeout,
+    killSignal:'SIGKILL',env:{...process.env,npm_config_cache:join(dirname(cwd),'npm-cache')}})
+}
+// Keep the original installation failure visible even if Windows temporarily
+// locks a file. A cleanup failure on a successful preparation still fails closed.
+export function removePreparationWorkspace(workspace,failed,remove=rmSync,report=console.error) {
+  try {remove(workspace,{recursive:true,force:true,maxRetries:5,retryDelay:250})}
+  catch(error) {
+    if(!failed) throw error
+    report('Preparation workspace cleanup also failed: '+String(error))
+  }
 }
 const flags=['--ignore-scripts','--omit=dev','--no-audit','--no-fund','--registry=https://registry.npmjs.org/','--fetch-retries=1']
 const nameSet = lock => new Set(Object.keys(lock.packages??{}).filter(Boolean).map(path=>path.split('node_modules/').at(-1)))
@@ -103,6 +122,7 @@ async function main() {
   if(baseline.engine.version===version) throw new Error('Preparation requires new version')
   const identity={schema_version:1,status:'PASS',base_sha:base,head_sha:head,version,commit_sha:commit,run_id:env.GITHUB_RUN_ID,run_attempt:Number(env.GITHUB_RUN_ATTEMPT)}
   const workspace=mkdtempSync(join(tmpdir(),'dsh-prepare-'))
+  let failed=false
   try {
     const install=join(workspace,'install')
     mkdirSync(install)
@@ -176,6 +196,7 @@ async function main() {
     mkdirSync(dirname(env.DSH_REPORT_PATH),{recursive:true})
     writeFileSync(env.DSH_REPORT_PATH,serialize({...identity,files,patch_rules:patchReport.rules}),{flag:'wx'})
     console.log('Prepared version-specific DSH inputs for '+process.platform+'; not a product acceptance.')
-  }finally{rmSync(workspace,{recursive:true,force:true})}
+  }catch(error){failed=true;throw error}
+  finally{removePreparationWorkspace(workspace,failed)}
 }
 if(import.meta.main) await main()
