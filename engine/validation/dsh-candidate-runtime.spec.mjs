@@ -1,6 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {assertRealTests,assertPerformance,runtimePreparationTimeout,cleanupRuntimeWorkspace,childProcessFailureMessage} from './dsh-candidate-runtime.mjs'
+import {execFileSync} from 'node:child_process'
+import {mkdtempSync,writeFileSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {assertRealTests,assertPerformance,runtimePreparationTimeout,cleanupRuntimeWorkspace,childProcessFailureMessage,checked,runtimeSetupFailureChecks,fetchRuntimeArchive,validateRuntime} from './dsh-candidate-runtime.mjs'
 import {assertCandidateDataPaths,assertReviewableUpstreamDiff} from './dsh-candidate-report.mjs'
 import {aggregateReports} from './dsh-candidate-aggregate.mjs'
 test('real test result cannot be satisfied by skips, zero tests, or a failed suite',()=>{
@@ -13,9 +17,10 @@ test('real test result cannot be satisfied by skips, zero tests, or a failed sui
 })
 test('child process failures keep a bounded stderr tail for diagnosis',()=>{
   const message=childProcessFailureMessage(['scripts/prepare-dsh-runtime.mjs'],{
-    status:1,error:{code:'child'},stderr:'x'.repeat(1500)+'npm ERR! code ETIMEDOUT',
+    status:1,error:{code:'child'},stderr:'x'.repeat(1500)+'npm ERR! code \u001b[31mETIMEDOUT\u001b[0m private-path',
   })
   assert.match(message,/npm ERR! code ETIMEDOUT/)
+  assert.doesNotMatch(message,/private-path|xxx/)
   assert(message.length<1300)
 })
 test('performance comparison uses paired cold-run medians and rejects real regression',()=>{
@@ -62,4 +67,62 @@ test('cleanup retries boundedly and exposes failure instead of destroying an acc
   assert.deepEqual(completed,['baseline','candidate'])
   assert.deepEqual(removed,[['isolated',{recursive:true,force:true,maxRetries:5,retryDelay:250}]])
   assert.equal(cleanupRuntimeWorkspace('isolated',['candidate'],()=>{throw Error('locked')},()=>{throw Error('locked')},()=>{}),false)
+})
+
+test('child diagnostics distinguish setup failures without publishing raw output',()=>{
+  const secret='not-for-public-logs'
+  const err=(body)=>assert.throws(()=>checked(process.execPath,['-e',body],process.cwd()),e=>{
+    assert(!e.message.includes(secret))
+    return true
+  })
+  err("console.error('unclassified "+secret+"');process.exit(1)")
+  assert.throws(()=>checked(process.execPath,['-e','setInterval(()=>{},1000)'],process.cwd(),process.env,100),/PROCESS_TIMEOUT/)
+  assert.throws(()=>checked(process.execPath,['-e',"console.error('Error: spawnSync node.exe ETIMEDOUT "+secret+"');process.exit(1)"],process.cwd()),e=>e.message.includes('PROCESS_TIMEOUT')&&!e.message.includes(secret))
+  assert.throws(()=>checked(process.execPath,['-e',"console.error('Install root digest mismatch: "+secret+"');process.exit(1)"],process.cwd()),e=>e.message.includes('INTEGRITY_MISMATCH')&&!e.message.includes(secret))
+  assert.throws(()=>checked(process.execPath,['-e',"console.error('npm error code ECONNRESET "+secret+"');process.exit(1)"],process.cwd()),e=>e.message.includes('NETWORK_FAILURE')&&!e.message.includes(secret))
+})
+test('setup failure records each required check as not executed, never as a runtime test failure',()=>{
+  const failure=runtimeSetupFailureChecks('windows-x64','L3','PROCESS_TIMEOUT')
+  assert.deepEqual(failure.map(x=>x.id),['runtime.start.windows','runtime.connection.windows','security.permissions.windows','product.regression.windows','data.compatibility.windows'])
+  assert(failure.every(x=>x.status==='FAIL'&&x.required&&x.reason.includes('not executed')&&x.reason.includes('PROCESS_TIMEOUT')))
+  assert.equal(runtimeSetupFailureChecks('linux-x64','L2','CHILD_FAILURE')[0].id,'runtime.candidate_build')
+})
+
+test('real validation entrypoint reports failed preparation without attempting runtime startup',async()=>{
+  const root=mkdtempSync(join(tmpdir(),'dsh-failed-setup-fixture-'))
+  const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'})
+  try{
+    git('init','-q')
+    // The real product build rejects this before fetching/installing anything.
+    writeFileSync(join(root,'package.json'),'{"packageManager":"missing"}')
+    git('add','package.json')
+    git('-c','user.name=Fixture','-c','user.email=','-c','commit.gpgsign=false','commit','-qm','fixture')
+    const ref=git('rev-parse','HEAD').trim()
+    const checks=await validateRuntime({root,base:ref,head:ref,tier:'L3'})
+    assert(checks.length>=5)
+    assert(checks.every(x=>x.status==='FAIL'&&x.reason.includes('BUILD_CONFIGURATION')&&x.reason.includes('not executed')))
+    assert.equal(git('worktree','list','--porcelain').split('worktree ').length,2)
+  }finally{rmSync(root,{recursive:true,force:true,maxRetries:5,retryDelay:250})}
+})
+
+test('verified runtime archive download retries transient network errors only',async()=>{
+  const args=['1.0.0','digest','output']
+  const network=new TypeError('fetch failed',{cause:{code:'ECONNRESET'}})
+  const waits=[]
+  const wait=ms=>waits.push(ms)
+  let calls=0
+  await fetchRuntimeArchive(...args,async(...actual)=>{
+    assert.deepEqual(actual,args)
+    if(++calls<3) throw network
+  },wait)
+  assert.equal(calls,3)
+  assert.deepEqual(waits,[1000,2000])
+  calls=0
+  await assert.rejects(fetchRuntimeArchive(...args,async()=>{calls++;throw network},wait),/NETWORK_FAILURE/)
+  assert.equal(calls,3)
+  for(const error of [new Error('Artifact integrity mismatch'),new TypeError('fetch failed',{cause:{code:'CERT_HAS_EXPIRED'}})]){
+    calls=0
+    await assert.rejects(fetchRuntimeArchive(...args,async()=>{calls++;throw error},wait),e=>e===error)
+    assert.equal(calls,1)
+  }
 })
