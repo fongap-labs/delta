@@ -191,8 +191,17 @@ async function verifyPreparedData(base,head,baseline,candidate,paths,trusted) {
     assertReviewedDependencySurface(oldDependency,dependency,JSON.parse(raw),next.decisions)
   }finally{rmSync(work,{recursive:true,force:true})}
 }
-function digestInputs(baseLock,candidateLock) {
-  const read = path => readFileSync(join(root,path),'utf8')
+/** Bind shared evidence to the trusted Git blob, not checkout-specific line endings.
+ * Reject every worktree difference except Git's exact LF-to-CRLF conversion. */
+export function readDshDigestInput(verifier,path,checkoutRoot=root) {
+  if(!sha.test(verifier)) throw new Error('Invalid verifier SHA')
+  const canonical=git(['show',`${verifier}:${path}`],checkoutRoot)
+  const actual=readFileSync(join(checkoutRoot,path),'utf8')
+  if(actual!==canonical&&actual!==canonical.replace(/(?<!\r)\n/g,'\r\n')) throw new Error('Trusted digest input differs from verifier: '+path)
+  return canonical
+}
+export function digestInputs(baseLock,candidateLock,verifier,checkoutRoot=root) {
+  const read = path => readDshDigestInput(verifier,path,checkoutRoot)
   return {
     policy_digest:digest(JSON.stringify({baselineLock:baseLock,candidateLock,reviewedSurface:read('.github/execution-manifest.json'),capabilityDecisions:read('engine/upstream-decisions.json'),
       dshPatchRules:read('engine/dsh-patches/rules.json')})),
@@ -242,7 +251,7 @@ async function main() {
     upstream:{repository:'deepseek-ai/deepseek-harness',version,tag,commit_sha:commit},
     baseline:{version:baseline.engine.version,commit_sha:baseline.engine.commit,lock_digest:digest(baseRaw),cache_key:null,cached:false},
     candidate:{version,tag,commit_sha:commit,digest:artifactDigest,lock_digest:digest(candidateRaw)},
-    execution:{mode:'ci',run_id:run,run_attempt:Number(attempt),workflow_ref:process.env.GITHUB_WORKFLOW_REF,verifier_sha:verifier,...digestInputs(baseRaw,candidateRaw)},
+    execution:{mode:'ci',run_id:run,run_attempt:Number(attempt),workflow_ref:process.env.GITHUB_WORKFLOW_REF,verifier_sha:verifier,...digestInputs(baseRaw,candidateRaw,verifier)},
     checks,blocking_reasons:[...new Set(checks.filter(x=>x.status!=='PASS').map(x=>x.error_code))],resource_usage:{os_matrix:[process.platform==='win32'?'windows-x64':'linux-x64'],duration_seconds:null,runner_minutes:null},artifacts:[],generated_at:new Date().toISOString()}
   mkdirSync(dirname(path),{recursive:true});writeFileSync(path,JSON.stringify(report,null,2)+'\n')
   console.log(`DSH candidate ${tier}: ${status}; higher tiers require actual runtime acceptance.`)
