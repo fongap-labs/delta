@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import { downloadArchive } from './dsh-candidate-prepare.mjs'
+import { npmRuntimeCommand } from '../../scripts/npm-runtime-command.mjs'
 
 const platform=process.platform==='win32'?'windows-x64':'linux-x64'
 const cleanEnv=extra=>{
@@ -14,8 +15,8 @@ const cleanEnv=extra=>{
   return {...env,...extra}
 }
 function checked(command,args,cwd,env=cleanEnv({}),timeout=20*60*1000){
-  const result=spawnSync(command,args,{cwd,env,encoding:'utf8',timeout,maxBuffer:16*1024*1024})
-  if(result.error||result.status!==0) throw new Error(`${args[0]} failed or timed out (exit ${result.status??'unavailable'})`)
+  const result=spawnSync(command,args,{cwd,env,encoding:'utf8',timeout,killSignal:'SIGKILL',maxBuffer:16*1024*1024})
+  if(result.error||result.status!==0) throw new Error(`${args[0]} failed (exit ${result.status??'unavailable'}, ${result.error?.code??'child'}).`)
   return result.stdout
 }
 export function assertRealTests(output,minimum){
@@ -54,12 +55,26 @@ function buildProduct(target){
   if(!/^pnpm@\d+\.\d+\.\d+$/.test(packageManager)) throw new Error('Missing pinned pnpm for product build')
   const install=directory=>{
     const args=['exec','--yes',`--package=${packageManager}`,'--','pnpm','install','--frozen-lockfile','--ignore-scripts']
-    if(platform==='windows-x64') checked('cmd.exe',['/d','/s','/c',`npm ${args.join(' ')}`],directory)
-    else checked('npm',args,directory)
+    const command=npmRuntimeCommand(args)
+    checked(command.executable,command.args,directory,cleanEnv({}),command.timeout)
   }
   install(target)
   install(join(target,'apps/desktop'))
   checked(process.execPath,['scripts/product-types.mjs','--write'],target)
+}
+// The strict runtime itself owns a bounded installer process. Do not kill
+// its parent before the installer deadline and filesystem cleanup complete.
+export function runtimePreparationTimeout(platformName=process.platform) {
+  return (platformName==='win32'?35:20)*60*1000
+}
+export function cleanupRuntimeWorkspace(temp,worktrees,removeWorktree,remove=rmSync,report=console.error) {
+  let cleaned=true
+  for(const worktree of [...worktrees].reverse()){
+    try {removeWorktree(worktree)} catch {cleaned=false;report('Temporary worktree cleanup failed.')}
+  }
+  try {remove(temp,{recursive:true,force:true,maxRetries:5,retryDelay:250})}
+  catch {cleaned=false;report('Temporary runtime workspace cleanup failed.')}
+  return cleaned
 }
 export async function validateRuntime({root,base,head,tier}){
   const temp=mkdtempSync(join(tmpdir(),'dsh-runtime-validation-'))
@@ -75,7 +90,7 @@ export async function validateRuntime({root,base,head,tier}){
     const tarball=join(temp,label+'.tgz')
     await downloadArchive(lock.engine.version,lock.source.tarball_integrity,tarball)
     const output=join(temp,label+'-strict')
-    const report=checked(process.execPath,['scripts/prepare-dsh-runtime.mjs','--output',output,'--tarball',tarball,'--cache-dir',join(temp,label+'-cache')],target)
+    const report=checked(process.execPath,['scripts/prepare-dsh-runtime.mjs','--output',output,'--tarball',tarball,'--cache-dir',join(temp,label+'-cache')],target,cleanEnv({}),runtimePreparationTimeout())
     if(JSON.parse(report).status!=='PASS')throw new Error('Strict runtime preparation did not pass')
     return {root:target,runtime:join(output,'package')}
   }
@@ -109,9 +124,7 @@ export async function validateRuntime({root,base,head,tier}){
     }
     return checks
   }finally{
-    for(const worktree of worktrees.reverse()){
-      try{runGit(['worktree','remove','--force',worktree])}catch{ /* temporary directory only */ }
-    }
-    rmSync(temp,{recursive:true,force:true})
+    const cleaned=cleanupRuntimeWorkspace(temp,worktrees,worktree=>runGit(['worktree','remove','--force',worktree]))
+    if(!cleaned) checks.push(check('runtime.cleanup.'+(platform==='linux-x64'?'linux':'windows'),'FAIL','L2','Temporary runtime cleanup failed.'))
   }
 }

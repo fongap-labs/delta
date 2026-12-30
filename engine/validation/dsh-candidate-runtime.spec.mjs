@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {assertRealTests,assertPerformance} from './dsh-candidate-runtime.mjs'
+import {assertRealTests,assertPerformance,runtimePreparationTimeout,cleanupRuntimeWorkspace} from './dsh-candidate-runtime.mjs'
 import {assertCandidateDataPaths,assertReviewableUpstreamDiff} from './dsh-candidate-report.mjs'
 import {aggregateReports} from './dsh-candidate-aggregate.mjs'
 test('real test result cannot be satisfied by skips, zero tests, or a failed suite',()=>{
@@ -41,4 +41,18 @@ test('unreviewed changes to the actual upstream trust boundary require review',(
   assert.equal(assertReviewableUpstreamDiff(['packages/chat/src/render.ts']),1)
   for(const path of ['packages/core/permission/request.ts','native/system/sandbox.rs','packages/client/product-analytics/index.ts'])
     assert.throws(()=>assertReviewableUpstreamDiff([path]),/REVIEW_REQUIRED/)
+})
+
+test('native runtime preparation leaves the installer its complete bounded budget',()=>{
+  assert.equal(runtimePreparationTimeout('win32'),35*60*1000)
+  assert.equal(runtimePreparationTimeout('linux'),20*60*1000)
+  assert(runtimePreparationTimeout('win32')>25*60*1000)
+})
+test('cleanup retries boundedly and exposes failure instead of destroying an acceptance report',()=>{
+  const completed=[]
+  const removed=[]
+  assert.equal(cleanupRuntimeWorkspace('isolated',['candidate','baseline'],p=>completed.push(p),(p,opts)=>removed.push([p,opts])),true)
+  assert.deepEqual(completed,['baseline','candidate'])
+  assert.deepEqual(removed,[['isolated',{recursive:true,force:true,maxRetries:5,retryDelay:250}]])
+  assert.equal(cleanupRuntimeWorkspace('isolated',['candidate'],()=>{throw Error('locked')},()=>{throw Error('locked')},()=>{}),false)
 })
