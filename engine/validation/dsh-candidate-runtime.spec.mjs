@@ -88,7 +88,7 @@ test('real validation entrypoint reports failed preparation without attempting r
     // The real product build rejects this before fetching/installing anything.
     writeFileSync(join(root,'package.json'),'{"packageManager":"missing"}')
     git('add','package.json')
-    git('-c','user.name=Fixture','-c','user.email=fixture@example.invalid','-c','commit.gpgsign=false','commit','-qm','fixture')
+    git('-c','user.name=Fixture','-c','user.email=','-c','commit.gpgsign=false','commit','-qm','fixture')
     const ref=git('rev-parse','HEAD').trim()
     const checks=await validateRuntime({root,base:ref,head:ref,tier:'L3'})
     assert(checks.length>=5)
