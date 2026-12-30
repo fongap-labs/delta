@@ -23,7 +23,7 @@
       "order": 3,
       "patch_id": "dsh-web-0.4.0-rc.1-trim-to-local-native-ui-03",
       "file": "03-trim-web-native-ui.json",
-      "sha256": "1adca72281893c530bcabadf42d7c3170a42230728b6d22bb71984d5fe79c754",
+      "sha256": "b4f255d7c1b4be9dad16163ad0df05fc61c723bcd9fc1273448c50b9308b9463",
       "target": "@deepseek-ai/dsh-web-app",
       "target_version": "0.4.0-rc.1"
     },
@@ -31,7 +31,7 @@
       "order": 4,
       "patch_id": "dsh-api-remotes-0.4.0-rc.1-trim-client-and-events-04",
       "file": "04-trim-web-api-remotes.json",
-      "sha256": "9133474db70c772a313ae8aef1c552f6b9777ddcf46217363c6363427d1f6f82",
+      "sha256": "e575a8014c7d8d722fb3718328409507eef5f168477638fafebd44082f6c8458",
       "target": "@deepseek-ai/dsh-api-remotes",
       "target_version": "0.4.0-rc.1"
     },

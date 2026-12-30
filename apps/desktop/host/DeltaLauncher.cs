@@ -77,6 +77,40 @@ internal static class Program
         string productRoot = Path.GetFileName(appDir).Equals("App", StringComparison.OrdinalIgnoreCase)
             ? Path.GetDirectoryName(appDir)
             : exeDir;
+        if (desktopLaunch)
+        {
+            string electronPath = Path.Combine(appDir, "electron.exe");
+            string appArchive = Path.Combine(appDir, "resources", "app.asar");
+            if (!File.Exists(electronPath) || !File.Exists(appArchive))
+            {
+                return Fail("Delta could not start because its portable runtime is incomplete.", true);
+            }
+            ProcessStartInfo desktopInfo = new ProcessStartInfo();
+            desktopInfo.FileName = electronPath;
+            desktopInfo.Arguments = Quote(appArchive);
+            desktopInfo.UseShellExecute = false;
+            desktopInfo.WorkingDirectory = productRoot;
+            desktopInfo.CreateNoWindow = true;
+            if (String.IsNullOrEmpty(Environment.GetEnvironmentVariable("DELTA_PORTABLE_ROOT")))
+            {
+                desktopInfo.EnvironmentVariables["DELTA_PORTABLE_ROOT"] = productRoot;
+            }
+            try
+            {
+                using (Process process = Process.Start(desktopInfo))
+                {
+                    if (process == null) return Fail("Delta could not start its desktop process.", true);
+                    process.WaitForExit();
+                    return process.ExitCode == 0
+                        ? 0
+                        : Fail("Delta could not open the desktop interface. Restart Delta.", true);
+                }
+            }
+            catch
+            {
+                return Fail("Delta could not start its desktop process.", true);
+            }
+        }
         string nodePath = Path.Combine(appDir, "runtime", "node.exe");
         string mainPath = Path.Combine(appDir, "resources", "app", "main.mjs");
         if (!File.Exists(nodePath) || !File.Exists(mainPath))

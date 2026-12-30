@@ -11,6 +11,14 @@ function replaceOnce(source, before, after, label) {
   return `${source.slice(0, index)}${after}${source.slice(index + before.length)}`
 }
 
+function replaceAllExact(source, before, after, label, count = 1) {
+  const parts = source.split(before)
+  if (parts.length - 1 !== count) {
+    throw new Error(`Unexpected DSH Web brand source: ${label}`)
+  }
+  return parts.join(after)
+}
+
 function replaceFile(path, contents) {
   const temporary = join(dirname(path), `.${process.pid}.${path.split(/[\\/]/).at(-1)}.tmp`)
   try {
@@ -31,6 +39,7 @@ export function applyDeltaWebBranding({ distDirectory, brandDirectory, layoutBun
     'delta-favicon.ico': 'delta.ico',
     'delta-logo-256x256.png': 'delta-logo-256x256.png',
     'delta-logo-512x512.png': 'delta-logo-512x512.png',
+    'delta-mark.png': 'delta-transparent-256.png',
   }
   for (const [target, source] of Object.entries(sourceAssets)) {
     const sourcePath = join(brandDirectory, source)
@@ -62,12 +71,22 @@ export function applyDeltaWebBranding({ distDirectory, brandDirectory, layoutBun
   index = replaceOnce(index, '<meta name="apple-mobile-web-app-title" content="DSH" />', `<meta name="apple-mobile-web-app-title" content="${productName}" />`, 'mobile title')
   index = replaceOnce(index, '<title>DeepSeek Harness</title>', `<title>${productName}</title>`, 'page title')
 
-  const layoutBundle = replaceOnce(
+  // Match the approved Delta desktop composition: narrower native rails keep the workspace canvas dominant.
+  let layoutBundle = replaceOnce(
     requireText(layoutBundlePath),
     'const productTitle=`DeepSeek Harness`',
     `const productTitle=\`${productName}\``,
     'client document title',
   )
+  layoutBundle = replaceAllExact(layoutBundle, 'const SIDEBAR_MIN=264;', 'const SIDEBAR_MIN=220;', 'client sidebar minimum width', 1)
+  layoutBundle = replaceAllExact(layoutBundle, 'const RIGHTBAR_MIN=300;', 'const RIGHTBAR_MIN=264;', 'client right sidebar minimum width', 1)
+  layoutBundle = replaceAllExact(layoutBundle, 'const RIGHTBAR_DEFAULT_RATIO=.45;', 'const RIGHTBAR_DEFAULT_RATIO=.23;', 'client right sidebar default ratio', 1)
+  layoutBundle = replaceAllExact(layoutBundle, 'layoutInfo.sidebar===0?280', 'layoutInfo.sidebar===0?220', 'client sidebar default width', 2)
+  layoutBundle = replaceAllExact(layoutBundle, 'clampWidth(sidebar,264,420)', 'clampWidth(sidebar,220,420)', 'client sidebar width clamp', 2)
+  layoutBundle = replaceAllExact(layoutBundle, 'sidebar<=0?280', 'sidebar<=0?220', 'client restored sidebar width', 1)
+  layoutBundle = replaceAllExact(layoutBundle, 'clampWidth(rightbar,300,', 'clampWidth(rightbar,264,', 'client right sidebar width clamp', 1)
+  layoutBundle = replaceAllExact(layoutBundle, 'clampWidth(rightbarPreference,300,', 'clampWidth(rightbarPreference,264,', 'client right sidebar preference clamp', 1)
+  layoutBundle = replaceAllExact(layoutBundle, 'Math.max(300,Math.round(', 'Math.max(264,Math.round(', 'client right sidebar minimum clamp', 2)
 
   const manifestPath = join(distDirectory, 'manifest.webmanifest')
   const manifest = JSON.parse(requireText(manifestPath))

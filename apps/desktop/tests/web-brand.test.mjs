@@ -39,7 +39,19 @@ test('packaged DSH Web frontend uses the Delta favicon and install icons', t => 
   }
   writeFileSync(join(distDirectory, 'index.html'), index)
   writeFileSync(join(distDirectory, 'manifest.webmanifest'), JSON.stringify(manifest))
-  writeFileSync(layoutBundlePath, 'const productTitle=`DeepSeek Harness`')
+  const layoutBundle = [
+    'const productTitle=`DeepSeek Harness`',
+    'const SIDEBAR_MIN=264;',
+    'const RIGHTBAR_MIN=300;',
+    'const RIGHTBAR_DEFAULT_RATIO=.45;',
+    'layoutInfo.sidebar===0?280;layoutInfo.sidebar===0?280;',
+    'clampWidth(sidebar,264,420);clampWidth(sidebar,264,420);',
+    'sidebar<=0?280;',
+    'clampWidth(rightbar,300,320);',
+    'clampWidth(rightbarPreference,300,320);',
+    'Math.max(300,Math.round(1));Math.max(300,Math.round(1));',
+  ].join('')
+  writeFileSync(layoutBundlePath, layoutBundle)
 
   applyDeltaWebBranding({ distDirectory, brandDirectory, layoutBundlePath, productName: 'Delta' })
 
@@ -49,7 +61,10 @@ test('packaged DSH Web frontend uses the Delta favicon and install icons', t => 
   assert.match(brandedIndex, /apple-mobile-web-app-title" content="Delta"/)
   assert.match(brandedIndex, /<title>Delta<\/title>/)
   assert.doesNotMatch(brandedIndex, /DeepSeek Harness|content="DSH"|favicon-dark\.svg|favicon\.svg/)
-  assert.equal(readFileSync(layoutBundlePath, 'utf8'), 'const productTitle=`Delta`')
+  const brandedLayout = readFileSync(layoutBundlePath, 'utf8')
+  assert.match(brandedLayout, /const productTitle=`Delta`/)
+  assert.match(brandedLayout, /const SIDEBAR_MIN=220;/)
+  assert.match(brandedLayout, /const RIGHTBAR_MIN=264;/)
 
   const brandedManifest = JSON.parse(readFileSync(join(distDirectory, 'manifest.webmanifest'), 'utf8'))
   assert.equal(brandedManifest.name, 'Delta')

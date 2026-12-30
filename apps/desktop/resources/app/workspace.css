@@ -21,6 +21,8 @@
   --delta-rail: clamp(240px, 23vw, 320px);
   --delta-icon: 16px;
   --delta-handle: 20px;
+  --delta-mark-size: calc(var(--delta-icon) + var(--delta-unit) * 2);
+  --delta-handle-height: calc(var(--delta-radius) * 2 + var(--delta-gap) + var(--delta-unit));
   --delta-dialog: 960px;
   --delta-rule: var(--delta-line) solid var(--delta-edge);
 }
@@ -93,18 +95,51 @@ body:has(.pI_x6G_frame) .delta-bar {
   background: var(--delta-surface); border: var(--delta-rule); width: var(--delta-handle);
   height: calc(var(--delta-bar) + var(--delta-icon)); display: grid; place-items: center;
 }
+.delta-right-collapse {
+  position: fixed; z-index: 40; transform: translate(-50%, -50%);
+  display: grid; place-items: center; width: var(--delta-mark-size); height: var(--delta-handle-height);
+  padding: 0; border: var(--delta-rule); border-radius: var(--delta-radius);
+  background: var(--delta-surface); color: var(--delta-subtle); cursor: pointer;
+}
+.delta-right-collapse[hidden] { display: none; }
+.delta-right-collapse::before {
+  content: ''; width: 7px; height: 7px; border: solid currentColor;
+  border-width: 0 0 1.5px 1.5px; transform: rotate(45deg);
+}
+.delta-right-collapse:hover { background: var(--delta-selected); }
+.delta-right-collapse:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, var(--delta-accent)); outline-offset: 2px; }
+.pI_x6G_sidebarCol { overflow: visible !important; z-index: 4; }
+.delta-brand-mark {
+  display: block; width: var(--delta-mark-size); height: var(--delta-mark-size); flex: none;
+  background-color: var(--dsw-alias-state-business-primary, var(--delta-accent));
+  -webkit-mask: url('./delta-mark.png') center / contain no-repeat;
+  mask: url('./delta-mark.png') center / contain no-repeat;
+}
+.hHd-Xa_root { position: relative; overflow: visible; }
+.hHd-Xa_root .hHd-Xa_toggle {
+  position: absolute; top: 50%; right: calc(var(--delta-mark-size) / -2); left: auto;
+  transform: translateY(-50%); justify-content: center; width: var(--delta-mark-size);
+  height: var(--delta-handle-height); border: var(--delta-rule); border-radius: var(--delta-radius);
+  background: var(--delta-surface); color: var(--delta-subtle); z-index: 30;
+}
+.hHd-Xa_root .delta-collapse-glyph {
+  display: block; width: 7px; height: 7px; flex: none;
+  border: solid currentColor; border-width: 0 0 1.5px 1.5px; transform: rotate(45deg);
+}
+[data-sidebar-right-toggle] { display: none !important; }
+.pI_x6G_centerCol { min-width: 0; }
 @media (min-width: 1080px) {
   body:has(.pXSMma_headline):has([data-rightbar-collapsed=true] [data-sidebar-right-expand]):not([data-start-hidden]) {
     & .pI_x6G_centerCol { margin-inline-end: var(--delta-rail); min-width: 0; }
     & .delta-start { display: flex; }
-    & [data-sidebar-right-expand] { visibility: hidden; }
+    & [data-sidebar-right-expand] { display: none !important; }
   }
 }
 @media (min-width: 1080px) {
   body[data-start-hidden]:has(.pXSMma_headline):has([data-rightbar-collapsed=true] [data-sidebar-right-expand]) {
     & .delta-start { display: flex; width: 0; padding: 0; }
     & .delta-files, & .delta-heading { display: none; }
-    & .delta-collapse { transform: translateX(-100%); }
+    & .delta-collapse { transform: translateX(-50%); }
     & .delta-collapse::before { transform: rotate(225deg); }
   }
 }
