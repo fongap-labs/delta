@@ -158,6 +158,7 @@ for (const file of ['main.mjs', 'electron-main.mjs', 'desktop-runtime.mjs', 'pre
 writeFileSync(join(appOutput, 'resources', 'app', 'package.json'), `${JSON.stringify({
   ...desktopManifest,
   version: releaseVersion,
+  deltaReleaseVersion: releaseVersion,
   main: 'electron-main.mjs',
 }, null, 2)}\n`)
 cloneDirectory(join(repoRoot, 'packages', 'delta-runtime', 'src'), join(appOutput, 'resources', 'app', 'lib', 'delta-runtime', 'src'), name => !/\.[mc]ts$/.test(name))

@@ -2,6 +2,7 @@
   "name": "delta",
   "productName": "Delta",
   "version": "0.0.0-beta.1",
+  "deltaReleaseVersion": "0.0.0-beta.1",
   "private": true,
   "type": "module",
   "description": "Delta cross-platform desktop entry with a Windows x64 portable release.",

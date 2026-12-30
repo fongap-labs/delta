@@ -22,9 +22,10 @@ test('portable packaging writes the requested version to the generated applicati
   const manifest = JSON.parse(readFileSync(join(desktopRoot, 'package.json'), 'utf8'))
   assert.equal(manifest.productName, 'Delta')
   assert.match(manifest.version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-beta\.[1-9]\d*)?$/)
-  assert.equal(Object.hasOwn(manifest, 'deltaReleaseVersion'), false)
+  assert.equal(manifest.deltaReleaseVersion, manifest.version)
   const source = readFileSync(join(desktopRoot, 'scripts', 'package-delta-portable.mjs'), 'utf8')
   assert.match(source, /\.\.\.desktopManifest,\s*version: releaseVersion,/)
+  assert.match(source, /version: releaseVersion,\s*deltaReleaseVersion: releaseVersion,/)
 })
 
 test('the Windows release declares pnpm and can bootstrap on a clean GitHub runner', () => {
