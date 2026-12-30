@@ -50,8 +50,12 @@ try {
 
   $prepareArgs = @(
     (Join-Path $repoRoot 'scripts\prepare-dsh-runtime.mjs'),
-    '--output', $strictRoot
+    '--output', $strictRoot,
+    '--lock', (Join-Path $repoRoot 'engine\lock.json'),
+    '--decisions', (Join-Path $repoRoot 'engine\upstream-decisions.json')
   )
+  $dshCache = if ($hostedBuild) { Join-Path $workRoot 'dsh-cache' } else { Join-Path $repoRoot '.work\dsh-runtime-build' }
+  $prepareArgs += @('--cache-dir', $dshCache)
   $effectiveSource = if ($DshInstallRoot) { $DshInstallRoot } else { $env:DELTA_DSH_INSTALL_ROOT }
   if ($effectiveSource) {
     $prepareArgs += @('--source', $effectiveSource)

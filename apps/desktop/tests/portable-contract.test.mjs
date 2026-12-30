@@ -35,6 +35,8 @@ test('the Windows release declares pnpm and can bootstrap on a clean GitHub runn
   assert.match(script, /\$hostedBuild = .*\$env:GITHUB_ACTIONS -eq 'true'/)
   assert.match(script, /elseif \(-not \$effectiveSource -and \$hostedBuild\)/)
   assert.match(script, /if \(\$hostedBuild\) \{\s+\$nodeArchive =/)
+  assert.match(script, /'--lock', \(Join-Path \$repoRoot 'engine\\lock\.json'\)/)
+  assert.match(script, /'--decisions', \(Join-Path \$repoRoot 'engine\\upstream-decisions\.json'\)/)
 })
 
 test('the desktop entry reports a development build without assigning a release version', () => {
