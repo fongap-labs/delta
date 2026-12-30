@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {assertRealTests,assertPerformance,runtimePreparationTimeout,cleanupRuntimeWorkspace} from './dsh-candidate-runtime.mjs'
+import {assertRealTests,assertPerformance,runtimePreparationTimeout,cleanupRuntimeWorkspace,childProcessFailureMessage} from './dsh-candidate-runtime.mjs'
 import {assertCandidateDataPaths,assertReviewableUpstreamDiff} from './dsh-candidate-report.mjs'
 import {aggregateReports} from './dsh-candidate-aggregate.mjs'
 test('real test result cannot be satisfied by skips, zero tests, or a failed suite',()=>{
@@ -10,6 +10,13 @@ test('real test result cannot be satisfied by skips, zero tests, or a failed sui
   assert.throws(()=>assertRealTests(complete.replace('# pass 3','# pass 2'),3),/incomplete/)
   assert.throws(()=>assertRealTests('',1),/incomplete/)
   assert.throws(()=>assertRealTests(complete,4),/incomplete/)
+})
+test('child process failures keep a bounded stderr tail for diagnosis',()=>{
+  const message=childProcessFailureMessage(['scripts/prepare-dsh-runtime.mjs'],{
+    status:1,error:{code:'child'},stderr:'x'.repeat(1500)+'npm ERR! code ETIMEDOUT',
+  })
+  assert.match(message,/npm ERR! code ETIMEDOUT/)
+  assert(message.length<1300)
 })
 test('performance comparison uses paired cold-run medians and rejects real regression',()=>{
   assert.deepEqual(assertPerformance([1000,1100,1200],[1100,1200,1300]),{baseline_ms:1100,candidate_ms:1200})

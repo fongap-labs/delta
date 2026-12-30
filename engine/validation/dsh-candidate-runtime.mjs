@@ -16,8 +16,13 @@ const cleanEnv=extra=>{
 }
 function checked(command,args,cwd,env=cleanEnv({}),timeout=20*60*1000){
   const result=spawnSync(command,args,{cwd,env,encoding:'utf8',timeout,killSignal:'SIGKILL',maxBuffer:16*1024*1024})
-  if(result.error||result.status!==0) throw new Error(`${args[0]} failed (exit ${result.status??'unavailable'}, ${result.error?.code??'child'}).`)
+  if(result.error||result.status!==0) throw new Error(childProcessFailureMessage(args,result))
   return result.stdout
+}
+export function childProcessFailureMessage(args,result){
+  const tail=typeof result.stderr==='string'?result.stderr.replace(/\u001b\[[0-?]*[ -/]*[@-~]/g,'').trim().slice(-1200):''
+  const detail=tail?`; stderr tail: ${tail}`:''
+  return `${args[0]} failed (exit ${result.status??'unavailable'}, ${result.error?.code??'child'})${detail}.`
 }
 export function assertRealTests(output,minimum){
   const count=name=>Number(new RegExp(`^# ${name} (\\d+)$`,'m').exec(output)?.[1]??NaN)
