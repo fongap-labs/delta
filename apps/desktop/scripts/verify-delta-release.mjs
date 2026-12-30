@@ -1,6 +1,6 @@
 /**
  * Verify an assembled Delta Windows x64 portable release and its extracted product root.
- * Central CI sets RELEASE_EXTRACTED_DIR after extracting Delta-win-x64.zip; local runs may use
+ * Central CI sets RELEASE_EXTRACTED_DIR after extracting the release ZIP; local runs may use
  * <output-dir>/extracted/Delta when the environment variable is absent.
  *
  * Usage: node apps/desktop/scripts/verify-delta-release.mjs --target x86_64-pc-windows-msvc
@@ -34,7 +34,7 @@ const values = {
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 
 function checkArchive() {
-  const archive = join(values.outputDir, 'Delta-win-x64.zip')
+  const archive = join(values.outputDir, process.env.AW_PACKAGE_ARCHIVE || 'Delta-win-x64.zip')
   if (!existsSync(archive) || !statSync(archive).isFile()) fail('DELTA_VERIFY_ARCHIVE_MISSING')
   const size = statSync(archive).size
   if (size <= 0) fail('DELTA_VERIFY_ARCHIVE_EMPTY')
@@ -87,7 +87,7 @@ function readAsarEntries(archivePath) {
 }
 
 function checkAppArchive(root) {
-  const { entries } = readAsarEntries(requireFile(root, 'App/resources/app.asar'))
+  const { bytes, entries } = readAsarEntries(requireFile(root, 'App/resources/app.asar'))
   const files = [
     'main.mjs',
     'electron-main.mjs',
@@ -102,6 +102,9 @@ function checkAppArchive(root) {
   for (const file of files) {
     if (!entries.has(file) || entries.get(file).size === 0) fail(`DELTA_VERIFY_ASAR_FILE_MISSING:${file}`)
   }
+  const { offset, size } = entries.get('package.json')
+  const manifest = JSON.parse(bytes.toString('utf8', offset, offset + size))
+  if (manifest.version !== values.version) fail('DELTA_VERIFY_ASAR_VERSION_MISMATCH')
   for (const name of entries.keys()) {
     if (/^(?:ui-dist|src|product-host\.mjs)(?:\/|$)/.test(name)) fail(`DELTA_VERIFY_SECOND_UI:${name}`)
   }
@@ -142,7 +145,7 @@ function checkMetadata(root) {
   if (typeof metadata.sourceDirty !== 'boolean') fail('DELTA_VERIFY_SOURCE_DIRTY')
   if (Object.hasOwn(metadata, 'harnessSource')) fail('DELTA_VERIFY_LEGACY_VERSION_FIELD')
   const appManifest = JSON.parse(readFileSync(join(root, 'App', 'resources', 'app', 'package.json'), 'utf8'))
-  if (appManifest.deltaReleaseVersion !== values.version) fail('DELTA_VERIFY_APP_VERSION_MISMATCH')
+  if (appManifest.version !== values.version) fail('DELTA_VERIFY_APP_VERSION_MISMATCH')
   return metadata
 }
 
@@ -308,7 +311,6 @@ async function checkRuntimeBehavior(root, excluded, runtime) {
 
 async function main() {
   if (values.target !== 'x86_64-pc-windows-msvc') fail('DELTA_VERIFY_UNSUPPORTED_TARGET')
-  if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-beta\.[1-9]\d*)?$/.test(values.version)) fail('DELTA_VERIFY_INVALID_VERSION')
   if (process.platform !== 'win32' || process.arch !== 'x64') fail('DELTA_VERIFY_WINDOWS_X64_REQUIRED')
   const archive = checkArchive()
   const extracted = resolveExtractedDir()

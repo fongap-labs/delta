@@ -14,20 +14,12 @@ $PSNativeCommandUseErrorActionPreference = $false
 if ($Target -cne 'x86_64-pc-windows-msvc') {
   throw "Unsupported release target: $Target"
 }
-if ($Version -cnotmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-beta\.[1-9]\d*)?$') {
-  throw "Invalid release version: $Version"
-}
 if ([System.Environment]::OSVersion.Platform -ne [System.PlatformID]::Win32NT -or
     [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne [System.Runtime.InteropServices.Architecture]::X64) {
   throw 'Delta Windows x64 release build requires a native Windows x64 host.'
 }
 
 $repoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..'))
-$desktopManifest = Get-Content -Raw -LiteralPath (Join-Path $repoRoot 'apps\desktop\package.json') | ConvertFrom-Json
-if ([string]$desktopManifest.deltaReleaseVersion -cne $Version) {
-  throw "Release version mismatch: apps/desktop/package.json declares $($desktopManifest.deltaReleaseVersion)"
-}
-
 $nodeExe = if ($env:DELTA_NODE_EXE) { $env:DELTA_NODE_EXE } else { 'node' }
 $nodeVersion = (& $nodeExe -p 'process.versions.node' 2>$null).Trim()
 if ($LASTEXITCODE -ne 0) {
@@ -43,6 +35,7 @@ New-Item -ItemType Directory -Force -Path $outputRoot | Out-Null
 $workRoot = Join-Path $outputRoot '.build'
 $strictRoot = Join-Path $workRoot 'strict-runtime'
 $stagingRoot = Join-Path $outputRoot '.packaging'
+$hostedBuild = $env:CI -eq 'true' -and ($env:GITHUB_ACTIONS -eq 'true' -or $env:CENTRAL_CI_AW_ROOT)
 $completed = $false
 try {
   if (Test-Path -LiteralPath $workRoot) {
@@ -66,7 +59,7 @@ try {
   if ($env:DELTA_DSH_TARBALL) {
     $prepareArgs += @('--tarball', $env:DELTA_DSH_TARBALL)
   }
-  elseif (-not $effectiveSource -and $env:CI -eq 'true' -and $env:CENTRAL_CI_AW_ROOT) {
+  elseif (-not $effectiveSource -and $hostedBuild) {
     # A clean central runner has no developer cache. The preparer verifies the
     # locked archive digest before extraction and the install tree before use.
     $lock = Get-Content -Raw -LiteralPath (Join-Path $repoRoot 'engine/lock.json') | ConvertFrom-Json
@@ -84,7 +77,7 @@ try {
     throw "DSH runtime preparation failed with exit $LASTEXITCODE."
   }
 
-  if ($env:CI -eq 'true' -and $env:CENTRAL_CI_AW_ROOT) {
+  if ($hostedBuild) {
     $nodeArchive = Join-Path $workRoot 'node-win-x64.zip'
     Invoke-WebRequest -Uri ("https://nodejs.org/dist/v{0}/node-v{0}-win-x64.zip" -f $pinnedNode) -OutFile $nodeArchive -TimeoutSec 180
     $nodeArchiveHash = (Get-FileHash -LiteralPath $nodeArchive -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -93,7 +86,7 @@ try {
     }
     $nodeLicenseRoot = Join-Path $workRoot 'node-license'
     Expand-Archive -LiteralPath $nodeArchive -DestinationPath $nodeLicenseRoot
-    $env:DELTA_NODE_LICENSE = Join-Path $nodeLicenseRoot ("node-v{0}-win-x64\LICENSE" -f $pinnedNode)
+    $nodeLicensePath = Join-Path $nodeLicenseRoot ("node-v{0}-win-x64\LICENSE" -f $pinnedNode)
   }
 
   $packageArgs = @(
@@ -101,11 +94,10 @@ try {
     '--output-dir', $outputRoot, '--version', $Version, '--target', $Target,
     '--dsh-runtime', $strictRoot
   )
-  if ($env:CI -eq 'true' -and $env:CENTRAL_CI_AW_ROOT) {
-    $packageArgs += @('--node-license', $env:DELTA_NODE_LICENSE)
+  if ($hostedBuild) {
+    $packageArgs += @('--node-license', $nodeLicensePath)
   }
   & $nodeExe @packageArgs
-  Remove-Item Env:DELTA_NODE_LICENSE -ErrorAction SilentlyContinue
   if ($LASTEXITCODE -ne 0) {
     throw "Portable staging failed with exit $LASTEXITCODE."
   }

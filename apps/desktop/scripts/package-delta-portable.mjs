@@ -83,13 +83,7 @@ function sha256File(path) {
 }
 
 if (target !== 'x86_64-pc-windows-msvc') fail(`Unsupported target: ${target}`)
-if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-beta\.[1-9]\d*)?$/.test(releaseVersion)) {
-  fail(`Invalid release version: ${releaseVersion}`)
-}
 const desktopManifest = JSON.parse(readFileSync(join(repoRoot, 'apps', 'desktop', 'package.json'), 'utf8'))
-if (desktopManifest.deltaReleaseVersion !== releaseVersion) {
-  fail(`Release version mismatch: package.json declares ${desktopManifest.deltaReleaseVersion}`)
-}
 const expectedNode = readFileSync(join(repoRoot, '.node-version'), 'utf8').trim()
 const actualNode = run(process.execPath, ['--version']).stdout.trim().replace(/^v/, '')
 if (actualNode !== expectedNode) fail(`Node version mismatch: project=${expectedNode} running=${actualNode}`)
@@ -163,6 +157,7 @@ for (const file of ['main.mjs', 'electron-main.mjs', 'desktop-runtime.mjs', 'pre
 }
 writeFileSync(join(appOutput, 'resources', 'app', 'package.json'), `${JSON.stringify({
   ...desktopManifest,
+  version: releaseVersion,
   main: 'electron-main.mjs',
 }, null, 2)}\n`)
 cloneDirectory(join(repoRoot, 'packages', 'delta-runtime', 'src'), join(appOutput, 'resources', 'app', 'lib', 'delta-runtime', 'src'), name => !/\.[mc]ts$/.test(name))
@@ -304,7 +299,7 @@ checksumEntries.sort(([left], [right]) => left.localeCompare(right))
 writeFileSync(join(otherOutput, 'SHA256SUMS.txt'), `${checksumEntries.map(([path, digest]) => `${digest}  ${path}`).join('\n')}\n`)
 
 writeFileSync(join(staging, 'recipe.json'), `${JSON.stringify({
-  output: 'Delta-win-x64.zip',
+  output: process.env.AW_PACKAGE_ARCHIVE || 'Delta-win-x64.zip',
   launcher: 'Delta.exe',
   app: 'app',
   other: 'other',

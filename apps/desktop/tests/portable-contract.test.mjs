@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
   existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
@@ -17,11 +18,29 @@ import {
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const desktopRoot = join(repoRoot, 'apps', 'desktop')
 
-test('desktop package declares a valid Delta release version', () => {
+test('portable packaging writes the requested version to the generated application manifest', () => {
   const manifest = JSON.parse(readFileSync(join(desktopRoot, 'package.json'), 'utf8'))
   assert.equal(manifest.productName, 'Delta')
-  assert.match(manifest.deltaReleaseVersion, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-beta\.[1-9]\d*)?$/)
-  assert.equal(manifest.version, manifest.deltaReleaseVersion)
+  assert.equal(Object.hasOwn(manifest, 'version'), false)
+  assert.equal(Object.hasOwn(manifest, 'deltaReleaseVersion'), false)
+  const source = readFileSync(join(desktopRoot, 'scripts', 'package-delta-portable.mjs'), 'utf8')
+  assert.match(source, /\.\.\.desktopManifest,\s*version: releaseVersion,/)
+})
+
+test('the Windows release declares pnpm and can bootstrap on a clean GitHub runner', () => {
+  const manifest = JSON.parse(readFileSync(join(repoRoot, '.github', 'release.manifest.json'), 'utf8'))
+  const build = manifest.builds.find(entry => entry.id === 'windows-x64')
+  assert.ok(build.build_tools.includes('pnpm'))
+  const script = readFileSync(join(repoRoot, build.script), 'utf8')
+  assert.match(script, /\$hostedBuild = .*\$env:GITHUB_ACTIONS -eq 'true'/)
+  assert.match(script, /elseif \(-not \$effectiveSource -and \$hostedBuild\)/)
+  assert.match(script, /if \(\$hostedBuild\) \{\s+\$nodeArchive =/)
+})
+
+test('the desktop entry reports a development build without assigning a release version', () => {
+  const entry = join(desktopRoot, 'resources', 'app', 'main.mjs')
+  const result = execFileSync(process.execPath, [entry, '--version'], { encoding: 'utf8' })
+  assert.equal(result.trim(), 'Delta (development)')
 })
 
 test('portable packaging script keeps the reviewed VERSION metadata contract', () => {
