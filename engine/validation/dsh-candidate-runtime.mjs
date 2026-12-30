@@ -131,7 +131,7 @@ export async function fetchRuntimeArchive(version,integrity,path,download=downlo
     }
   }
 }
-export async function validateRuntime({root,base,head,tier}){
+export async function validateRuntime({root,base,head,tier,archives}){
   const temp=mkdtempSync(join(tmpdir(),'dsh-runtime-validation-'))
   const worktrees=[]
   const checks=[]
@@ -141,9 +141,9 @@ export async function validateRuntime({root,base,head,tier}){
     runGit(['worktree','add','--detach',target,ref])
     worktrees.push(target)
     buildProduct(target)
-    const lock=JSON.parse(readFileSync(join(target,'engine/lock.json'),'utf8'))
-    const tarball=join(temp,label+'.tgz')
-    await fetchRuntimeArchive(lock.engine.version,lock.source.tarball_integrity,tarball)
+    // The report verified these job-local archives before product preparation.
+    // Strict preparation rechecks this archive against this worktree's lock.
+    const tarball=archives[label]
     const output=join(temp,label+'-strict')
     const report=checked(process.execPath,['scripts/prepare-dsh-runtime.mjs','--output',output,'--tarball',tarball,'--cache-dir',join(temp,label+'-cache')],target,cleanEnv({}),runtimePreparationTimeout())
     if(JSON.parse(report).status!=='PASS')throw new Error('Strict runtime preparation did not pass')

@@ -75,15 +75,8 @@ export function assertPreparationIdentity(report, expected) {
   }
   if(report.schema_version!==1 || report.status!=='PASS' || !report.files || typeof report.files!=='object') throw new Error('Invalid PREPARE report')
 }
-export async function downloadArchive(version,expected,output) {
-  await verifyArtifact(version,expected)
-  const res=await fetch(`https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-${version}.tgz`,{redirect:'error',signal:AbortSignal.timeout(60000)})
-  if(!res.ok || !res.body) throw new Error('Registry download failed')
-  const chunks=[];let length=0
-  for await(const part of res.body) { length+=part.length;if(length>32*1024*1024) throw new Error('Archive exceeds bound');chunks.push(Buffer.from(part)) }
-  const bytes=Buffer.concat(chunks)
-  if(digest(bytes)!==expected) throw new Error('Archive changed between verification and download')
-  writeFileSync(output,bytes,{flag:'wx'})
+export function downloadArchive(version,expected,output,fetchImpl=fetch) {
+  return verifyArtifact(version,expected,fetchImpl,output)
 }
 export function extractVerifiedArchive(archive,install) {
   const tar=process.platform==='win32'?'tar.exe':'tar'

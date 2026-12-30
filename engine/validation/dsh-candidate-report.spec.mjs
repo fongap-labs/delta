@@ -2,10 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { assertLockIdentity, verifyArtifact, assertTrustedPatchReview, assertReviewableUpstreamDiff, assertCandidateDataPaths, readDshDigestInput } from './dsh-candidate-report.mjs'
+import { downloadArchive } from './dsh-candidate-prepare.mjs'
 const version='0.4.0-rc.1',tag='dsh-v'+version,sha='a'.repeat(40),bytes=Buffer.from('artifact fixture')
 const integrity='sha256:'+createHash('sha256').update(bytes).digest('hex')
 const meta={name:'@deepseek-ai/dsh',version,dist:{tarball:`https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-${version}.tgz`,integrity:'sha512-'+createHash('sha512').update(bytes).digest('base64')}}
@@ -17,6 +18,24 @@ test('artifact hash is verified against official registry integrity and lock',as
 test('artifact redirects or unexpected package identities fail closed',async()=>{
   await assert.rejects(verifyArtifact(version,integrity,async()=>Response.json({...meta,name:'other'})),/identity mismatch/)
   await assert.rejects(verifyArtifact(version,integrity,async url=>url.endsWith('.tgz')?new Response('altered'):Response.json(meta)),/integrity mismatch/)
+})
+test('preparation persists only the archive bytes that were verified',async()=>{
+  const dir=mkdtempSync(join(tmpdir(),'delta-dsh-archive-'))
+  const output=join(dir,'dsh.tgz')
+  try{
+    await assert.rejects(downloadArchive(version,'sha256:'+'b'.repeat(64),output,fetchMock),/integrity mismatch/)
+    assert.equal(existsSync(output),false)
+    const requests=[]
+    const verified=await downloadArchive(version,integrity,output,async(url,options)=>{
+      assert.equal(options.redirect,'error')
+      requests.push(url)
+      return fetchMock(url)
+    })
+    assert.equal(verified,integrity)
+    assert.deepEqual(requests,[`https://registry.npmjs.org/@deepseek-ai%2Fdsh/${version}`,meta.dist.tarball])
+    assert.deepEqual(readFileSync(output),bytes)
+    await assert.rejects(downloadArchive(version,integrity,output,fetchMock),{code:'EEXIST'})
+  }finally{rmSync(dir,{recursive:true,force:true})}
 })
 test('lock requires exact immutable tag, version, source and digest',()=>{
   const lock={schema_version:1,engine:{repository:'https://github.com/deepseek-ai/deepseek-harness',ref:tag,version,commit:sha},source:{mode:'fixed-commit',tarball_integrity:integrity}}
