@@ -73,6 +73,20 @@ node --test engine/validation/dsh-candidate-report.spec.mjs
 
 上述命令用于工程验证，不启动完整产品。
 
+### 从源码运行产品
+
+按 `.node-version` 和根 `package.json` 安装锁定的 Node 与 pnpm 后执行：
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm --dir apps/desktop install --frozen-lockfile --ignore-scripts
+pnpm run build:product-types
+```
+
+生成的 JavaScript 保留原运行路径，由 Git 忽略。源码开发可用 `pnpm --dir apps/desktop run desktop`（先运行桌面包的 `install:electron`），或用 `pnpm --silent --dir apps/desktop run headless` 启动 JSON Lines API。源码运行需要通过 `scripts/prepare-dsh-runtime.mjs` 准备锁定的 DSH，并设置 `DELTA_NODE_EXECUTABLE` 和 `DELTA_DSH_ENTRYPOINT`（准备目录中 `package/lib/bin.js` 的绝对路径）。在独立的开发数据目录运行时，使用 `DELTA_PORTABLE_ROOT` 指定该目录。
+
+将 `DELTA_DSH_CANDIDATE_ROOT` 设为准备目录内的 `package` 绝对路径后，`pnpm test` 会先重新生成，再串行运行产品回归。Windows 便携包由仓库原有的发布构建入口准备，并由 Action Worker 组装和验收。
+
 ## 项目治理
 
 [Action Worker](https://github.com/fongap-labs/action-worker) 统一工程规则、任务编排、质量门禁、供应链验证与发行治理，不参与产品运行时。
@@ -109,18 +123,3 @@ Delta 采用 [MIT License](LICENSE)；第三方许可见 [THIRD_PARTY_NOTICES.md
 锁定版本以 [engine/lock.json](engine/lock.json) 为准，不代表实际发行。DSH [版本说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-rc.2) · [提交](https://github.com/deepseek-ai/deepseek-harness/commit/29eacede0b60be1d4943f53ab40854d55a207ffd) · [27 个提交](https://github.com/deepseek-ai/deepseek-harness/compare/a27af8b2726eccfcbdbffc1c79b5100248bb81bc...29eacede0b60be1d4943f53ab40854d55a207ffd)；DAH 未发布期间展示[固定研发基线](https://github.com/fongap-labs/delta/commit/9079de2bf75c3cbfb56914a1b85294fac8a77428)。语言占比按中央统计规则计算，低于 0.1% 合并为 Other。
 
 <!-- DELTA_ENGINE_STATUS_END -->
-
-
-### 从源码运行产品
-
-按 `.node-version` 和根 `package.json` 安装锁定的 Node 与 pnpm 后执行：
-
-```sh
-pnpm install --frozen-lockfile --ignore-scripts
-pnpm --dir apps/desktop install --frozen-lockfile --ignore-scripts
-pnpm run build:product-types
-```
-
-生成的 JavaScript 保留原运行路径，由 Git 忽略。源码开发可用 `pnpm --dir apps/desktop run desktop`（先运行桌面包的 `install:electron`），或用 `pnpm --silent --dir apps/desktop run headless` 启动 JSON Lines API。源码运行需要通过 `scripts/prepare-dsh-runtime.mjs` 准备锁定的 DSH，并设置 `DELTA_NODE_EXECUTABLE` 和 `DELTA_DSH_ENTRYPOINT`（准备目录中 `package/lib/bin.js` 的绝对路径）。在独立的开发数据目录运行时，使用 `DELTA_PORTABLE_ROOT` 指定该目录。
-
-将 `DELTA_DSH_CANDIDATE_ROOT` 设为准备目录内的 `package` 绝对路径后，`pnpm test` 会先重新生成，再串行运行产品回归。Windows 便携包由仓库原有的发布构建入口准备，并由 Action Worker 组装和验收。
