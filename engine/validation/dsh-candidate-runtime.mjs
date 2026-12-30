@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { performance } from 'node:perf_hooks'
 import { downloadArchive } from './dsh-candidate-prepare.mjs'
 import { npmRuntimeCommand } from '../../scripts/npm-runtime-command.mjs'
@@ -113,6 +114,23 @@ export function cleanupRuntimeWorkspace(temp,worktrees,removeWorktree,remove=rmS
   catch {cleaned=false;report('Temporary runtime workspace cleanup failed.')}
   return cleaned
 }
+// Retry only transient transport failures. Each attempt revalidates both digests
+// and the registry identity before downloadArchive creates the output file.
+export async function fetchRuntimeArchive(version,integrity,path,download=downloadArchive,wait=delay){
+  for(let attempt=1;;attempt++){
+    try{return await download(version,integrity,path)}
+    catch(error){
+      const code=error?.cause?.code
+      const transient=error?.name==='TimeoutError'||
+        (error instanceof TypeError&&['ECONNRESET','ECONNREFUSED','ETIMEDOUT','EAI_AGAIN','ENETUNREACH',
+          'EHOSTUNREACH','UND_ERR_CONNECT_TIMEOUT','UND_ERR_HEADERS_TIMEOUT','UND_ERR_BODY_TIMEOUT','UND_ERR_SOCKET'].includes(code))
+      if(!transient) throw error
+      if(attempt===3) throw new ChildProcessFailure('Runtime archive download failed (NETWORK_FAILURE).')
+      console.warn('Transient runtime archive download failure. Retrying verified download.')
+      await wait(attempt*1000)
+    }
+  }
+}
 export async function validateRuntime({root,base,head,tier}){
   const temp=mkdtempSync(join(tmpdir(),'dsh-runtime-validation-'))
   const worktrees=[]
@@ -125,7 +143,7 @@ export async function validateRuntime({root,base,head,tier}){
     buildProduct(target)
     const lock=JSON.parse(readFileSync(join(target,'engine/lock.json'),'utf8'))
     const tarball=join(temp,label+'.tgz')
-    await downloadArchive(lock.engine.version,lock.source.tarball_integrity,tarball)
+    await fetchRuntimeArchive(lock.engine.version,lock.source.tarball_integrity,tarball)
     const output=join(temp,label+'-strict')
     const report=checked(process.execPath,['scripts/prepare-dsh-runtime.mjs','--output',output,'--tarball',tarball,'--cache-dir',join(temp,label+'-cache')],target,cleanEnv({}),runtimePreparationTimeout())
     if(JSON.parse(report).status!=='PASS')throw new Error('Strict runtime preparation did not pass')

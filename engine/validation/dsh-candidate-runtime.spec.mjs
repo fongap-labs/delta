@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process'
 import {mkdtempSync,writeFileSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {assertRealTests,assertPerformance,runtimePreparationTimeout,cleanupRuntimeWorkspace,childProcessFailureMessage,checked,runtimeSetupFailureChecks,validateRuntime} from './dsh-candidate-runtime.mjs'
+import {assertRealTests,assertPerformance,runtimePreparationTimeout,cleanupRuntimeWorkspace,childProcessFailureMessage,checked,runtimeSetupFailureChecks,fetchRuntimeArchive,validateRuntime} from './dsh-candidate-runtime.mjs'
 import {assertCandidateDataPaths,assertReviewableUpstreamDiff} from './dsh-candidate-report.mjs'
 import {aggregateReports} from './dsh-candidate-aggregate.mjs'
 test('real test result cannot be satisfied by skips, zero tests, or a failed suite',()=>{
@@ -103,4 +103,26 @@ test('real validation entrypoint reports failed preparation without attempting r
     assert(checks.every(x=>x.status==='FAIL'&&x.reason.includes('BUILD_CONFIGURATION')&&x.reason.includes('not executed')))
     assert.equal(git('worktree','list','--porcelain').split('worktree ').length,2)
   }finally{rmSync(root,{recursive:true,force:true,maxRetries:5,retryDelay:250})}
+})
+
+test('verified runtime archive download retries transient network errors only',async()=>{
+  const args=['1.0.0','digest','output']
+  const network=new TypeError('fetch failed',{cause:{code:'ECONNRESET'}})
+  const waits=[]
+  const wait=ms=>waits.push(ms)
+  let calls=0
+  await fetchRuntimeArchive(...args,async(...actual)=>{
+    assert.deepEqual(actual,args)
+    if(++calls<3) throw network
+  },wait)
+  assert.equal(calls,3)
+  assert.deepEqual(waits,[1000,2000])
+  calls=0
+  await assert.rejects(fetchRuntimeArchive(...args,async()=>{calls++;throw network},wait),/NETWORK_FAILURE/)
+  assert.equal(calls,3)
+  for(const error of [new Error('Artifact integrity mismatch'),new TypeError('fetch failed',{cause:{code:'CERT_HAS_EXPIRED'}})]){
+    calls=0
+    await assert.rejects(fetchRuntimeArchive(...args,async()=>{calls++;throw error},wait),e=>e===error)
+    assert.equal(calls,1)
+  }
 })
