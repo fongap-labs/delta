@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { npmRuntimeCommand } from '../../scripts/npm-runtime-command.mjs'
 import {assertReviewedDependencySurface,assertPreparationIdentity,seedDshUpgradeLock,assertIndependentDependencyPins,npmPreparationCommand,removePreparationWorkspace} from './dsh-candidate-prepare.mjs'
 const integrity='sha512-'+'a'.repeat(86)+'=='
 const pkg={resolved:'https://registry.npmjs.org/example/-/example-1.tgz',integrity}
@@ -58,4 +59,10 @@ test('bounded cleanup preserves the original preparation error and never masks s
   assert.deepEqual(calls,[['fixture',{recursive:true,force:true,maxRetries:5,retryDelay:250}]])
   assert.match(messages[0],/ENOTEMPTY/)
   assert.throws(()=>removePreparationWorkspace('fixture',false,remove),error=>error===failure)
+})
+
+test('strict runtime installation and PREPARE share the pinned Node npm command',()=>{
+  const args=['ci','--ignore-scripts']
+  assert.deepEqual(npmRuntimeCommand(args,'win32','C:\\Program Files\\nodejs\\node.exe'),npmPreparationCommand(args,'win32','C:\\Program Files\\nodejs\\node.exe'))
+  assert.deepEqual(npmRuntimeCommand(args,'linux','/usr/bin/node'),npmPreparationCommand(args,'linux','/usr/bin/node'))
 })

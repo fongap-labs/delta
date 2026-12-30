@@ -5,11 +5,12 @@
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync, lstatSync } from 'node:fs'
-import { dirname, join, win32 } from 'node:path'
+import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { assertLockIdentity, verifyArtifact, readTrustedPatchSet } from './dsh-candidate-report.mjs'
 import { hashInstallTree } from '../../scripts/dsh-runtime-integrity.mjs'
+import { npmRuntimeCommand } from '../../scripts/npm-runtime-command.mjs'
 
 const root = fileURLToPath(new URL('../../',import.meta.url))
 const sha = /^[0-9a-f]{40}$/
@@ -18,17 +19,8 @@ const digest = data => 'sha256:'+hex(data)
 const serialize = value => JSON.stringify(value,null,2)+'\n'
 const git = args => execFileSync('git',args,{cwd:root,encoding:'utf8',timeout:120000,maxBuffer:4*1024*1024})
 const read = path => readFileSync(join(root,path),'utf8')
-// Use the npm CLI packaged with the pinned Node on Windows. Killing cmd.exe
-// on timeout does not terminate its npm child, which can keep extracting into
-// the temporary tree while cleanup runs. No shell or candidate lifecycle scripts.
-export function npmPreparationCommand(args,platform=process.platform,nodeExecutable=process.execPath) {
-  if(platform==='win32') return {
-    executable:nodeExecutable,
-    args:[win32.join(win32.dirname(nodeExecutable),'node_modules','npm','bin','npm-cli.js'),...args],
-    timeout:25*60*1000,
-  }
-  return {executable:'npm',args,timeout:15*60*1000}
-}
+// PREPARE and strict runtime construction share the same pinned npm invocation.
+export const npmPreparationCommand = npmRuntimeCommand
 const npm = (args,cwd) => {
   const command=npmPreparationCommand(args)
   if(process.platform==='win32'&&!lstatSync(command.args[0]).isFile()) throw new Error('Pinned Node npm CLI unavailable')
