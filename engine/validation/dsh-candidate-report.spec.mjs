@@ -51,7 +51,7 @@ test('shared validation digest input is independent of checkout line endings but
     const source='first\nsecond\n'
     writeFileSync(join(dir,'input.txt'),source)
     git('add','input.txt')
-    git('-c','user.name=Test','-c','user.email=test@example.invalid','commit','-qm','fixture')
+    git('-c','user.name=Test','-c','user.email=','-c','commit.gpgsign=false','commit','-qm','fixture')
     const verifier=git('rev-parse','HEAD').trim()
     assert.equal(readDshDigestInput(verifier,'input.txt',dir),source)
     writeFileSync(join(dir,'input.txt'),source.replaceAll('\n','\r\n'))
