@@ -1,17 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { assertLockIdentity, verifyArtifact, assertTrustedPatchReview, assertReviewableUpstreamDiff, assertCandidateDataPaths, normalizeTextForDigest } from './dsh-candidate-report.mjs'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { assertLockIdentity, verifyArtifact, assertTrustedPatchReview, assertReviewableUpstreamDiff, assertCandidateDataPaths, readDshDigestInput } from './dsh-candidate-report.mjs'
 const version='0.4.0-rc.1',tag='dsh-v'+version,sha='a'.repeat(40),bytes=Buffer.from('artifact fixture')
 const integrity='sha256:'+createHash('sha256').update(bytes).digest('hex')
 const meta={name:'@deepseek-ai/dsh',version,dist:{tarball:`https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-${version}.tgz`,integrity:'sha512-'+createHash('sha512').update(bytes).digest('base64')}}
 const fetchMock=async url=>url.endsWith('.tgz')?new Response(bytes):Response.json(meta)
-test('text digests are stable across Windows and Unix line endings',()=>{
-  const unix='policy\nentry\n'
-  const windows='policy\r\nentry\r\n'
-  assert.equal(normalizeTextForDigest(unix),unix)
-  assert.equal(normalizeTextForDigest(windows),unix)
-})
 test('artifact hash is verified against official registry integrity and lock',async()=>{
   assert.equal(await verifyArtifact(version,integrity,fetchMock),integrity)
   await assert.rejects(verifyArtifact(version,'sha256:'+'b'.repeat(64),fetchMock),/integrity mismatch/)
@@ -42,4 +40,24 @@ test('a pre-reviewed patch cohort is immutable and bound to the exact source pai
   assert.equal(assertCandidateDataPaths(data,'1.1.0',true).length,4)
   assert.throws(()=>assertCandidateDataPaths(data,'1.1.0'),/Incomplete/)
   assert.throws(()=>assertCandidateDataPaths(data+'\nA\tengine/dsh-patches/1.1.0/manifest.json','1.1.0',true),/Unexpected/)
+})
+
+test('shared validation digest input is independent of checkout line endings but rejects changed content',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'delta-dsh-digest-'))
+  const git=(...args)=>execFileSync('git',args,{cwd:dir,encoding:'utf8'})
+  try{
+    git('init','-q')
+    git('config','core.autocrlf','false')
+    const source='first\nsecond\n'
+    writeFileSync(join(dir,'input.txt'),source)
+    git('add','input.txt')
+    git('-c','user.name=Test','-c','user.email=','-c','commit.gpgsign=false','commit','-qm','fixture')
+    const verifier=git('rev-parse','HEAD').trim()
+    assert.equal(readDshDigestInput(verifier,'input.txt',dir),source)
+    writeFileSync(join(dir,'input.txt'),source.replaceAll('\n','\r\n'))
+    assert.equal(readDshDigestInput(verifier,'input.txt',dir),source)
+    writeFileSync(join(dir,'input.txt'),'first\r\nchanged\r\n')
+    assert.throws(()=>readDshDigestInput(verifier,'input.txt',dir),/differs from verifier/)
+    assert.throws(()=>readDshDigestInput('invalid','input.txt',dir),/Invalid verifier SHA/)
+  }finally{rmSync(dir,{recursive:true,force:true})}
 })
