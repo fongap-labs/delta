@@ -29,11 +29,13 @@ const manifestPath = [
 ].find(existsSync)
 if (!manifestPath) throw new Error('Delta desktop manifest is missing.')
 const manifest = objectOf(JSON.parse(readFileSync(manifestPath, 'utf8')))
-const version = manifest?.deltaReleaseVersion ?? manifest?.version
-if (typeof version !== 'string' || !version) throw new Error('Delta desktop manifest has no release version.')
+const version = manifest?.version
+const releaseVersion = typeof version === 'string' && version ? version : undefined
+if (paths.portable && !releaseVersion) throw new Error('Delta desktop manifest has no release version.')
+const banner = releaseVersion ? `Delta ${releaseVersion}` : 'Delta (development)'
 
 function printHelp() {
-  console.log(`Delta ${version}
+  console.log(`${banner}
 
 Usage:
   delta                        Open the Delta desktop workspace.
@@ -130,7 +132,7 @@ if (args.length === 0) {
 } else if (args.length === 1 && args[0] === '--product-headless') {
   process.exitCode = await runProductHeadless()
 } else if (args.length === 1 && args[0] === '--version') {
-  console.log(`Delta ${version}`)
+  console.log(banner)
   process.exitCode = 0
 } else if (args.includes('--help') || args.includes('-h')) {
   printHelp()

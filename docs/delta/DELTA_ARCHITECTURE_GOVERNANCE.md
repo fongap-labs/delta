@@ -29,7 +29,7 @@ Delta 不依赖 DeepSeek Harness（DSH）产品持续存在、更新或提供产
 
 当前成熟 Agent Runtime 来自上游来源并已纳入 Delta 自主管理，Delta 控制 Runtime 启动关闭、服务生命周期、模型选择、Agent 执行策略、工具权限、上下文注入、任务状态、异常恢复、数据读写、插件装配、网络访问和成果验证；普通任务不得要求 DSH 产品、官方账号、专属服务或在线更新机制。外部 Agent（包括 Claude Code 和 Codex）按已验证的集成方式逐步接入。经过验证的 DSH 插件技术契约和 Delta 原生扩展均可保留，但不建立第二套生产 Runtime、插件引擎、存储体系或 UI。
 
-当前发行合同仅覆盖 Windows x64 便携包 `Delta-win-x64.zip`，发行根目录为 `App/`、`Data/`、`Other/`。当前仓库有四个应用目录：`apps/desktop`、`apps/desktop-host`、`apps/web` 和 `apps/cli`。Desktop Host 和 CLI 是运行及兼容组件，不表示批准独立 CLI、TUI 或 SDK 产品发行。内部 CLI、SDK、Headless 和插件调用接口在有实际消费者时可继续使用。
+当前发行合同仅覆盖 Windows x64 便携包 `Delta-desktop-<版本>-win64.zip`，发行根目录为 `App/`、`Data/`、`Other/`。发布版本由 Action Worker 提供。当前仓库有四个应用目录：`apps/desktop`、`apps/desktop-host`、`apps/web` 和 `apps/cli`。Desktop Host 和 CLI 是运行及兼容组件，不表示批准独立 CLI、TUI 或 SDK 产品发行。内部 CLI、SDK、Headless 和插件调用接口在有实际消费者时可继续使用。
 
 产品自有源码默认使用 TypeScript，开启严格类型检查；已稳定的工程脚本可保留 JavaScript。现有 Node ESM/CJS 产品入口分别采用 `.mts` / `.cts` 权威源码，使用锁定的开发期编译器生成原路径 `.mjs` / `.cjs`，不改变运行时、模块契约和制品布局。先分别冻结安装根目录开发依赖与桌面现有开发依赖（`pnpm install --frozen-lockfile --ignore-scripts`、`pnpm --dir apps/desktop install --frozen-lockfile --ignore-scripts`），复用桌面锁定的 Electron 官方类型，无须另装产品运行时依赖。运行时代码由 `pnpm run build:product-types` 生成，只保留在工作树中。生成器拒绝入库的产物和未映射的产品 JavaScript，`pnpm run check:product-types` 另可核验当前产物字节。开发桌面、Headless 和产品测试命令会先生成。Windows 打包入口冻结安装开发依赖，验证并准备锁定的 DSH，严格检查与生成 Delta，再执行产品回归、便携包组装和现有交付验收。便携包只装配现有运行时入口，不包含 TypeScript 编译器或源码。DSH 上游和 DAH Rust 路线维持各自技术选型，不设语言占比指标。
 

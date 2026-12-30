@@ -1,6 +1,5 @@
 {
   "name": "@delta/runtime",
-  "version": "0.0.0-private",
   "private": true,
   "type": "module",
   "exports": {
