@@ -2,16 +2,16 @@
   "schema_version": 1,
   "engine": {
     "repository": "https://github.com/deepseek-ai/deepseek-harness",
-    "ref": "dsh-v0.4.0-rc.1",
-    "commit": "a27af8b2726eccfcbdbffc1c79b5100248bb81bc",
-    "version": "0.4.0-rc.1",
+    "ref": "dsh-v0.4.0-rc.2",
+    "commit": "29eacede0b60be1d4943f53ab40854d55a207ffd",
+    "version": "0.4.0-rc.2",
     "contract_version": "0.2",
-    "selected_at": "2026-12-26",
-    "selection": "Candidate DSH dsh-v0.4.0-rc.1 resolved to immutable commit a27af8b2726eccfcbdbffc1c79b5100248bb81bc; validation and review are required before merge."
+    "selected_at": "2026-12-30",
+    "selection": "Candidate DSH dsh-v0.4.0-rc.2 resolved to immutable commit 29eacede0b60be1d4943f53ab40854d55a207ffd; validation and review are required before merge."
   },
   "source": {
     "mode": "fixed-commit",
-    "tarball_integrity": "sha256:eaf28241648509bf3ad284941bfa80487603cc80f654664f317a8c3d11ead6ce"
+    "tarball_integrity": "sha256:133eac8e5a8d5b85da6c9d8f1c1197d0d6390f3837a6c80b3d9fc2ed28e66c07"
   },
   "excluded": [
     "packages/experimental"
