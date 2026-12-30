@@ -24,8 +24,7 @@
         "platform": "windows",
         "arch": "x64",
         "format": "zip",
-        "versioned_archive": true,
-        "archive_name": "Delta-win-x64.zip"
+        "versioned_archive": true
       },
       "assets": [
         "Delta-win-x64.zip"
