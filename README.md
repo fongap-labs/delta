@@ -87,6 +87,8 @@ pnpm run build:product-types
 
 将 `DELTA_DSH_CANDIDATE_ROOT` 设为准备目录内的 `package` 绝对路径后，`pnpm test` 会先重新生成，再串行运行产品回归。Windows 便携包由仓库原有的发布构建入口准备，并由 Action Worker 组装和验收。
 
+Action Worker 的 Linux CI 会运行 `node scripts/run-ci-product-acceptance.mjs --ci`：它按 `engine/lock.json` 下载并校验 DSH，运行确定性检查，再执行完整产品测试。CI 要求测试全部通过且没有跳过项；临时运行时在结束时清理。
+
 ## 项目治理
 
 [Action Worker](https://github.com/fongap-labs/action-worker) 统一工程规则、任务编排、质量门禁、供应链验证与发行治理，不参与产品运行时。

@@ -8,6 +8,7 @@
  *          [--tarball <official-dsh.tgz>] [--cache-dir <dir>] [--lock <path>] [--decisions <path>]
  */
 import { readRuntimeInputs } from './runtime-inputs.mjs'
+import { npmRuntimeCommand } from './npm-runtime-command.mjs'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
@@ -91,15 +92,14 @@ function run(command, commandArgs, options = {}) {
   }
   return result
 }
-function quoteCmd(value) {
-  return /[\s"&|<>^]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value
-}
 function runNpm(npmArgs, options) {
-  if (process.platform === 'win32') {
-    const command = `npm ${npmArgs.map(quoteCmd).join(' ')}`
-    return run(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', command], options)
+  const command = npmRuntimeCommand(npmArgs)
+  if (process.platform === 'win32' && !lstatSync(command.args[0]).isFile()) {
+    throw new Error('Pinned Node npm CLI unavailable')
   }
-  return run('npm', npmArgs, options)
+  return run(command.executable, command.args, {
+    ...options, timeout: command.timeout, killSignal: 'SIGKILL',
+  })
 }
 function linkOrCopy(source, destination) {
   try {
