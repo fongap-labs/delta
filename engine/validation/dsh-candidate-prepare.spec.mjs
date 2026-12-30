@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {assertReviewedDependencySurface,assertPreparationIdentity,seedDshUpgradeLock,assertIndependentDependencyPins} from './dsh-candidate-prepare.mjs'
+import {assertReviewedDependencySurface,assertPreparationIdentity,seedDshUpgradeLock,assertIndependentDependencyPins,npmPreparationCommand,removePreparationWorkspace} from './dsh-candidate-prepare.mjs'
 const integrity='sha512-'+'a'.repeat(86)+'=='
 const pkg={resolved:'https://registry.npmjs.org/example/-/example-1.tgz',integrity}
 const old={packages:{'':{version:'1.0.0'},'node_modules/example':pkg}}
@@ -36,4 +36,26 @@ test('seed resolves entire DSH family while preserving reviewed independent pins
   candidate.packages['node_modules/example'].version='2.0.0'
   candidate.packages['node_modules/@deepseek-ai/dsh-acp/node_modules/zod'].version='4.7.0'
   assert.throws(()=>assertIndependentDependencyPins(baseline,candidate),/REVIEW_REQUIRED/)
+})
+
+test('Windows uses pinned Node directly with a bounded install budget and no shell',()=>{
+  const node='C:\\Program Files\\nodejs\\node.exe'
+  const flags=['ci','--ignore-scripts','--omit=dev']
+  const win=npmPreparationCommand(flags,'win32',node)
+  assert.equal(win.executable,node)
+  assert.equal(win.args[0],'C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js')
+  assert.deepEqual(win.args.slice(1),flags)
+  assert.equal(win.timeout,25*60*1000)
+  assert.deepEqual(npmPreparationCommand(flags,'linux','/usr/bin/node'),{executable:'npm',args:flags,timeout:15*60*1000})
+})
+
+test('bounded cleanup preserves the original preparation error and never masks success failure',()=>{
+  const calls=[]
+  const failure=new Error('ENOTEMPTY')
+  const remove=(path,opts)=>{calls.push([path,opts]);throw failure}
+  const messages=[]
+  assert.doesNotThrow(()=>removePreparationWorkspace('fixture',true,remove,msg=>messages.push(msg)))
+  assert.deepEqual(calls,[['fixture',{recursive:true,force:true,maxRetries:5,retryDelay:250}]])
+  assert.match(messages[0],/ENOTEMPTY/)
+  assert.throws(()=>removePreparationWorkspace('fixture',false,remove),error=>error===failure)
 })
