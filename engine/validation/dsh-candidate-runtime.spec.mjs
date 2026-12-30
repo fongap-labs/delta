@@ -1,6 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {assertRealTests,assertPerformance,runtimePreparationTimeout,cleanupRuntimeWorkspace} from './dsh-candidate-runtime.mjs'
+import {execFileSync} from 'node:child_process'
+import {mkdtempSync,writeFileSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {assertRealTests,assertPerformance,runtimePreparationTimeout,cleanupRuntimeWorkspace,checked,runtimeSetupFailureChecks,validateRuntime} from './dsh-candidate-runtime.mjs'
 import {assertCandidateDataPaths,assertReviewableUpstreamDiff} from './dsh-candidate-report.mjs'
 import {aggregateReports} from './dsh-candidate-aggregate.mjs'
 test('real test result cannot be satisfied by skips, zero tests, or a failed suite',()=>{
@@ -55,4 +59,40 @@ test('cleanup retries boundedly and exposes failure instead of destroying an acc
   assert.deepEqual(completed,['baseline','candidate'])
   assert.deepEqual(removed,[['isolated',{recursive:true,force:true,maxRetries:5,retryDelay:250}]])
   assert.equal(cleanupRuntimeWorkspace('isolated',['candidate'],()=>{throw Error('locked')},()=>{throw Error('locked')},()=>{}),false)
+})
+
+test('child diagnostics distinguish setup failures without publishing raw output',()=>{
+  const secret='not-for-public-logs'
+  const err=(body)=>assert.throws(()=>checked(process.execPath,['-e',body],process.cwd()),e=>{
+    assert(!e.message.includes(secret))
+    return true
+  })
+  err("console.error('unclassified "+secret+"');process.exit(1)")
+  assert.throws(()=>checked(process.execPath,['-e','setInterval(()=>{},1000)'],process.cwd(),process.env,100),/PROCESS_TIMEOUT/)
+  assert.throws(()=>checked(process.execPath,['-e',"console.error('Error: spawnSync node.exe ETIMEDOUT "+secret+"');process.exit(1)"],process.cwd()),e=>e.message.includes('PROCESS_TIMEOUT')&&!e.message.includes(secret))
+  assert.throws(()=>checked(process.execPath,['-e',"console.error('Install root digest mismatch: "+secret+"');process.exit(1)"],process.cwd()),e=>e.message.includes('INTEGRITY_MISMATCH')&&!e.message.includes(secret))
+  assert.throws(()=>checked(process.execPath,['-e',"console.error('npm error code ECONNRESET "+secret+"');process.exit(1)"],process.cwd()),e=>e.message.includes('NETWORK_FAILURE')&&!e.message.includes(secret))
+})
+test('setup failure records each required check as not executed, never as a runtime test failure',()=>{
+  const failure=runtimeSetupFailureChecks('windows-x64','L3','PROCESS_TIMEOUT')
+  assert.deepEqual(failure.map(x=>x.id),['runtime.start.windows','runtime.connection.windows','security.permissions.windows','product.regression.windows','data.compatibility.windows'])
+  assert(failure.every(x=>x.status==='FAIL'&&x.required&&x.reason.includes('not executed')&&x.reason.includes('PROCESS_TIMEOUT')))
+  assert.equal(runtimeSetupFailureChecks('linux-x64','L2','CHILD_FAILURE')[0].id,'runtime.candidate_build')
+})
+
+test('real validation entrypoint reports failed preparation without attempting runtime startup',async()=>{
+  const root=mkdtempSync(join(tmpdir(),'dsh-failed-setup-fixture-'))
+  const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'})
+  try{
+    git('init','-q')
+    // The real product build rejects this before fetching/installing anything.
+    writeFileSync(join(root,'package.json'),'{"packageManager":"missing"}')
+    git('add','package.json')
+    git('-c','user.name=Fixture','-c','user.email=fixture@example.invalid','-c','commit.gpgsign=false','commit','-qm','fixture')
+    const ref=git('rev-parse','HEAD').trim()
+    const checks=await validateRuntime({root,base:ref,head:ref,tier:'L3'})
+    assert(checks.length>=5)
+    assert(checks.every(x=>x.status==='FAIL'&&x.reason.includes('BUILD_CONFIGURATION')&&x.reason.includes('not executed')))
+    assert.equal(git('worktree','list','--porcelain').split('worktree ').length,2)
+  }finally{rmSync(root,{recursive:true,force:true,maxRetries:5,retryDelay:250})}
 })

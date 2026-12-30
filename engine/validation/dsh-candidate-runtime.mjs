@@ -14,9 +14,35 @@ const cleanEnv=extra=>{
   for(const [key,value] of Object.entries(process.env)) if(allowed.test(key)) env[key]=value
   return {...env,...extra}
 }
-function checked(command,args,cwd,env=cleanEnv({}),timeout=20*60*1000){
+// Classify only recognized diagnostics. Child output may contain paths or secrets.
+function failureCategory(text) {
+  if (/Install root digest mismatch|Official tarball digest mismatch|manifest digest mismatch|EINTEGRITY/i.test(text)) return 'INTEGRITY_MISMATCH'
+  if (/\bETIMEDOUT\b/i.test(text)) return 'PROCESS_TIMEOUT'
+  if (/\bERR_CHILD_PROCESS_STDIO_MAXBUFFER\b/i.test(text)) return 'OUTPUT_LIMIT'
+  if (/\b(?:ECONNRESET|ECONNREFUSED|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|E429|E503)\b/i.test(text)) return 'NETWORK_FAILURE'
+  if (/\b(?:ENOSPC|ENOMEM|EDQUOT)\b/i.test(text)) return 'RESOURCE_EXHAUSTED'
+  if (/\b(?:EACCES|EPERM|EBUSY)\b/i.test(text)) return 'FILESYSTEM_FAILURE'
+  if (/Missing pinned pnpm|Pinned Node npm CLI unavailable/i.test(text)) return 'BUILD_CONFIGURATION'
+  return 'CHILD_FAILURE'
+}
+class ChildProcessFailure extends Error {
+  constructor(category,status,step) {
+    super(`${step} failed (exit ${status??'unavailable'}; ${category}).`)
+    this.category=`${step}: ${category}`
+  }
+}
+function setupCategory(error){
+  return error instanceof ChildProcessFailure?error.category:failureCategory(String(error?.message??error))
+}
+export function checked(command,args,cwd,env=cleanEnv({}),timeout=20*60*1000){
   const result=spawnSync(command,args,{cwd,env,encoding:'utf8',timeout,killSignal:'SIGKILL',maxBuffer:16*1024*1024})
-  if(result.error||result.status!==0) throw new Error(`${args[0]} failed (exit ${result.status??'unavailable'}, ${result.error?.code??'child'}).`)
+  if(result.error||result.status!==0) {
+    const category=failureCategory([result.error?.code,result.stderr].join('\n'))
+    const step=args[0]==='scripts/prepare-dsh-runtime.mjs'?'Strict runtime preparation':
+      args[0]==='scripts/product-types.mjs'?'Product type build':
+      args.includes('--frozen-lockfile')?'Product dependency installation':'Child process'
+    throw new ChildProcessFailure(category,result.status,step)
+  }
   return result.stdout
 }
 export function assertRealTests(output,minimum){
@@ -37,7 +63,19 @@ function runTests(root,runtime,files,minimum,extra={}){
     cleanEnv({DELTA_DSH_CANDIDATE_ROOT:runtime,...extra}),10*60*1000)
   return {tests:assertRealTests(out,minimum),milliseconds:Math.round(performance.now()-start)}
 }
-function check(id,status,layer,reason=null){return {id,layer,platform,required:true,status,error_code:status==='PASS'?null:'PRODUCT_ACCEPTANCE_FAILED',reason}}
+function check(id,status,layer,reason=null,checkPlatform=platform){return {id,layer,platform:checkPlatform,required:true,status,error_code:status==='PASS'?null:'PRODUCT_ACCEPTANCE_FAILED',reason}}
+export function runtimeSetupFailureChecks(checkPlatform,tier,category){
+  const suffix=checkPlatform==='linux-x64'?'linux':'windows'
+  const reason=`Candidate runtime preparation failed (${category}); native tests not executed.`
+  const required=[]
+  if(suffix==='linux') required.push(['runtime.candidate_build','L2'])
+  required.push(['runtime.start.'+suffix,'L2'],['runtime.connection.'+suffix,'L2'])
+  if(tier==='L3'){
+    required.push(['security.permissions.'+suffix,'L3'],['product.regression.'+suffix,'L3'],['data.compatibility.'+suffix,'L3'])
+    if(suffix==='linux') required.push(['performance.regression.linux','L3'])
+  }
+  return required.map(([id,layer])=>check(id,'FAIL',layer,reason,checkPlatform))
+}
 export function median(values){
   if(values.length!==3||values.some(x=>!Number.isFinite(x)||x<=0))throw new Error('Three finite timings required')
   return [...values].sort((a,b)=>a-b)[1]
@@ -101,8 +139,13 @@ export async function validateRuntime({root,base,head,tier}){
   try{
     let candidate
     try{candidate=await prepare(head,'candidate')}
-    catch(error){console.error('Runtime build failed:',String(error?.message??error));if(platform==='linux-x64')checks.push(check('runtime.candidate_build','FAIL','L2','Candidate runtime could not be built.'))}
-    if(candidate&&platform==='linux-x64')checks.push(check('runtime.candidate_build','PASS','L2'))
+    catch(error){
+      const category=setupCategory(error)
+      console.error('Runtime preparation failed:',category)
+      checks.push(...runtimeSetupFailureChecks(platform,tier,category))
+      return checks
+    }
+    if(platform==='linux-x64')checks.push(check('runtime.candidate_build','PASS','L2'))
     const suffix=platform==='linux-x64'?'linux':'windows'
     const start=await attempt('runtime.start.'+suffix,'L2',()=>runTests(candidate.root,candidate.runtime,suite.connection,3))
     checks.push(check('runtime.connection.'+suffix,start?'PASS':'FAIL','L2',start?null:'Real ACP lifecycle did not pass.'))
@@ -110,7 +153,14 @@ export async function validateRuntime({root,base,head,tier}){
       await attempt('security.permissions.'+suffix,'L3',()=>runTests(candidate.root,candidate.runtime,suite.permissions,1))
       await attempt('product.regression.'+suffix,'L3',()=>runTests(candidate.root,candidate.runtime,suite.product,3))
       let baseline
-      try{baseline=await prepare(base,'baseline')}catch(error){console.error('Baseline build failed:',String(error?.message??error))}
+      try{baseline=await prepare(base,'baseline')}catch(error){
+        const category=setupCategory(error)
+        console.error('Baseline runtime preparation failed:',category)
+        const reason=`Baseline runtime preparation failed (${category}); comparison tests not executed.`
+        checks.push(check('data.compatibility.'+suffix,'FAIL','L3',reason))
+        if(platform==='linux-x64')checks.push(check('performance.regression.linux','FAIL','L3',reason))
+        return checks
+      }
       await attempt('data.compatibility.'+suffix,'L3',()=>runTests(candidate.root,candidate.runtime,suite.compatibility,1,{DELTA_DSH_BASELINE_ROOT:baseline.runtime}))
       if(platform==='linux-x64')await attempt('performance.regression.linux','L3',()=>{
         const before=[],after=[]
