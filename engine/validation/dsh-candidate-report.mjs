@@ -5,8 +5,8 @@ import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'nod
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { assertReviewedDependencySurface, downloadArchive, extractVerifiedArchive } from './dsh-candidate-prepare.mjs'
-import { validateRuntime } from './dsh-candidate-runtime.mjs'
+import { assertReviewedDependencySurface, extractVerifiedArchive } from './dsh-candidate-prepare.mjs'
+import { fetchRuntimeArchive, validateRuntime } from './dsh-candidate-runtime.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const upstream = 'https://github.com/deepseek-ai/deepseek-harness.git'
@@ -17,7 +17,7 @@ const git = (args, cwd = root) => execFileSync('git', args, {
   env: {...process.env, GIT_TERMINAL_PROMPT:'0', GIT_CONFIG_NOSYSTEM:'1'}
 })
 const source = version => `https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-${version}.tgz`
-export async function verifyArtifact(version, expected, fetchImpl = fetch) {
+export async function verifyArtifact(version, expected, fetchImpl = fetch, output) {
   if (!/^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/.test(version) ||
       !/^sha256:[0-9a-f]{64}$/.test(expected)) throw new Error('Invalid artifact identity')
   const get = url => fetchImpl(url, {redirect:'error', signal:AbortSignal.timeout(60000)})
@@ -29,6 +29,7 @@ export async function verifyArtifact(version, expected, fetchImpl = fetch) {
   const artifact = await get(source(version))
   if (!artifact.ok || !artifact.body) throw new Error('Official artifact unavailable')
   const h256 = createHash('sha256'), h512 = createHash('sha512')
+  const chunks = output ? [] : null
   let bytes = 0
   const reader = artifact.body.getReader()
   while (true) {
@@ -37,9 +38,11 @@ export async function verifyArtifact(version, expected, fetchImpl = fetch) {
     bytes += value.byteLength
     if (bytes > 32*1024*1024) { await reader.cancel(); throw new Error('Artifact exceeds bound') }
     h256.update(value); h512.update(value)
+    if (chunks) chunks.push(Buffer.from(value))
   }
   const actual = `sha256:${h256.digest('hex')}`
   if (!bytes || `sha512-${h512.digest('base64')}` !== meta.dist.integrity || actual !== expected) throw new Error('Artifact integrity mismatch')
+  if (chunks) writeFileSync(output, Buffer.concat(chunks, bytes), {flag:'wx'})
   return actual
 }
 export function assertLockIdentity(lock, tag, version, commit) {
@@ -142,7 +145,7 @@ export function readTrustedPatchSet(base,baseline,candidate){
   if(listed.split('\n').sort().join('\n')!==Object.keys(files).sort().join('\n')) throw new Error('Unlisted trusted patch file')
   return {files,reviewed}
 }
-async function verifyPreparedData(base,head,baseline,candidate,paths,trusted) {
+function verifyPreparedData(base,head,baseline,candidate,paths,trusted,tarball) {
   const version=candidate.engine.version
   const oldInputs=JSON.parse(readAt(base,'engine/runtime-inputs.json'))
   const inputs=JSON.parse(readAt(head,'engine/runtime-inputs.json'))
@@ -183,9 +186,8 @@ async function verifyPreparedData(base,head,baseline,candidate,paths,trusted) {
   }
   const work=mkdtempSync(join(tmpdir(),'dsh-verified-manifest-'))
   try{
-    const tarball=join(work,'dsh.tgz'),install=join(work,'install')
+    const install=join(work,'install')
     mkdirSync(install)
-    await downloadArchive(version,archive,tarball)
     const raw=extractVerifiedArchive(tarball,install)
     if(digest(raw)!==added.package_manifest_sha256) throw new Error('Official package manifest digest mismatch')
     assertReviewedDependencySurface(oldDependency,dependency,JSON.parse(raw),next.decisions)
@@ -211,7 +213,7 @@ export function digestInputs(baseLock,candidateLock,verifier,checkoutRoot=root) 
     environment_digest:digest(JSON.stringify({platform:process.platform,arch:process.arch,node:process.version}))
   }
 }
-async function main() {
+async function runValidation(archives) {
   const {DSH_CANDIDATE_TAG:tag, DSH_CANDIDATE_VERSION:version, DSH_CANDIDATE_SHA:commit, DSH_TIER:tier,
     DSH_TARGET_BASE_SHA:base, DSH_TARGET_HEAD_SHA:head, DSH_TARGET_BRANCH:branch, DSH_TARGET_PR_NUMBER:prRaw,
     DSH_REPORT_PATH:path, GITHUB_RUN_ID:run, GITHUB_RUN_ATTEMPT:attempt, GITHUB_WORKFLOW_SHA:verifier}=process.env
@@ -233,18 +235,20 @@ async function main() {
     paths=assertCandidateDataPaths(git(['diff','--no-renames','--name-status',base,head,'--']),version,Boolean(trusted))
     for(const file of paths) readAt(head,file)
     tagIdentity(tag,commit)
-    artifactDigest=await verifyArtifact(version,candidate.source.tarball_integrity)
+    artifactDigest=await fetchRuntimeArchive(version,candidate.source.tarball_integrity,archives.candidate)
   })
   await execute('baseline.lock',async ()=>{
     assertLockIdentity(baseline,baseline.engine.ref,baseline.engine.version,baseline.engine.commit)
     tagIdentity(baseline.engine.ref,baseline.engine.commit)
-    await verifyArtifact(baseline.engine.version,baseline.source.tarball_integrity)
+    if(tier==='L3') await fetchRuntimeArchive(baseline.engine.version,baseline.source.tarball_integrity,archives.baseline)
+    else await verifyArtifact(baseline.engine.version,baseline.source.tarball_integrity)
   })
   await execute('upstream.source_diff',()=>sourceDiff(baseline.engine.commit,commit,trusted?.reviewed??null))
-  await execute('upstream.surface',()=>verifyPreparedData(base,head,baseline,candidate,paths,trusted))
+  if(artifactDigest) await execute('upstream.surface',()=>verifyPreparedData(base,head,baseline,candidate,paths,trusted,archives.candidate))
+  else checks.push(check('upstream.surface',checks[0].status,'Candidate identity validation did not pass.'))
   const surfaceStatus=checks.find(item=>item.id==='upstream.surface')?.status??'FAIL'
   checks.push(check('upstream.decisions',surfaceStatus,surfaceStatus==='PASS'?null:'Prepared input or reviewed capability decision closure not accepted.'))
-  if(tier!=='L1' && checks.every(item=>item.status==='PASS')) checks.push(...await validateRuntime({root,base,head,tier}))
+  if(tier!=='L1' && checks.every(item=>item.status==='PASS')) checks.push(...await validateRuntime({root,base,head,tier,archives}))
   const status=checks.some(x=>x.status==='FAIL')?'FAIL':checks.some(x=>x.status==='REVIEW_REQUIRED')?'REVIEW_REQUIRED':checks.some(x=>x.status!=='PASS')?'BLOCKED':'PASS'
   const report={schema_version:'1.0',overall_status:status,tier,
     target:{repository:'fongap-labs/delta',branch,pr_number:Number(prRaw),head_sha:head,base_sha:base,tested_sha:head},
@@ -257,4 +261,11 @@ async function main() {
   console.log(`DSH candidate ${tier}: ${status}; higher tiers require actual runtime acceptance.`)
   if(status!=='PASS') process.exitCode=1
 }
-if(import.meta.main) await main()
+if(import.meta.main) {
+  const work=mkdtempSync(join(tmpdir(),'dsh-verified-archives-'))
+  try {
+    await runValidation({candidate:join(work,'candidate.tgz'),baseline:join(work,'baseline.tgz')})
+  } finally {
+    rmSync(work,{recursive:true,force:true,maxRetries:5,retryDelay:250})
+  }
+}
