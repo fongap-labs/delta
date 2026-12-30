@@ -21,7 +21,7 @@ const desktopRoot = join(repoRoot, 'apps', 'desktop')
 test('portable packaging writes the requested version to the generated application manifest', () => {
   const manifest = JSON.parse(readFileSync(join(desktopRoot, 'package.json'), 'utf8'))
   assert.equal(manifest.productName, 'Delta')
-  assert.equal(Object.hasOwn(manifest, 'version'), false)
+  assert.match(manifest.version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-beta\.[1-9]\d*)?$/)
   assert.equal(Object.hasOwn(manifest, 'deltaReleaseVersion'), false)
   const source = readFileSync(join(desktopRoot, 'scripts', 'package-delta-portable.mjs'), 'utf8')
   assert.match(source, /\.\.\.desktopManifest,\s*version: releaseVersion,/)
