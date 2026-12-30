@@ -10,8 +10,10 @@ interface RuntimeOptions {
   cwd?: string
   env?: NodeJS.ProcessEnv
   requestTimeoutMs?: number
+  maxStdoutFrameBytes?: number
   onServerRequest?: ServerHandler
   onNotification?: NotificationHandler
+  spawnProcess?: typeof spawn
 }
 interface ExitInfo { code: number | null; signal: NodeJS.Signals | null; error?: Error }
 interface PendingRequest {
@@ -52,7 +54,13 @@ type RpcFailure = Error & { code?: number; data?: unknown }
 
 
 const DEFAULT_TIMEOUT_MS = 30_000
+const DEFAULT_MAX_STDOUT_FRAME_BYTES = 64 * 1024 * 1024
 const STDERR_TAIL_BYTES = 4096
+const DISABLED_CLIENT_METHOD = /^(fs|terminal)\//
+
+export function acpClientCapabilities() {
+  return { fs: { readTextFile: false, writeTextFile: false }, terminal: false }
+}
 
 /**
  * Minimal ACP stdio client for the Delta runtime boundary.
@@ -65,26 +73,34 @@ export class AcpRuntimeClient {
   cwd: string | undefined
   env: NodeJS.ProcessEnv
   requestTimeoutMs: number
+  maxStdoutFrameBytes: number
   #exited: ExitInfo | null = null
   #exitWaiters = new Set<(info: ExitInfo) => void>()
   #pending = new Map<number, PendingRequest>()
   #nextId = 0
   #stdoutBuffer = ''
   #stderr = ''
+  #stdinError: Error | null = null
+  #protocolError: Error | null = null
   #onServerRequest: ServerHandler | undefined
   #onNotification: NotificationHandler | undefined
+  #spawnProcess: typeof spawn
 
-  constructor({ command, args = [], cwd, env = process.env, requestTimeoutMs = DEFAULT_TIMEOUT_MS, onServerRequest, onNotification }: RuntimeOptions = {}) {
+  constructor({ command, args = [], cwd, env = process.env, requestTimeoutMs = DEFAULT_TIMEOUT_MS, maxStdoutFrameBytes = DEFAULT_MAX_STDOUT_FRAME_BYTES, onServerRequest, onNotification, spawnProcess = spawn }: RuntimeOptions = {}) {
     if (typeof command !== 'string' || command.length === 0) throw new TypeError('AcpRuntimeClient requires a command')
     if (!Array.isArray(args) || args.some(arg => typeof arg !== 'string')) throw new TypeError('args must be an array of strings')
     if (!Number.isInteger(requestTimeoutMs) || requestTimeoutMs <= 0) throw new RangeError('requestTimeoutMs must be a positive integer')
+    if (!Number.isInteger(maxStdoutFrameBytes) || maxStdoutFrameBytes <= 0) throw new RangeError('maxStdoutFrameBytes must be a positive integer')
+    if (typeof spawnProcess !== 'function') throw new TypeError('spawnProcess must be a function')
     this.command = command
     this.args = args
     this.cwd = cwd
     this.env = env
     this.requestTimeoutMs = requestTimeoutMs
+    this.maxStdoutFrameBytes = maxStdoutFrameBytes
     this.#onServerRequest = onServerRequest
     this.#onNotification = onNotification
+    this.#spawnProcess = spawnProcess
   }
 
   setNotificationHandler(handler: NotificationHandler | undefined) {
@@ -101,7 +117,7 @@ export class AcpRuntimeClient {
 
   start() {
     if (this.#child) return this
-    const child = spawn(this.command, this.args, {
+    const child = this.#spawnProcess(this.command, this.args, {
       cwd: this.cwd,
       env: this.env,
       stdio: ['pipe', 'pipe', 'pipe'],
@@ -114,7 +130,7 @@ export class AcpRuntimeClient {
     child.stderr.on('data', chunk => {
       this.#stderr = `${this.#stderr}${chunk}`.slice(-STDERR_TAIL_BYTES)
     })
-    child.stdin.on('error', () => { /* reported by request/exit paths */ })
+    child.stdin.on('error', error => this.#onStdinError(error))
     child.once('error', error => this.#finishExit({ code: null, signal: null, error }))
     child.once('exit', (code, signal) => this.#finishExit({ code, signal }))
     return this
@@ -123,10 +139,7 @@ export class AcpRuntimeClient {
   async initialize() {
     return this.request('initialize', {
       protocolVersion: 1,
-      clientCapabilities: {
-        fs: { readTextFile: false, writeTextFile: false },
-        terminal: false,
-      },
+      clientCapabilities: acpClientCapabilities(),
       clientInfo: { name: 'delta-runtime', version: '0.1.0' },
     })
   }
@@ -173,13 +186,23 @@ export class AcpRuntimeClient {
 
   notify(method: string, params?: AcpParams) {
     if (typeof method !== 'string' || method.length === 0) throw new TypeError('method must be a non-empty string')
+    if (this.#protocolError) throw this.#protocolError
+    if (this.#stdinError) throw new Error(`runtime stdin is unavailable: ${this.#stdinError.message}`, { cause: this.#stdinError })
     if (this.#exited) throw new Error(`runtime exited before notification: ${this.#describeExit()}`)
     this.start()
-    this.#child!.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', method, params })}\n`)
+    const frame = JSON.stringify({ jsonrpc: '2.0', method, params })
+    try {
+      this.#child!.stdin.write(`${frame}\n`)
+    } catch (error) {
+      this.#onStdinError(error)
+      throw error
+    }
   }
 
   request(method: string, params: AcpParams, { timeoutMs = this.requestTimeoutMs } = {}) {
     if (typeof method !== 'string' || method.length === 0) return Promise.reject(new TypeError('method must be a non-empty string'))
+    if (this.#protocolError) return Promise.reject(this.#protocolError)
+    if (this.#stdinError) return Promise.reject(new Error(`runtime stdin is unavailable: ${this.#stdinError.message}`, { cause: this.#stdinError }))
     if (this.#exited) return Promise.reject(new Error(`runtime exited before request: ${this.#describeExit()}`))
     this.start()
     const controller = method === 'session/prompt' ? new AbortController() : undefined
@@ -199,11 +222,21 @@ export class AcpRuntimeClient {
       }, timeoutMs)
       const settled = controller ? Promise.withResolvers<void>() : undefined
       this.#pending.set(id, { resolve, reject, timer, method, controller, settled, sessionId: params?.sessionId })
+      let frame
       try {
-        child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`)
+        frame = JSON.stringify({ jsonrpc: '2.0', id, method, params })
       } catch (error) {
         clearTimeout(timer)
         this.#pending.delete(id)
+        reject(error)
+        return
+      }
+      try {
+        child.stdin.write(`${frame}\n`)
+      } catch (error) {
+        clearTimeout(timer)
+        this.#pending.delete(id)
+        this.#onStdinError(error)
         reject(error)
       }
     })
@@ -232,15 +265,41 @@ export class AcpRuntimeClient {
   }
 
   #onStdout(chunk: string) {
+    if (this.#protocolError) return
     this.#stdoutBuffer += chunk
     for (;;) {
       const newline = this.#stdoutBuffer.indexOf('\n')
-      if (newline < 0) return
-      const line = this.#stdoutBuffer.slice(0, newline).trim()
+      if (newline < 0) {
+        if (Buffer.byteLength(this.#stdoutBuffer, 'utf8') > this.maxStdoutFrameBytes) {
+          this.#failProtocol(new Error('runtime stdout frame exceeds size limit'))
+        }
+        return
+      }
+      const frame = this.#stdoutBuffer.slice(0, newline)
+      if (Buffer.byteLength(frame, 'utf8') > this.maxStdoutFrameBytes) {
+        this.#failProtocol(new Error('runtime stdout frame exceeds size limit'))
+        return
+      }
       this.#stdoutBuffer = this.#stdoutBuffer.slice(newline + 1)
+      const line = frame.trim()
       if (line.length === 0) continue
       this.#onMessage(line)
+      if (this.#protocolError) return
     }
+  }
+
+  #onStdinError(error: unknown) {
+    if (this.#exited || this.#stdinError) return
+    this.#stdinError = error instanceof Error ? error : new Error(String(error))
+    this.#rejectAll(new Error(`runtime stdin failed: ${this.#stdinError.message}`, { cause: this.#stdinError }))
+  }
+
+  #failProtocol(error: Error) {
+    if (this.#protocolError) return
+    this.#protocolError = error
+    this.#stdoutBuffer = ''
+    this.#rejectAll(error)
+    try { this.#child?.kill('SIGKILL') } catch { /* already exited */ }
   }
 
   #onMessage(line: string) {
@@ -277,7 +336,7 @@ export class AcpRuntimeClient {
       void this.#answerServerRequest({ ...message, method: message.method })
       return
     }
-    if (typeof message.method === 'string') {
+    if (typeof message.method === 'string' && !DISABLED_CLIENT_METHOD.test(message.method)) {
       this.#onNotification?.(message.method, message.params)
     }
   }
@@ -293,7 +352,7 @@ export class AcpRuntimeClient {
     } catch (error) {
       response = { jsonrpc: '2.0', id: message.id, error: { code: Number.isInteger((error as RpcFailure | undefined)?.code) ? (error as RpcFailure).code : -32603, message: (error as RpcFailure | undefined)?.message ?? 'Internal error' } }
     }
-    if (this.#child?.stdin.writable) this.#child!.stdin.write(`${JSON.stringify(response)}\n`)
+    if (!this.#stdinError && !this.#protocolError && this.#child?.stdin.writable) this.#child!.stdin.write(`${JSON.stringify(response)}\n`)
   }
 
   async #permission(message: RpcMessage & { method: string }) {

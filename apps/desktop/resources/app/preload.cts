@@ -42,6 +42,11 @@ if (window.top === window && location.hostname === '127.0.0.1') {
     const bar = node(document.body, 'header', 'delta-bar')
     const menu = node(document.body, 'div', 'delta-menu')
     menu.popover = 'auto'
+    let observedRightPanel: HTMLElement | null = null
+    const rightCollapse = node(document.body, 'button', 'delta-right-collapse') as HTMLButtonElement
+    rightCollapse.type = 'button'
+    rightCollapse.hidden = true
+    rightCollapse.onclick = () => observedRightPanel?.querySelector<HTMLElement>('[data-sidebar-right-toggle]')?.click()
     const trigger = button(bar, 0, null, 'hamburger')
     trigger.popoverTargetElement = menu
     button(bar, 1, () => history.back(), 'back')
@@ -73,9 +78,35 @@ if (window.top === window && location.hostname === '127.0.0.1') {
       collapse.setAttribute('aria-label', collapse.title)
     }, 'collapse')
     let language: keyof typeof labels | undefined
+    const rightPanelObserver = new ResizeObserver(positionRightCollapse)
+    function visibleRightPanel() {
+      return [...document.querySelectorAll<HTMLElement>('[data-sidebar-right-open]')].find(panel => {
+        const rect = panel.getBoundingClientRect()
+        return rect.width > 0 && rect.height > 0 && !panel.closest('[hidden]')
+      }) ?? null
+    }
+    function positionRightCollapse() {
+      const panel = observedRightPanel
+      const rect = panel?.getBoundingClientRect()
+      const hidden = !rect || rect.width === 0 || rect.height === 0
+      if (rightCollapse.hidden !== hidden) rightCollapse.hidden = hidden
+      if (rect && !rightCollapse.hidden) {
+        rightCollapse.style.left = `${rect.left}px`
+        rightCollapse.style.top = `${rect.top + rect.height / 2}px`
+      }
+    }
     function update() {
       const locale = document.documentElement.lang.startsWith('zh') ? 'zh' : 'en'
       const text = labels[locale]
+      const rightPanel = visibleRightPanel()
+      if (rightPanel !== observedRightPanel) {
+        rightPanelObserver.disconnect()
+        observedRightPanel = rightPanel
+        if (rightPanel) rightPanelObserver.observe(rightPanel)
+      }
+      positionRightCollapse()
+      rightCollapse.title = locale === 'zh' ? '收起右侧边栏' : 'Collapse right sidebar'
+      rightCollapse.setAttribute('aria-label', rightCollapse.title)
       if (language !== locale) {
         language = locale
         for (const [element, index] of translations) {
@@ -85,7 +116,8 @@ if (window.top === window && location.hostname === '127.0.0.1') {
           } else element.textContent = text[index]
         }
       }
-      settings.hidden = !find('.VOzbGW_trigger')
+      const settingsHidden = !find('.VOzbGW_trigger')
+      if (settings.hidden !== settingsHidden) settings.hidden = settingsHidden
       const replace = (selector: string, index: number) => {
         const target = find(selector)
         if (!target) return
@@ -110,7 +142,14 @@ if (window.top === window && location.hostname === '127.0.0.1') {
     new MutationObserver(() => {
       if (!frame) frame = requestAnimationFrame(() => { frame = undefined; update() })
     }).observe(document.body, { childList: true, subtree: true })
+    new MutationObserver(records => {
+      if (records.some(({ target }) => !(target instanceof Element)
+        || !target.closest('.delta-right-collapse,.delta-menu'))) update()
+    }).observe(document.body, {
+      attributes: true, subtree: true, attributeFilter: ['data-sidebar-right-open', 'hidden'],
+    })
     new MutationObserver(update).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] })
+    window.addEventListener('resize', update)
     window.addEventListener('keydown', event => {
       if (event.ctrlKey && event.key === ',' && !settings.hidden && !find('.VOzbGW_panel')) {
         event.preventDefault()

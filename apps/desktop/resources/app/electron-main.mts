@@ -11,6 +11,7 @@ import {
   createDesktopSession,
 } from './desktop-runtime.mjs'
 import type { DesktopEndpoint, DesktopRuntimeConfiguration } from './desktop-runtime.mjs'
+import { isDeepSeekAuthorizationUrl } from './external-links.mjs'
 
 function objectOf(value: unknown): Record<string, unknown> | undefined {
   return value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined
@@ -157,7 +158,18 @@ function createWindow({ origin, url: entryUrl }: Pick<DesktopEndpoint, 'origin' 
       void contents.insertCSS(style).catch(() => console.error('Desktop theme failed to load.'))
     }
   })
-  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (isDeepSeekAuthorizationUrl(url)) void shell.openExternal(url).catch(() => {})
+    return { action: 'deny' }
+  })
+  mainWindow.webContents.on('did-create-window', child => {
+    child.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+    child.webContents.on('will-navigate', (event, url) => {
+      event.preventDefault()
+      if (isDeepSeekAuthorizationUrl(url)) void shell.openExternal(url).catch(() => {})
+      if (!child.isDestroyed()) child.destroy()
+    })
+  })
   mainWindow.webContents.on('will-navigate', (event, url) => {
     try {
       if (new URL(url).origin !== allowedOrigin) event.preventDefault()

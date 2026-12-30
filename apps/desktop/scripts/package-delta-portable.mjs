@@ -19,6 +19,7 @@ import { readNodeLicense } from './release-contract.mjs'
 import { compactRuntimeZod } from './compact-runtime-zod.mjs'
 import { pruneDshRuntime } from './prune-dsh-runtime.mjs'
 import { applyDeltaWebBranding } from './apply-delta-web-brand.mjs'
+import { applyDeltaDesktopUi } from './apply-delta-desktop-ui.mjs'
 
 const args = process.argv.slice(2)
 function option(name, fallback) {
@@ -184,6 +185,11 @@ applyDeltaWebBranding({
   brandDirectory: join(repoRoot, 'resources', 'brand'),
   layoutBundlePath: join(appOutput, 'resources', 'dsh', 'node_modules', '@deepseek-ai', 'dsh-client-ui-layout', 'lib', 'client.js'),
   productName: desktopManifest.productName,
+})
+applyDeltaDesktopUi({
+  sidebarBundlePath: join(appOutput, 'resources', 'dsh', 'node_modules', '@deepseek-ai', 'dsh-client-ui-sidebar', 'lib', 'client.js'),
+  conversationBundlePath: join(appOutput, 'resources', 'dsh', 'node_modules', '@deepseek-ai', 'dsh-client-ui-conversation', 'lib', 'client.js'),
+  accountBundlePath: join(appOutput, 'resources', 'dsh', 'node_modules', '@deepseek-ai', 'dsh-client-ui-settings-account', 'lib', 'client.js'),
 })
 
 const csc = process.env.DELTA_CSC || 'C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe'

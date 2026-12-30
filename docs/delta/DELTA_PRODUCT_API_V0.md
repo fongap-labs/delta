@@ -197,3 +197,8 @@ ACP `session/request_permission` 已接入 ACP 持有会话的 ProductCore 审�
 ## 11. 明确不在 v0
 
 插件界面与插件市场、MCP/Skills/A2A 的扩展装配、CUA 与浏览器控制、远程配对与设备目录、产品遥测与会话上传、自动更新与自动外联。
+
+## 12. 2026-12-30 Windows Beta 交付记录
+
+- 历史便携包装配以源码提交 `4c02228` 为输入，生成 `Delta-win-x64.zip`（489,555,822 字节，SHA-256 `e61216cfd08be373830d9a8f4269bea3f76bbc551db96f264169ace26f8a8154`）；发行包检查 84,775 项、检查 587 个包并通过。搬迁后 `Delta.exe --version` 与 `--runtime-version` 分别返回 `0.0.0-beta.1` 与 `0.4.0-rc.1`；搬迁后 GUI 未单独启动。
+- 后续 DeepSeek 可选登录 staging 恢复账号菜单，仅保留“设置 / 登录”，不恢复通知轮询；补丁 03/04 摘要分别为 `b4f255d7c1b4be9dad16163ad0df05fc61c723bcd9fc1273448c50b9308b9463` 与 `e575a8014c7d8d722fb3718328409507eef5f168477638fafebd44082f6c8458`。Windows UI smoke 通过，终端输入按授权边界跳过；真实 DeepSeek 账号授权未执行。上述发行与 staging 证据绑定当时的工作树，不代表当前 PR HEAD 已完成重新打包或实机验收。

@@ -227,8 +227,8 @@
       "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
     },
     "@deepseek-ai/dsh-client-ui-agent-preset": {
-      "decision": "DEFER",
-      "reason": "DEFER (user-authorized P0C review, evidence/p0c/unmatched-03.md): DSH web-only Agent preset UI surface; product uses shared delta-ui and unified product API."
+      "decision": "KEEP",
+      "reason": "KEEP (user-approved homepage parity for the DSH 0.4.0-rc.1 native Web UI): restores the standard Agent preset composer selector using the existing local agent-preset registry and logged-in-loopback remotes; productAnalytics is absent so optional track calls are no-ops, and no market, dynamic runner, feedback, remote-pairing, or telemetry service is authorized."
     },
     "@deepseek-ai/dsh-client-ui-agent-team": {
       "decision": "DEFER",
@@ -423,8 +423,8 @@
       "reason": "KEEP (user-authorized DSH 0.4.0-rc.1 native Web UI integration): required by the reviewed local chat, workspace, model-selection, approval, authenticated loopback Host, or minimal standard-agent preset composition; no telemetry, feedback, dynamic runner, CUA, market, session-reference, or remote-pairing row is authorized."
     },
     "@deepseek-ai/dsh-client-ui-settings-account": {
-      "decision": "DEFER",
-      "reason": "DEFER: not required by the user-authorized local native Web UI core; excluded from this profile until a separate capability and dependency review."
+      "decision": "KEEP",
+      "reason": "KEEP (user-authorized DeepSeek account login): restore the optional Account settings section and sidebar sign-in entry; notification polling remains excluded and no telemetry is enabled."
     },
     "@deepseek-ai/dsh-client-ui-settings-agent-loop": {
       "decision": "DEFER",

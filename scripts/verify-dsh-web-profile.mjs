@@ -38,6 +38,7 @@ const expectedRemotePackages = [
   '@deepseek-ai/dsh-agent-preset-registry',
   '@deepseek-ai/dsh-commands',
   '@deepseek-ai/dsh-api-settings-controller',
+  '@deepseek-ai/dsh-deepseek-account',
   '@deepseek-ai/dsh-api-terminal-controller',
   '@deepseek-ai/dsh-schedule',
   '@deepseek-ai/dsh-llm',
@@ -126,6 +127,7 @@ const requiredWebRows = [
   ['ui-sidebar-terminal', '@deepseek-ai/dsh-client-ui-sidebar-terminal'],
   ['ui-plugin-manager', '@deepseek-ai/dsh-client-ui-plugin-manager'],
   ['entry-customization', '@deepseek-ai/dsh-client-ui-entry-customization'],
+  ['ui-agent-preset', '@deepseek-ai/dsh-client-ui-agent-preset'],
 ]
 for (const [id, name] of requiredWebRows) {
   const row = rowById(allowedRows, id)
