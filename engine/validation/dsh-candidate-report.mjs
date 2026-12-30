@@ -192,7 +192,7 @@ async function verifyPreparedData(base,head,baseline,candidate,paths,trusted) {
   }finally{rmSync(work,{recursive:true,force:true})}
 }
 function digestInputs(baseLock,candidateLock) {
-  const read = path => readFileSync(join(root,path),'utf8')
+  const read = path => normalizeTextForDigest(readFileSync(join(root,path),'utf8'))
   return {
     policy_digest:digest(JSON.stringify({baselineLock:baseLock,candidateLock,reviewedSurface:read('.github/execution-manifest.json'),capabilityDecisions:read('engine/upstream-decisions.json'),
       dshPatchRules:read('engine/dsh-patches/rules.json')})),
@@ -201,6 +201,9 @@ function digestInputs(baseLock,candidateLock) {
       candidatePreparation:read('engine/validation/dsh-candidate-prepare.mjs'),dshRuleTests:read('scripts/dsh-patch-rules.test.mjs')})),
     environment_digest:digest(JSON.stringify({platform:process.platform,arch:process.arch,node:process.version}))
   }
+}
+export function normalizeTextForDigest(text) {
+  return text.replace(/\r\n/g,'\n')
 }
 async function main() {
   const {DSH_CANDIDATE_TAG:tag, DSH_CANDIDATE_VERSION:version, DSH_CANDIDATE_SHA:commit, DSH_TIER:tier,
