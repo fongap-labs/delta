@@ -16,7 +16,7 @@ const cleanEnv=extra=>{
 }
 // Classify only recognized diagnostics. Child output may contain paths or secrets.
 function failureCategory(text) {
-  if (/Install root digest mismatch|Official tarball digest mismatch|manifest digest mismatch|EINTEGRITY/i.test(text)) return 'INTEGRITY_MISMATCH'
+  if (/Install root digest mismatch|Official tarball digest mismatch|manifest digest mismatch|\bEINTEGRITY\b/i.test(text)) return 'INTEGRITY_MISMATCH'
   if (/\bETIMEDOUT\b/i.test(text)) return 'PROCESS_TIMEOUT'
   if (/\bERR_CHILD_PROCESS_STDIO_MAXBUFFER\b/i.test(text)) return 'OUTPUT_LIMIT'
   if (/\b(?:ECONNRESET|ECONNREFUSED|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|E429|E503)\b/i.test(text)) return 'NETWORK_FAILURE'
@@ -25,24 +25,23 @@ function failureCategory(text) {
   if (/Missing pinned pnpm|Pinned Node npm CLI unavailable/i.test(text)) return 'BUILD_CONFIGURATION'
   return 'CHILD_FAILURE'
 }
-class ChildProcessFailure extends Error {
-  constructor(category,status,step) {
-    super(`${step} failed (exit ${status??'unavailable'}; ${category}).`)
-    this.category=`${step}: ${category}`
-  }
+export function childProcessFailureMessage(args,result){
+  const step=args[0]==='scripts/prepare-dsh-runtime.mjs'?'Strict runtime preparation':
+    args[0]==='scripts/product-types.mjs'?'Product type build':
+    args.includes('--frozen-lockfile')?'Product dependency installation':'Child process'
+  const stderr=typeof result.stderr==='string'?result.stderr.replace(/\u001b\[[0-?]*[ -/]*[@-~]/g,''):''
+  const category=failureCategory([result.error?.code,stderr].join('\n'))
+  const code=/npm (?:ERR!|error) code (E[A-Z0-9_]{1,40})\b/.exec(stderr.slice(-1200))?.[1]
+  const detail=code&&failureCategory(code)!=='CHILD_FAILURE'?`; npm ERR! code ${code}`:''
+  return `${step} failed (exit ${result.status??'unavailable'}; ${category}${detail}).`
 }
+class ChildProcessFailure extends Error {}
 function setupCategory(error){
-  return error instanceof ChildProcessFailure?error.category:failureCategory(String(error?.message??error))
+  return error instanceof ChildProcessFailure?error.message:failureCategory(String(error?.message??error))
 }
 export function checked(command,args,cwd,env=cleanEnv({}),timeout=20*60*1000){
   const result=spawnSync(command,args,{cwd,env,encoding:'utf8',timeout,killSignal:'SIGKILL',maxBuffer:16*1024*1024})
-  if(result.error||result.status!==0) {
-    const category=failureCategory([result.error?.code,result.stderr].join('\n'))
-    const step=args[0]==='scripts/prepare-dsh-runtime.mjs'?'Strict runtime preparation':
-      args[0]==='scripts/product-types.mjs'?'Product type build':
-      args.includes('--frozen-lockfile')?'Product dependency installation':'Child process'
-    throw new ChildProcessFailure(category,result.status,step)
-  }
+  if(result.error||result.status!==0) throw new ChildProcessFailure(childProcessFailureMessage(args,result))
   return result.stdout
 }
 export function assertRealTests(output,minimum){
