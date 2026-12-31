@@ -1,3 +1,1 @@
-# Claude instructions
-
-Read and follow [AGENTS.md](AGENTS.md), the central policy it references, and applicable directory-level `AGENTS.md` files.
+本仓库所有开发与协作规则统一以 AGENTS.md 为准，修改任何代码或文档前请先完整阅读 AGENTS.md。
