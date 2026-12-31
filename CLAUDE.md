@@ -1,3 +1,1 @@
-# Claude instructions
-
-Read and follow [AGENTS.md](AGENTS.md), the central policy it references, and applicable directory-level `AGENTS.md` files.
+Read and follow [AGENTS.md](AGENTS.md) as the single source of agent rules; read it in full before modifying any code or document.
