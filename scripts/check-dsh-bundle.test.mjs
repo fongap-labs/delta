@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -48,3 +48,29 @@ test('bundle without DSH compatibility is rejected', () =>
 
 test('non-bundle packages are ignored', () =>
   check({ 'package.json': JSON.stringify({ name: 'plain', version: '1.0.0' }) }, 0))
+
+test('malformed package.json is rejected', () =>
+  check({ 'package.json': '{invalid' }, 1, /DSH_BUNDLE_MANIFEST_UNREADABLE/))
+
+test('symlink patch escaping package directory is rejected', t => {
+  const root = mkdtempSync(join(tmpdir(), 'dsh-bundle-link-'))
+  try {
+    mkdirSync(join(root, 'pkg'), { recursive: true })
+    writeFileSync(join(root, 'outside.js'), 'export default {}')
+    try {
+      symlinkSync(join(root, 'outside.js'), join(root, 'pkg', 'patch.js'))
+    } catch (error) {
+      if (error.code === 'EPERM' || error.code === 'EOPNOTSUPP') {
+        t.skip('symlink creation is unavailable on this host')
+        return
+      }
+      throw error
+    }
+    writeFileSync(join(root, 'pkg', 'package.json'), JSON.stringify(validBundle))
+    const result = spawnSync(process.execPath, [script, root], { encoding: 'utf8' })
+    assert.equal(result.status, 1, result.stderr)
+    assert.match(result.stderr, /DSH_BUNDLE_PATCH_NOT_FOUND_OR_ESCAPE/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
