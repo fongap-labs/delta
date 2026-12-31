@@ -177,11 +177,25 @@ function createWindow({ origin, url: entryUrl }: Pick<DesktopEndpoint, 'origin' 
       event.preventDefault()
     }
   })
-  mainWindow.once('ready-to-show', () => mainWindow?.show())
+  const window = mainWindow
+  const shown = new Promise<void>(resolve => {
+    window.once('ready-to-show', () => {
+      window.show()
+      resolve()
+    })
+  })
   mainWindow.once('closed', () => {
     mainWindow = undefined
   })
-  void mainWindow.loadURL(entryUrl).catch(() => {
+  const probe = process.env.DELTA_STARTUP_PROBE
+  void Promise.all([window.loadURL(entryUrl), shown]).then(() => {
+    if (!paths.portable || !probe || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(probe)) return
+    if (!window.isVisible() || contents.isCrashed() || new URL(contents.getURL()).origin !== allowedOrigin) {
+      throw new Error('Desktop window is not ready.')
+    }
+    writeFileSync(join(dataDirectories.temp, probe), 'ready', { flag: 'wx' })
+    app.quit()
+  }).catch(() => {
     console.error('Delta desktop interface failed to load.')
     process.exitCode = 1
     app.quit()

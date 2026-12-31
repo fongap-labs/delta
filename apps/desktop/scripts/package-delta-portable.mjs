@@ -15,7 +15,7 @@ import {
 import { readFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { readNodeLicense } from './release-contract.mjs'
+import { desktopAppFiles, readNodeLicense } from './release-contract.mjs'
 import { compactRuntimeZod } from './compact-runtime-zod.mjs'
 import { pruneDshRuntime } from './prune-dsh-runtime.mjs'
 import { applyDeltaWebBranding } from './apply-delta-web-brand.mjs'
@@ -152,7 +152,7 @@ mkdirSync(join(appOutput, 'resources', 'dsh'), { recursive: true })
 cloneDirectory(electronDist, appOutput)
 copyFileSync(process.execPath, join(appOutput, 'runtime', 'node.exe'))
 writeFileSync(join(appOutput, 'runtime', 'LICENSE'), nodeLicense)
-for (const file of ['main.mjs', 'electron-main.mjs', 'desktop-runtime.mjs', 'preload.cjs', 'workspace.css']) {
+for (const file of desktopAppFiles) {
   copyFileSync(join(desktopRoot, 'resources', 'app', file), join(appOutput, 'resources', 'app', file))
 }
 writeFileSync(join(appOutput, 'resources', 'app', 'package.json'), `${JSON.stringify({
