@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- 修复了 Windows 便携版缺少外部链接模块导致双击启动失败的问题。
+- 修复: Windows 便携版缺少外部链接模块导致双击启动失败的问题。
 
 - 修复: Agent Loop 的重复工具批次硬性终止上限由第三次提高到第九次，使 repeat-tool-reminder 的默认提醒阈值（3、5、8）能在硬性终止前生效；两者仍各自保留。
 - 维护: G10.06 使用已授权的 codex-cli 作为第二种真实 Agent 引擎完成引擎替换验收；G10、G25、G26 的约束性验收通过，任务图现为 39 passed。修复 SDK keyless-smoke 的 Office 工具清单期望，使其随 Office 能力扩展保持有效。
