@@ -7,14 +7,14 @@
  *          --version <version> --output-dir <release-output-dir>
  */
 import { readRuntimeInputs } from '../../../scripts/runtime-inputs.mjs'
-import { spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { spawn, spawnSync } from 'node:child_process'
+import { createHash, randomUUID } from 'node:crypto'
 import {
   existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync,
 } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { checkChecksums, readNodeLicense } from './release-contract.mjs'
+import { checkChecksums, desktopAppFiles, readNodeLicense } from './release-contract.mjs'
 
 function fail(code) {
   throw new Error(code)
@@ -89,11 +89,7 @@ function readAsarEntries(archivePath) {
 function checkAppArchive(root) {
   const { bytes, entries } = readAsarEntries(requireFile(root, 'App/resources/app.asar'))
   const files = [
-    'main.mjs',
-    'electron-main.mjs',
-    'desktop-runtime.mjs',
-    'preload.cjs',
-    'workspace.css',
+    ...desktopAppFiles,
     'package.json',
     'lib/delta-runtime/src/index.mjs',
     'lib/delta-core/src/index.mjs',
@@ -248,6 +244,35 @@ function runChecked(command, commandArgs, options = {}) {
   return result
 }
 
+// With no arguments the native launcher starts Electron instead of the CLI.
+// A dialog or an early successful exit cannot satisfy the per-run readiness check.
+async function checkDesktopStartup(launcher, root, env) {
+  const probe = randomUUID()
+  const marker = join(root, 'Data', 'Temp', 'Electron', probe)
+  const child = spawn(launcher, [], {
+    cwd: root, env: { ...env, DELTA_STARTUP_PROBE: probe }, stdio: 'ignore', windowsHide: true,
+  })
+  let timedOut = false
+  const timer = setTimeout(() => {
+    timedOut = true
+    if (child.pid) spawnSync('taskkill.exe', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true, timeout: 10000 })
+    child.kill()
+  }, 90000)
+  try {
+    const status = await new Promise((resolve, reject) => {
+      child.once('error', reject)
+      child.once('exit', resolve)
+    })
+    if (timedOut) fail('DELTA_VERIFY_DESKTOP_TIMEOUT')
+    if (status !== 0 || !existsSync(marker) || readFileSync(marker, 'utf8') !== 'ready') {
+      fail('DELTA_VERIFY_DESKTOP_STARTUP')
+    }
+  } finally {
+    clearTimeout(timer)
+    rmSync(marker, { force: true })
+  }
+}
+
 async function checkRuntimeBehavior(root, excluded, runtime) {
   const { base, env } = isolatedEnv(root)
   try {
@@ -304,6 +329,7 @@ async function checkRuntimeBehavior(root, excluded, runtime) {
       windowsVerbatimArguments: true,
     })
     if (cmdSmoke.status !== 0 || cmdSmoke.stdout.trim() !== `Delta ${values.version}`) fail('DELTA_VERIFY_CLI_SCRIPT_VERSION')
+    await checkDesktopStartup(launcher, root, env)
   } finally {
     rmSync(base, { recursive: true, force: true })
   }
@@ -326,6 +352,7 @@ async function main() {
     status: 'PASS',
     target: values.target,
     version: values.version,
+    desktop_startup: 'PASS',
     archive_sha256: archive.sha256,
     archive_bytes: archive.bytes,
     checksum_entries: checksumCount,
