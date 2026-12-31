@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
-  existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
+  existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import {
   assertRequiredChecksumMembers,
   checkChecksums,
+  desktopAppFiles,
   nodeLicensePin,
   readNodeLicense,
   requiredChecksumMembers,
@@ -93,6 +94,15 @@ test('portable packaging binds every DSH runtime source digest to the engine loc
     'stamp.patches_manifest_sha256 !== digest(patchBytes)',
   ]) {
     assert(source.includes(required), `missing runtime source binding: ${required}`)
+  }
+})
+
+test('portable staging covers every compiled desktop module', () => {
+  const app = join(desktopRoot, 'resources', 'app')
+  for (const source of readdirSync(app).filter(name => /\.[mc]ts$/.test(name))) {
+    const output = source.replace(/ts$/, 'js')
+    assert.ok(desktopAppFiles.includes(output), `Missing desktop module: ${output}`)
+    assert.ok(existsSync(join(app, output)), `Missing compiled file: ${output}`)
   }
 })
 

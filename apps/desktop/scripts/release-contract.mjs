@@ -3,6 +3,11 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 
+// Files staged at the root of both the CLI tree and the Electron archive.
+export const desktopAppFiles = Object.freeze([
+  'main.mjs', 'electron-main.mjs', 'external-links.mjs', 'desktop-runtime.mjs', 'preload.cjs', 'workspace.css',
+])
+
 // SHA-256 of the official Node win-x64 ZIP root LICENSE with LF line endings.
 export const nodeLicensePin = Object.freeze({
   version: '24.24.0',
