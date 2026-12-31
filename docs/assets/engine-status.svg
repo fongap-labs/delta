@@ -1,4 +1,4 @@
-<!-- action-worker engine-status e27d91a0103adbbae0d38a7aa73dc70200ed3926459c1ff674dd6ebd4d71348b -->
+<!-- action-worker engine-status c479ce503d799f649f9b47a2971c59042651051c04ec6b5eb6abacc2264c5e32 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="860" height="817" viewBox="0 0 860 817" role="img" aria-label="DSH and DAH engine status and language composition">
 <style>svg{font-family:system-ui,sans-serif;fill:#1f2328;font-variant-numeric:tabular-nums}.card{fill:#fff;stroke:#d0d7de}.muted{fill:#57606a}.rule{fill:#d0d7de}.dsh{fill:#4D6BFE}.dah{fill:#286F78}@media(prefers-color-scheme:dark){svg{fill:#f0f6fc}.card{fill:#0d1117;stroke:#30363d}.muted{fill:#b1bac4}.rule{fill:#30363d}.dsh{fill:#92a5ff}.dah{fill:#79bbc1}}</style>
 <rect class="card" x="1" y="1" width="858" height="815" rx="14"/>
@@ -10,7 +10,7 @@
 <text x="18" y="138" font-size="15" text-anchor="start" class="muted">镜像版本</text>
 <text x="18" y="172" font-size="29" text-anchor="start" font-weight="bold">0.4.0-rc.2</text>
 <text x="18" y="199" font-size="15" text-anchor="start" class="muted">锁定版本</text>
-<text x="421" y="199" font-size="15" text-anchor="end">0.4.0-rc.1</text>
+<text x="421" y="199" font-size="15" text-anchor="end">0.4.0-rc.2</text>
 <text x="18" y="224" font-size="15" text-anchor="start" class="muted">同步日期</text>
 <text x="421" y="224" font-size="15" text-anchor="end">2026-12-29</text>
 <text x="18" y="249" font-size="15" text-anchor="start" class="muted">Commit</text>
