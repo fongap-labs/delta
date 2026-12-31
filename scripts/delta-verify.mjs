@@ -119,6 +119,13 @@ if (args.includes('--ci') && hasProductTests) {
   record('runtime.patch_rules', result.status === 0 ? 'PASS' : 'FAIL',
     result.status === 0 ? 'DSH rule and candidate failure tests passed'
       : result.error?.message ?? (result.stderr + result.stdout).trim().slice(-2400))
+  const bundleResult = spawnSync(process.execPath, ['scripts/check-dsh-bundle.mjs', '.'], {
+    encoding: 'utf8',
+    timeout: 60_000,
+  })
+  record('runtime.dsh_bundle', bundleResult.status === 0 ? 'PASS' : 'FAIL',
+    bundleResult.status === 0 ? bundleResult.stdout.trim()
+      : bundleResult.error?.message ?? (bundleResult.stderr + bundleResult.stdout).trim().slice(-2400))
 }
 
 const order = { PASS: 0, REVIEW_REQUIRED: 1, BLOCKED: 2, FAIL: 3 }
