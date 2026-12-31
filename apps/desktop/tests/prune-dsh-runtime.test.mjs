@@ -99,6 +99,31 @@ test('runtime pruning removes tests, docs, source maps and TypeScript sources', 
   }
 })
 
+test('runtime pruning preserves bundled skill markdown and its reference files', t => {
+  const workRoot = join(repoRoot, '.work')
+  mkdirSync(workRoot, { recursive: true })
+  const root = mkdtempSync(join(workRoot, 'prune-runtime-skills-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const kept = [
+    'node_modules/@deepseek-ai/dsh-skill-office/assets/office/SKILL.md',
+    'node_modules/@deepseek-ai/dsh-agent-preset/skills/dsh-doc/SKILL.md',
+    'node_modules/@deepseek-ai/dsh-agent-preset/skills/dsh-doc/references/compositions.md',
+    'node_modules/@deepseek-ai/dsh-agent-preset/skills/dsh-doc/templates/mcp/docs/DETAIL.md',
+    'node_modules/@deepseek-ai/dsh-sandbox-windows-acl/assets/diagnose-windows-sandbox-acl/SKILL.md',
+  ]
+  const pruned = [
+    'node_modules/@deepseek-ai/dsh-skill-office/README.md',
+    'node_modules/@deepseek-ai/dsh-agent-preset/skills/unrelated/guide.md',
+    'node_modules/@deepseek-ai/dsh-agent-preset/skills/dsh-doc/references/example.js.map',
+    'node_modules/@deepseek-ai/dsh-agent-preset/skills/dsh-doc/node_modules/example/README.md',
+    'node_modules/example/docs/guide.md',
+  ]
+  for (const file of [...kept, ...pruned]) write(root, file)
+  pruneDshRuntime(root)
+  for (const file of kept) assert.equal(readFileSync(join(root, file), 'utf8'), `fixture:${file}`)
+  for (const file of pruned) assert.equal(existsSync(join(root, file)), false, file)
+})
+
 test('runtime pruning keeps license files even when their names match documentation patterns', () => {
   assert.equal(isPrunedRuntimeFile('LICENSE.md'), false)
   assert.equal(isPrunedRuntimeFile('third_party_notices.md'), false)
