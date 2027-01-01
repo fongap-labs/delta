@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.product.json",
+  "include": [
+    "packages/*/src/**/*.mts",
+    "packages/*/src/**/*.cts"
+  ]
+}

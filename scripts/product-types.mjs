@@ -5,15 +5,15 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const mode = process.argv[2]
-if (!['--check', '--write'].includes(mode) || process.argv.length !== 3) {
-  throw new Error('Usage: node scripts/product-types.mjs --check|--write')
+const [mode, scope = 'all', ...extra] = process.argv.slice(2)
+if (!['--check', '--write'].includes(mode) || !['all', 'kernel'].includes(scope) || extra.length) {
+  throw new Error('Usage: node scripts/product-types.mjs --check|--write [all|kernel]')
 }
 const units = [
   ...readdirSync(join(root, 'packages'), { withFileTypes: true })
     .filter(entry => entry.isDirectory() && existsSync(join(root, 'packages', entry.name, 'src')))
     .map(entry => ({ source: `packages/${entry.name}/src`, output: `packages/${entry.name}/src` })),
-  { source: 'apps/desktop/resources/app', output: 'apps/desktop/resources/app' },
+  ...(scope === 'all' ? [{ source: 'apps/desktop/resources/app', output: 'apps/desktop/resources/app' }] : []),
 ]
 const files = directory => existsSync(directory) ? readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
   if (entry.isSymbolicLink()) throw new Error(`Unexpected symlink in product source: ${join(directory, entry.name)}`)
@@ -30,16 +30,16 @@ if (!existsSync(compiler) || JSON.parse(readFileSync(join(root, 'node_modules/ty
 // independently frozen development dependencies (no duplicate root pin).
 const desktopRoot = join(root, 'apps/desktop')
 const desktopElectron = join(desktopRoot, 'node_modules/electron')
-const pinnedElectron = JSON.parse(readFileSync(join(desktopRoot, 'package.json'), 'utf8')).devDependencies.electron
-if (!existsSync(join(desktopElectron, 'electron.d.ts')) ||
+const pinnedElectron = scope === 'all' ? JSON.parse(readFileSync(join(desktopRoot, 'package.json'), 'utf8')).devDependencies.electron : undefined
+if (scope === 'all' && (!existsSync(join(desktopElectron, 'electron.d.ts')) ||
     !existsSync(join(desktopElectron, 'package.json')) ||
-    JSON.parse(readFileSync(join(desktopElectron, 'package.json'), 'utf8')).version !== pinnedElectron) {
+    JSON.parse(readFileSync(join(desktopElectron, 'package.json'), 'utf8')).version !== pinnedElectron)) {
   throw new Error('Install the existing frozen desktop development dependencies (pnpm --dir apps/desktop install --frozen-lockfile --ignore-scripts) before compiling product TypeScript.')
 }
 mkdirSync(join(root, '.work'), { recursive: true })
 const output = mkdtempSync(join(root, '.work/product-types-'))
 try {
-  const compile = spawnSync(process.execPath, [compiler, '-p', join(root, 'tsconfig.product.json'), '--outDir', output], {
+  const compile = spawnSync(process.execPath, [compiler, '-p', join(root, scope === 'kernel' ? 'tsconfig.kernel.json' : 'tsconfig.product.json'), '--outDir', output], {
     cwd: root, stdio: 'inherit', windowsHide: true,
   })
   if (compile.status !== 0) throw new Error('Strict product typecheck failed')
@@ -79,7 +79,7 @@ try {
     }
   }
   if (errors.length) throw new Error(errors.join('\n'))
-  console.log(`Product TypeScript: ${generated.size} strict modules, 0 remaining legacy JS modules; ${mode === '--check' ? 'verified' : 'generated'}.`)
+  console.log(`Product TypeScript (${scope}): ${generated.size} strict modules, 0 remaining legacy JS modules; ${mode === '--check' ? 'verified' : 'generated'}.`)
 } finally {
   rmSync(output, { recursive: true, force: true })
 }

@@ -6,6 +6,6 @@
     ".": "./src/index.mjs"
   },
   "scripts": {
-    "test": "pnpm --dir ../.. run build:product-types && node --test test/*.test.mjs"
+    "test": "pnpm --dir ../.. run build:kernel && node --test test/*.test.mjs"
   }
 }
