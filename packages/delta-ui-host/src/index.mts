@@ -64,8 +64,11 @@ function staticAsset(path: string, query: string, manifest: UiManifest, assets: 
   if (!pkg) return undefined
   const name = rest.slice(pkg.name.length + 1)
   if (name.includes('..') || name.includes('\\')) return undefined
-  const file = name.startsWith('assets/') ? name.slice('assets/'.length) : `lib/${name}`
-  const data = assets.get(`modules/${pkg.name}/${file}`)
+  if (name.startsWith('assets/') && !pkg.assets) return undefined
+  const file = name.startsWith('assets/') ? `${pkg.assets}/${name.slice('assets/'.length)}` : `lib/${name}`
+  const key = `modules/${pkg.name}/${file}`
+  // Preserve existing exported URLs when UI-owned density-marked filenames are normalized.
+  const data = assets.get(key) ?? assets.get(key.replace(/@([1-9]\d*)x(?=[-.])/g, '-$1x'))
   return data ? { data, type: mime[extname(file)] } : undefined
 }
 

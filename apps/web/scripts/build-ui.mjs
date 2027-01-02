@@ -94,7 +94,9 @@ export async function buildUi({ output, source, cache = join(repoRoot, '.work/ui
         const data = readAsset(root, file.path)
         if (sha256(data) !== file.sha256) throw new Error(`UI asset digest mismatch: ${pkg.name}/${file.path}`)
         if (/\.[cm]?js$/.test(file.path) && /(?:from\s*['"](?:node:|electron)|require\(\s*['"](?:node:|electron))/.test(data.toString('utf8'))) throw new Error('Browser UI asset imports a native host module.')
-        copyAsset(data, join(modules, pkg.name, safePath(file.path)))
+        // Normalize density-marked output names while retaining the original path and digest in the source lock.
+        const destination = file.path.replace(/@([1-9]\d*)x(?=[-.])/g, '-$1x')
+        copyAsset(data, join(modules, pkg.name, safePath(destination)))
       }
     }
     const patches = JSON.parse(readFileSync(join(repoRoot, 'apps/web/ui-patches.json'), 'utf8'))
@@ -145,7 +147,7 @@ export async function buildUi({ output, source, cache = join(repoRoot, '.work/ui
     const manifest = {
       schema_version: 1, protocol: lock.protocol, entries: lock.entries, loader: lock.loader, globals: lock.globals, lock_sha256: sha256(lockBytes),
       revision: sha256(Buffer.from(JSON.stringify({ lock_sha256: sha256(lockBytes), files }))),
-      packages: lock.packages.map(({ name, version, client, client_metadata }) => ({ name, version, client, client_metadata })),
+      packages: lock.packages.map(({ name, version, client, client_metadata, assets }) => ({ name, version, client, client_metadata, assets })),
       files,
     }
     writeFileSync(join(staging, 'ui-manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)

@@ -6,7 +6,7 @@ export interface UiManifest {
   loader: string
   globals: { registration: string; graph: string; directoryPicker: string; access: string; ready: string }
   revision: string
-  packages: { name: string; version: string; client: string | null; client_metadata: Pick<UiModuleDescriptor, 'inject' | 'external' | 'immediately'> }[]
+  packages: { name: string; version: string; client: string | null; assets?: string | null; client_metadata: Pick<UiModuleDescriptor, 'inject' | 'external' | 'immediately'> }[]
   files: { path: string; sha256: string }[]
 }
 const json = (value: unknown) => (JSON.stringify(value) ?? 'undefined').replaceAll('<', '\\u003c')

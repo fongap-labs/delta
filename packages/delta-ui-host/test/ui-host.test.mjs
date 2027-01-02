@@ -12,8 +12,8 @@ function artifact(t) {
   const root = mkdtempSync(join(process.cwd(), '.work/ui-host-test-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const entries = ['@deepseek-ai/dsh-client-modules', 'sample-ui']
-  const content = { 'dist/index.html': '<html><head></head><body>Delta</body></html>', 'dist/app.js': 'window.loaded=true', 'modules/sample-ui/client.js': 'window.sample=true', 'modules/@deepseek-ai/dsh-client-modules/client.js': 'window.loader=true' }
-  const manifest = { schema_version: 1, protocol, revision: 'a'.repeat(64), entries, loader: entries[0], globals: { registration: '__ModuleLoader__', graph: '__DSH_BOOT__', directoryPicker: '__DIRECTORY__', access: '__ACCESS__', ready: '__READY__' }, packages: entries.map(name => ({ name, version: '1', client: 'client.js', client_metadata: {} })), files: [] }
+  const content = { 'dist/index.html': '<html><head></head><body>Delta</body></html>', 'dist/app.js': 'window.loaded=true', 'modules/sample-ui/client.js': 'window.sample=true', 'modules/sample-ui/lib/assets/icon-2x.png': 'image-bytes', 'modules/@deepseek-ai/dsh-client-modules/client.js': 'window.loader=true' }
+  const manifest = { schema_version: 1, protocol, revision: 'a'.repeat(64), entries, loader: entries[0], globals: { registration: '__ModuleLoader__', graph: '__DSH_BOOT__', directoryPicker: '__DIRECTORY__', access: '__ACCESS__', ready: '__READY__' }, packages: entries.map(name => ({ name, version: '1', client: 'client.js', assets: 'lib/assets', client_metadata: {} })), files: [] }
   for (const [path, bytes] of Object.entries(content)) {
     mkdirSync(join(root, path, '..'), { recursive: true })
     writeFileSync(join(root, path), bytes)
@@ -82,6 +82,9 @@ test('independent UI proxies authentication, binary RPC and WebSocket while reje
   const js = await fetch(`${ui.origin}/plugins/??sample-ui/client.js&rev=${manifest.revision}`)
   assert.equal(js.status, 200)
   assert.match(await js.text(), /window.sample/)
+  const image = await fetch(`${ui.origin}/plugins/sample-ui/assets/icon%402x.png`)
+  assert.equal(image.status, 200)
+  assert.equal(await image.text(), 'image-bytes')
   // A WebSocket peer receives the kernel stream through the independent origin.
   // Node's browser WebSocket deliberately cannot set Cookie/Origin; exercise the wire upgrade directly.
   await new Promise((resolve, reject) => {

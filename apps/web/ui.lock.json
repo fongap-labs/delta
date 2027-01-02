@@ -58,7 +58,8 @@
           "path": "locale/zh.json",
           "sha256": "da4c349ac5a6a198e04bea766b80d692f28a6c9ae302aacef4cdfeab9ab52094"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-api-job-controller",
@@ -121,7 +122,8 @@
           "path": "locale/zh.json",
           "sha256": "42a7029f45f78c20cc8d572fba0496e35d35ba01bec41c014e44a751b49afd05"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-api-remote-access",
@@ -184,7 +186,8 @@
           "path": "locale/zh.json",
           "sha256": "3c773950e47917ba4f1ef58c8c14f8c826099168278841247d2f32c8f308163c"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-api-remotes",
@@ -240,7 +243,8 @@
           "path": "locale/zh.json",
           "sha256": "89d18073b9173ae82919bc36ec9b81f0312ddadd35a803ce4f8266a19a7bd9e6"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-api-session-controller",
@@ -303,7 +307,8 @@
           "path": "locale/zh.json",
           "sha256": "c075106d908cef46ada710dd96e7bad93f18e82b83faae7b784a275a914808f4"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-api-terminal-controller",
@@ -365,7 +370,8 @@
           "path": "locale/zh.json",
           "sha256": "971a87a950d0cfdafc34bf7127b601da26b9c0ce1693a46a0cb941a059c02eb5"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-api-workspace-controller",
@@ -428,7 +434,8 @@
           "path": "locale/zh.json",
           "sha256": "e2d68d7d5d911ab820b03fd7d4ff422e134914b87cb55a7f1c3a3f76cbe8b140"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-api-workspace-files",
@@ -488,7 +495,8 @@
           "path": "locale/zh.json",
           "sha256": "55feda5a981ffe2cbe2af7623641578ca36b1a0b4b7b34574f53073895d0c58b"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-commands",
@@ -540,7 +548,8 @@
           "path": "locale/zh.json",
           "sha256": "3f6134c60b48424447fbc4d3c54afffd969140d4a3c333b5e2ed5ccd29fef402"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-connection",
@@ -594,7 +603,8 @@
           "path": "locale/zh.json",
           "sha256": "3738e489124919fb718ed19a7bc0d158fd10920d848e62a3f55fe7f5a845adfe"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-file-upload",
@@ -654,7 +664,8 @@
           "path": "locale/zh.json",
           "sha256": "92f55257542472d2c19791bbbe819b2358a52a52d90882bc84809d34b0277f18"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-input-trigger",
@@ -710,7 +721,8 @@
           "path": "locale/zh.json",
           "sha256": "480927218cc786a3828cfa6aa06f1b415af6012eca29ac5e5e576c7a933cbcfe"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-locale",
@@ -769,7 +781,8 @@
           "path": "locale/zh.json",
           "sha256": "be82e59dcf840b150f2d2b53d655f6679a8b808c7b3c658a15e6233dbd724d1b"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-modules",
@@ -823,7 +836,8 @@
           "path": "locale/zh.json",
           "sha256": "19e5f7ee70a3c30b69534df209fac6704b037133149875f3c5df20327b7656b3"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-resources",
@@ -878,7 +892,8 @@
           "path": "locale/zh.json",
           "sha256": "383c5fe706748605130cf175ed4f9eb3028a02c82de4a5ba0eab91696bf8bfcf"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-shortcuts",
@@ -933,7 +948,8 @@
           "path": "locale/zh.json",
           "sha256": "2d4076ded159a9708d2cd0fa2e2ddc5508f7a3d8569c2a6658ead10b971f9620"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-agent-preset",
@@ -996,7 +1012,8 @@
           "path": "locale/zh.json",
           "sha256": "d80c77168eb3d67106fcd0504b13e584c02d77530ef76b50fd54eb0c7f49df53"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-approval",
@@ -1056,7 +1073,8 @@
           "path": "locale/zh.json",
           "sha256": "0131ba7e4cdf73fddc6970b4f76760d8b0b9c4a2af0940913e92395be8a99d60"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-attachment",
@@ -1118,7 +1136,8 @@
           "path": "locale/zh.json",
           "sha256": "31597b9f394bc2da71e3bf3153b34c7097add632ac9f1f4e0c431c28106b2c25"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-chat",
@@ -1190,7 +1209,8 @@
           "path": "locale/zh.json",
           "sha256": "6f70e7d2cc8229cedf6d3142082a319f0d2b74d6618ca841fba6c2eb3b30f8e5"
         }
-      ]
+      ],
+      "assets": "lib/assets"
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-commands",
@@ -1251,7 +1271,8 @@
           "path": "locale/zh.json",
           "sha256": "83e61a783fb10db9ff13381d284bec2009214754dbc48d17d27651fcd17879e1"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-context-menu",
@@ -1308,7 +1329,8 @@
           "path": "locale/zh.json",
           "sha256": "693c3926ce473cf2a1b0392f484ced4972b893bda063f24f4591ecf387a52fd0"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-conversation",
@@ -1375,7 +1397,8 @@
           "path": "locale/zh.json",
           "sha256": "997c61a4abcf811a1cbbdd249a7ed1a2adc74265bde7587eaf7c6c4fa64de75d"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-directory-picker-browse",
@@ -1433,7 +1456,8 @@
           "path": "locale/zh.json",
           "sha256": "755c44a8b420c22e8060c5adc9072107a359706adb696a1ddba6a2783ede61ea"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-directory-picker-native",
@@ -1489,7 +1513,8 @@
           "path": "locale/zh.json",
           "sha256": "689ef9892569bdee5378725f420bc639da2d911108e6f4573f5260dc48bda1f7"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-dockkit",
@@ -1543,7 +1568,8 @@
           "path": "locale/zh.json",
           "sha256": "06bf74f0c2b4dd3384daa6d5fc4e362f4307f55a0204404881230e6d0d10ffc3"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-entry-customization",
@@ -1600,7 +1626,8 @@
           "path": "locale/zh.json",
           "sha256": "3230129b7fa0962f64714f6fbeca4c21a3968acd924f0a66a5c76659ab0ac3a3"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-file-drag",
@@ -1655,7 +1682,8 @@
           "path": "locale/zh.json",
           "sha256": "9c213b4cab2979e9cb398834300de822ddd74610649d7bfce6a6be9fc0eb2589"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-input-trigger",
@@ -1714,7 +1742,8 @@
           "path": "locale/zh.json",
           "sha256": "71cfacaa8143486c5e6684f3ddf5fe0503801b3f5a02f51d8e57cdb470011ec8"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-jobs",
@@ -1772,7 +1801,8 @@
           "path": "locale/zh.json",
           "sha256": "e6888436282432d71e7922fb2ac60b57029c4166422f8e7aa420bce8866d77ef"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-layout",
@@ -1831,7 +1861,8 @@
           "path": "locale/zh.json",
           "sha256": "47deba1a4d2ca3db4f4742615c0f1f734831b2755cb69d378afdfd9bb1ad9c5d"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-model-selection",
@@ -1890,7 +1921,8 @@
           "path": "locale/zh.json",
           "sha256": "9e439d00d7c4936d7c618a2b9fc020e8132e36d5b3f8a7051a26b9e69451f01e"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-permission-presets",
@@ -1951,7 +1983,8 @@
           "path": "locale/zh.json",
           "sha256": "79dabfaf46045473e990aff7f3d734bc92fec9063df75795c0df97e89ff92828"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-plugin-manager",
@@ -2026,7 +2059,8 @@
           "path": "locale/zh.json",
           "sha256": "bae99fa8fc506957bfe55e872a6dd6ff357cbf74ad0b0bed2e09565cc849018f"
         }
-      ]
+      ],
+      "assets": "lib/assets"
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-primitives",
@@ -2316,7 +2350,8 @@
           "path": "locale/zh.json",
           "sha256": "341c35c06a495c5c147bcd29ff2c1ac7b60000cca72da89ae08ebf85b467c58b"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-react",
@@ -2393,7 +2428,8 @@
           "path": "locale/zh.json",
           "sha256": "fbc16bc81dbcd045b0cbb68b806f24a872e7cb9a92227c3153f091db691b1a8a"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-renderer",
@@ -2449,7 +2485,8 @@
           "path": "locale/zh.json",
           "sha256": "2a9fd66170e21bba4bf6402c20ef68d09d68903857a91d8ce8959d469a4c9217"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-responsive",
@@ -2504,7 +2541,8 @@
           "path": "locale/zh.json",
           "sha256": "1f70847ba1e8567968bcbd4ce944b2d3af3d78c0a85911bf1c4f2b7a89a9ef7e"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-schedule",
@@ -2570,7 +2608,8 @@
           "path": "locale/zh.json",
           "sha256": "b11b2f4cb6ff45b8c2a20399e77dd9d9ef569034829c7fa5575406514e5f974d"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-secret-mask",
@@ -2627,7 +2666,8 @@
           "path": "locale/zh.json",
           "sha256": "e3266c92ff0c74e567fb6d5edf14e919ad8db4abd8e30a12d7db4b234e5e6d2a"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-session",
@@ -2684,7 +2724,8 @@
           "path": "locale/zh.json",
           "sha256": "1eedf25abddd123fa7c602e2c7293d2f06244e737349d593beb678499689ec3a"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-session-status",
@@ -2751,7 +2792,8 @@
           "path": "locale/zh.json",
           "sha256": "9e3d79601538441793a6d0f35e445e5e809fa97eb6c6944d82853784f00f193b"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-settings",
@@ -2806,7 +2848,8 @@
           "path": "locale/zh.json",
           "sha256": "9054b9b7fc664af402bf7b83d6c2086778c07dd306c8fb9efa99676dc5b4fe56"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-settings-account",
@@ -2924,7 +2967,8 @@
           "path": "locale/zh.json",
           "sha256": "9c205fe8c5c9b59d38900a61e325d1f813d2634fe11976c4c41400a2425daa5f"
         }
-      ]
+      ],
+      "assets": "lib/assets"
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-settings-general",
@@ -2986,7 +3030,8 @@
           "path": "locale/zh.json",
           "sha256": "6abe170a616299b5401726b65b9accdf3fbdfc690fdc9a683524cb6124aa9f84"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-settings-models",
@@ -3043,7 +3088,8 @@
           "path": "locale/zh.json",
           "sha256": "ae526f0b56297a7b940c21b20c165bf9ce4ef658717073fbec53fa7120640f7f"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-shortcuts",
@@ -3101,7 +3147,8 @@
           "path": "locale/zh.json",
           "sha256": "1598cb0ede5bd63bd4c1ca5a22ed617f2f3d8848c3873a1f6e70b53089d601c3"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-sidebar",
@@ -3162,7 +3209,8 @@
           "path": "locale/zh.json",
           "sha256": "83830de09aa02a4a35d12380a5bc90cf60b0925ea44c62ca75d3a69b8e13e19a"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-sidebar-browser",
@@ -3219,7 +3267,8 @@
           "path": "locale/zh.json",
           "sha256": "d2cf8a088ba82f88d33d40ef5835610f54965df950f9bb57a544517c678429e8"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-sidebar-files",
@@ -3279,7 +3328,8 @@
           "path": "locale/zh.json",
           "sha256": "27152160a9c1c3070a40eab2ead62bbb692930a0a739bbbed2058515ec3278c7"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-sidebar-right",
@@ -3341,7 +3391,8 @@
           "path": "locale/zh.json",
           "sha256": "7de97a14b9a1c0c3197ce212bd60b5437b0bf71c32ea2bef32753dc61b7506c7"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-sidebar-terminal",
@@ -3404,7 +3455,8 @@
           "path": "locale/zh.json",
           "sha256": "104a3df8003db2fb3c976294445c46fc17a640fa5f5c3c4c0da3c6a3f1317719"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-slots",
@@ -3458,7 +3510,8 @@
           "path": "locale/zh.json",
           "sha256": "76bbb7b9b0493479d9b1d6c5e094e116a99a38890958b7b28c6667c1e4be9c13"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-theme",
@@ -3523,7 +3576,8 @@
           "path": "locale/zh.json",
           "sha256": "3ddafe57b8132f59c1ff91b07c422996ff0dcad7002ea474bb8665edf5cbb7d4"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-workspace",
@@ -3591,7 +3645,8 @@
           "path": "locale/zh.json",
           "sha256": "86c465613dfe60697612ab8a999e0106b3f04892aa45ddf0c987f2b5f58b928b"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-client-ui-worktree",
@@ -3655,7 +3710,8 @@
           "path": "locale/zh.json",
           "sha256": "e6b81b3870c68884d1f0a1ba7cb9475506aea1c9f4f6016603c27195d6b4881a"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-device-hub",
@@ -3717,7 +3773,8 @@
           "path": "locale/zh.json",
           "sha256": "af0515904b393c63cfcc80b1c6def5c497ddb8e5dd0059e80aa8721d81d7dac1"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-host-directory-picker-auto",
@@ -3773,7 +3830,8 @@
           "path": "locale/zh.json",
           "sha256": "9272043e6fc9de1bfc6a3959945c7c8bb91579b3680b0cb7d14869d2761b4cda"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-message-quotes",
@@ -3832,7 +3890,8 @@
           "path": "locale/zh.json",
           "sha256": "974b202a749015f221d782305b92b764073987ce5ca818bf3d9a9292666d6313"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-typert-registry",
@@ -3886,7 +3945,8 @@
           "path": "locale/zh.json",
           "sha256": "062a44f3d521eafc83528d2db1132c57584b51f20c392e18765255ee56e67b6c"
         }
-      ]
+      ],
+      "assets": null
     },
     {
       "name": "@deepseek-ai/dsh-web-frontend",
@@ -3956,7 +4016,8 @@
           "path": "dist/manifest.webmanifest",
           "sha256": "0684508930a5e3b36e43afc1dc89252a95893a3d66cdfaccb453cc675012715b"
         }
-      ]
+      ],
+      "assets": null
     }
   ],
   "entries": [

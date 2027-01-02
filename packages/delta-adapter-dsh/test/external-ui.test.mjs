@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { linkSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -61,6 +62,15 @@ test('the real backend runs without bundled browser code and retains installed U
   const page = await fetch(ui.origin, { headers: { cookie } })
   assert.equal(page.status, 200)
   assert.match(await page.text(), /delta-ui-conformance/)
+  const lock = JSON.parse(readFileSync(join(repo, 'apps/web/ui.lock.json'), 'utf8'))
+  for (const pkg of lock.packages.filter(pkg => pkg.assets)) {
+    for (const file of pkg.files.filter(file => file.path.startsWith(`${pkg.assets}/`))) {
+      const name = file.path.slice(pkg.assets.length + 1).split('/').map(encodeURIComponent).join('/')
+      const image = await fetch(`${ui.origin}/plugins/${pkg.name}/assets/${name}`)
+      assert.equal(image.status, 200, `${pkg.name}/${file.path}`)
+      assert.equal(createHash('sha256').update(Buffer.from(await image.arrayBuffer())).digest('hex'), file.sha256)
+    }
+  }
   const asset = await fetch(new URL(extension.url, `${ui.origin}/`), { headers: { cookie } })
   assert.equal(asset.status, 200)
   assert.match(await asset.text(), /delta-ui-conformance/)
