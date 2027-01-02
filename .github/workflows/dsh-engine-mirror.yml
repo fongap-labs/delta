@@ -1,15 +1,20 @@
 name: DSH engine mirror sync
+run-name: DSH mirror ${{ inputs.candidate_ref || inputs.candidate_tag }} @ ${{ inputs.candidate_sha }}
 
 on:
   workflow_dispatch:
     inputs:
       candidate_tag:
-        description: Immutable upstream release tag resolved by existing discovery
-        required: true
+        description: Legacy immutable upstream release tag
+        required: false
         type: string
       candidate_version:
-        description: SemVer version resolved by existing discovery
-        required: true
+        description: Legacy SemVer version
+        required: false
+        type: string
+      candidate_ref:
+        description: Observed upstream default HEAD ref
+        required: false
         type: string
       candidate_sha:
         description: Immutable upstream commit SHA resolved by existing discovery
@@ -68,12 +73,17 @@ jobs:
         env:
           DSH_MIRROR_TAG: ${{ inputs.candidate_tag }}
           DSH_MIRROR_VERSION: ${{ inputs.candidate_version }}
+          DSH_MIRROR_REF: ${{ inputs.candidate_ref }}
           DSH_MIRROR_SHA: ${{ inputs.candidate_sha }}
           AW_DSH_MIRROR_TOKEN: ${{ steps.writer.outputs.token }}
         shell: bash
         run: |
           set -Eeuo pipefail
-          node engine/mirror/dsh-engine-mirror.mjs \
-            --candidate-tag "$DSH_MIRROR_TAG" \
-            --candidate-version "$DSH_MIRROR_VERSION" \
-            --candidate-sha "$DSH_MIRROR_SHA"
+          args=(--candidate-sha "$DSH_MIRROR_SHA")
+          if [[ -n "$DSH_MIRROR_REF" ]]; then
+            [[ -z "$DSH_MIRROR_TAG" && -z "$DSH_MIRROR_VERSION" ]] || exit 65
+            args+=(--candidate-ref "$DSH_MIRROR_REF")
+          else
+            args+=(--candidate-tag "$DSH_MIRROR_TAG" --candidate-version "$DSH_MIRROR_VERSION")
+          fi
+          node engine/mirror/dsh-engine-mirror.mjs "${args[@]}"

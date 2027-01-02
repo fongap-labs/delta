@@ -1,16 +1,15 @@
 /**
  * Pure DSH upstream mirror synchronizer for `engine/dsh`.
  *
- * The existing Action Worker discovery owns version selection and supplies the
- * immutable candidate tag, version, and commit SHA. This command only verifies
- * that identity, audits upstream workflow triggers, and updates the mirror
+ * Action Worker supplies the observed official default-branch HEAD and SHA.
+ * The legacy tag input is retained only for the coordinated transition.
+ * This command verifies source identity, audits workflow triggers, and updates the mirror
  * branch with an expected-old-ref check. It never edits `engine/lock.json`,
  * production build inputs, or any other product branch.
  *
  * Usage:
  *   node engine/mirror/dsh-engine-mirror.mjs \
- *     --candidate-tag dsh-v0.3.0-rc.5 --candidate-version 0.3.0-rc.5 \
- *     --candidate-sha <full-sha>
+ *     --candidate-ref refs/heads/master --candidate-sha <full-sha>
  *   node scripts/acceptance/dsh-engine-mirror.mjs --self-test
  *
  * Environment:
@@ -32,6 +31,7 @@ const MIRROR_REF = `refs/heads/${MIRROR_BRANCH}`
 const RELEASE_TAG_PREFIX = 'dsh-v'
 const SNAPSHOT_SUBJECT = 'Delta DSH engine snapshot'
 const SNAPSHOT_FORMAT = 'delta-dsh-engine-v1'
+const HEAD_SNAPSHOT_FORMAT = 'delta-dsh-engine-v2'
 const FULL_SHA = /^[0-9a-f]{40}$/u
 const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/u
 const TOKEN_ENV = 'AW_DSH_MIRROR_TOKEN'
@@ -508,6 +508,31 @@ function resolveUpstreamTag(sourceUrl, tag, options = {}) {
   return peeled ?? direct
 }
 
+function isHeadRef(ref) {
+  return typeof ref === 'string' && /^refs\/heads\/[A-Za-z0-9][A-Za-z0-9._/-]{0,254}$/u.test(ref)
+    && !ref.includes('..') && ref.slice('refs/heads/'.length).split('/').every(part =>
+      part.length > 0 && !part.startsWith('.') && !part.endsWith('.lock') && !part.endsWith('.'))
+}
+
+function resolveUpstreamHead(sourceUrl, options = {}) {
+  const raw = gitOrThrow(['-c', 'credential.helper=', 'ls-remote', '--symref', sourceUrl, 'HEAD'],
+    { ...options, timeout: 60_000 }, 'REMOTE_UNAVAILABLE', 1, 'FAIL')
+  const lines = raw.split(/\r?\n/u)
+  const symbolic = /^ref: (refs\/heads\/[^\t]+)\tHEAD$/u.exec(lines[0] ?? '')
+  const commit = /^([0-9a-f]{40})\tHEAD$/u.exec(lines[1] ?? '')
+  if (lines.length !== 2 || !symbolic || !isHeadRef(symbolic[1]) || !commit) {
+    throw new MirrorError('UPSTREAM_HEAD_INVALID', 'Official upstream HEAD has no unambiguous branch and commit identity.', 67, 'BLOCKED')
+  }
+  return { ref: symbolic[1], sha: commit[1] }
+}
+
+function assertUpstreamHead(sourceUrl, target, options = {}) {
+  const observed = resolveUpstreamHead(sourceUrl, options)
+  if (observed.ref !== target.ref || observed.sha !== target.sha) {
+    throw new MirrorError('UPSTREAM_HEAD_MOVED', 'Official upstream HEAD changed; the next normal reconciliation will rediscover it.', 67, 'BLOCKED')
+  }
+}
+
 function readMirrorHead(targetUrl, branch, options = {}) {
   const ref = `refs/heads/${branch}`
   const entries = remoteLines(targetUrl, [ref], options)
@@ -525,7 +550,13 @@ function readMirrorHead(targetUrl, branch, options = {}) {
  * check only proves the supplied release identity is internally consistent.
  */
 export function validateMirrorTarget(target) {
-  const { tag, version, sha } = target ?? {}
+  const { tag, version, sha, ref } = target ?? {}
+  if (ref !== undefined) {
+    if (!isHeadRef(ref) || tag !== undefined || version !== undefined || !FULL_SHA.test(sha ?? '')) {
+      throw new MirrorError('INVALID_CANDIDATE', 'candidate HEAD ref and full lowercase SHA must be supplied without a tag or version.', 65, 'BLOCKED')
+    }
+    return { ref, sha }
+  }
   if (typeof tag !== 'string' || typeof version !== 'string' || typeof sha !== 'string') {
     throw new MirrorError('INVALID_CANDIDATE', 'candidate tag, version, and commit SHA are required.', 65, 'BLOCKED')
   }
@@ -568,6 +599,18 @@ export function mirrorSnapshotMessage(target, treeSha) {
   if (!FULL_SHA.test(target?.sha ?? '') || !FULL_SHA.test(treeSha ?? '')) {
     throw new MirrorError('INVALID_CANDIDATE', 'snapshot source and tree must be full lowercase SHAs.', 65, 'BLOCKED')
   }
+  if (target.ref !== undefined) {
+    const identity = validateMirrorTarget(target)
+    return [
+      SNAPSHOT_SUBJECT,
+      '',
+      `Snapshot-Format: ${HEAD_SNAPSHOT_FORMAT}`,
+      `Upstream-Repository: ${SOURCE_REPOSITORY}`,
+      `Upstream-Ref: ${identity.ref}`,
+      `Upstream-Commit: ${identity.sha}`,
+      `Upstream-Tree: ${treeSha}`,
+    ].join('\n')
+  }
   return [
     SNAPSHOT_SUBJECT,
     '',
@@ -594,6 +637,17 @@ export function parseMirrorSnapshotMessage(message) {
       throw new MirrorError('MIRROR_SNAPSHOT_INVALID', 'Snapshot commit message has invalid or duplicate source fields.', 67, 'BLOCKED')
     }
     fields.set(match[1], match[2])
+  }
+  if (fields.get('Snapshot-Format') === HEAD_SNAPSHOT_FORMAT) {
+    const source = {
+      format: HEAD_SNAPSHOT_FORMAT, repository: fields.get('Upstream-Repository'),
+      ref: fields.get('Upstream-Ref'), sha: fields.get('Upstream-Commit'), tree: fields.get('Upstream-Tree'),
+    }
+    if (fields.size !== 5 || source.repository !== SOURCE_REPOSITORY || !isHeadRef(source.ref)
+      || !FULL_SHA.test(source.sha) || !FULL_SHA.test(source.tree)) {
+      throw new MirrorError('MIRROR_SNAPSHOT_INVALID', 'Snapshot HEAD source mapping is invalid.', 67, 'BLOCKED')
+    }
+    return source
   }
   const expectedFields = [
     'Snapshot-Format',
@@ -676,13 +730,17 @@ function previousSourceCommit(mirrorHead, details) {
   if (details.tree !== snapshot.tree || details.parents.length !== 0) {
     throw new MirrorError('MIRROR_SNAPSHOT_INVALID', 'Previous mirror snapshot does not match its source mapping.', 67, 'BLOCKED')
   }
-  return { sha: snapshot.sha, tree: snapshot.tree, version: snapshot.version }
+  return { sha: snapshot.sha, tree: snapshot.tree, version: snapshot.version, ref: snapshot.ref }
 }
 
-function assertSourceUpdateIsForward(repository, previousSource, targetSha, targetVersion) {
+function assertSourceUpdateIsForward(repository, previousSource, target) {
   const { sha: previousSourceSha, tree: previousTree } = previousSource
-  if (previousSource.version !== undefined) {
-    const versionOrder = compareVersions(previousSource.version, targetVersion)
+  const targetSha = target.sha
+  if (previousSource.ref !== undefined && target.ref === undefined) {
+    throw new MirrorError('MIRROR_HEAD_MODE_REQUIRED', 'Legacy tag requests cannot replace a HEAD snapshot.', 67, 'BLOCKED')
+  }
+  if (previousSource.version !== undefined && target.ref === undefined) {
+    const versionOrder = compareVersions(previousSource.version, target.version)
     if (versionOrder > 0) {
       throw new MirrorError('MIRROR_VERSION_REGRESSION', 'Selected upstream version is older than the current mirror version.', 67, 'BLOCKED')
     }
@@ -859,7 +917,7 @@ export function pushMirrorRef(input) {
  * Synchronize the pure mirror ref to one exact upstream commit.
  *
  * @param {{
- *   tag: string, version: string, sha: string,
+ *   tag?: string, version?: string, ref?: string, sha: string,
  *   sourceUrl?: string, targetUrl?: string, mirrorBranch?: string,
  *   token?: string
  * }} input
@@ -876,16 +934,25 @@ export function syncDshEngineMirror(input) {
   }
   assertMirrorWriteCredential(targetUrl, token)
 
-  const resolved = resolveUpstreamTag(sourceUrl, target.tag, { token })
-  try {
-    assertCandidateIdentity(target.tag, target.sha, resolved)
-  } catch (error) {
-    throw new MirrorError(
-      'UPSTREAM_TAG_MISMATCH',
-      error instanceof Error ? error.message : String(error),
-      67,
-      'BLOCKED',
-    )
+  const sourceRef = target.ref ?? `refs/tags/${target.tag}`
+  const localRef = target.ref === undefined ? sourceRef : 'refs/remotes/upstream/verified-head'
+  const targetReport = target.ref === undefined
+    ? { tag: target.tag, version: target.version, commit: target.sha }
+    : { ref: target.ref, commit: target.sha }
+  if (target.ref !== undefined) {
+    assertUpstreamHead(sourceUrl, target, { token })
+  } else {
+    const resolved = resolveUpstreamTag(sourceUrl, target.tag, { token })
+    try {
+      assertCandidateIdentity(target.tag, target.sha, resolved)
+    } catch (error) {
+      throw new MirrorError(
+        'UPSTREAM_TAG_MISMATCH',
+        error instanceof Error ? error.message : String(error),
+        67,
+        'BLOCKED',
+      )
+    }
   }
   const previousHead = readMirrorHead(targetUrl, mirrorBranch, { token })
   const repository = mkdtempSync(join(REPOSITORY_ROOT, '.tmp-delta-dsh-engine-mirror-'))
@@ -896,16 +963,16 @@ export function syncDshEngineMirror(input) {
         `--git-dir=${repository}`,
         'fetch', '--no-tags', '--no-recurse-submodules',
         sourceUrl,
-        `refs/tags/${target.tag}:refs/tags/${target.tag}`,
+        `${sourceRef}:${localRef}`,
       ], { token, timeout: GIT_TIMEOUT_MS }, 'UPSTREAM_FETCH_FAILED', 1, 'FAIL')
     } catch (error) {
       if (error instanceof MirrorError && /does not exist|not our ref|couldn't find remote ref/iu.test(error.message)) {
-        throw new MirrorError('UPSTREAM_TAG_MISSING', `${target.tag} disappeared during mirror fetch.`, 67, 'BLOCKED')
+        throw new MirrorError(target.ref === undefined ? 'UPSTREAM_TAG_MISSING' : 'UPSTREAM_HEAD_MOVED', `${sourceRef} disappeared during mirror fetch.`, 67, 'BLOCKED')
       }
       throw error
     }
     const fetched = gitOrThrow(
-      [`--git-dir=${repository}`, 'rev-parse', `refs/tags/${target.tag}^{commit}`],
+      [`--git-dir=${repository}`, 'rev-parse', `${localRef}^{commit}`],
       {},
       'UPSTREAM_COMMIT_UNAVAILABLE',
       67,
@@ -913,8 +980,8 @@ export function syncDshEngineMirror(input) {
     )
     if (fetched !== target.sha) {
       throw new MirrorError(
-        'UPSTREAM_TAG_MOVED',
-        `${target.tag} resolved to ${fetched} during sync, expected ${target.sha}.`,
+        target.ref === undefined ? 'UPSTREAM_TAG_MOVED' : 'UPSTREAM_HEAD_MOVED',
+        `${sourceRef} resolved to ${fetched} during sync, expected ${target.sha}.`,
         67,
         'BLOCKED',
       )
@@ -927,7 +994,7 @@ export function syncDshEngineMirror(input) {
       'BLOCKED',
     )
     if (objectType !== 'commit') {
-      throw new MirrorError('UPSTREAM_TAG_NOT_COMMIT', `${target.tag} does not resolve to a commit object.`, 67, 'BLOCKED')
+      throw new MirrorError('UPSTREAM_TAG_NOT_COMMIT', `${sourceRef} does not resolve to a commit object.`, 67, 'BLOCKED')
     }
     const treeSha = gitOrThrow(
       [`--git-dir=${repository}`, 'rev-parse', `${target.sha}^{tree}`],
@@ -941,12 +1008,12 @@ export function syncDshEngineMirror(input) {
     if (previousHead !== null) {
       previousDetails = fetchMirrorHead(repository, targetUrl, targetRef, previousHead, token)
       const previousSource = previousSourceCommit(previousHead, previousDetails)
-      assertSourceUpdateIsForward(repository, previousSource, target.sha, target.version)
+      assertSourceUpdateIsForward(repository, previousSource, target)
       if (currentSnapshotMatches(previousHead, previousDetails, target, treeSha)) {
         return {
           status: 'NO_CHANGE',
           branch: mirrorBranch,
-          target: { tag: target.tag, version: target.version, commit: target.sha },
+          target: targetReport,
           previous_head: previousHead,
           head: previousHead,
           mode: 'unchanged',
@@ -969,6 +1036,7 @@ export function syncDshEngineMirror(input) {
       workflowChanges = diffOutput.stdout.split(/\r?\n/u).map(line => line.trim()).filter(Boolean).sort()
     }
     const snapshotSha = createSnapshotCommit(repository, treeSha, snapshotMessage, { ...input, token })
+    if (target.ref !== undefined) assertUpstreamHead(sourceUrl, target, { token })
     pushMirrorRef({
       repository,
       targetUrl,
@@ -989,7 +1057,7 @@ export function syncDshEngineMirror(input) {
     return {
       status: 'SYNCED',
       branch: mirrorBranch,
-      target: { tag: target.tag, version: target.version, commit: target.sha },
+      target: targetReport,
       previous_head: previousHead,
       head: verifiedHead,
       mode: mirrorUpdateMode(previousHead, false),
@@ -1004,7 +1072,7 @@ export function syncDshEngineMirror(input) {
 
 function parseArgs(argv) {
   const values = new Map()
-  const allowed = new Set(['--candidate-tag', '--candidate-version', '--candidate-sha'])
+  const allowed = new Set(['--candidate-tag', '--candidate-version', '--candidate-sha', '--candidate-ref'])
   for (let index = 0; index < argv.length; index += 1) {
     const name = argv[index]
     if (name === '--self-test') continue
@@ -1016,9 +1084,11 @@ function parseArgs(argv) {
     if (values.has(name)) throw new MirrorError('INVALID_ARGUMENT', `${name} was supplied more than once.`, 65, 'BLOCKED')
     values.set(name, value)
   }
+  const ref = values.get('--candidate-ref')
   const tag = values.get('--candidate-tag')
   const version = values.get('--candidate-version')
   const sha = values.get('--candidate-sha')
+  if (ref !== undefined) return validateMirrorTarget({ ref, tag, version, sha })
   if (tag === undefined || version === undefined || sha === undefined) {
     throw new MirrorError(
       'INVALID_ARGUMENT',
@@ -1091,7 +1161,7 @@ async function main(argv) {
     actorId: process.env.GITHUB_ACTOR_ID,
   })
   console.log(JSON.stringify(result, null, 2))
-  console.log(`dsh-engine-mirror: ${result.status} ${result.target.tag}@${result.target.commit} mirror=${result.head}`)
+  console.log(`dsh-engine-mirror: ${result.status} ${result.target.ref ?? result.target.tag}@${result.target.commit} mirror=${result.head}`)
   return 0
 }
 
