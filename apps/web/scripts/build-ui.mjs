@@ -95,6 +95,7 @@ export async function buildUi({ output, source, cache = join(repoRoot, '.work/ui
         if (sha256(data) !== file.sha256) throw new Error(`UI asset digest mismatch: ${pkg.name}/${file.path}`)
         if (/\.[cm]?js$/.test(file.path) && /(?:from\s*['"](?:node:|electron)|require\(\s*['"](?:node:|electron))/.test(data.toString('utf8'))) throw new Error('Browser UI asset imports a native host module.')
         // Normalize density-marked output names while retaining the original path and digest in the source lock.
+        // The lock JSON-escapes the density marker so text privacy scans do not read asset names as email addresses.
         const destination = file.path.replace(/@([1-9]\d*)x(?=[-.])/g, '-$1x')
         copyAsset(data, join(modules, pkg.name, safePath(destination)))
       }
