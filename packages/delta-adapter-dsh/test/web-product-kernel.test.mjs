@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const fixturePath = resolve(repoRoot, 'packages', 'delta-adapter-dsh', 'test', 'fixtures', 'web-product-kernel-probe.mjs')
+const mcpFixturePath = resolve(repoRoot, 'packages', 'delta-adapter-dsh', 'test', 'fixtures', 'mcp-stdio-fixture.mjs')
 const runtimeEntry = resolve(repoRoot, 'packages', 'delta-adapter-dsh', 'src', 'web-product-runtime.mjs')
 const configuredRoot = process.env.DELTA_DSH_CANDIDATE_ROOT
 const runtimeRoot = configuredRoot ? resolve(configuredRoot) : undefined
@@ -101,6 +102,7 @@ test('locked web profile runs productive session operations through the in-proce
   const root = workspaceRoot()
   const resultPath = join(root, 'probe-result.json')
   const requests = []
+  const mcpCalls = join(root, 'mcp-calls.jsonl')
   const held = []
   const server = createServer((req, res) => {
     let body = ''
@@ -117,30 +119,38 @@ test('locked web profile runs productive session operations through the in-proce
       const userTexts = userEntries.map(({ item }) => Array.isArray(item.content)
         ? item.content.map(part => part.text ?? '').join('')
         : String(item.content ?? ''))
-      const promptText = [...userTexts].reverse().find(text => /(Probe prompt|Image prompt|Second session|Queue edited final|Approval allow prompt|Approval deny prompt|Preset session prompt|Blank reused prompt|Restored session prompt|Hold for)/.test(text)) ?? ''
+      const promptText = [...userTexts].reverse().find(text => /(Probe prompt|Image prompt|Second session|Queue edited final|Approval allow prompt|Approval deny prompt|Preset session prompt|Blank reused prompt|Restored session prompt|MCP preset prompt|MCP default prompt|Hold for)/.test(text)) ?? ''
       const lastUserIndex = userEntries.at(-1)?.index ?? -1
       const hasToolResult = messages.slice(lastUserIndex + 1).some(item => item.role === 'tool')
-      requests.push({ model: payload.model, userText: promptText })
+      const mcpVisible = payload.tools?.some(tool => tool.function?.name === 'mcp__fixture__echo') === true
+      const mcpResult = messages.slice(lastUserIndex + 1).some(item => item.role === 'tool'
+        && JSON.stringify(item.content).includes('MCP echo: delta-proof'))
+      requests.push({ model: payload.model, userText: promptText, mcpVisible, mcpResult })
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'close' })
       const base = { id: `chatcmpl-${requests.length}`, object: 'chat.completion.chunk', created: 1, model: payload.model ?? 'delta-deterministic' }
       if (promptText.includes('Hold for')) {
         held.push(res)
         return
       }
-      const toolArgs = promptText.includes('Approval allow prompt')
+      // The default Agent is deliberately challenged with the same unlisted tool.
+      const mcpCall = promptText.includes('MCP preset prompt') || promptText.includes('MCP default prompt')
+      const toolName = mcpCall ? 'mcp__fixture__echo' : 'delta_probe_approval'
+      const toolArgs = mcpCall ? { text: 'delta-proof' } : promptText.includes('Approval allow prompt')
         ? { marker: 'probe-approval-allow.marker' }
         : promptText.includes('Approval deny prompt')
           ? { marker: 'probe-approval-deny.marker', mode: 'deny' }
           : undefined
       if (toolArgs && !hasToolResult) {
-        res.write(`data: ${JSON.stringify({ ...base, choices: [{ index: 0, delta: { role: 'assistant', tool_calls: [{ index: 0, id: `call_${requests.length}`, type: 'function', function: { name: 'delta_probe_approval', arguments: '' } }] }, finish_reason: null }] })}\n\n`)
+        res.write(`data: ${JSON.stringify({ ...base, choices: [{ index: 0, delta: { role: 'assistant', tool_calls: [{ index: 0, id: `call_${requests.length}`, type: 'function', function: { name: toolName, arguments: '' } }] }, finish_reason: null }] })}\n\n`)
         res.write(`data: ${JSON.stringify({ ...base, choices: [{ index: 0, delta: { tool_calls: [{ index: 0, function: { arguments: JSON.stringify(toolArgs) } }] }, finish_reason: null }] })}\n\n`)
         res.write(`data: ${JSON.stringify({ ...base, choices: [{ index: 0, delta: {}, finish_reason: 'tool_calls' }] })}\n\n`)
         res.end('data: [DONE]\n\n')
         return
       }
-      const reply = promptText.includes('Queue edited final')
-        ? 'Queued reply'
+      const reply = promptText.includes('MCP preset prompt') ? 'MCP preset reply'
+        : promptText.includes('MCP default prompt') ? 'MCP default reply'
+        : promptText.includes('Queue edited final')
+          ? 'Queued reply'
         : promptText.includes('Image prompt')
           ? 'Image reply'
           : promptText.includes('Approval allow prompt')
@@ -162,6 +172,31 @@ test('locked web profile runs productive session operations through the in-proce
   await new Promise(resolveListen => server.listen(0, '127.0.0.1', resolveListen))
 
   writeModelPatch(join(root, 'dsh-home'), `http://127.0.0.1:${server.address().port}/v1`)
+  const profilePatch = join(root, 'dsh-home', 'cordis.patch.yml')
+  // A fixture-only official preset declaration: a default Agent receives no MCP server.
+  writeFileSync(profilePatch, readFileSync(profilePatch, 'utf8') + [
+    '',
+    '- insert:',
+    '    - id: preset-mcp-fixture',
+    "      name: '@deepseek-ai/dsh-agent-preset'",
+    '      config:',
+    '        id: mcp-fixture',
+    '        name: MCP Fixture',
+    '        order: 1000',
+    '        plugins:',
+    '          - id: mcp-fixture',
+    "            name: '@deepseek-ai/dsh-mcp-client'",
+    '            config:',
+    '              serverName: fixture',
+    '              transport: stdio',
+    `              command: ${JSON.stringify(process.execPath)}`,
+    `              args: ${JSON.stringify([mcpFixturePath, mcpCalls])}`,
+    `              cwd: ${JSON.stringify(join(root, 'workspace'))}`,
+    '              startupTimeoutMs: 10000',
+    '              toolCallTimeoutMs: 10000',
+    '              failOnStartupError: true',
+    '',
+  ].join('\n'))
   const overlay = writeProbeOverlay(root)
   const child = spawn(process.execPath, [
     join(runtimeRoot, 'lib', 'bin.js'), '--profile', 'web', '--patch', overlay, '--no-open',
@@ -187,6 +222,17 @@ test('locked web profile runs productive session operations through the in-proce
   t.after(async () => {
     try {
       await stopChild(child)
+      if (existsSync(`${mcpCalls}.pids`)) {
+        const pids = readFileSync(`${mcpCalls}.pids`, 'utf8').trim().split(/\r?\n/).map(Number)
+        const exited = pid => {
+          try { process.kill(pid, 0); return false } catch (error) {
+            if (error?.code === 'ESRCH') return true
+            throw error
+          }
+        }
+        for (let attempt = 0; attempt < 40 && pids.some(pid => !exited(pid)); attempt++) await delay(100)
+        assert.ok(pids.length > 0 && pids.every(exited), 'MCP fixture children were not cleaned up')
+      }
     } finally {
       for (const response of held) response.destroy()
       server.close()
@@ -258,6 +304,19 @@ test('locked web profile runs productive session operations through the in-proce
   assert.ok(requests.some(request => request.userText.includes('Queue edited final') && request.model === 'delta-alternate'))
   assert.equal(requests.some(request => request.userText.includes('Queue remove target')), false)
   assert.equal(requests.some(request => request.userText.includes('Queue edit target')), false)
+  const mcpRequests = requests.filter(request => request.userText.includes('MCP preset prompt'))
+  const defaultRequests = requests.filter(request => request.userText.includes('MCP default prompt'))
+  assert.equal(result.mcp.preset, 'mcp-fixture')
+  assert.equal(result.mcp.accepted, true)
+  assert.equal(result.mcp.defaultAccepted, true)
+  assert.ok(result.mcp.historyHasToolResult)
+  assert.ok(mcpRequests.length >= 2 && mcpRequests.every(request => request.mcpVisible))
+  assert.ok(mcpRequests.some(request => request.mcpResult))
+  assert.ok(defaultRequests.length >= 2 && defaultRequests.every(request => !request.mcpVisible && !request.mcpResult))
+  assert.ok(requests.filter(request => request.userText.includes('Probe prompt')).every(request => !request.mcpVisible))
+  assert.deepEqual(readFileSync(mcpCalls, 'utf8').trim().split(/\r?\n/).map(JSON.parse), [
+    { name: 'echo', text: 'delta-proof' },
+  ])
   assert.equal(result.approval.allowMarkerExists, true)
   assert.equal(result.approval.denyMarkerExists, false)
   assert.equal(result.approval.toolCalls >= 2, true)
