@@ -5,7 +5,7 @@ import { isAbsolute, relative, resolve, sep } from 'node:path'
 
 // Files staged at the root of both the CLI tree and the Electron archive.
 export const desktopAppFiles = Object.freeze([
-  'main.mjs', 'electron-main.mjs', 'external-links.mjs', 'desktop-runtime.mjs', 'preload.cjs', 'workspace.css',
+  'main.mjs', 'electron-main.mjs', 'external-links.mjs', 'desktop-runtime.mjs', 'preload.cjs', 'application-runtime.mjs', 'host-contract.mjs',
 ])
 
 // SHA-256 of the official Node win-x64 ZIP root LICENSE with LF line endings.
@@ -27,6 +27,9 @@ export const requiredChecksumMembers = Object.freeze([
   'Delta.exe',
   'App/delta.exe',
   'App/resources/app.asar',
+  'App/resources/ui/ui-manifest.json',
+  'App/resources/ui/host/delta-ui-host/src/index.mjs',
+  'App/resources/dsh/product/delta-adapter-dsh/src/headless-main.mjs',
   'App/runtime/LICENSE',
   'App/LICENSE',
   'App/LICENSES.chromium.html',

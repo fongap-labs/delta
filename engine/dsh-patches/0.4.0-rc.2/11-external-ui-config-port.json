@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "order": 11,
+  "patch_id": "dsh-client-0.4.0-rc.2-config-port-11",
+  "target": "@deepseek-ai/dsh-client-modules",
+  "version": "0.4.0-rc.2",
+  "reason": "Expose the peer-safe configuration projector and allow the existing module registry to carry installed extensions while excluding UI-owned bundled packages.",
+  "risk": "Preserve the original owner/non-owner projection and secret masking; no new source of configuration truth or authentication bypass.",
+  "impact": "The default native registry behavior is unchanged; the external UI adapter opts into package filtering.",
+  "upstream_status": "not-submitted",
+  "exit_condition": "Remove when the upstream package exposes the configuration projection port.",
+  "tests": [
+    "external UI bootstrap and configuration isolation"
+  ],
+  "files": [
+    {
+      "path": "src/index.ts",
+      "baseline_sha256": "a24b5504a10bb07b93f1ef3e7a07eaf5a82a67aa4641a43aae079777b91e236c",
+      "patched_sha256": "74c877ce891b9d0983c387e78090afd2b3aee98706769beac2c36c86a0c630c1",
+      "edits": [
+        {
+          "find": "import { SyncedConfigPublisher } from './config-sync.ts'",
+          "replace": "import { SyncedConfigPublisher } from './config-sync.ts'\nexport { SyncedConfigPublisher } from './config-sync.ts'"
+        },
+        {
+          "find": "  constructor(ctx: Context) {\n    super(ctx, 'clientModules')",
+          "replace": "  private readonly excludePackage: ((path: string) => boolean) | undefined\n\n  constructor(ctx: Context, options: { excludePackage?: (path: string) => boolean } = {}) {\n    super(ctx, 'clientModules')\n    this.excludePackage = options.excludePackage"
+        },
+        {
+          "find": "    const { packageName, path: pkgPath } = located",
+          "replace": "    const { packageName, path: pkgPath } = located\n    if (this.excludePackage?.(pkgPath)) return null"
+        }
+      ]
+    },
+    {
+      "path": "lib/index.js",
+      "baseline_sha256": "5a9952aa9b1c2a64e9632d42d3000de5e65ef368daa9ff10015ac15aacf95210",
+      "patched_sha256": "718a0a81e82978ef861df94ee4040fcc1609c73de47aa64e7984e0943a986403",
+      "edits": [
+        {
+          "find": "export { ClientModuleRegistry, ClientModuleRegistry as default, bootInjections, orderByModuleGraph, stripClientSuffix };",
+          "replace": "export { ClientModuleRegistry, ClientModuleRegistry as default, SyncedConfigPublisher, bootInjections, orderByModuleGraph, stripClientSuffix };"
+        },
+        {
+          "find": "\tconstructor(ctx) {\n\t\tsuper(ctx, \"clientModules\");",
+          "replace": "\tconstructor(ctx, options = {}) {\n\t\tsuper(ctx, \"clientModules\");\n\t\tthis.excludePackage = options.excludePackage;"
+        },
+        {
+          "find": "\t\tconst { packageName, path: pkgPath } = located;",
+          "replace": "\t\tconst { packageName, path: pkgPath } = located;\n\t\tif (this.excludePackage?.(pkgPath)) return null;"
+        }
+      ]
+    }
+  ]
+}

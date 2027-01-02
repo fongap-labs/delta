@@ -20,8 +20,8 @@
   "scripts": {
     "test": "pnpm --dir ../.. run build:product-types && node --test tests/*.test.mjs",
     "install:electron": "node scripts/install-electron-runtime.mjs",
-    "desktop": "pnpm --dir ../.. run build:product-types && electron .",
-    "headless": "pnpm --dir ../.. run build:kernel 1>&2 && node resources/app/main.mjs --product-headless"
+    "desktop": "pnpm --dir ../.. run build:product-types && pnpm --dir ../.. run build:ui && electron .",
+    "headless": "pnpm --dir ../.. run headless"
   },
   "devDependencies": {
     "electron": "45.8.2"

@@ -28,9 +28,11 @@ test('desktop does not start a parallel product runtime', () => {
   const main = read('apps/desktop/resources/app/electron-main.mjs')
   const desktopRuntime = read('apps/desktop/resources/app/desktop-runtime.mjs')
   assert.doesNotMatch(main, /ProductCore|createProductHost|DshAcpAdapter|delta:product-/)
-  assert.match(desktopRuntime, /DELTA_WEB_PRODUCT_ENTRYPOINT/)
-  assert.match(desktopRuntime, /--profile', 'web'/)
-  assert.doesNotMatch(desktopRuntime, /--profile', 'acp'/)
+  assert.doesNotMatch(desktopRuntime, /DELTA_WEB_PRODUCT_ENTRYPOINT|dshEntrypoint|delta-adapter-dsh|--profile/)
+  const kernelProcess = read('packages/delta-adapter-dsh/src/process.mjs')
+  assert.match(kernelProcess, /DELTA_WEB_PRODUCT_ENTRYPOINT/)
+  assert.match(kernelProcess, /--profile', 'web'/)
+  assert.doesNotMatch(kernelProcess, /--profile', 'acp'/)
 })
 
 test('the native Web compatibility surface is allowlisted behind ProductCore and one DSH adapter', () => {

@@ -12,6 +12,7 @@ if (!['--check', '--write'].includes(mode) || !['all', 'kernel'].includes(scope)
 const units = [
   ...readdirSync(join(root, 'packages'), { withFileTypes: true })
     .filter(entry => entry.isDirectory() && existsSync(join(root, 'packages', entry.name, 'src')))
+    .filter(entry => scope !== 'kernel' || JSON.parse(readFileSync(join(root, 'tsconfig.kernel.json'), 'utf8')).include.some(pattern => pattern.startsWith(`packages/${entry.name}/src/`)))
     .map(entry => ({ source: `packages/${entry.name}/src`, output: `packages/${entry.name}/src` })),
   ...(scope === 'all' ? [{ source: 'apps/desktop/resources/app', output: 'apps/desktop/resources/app' }] : []),
 ]

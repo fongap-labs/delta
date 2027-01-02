@@ -182,6 +182,6 @@ test('Delta raster assets keep brand blue, transparent corners and a white tray 
 })
 
 test('desktop shell accent token uses the Delta brand palette', () => {
-  const styles = readFileSync(join(repoRoot, 'apps', 'desktop', 'resources', 'app', 'workspace.css'), 'utf8')
+  const styles = readFileSync(join(repoRoot, 'apps/web/src/workspace.css'), 'utf8')
   assert.match(styles, /--delta-accent:\s*light-dark\(#2458CC, #7DA6F5\);/)
 })

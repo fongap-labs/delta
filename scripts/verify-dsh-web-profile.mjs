@@ -20,6 +20,7 @@ const packageRoot = join(runtimeRoot, 'node_modules')
 const decisions = JSON.parse(readFileSync(decisionsPath, 'utf8')).decisions
 const lock = JSON.parse(readFileSync(join(repoRoot, 'engine/lock.json'), 'utf8'))
 const problems = []
+const uiRoot = option('--ui') ? resolve(option('--ui')) : undefined
 const forbidden = [
   '@deepseek-ai/dsh-client-product-analytics',
   '@deepseek-ai/dsh-host-product-telemetry-otel',
@@ -34,7 +35,8 @@ const forbidden = [
   '@deepseek-ai/dsh-client-remote-connection',
   '@deepseek-ai/dsh-cua',
 ]
-const expectedRemotePackages = [
+const uiLock = uiRoot ? JSON.parse(readFileSync(join(repoRoot, 'apps/web/ui.lock.json'), 'utf8')) : undefined
+const expectedRemotePackages = uiLock?.approved_remote_packages ?? [
   '@deepseek-ai/dsh-agent-preset-registry',
   '@deepseek-ai/dsh-commands',
   '@deepseek-ai/dsh-api-settings-controller',
@@ -127,7 +129,7 @@ const requiredWebRows = [
   ['ui-sidebar-terminal', '@deepseek-ai/dsh-client-ui-sidebar-terminal'],
   ['ui-plugin-manager', '@deepseek-ai/dsh-client-ui-plugin-manager'],
   ['entry-customization', '@deepseek-ai/dsh-client-ui-entry-customization'],
-  ['ui-agent-preset', '@deepseek-ai/dsh-client-ui-agent-preset'],
+  ...(!uiRoot ? [['ui-agent-preset', '@deepseek-ai/dsh-client-ui-agent-preset']] : []),
 ]
 for (const [id, name] of requiredWebRows) {
   const row = rowById(allowedRows, id)
@@ -215,13 +217,13 @@ for (const name of activePackages) {
   }
 }
 
-const creatorPackage = resolvePackage(runtimeRoot, '@deepseek-ai/dsh-client-ui-entry-customization')
+const creatorPackage = uiRoot ? join(uiRoot, 'modules/@deepseek-ai/dsh-client-ui-entry-customization') : resolvePackage(runtimeRoot, '@deepseek-ai/dsh-client-ui-entry-customization')
 if (!creatorPackage) {
   problems.push('Entry Creator UI package is missing from the strict runtime.')
 } else {
-  const creatorSource = readFileSync(join(creatorPackage, 'src', 'client', 'index.ts'), 'utf8')
+  const creatorSource = uiRoot ? undefined : readFileSync(join(creatorPackage, 'src', 'client', 'index.ts'), 'utf8')
   const creatorBundle = readFileSync(join(creatorPackage, 'lib', 'client.js'), 'utf8')
-  if (!creatorSource.includes("agentPreset: 'standard'") || creatorSource.includes("agentPreset: 'cordis'")) {
+  if (creatorSource !== undefined && (!creatorSource.includes("agentPreset: 'standard'") || creatorSource.includes("agentPreset: 'cordis'"))) {
     problems.push('Entry Creator source does not select the approved standard preset.')
   }
   if (!creatorBundle.includes('agentPreset:`standard`') || creatorBundle.includes('agentPreset:`cordis`')) {
@@ -259,7 +261,7 @@ for (const name of forbidden) {
   }
 }
 
-const apiClient = readFileSync(join(packageRoot, '@deepseek-ai', 'dsh-api-remotes', 'lib', 'client.js'), 'utf8')
+const apiClient = readFileSync(join(uiRoot ? join(uiRoot, 'modules') : packageRoot, '@deepseek-ai', 'dsh-api-remotes', 'lib', 'client.js'), 'utf8')
 const remoteVars = new Map()
 for (const match of apiClient.matchAll(/const (TYPERT_REMOTE(?:\$\d+)?)=createTypertRemoteInfo\(\{package:`([^`,]+)`/g)) {
   remoteVars.set(match[2], match[1])

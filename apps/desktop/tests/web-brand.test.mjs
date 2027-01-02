@@ -5,7 +5,7 @@ import {
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { applyDeltaWebBranding } from '../scripts/apply-delta-web-brand.mjs'
+import { applyDeltaWebBranding } from '../../web/scripts/apply-delta-web-brand.mjs'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const brandDirectory = join(repoRoot, 'resources', 'brand')

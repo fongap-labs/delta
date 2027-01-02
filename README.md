@@ -81,13 +81,16 @@ node --test engine/validation/dsh-candidate-report.spec.mjs
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm --dir apps/desktop install --frozen-lockfile --ignore-scripts
 pnpm run build:product-types
+pnpm run build:ui
 ```
 
 生成的 JavaScript 保留原运行路径，由 Git 忽略。源码开发可用 `pnpm --dir apps/desktop run desktop`（先运行桌面包的 `install:electron`），或用 `pnpm --silent --dir apps/desktop run headless` 启动 JSON Lines API。源码运行需要通过 `scripts/prepare-dsh-runtime.mjs` 准备锁定的 DSH，并设置 `DELTA_NODE_EXECUTABLE` 和 `DELTA_DSH_ENTRYPOINT`（准备目录中 `package/lib/bin.js` 的绝对路径）。在独立的开发数据目录运行时，使用 `DELTA_PORTABLE_ROOT` 指定该目录。
 
+UI 与内核可分别构建、运行；Headless 仅构建内核，不需要 Electron。独立命令、便携目录和兼容边界见 [UI 与内核边界](docs/delta/UI_KERNEL_BOUNDARY.md)。
+
 将 `DELTA_DSH_CANDIDATE_ROOT` 设为准备目录内的 `package` 绝对路径后，`pnpm test` 会先重新生成，再串行运行产品回归。Windows 便携包由仓库原有的发布构建入口准备，并由 Action Worker 组装和验收。
 
-Action Worker 的 Linux CI 会运行 `node scripts/run-ci-product-acceptance.mjs --ci`：它按 `engine/lock.json` 下载并校验 DSH，运行确定性检查，再执行完整产品测试。CI 要求测试全部通过且没有跳过项；临时运行时在结束时清理。
+Action Worker 的 Linux CI 会运行 `node scripts/run-ci-product-acceptance.mjs --ci`：它按 `engine/lock.json` 下载并校验 DSH，运行确定性检查，再执行完整产品测试。CI 要求测试全部通过且没有跳过项；临时运行时在结束时清理。本地可追加 `--source /absolute/verified-install` 复用安装缓存，仍逐项校验锁定的完整安装树摘要；中央 CI 默认继续从 npm 冷准备。
 
 ## 项目治理
 

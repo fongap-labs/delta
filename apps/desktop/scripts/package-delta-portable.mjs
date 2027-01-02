@@ -18,8 +18,8 @@ import { fileURLToPath } from 'node:url'
 import { desktopAppFiles, readNodeLicense } from './release-contract.mjs'
 import { compactRuntimeZod } from './compact-runtime-zod.mjs'
 import { pruneDshRuntime } from './prune-dsh-runtime.mjs'
-import { applyDeltaWebBranding } from './apply-delta-web-brand.mjs'
-import { applyDeltaDesktopUi } from './apply-delta-desktop-ui.mjs'
+import { buildUi } from '../../web/scripts/build-ui.mjs'
+import { pruneKernelUi } from './prune-kernel-ui.mjs'
 
 const args = process.argv.slice(2)
 function option(name, fallback) {
@@ -123,6 +123,8 @@ for (const file of JSON.parse(patchData).files) {
   if (digest(readFileSync(source)) !== file.patched_sha256) fail('Native session controller digest mismatch.')
 }
 
+await buildUi({ output: join(repoRoot, '.work/ui') })
+
 // Exercise the generated files against the locked, prepared runtime before copying them.
 run(process.execPath, [
   '--test', '--test-concurrency=1', 'packages/*/test/*.test.mjs', 'apps/desktop/tests/*.test.mjs',
@@ -146,14 +148,17 @@ if (existsSync(staging)) rmSync(staging, { recursive: true, force: true })
 mkdirSync(appOutput, { recursive: true })
 mkdirSync(otherOutput, { recursive: true })
 mkdirSync(join(appOutput, 'runtime'), { recursive: true })
-mkdirSync(join(appOutput, 'resources', 'app', 'lib', 'delta-runtime'), { recursive: true })
+mkdirSync(join(appOutput, 'resources', 'dsh', 'product', 'delta-runtime'), { recursive: true })
 mkdirSync(join(appOutput, 'resources', 'dsh'), { recursive: true })
 
 cloneDirectory(electronDist, appOutput)
 copyFileSync(process.execPath, join(appOutput, 'runtime', 'node.exe'))
 writeFileSync(join(appOutput, 'runtime', 'LICENSE'), nodeLicense)
 for (const file of desktopAppFiles) {
-  copyFileSync(join(desktopRoot, 'resources', 'app', file), join(appOutput, 'resources', 'app', file))
+  const source = file === 'host-contract.mjs'
+    ? join(repoRoot, 'packages/delta-core/src/web-contract.mjs')
+    : join(desktopRoot, 'resources', 'app', file)
+  copyFileSync(source, join(appOutput, 'resources', 'app', file))
 }
 writeFileSync(join(appOutput, 'resources', 'app', 'package.json'), `${JSON.stringify({
   ...desktopManifest,
@@ -161,12 +166,12 @@ writeFileSync(join(appOutput, 'resources', 'app', 'package.json'), `${JSON.strin
   deltaReleaseVersion: releaseVersion,
   main: 'electron-main.mjs',
 }, null, 2)}\n`)
-cloneDirectory(join(repoRoot, 'packages', 'delta-runtime', 'src'), join(appOutput, 'resources', 'app', 'lib', 'delta-runtime', 'src'), name => !/\.[mc]ts$/.test(name))
-copyFileSync(join(repoRoot, 'packages', 'delta-runtime', 'package.json'), join(appOutput, 'resources', 'app', 'lib', 'delta-runtime', 'package.json'))
-cloneDirectory(join(repoRoot, 'packages', 'delta-core', 'src'), join(appOutput, 'resources', 'app', 'lib', 'delta-core', 'src'), name => !/\.[mc]ts$/.test(name))
-copyFileSync(join(repoRoot, 'packages', 'delta-core', 'package.json'), join(appOutput, 'resources', 'app', 'lib', 'delta-core', 'package.json'))
-cloneDirectory(join(repoRoot, 'packages', 'delta-adapter-dsh', 'src'), join(appOutput, 'resources', 'app', 'lib', 'delta-adapter-dsh', 'src'), name => !/\.[mc]ts$/.test(name))
-copyFileSync(join(repoRoot, 'packages', 'delta-adapter-dsh', 'package.json'), join(appOutput, 'resources', 'app', 'lib', 'delta-adapter-dsh', 'package.json'))
+cloneDirectory(join(repoRoot, 'packages', 'delta-runtime', 'src'), join(appOutput, 'resources', 'dsh', 'product', 'delta-runtime', 'src'), name => !/\.[mc]ts$/.test(name))
+copyFileSync(join(repoRoot, 'packages', 'delta-runtime', 'package.json'), join(appOutput, 'resources', 'dsh', 'product', 'delta-runtime', 'package.json'))
+cloneDirectory(join(repoRoot, 'packages', 'delta-core', 'src'), join(appOutput, 'resources', 'dsh', 'product', 'delta-core', 'src'), name => !/\.[mc]ts$/.test(name))
+copyFileSync(join(repoRoot, 'packages', 'delta-core', 'package.json'), join(appOutput, 'resources', 'dsh', 'product', 'delta-core', 'package.json'))
+cloneDirectory(join(repoRoot, 'packages', 'delta-adapter-dsh', 'src'), join(appOutput, 'resources', 'dsh', 'product', 'delta-adapter-dsh', 'src'), name => !/\.[mc]ts$/.test(name))
+copyFileSync(join(repoRoot, 'packages', 'delta-adapter-dsh', 'package.json'), join(appOutput, 'resources', 'dsh', 'product', 'delta-adapter-dsh', 'package.json'))
 
 // Compiled source maps are useful for development and omitted from portable releases.
 const isRuntimeFile = name => !/\.(?:[cm]?js|[cm]?ts)\.map$/.test(name)
@@ -176,17 +181,9 @@ pruneDshRuntime(join(appOutput, 'resources', 'dsh'))
 compactRuntimeZod(join(appOutput, 'resources', 'dsh', 'node_modules'))
 copyFileSync(join(dshRuntime, 'runtime.json'), join(appOutput, 'resources', 'dsh', 'runtime.json'))
 copyFileSync(brandIcon, join(appOutput, 'resources', 'delta.ico'))
-applyDeltaWebBranding({
-  distDirectory: join(appOutput, 'resources', 'dsh', 'node_modules', '@deepseek-ai', 'dsh-web-frontend', 'dist'),
-  brandDirectory: join(repoRoot, 'resources', 'brand'),
-  layoutBundlePath: join(appOutput, 'resources', 'dsh', 'node_modules', '@deepseek-ai', 'dsh-client-ui-layout', 'lib', 'client.js'),
-  productName: desktopManifest.productName,
-})
-applyDeltaDesktopUi({
-  sidebarBundlePath: join(appOutput, 'resources', 'dsh', 'node_modules', '@deepseek-ai', 'dsh-client-ui-sidebar', 'lib', 'client.js'),
-  conversationBundlePath: join(appOutput, 'resources', 'dsh', 'node_modules', '@deepseek-ai', 'dsh-client-ui-conversation', 'lib', 'client.js'),
-  accountBundlePath: join(appOutput, 'resources', 'dsh', 'node_modules', '@deepseek-ai', 'dsh-client-ui-settings-account', 'lib', 'client.js'),
-})
+// The UI has its own lock and browser patches; no UI rewrite touches the kernel tree.
+const uiManifest = await buildUi({ output: join(appOutput, 'resources', 'ui') })
+pruneKernelUi(join(appOutput, 'resources', 'dsh'))
 
 const csc = process.env.DELTA_CSC || 'C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe'
 if (!existsSync(csc)) fail(`C# compiler is missing: ${csc}`)
@@ -257,6 +254,7 @@ writeFileSync(join(otherOutput, 'VERSION.json'), `${JSON.stringify({
   sourceCommit,
   sourceDirty: Boolean(sourceDirty),
   platform: 'win32-x64',
+  ui: { protocol: uiManifest.protocol, revision: uiManifest.revision, lock_sha256: uiManifest.lock_sha256 },
 }, null, 2)}\n`)
 writeFileSync(join(otherOutput, 'README.md'), readFileSync(join(repoRoot, 'docs', 'delta', 'portable', 'README.md')))
 

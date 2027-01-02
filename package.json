@@ -10,8 +10,12 @@
   "scripts": {
     "build:product-types": "node scripts/product-types.mjs --write",
     "check:product-types": "node scripts/product-types.mjs --check",
-    "test": "pnpm run build:product-types && node --test --test-concurrency=1 \"packages/*/test/*.test.mjs\" \"apps/desktop/tests/*.test.mjs\"",
+    "test": "pnpm run build:product-types && pnpm run build:ui && node --test --test-concurrency=1 \"packages/*/test/*.test.mjs\" \"apps/desktop/tests/*.test.mjs\"",
     "build:kernel": "node scripts/product-types.mjs --write kernel",
-    "check:kernel": "node scripts/product-types.mjs --check kernel"
+    "check:kernel": "node scripts/product-types.mjs --check kernel",
+    "build:ui": "node apps/web/scripts/build-ui.mjs",
+    "headless": "pnpm run build:kernel 1>&2 && node packages/delta-adapter-dsh/src/headless-main.mjs",
+    "kernel": "pnpm run build:kernel 1>&2 && node packages/delta-adapter-dsh/src/backend-main.mjs",
+    "ui": "node .work/ui/host/delta-ui-host/src/main.mjs"
   }
 }

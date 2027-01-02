@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "patches": [
+    {
+      "target": "@deepseek-ai/dsh-api-remotes",
+      "version": "0.4.0-rc.2",
+      "files": [
+        {
+          "path": "lib/client.js",
+          "baseline_sha256": "006a5f3ef99736e31beb8928bb577c88f2505707ecb0382590040514d20ca43a",
+          "patched_sha256": "9f00420973c94a2325a904651b030337fb3fff87c7ece3527ad582da1f9f62e4",
+          "edits": [
+            {
+              "file": "lib/client.js",
+              "find": "for(const contribution of[TYPERT_REMOTE$34,TYPERT_REMOTE$33,TYPERT_REMOTE$31,TYPERT_REMOTE$30,TYPERT_REMOTE$28,TYPERT_REMOTE$29,TYPERT_REMOTE$26,TYPERT_REMOTE$24,TYPERT_REMOTE$23,TYPERT_REMOTE$25,TYPERT_REMOTE$14,TYPERT_REMOTE$22,TYPERT_REMOTE$21,TYPERT_REMOTE$17,TYPERT_REMOTE$19,TYPERT_REMOTE$18,TYPERT_REMOTE$20,TYPERT_REMOTE$13,TYPERT_REMOTE$11,TYPERT_REMOTE$10,TYPERT_REMOTE$9,TYPERT_REMOTE$8,TYPERT_REMOTE$12,TYPERT_REMOTE$7,TYPERT_REMOTE$5,TYPERT_REMOTE$6,TYPERT_REMOTE$4,TYPERT_REMOTE$3,TYPERT_REMOTE$1,TYPERT_REMOTE$2,TYPERT_REMOTE$27,TYPERT_REMOTE$32,TYPERT_REMOTE,TYPERT_REMOTE$16,TYPERT_REMOTE$15])",
+              "replace": "for(const contribution of[TYPERT_REMOTE$33,TYPERT_REMOTE$31,TYPERT_REMOTE$28,TYPERT_REMOTE$25,TYPERT_REMOTE$24,TYPERT_REMOTE$12,TYPERT_REMOTE$10,TYPERT_REMOTE$9,TYPERT_REMOTE$6,TYPERT_REMOTE$5,TYPERT_REMOTE$7,TYPERT_REMOTE$4,TYPERT_REMOTE$3,TYPERT_REMOTE$1,TYPERT_REMOTE$22,TYPERT_REMOTE$19,TYPERT_REMOTE$14,TYPERT_REMOTE$2,TYPERT_REMOTE])"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target": "@deepseek-ai/dsh-client-shortcuts",
+      "version": "0.4.0-rc.2",
+      "files": [
+        {
+          "path": "lib/client.js",
+          "baseline_sha256": "be6536ba4052d37adb182da0c52f1d2ec34b5b1f620eb1f415fc0ef329747327",
+          "patched_sha256": "1be6d03543be328af5e481dcb7c30d814553d1885043d02057da42d2320b65d2",
+          "edits": [
+            {
+              "file": "lib/client.js",
+              "find": "const persistence=new ShortcutPersistence({read:()=>window.localStorage.getItem(SHORTCUT_STORAGE_KEY),write:raw=>{window.localStorage.setItem(SHORTCUT_STORAGE_KEY,raw)}},`web`,platform,true,publish);",
+              "replace": "const bridge=window.deltaDesktop;const persistentBridge=bridge&&typeof bridge.readShortcutConfig===`function`&&typeof bridge.writeShortcutConfig===`function`;const persistence=new ShortcutPersistence({read:()=>persistentBridge?bridge.readShortcutConfig():window.localStorage.getItem(SHORTCUT_STORAGE_KEY),write:async raw=>{if(persistentBridge){if(!await bridge.writeShortcutConfig(raw))throw new Error(`desktop shortcut write failed`)}else window.localStorage.setItem(SHORTCUT_STORAGE_KEY,raw)}},`web`,platform,true,publish);"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "target": "@deepseek-ai/dsh-client-ui-entry-customization",
+      "version": "0.4.0-rc.2",
+      "files": [
+        {
+          "path": "lib/client.js",
+          "baseline_sha256": "677e3fa9157e5033ccd59f08859516e3ecbd2787c2827074ffce089a67951a4e",
+          "patched_sha256": "9e7162a61fbe6b9efbd108a675422ed8495e3c20d62f3a9d2a0404a69fffec3a",
+          "edits": [
+            {
+              "file": "lib/client.js",
+              "find": "agentPreset:`cordis`",
+              "replace": "agentPreset:`standard`"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

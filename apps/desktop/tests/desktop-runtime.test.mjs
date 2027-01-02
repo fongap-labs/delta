@@ -4,14 +4,15 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync }
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { createDesktopSession, resolveDesktopPaths } from '../resources/app/desktop-runtime.mjs'
+import { resolveKernelPaths } from '../resources/app/application-runtime.mjs'
 import {
-  createRuntimeEnvironment,
-  createDesktopSession,
-  parseDshWebUrl,
-  readRuntimeVersion,
-  resolveDesktopPaths,
-  startDshWeb,
-} from '../resources/app/desktop-runtime.mjs'
+  createDshEnvironment as createRuntimeEnvironment,
+  parseKernelReadyUrl as parseDshWebUrl,
+  readDshRuntimeVersion as readRuntimeVersion,
+  startDshKernel as startDshWeb,
+} from '../../../packages/delta-adapter-dsh/src/process.mjs'
+
 
 const desktopRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const fixture = join(desktopRoot, 'tests', 'fixtures', 'runtime-version.mjs')
@@ -27,7 +28,7 @@ function testPaths(testRoot, environment = {}) {
     DELTA_NODE_EXECUTABLE: process.execPath,
   }, 'win32')
   mkdirSync(paths.productRoot, { recursive: true })
-  return paths
+  return { ...paths, ...resolveKernelPaths(paths, { DELTA_DSH_ENTRYPOINT: fixture }) }
 }
 
 test('one desktop session owns startup, endpoint validation and shutdown', async t => {
@@ -86,7 +87,8 @@ test('packaged instances ignore inherited data and executable overrides', t => {
     const data = join(root, name, 'Data')
     mkdirSync(join(app, 'resources'), { recursive: true })
     writeFileSync(join(app, 'resources', 'app.asar'), '')
-    const paths = resolveDesktopPaths(join(app, 'resources', 'app'), inherited, 'win32')
+    const generic = resolveDesktopPaths(join(app, 'resources', 'app'), inherited, 'win32')
+    const paths = { ...generic, ...resolveKernelPaths(generic, inherited) }
     const env = createRuntimeEnvironment(paths, inherited)
     assert.equal(paths.nodeExecutable, join(app, 'runtime', 'node.exe'))
     assert.equal(paths.dshEntrypoint, join(app, 'resources', 'dsh', 'lib', 'bin.js'))
@@ -95,7 +97,7 @@ test('packaged instances ignore inherited data and executable overrides', t => {
     assert.equal(env.DSH_DESKTOP_USER_DATA_DIR, join(data, 'UserData'))
     assert.equal(env.DELTA_DESKTOP_NATIVE, '1')
     assert.equal(env.DELTA_WEB_PRODUCT_ENTRYPOINT,
-      join(app, 'resources', 'app', 'lib', 'delta-adapter-dsh', 'src', 'web-product-runtime.mjs'))
+      join(app, 'resources', 'dsh', 'product', 'delta-adapter-dsh', 'src', 'web-product-runtime.mjs'))
     assert.equal(env.Temp, undefined)
     for (const key of ['TEMP', 'TMP', 'TMPDIR']) assert.equal(env[key], join(data, 'Temp'))
   }
@@ -114,7 +116,7 @@ test('development environment creates local data directories and preserves expli
   assert.equal(environment.DSH_HOME, join(paths.dataRoot, 'Home'))
   assert.equal(environment.DELTA_DESKTOP_NATIVE, '1')
   assert.equal(environment.DELTA_WEB_PRODUCT_ENTRYPOINT,
-    resolve(paths.appRoot, '..', '..', 'packages', 'delta-adapter-dsh', 'src', 'web-product-runtime.mjs'))
+    fileURLToPath(new URL('../../../packages/delta-adapter-dsh/src/web-product-runtime.mjs', import.meta.url)))
   assert.equal(statSync(join(paths.dataRoot, 'UserData')).isDirectory(), true)
   assert.equal(environment.PATH, process.env.PATH)
 })
@@ -142,18 +144,18 @@ test('runtime version check returns actual child output and rejects failed or ti
 
 test('DSH web address accepts only loopback HTTP origins with an explicit valid port and root path', () => {
   assert.deepEqual(
-    parseDshWebUrl('dsh web: http://127.0.0.1:4321/?token=secret'),
+    parseDshWebUrl('delta kernel: http://127.0.0.1:4321/?token=secret'),
     { url: 'http://127.0.0.1:4321/?token=secret', origin: 'http://127.0.0.1:4321' },
   )
   for (const address of [
-    'dsh web: https://127.0.0.1:4321/',
-    'dsh web: http://localhost:4321/',
-    'dsh web: http://127.0.0.2:4321/',
-    'dsh web: http://127.0.0.1/',
-    'dsh web: http://127.0.0.1:0/',
-    'dsh web: http://127.0.0.1:65536/',
-    'dsh web: http://127.0.0.1:4321/app',
-    'dsh web: http://user@127.0.0.1:4321/',
+    'delta kernel: https://127.0.0.1:4321/',
+    'delta kernel: http://localhost:4321/',
+    'delta kernel: http://127.0.0.2:4321/',
+    'delta kernel: http://127.0.0.1/',
+    'delta kernel: http://127.0.0.1:0/',
+    'delta kernel: http://127.0.0.1:65536/',
+    'delta kernel: http://127.0.0.1:4321/app',
+    'delta kernel: http://user@127.0.0.1:4321/',
   ]) assert.equal(parseDshWebUrl(address), undefined, address)
 })
 

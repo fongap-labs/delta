@@ -1,3 +1,4 @@
+import { registerExternalUiMetadata } from './web-ui-metadata.mjs'
 import { ProductCore } from '../../delta-core/src/index.mjs'
 import { WEB_SESSION_METHODS } from '../../delta-core/src/session-operations.mjs'
 import { projectWebHistoryPage } from './web-events.mjs'
@@ -135,6 +136,12 @@ export async function createDshWebProductRuntime(controller: RuntimeController, 
   } catch (error) {
     await Promise.resolve(kernel?.stop?.()).catch(() => {})
     throw error
+  }
+
+  if (process.env.DELTA_EXTERNAL_UI === '1') {
+    const root = resolveWebRuntimeRoot()
+    if (!root) throw new Error('Product backend root is unavailable.')
+    await registerExternalUiMetadata(controller.ctx, root)
   }
 
   const operations: Partial<WebProductOperations> = Object.create(null)
