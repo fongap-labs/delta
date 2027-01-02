@@ -195,10 +195,14 @@ function forEachPackageRoot(modulesRoot, callback) {
 
 export function pruneDshRuntime(root) {
   const removed = { files: 0, directories: 0, sanitizedManifests: 0, renamedFiles: 0, rewrittenReferences: 0 }
-  function visit(directory) {
+  function visit(directory, insideSkill = false) {
     const container = isPackageContainer(directory)
     const inPrebuilds = basename(directory) === 'prebuilds'
-    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const entries = readdirSync(directory, { withFileTypes: true })
+    // A packaged skill is runtime data, not developer documentation.
+    // Its Markdown entry point and references must remain available to the provider.
+    const skillResources = insideSkill || entries.some(entry => entry.isFile() && entry.name === 'SKILL.md')
+    for (const entry of entries) {
       const path = join(directory, entry.name)
       if (entry.isDirectory()) {
         if (inPrebuilds && !ALLOWED_PREBUILD_PLATFORMS.has(entry.name)) {
@@ -211,9 +215,9 @@ export function pruneDshRuntime(root) {
           removed.directories++
           continue
         }
-        visit(path)
+        visit(path, skillResources && entry.name !== 'node_modules')
       } else if (entry.isFile()) {
-        if (isPrunedRuntimeFile(entry.name)) {
+        if (isPrunedRuntimeFile(entry.name) && !(skillResources && /\.(?:md|markdown|mdx)$/i.test(entry.name))) {
           rmSync(path, { force: true })
           removed.files++
         } else if (entry.name === 'package.json' && sanitizePackageMetadata(path)) {
