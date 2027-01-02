@@ -149,6 +149,7 @@ test('portable packaging owns separate UI and kernel artifacts', () => {
   assert.match(packager, /buildUi\(\{ output: join\(appOutput, 'resources', 'ui'\)/)
   assert.match(packager, /pruneKernelUi/)
   assert.match(packager, /'resources', 'dsh', 'product'/)
+  assert.match(packager, /mkdirSync\(join\(appOutput, 'resources', 'app'\), \{ recursive: true \}\)/)
   assert.doesNotMatch(packager, /applyDeltaWebBranding|applyDeltaDesktopUi|resources', 'app', 'lib'/)
   assert.match(builder, /applyDeltaWebBranding/)
   assert.doesNotMatch(builder, /engine\/lock|dsh-patches/)

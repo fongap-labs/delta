@@ -150,6 +150,7 @@ mkdirSync(otherOutput, { recursive: true })
 mkdirSync(join(appOutput, 'runtime'), { recursive: true })
 mkdirSync(join(appOutput, 'resources', 'dsh', 'product', 'delta-runtime'), { recursive: true })
 mkdirSync(join(appOutput, 'resources', 'dsh'), { recursive: true })
+mkdirSync(join(appOutput, 'resources', 'app'), { recursive: true })
 
 cloneDirectory(electronDist, appOutput)
 copyFileSync(process.execPath, join(appOutput, 'runtime', 'node.exe'))
