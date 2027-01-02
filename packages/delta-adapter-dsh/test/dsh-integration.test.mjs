@@ -151,7 +151,20 @@ test('locked ACP delivers isolated live text, steers the next step and cancels p
     await Promise.all(tasks)
     rmSync(root, { recursive: true, force: true })
   })
-  await core.start()
+  try {
+    await core.start()
+  } catch (error) {
+    // The real fixture uses a disposable home and local-only model. Preserve
+    // bounded startup error codes without forwarding raw runtime logs.
+    const diagnostics = String(adapter.acpClient.stderrTail ?? '').split(/\r?\n/)
+      .filter(line => /(?:\berror\b|\bfatal\b|\bE[A-Z]{3,}\b|not found|denied|cannot|failed|unsupported)/i.test(line))
+      .map(line => line.replace(/https?:\/\/[^\s"'<>]+/gi, '[url]')
+        .replace(/\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/gi, '[email]')
+        .replace(/\b(?:authorization|bearer|api[-_ ]?key|token|secret|password|credential)\b.*$/i, '[redacted]')
+        .replace(/[^\x20-\x7e]/g, '?').slice(0, 180))
+      .slice(-4).join('; ')
+    throw new Error(`${error.message}; startup diagnostic: ${diagnostics || 'no classified stderr'}`)
+  }
   const idle = await core.createSession({ cwd: join(root, 'workspace'), requestId: 'idle' })
   for (const requestId of ['first', 'second']) {
     const { sessionId } = await core.createSession({ cwd: join(root, 'workspace'), requestId })
