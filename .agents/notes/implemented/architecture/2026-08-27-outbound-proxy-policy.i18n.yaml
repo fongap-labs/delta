@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-08-27-outbound-proxy-policy.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-08-27-outbound-proxy-policy.md
+/agent-note-one-outbound-proxy-policy-installed-before-anything-can-request:
+  en: b19652a0e1cc1826
+  zh: 4d3511e4f0db5b9d
+/agent-note-one-outbound-proxy-policy-installed-before-anything-can-request/problem:
+  en: 6379f0a2522f4c46
+  zh: c45ffeb5089be274
+/agent-note-one-outbound-proxy-policy-installed-before-anything-can-request/decision:
+  en: ac6287127c86ec2a
+  zh: 77b8918cc218b540
+/agent-note-one-outbound-proxy-policy-installed-before-anything-can-request/alternatives-considered:
+  en: d0506eb62fb842bc
+  zh: 7444ffb797b4d368
+/agent-note-one-outbound-proxy-policy-installed-before-anything-can-request/consequences:
+  en: e0b958e92ae26771
+  zh: afbed7cea3be5415
+/agent-note-one-outbound-proxy-policy-installed-before-anything-can-request/testing:
+  en: fddb0be6abbd809e
+  zh: 35cfcfb7e464a88d

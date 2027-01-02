@@ -1,0 +1,3 @@
+- menu:
+  - menuitem "Agent Mode Write code, draft documents, and analyze data. With Computer Use enabled, the agent can work in apps you authorize."
+  - menuitem "Chat mode A conversation close to DeepSeek Chat on the web. It searches the web and reads links as needed, and does not read or change files or run commands."

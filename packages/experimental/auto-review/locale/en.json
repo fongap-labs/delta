@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Auto permission mode",
+    "description": "Adds Auto mode, which uses a model to automatically judge whether the agent’s actions are dangerous before they run.",
+    "detail": "docs/DETAIL.md"
+  }
+}

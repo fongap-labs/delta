@@ -1,0 +1,17 @@
+# Live-recording patch for a deterministic failed DeepSeek search request. Messages search runs only
+# when it is selected, so the web row selects it and keeps the base bundle's fetch provider.
+- insert:
+    - id: web-search-error-fixture
+      name: './web-search-error-fixture.mjs'
+
+- id: web
+  config:
+    searchProvider: deepseek-official
+    fetchProvider: http
+
+- id: web-search-deepseek
+  name: '@deepseek-ai/dsh-web-search-deepseek'
+  config:
+    apiKey: snapshot-key
+    # The fixture maps this recorded authority to its OS-assigned listener.
+    baseURL: http://127.0.0.1:43118/anthropic/v1

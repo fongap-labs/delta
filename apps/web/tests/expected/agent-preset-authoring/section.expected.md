@@ -1,0 +1,24 @@
+- dialog "设置":
+  - text: 设置
+  - navigation:
+    - button "通用设置"
+    - button "模型"
+    - button "会话模式"
+    - button "远程连接"
+  - button "打开配置文件"
+  - button "关闭"
+  - heading "会话模式" [level=2]
+  - paragraph: 选择新任务的默认模式。有多个模式可选时，你可以在发送第一条消息前切换。
+  - heading "内置" [level=3]
+  - button "高级设置"
+  - list:
+    - listitem:
+      - 'button "新任务默认: 智能体模式" [disabled] [pressed]':
+        - text: 智能体模式 新任务默认
+        - code: ptc
+        - text: 编写代码、撰写文档、分析数据。开启「自动电脑操作」后，智能体还可以操作你授权的应用。
+      - 'button "模式说明: 智能体模式"': 模式说明
+      - 'button "如何使用: 智能体模式"': 如何使用
+      - 'button "查看配置: 智能体模式"': 查看配置
+  - heading "自定义" [level=3]
+  - button "让 Agent 创建会话模式"

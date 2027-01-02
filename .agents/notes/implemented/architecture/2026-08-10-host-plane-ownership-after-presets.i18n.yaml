@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-08-10-host-plane-ownership-after-presets.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-08-10-host-plane-ownership-after-presets.md
+/agent-note-what-stays-host-plane-once-presets-own-the-agent-plane:
+  en: 4b22d7def09af6eb
+  zh: 89b43fb2761cb17b
+/agent-note-what-stays-host-plane-once-presets-own-the-agent-plane/problem:
+  en: 1761fe6aa62342d7
+  zh: f2200a3a1d8f549a
+/agent-note-what-stays-host-plane-once-presets-own-the-agent-plane/decision:
+  en: 19798684e3512296
+  zh: 8ecc311312e5dfc2
+/agent-note-what-stays-host-plane-once-presets-own-the-agent-plane/testing:
+  en: 960fc4b18dff9f38
+  zh: d549e33100351124
+/agent-note-what-stays-host-plane-once-presets-own-the-agent-plane/alternatives-considered:
+  en: a167faf49b563a14
+  zh: 701149329a33ae56
+/agent-note-what-stays-host-plane-once-presets-own-the-agent-plane/consequences:
+  en: a4132a9c6376047d
+  zh: 9d5321dcef392153

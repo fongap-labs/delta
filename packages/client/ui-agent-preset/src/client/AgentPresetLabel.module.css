@@ -1,0 +1,52 @@
+/* Session-header agent-preset label: static chrome, never a control. */
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 180px;
+  padding: 0 2px 0 0;
+  height: 22px;
+  border-radius: var(--dsw-radius-xs);
+  background: var(--dsw-alias-fill-tsp-secondary);
+  font-size: 12px;
+  line-height: 22px;
+  color: var(--dsw-alias-label-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.icon {
+  flex: none;
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The preset name is the first text the title row (the enclosing inline-size
+   container) drops when it runs out of width: the label is static, so its
+   name goes before any interactive header action loses its label. The glyph
+   stays in a box the size of the header's icon buttons, and the tooltip names
+   the preset. The box's 7px of inset before the glyph overlaps the gap that
+   follows the title, so the glyph keeps the distance to the title that the
+   full label has. The name is clipped rather than removed (`display: none`),
+   so the accessibility tree is the same at every width. */
+@container (max-width: 540px) {
+  .label {
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin-inline-start: -7px;
+    padding: 0;
+  }
+
+  .name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip: rect(0 0 0 0);
+  }
+}

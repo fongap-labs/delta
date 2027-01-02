@@ -1,0 +1,76 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/web/web/README.md
+/:
+  en: 31868a4f15364a93
+  zh: 86824e1a18e237a7
+/deepseek-ai-dsh-web:
+  en: 638e10f75ba99e83
+  zh: 048f07902d57284b
+/deepseek-ai-dsh-web/summary:
+  en: 60b6b675694d5e5d
+  zh: 19b947cbc8c97765
+/deepseek-ai-dsh-web/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
+/deepseek-ai-dsh-web/use-this-package:
+  en: 785a97708cc9181c
+  zh: 0d39ff291d483102
+/deepseek-ai-dsh-web/use-this-package/when-to-choose-it:
+  en: 557a8a3f2dfebae4
+  zh: 3c85382484e4b717
+/deepseek-ai-dsh-web/use-this-package/minimal-configuration:
+  en: 18fc91da51ff116e
+  zh: c9563f5c532af549
+/deepseek-ai-dsh-web/use-this-package/searching-and-fetching:
+  en: 31c9ff8c990f8b0a
+  zh: be5204ee2491c49b
+/deepseek-ai-dsh-web/use-this-package/provider-selection:
+  en: 3742121989b65a46
+  zh: 162888cc49fbae75
+/deepseek-ai-dsh-web/use-this-package/listing-providers:
+  en: 93225299acb90a58
+  zh: 4f8c03484e402b01
+/deepseek-ai-dsh-web/use-this-package/listing-providers/add-another-provider:
+  en: cf0c7f95d944be5a
+  zh: 1a2b3796acec7c29
+/deepseek-ai-dsh-web/use-this-package/search-and-fetch-readiness:
+  en: d6de20871d8d2bc2
+  zh: acc1e15f90077efd
+/deepseek-ai-dsh-web/use-this-package/failures-and-recovery:
+  en: d8d09ed3839f6474
+  zh: 7164d902f333592a
+/deepseek-ai-dsh-web/understand-the-implementation:
+  en: a3364d8193deb7f0
+  zh: d1c4afbf25a7ae4d
+/deepseek-ai-dsh-web/understand-the-implementation/design-philosophy:
+  en: 1ddb811aa6c0e06c
+  zh: 43d2a60bb5e74be8
+/deepseek-ai-dsh-web/understand-the-implementation/source-map:
+  en: 2d8d315dba3b5f1e
+  zh: dca7443453d96ba7
+/deepseek-ai-dsh-web/understand-the-implementation/data-model:
+  en: 2cf8921e446ab72d
+  zh: b7a6349b2cf9bc04
+/deepseek-ai-dsh-web/understand-the-implementation/selection-flow:
+  en: a600ec72a76cf365
+  zh: 2b8a0ec08861c9e3
+/deepseek-ai-dsh-web/further-exploration:
+  en: 8a494c29d5ff4aa4
+  zh: 597c8c79b93d72fa
+/deepseek-ai-dsh-web/model-experience:
+  en: cbc7053cba173085
+  zh: 73828c1f1ec82d50
+/deepseek-ai-dsh-web/model-experience/kv-cache-effect:
+  en: 40294c1c31b74824
+  zh: d75d48f485447a74
+/deepseek-ai-dsh-web/known-limitations-and-deferred-work:
+  en: 257568b8f7de8320
+  zh: 9e1c4259fcf3ea3b
+/deepseek-ai-dsh-web/known-limitations-and-deferred-work/dev-note:
+  en: 64ee46559b704be8
+  zh: 29e47b77c4e476e1
+/deepseek-ai-dsh-web/known-limitations-and-deferred-work/dev-note/future-observing-provider-state:
+  en: d1c4a0e55ec0603f
+  zh: 000f7c5af24d8f25

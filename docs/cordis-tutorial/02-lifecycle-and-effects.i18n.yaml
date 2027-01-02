@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for 02-lifecycle-and-effects.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/cordis-tutorial/02-lifecycle-and-effects.md
+/2-lifecycle-and-effects:
+  en: d8936e9239303f91
+  zh: ee5a15bead15f7fa
+/2-lifecycle-and-effects/effects:
+  en: ee465f496d18632b
+  zh: 90a14dd027664523
+/2-lifecycle-and-effects/the-fiber-state-machine:
+  en: c54ca74c0838aae3
+  zh: 087be580acca25a7
+/2-lifecycle-and-effects/what-is-already-an-effect:
+  en: 2809af029215c253
+  zh: 5ee8604c038891f6
