@@ -121,6 +121,7 @@ export async function buildUi({ output, source, cache = join(repoRoot, '.work/ui
     for (const file of frontend.files.filter(file => file.path.startsWith('dist/'))) {
       copyAsset(readFileSync(join(modules, frontend.name, file.path)), join(dist, file.path.slice(5)))
     }
+    rmSync(join(modules, frontend.name, 'dist'), { recursive: true })
     applyDeltaWebBranding({ distDirectory: dist, brandDirectory: join(repoRoot, 'resources/brand'), layoutBundlePath: join(modules, '@deepseek-ai/dsh-client-ui-layout/lib/client.js'), productName: 'Delta' })
     applyDeltaDesktopUi({
       sidebarBundlePath: join(modules, '@deepseek-ai/dsh-client-ui-sidebar/lib/client.js'),
