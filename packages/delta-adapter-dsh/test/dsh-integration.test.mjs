@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
+import { spawn } from 'node:child_process'
+import { createInterface } from 'node:readline'
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
@@ -533,4 +535,141 @@ test('locked DSH runs through the Delta product API with deterministic local mod
     /ProductCore is not started/,
   )
   assert.equal(readFileSync(marker, 'utf8'), content)
+})
+
+test('locked DSH works through the standalone Headless JSON-lines entry and recovers history', { skip, timeout: 80_000 }, async t => {
+  const root = workspaceRoot()
+  const workspace = join(root, 'workspace')
+  const marker = join(root, 'headless-write.txt')
+  const serverErrors = []
+  const unexpectedOutput = []
+  const stops = new Set()
+  let calls = 0
+  let toolTurn = false
+  const server = createServer((request, response) => {
+    const chunks = []
+    request.on('data', chunk => chunks.push(chunk))
+    request.on('end', () => {
+      try {
+        assert.equal(request.url, '/v1/chat/completions')
+        const payload = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+        assert.equal(payload.model, MODEL_ID)
+        assert.equal(payload.stream, true)
+        assert.equal(request.headers.authorization, 'Bearer local-fixture-only')
+        calls++
+        if (toolTurn) {
+          toolTurn = false
+          sendChunks(response, MODEL_ID, toolCallChunks('headless-denied-write', {
+            file_path: '../headless-write.txt', content: 'must not be written',
+            sandbox_permissions: 'danger-full-access', justification: 'Test denied Headless access.',
+          }))
+        } else sendChunks(response, MODEL_ID, textChunks('Headless verified.'))
+      } catch (error) {
+        serverErrors.push(error)
+        if (!response.headersSent) response.writeHead(500)
+        response.end()
+      }
+    })
+  })
+  t.after(async () => {
+    await Promise.allSettled([...stops].map(stop => stop()))
+    await new Promise(resolveClose => {
+      server.close(resolveClose)
+      server.closeAllConnections?.()
+    })
+    rmSync(root, { recursive: true, force: true })
+  })
+  await new Promise((done, fail) => {
+    server.once('error', fail)
+    server.listen(0, '127.0.0.1', done)
+  })
+  writeProfilePatch(join(root, 'dsh-home'), `http://127.0.0.1:${server.address().port}/v1`)
+  function launch() {
+    const child = spawn(process.execPath, [join(repoRoot, 'packages/delta-adapter-dsh/src/headless-main.mjs')], {
+      cwd: repoRoot, env: { ...isolatedEnv(root), DELTA_PORTABLE_ROOT: root,
+        DELTA_DSH_ENTRYPOINT: join(runtimeRoot, 'lib', 'bin.js') }, windowsHide: true,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    })
+    let nextId = 0
+    const pending = new Map()
+    const events = []
+    let stderr = ''
+    child.stderr.on('data', chunk => { stderr = (stderr + chunk).slice(-2000) })
+    const lines = createInterface({ input: child.stdout })
+    lines.on('line', line => {
+      let message
+      try { message = JSON.parse(line) } catch { unexpectedOutput.push(line.slice(0, 200)); return }
+      if (message.notification === 'product.event') events.push(message.event)
+      else pending.get(message.id)?.(message)
+    })
+    const failPending = message => {
+      for (const done of pending.values()) done({ error: { message } })
+    }
+    child.on('error', error => failPending(error.message))
+    child.stdin.on('error', error => failPending(error.message))
+    const closed = new Promise(resolve => child.once('close', (code, signal) => {
+      failPending(`Headless exited: ${code ?? signal} ${stderr}`)
+      resolve({ code, signal })
+    }))
+    let stopping
+    const stop = () => stopping ??= (async () => {
+      child.stdin.end()
+      const timer = setTimeout(() => child.kill(), 5000)
+      try { return await closed } finally { clearTimeout(timer); lines.close(); stops.delete(stop) }
+    })()
+    stops.add(stop)
+    function call(method, params = {}) {
+      const id = ++nextId
+      return new Promise((done, fail) => {
+        const timer = setTimeout(() => {
+          pending.delete(id)
+          fail(new Error(`Headless request timed out: ${method} ${stderr}`))
+        }, 30_000)
+        pending.set(id, message => {
+          pending.delete(id)
+          clearTimeout(timer)
+          if (message.error) fail(new Error(message.error.message))
+          else done(message.result)
+        })
+        child.stdin.write(`${JSON.stringify({ id, method, params })}\n`)
+      })
+    }
+    return { call, events, stop }
+  }
+  const first = launch()
+  assert.ok((await first.call('getCapabilities')).some(item => item.id === 'session.submit'))
+  await assert.rejects(first.call('unknown.method'), /Unsupported product method/)
+  const { sessionId } = await first.call('createSession', { cwd: workspace, requestId: 'headless-real-create' })
+  await first.call('subscribe', { sessionId, afterSeq: 0 })
+  const sent = await first.call('submitPrompt', { sessionId, requestId: 'headless-real-send', prompt: 'Verify standalone Headless.' })
+  const answer = await waitFor(first.events, event => event.runId === sent.runId &&
+    event.type === 'message.commit' && event.payload.role === 'assistant')
+  assert.equal(answer.payload.content[0].text, 'Headless verified.')
+  await waitFor(first.events, event => event.runId === sent.runId && event.type === 'run.state' && event.payload.state === 'idle')
+  toolTurn = true
+  const denied = await first.call('submitPrompt', { sessionId, requestId: 'headless-real-deny', prompt: 'Attempt test write.' })
+  const approval = await waitFor(first.events, event => event.runId === denied.runId && event.type === 'approval.request')
+  assert.equal(existsSync(marker), false)
+  assert.equal((await first.call('cancel', { runId: denied.runId })).terminalState, 'cancelled')
+  await assert.rejects(first.call('resolveApproval', { requestId: approval.payload.requestId, decision: 'allow_once' }), /no longer pending/)
+  assert.equal(existsSync(marker), false)
+  assert.deepEqual(await first.stop(), { code: 0, signal: null })
+  const second = launch()
+  assert.equal((await second.call('listSessions')).sessions.some(item => item.sessionId === sessionId), true)
+  const history = await second.call('getSession', { sessionId, afterSeq: 0 })
+  assert.ok(history.events.some(event => event.type === 'message.commit' && event.payload.role === 'assistant'
+    && event.payload.content[0].text === 'Headless verified.'))
+  assert.ok(history.events.some(event => event.type === 'message.commit' && event.payload.role === 'user'
+    && event.payload.content[0].text === 'Verify standalone Headless.'))
+  await second.call('resumeSession', { sessionId, cwd: workspace })
+  await second.call('subscribe', { sessionId, afterSeq: 0 })
+  const again = await second.call('submitPrompt', { sessionId, requestId: 'headless-real-continue', prompt: 'Continue after restart.' })
+  await waitFor(second.events, event => event.runId === again.runId && event.type === 'message.commit'
+    && event.payload.role === 'assistant')
+  await waitFor(second.events, event => event.runId === again.runId && event.type === 'run.state' && event.payload.state === 'idle')
+  assert.deepEqual(await second.stop(), { code: 0, signal: null })
+  assert.ok(calls >= 3)
+  assert.deepEqual(serverErrors, [])
+  assert.deepEqual(unexpectedOutput, [])
+  assert.equal(existsSync(marker), false)
 })
