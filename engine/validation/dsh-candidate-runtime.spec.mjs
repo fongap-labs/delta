@@ -136,6 +136,7 @@ test('Docker acceptance runs existing real product tests with isolated read-only
   assert.equal(value('--cap-drop'),'ALL')
   assert.equal(value('--security-opt'),'no-new-privileges')
   assert(args.includes('--read-only'))
+  assert(args.includes('NARB_DISABLE_NATIVE_CACHE=1'))
   assert(args.some(arg=>/^node:24\.24\.0-bookworm@sha256:[a-f0-9]{64}$/.test(arg)))
   assert(!args.includes('--privileged')&&!args.includes('--publish'))
   assert.deepEqual(args.filter(arg=>arg.startsWith('type=bind,')),[

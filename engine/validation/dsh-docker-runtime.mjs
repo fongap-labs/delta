@@ -25,6 +25,9 @@ export function dockerProductArgs({ root, runtime, cidFile }) {
     '--tmpfs', '/opt/delta/.work:rw,nosuid,nodev,mode=1777,size=512m',
     '--workdir', '/opt/delta', '--env', 'HOME=/tmp',
     '--env', 'DELTA_DSH_CANDIDATE_ROOT=/opt/dsh/package',
+    // The locked optional native package is already verified and mounted read-only.
+    // Use its original binary, not a materialized executable in a disposable tmpfs.
+    '--env', 'NARB_DISABLE_NATIVE_CACHE=1',
     ...bind(join(root, 'packages'), '/opt/delta/packages'),
     ...bind(join(root, 'resources'), '/opt/delta/resources'),
     ...bind(dirname(runtime), '/opt/dsh'),
