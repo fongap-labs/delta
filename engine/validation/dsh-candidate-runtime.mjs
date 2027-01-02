@@ -7,6 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { performance } from 'node:perf_hooks'
 import { downloadArchive } from './dsh-candidate-prepare.mjs'
 import { npmRuntimeCommand } from '../../scripts/npm-runtime-command.mjs'
+import { runDockerProduct } from './dsh-docker-runtime.mjs'
 
 const platform=process.platform==='win32'?'windows-x64':'linux-x64'
 const cleanEnv=extra=>{
@@ -168,7 +169,12 @@ export async function validateRuntime({root,base,head,tier,archives}){
     checks.push(check('runtime.connection.'+suffix,start?'PASS':'FAIL','L2',start?null:'Real ACP lifecycle did not pass.'))
     if(tier==='L3'){
       await attempt('security.permissions.'+suffix,'L3',()=>runTests(candidate.root,candidate.runtime,suite.permissions,1))
-      await attempt('product.regression.'+suffix,'L3',()=>runTests(candidate.root,candidate.runtime,suite.product,3))
+      await attempt('product.regression.'+suffix,'L3',()=>{
+        const native=runTests(candidate.root,candidate.runtime,suite.product,3)
+        if(suffix!=='linux') return native
+        const dockerTests=assertRealTests(runDockerProduct(candidate.root,candidate.runtime),5)
+        return {...native,docker:{platform:'linux-x64',tests:dockerTests}}
+      })
       let baseline
       try{baseline=await prepare(base,'baseline')}catch(error){
         const category=setupCategory(error)

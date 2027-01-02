@@ -126,3 +126,23 @@ test('verified runtime archive download retries transient network errors only',a
     assert.equal(calls,1)
   }
 })
+
+import { dockerProductArgs } from './dsh-docker-runtime.mjs'
+test('Docker acceptance runs existing real product tests with isolated read-only inputs',()=>{
+  const args=dockerProductArgs({root:'/isolated/delta',runtime:'/isolated/dsh/package',cidFile:'/isolated/own.cid'})
+  const value=flag=>args[args.indexOf(flag)+1]
+  assert.equal(value('--network'),'none')
+  assert.equal(value('--user'),'1000:1000')
+  assert.equal(value('--cap-drop'),'ALL')
+  assert.equal(value('--security-opt'),'no-new-privileges')
+  assert(args.includes('--read-only'))
+  assert(args.some(arg=>/^node:24\.24\.0-bookworm@sha256:[a-f0-9]{64}$/.test(arg)))
+  assert(!args.includes('--privileged')&&!args.includes('--publish'))
+  assert.deepEqual(args.filter(arg=>arg.startsWith('type=bind,')),[
+    'type=bind,source=/isolated/delta/packages,target=/opt/delta/packages,readonly',
+    'type=bind,source=/isolated/delta/resources,target=/opt/delta/resources,readonly',
+    'type=bind,source=/isolated/dsh,target=/opt/dsh,readonly',
+  ])
+  assert.equal(args.filter(arg=>arg.endsWith('.test.mjs')).length,3)
+  assert.throws(()=>dockerProductArgs({root:'/invalid,input',runtime:'/isolated/dsh/package',cidFile:'/isolated/own.cid'}),/Invalid Docker input path/)
+})

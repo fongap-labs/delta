@@ -6,6 +6,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readRuntimeInputs } from './runtime-inputs.mjs'
+import { runDockerProduct } from '../engine/validation/dsh-docker-runtime.mjs'
+import { assertRealTests } from '../engine/validation/dsh-candidate-runtime.mjs'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
@@ -202,6 +204,9 @@ try {
     throw new Error(`Product test summary was incomplete or had skips: ${JSON.stringify(summary)}.`)
   }
 
+  const dockerTests = assertRealTests(runDockerProduct(repoRoot, runtimePackage), 5)
+  console.log(`Docker product compatibility: ${dockerTests} real tests passed (no skips).`)
+
   const sourceSha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' }).trim()
   console.log(JSON.stringify({
     schema_version: 1,
@@ -211,6 +216,7 @@ try {
     engine_commit: lock.engine.commit,
     tarball_integrity: lock.source.tarball_integrity,
     tests: summary,
+    docker_compatibility: { platform: 'linux-x64', tests: dockerTests },
     elapsed_ms: Math.round(performance.now() - started),
   }))
 } catch (error) {
