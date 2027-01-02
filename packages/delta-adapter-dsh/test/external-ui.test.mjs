@@ -23,7 +23,13 @@ test('the real backend runs without bundled browser code and retains installed U
   skip: candidate ? false : 'Set DELTA_DSH_CANDIDATE_ROOT to the prepared runtime package', timeout: 90_000,
 }, async t => {
   const root = mkdtempSync(join(repo, '.work/external-ui-native-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  let kernel
+  let ui
+  t.after(async () => {
+    await ui?.stop()
+    await kernel?.stop()
+    rmSync(root, { recursive: true, force: true })
+  })
   const runtime = join(root, 'kernel')
   clone(candidate, join(runtime, 'package'))
   clone(resolve(candidate, '../node_modules'), join(runtime, 'node_modules'))
@@ -41,8 +47,7 @@ test('the real backend runs without bundled browser code and retains installed U
   writeFileSync(join(plugin, 'client.js'), 'window.__ModuleLoader__.load({id:"delta-ui-conformance",factory:()=>({default(){}})});\n')
   writeFileSync(join(plugin, 'icon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>')
   writeFileSync(join(paths.dataRoot, 'Home/cordis.patch.yml'), `- insert:\n    - id: ui-conformance\n      name: ${JSON.stringify(join(plugin, 'index.mjs'))}\n`)
-  const kernel = await startDshKernel(paths, { webStartupTimeoutMs: 45_000, maxWebStartupOutputBytes: 32_768 }, env)
-  t.after(() => kernel.stop())
+  kernel = await startDshKernel(paths, { webStartupTimeoutMs: 45_000, maxWebStartupOutputBytes: 32_768 }, env)
   const login = await fetch(kernel.url, { redirect: 'manual' })
   const cookie = login.headers.getSetCookie().map(value => value.split(';', 1)[0]).join('; ')
   const headers = { cookie, origin: kernel.origin }
@@ -56,8 +61,7 @@ test('the real backend runs without bundled browser code and retains installed U
   const extension = bootstrap.extensions.find(row => row.id === 'delta-ui-conformance')
   assert.ok(extension, 'Installed UI plugin must remain advertised')
   assert.equal(bootstrap.extensions.length, 1, 'Kernel must not advertise bundled UI assets')
-  const ui = await startUiHost({ assetsRoot: join(repo, '.work/ui'), kernel })
-  t.after(() => ui.stop())
+  ui = await startUiHost({ assetsRoot: join(repo, '.work/ui'), kernel })
   assert.notEqual(ui.origin, kernel.origin)
   const page = await fetch(ui.origin, { headers: { cookie } })
   assert.equal(page.status, 200)
@@ -91,7 +95,11 @@ test('portable desktop composition launches separate UI and kernel artifacts wit
   const { pathToFileURL } = await import('node:url')
   const { desktopAppFiles } = await import('../../../apps/desktop/scripts/release-contract.mjs')
   const root = mkdtempSync(join(repo, '.work/portable-ui-kernel-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  let endpoint
+  t.after(async () => {
+    await endpoint?.stop()
+    rmSync(root, { recursive: true, force: true })
+  })
   const app = join(root, 'App'), shell = join(app, 'resources/app'), kernelRoot = join(app, 'resources/dsh')
   mkdirSync(shell, { recursive: true }); mkdirSync(join(app, 'runtime'), { recursive: true })
   clone(candidate, kernelRoot)
@@ -116,8 +124,7 @@ test('portable desktop composition launches separate UI and kernel artifacts wit
   const paths = resolveDesktopPaths(shell)
   assert.equal(paths.portable, true)
   assert.equal(existsSync(join(shell, 'lib')), false)
-  const endpoint = await startApplication(paths, { webStartupTimeoutMs: 45_000, maxWebStartupOutputBytes: 32_768 }, process.env)
-  t.after(() => endpoint.stop())
+  endpoint = await startApplication(paths, { webStartupTimeoutMs: 45_000, maxWebStartupOutputBytes: 32_768 }, process.env)
   const login = await fetch(endpoint.url, { redirect: 'manual' })
   const cookie = login.headers.getSetCookie().map(value => value.split(';', 1)[0]).join('; ')
   const page = await fetch(endpoint.origin, { headers: { cookie } })
