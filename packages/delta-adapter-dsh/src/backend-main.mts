@@ -10,6 +10,8 @@ const paths = { appRoot: root, portable: false, productRoot: root, dataRoot: roo
   nodeExecutable: process.execPath, dshEntrypoint: resolve(args[1]!, 'lib/bin.js'),
 }
 const kernel = await startDshKernel(paths, { webStartupTimeoutMs: 30_000, maxWebStartupOutputBytes: 16_384 }, createDshEnvironment(paths))
-for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => { void kernel.stop() })
+let stopping = false
+for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => { stopping = true; void kernel.stop() })
 console.log(`Delta kernel: ${kernel.url}`)
-await kernel.closed
+const code = await kernel.closed
+process.exitCode = stopping ? 0 : code ?? 1
