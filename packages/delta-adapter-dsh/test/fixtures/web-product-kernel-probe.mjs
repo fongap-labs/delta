@@ -467,8 +467,30 @@ export function apply(ctx) {
         auditEvents: approvalEvents.filter(event => event.type === 'approval/asked' || event.type === 'approval/decided').length,
       }
 
+      const mcpSession = await operations.createSession({ cwd, agentPreset: 'mcp-fixture' })
+      const mcpAccepted = await operations.submitPrompt({
+        sessionId: mcpSession.sessionId, requestId: 'mcp-preset-1', mode: 'queue',
+        content: [{ type: 'text', text: 'MCP preset prompt' }],
+      }, { kind: 'user', rpcId: 'mcp-preset-1' })
+      await waitForSessionReply(mcpSession.sessionId, 'MCP preset reply')
+      const mcpPage = await operations.historyPage({ address: { kind: 'session', sessionId: mcpSession.sessionId }, limit: 100 }, signal)
+      const defaultSession = await operations.createSession({ cwd })
+      const defaultAccepted = await operations.submitPrompt({
+        sessionId: defaultSession.sessionId, requestId: 'mcp-default-1', mode: 'queue',
+        content: [{ type: 'text', text: 'MCP default prompt' }],
+      }, { kind: 'user', rpcId: 'mcp-default-1' })
+      await waitForSessionReply(defaultSession.sessionId, 'MCP default reply')
+      const mcp = {
+        preset: mcpSession.agentPreset,
+        accepted: mcpAccepted.accepted,
+        defaultAccepted: defaultAccepted.accepted,
+        historyHasToolResult: mcpPage.records.some(record => record.event?.type === 'tool/result'
+          && JSON.stringify(record.event).includes('MCP echo: delta-proof')),
+      }
+
       writeResult(resultPath, {
         ok: true,
+        mcp,
         pid: process.pid,
         initialListCount: initialList.length,
         created,
