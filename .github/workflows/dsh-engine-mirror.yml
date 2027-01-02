@@ -1,4 +1,5 @@
 name: DSH engine mirror sync
+run-name: DSH mirror ${{ inputs.candidate_ref || inputs.candidate_tag }} @ ${{ inputs.candidate_sha }}
 
 on:
   workflow_dispatch:
