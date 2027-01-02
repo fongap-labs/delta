@@ -127,7 +127,7 @@ test('verified runtime archive download retries transient network errors only',a
   }
 })
 
-import { dockerProductArgs } from './dsh-docker-runtime.mjs'
+import { dockerProductArgs, dockerFailureDetails } from './dsh-docker-runtime.mjs'
 test('Docker acceptance runs existing real product tests with isolated read-only inputs',()=>{
   const args=dockerProductArgs({root:'/isolated/delta',runtime:'/isolated/dsh/package',cidFile:'/isolated/own.cid'})
   const value=flag=>args[args.indexOf(flag)+1]
@@ -145,4 +145,26 @@ test('Docker acceptance runs existing real product tests with isolated read-only
   ])
   assert.equal(args.filter(arg=>arg.endsWith('.test.mjs')).length,3)
   assert.throws(()=>dockerProductArgs({root:'/invalid,input',runtime:'/isolated/dsh/package',cidFile:'/isolated/own.cid'}),/Invalid Docker input path/)
+})
+
+test('Docker failure details retain actionable TAP codes without exposing raw output',()=>{
+  const diagnostic=dockerFailureDetails([
+    'unrelated output',
+    'not ok 1 - run',
+    '  ---',
+    "  error: 'EACCES: permission denied, mkdir /opt/delta/.work'",
+    "  code: 'EACCES'",
+    '  stack: |',
+    '    sensitive-stack',
+    '  ...',
+    'not ok 2 - request',
+    '  ---',
+    '  error: |-',
+    '    Bearer confidential-key https://example.invalid/?token=secret',
+    '    another confidential line',
+    '  ...',
+  ].join('\n'))
+  assert.match(diagnostic,/EACCES: permission denied/)
+  assert.match(diagnostic,/\[redacted\]/)
+  assert.doesNotMatch(diagnostic,/unrelated output|confidential|sensitive-stack|example\.invalid/)
 })

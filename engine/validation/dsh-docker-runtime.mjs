@@ -32,6 +32,40 @@ export function dockerProductArgs({ root, runtime, cidFile }) {
   ]
 }
 
+// Only TAP failure metadata from deterministic, credential-free test fixtures.
+// Never emit raw subprocess output, request URLs, stack traces or secrets.
+export function dockerFailureDetails(output) {
+  const details = []
+  let failed = false
+  let continuation = false
+  const safe = value => value
+    .replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, '')
+    .replace(/https?:\/\/[^\s"'<>]+/gi, '[url]')
+    .replace(/\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/gi, '[email]')
+    .replace(/\b(?:authorization|bearer|api[-_ ]?key|token|secret|password|credential)\b.*$/i, '[redacted]')
+    .replace(/[^\x20-\x7e]/g, '?')
+    .slice(0, 240)
+  for (const line of output.split(/\r?\n/)) {
+    if (/^not ok \d+ - /.test(line)) {
+      if (details.length >= 12) break
+      failed = true
+      continuation = false
+      details.push(safe(line))
+    } else if (failed && /^\s+\.\.\.$/.test(line)) {
+      failed = false
+      continuation = false
+    } else if (failed && /^\s+(?:error|code|name|failureType):/.test(line)) {
+      details.push(safe(line.trim()))
+      continuation = /:\s*[|>]\-?\s*$/.test(line)
+    } else if (failed && continuation && /^\s+\S/.test(line)) {
+      details.push(safe(line.trim()))
+      continuation = false
+    }
+    if (details.length >= 12) break
+  }
+  return details.join('; ')
+}
+
 export function runDockerProduct(root, runtime) {
   if (process.platform !== 'linux' || process.arch !== 'x64') throw new Error('Docker product acceptance requires Linux x64')
   root = realpathSync(root)
@@ -50,8 +84,8 @@ export function runDockerProduct(root, runtime) {
   try {
     const result = invoke(dockerProductArgs({ root, runtime, cidFile }), 12 * 60_000)
     if (result.error || result.status !== 0) {
-      const failed = (result.stdout ?? '').split('\n').filter(line => /^not ok \d+ - /.test(line)).map(line => line.slice(0, 160)).slice(0, 5)
-      throw new Error(`Real Docker product acceptance failed (exit ${result.status ?? result.error?.code ?? 'unknown'})${failed.length ? ': ' + failed.join('; ') : ''}.`)
+      const failed = dockerFailureDetails(result.stdout ?? '')
+      throw new Error(`Real Docker product acceptance failed (exit ${result.status ?? result.error?.code ?? 'unknown'})${failed ? ': ' + failed : ''}.`)
     }
     return result.stdout
   } finally {
