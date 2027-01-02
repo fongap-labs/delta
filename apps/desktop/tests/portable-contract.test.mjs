@@ -143,21 +143,16 @@ test('portable launcher is windowed and reports desktop startup failures', () =>
   assert.match(smoke, /HasWindowIcon/)
 })
 
-test('packaging applies Delta branding to the bundled DSH Web frontend', () => {
-  const packager = readFileSync(join(desktopRoot, 'scripts', 'package-delta-portable.mjs'), 'utf8')
-  const brander = readFileSync(join(desktopRoot, 'scripts', 'apply-delta-web-brand.mjs'), 'utf8')
-  for (const required of [
-    "distDirectory: join(appOutput, 'resources', 'dsh', 'node_modules', '@deepseek-ai', 'dsh-web-frontend', 'dist')",
-    'brandDirectory: join(repoRoot, \'resources\', \'brand\')',
-    "layoutBundlePath: join(appOutput, 'resources', 'dsh', 'node_modules', '@deepseek-ai', 'dsh-client-ui-layout', 'lib', 'client.js')",
-    'productName: desktopManifest.productName',
-  ]) {
-    assert(packager.includes(required), `missing DSH branding integration: ${required}`)
-  }
-  assert.match(brander, /delta-favicon\.ico/)
-  assert.match(brander, /delta-logo-256x256\.png/)
-  assert.match(brander, /delta-logo-512x512\.png/)
-  assert.match(brander, /manifest\.short_name = productName/)
+test('portable packaging owns separate UI and kernel artifacts', () => {
+  const packager = readFileSync(join(desktopRoot, 'scripts/package-delta-portable.mjs'), 'utf8')
+  const builder = readFileSync(join(repoRoot, 'apps/web/scripts/build-ui.mjs'), 'utf8')
+  assert.match(packager, /buildUi\(\{ output: join\(appOutput, 'resources', 'ui'\)/)
+  assert.match(packager, /pruneKernelUi/)
+  assert.match(packager, /'resources', 'dsh', 'product'/)
+  assert.match(packager, /mkdirSync\(join\(appOutput, 'resources', 'app'\), \{ recursive: true \}\)/)
+  assert.doesNotMatch(packager, /applyDeltaWebBranding|applyDeltaDesktopUi|resources', 'app', 'lib'/)
+  assert.match(builder, /applyDeltaWebBranding/)
+  assert.doesNotMatch(builder, /engine\/lock|dsh-patches/)
 })
 
 test('portable staging includes pinned Node and checksummed Electron licenses', () => {

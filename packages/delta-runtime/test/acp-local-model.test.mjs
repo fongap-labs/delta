@@ -137,7 +137,7 @@ async function runTurn(portable) {
   const runtimeRoot = portable?.runtimeRoot ?? process.env.DELTA_DSH_CANDIDATE_ROOT
   assert.equal(existsSync(join(runtimeRoot, 'lib', 'bin.js')), true)
   const Client = portable
-    ? (await import(pathToFileURL(join(portable.product, 'App/resources/app/lib/delta-runtime/index.mjs')))).AcpRuntimeClient
+    ? (await import(pathToFileURL(join(portable.product, 'App/resources/dsh/product/delta-runtime/src/index.mjs')))).AcpRuntimeClient
     : AcpRuntimeClient
   const root = testWorkspace()
   const dshHome = portable?.home ?? join(root, 'dsh-home')

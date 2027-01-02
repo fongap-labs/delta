@@ -1,0 +1,9 @@
+{
+  "name": "@delta/ui",
+  "private": true,
+  "type": "module",
+  "description": "Independently locked browser UI assets and desktop presentation.",
+  "scripts": {
+    "build": "node scripts/build-ui.mjs"
+  }
+}

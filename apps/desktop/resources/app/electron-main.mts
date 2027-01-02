@@ -1,12 +1,11 @@
+import { startApplication, readKernelVersion } from './application-runtime.mjs'
 import { app, BrowserWindow, ipcMain, shell } from 'electron'
 import type { BrowserWindowConstructorOptions, IpcMainInvokeEvent } from 'electron'
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  createRuntimeEnvironment,
   ensurePortableDataDirectories,
-  readRuntimeVersion,
   resolveDesktopPaths,
   createDesktopSession,
 } from './desktop-runtime.mjs'
@@ -66,7 +65,7 @@ for (const directory of Object.values(dataDirectories)) mkdirSync(directory, { r
 for (const name of ['userData', 'sessionData', 'logs', 'temp'] as const) app.setPath(name, dataDirectories[name])
 
 let mainWindow: BrowserWindow | undefined
-const session = createDesktopSession(paths, manifest.deltaRuntime)
+const session = createDesktopSession(paths, manifest.deltaRuntime, startApplication)
 let endpoint: Awaited<ReturnType<typeof session.start>> | undefined
 let runtimeShutdownStarted = false
 
@@ -79,7 +78,7 @@ function assertTrustedSender(event: IpcMainInvokeEvent) {
 
 ipcMain.handle('delta:runtime-version', async event => {
   assertTrustedSender(event)
-  return readRuntimeVersion(paths, manifest.deltaRuntime, createRuntimeEnvironment(paths), session.signal)
+  return readKernelVersion(paths, manifest.deltaRuntime, process.env, session.signal)
 })
 
 const shortcutConfigPath = join(paths.dataRoot, 'Home', 'desktop-shortcuts.json')
@@ -152,12 +151,6 @@ function createWindow({ origin, url: entryUrl }: Pick<DesktopEndpoint, 'origin' 
 
   const allowedOrigin = origin
   const contents = mainWindow.webContents
-  const style = readFileSync(join(appResources, 'workspace.css'), 'utf8')
-  contents.on('dom-ready', () => {
-    if (new URL(contents.getURL()).origin === allowedOrigin) {
-      void contents.insertCSS(style).catch(() => console.error('Desktop theme failed to load.'))
-    }
-  })
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (isDeepSeekAuthorizationUrl(url)) void shell.openExternal(url).catch(() => {})
     return { action: 'deny' }

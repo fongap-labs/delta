@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { applyDeltaDesktopUi } from '../scripts/apply-delta-desktop-ui.mjs'
+import { applyDeltaDesktopUi } from '../../web/scripts/apply-delta-desktop-ui.mjs'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const workRoot = join(repoRoot, '.work')
@@ -74,8 +74,8 @@ test('desktop UI patch fails closed when an upstream anchor drifts', t => {
 
 test('desktop shell keeps both collapse handles attached and themes the Delta mark', () => {
   const appResources = join(repoRoot, 'apps', 'desktop', 'resources', 'app')
-  const styles = readFileSync(join(appResources, 'workspace.css'), 'utf8')
-  const preload = readFileSync(join(appResources, 'preload.cts'), 'utf8')
+  const styles = readFileSync(join(repoRoot, 'apps/web/src/workspace.css'), 'utf8')
+  const preload = readFileSync(join(repoRoot, 'apps/web/src/desktop.mts'), 'utf8')
   const launcher = readFileSync(join(repoRoot, 'apps', 'desktop', 'host', 'DeltaLauncher.cs'), 'utf8')
 
   assert.match(styles, /\.hHd-Xa_root \.hHd-Xa_toggle[\s\S]*right: calc\(var\(--delta-mark-size\) \/ -2\)/)

@@ -91,9 +91,6 @@ function checkAppArchive(root) {
   const files = [
     ...desktopAppFiles,
     'package.json',
-    'lib/delta-runtime/src/index.mjs',
-    'lib/delta-core/src/index.mjs',
-    'lib/delta-adapter-dsh/src/index.mjs',
   ]
   for (const file of files) {
     if (!entries.has(file) || entries.get(file).size === 0) fail(`DELTA_VERIFY_ASAR_FILE_MISSING:${file}`)
@@ -102,7 +99,7 @@ function checkAppArchive(root) {
   const manifest = JSON.parse(bytes.toString('utf8', offset, offset + size))
   if (manifest.version !== values.version) fail('DELTA_VERIFY_ASAR_VERSION_MISMATCH')
   for (const name of entries.keys()) {
-    if (/^(?:ui-dist|src|product-host\.mjs)(?:\/|$)/.test(name)) fail(`DELTA_VERIFY_SECOND_UI:${name}`)
+    if (/^(?:lib|ui-dist|src|product-host\.mjs)(?:\/|$)/.test(name)) fail(`DELTA_VERIFY_SECOND_UI:${name}`)
   }
 }
 
@@ -110,6 +107,9 @@ function checkLayout(root) {
   requireDirectory(root, 'App')
   requireDirectory(root, 'Data')
   requireDirectory(root, 'Other')
+  requireFile(root, 'App/resources/ui/ui-manifest.json')
+  requireFile(root, 'App/resources/ui/host/delta-ui-host/src/index.mjs')
+  requireFile(root, 'App/resources/dsh/product/delta-adapter-dsh/src/headless-main.mjs')
   const files = [
     'Delta.exe',
     'App/delta.exe',
@@ -142,6 +142,11 @@ function checkMetadata(root) {
   if (Object.hasOwn(metadata, 'harnessSource')) fail('DELTA_VERIFY_LEGACY_VERSION_FIELD')
   const appManifest = JSON.parse(readFileSync(join(root, 'App', 'resources', 'app', 'package.json'), 'utf8'))
   if (appManifest.version !== values.version) fail('DELTA_VERIFY_APP_VERSION_MISMATCH')
+  const ui = JSON.parse(readFileSync(join(root, 'App/resources/ui/ui-manifest.json'), 'utf8'))
+  const uiLock = readFileSync(join(repoRoot, 'apps/web/ui.lock.json'))
+  if (ui.protocol !== 'delta-web-v1' || metadata.ui?.protocol !== ui.protocol
+    || metadata.ui?.revision !== ui.revision || metadata.ui?.lock_sha256 !== ui.lock_sha256
+    || ui.lock_sha256 !== createHash('sha256').update(uiLock).digest('hex')) fail('DELTA_VERIFY_UI_IDENTITY')
   return metadata
 }
 
@@ -302,14 +307,7 @@ async function checkRuntimeBehavior(root, excluded, runtime) {
       }
     }
 
-    const appArchive = readAsarEntries(requireFile(root, 'App/resources/app.asar'))
-    for (const [name, entry] of appArchive.entries) {
-      if (!name.startsWith('lib/')) continue
-      const destination = join(base, 'app-archive', ...name.split('/'))
-      mkdirSync(dirname(destination), { recursive: true })
-      writeFileSync(destination, appArchive.bytes.subarray(entry.offset, entry.offset + entry.size))
-    }
-    const runtimeModule = await import(pathToFileURL(join(base, 'app-archive', 'lib', 'delta-runtime', 'src', 'index.mjs')).href)
+    const runtimeModule = await import(pathToFileURL(join(root, 'App/resources/dsh/product/delta-runtime/src/index.mjs')).href)
     if (typeof runtimeModule.AcpRuntimeClient !== 'function') fail('DELTA_VERIFY_RUNTIME_CLIENT_EXPORT')
 
     const launcher = join(root, 'Delta.exe')

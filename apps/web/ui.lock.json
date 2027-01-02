@@ -1,0 +1,4109 @@
+{
+  "schema_version": 1,
+  "protocol": "delta-web-v1",
+  "frontend": "@deepseek-ai/dsh-web-frontend",
+  "packages": [
+    {
+      "name": "@deepseek-ai/dsh-api-gateway",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-api-gateway/-/dsh-api-gateway-0.4.0-rc.2.tgz",
+      "integrity": "sha512-M5so2FW+xi84bHex0IWsAuBfTqo17/qfPOuf3gyVihpYCvtNlsjbS3zsjSKTm9JQcliZmBvwHD/oNuKTMrZ2aw==",
+      "client": "lib/client.browser.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-typert-registry",
+          "@deepseek-ai/dsh-client-connection"
+        ],
+        "platform": "web",
+        "immediately": true
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.browser.js",
+          "sha256": "df923fdf06da469e42dc1dadf137e0bbcf03f84f0637117c947d439dc4d0d19c"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "99893296077abeb0c64a03a10b5479eaab33c40f470f869d6a28f4e5433e80ba"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "16c842cbf46292c91a1a171f0f78185c14fc386ebbefa231341ba3bf7574150c"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "b256ae67a6109ebff7b204fdb7d99141f73f1f68dc182151dd80ea9c9203899c"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "c7937940cdf03b0ade7833fff3af0b6eee4920f477c7d25aea056915dcff8710"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "d67c769681398976b7084af6e77f331ec30ed8cc9985ea01d1903446a949e15b"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "5821c388dde3fb01f8c6c18138d18cdace29a0033f19e0572c51f6d02dd0f49a"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "2de49e05448b2ad97fd39b76a95cb097d1096d8e1ab481c18336ed31bc4518fe"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "da4c349ac5a6a198e04bea766b80d692f28a6c9ae302aacef4cdfeab9ab52094"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-api-job-controller",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-api-job-controller/-/dsh-api-job-controller-0.4.0-rc.2.tgz",
+      "integrity": "sha512-3z/w4/0T3WA1PeMO26uo7RvZDGQ4EuYalSedeBxNIhuaC4e3mcy9VOY8bIDRDv6Pnp/kWz1WsuU37se0kW/7wg==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "external": [
+          "@deepseek-ai/dsh-api-gateway/client"
+        ],
+        "inject": [
+          "@deepseek-ai/dsh-api-gateway",
+          "@deepseek-ai/dsh-client-connection"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "4f4006399b9976f47d9ea85d0276184ef4cb4c5dbe387f7467c1e14f0165682c"
+        },
+        {
+          "path": "lib/typert.remote-client.js",
+          "sha256": "9c681b60def3d02a99cbc77639218621d20433c63bbbac370697178c043c2843"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "019fdcccbb7a00e6216ad743e1d4041c42dfec2b6acf9bb382e5d1bc82c4bca9"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "0f0c49bbd3c18b89dbd11946dd94b7284b316f7c528f82f6b38dbb38f4cfc88d"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "2aaebbe4c0754e8072e50023fafe0184ac5ee7ae7304fd086c7fe95e52cd8452"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "0d3f910af9731c62dcdd825539a3267c5e2f45bf9bf31d309957b0b0bde4e8a1"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "5ff99d7fb98413bf823231e7b1b9e734444fb1c0f6810d0ffa585c415344ffa2"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "af4b44c5bf42fab70381110e84563ef2f86078f75950fb44c6dbd9163152e59a"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "f6ef52eb7906e08926a940ad85f20b65b5bfee7a8b02acb4f2592737830ed116"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "42a7029f45f78c20cc8d572fba0496e35d35ba01bec41c014e44a751b49afd05"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-api-remote-access",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-api-remote-access/-/dsh-api-remote-access-0.4.0-rc.2.tgz",
+      "integrity": "sha512-El2UY2LbihVVJVpslziZBavtELSkEuUoDKOuW68zHR+XCGTkWwX9igp/Lw38Emq5Db/SVBY+bqsOV3gETimkZw==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "external": [
+          "@deepseek-ai/dsh-api-gateway/client"
+        ],
+        "inject": [
+          "@deepseek-ai/dsh-api-gateway",
+          "@deepseek-ai/dsh-client-ui-renderer"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "111e41d68839e775206a810eb0902d1e3742a8940e327cb3e9ba7bd25d983cd7"
+        },
+        {
+          "path": "lib/typert.remote-client.js",
+          "sha256": "632150769e6dd160112384bb8d9b8dd7c5ec3bc5bd517c58e1a67a78f9dabda9"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "88fdaf154187bd6da2de430b5723b817ef78e367f241a8d7f81fbc23f7ffdcfd"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "a083f4074d1314983f82148d46f26f9b44a2b0db07c1c9c32e271405fe4d3af8"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "a7d0e8e60a434b05027beb81b898c80daf55f18dae01109bc600d9b6177506df"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "8b8422198f876d199425ccac1a5ab9610c1246a80f1a4be67cc58437dd694991"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "13cdeb5a099e4565934c94620e5e5115c049266840b48575205155a436467f77"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "b4b5487622b9196b5a946a5015e158a012501086d306e4f562ad5f8756c46230"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "e602942331948d462f4b0c34fcefd50ea7047673fd5b75b8ae0ff1f56f34d659"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "3c773950e47917ba4f1ef58c8c14f8c826099168278841247d2f32c8f308163c"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-api-remotes",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-api-remotes/-/dsh-api-remotes-0.4.0-rc.2.tgz",
+      "integrity": "sha512-XbT4+pGDSRgjZOYUrg6uS6HR/DHgmAq8tgoKgCh3luYE3bzkLZNiyFnhLTxXCcaxMswhpGYeQ3zuIc0YuNWYug==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-gateway"
+        ],
+        "platform": "web",
+        "immediately": true
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "006a5f3ef99736e31beb8928bb577c88f2505707ecb0382590040514d20ca43a"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "7d285507c07acf7ddb9695eae014a69fcaa8965150c091669a6107056b4e52f5"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "8bfda24f060f38ffa4244a78844f4e4a3f36a1b654d2a022a3458b7a1566f5ba"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "57fa5f04676fad18851df33326b7edec67c6274ff1bd9c8c2e751f9b83dd59c1"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "249b84d5b4ca1ef93d3d38650b9568df04a2c64365cd1620a5a7ddb545d09944"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "1c67a2a673b76d6c45dc09be7450777dfe0779ab8e7f23852e226f1bd37878ae"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "f7a14e87b2335e901b215a8274faaab3b182c675073e493ac2c84adc79316b03"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "43a32fbc1c138d13ddac8932e27311261c19a64f6299bdbd88225457836d82b3"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "89d18073b9173ae82919bc36ec9b81f0312ddadd35a803ce4f8266a19a7bd9e6"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-api-session-controller",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-api-session-controller/-/dsh-api-session-controller-0.4.0-rc.2.tgz",
+      "integrity": "sha512-/2za+x6RVLj6X62jACcHHPZz/C3G45ch9yd6b03kk6lCLLzMCN6x9z1Ca2iBGUBzzRRMX1TMOjMsPOewUtARIQ==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "external": [
+          "@deepseek-ai/dsh-api-gateway/client"
+        ],
+        "inject": [
+          "@deepseek-ai/dsh-api-gateway",
+          "@deepseek-ai/dsh-client-file-upload"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "fb4c040aaafa8a0105655cf23a030e021862918c732f175a82e5026b97d01600"
+        },
+        {
+          "path": "lib/typert.remote-client.js",
+          "sha256": "39b688351a5a402b0ba3e899d9c0d721d5f7eb519be3a9195648dce70418e9a0"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "73ce1c3990ec1ea35af6b243a9fa5867be800ac4a1fa8309dbef5d7dc41a1cfb"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "a05124e3b01484003ec99fe64620b1e609a712b7a6efcd73b8f58a9c0bf5293b"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "c58062baf6669e3754784af9886689e034dd4d435aeb36128c1bed9de8a9d613"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "af9a36e5b1ef16f7ed777aad2b41fb421cc08e2d375156a7a70336b983acb09c"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "e94b02462540256630a5cab9bf86e57499f013a8efacc8bb39e7cd8e8a984f19"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "8ffc93a8a3e243af7a10dfb61d1f976a06d17657a508eed9049e7d9734d335de"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "841fbc145bfdb0d8458c44c71390c6889e74eb44c8986602664f418ad80281fb"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "c075106d908cef46ada710dd96e7bad93f18e82b83faae7b784a275a914808f4"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-api-terminal-controller",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-api-terminal-controller/-/dsh-api-terminal-controller-0.4.0-rc.2.tgz",
+      "integrity": "sha512-WfZLanifx3aL3Nn6yfXxJX1Dlsg+k/sbUPIXfw4JvErLzsJTsI2UGsqcnbmIn4iKbTqWc5WNSo7bzdrqy6KSlw==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-gateway"
+        ],
+        "external": [
+          "@deepseek-ai/dsh-api-gateway/client"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "3e2f020ea44ddc4245b25b7a82e9af7e88ee1645372e92c9f9f46a3b40cfc5fd"
+        },
+        {
+          "path": "lib/typert.remote-client.js",
+          "sha256": "a6ffb49f77dd9595c29cb8c41a09048897bb1f349fbd7713a4d97541233b66b7"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "f568731888429d45aa98fbe50df6f328ffc8635991633d4a08c85b52202d1b75"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "6decb58e1533903d82ffaad28c41fca03092a01612b9c3af508e406adaf86b9b"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "0a789b7f55177912bc7d8e3709323ee88ab8d73e19d2523b56c35cf6158c4107"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "a3d4d3d03e3dc28fd8413a7199d8455449f69936d0c39d642d582e8f01bc72be"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "a0e88f0f64c7451c312fb70e7fb26bad82072de530aa27f3c8df8855dab81ed2"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "8672af71e7d12123ac823c0bf6955bb36a2ce5c203f77ef023b3c72b53df1068"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "d8e2d2841bb5b4f5e0d522d23ee804d828835105c810d79f8af6262a4d9e8935"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "971a87a950d0cfdafc34bf7127b601da26b9c0ce1693a46a0cb941a059c02eb5"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-api-workspace-controller",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-api-workspace-controller/-/dsh-api-workspace-controller-0.4.0-rc.2.tgz",
+      "integrity": "sha512-J2Qy8BYzI53pC+hSvuUsj2GyrQICk4zLHUyMXvLgBjooLvi3sNRC3xjNA0MR4XKNXXBMKgn1b2ujMEr2Y7QMCg==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "external": [
+          "@deepseek-ai/dsh-api-gateway/client"
+        ],
+        "inject": [
+          "@deepseek-ai/dsh-api-gateway",
+          "@deepseek-ai/dsh-client-connection"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "f522235bb946798c4ddb441b75460486d782d96f708caaa367756367e47e25a6"
+        },
+        {
+          "path": "lib/typert.remote-client.js",
+          "sha256": "b6fe61491cfa83693ab6c1258a2edc27a8548f7f07d4af0e2d95ecd9d08f4272"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "b130c1cbbe0e99c2bee6a481bfe5ee33cb17a80cc5e2fb70cfe3a4fb3b0138ba"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "482d78df02889f4078111fce8a16520e3d8d9a11b088a38b62036292bd9bf84a"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "1a98e89acec665b4ab854e33a7980c500a192e9606cf671a0aa2df9d342f2f6c"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "0b2d84e580db13f91b4b7010227fa1105923fd51d7a73694ecfbf4304327a90d"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "031b8b02e56a65c577f88e70ba6264d11a4813c6d2cc0101fe27562771e076cd"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "ac574c497d87fbcf6a24b9ff14abd45ce992b63ba78cbc5e557d5a3be9423a17"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "f327484b0d8981cf83a807acd20048fad7e11c20b129afd887f184e5ba6a4581"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "e2d68d7d5d911ab820b03fd7d4ff422e134914b87cb55a7f1c3a3f76cbe8b140"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-api-workspace-files",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-api-workspace-files/-/dsh-api-workspace-files-0.4.0-rc.2.tgz",
+      "integrity": "sha512-GGfJ1Yg2+0sej1CGvCvGH2ykqXEc4SvX9k8//z/YZOPw0CSLrAGwxy9Tmg2/2UMTgiJenj5n9ieLudYLx0Db9A==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-gateway",
+          "@deepseek-ai/dsh-client-resources"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "352993b3a6a8dc12ffc29e43ed7c2a2abfd2d9a6a7b9905a854230897f534c3e"
+        },
+        {
+          "path": "lib/typert.remote-client.js",
+          "sha256": "fe1313da76f1c1b0a39eabe643efef1cf59d35cb36429c8725f8f82f4a960013"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "ff1a969172d1f9a2021291a5e000265446005192d4e77368651ef17de17f9d92"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "47b66bc37290f3b2d8644007ba0d054c6006ac95c8a66052639f4fe6d9929e78"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "378be13890b52dd3b460d174e749072b8f9a73098cf84ee17b3da8adb7adf3ef"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "6f382ef33b532889822c3ffb403511de5bc325f70d1b26514481b8dd6f5d4a95"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "42dc560d4e332310f0a68263f8b3a5ff112e5e0a9f83b32ffb839fba5359218a"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "ae22a673c06af14b2c3342c81f8ccbf0495ec3a831d55034f494b16e3e2ab209"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "0b9e0b1c795ac8e161f04280afde3f7cbb8dca27a60cddb512d172e1cefbd80f"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "55feda5a981ffe2cbe2af7623641578ca36b1a0b4b7b34574f53073895d0c58b"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-commands",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-commands/-/dsh-client-commands-0.4.0-rc.2.tgz",
+      "integrity": "sha512-I0Pdj6arijLkUcYzEWTdSTrRYEts91RVl49tBZahUpc35o/gUjon9bUMn0Hf15C7+vZFqzEpDI4zKSdw4ynYDg==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "b7e865b356c1315ca65d0bed8f651b36fe326d5c96014bbbe6585499509daff0"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "b4469c84ed8eb8740e145faf1fd0ce3b6ecf6f3bc03e72fb13ec0d9565884dd0"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "e27d84ca0fc7311dbec9ab12717bd5e27aac8979dceb2f541cf22f8c80bee7d5"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "2559eb4081e5316bf8f72b8c7f3ebd4caa4736c647dd76d2202e54d34ddda433"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "e6d754c5f8c4b8f09828a979afaa2e3ec675418f089e0bc370aef942a9c6eb07"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "74b5840c569de6d8538995f0ef83aa5ebac7e0ecd13dd30c15118b26338bf89f"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "79309f2411f75cb265cd694f2309fb24a0378ad2310f7ed4b9a3a1ad07e4e890"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "790f32758aaa628db9ec6c99dd4386cbe2d0dd11b505a37b55965d35062cc6e4"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "3f6134c60b48424447fbc4d3c54afffd969140d4a3c333b5e2ed5ccd29fef402"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-connection",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-connection/-/dsh-client-connection-0.4.0-rc.2.tgz",
+      "integrity": "sha512-tIUu03RMmtFneYNEI0CagXH+HFxx7N1s8xE84AWwqjGGodYXESvi251qYmetUWYpNji6x7isahSIw4448QFzVQ==",
+      "client": "lib/client.browser.js",
+      "client_metadata": {
+        "inject": [],
+        "platform": "web",
+        "immediately": true
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.browser.js",
+          "sha256": "46e64ab672cb3ca611d23dccf579e005a93d96d4cad41b3696c809df0bcbe9cc"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "a82fb70eed734921bade04afc5020e1f813289575b9100c4a62f5affe1c463db"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "5a56253386fe2b3f49cf168788b3673cc2985b1b5833dca4b2302cd8470ca0ef"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "46c3b31ee19861b5c1b035ef3e9d9d8f4a192970a5b0907d33cfe8532bb29a9e"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "3bd880dfbac5dab442c5f82658bb1d0228307b09492c75d2a82c39c2e11c0d59"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "936a046e54429c9eec005cfe8a5db7dfa04010fa301acf7d2391ce1388bec599"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "a8f87e3814864f7287c99755612268625decce0ea4fca64174be58cd73e107ed"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "97630ecfeef7d5fe924dcb6d3006be12b00abce5145dbe10a82cad4f2afa393e"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "3738e489124919fb718ed19a7bc0d158fd10920d848e62a3f55fe7f5a845adfe"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-file-upload",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-file-upload/-/dsh-client-file-upload-0.4.0-rc.2.tgz",
+      "integrity": "sha512-8i4n2pSqbGSnagVUGonLgnnOFxjLHTpsbjvPSw12Du3vB/oIZ8nmDnpUY8ZZWHCOSMvnAAGgSHMLffVjZXIMBg==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-remotes"
+        ],
+        "platform": "web",
+        "immediately": true
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "f11ff8420f16e9f0b8ed3749332dccb03fd9c06deb5efb5b3f6abef8352b3638"
+        },
+        {
+          "path": "lib/typert.remote-client.js",
+          "sha256": "46e9a33b2cbc27eadf66dc6b71e2d795e53ef523478ee767e3cc8053fd721e71"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "8ad793a2881efc63c1e9a30555c6d8b96a57a34b3363f4b287eac8412c12bc29"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "420231efcca9c87cd7652830d16dbf7b11a37de5e1428f06395901ac3096f68f"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "65f1b6be4397b73b60aaaad4961ed0b3929e6d457df681677e2627a90c924aad"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "257beac381a861b0bd16901402b4bda172828ff36bd57ffc460fa58547479ce0"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "0e8e173eb27c471dae58d4102bfeac8bfc52136bc5d1be9fc8e9ed1240714463"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "0d1e0259864ad6b03cb72b8155446ff014247cd0e09ac99a6872c9dd552e53c0"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "fa794869c3872e0e72d5f26bdc56be01f827a59049023995c13481c6fe3110db"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "92f55257542472d2c19791bbbe819b2358a52a52d90882bc84809d34b0277f18"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-input-trigger",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-input-trigger/-/dsh-client-input-trigger-0.4.0-rc.2.tgz",
+      "integrity": "sha512-NQw/8Gw35TpqtH/jsnY2wvofzwLzB53N5jg5BnggrvV2EMd01PFskX0T8gN6JxrMJk1M3iiyBtl+5bWtzju1+A==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-session-controller",
+          "@deepseek-ai/dsh-client-locale"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "1619811efebaa562e2928136fa917ac2b342f3d1e3c712359b28124619c4774f"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "164be73cfa2d175685661277af46da63511d3387dc7f288c3fce0fc64abda54a"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "ee8dcea529be83e7610929b6296f03e09ec076e3930b4e3d058d3b647cebe57f"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "7749d59fa9c6180ecbe5e446a9d4fd3a5db3cceaa204a60c0bf143b42292b311"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "625b02fb202c1d16035d8a12344a82fbbcc92e316406ebaac99d7db8eaac8303"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "466691333dce0ab9e1e7cfbf100d7f01588e75d3f39ee76d77261fea1fac1dce"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "0602dc7d6aeb523e1a1743bfa266f83e2bad72ddc206326b41d85cdef8c339b0"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "ec47ff40277d72784df959acea0796047c45329043b56fa8a9d1956935aa0dc6"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "480927218cc786a3828cfa6aa06f1b415af6012eca29ac5e5e576c7a933cbcfe"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-locale",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-locale/-/dsh-client-locale-0.4.0-rc.2.tgz",
+      "integrity": "sha512-8bbXD0FvtZkhU9J2OjHMl/OxMUzrrJukTav/Tvxnl6gp32kbjGis7pY9HJYir3QOL7NMEuEX8ZyUbpyLRt01+A==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-client-connection",
+          "@deepseek-ai/dsh-client-ui-renderer",
+          "@deepseek-ai/dsh-client-ui-settings",
+          "@deepseek-ai/dsh-api-remotes"
+        ],
+        "platform": "web",
+        "immediately": true
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "f0d65a24e8a3e088ce9a18cb5d5ba90277e9bda85b27086ea677d7d6c99110ff"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "8972e424e55d480853142036f2c09368105a7dafb889968374d9ea023038faa3"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "93d6e5273c48c1419f930c8a99cf83390f28dd6967bd23a9b219e7c5bfe2f09e"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "fce3e452e9e4401bd791cfe74ef4e27b3de8523a2ec27af39190eb62eb74ed87"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "51ed85fb0dbb8967bce1fa7efc9ccb78f28ad385cd41e7a32118bae17a37cf66"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "b3b510e7ce32b70144347fe47d9ce9d73c3c761137c1319c14d1fbfbe7536c9b"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "4076ba584060a26a2ac83dbd2caebae1285e683a4adfa467eb11c3243dccbe55"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "1a8c34f5fc1dc3633622f306772db1cc8e4ed6f164850aad21c8b89d4930c67a"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "be82e59dcf840b150f2d2b53d655f6679a8b808c7b3c658a15e6233dbd724d1b"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-modules",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-modules/-/dsh-client-modules-0.4.0-rc.2.tgz",
+      "integrity": "sha512-doRG+JAryfoH2NN1R/h8M2hk7ijo3Z8+7mNNhmx0Wo7tQ5sxpzXjwPT1m1Tohg3Do963+6nnHhsJoAvYImIVNw==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "platform": "web",
+        "inject": [],
+        "immediately": true
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "46f3da56298203cdb0841bbd61f08a94b67642a17a05a86718fba7ec50fe1172"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "d1cd97542beedaab7885fd30ecd6cf731fe17eba6477a889eccef39735dbccba"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "a975cfde9abe70bce52febccba43fd1ff778400e54b3630967faa810fa7f950a"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "6a809f69d0bc71eddfd4e14c2b6c0b6e1c3785a65fdc3d53feedf0d79dd2f1fe"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "7abdfc5fa3987044708e5e03fd4f95516db85984f0714b0ac4a1a8f3189a95f0"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "8c9dcabaaff5fd58c9d1d5b4285664647c74ffe6b24ea27bd4f437183cbb98a2"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "e7b7cfe188f978cb352bfddbf6b9fe9230e58b5918bcc2d9a3f030b74067462e"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "cd2b92c3011b78e902c46f65d63328765cae371b088aa564affc10f19a318385"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "19e5f7ee70a3c30b69534df209fac6704b037133149875f3c5df20327b7656b3"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-resources",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-resources/-/dsh-client-resources-0.4.0-rc.2.tgz",
+      "integrity": "sha512-ECthxOS1bPanuqsPCFEzRUPL9DTvpSFyXI9LCaV1OfvQxM9EIyxy4xMvutHoEeVEZ+SoOYJR2+CyBOgfGC/2yQ==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-client-ui-renderer"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "8d5b3495323d68365a81a6c49a066760fb3b7fe6d3e288c5b8855d517022c6f4"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "4460c390fc11d638fc15a0986e37b116477bad193302a815587f63bd5b039880"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "79ce1e01644661c8904e0c17722a065b901175838b7ae6ce27d35f9476c6512f"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "72cbcae1d11d7d3c4a8c0debf7962b299eb15f531da9180b86989df653215a27"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "eece8bc554cdbabbeab58d038105d570d0461347d18fb56e13e9f5918d3eceea"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "920624f8f16dff495ff305bd6f7020ed531765da6e1c7bb1c12ff314b3a5cb37"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "44e055721a0b30c45aed0b93208c1d9966e9f20735b90ef9bce1482e5adf004d"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "9ce9f35938c2783246674c9ecf3a078f7de0642bba705807c803d90726945cec"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "383c5fe706748605130cf175ed4f9eb3028a02c82de4a5ba0eab91696bf8bfcf"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-shortcuts",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-shortcuts/-/dsh-client-shortcuts-0.4.0-rc.2.tgz",
+      "integrity": "sha512-qBU4TJD8e7nc+j71iFqk/Zvya8d2QhyLH8K0yQt0x6CWMmzuntbsWbJBb93A/e2X9r7ROw7OT9dws56BmBwUJg==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-client-locale"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "be6536ba4052d37adb182da0c52f1d2ec34b5b1f620eb1f415fc0ef329747327"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "5a18abb512306905dc34e85ac3c3a5bd8a8244e360adb8647144dc69295fe274"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "ea4c006f7c5458da4b3d588067eb690c6e762ae8dbcd7ded0a538e621a67c79b"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "35ab68bbfdd8a6614b52b7ff574b8a2688130daa167fe029f879157a752503d7"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "6a31e4f7a9d62b6fccbc51030d73957928841d723f8051c3a6bb3a1318beea16"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "02bbd65472d49d42ad6e139b36551b5ee99513b56ea2e4c3cbce3669cfbbc9c8"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "d03f6cc24b1dc288ce45636fc5b01eae72c1b255acb9ceda58d809fd7c02f7cd"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "90e0e3c0d159ce11f95e6c9c57830450c69320b1c5fffc3ee181f484c6d21ca2"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "2d4076ded159a9708d2cd0fa2e2ddc5508f7a3d8569c2a6658ead10b971f9620"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-agent-preset",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-agent-preset/-/dsh-client-ui-agent-preset-0.4.0-rc.2.tgz",
+      "integrity": "sha512-meGR38RjWa0GMkH3jM7em+8WE2MNxYCAUH7Yg+L8ULN8SNr3g83JwjgyaQ3E+VhY8T9uaaIYqlFLrAJvkczH5Q==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-session-controller",
+          "@deepseek-ai/dsh-client-connection",
+          "@deepseek-ai/dsh-client-locale",
+          "@deepseek-ai/dsh-client-ui-conversation",
+          "@deepseek-ai/dsh-client-ui-session",
+          "@deepseek-ai/dsh-client-ui-settings",
+          "@deepseek-ai/dsh-client-ui-workspace",
+          "@deepseek-ai/dsh-api-remotes",
+          "@deepseek-ai/dsh-client-ui-responsive"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "5ddf84e070a915d4ca23fe328bcf19924bc090e6c443d74ae2746e06d04613b7"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "c9122cdff73089de1c68c20f1871e0db99ae50d5cf2d80748354097ce967cbbb"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "36da12f60aaa6f4bc160cd2faf0cc1369062f8dd6ec2c356f269d8ac44fb029f"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "7551260b379ca7452d395e26f880925f51243635a65f449f284eadd298db8fae"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "6ada616514307b3d8a009e3c02b01791d5adcbaceeee142f168becd658f392b5"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "3478883df3fba5846935bbab3b635366e95d5ebcd609b9e27c6b40e483310563"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "c45802138fa9841ddf82c8ab206aee9297e483f12b7083ef15070f5fa4ab67d2"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "b9c3ca7e9b1fa7ae2f8e9e2f7752221cba03cf17d152ec5b6443f759dabf5504"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "d80c77168eb3d67106fcd0504b13e584c02d77530ef76b50fd54eb0c7f49df53"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-approval",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-approval/-/dsh-client-ui-approval-0.4.0-rc.2.tgz",
+      "integrity": "sha512-UKtffyKlF0E5n7fDzhDsD6LumyKfWifl4c8YhGnPSmKl/KRPJZtdB+61ErQPbrCBXxlueKZQsLikUfcE0dBs5g==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-remotes",
+          "@deepseek-ai/dsh-api-session-controller",
+          "@deepseek-ai/dsh-client-locale",
+          "@deepseek-ai/dsh-client-ui-conversation",
+          "@deepseek-ai/dsh-client-ui-renderer",
+          "@deepseek-ai/dsh-client-ui-session"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "48050c6c8b70d90c90e4d1beed47142f312287a6fd56a21b95b538d07cdf92f8"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "c9e9173a8330b929c652e960a34315e684b014713a3f826996ffcf401fc49c2c"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "fdd19d0ba3810c83e9318f23695a27d7733a688be87ec103a1e5cf661a645908"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "5e10462d790a2e79d5aed09cb2df14fdbc792f4b7d092129a14d4e3c0677bd3f"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "ca7fb96e330e40cc148887f1a46cf64ac0b053387e0d83e25ebc42cda99b6c91"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "5f4e20ed645b7546e7bd870c1792e649ec7a77767b9cddac27d9b25fd3e85350"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "60163e43618c64ee16aac3d728563ed4fedc012af9c85d167a4f95afa7cda5e2"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "3e95d85ff9acb443493ddae56ca0497b59fa6cf5bb714195339dc275080f62c3"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "0131ba7e4cdf73fddc6970b4f76760d8b0b9c4a2af0940913e92395be8a99d60"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-attachment",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-attachment/-/dsh-client-ui-attachment-0.4.0-rc.2.tgz",
+      "integrity": "sha512-AriLgaCoAIW5f4d314a1OnvlRX7BbO0urgC79zEMUtsekXAViShBjKBH+952tVR0G2WCjPZWZ8Yp7RKCkS7sag==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-client-locale",
+          "@deepseek-ai/dsh-client-ui-chat",
+          "@deepseek-ai/dsh-client-ui-conversation",
+          "@deepseek-ai/dsh-client-ui-renderer",
+          "@deepseek-ai/dsh-client-ui-trajectory",
+          "@deepseek-ai/dsh-client-ui-tool",
+          "@deepseek-ai/dsh-client-ui-file-drag",
+          "@deepseek-ai/dsh-client-ui-context-menu"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "f072696c683aada819d2864a0be2b3dd7c24cbeb2ae1566e0650271c522f81e4"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "2a4bed8db1cf25891ca5b688c51bc7e6dbc86d730300dc097918579684580984"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "547ddb7ec4de6c3756090eb61074183f48a24582b3c1f153ab1a465ff45b813b"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "fbf48c020a8b8737825482c51b7f92eb3fa42c62dd4ad4874fb12c480f64100a"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "0e16c19ee706a684e7eb0ac6806fa34df0d87699b62fcf8baccf4cefffdff92a"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "666edec0e15c192e567dd707aa7e68ff5da31ac99da6d53ede1adaf1d917c161"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "345d5163f8df1efb108cf9a3a3bc19722817aea58807592dd9af13418f257759"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "365951767d3f6c6bf236854a6c32f12d474ccbb58450f2d50850cd343d347d29"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "31597b9f394bc2da71e3bf3153b34c7097add632ac9f1f4e0c431c28106b2c25"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-chat",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-chat/-/dsh-client-ui-chat-0.4.0-rc.2.tgz",
+      "integrity": "sha512-+zjeE/HiML7mB1ObqoDnbZrkowRKDK7kVhtVxjGwKSxyvdUezO8BumK+4OqKoxTItkWneMEy/R6Nx1+J86V3AA==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-session-controller",
+          "@deepseek-ai/dsh-api-workspace-controller",
+          "@deepseek-ai/dsh-client-connection",
+          "@deepseek-ai/dsh-client-locale",
+          "@deepseek-ai/dsh-client-ui-conversation",
+          "@deepseek-ai/dsh-client-input-trigger",
+          "@deepseek-ai/dsh-client-ui-layout",
+          "@deepseek-ai/dsh-client-ui-renderer",
+          "@deepseek-ai/dsh-client-ui-session",
+          "@deepseek-ai/dsh-client-ui-settings",
+          "@deepseek-ai/dsh-client-ui-sidebar-right",
+          "@deepseek-ai/dsh-client-ui-workspace",
+          "@deepseek-ai/dsh-client-ui-file-drag",
+          "@deepseek-ai/dsh-client-ui-context-menu"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/assets/running-whale\u00402x-06738fa29b2f.png",
+          "sha256": "0fd990d118113d19af7af4480f2b55d610b103451a08be6f7bf5a146823f8bd3"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "d8d4e6783f61f727912cf0df6cd23642040188adce3935451853ee4c95371cd2"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "cbb559350420439592f4057cc0ba462e05e0d3e468c3940ffb0e198fc2204b7d"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "dd954b7c25d13af58dda2b3f4fd054422655147681de65b19aaa55ce3fb62b99"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "e3a13eef0eb4b0d92289aecf8c4e5ef5a5359b0aeba2709972ff98ee555e7408"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "18ce94d585ee07885fe7b4339ee661ee8763db736c0d387f755361c32f168a80"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "5cfde81388bd56cc25cc1341bc88608f97309d790ed468c51cb63e2151434822"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "93887b47b9ec9c5edb9810a4cab8647eb8cb834f44278becb3971b5740bfd81e"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "5678613b3eccb85bfe7bc87fc86ca2643529095da3c3dcc30eb10e4a20446347"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "6f70e7d2cc8229cedf6d3142082a319f0d2b74d6618ca841fba6c2eb3b30f8e5"
+        }
+      ],
+      "assets": "lib/assets"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-commands",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-commands/-/dsh-client-ui-commands-0.4.0-rc.2.tgz",
+      "integrity": "sha512-nNxAOPuhKdtAMjg/R/k4cwWOZMmbA6ip8WVwZaYfc0f5esYW6wmP+GCNi0UxZ19+TwHByezMUxAOV9LqPsHvWw==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-remotes",
+          "@deepseek-ai/dsh-client-locale",
+          "@deepseek-ai/dsh-client-input-trigger",
+          "@deepseek-ai/dsh-client-ui-conversation"
+        ],
+        "external": [
+          "@deepseek-ai/dsh-client-commands/client"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "45eeee149276894d5decf6b89248d1571c81de28e790c94049909b04c6347fac"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "74f091cdde6b5f014b287bb4bebebbd70e39d89bd7fd15537919a0365b3f6394"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "298f340e5e502afe1cf52a3f87272352238b0a331d0e26b22fefc30fc601fd81"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "41c1b6e6c2bd3865eeb99cee242710ed81d06a86e6ee22090f7f61494297b335"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "29c2472029061bc399832c6b6fac7367e930190dd0761c229d5c0f5c9576285d"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "173e20a87914f9629dfac1621ba7aeb07b8d384fa5f65a0aa47bbed9ad437f40"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "e2e638c8e7a16632c7e043cbbaffb0b90fbbcedc4496e64a6a92919c1abc2a96"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "5db7960ce8327108ccb4344fd13158e44df981a8cc3cc088b6c8be709c3547ae"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "83e61a783fb10db9ff13381d284bec2009214754dbc48d17d27651fcd17879e1"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-context-menu",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-context-menu/-/dsh-client-ui-context-menu-0.4.0-rc.2.tgz",
+      "integrity": "sha512-DLJmASn8TQFK0zrVn993prmzgfAHfOlSAgmuYPSlo92WlZ7JaUzGjnaR6ijSfQRHSIIPkcgyEOXOaNTxxHoOSw==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-client-locale",
+          "@deepseek-ai/dsh-client-ui-layout",
+          "@deepseek-ai/dsh-client-shortcuts"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "0ff8b192317911c460207fd1f17bd040849ae29c0fbdf348472eee239fc8a91c"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "ecf2454d15f1a25705b88c87f07c9cdedd7ad108025736a2fb668601334aaca9"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "a0ee978c405997a4d7f6b5cfab34800c3b3d09edad4f2d4de0cbf8e71928945d"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "c4fc8bd67439400f58ba1bbb4704c1a4cd1f37c978ed09c2f9dc5f4d91c5ebb8"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "28823096bcc550a78be89edf5edb3f4eb13d7c392515353936bf06d2e7069364"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "e9d65f70de11f0a25137d91342487cf303df265e3f582d1ebbde36f12bcb0822"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "1861af3bf45826ee5ed3a7690f0460629edd62fb550a717cffa02516d0970822"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "6ea8989305d1a6277a5299c4f46acbf6569f1a953ac771de532cbd0f58e9a333"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "693c3926ce473cf2a1b0392f484ced4972b893bda063f24f4591ecf387a52fd0"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-conversation",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-conversation/-/dsh-client-ui-conversation-0.4.0-rc.2.tgz",
+      "integrity": "sha512-Vd0ddtszp9bRrOPPQ4i5VBA/vogMy337Tf+y1pgvHG24gyFDUqtXPQ3w51Hah9Xa4mnYvaGfwkC7P5yOhcd67Q==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-session-controller",
+          "@deepseek-ai/dsh-client-commands",
+          "@deepseek-ai/dsh-client-file-upload",
+          "@deepseek-ai/dsh-client-input-trigger",
+          "@deepseek-ai/dsh-client-locale",
+          "@deepseek-ai/dsh-client-ui-layout",
+          "@deepseek-ai/dsh-client-ui-renderer",
+          "@deepseek-ai/dsh-client-ui-session",
+          "@deepseek-ai/dsh-client-ui-session-status",
+          "@deepseek-ai/dsh-client-ui-settings",
+          "@deepseek-ai/dsh-client-ui-workspace",
+          "@deepseek-ai/dsh-client-ui-context-menu",
+          "@deepseek-ai/dsh-client-ui-responsive"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "47a2b1c12351252ed6944700f9a634c63b887147063f07fd30f59f654a5d8edf"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "7a1c64bed75181eaf0bcc97e00363c8830a5c70b78f3813f984437a7052b88bf"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "3d81012e12d8c2be5ceac79c4fb1be44abb01b15acc285207580e9ed4e9e47bf"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "9810432f84a42d342b9f370865d91d8a10d3bd653e60ade4babf1a33385ed9e3"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "1a9f3050c4eda478cc802e57b5407b79c0a39cd2bcbf7d1d2ab3412c3d8c34ff"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "769483c094eae2f27103a83676d4412786ee52b7f3e2569936aca47b639ac664"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "931ff0ce9f4ad4ce342a423cd4f4eae209986e15d5e5cb762227556f3ce9ec20"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "66c8c656b634854cb72c9d31f862691128c34a02bdb9cc985c686284c9c5b5a3"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "997c61a4abcf811a1cbbdd249a7ed1a2adc74265bde7587eaf7c6c4fa64de75d"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-directory-picker-browse",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-directory-picker-browse/-/dsh-client-ui-directory-picker-browse-0.4.0-rc.2.tgz",
+      "integrity": "sha512-CsASHKHt00sgfpiOhZQLw1Arnuenp8R7d/U5aVrCp2pi1yJaoc+a4FLDKyv9mLcPxjKy4PJYi3GzouKpQCSK9g==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-remotes",
+          "@deepseek-ai/dsh-client-ui-renderer",
+          "@deepseek-ai/dsh-client-ui-workspace",
+          "@deepseek-ai/dsh-client-locale"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "737959e5cc5834ed10a69a44f145aff29c59362409345732442be535acaa34e7"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "a16fe20af65244c28b5f0e0f5ae9308477fe5b4711605f5b342eb0d8d31fc663"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "ef1acc7207899d50943e668ba16726e90462b952f04f0c6b8f9166e5072b8fc5"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "527303c61c33a959515c05650ea122e634998f7a6afedff822d9575ef70d5e4c"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "50b66a11baa2fd472a72e790d260f7a3c8f3b168530b9cbbf39c30de40bb1d2f"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "8e66594a60c34a344f0b1168209d45d7483bce5abe4983446d0f792a9a43d4e0"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "a9ddb958b1bfbc9df8ab8a61df5482aa4a5557f0c03bd6bc61feb8a31ef9a1cd"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "7c1a8662c31b7744e9bdd9e92bfc9e5100663c29de2f366121a154d57bc02dc7"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "755c44a8b420c22e8060c5adc9072107a359706adb696a1ddba6a2783ede61ea"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-directory-picker-native",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-directory-picker-native/-/dsh-client-ui-directory-picker-native-0.4.0-rc.2.tgz",
+      "integrity": "sha512-cvCtCHlbjKi5eQVpROdMS3Rf8oej65OwFJQxpLIcNnouQuO3WKnGMZ6dX3+1UY65CKEEtmtVkViRCBYr1G0LZQ==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-client-ui-renderer",
+          "@deepseek-ai/dsh-client-ui-workspace"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "e956d08857b7d8c5aa3ad9d9d6c6a1d50416ce6e70c27a81403347197dcbfa75"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "9dac3124e262d0eb50ea704d6c92cdd53411e0a4910bf27e9ea2aeca3650f71a"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "323e3ba96ba490a4eeaa11d8f4bbac7819b3081b75c832821e56f8097a3b8908"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "d8ffe44cc945398c0e77d1d44ba528d8fc94511c79f0a6cd6d6558b2627d2dc6"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "cbb100f215b183585656a4b9a1b17a8c45e6558f0b926968a08e877233c3bb2c"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "aa4e989ecfaafa6b6f7b18991e1026e4a3c765c4a710e70bce0b513b2aab0dcf"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "f1eb219add37b476b030b22107bfa0b36f2e9e855023b6813bd1f4ad773749d1"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "caf8628ad0544449549e64a2e33f680817fb3b8dfd24d38d2f9f3e673e35696c"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "689ef9892569bdee5378725f420bc639da2d911108e6f4573f5260dc48bda1f7"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-dockkit",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-dockkit/-/dsh-client-ui-dockkit-0.4.0-rc.2.tgz",
+      "integrity": "sha512-Hp3Ct2GlD2smQGYAXIl2zR5C+ZHRJ2bYQGv1PBvEJkF7ImZ0bh5iNbMHw0W2+orDzL+PM7fPDF7pntAhs+CzYg==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "platform": "web",
+        "inject": [],
+        "immediately": true
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "0b67d075c46473dd5e955d6f58f0adb92a01caff5583f4a4a377a411df686b58"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "018c006a63af5c3705677759f86dea6a80f828201aa5b226491a190485b0be61"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "73801ac9ce273b189a0a12502698fb18693263b7bd57f55ab8c13b04a2672e15"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "53db7f06095cb5fb359e1fe6e80ca7a71cc8003bd7e23a10facaa415da72f60f"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "f0dbaa6337c9c625da49c5e652e1d80db86e4fd116da1c2981209c12f292ea9a"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "c42757fa2ddce5e38ef1910e65e34f11c4ad4f15a536307e3382d3a2601f6c0b"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "f30a1b1b119608ab40cb71c9762becf3134931ab59bf5c84e622f32409c2c667"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "38465528c8964c4cae873cff1184d05b04174ed1f214e48fe0cbe29deaa345c4"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "06bf74f0c2b4dd3384daa6d5fc4e362f4307f55a0204404881230e6d0d10ffc3"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-entry-customization",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-entry-customization/-/dsh-client-ui-entry-customization-0.4.0-rc.2.tgz",
+      "integrity": "sha512-EEHO0DFDkONCcTFq2WLu0UDFb4rYPeoYFYBib1cGoG7Oz8PUx8mk8Lkv4sbQzzPpjAzQdWjq+fz+YSk239jrew==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "platform": "web",
+        "inject": [
+          "@deepseek-ai/dsh-client-locale",
+          "@deepseek-ai/dsh-client-ui-plugin-manager",
+          "@deepseek-ai/dsh-client-ui-workspace"
+        ]
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "677e3fa9157e5033ccd59f08859516e3ecbd2787c2827074ffce089a67951a4e"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "efa524404d4e683360c8e96604cbcb40097fd8f25c178f8c54fd8467ea4989be"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "a97f9ad0e047ee9274300011c4f7c8629a20b3791157714e3d7ea7c8fb5b72f2"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "fc4fea6a7cff2c1d5792e095b690b4488ab6cbebad349fdf8d66fb380fd55987"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "7e2d1987b486ee7211968e5e40fe6959cd71b35ee2dadf7412dfab76bba3fccf"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "8e8b8aeed5bee63b19d3e801d65a4b41bd073cb9d94bba2fb2c6ede47b4b2ec3"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "e2970f6752634b3c93cc8ed87f83c8a566d4feb591319fa88d5b6a257e5ce7ea"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "4c4897c1c1a1f62321695ee204934b7c3091fd071688da7cd37416245e5536ff"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "3230129b7fa0962f64714f6fbeca4c21a3968acd924f0a66a5c76659ab0ac3a3"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-file-drag",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-file-drag/-/dsh-client-ui-file-drag-0.4.0-rc.2.tgz",
+      "integrity": "sha512-6VTi529v+4n21INQ6M0Ht/QQqXWYc3lGOlA5BtEyRwXdRgXXYOwbqpIirZuDLuYFePiwO5Zxs3oHLWrBIL8WoQ==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-client-ui-layout"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "0788fe71c2ace81ef1f21920e2be7797c6271b6e8db4a70ece90edd742c4c315"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "88943739f49d663fa7fcf864d8846b5d636fbeaf48f7bfae5b8c2ba8eb9c83bd"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "bf6612207958b15c1ecc853154d3245b61b86d9a6185a63c9310808c3c362ad7"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "35f84f171753e359741efb53e1c8a90dea473bc5d6687ebc7fdc4bd277241d8a"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "cabff9dcb914d698c6a12d6af5b00ed821538d07fb6d024e4c96705f0ca39e98"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "032a62fd6b82de877564d703199e95677cd8760fcd4c79f6a577859ea3a2cd6a"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "fc8da8fa57fd79857d93f8bdfce1ae7308cf3d730ba9dc83fe0faa3fcaec9468"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "0187cff5774ed3fd7b3146dc40521bf6972b5af924281c729fe8509c8c6241d7"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "9c213b4cab2979e9cb398834300de822ddd74610649d7bfce6a6be9fc0eb2589"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-input-trigger",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-input-trigger/-/dsh-client-ui-input-trigger-0.4.0-rc.2.tgz",
+      "integrity": "sha512-HPds8nMzH0dbvo/gGvnnIcZ24OdNjGsWcFzbdV5uucTF6CnTRWGautKPfv6Z31yMdGIud42hZBx7yL8RlCbvmg==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-session-controller",
+          "@deepseek-ai/dsh-client-input-trigger",
+          "@deepseek-ai/dsh-client-locale",
+          "@deepseek-ai/dsh-client-ui-conversation",
+          "@deepseek-ai/dsh-client-ui-renderer"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "ecb00bfc41f5f7c07a3726aa56003b7999496c312d9c7b9d057e209589cf5915"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "d91ebdc0f42cef5a6854c47e00cd94bc270f783b53f0562c7b7f6414b1b301d4"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "ed3968bccc54bbd811cdb00a83eee29daba19ab726514580f4e0bcaa50817fae"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "be22035998b19809d9a72666d6fd131fe649c0e809223b924025dd4635941b45"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "17d1f3db3a4c6e53cf67f991743c4b6c0539d21891a4d34611b775eebc76fdbe"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "1c417b1002df4ab4b8b9435e99cedb304da7e9899bbb8b5c24d50c201474f491"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "83a3fa663d4fa9b1d27c31787c494d1d72861a858cefd8ad6fb644ad96f486a6"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "99d5c965ea5524c30ea14b29a5d6f6063e86af32fee535c9d059eaced128c351"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "71cfacaa8143486c5e6684f3ddf5fe0503801b3f5a02f51d8e57cdb470011ec8"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-jobs",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-jobs/-/dsh-client-ui-jobs-0.4.0-rc.2.tgz",
+      "integrity": "sha512-nJiG5cSw9Nbb/SKvgriCm5+SDZMXgIChqSpVGk1PbRsWlYQQdpdeHQWP7uIpk4bJ6tqr7i+5yFIxKsPQpPrJiQ==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-job-controller",
+          "@deepseek-ai/dsh-client-locale",
+          "@deepseek-ai/dsh-client-ui-primitives",
+          "@deepseek-ai/dsh-client-ui-session-panel"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "a24ea790e2e3c17c7e9eb4f844aecdc1677785bc5fbcd6b1ea60050967249291"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "1e5f98eb0174ae1ee0985731e15b6e3cb8c677544242176ba8593ab266024d4f"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "30fef79f896ad63b3d0c3c9f8c68cdb33d281a378f23636da98bf43ecd1e1e01"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "cc57be2d034f723bc5f4171be84e29662503972964d0ec9f8067a8888ff9d7bc"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "5e2f7e7cb214ed96dea3a1e083af87e2032d1f5e1f45d51ade49e09074b86b36"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "8ad0f1b3cc5044230acd9d11dde1f4c0be1070a9eb0c7c9f83da67b052bdaceb"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "f9eaea98aca055a40e1b8c5abde10dc2fc09199a0a25cb0186221563f2d606e1"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "735dd1146283c76500ee9687c0656d5ab04b1b2b46104d831ca0e2a0a31c04bd"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "e6888436282432d71e7922fb2ac60b57029c4166422f8e7aa420bce8866d77ef"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-layout",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-layout/-/dsh-client-ui-layout-0.4.0-rc.2.tgz",
+      "integrity": "sha512-CSGoP9en2zgG2PoUvcIe9oRW1WAdMJHtvw0Z9WHM1+cf83O2H8uzL/7afHyoEhxnrPbhqcAQjVa3X9u3WQFc9w==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-client-locale",
+          "@deepseek-ai/dsh-client-ui-renderer",
+          "@deepseek-ai/dsh-client-ui-session",
+          "@deepseek-ai/dsh-client-ui-theme",
+          "@deepseek-ai/dsh-client-shortcuts"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "03a7a568907c69d84220ce81790186abed1b621568b39fccb2715e6fd8c214ed"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "0a40d1e7ecc27b088c8f66096290d8b3cc2e92a45dfd55600be0aea3cab25c8c"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "1a4ce22bfa3e829cf6ef58216300faaae89b6ca4e3e4b53034985cabbe8aa11d"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "4c38f11b737eee930372cd0c14bc92243aa902646c419e248f8f9e10575b9e82"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "83a98d27255f65526c1880872281f2dd8dc37cb560680aadce0a58667082165b"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "dc6d25eeefa824828ecbc49b7b03dcf73919804d497e3a303fcfb456e79c228d"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "7fff1e79f20188d4329c6d968b08f3a59039d1a494ec6fc97961f56dd71ab1ae"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "82e99c0c57cf2d062a1bb2eafe447f61f78520b6ce6216baecc7c4aa96493495"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "47deba1a4d2ca3db4f4742615c0f1f734831b2755cb69d378afdfd9bb1ad9c5d"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-model-selection",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-model-selection/-/dsh-client-ui-model-selection-0.4.0-rc.2.tgz",
+      "integrity": "sha512-k5eVDTgtTzbhlQdTE9+5S9JhWGfvRW9gCx/3GDalONxCSH/JrYrM9779Ns0CiHhLJFwQBchfuYzSJ+zQJCNHeA==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-session-controller",
+          "@deepseek-ai/dsh-client-locale",
+          "@deepseek-ai/dsh-client-commands",
+          "@deepseek-ai/dsh-api-remotes",
+          "@deepseek-ai/dsh-client-ui-responsive"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "f7e71fb68b0b0eb3bbcc068350d943ff2a1a7a50413f3017774b8c0b31146691"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "d2379cdde36c0d97c5e1edbed6273ee2142df29d8ced913f8706ef09742c86c8"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "6c79d7cd3cd99a3c17654f488d9364df441d48fe679348c2fa5745f70eba8cf0"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "2023d7d36ff7cdf379906270d191a65e8cc716adbb063a4d48078407e43e613a"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "d0cdef5ae4c131d5eca39bb0d7da15d8513c4a5c9f0ff6b1ff6815705363c0e4"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "29b4ede6d37d470ae2b1582940e37d936962ca138336920cb4aa08243459931e"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "af500f31580be7596b05a803969bb55d180682b27972b020dd5b112d5a6fdb54"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "2d49071c01ae568a66a4f5bb85d7ca1d2eeba3ddd62df62ee07ea28a221a241e"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "9e439d00d7c4936d7c618a2b9fc020e8132e36d5b3f8a7051a26b9e69451f01e"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-permission-presets",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-permission-presets/-/dsh-client-ui-permission-presets-0.4.0-rc.2.tgz",
+      "integrity": "sha512-lYRJO05isFrapItJK44Qrg+293RYHFHmh4LBIOOavPsuMps7DFA3Mbro/M6Q96/ROBJY+jSjMmkBq/FnVtBF+A==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-session-controller",
+          "@deepseek-ai/dsh-client-connection",
+          "@deepseek-ai/dsh-client-locale",
+          "@deepseek-ai/dsh-client-commands",
+          "@deepseek-ai/dsh-client-ui-conversation",
+          "@deepseek-ai/dsh-api-remotes",
+          "@deepseek-ai/dsh-client-ui-settings"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "847993a9e0b22f76116328b527070a0db6ebbcb3a9f996fe671f11871c835e33"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "e5258cdc6c0408ae179d916a7af6d72b437d8eb93a1f73eb3988ab248abc81ed"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "47542db5e09bae0f9c47caab1666b506feac05a6d28ff67ca994e7f25453fc05"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "7d24d74e9135833b9afff3bd8083e293f473b5d4d96250a4d309fd15002777d1"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "f67fa7451881c24c94738139eb191c31075261ae969c679abe29a928f1e38855"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "9f1a678b1aa0db6ddec4b7da3e198669ba300c9b3dc7e0c6fcc53f486c6f8d8e"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "7bf06ee3bb97e0e21e91758fbfae28707dc0b0f700d0292900d206fdcb721dd9"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "c3d4f947a01c25d0925cb4844712ae2f2a421e5ab2cbfceb5f9133f18f00e5bb"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "79dabfaf46045473e990aff7f3d734bc92fec9063df75795c0df97e89ff92828"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-plugin-manager",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-plugin-manager/-/dsh-client-ui-plugin-manager-0.4.0-rc.2.tgz",
+      "integrity": "sha512-ZN9O10nHSfzdOM/1vCsxR/7esoauGOydxh4jcxTVoaBaytAYm2cKdn8ojF8Guxkox7q2BrwHyDbhsDJqIZ7Zug==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-remotes",
+          "@deepseek-ai/dsh-client-locale",
+          "@deepseek-ai/dsh-client-modules",
+          "@deepseek-ai/dsh-client-ui-conversation",
+          "@deepseek-ai/dsh-client-input-trigger",
+          "@deepseek-ai/dsh-client-ui-layout",
+          "@deepseek-ai/dsh-client-ui-responsive",
+          "@deepseek-ai/dsh-client-ui-sidebar",
+          "@deepseek-ai/dsh-client-ui-theme"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/assets/plugin-manager-empty-dark-e11887df4d60.svg",
+          "sha256": "5868bfe06456184ee765cbfad2f3c0009104eae1d234e28bffd3336c1390dce1"
+        },
+        {
+          "path": "lib/assets/plugin-manager-empty-light-8f7c3175b506.svg",
+          "sha256": "d3705266b75a357878237aeb28f6cd367104ae971d250db5ca51b251dfbc0c5e"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "840eecfb308c5f6884b806c124cf1e3c73b6e8a47c8b8e7a5b738c1f0614093e"
+        },
+        {
+          "path": "lib/typert.remote-client.js",
+          "sha256": "015c51371fb5cadfc7ff1f5cf3b2a64a1efe9a79c0e5838a34f9bc9f1e13cc1f"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "5a9293e62aa381d631cc17d9a224a58dae298be8020022e742a3977e0a5c194d"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "b1fe910ce6f3892203b45a592cbb7b1886aad9eaefbce56470d754b0c161f51e"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "6ac6b90bfc8114a72f4ff360d399ca0de67369c7577d719a8e1023bd741883bf"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "1859aecb7bab6e5ec61025f147f99411b8decf998f0b8441b3ea4881d7f6b895"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "34ca9a768a1d94aa2217aeadd087108b47c67dcf34cbc341cd12d252676be70d"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "d9dbb7cd211bc7a9fba791fd590824079c8eeb99448bfc23fb31745719a51aef"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "bd3f231ad8d6d58ddc4eb9d9e784635565a388063399bd91524fde787d735301"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "bae99fa8fc506957bfe55e872a6dd6ff357cbf74ad0b0bed2e09565cc849018f"
+        }
+      ],
+      "assets": "lib/assets"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-primitives",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-primitives/-/dsh-client-ui-primitives-0.4.0-rc.2.tgz",
+      "integrity": "sha512-wujOJfM9zc+UmSThrbazvmdpdiF69J7IWhsrSNZ2TH96+p+/HqQwiOLKcxLaAqVy3qbirhykveZbAS4Rr+UwjA==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "platform": "web",
+        "inject": [],
+        "immediately": true
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.asciidoc.js",
+          "sha256": "52e695ad6948beab0c413e47bf97f23fbd32a24363518e8bf93fb383ca8547ed"
+        },
+        {
+          "path": "lib/client.bat.js",
+          "sha256": "b27ff33b25d46eee685a242862fec7802bebe8d66d6d06fe9839ed377dd30702"
+        },
+        {
+          "path": "lib/client.bibtex.js",
+          "sha256": "cdcb4df2a6e3977c2dc4520ad0337511ffdd5f5046569bc6c5a948495c8a3b0d"
+        },
+        {
+          "path": "lib/client.c.js",
+          "sha256": "d5e6b84652f5cd5684b36e359e1f892d291b4d3cf5955b600eb66dfa2d8ac87c"
+        },
+        {
+          "path": "lib/client.clojure.js",
+          "sha256": "04f428d4559df0ccd0c2570bf7d50d605f8bc72b5372dc82601f0f8881b6bc31"
+        },
+        {
+          "path": "lib/client.cmake.js",
+          "sha256": "3231d643e747b493b6639204a8f2c6ac674ec8d862c59df17fe92d8ed87cf5d2"
+        },
+        {
+          "path": "lib/client.cpp.js",
+          "sha256": "3b15db3a9e62c9627289a007c8edc5bd85b085b19e901531f4d804438a9af26f"
+        },
+        {
+          "path": "lib/client.csharp.js",
+          "sha256": "a41c9e5c9dcb470b3e38c4cff017ddacb402728c29a001ad6a0693cd9bf8d232"
+        },
+        {
+          "path": "lib/client.css.js",
+          "sha256": "84de965118f06773648417e74e1f09c8cc3c3055e29bcffb0c8cf9dee68b8cbc"
+        },
+        {
+          "path": "lib/client.csv.js",
+          "sha256": "7db41d98f763f8a391ac6043b3655e9de85dadfc181b0ace0292746ecadab119"
+        },
+        {
+          "path": "lib/client.dart.js",
+          "sha256": "36741cf7d01460fa08723e148083eed7668f722c562b27d10903ee485b54a9fb"
+        },
+        {
+          "path": "lib/client.diff.js",
+          "sha256": "b53be8762d8e4b76449bea3196b98d2131ab339ce40d683f3f6977ff67a4fe06"
+        },
+        {
+          "path": "lib/client.dotenv.js",
+          "sha256": "e941a064ddcd28cdcf68cbf63d70adacc0e40ff3289cc58c1183d52135251db0"
+        },
+        {
+          "path": "lib/client.elixir.js",
+          "sha256": "c02f34865778e9b4429d2d4c393df498f1cf67c58414b446d2b45b56bc3c52ec"
+        },
+        {
+          "path": "lib/client.erlang.js",
+          "sha256": "0cf9473412761da8ed7355be1ad4dfeb1992a8218e3437a30a01aea9a261e78b"
+        },
+        {
+          "path": "lib/client.fish.js",
+          "sha256": "07433e801720a7cc20d2b410fe3fdb8768098bce8792b21b934c0f99f3d4a0d9"
+        },
+        {
+          "path": "lib/client.fsharp.js",
+          "sha256": "573925d64a1975f96bb11839c668726cf6501c1dec99ac0a473bdc059e1e504d"
+        },
+        {
+          "path": "lib/client.go.js",
+          "sha256": "a56cec7e40c55f1aa73f559f0fe7f6403ff269cbc5f795bdc125ca70bb3e911e"
+        },
+        {
+          "path": "lib/client.graphql.js",
+          "sha256": "1fb686436948ae0212f0bed5476c1d4114136507f32a6af5b7334d6ad349cd35"
+        },
+        {
+          "path": "lib/client.groovy.js",
+          "sha256": "880218f1c719246453417b0ad04081683f02a07c0edb4f710b3c8216f05b348d"
+        },
+        {
+          "path": "lib/client.haskell.js",
+          "sha256": "7d31e78f36e1c1403cae2b0ce74f39d0ccc3714daada30a811c0b5fc2cb69ff0"
+        },
+        {
+          "path": "lib/client.hcl.js",
+          "sha256": "acf63df7c670f263e0506cf798961cfc120b32e3fbb670f2828510445597b5b1"
+        },
+        {
+          "path": "lib/client.html-derivative.js",
+          "sha256": "4808b4bbe45263f61d3b02537ec0c3738c3f92b11225a21ee23818a947fd422e"
+        },
+        {
+          "path": "lib/client.html.js",
+          "sha256": "1fcd991b552a2516aef9cb9156b76667b4a14b6319dc90ed081f7fcb8e5e7aa5"
+        },
+        {
+          "path": "lib/client.http.js",
+          "sha256": "8a643f4f151f12d8cb054ec3106d9cbbc2ce99df9086c1917385cd8accf68e4c"
+        },
+        {
+          "path": "lib/client.ini.js",
+          "sha256": "869b122d745a74f2dc17b5a2b88c936616f9de2514efe530fdb7572dfdeb32a3"
+        },
+        {
+          "path": "lib/client.java.js",
+          "sha256": "8a662fea1d739af37ca33f8d16a4b72a4bdc67f31653521b0c5184c8389fc768"
+        },
+        {
+          "path": "lib/client.javascript.js",
+          "sha256": "e4668297472e75d76cc770dee6f9c32d1675dee7477eeaa8deb6e2278a4058a0"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "aaf03058e00aa002aa9d680fd3ab1e4032b4bcb8ccb559f0198c3c860c92ee2f"
+        },
+        {
+          "path": "lib/client.julia.js",
+          "sha256": "66e78817a3a1a8894cf58d7ab3ddff3af5948f55813b37e91a5938d911cc4897"
+        },
+        {
+          "path": "lib/client.kotlin.js",
+          "sha256": "fbf0c4e104b825bc2c14038fd1ff2e4a4095e04936f405dab427e73626c33b75"
+        },
+        {
+          "path": "lib/client.latex.js",
+          "sha256": "81126f9df72153dcab67ec682ac14acb5586a75cb9a26c7b8f71a470058aaadc"
+        },
+        {
+          "path": "lib/client.less.js",
+          "sha256": "a6bbb22c7131248e6eaf5fa76fb8f2bbc0bcb862519333ceb6354a32b045dc0e"
+        },
+        {
+          "path": "lib/client.log.js",
+          "sha256": "de3444f75d1c28911107da6996f847bd954d30492ea9504285b4b44b546659c7"
+        },
+        {
+          "path": "lib/client.lua.js",
+          "sha256": "faa6cf4575b2f33a628cfd18e5be8b13773f9a6b4ebcb1f37c04bf878ed85fac"
+        },
+        {
+          "path": "lib/client.make.js",
+          "sha256": "2e8ca3f2356ae8c400919c34375a317b0078080ea6c9248031511223ea7f310a"
+        },
+        {
+          "path": "lib/client.markdown.js",
+          "sha256": "a6dcc64a31badd6a15e46f54cf363fa16221d942e5147b32821926730a662d68"
+        },
+        {
+          "path": "lib/client.mdx.js",
+          "sha256": "d995e2f7803c1165348130aced84324d84b2dffd32df3e40a152e77e9ae71abe"
+        },
+        {
+          "path": "lib/client.nix.js",
+          "sha256": "691ac791e0f1a1c53ef13953cad19987b89bbafa6c75dc1923ed89f938c78e33"
+        },
+        {
+          "path": "lib/client.perl.js",
+          "sha256": "e7f5269efe8445c4e6b2bc4a5372cd87f752caee3261eeac0ecf37467bda34d7"
+        },
+        {
+          "path": "lib/client.php.js",
+          "sha256": "2ae49e78eb404a32e7d46e86babe279b2d8661ff517e92d8a91d8a28703a462d"
+        },
+        {
+          "path": "lib/client.powershell.js",
+          "sha256": "80aeaa69d0a31f23e09e92a0a24efc293704aebe6e5a7d9ccdb81dd92caa74ad"
+        },
+        {
+          "path": "lib/client.proto.js",
+          "sha256": "8781669b9e22bb229ec6df435f993417ec96e209b7974861d915029bfd0685f2"
+        },
+        {
+          "path": "lib/client.python.js",
+          "sha256": "1e9deb5383c55b991dc3d7d62b75d76c9de1b35988cc5f042accdf641dd2c290"
+        },
+        {
+          "path": "lib/client.r.js",
+          "sha256": "d09091961361d6e8e066a5d8179db845c71ea18aa4063450909f981ef548dbfe"
+        },
+        {
+          "path": "lib/client.rst.js",
+          "sha256": "2f6b5d84759ac783f87a34abfe859c370a523ad1790ff22174907f905b6509e2"
+        },
+        {
+          "path": "lib/client.ruby.js",
+          "sha256": "754aa3cddb82bfd9cf3131e3d7cd9fc47a62f2dc1169c69573afff1644b802c7"
+        },
+        {
+          "path": "lib/client.rust.js",
+          "sha256": "ec5b59bbc31fbc9c9b9f39597bc800d8c3a2336961edd888bb11167d23c9aa10"
+        },
+        {
+          "path": "lib/client.scala.js",
+          "sha256": "0403cca4a09b02a07432f8a757d78d95ef24ff9209ba12bddd0ccec26f0b902c"
+        },
+        {
+          "path": "lib/client.scss.js",
+          "sha256": "f62b8f14ac2db192a268ebc9541fc7fab5fb7e6e43856774474147bc19c0cbd5"
+        },
+        {
+          "path": "lib/client.sql.js",
+          "sha256": "e9c11b6bdeda58f094956fb91d6ae71245da9dadbe3391932b27d8425db65bad"
+        },
+        {
+          "path": "lib/client.svelte.js",
+          "sha256": "7be2c7a44ece221e7b723674afffa492a67718ef56572220fca60e9864e326b1"
+        },
+        {
+          "path": "lib/client.swift.js",
+          "sha256": "d972d4563cd0f447e5c42713c8b0ff5093ee94a5777772f840f5b936c05e3271"
+        },
+        {
+          "path": "lib/client.system-verilog.js",
+          "sha256": "c00d0e3b756e6cb2bd1a1da3059a05b393d79abf662687a4f119ef32a19cb42f"
+        },
+        {
+          "path": "lib/client.toml.js",
+          "sha256": "73a1fec151e9e11a183e5aff9cc3d984a87f978d0ee67147717b6c9ba4107777"
+        },
+        {
+          "path": "lib/client.vb.js",
+          "sha256": "05819ec40442287f6c598eb660f857ce0e4b9a1fda8d96d470ae6a8813b75c91"
+        },
+        {
+          "path": "lib/client.verilog.js",
+          "sha256": "e45825134b05ede9ead809a319a43e34e5ac70b42c3a181488712820a66baf04"
+        },
+        {
+          "path": "lib/client.vue.js",
+          "sha256": "6eefa1a11e12a536097d9f31ab026206c528150ff728bc0f9541dbe51dda8d72"
+        },
+        {
+          "path": "lib/client.xml.js",
+          "sha256": "7d1a5d5cd2a0a202a96e4ad86103fd3164a1e449ed3038a663495744fe2fcc6d"
+        },
+        {
+          "path": "lib/client.yaml.js",
+          "sha256": "b5a10251ab34b9f6a8d1f52df47e38a31b08aabbc2e06b8e7b14533926e3ff27"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "a0639877795d65d7c77c5bcbc100387725480f8e0ac1ea62a6de3999fc0231aa"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "27c758aa7145a1e901d1f378910cb2d2fd7116869b701f73f501f5b20577f92c"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "6dfd879d397abd3f5025ab8052b55aab82d8f8780513887acb2f8c829d7340cf"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "dda61116e857fa0a52cdec8cd7e1530f391d1c8e7b24e7f9f5266e5f89f1ccc1"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "ba17df5dcd501eb804ac98ebe5d8f4898ec12eaf0240752408dacf6823e06d53"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "bd6783ef1e03b2b28fbf75b31edd8854f913fccb749e695c7255a12664138402"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "90cb37395a139caf80eff6d81c9c10bc9dc86d41197febe5d17b91a5a9869e13"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "341c35c06a495c5c147bcd29ff2c1ac7b60000cca72da89ae08ebf85b467c58b"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-react",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-react/-/dsh-client-ui-react-0.4.0-rc.2.tgz",
+      "integrity": "sha512-m8JatzlmjDZgD/ZBT/5d4Wdetr2ZPIylPfXl7PTpX9uThggysU+5n8ixIyyi2OXtlPiXjduMC8Nkbskf8ZSWMg==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "platform": "web",
+        "immediately": true
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "e1b2914bddccce8030cbaa21ae31972a13a8027b1ea5e7e4ca873b86a04ca0d5"
+        },
+        {
+          "path": "lib/client.react-dom-client.js",
+          "sha256": "c02e1592ae1dfcff07120b435af4524e6c329af35f3f40a19b9443d7d6298bbe"
+        },
+        {
+          "path": "lib/client.react-dom.js",
+          "sha256": "4c86edb53556ac8d1684c2783bab214e7b017339b6609cb964f00131c2c6333e"
+        },
+        {
+          "path": "lib/client.react-jsx-runtime.js",
+          "sha256": "cf4c3d5bb3ea9d8e2732771114ab76d5ac8a499bc7bc3da951cc84e3bab813a1"
+        },
+        {
+          "path": "lib/client.react-virtual.js",
+          "sha256": "3c3081b22444673ba8523e1f02b10400fa273eaf2fa902fd5aeca0c3a059701d"
+        },
+        {
+          "path": "lib/client.react.js",
+          "sha256": "65e1fe578c8037ceda00a58b9a13478d65ae07a1a90aae73f17c09612e101c6e"
+        },
+        {
+          "path": "lib/client.rolldown-runtime.js",
+          "sha256": "d1b9cb2141643732e7f91b290df820f1db551f6fff4a10c8c751c499167f31f3"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "47cb83c3e5ecb5915b4470d12c08b3a95f3cafdcdd490a8925a22fbcb16ddc9e"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "4cc92c193cb347cbb2bbcf6e2c9fddc967eb131d0529031b341d047065feccea"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "487efc31d8e1a49d7c6c80368decdfb5032f23b6469daaa48ab027d0e7879c28"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "14c3d1430ec51ab8478323f7d628b2bc8252aedc93d3a37d9034dad5a40dde36"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "6595a2482f3fbdde82c32e8f6722b91f6457bbcf8fe39889bad44465b16e9f2b"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "79548cbfaeaadb56967f3c6e47156eb29af16caf49629fef9b288372eb970f19"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "2c4d9c4cf6bd68f8dbba1cbaf70e9c697b46287e7d6e23fe644312f485ea1c79"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "fbc16bc81dbcd045b0cbb68b806f24a872e7cb9a92227c3153f091db691b1a8a"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-renderer",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-renderer/-/dsh-client-ui-renderer-0.4.0-rc.2.tgz",
+      "integrity": "sha512-i+L9lZf1qumRN4knvoaZBS7oynLX+ywQgkUrylZW6VzsTc+YLcS9UyGy0JMLRP2jpb2otO6nb4LYeAMwekKJHA==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-client-modules"
+        ],
+        "platform": "web",
+        "immediately": true
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "5eef849ab1d558c051a4c254d10dfae7b41a856171f2b10404279a8e7be09689"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "fc1a786d4b93b9b495c1c816217cd258c5e3108d1b4f9ba42c566877e438cd99"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "5ac786b8bfb844aca4b8cc3493bc68d37385c7fdb14084e39217c0f472e904ac"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "6befb8cc2cd5cf9c3b58f14c5402b1550ecbbd6dcc57a3d9f3837108677e9e1b"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "bbeb7ea3defbb3dd6e98b0667c43e0f44b25a4e277fc51cf3e6efcc9376894a7"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "df187a8eb9a07e0e6124df45ec291c58c4d8df84fbce66a2dfbed0d9cb8c417a"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "ae9c2d72081924f2fd4c0aade6238bb2d2489bc0e220974aa98d90d0c6c4359f"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "d9a549389632c8deb1bf9589852533c6e41926a9ce47c5d034be0695cbe1eac6"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "2a9fd66170e21bba4bf6402c20ef68d09d68903857a91d8ce8959d469a4c9217"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-responsive",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-responsive/-/dsh-client-ui-responsive-0.4.0-rc.2.tgz",
+      "integrity": "sha512-fhhGRqKkQD78b5hHqrcHhEPiy7nlSpesVkLzf1TPVOpARvXAOvS87n+2za8jqEGkMBEdgVEkCqLVZ83Ebwmp1A==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-client-ui-renderer"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "0390afae053ee227f599026eb8ba4c5c70d724a569bfa5fcf2f9460e74d35208"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "420a010ec53f3aab23f7b47204cc3f7d583ad7c25521345095338bea8be6a824"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "eddff72f683dc662473740eec44466d05e3d23f5c4ed831f918cf1ce1ca4cf1e"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "9dfaaaacf180c36afecb696728d9a1d49e6f0c97dbde30ed71daf7e3b0e8ef91"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "2744c0637af9943b4a6bad7867bec54da5e771c0c109d90c765900adee18c1a6"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "f24808c57ad4aa4a620b2d0efd00bc19ab8c6cba72036e069ed2bb7438d5b88f"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "9c9448d9c0a9dce6a3896d29d07b1525065c62f538a21cf71e445286332df244"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "215913bc0963e6fca7156b8aee424b00f68338620ccf14408ddf6e2e9958d0a6"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "1f70847ba1e8567968bcbd4ce944b2d3af3d78c0a85911bf1c4f2b7a89a9ef7e"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-schedule",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-schedule/-/dsh-client-ui-schedule-0.4.0-rc.2.tgz",
+      "integrity": "sha512-ibJ2m8DHtrilBdcqcPJSxb3qKjqCzeJZ5aXBlg2QQqIezbt5xnVn1FBlbiooNNvPkr1aCQKsRUVaNL93dF2RKA==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-remotes",
+          "@deepseek-ai/dsh-api-session-controller",
+          "@deepseek-ai/dsh-api-workspace-controller",
+          "@deepseek-ai/dsh-client-connection",
+          "@deepseek-ai/dsh-client-locale",
+          "@deepseek-ai/dsh-client-ui-conversation",
+          "@deepseek-ai/dsh-client-ui-layout",
+          "@deepseek-ai/dsh-client-ui-sidebar",
+          "@deepseek-ai/dsh-client-ui-sidebar-right",
+          "@deepseek-ai/dsh-client-ui-tool",
+          "@deepseek-ai/dsh-client-ui-workspace",
+          "@deepseek-ai/dsh-client-ui-primitives"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "64b3a8398432e6d88cb380cfac89636f00e741967b1846707dda3e780e9181f1"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "b6c5cd93b89e1390f6867ad74dd3b3fb6a95cdf785c6a50670044c125be8f85b"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "dce767937b9ffc66955804c919ee5d94b78b3cc7435533ccd538b6342f3def75"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "7f755d344219b928a38e85989e8f1438315f65926d2c85e93623919b16ea2590"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "43a90be3db6d69d66f2aaea21b4074684c7c13241a09cb127b40aa78dd30b45c"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "0b021c67c49b6ab141e719daaf11abb7a2ff0abf8cca9ae2a4c03e4dd9291b41"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "3944a4e03e6732778e7df93909e3caf869cb8e37c7f12924b5693511f4598f90"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "d998cbd954cc3cbf18a1a63a5362492851f74e897867e89230a1486752ed2757"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "b11b2f4cb6ff45b8c2a20399e77dd9d9ef569034829c7fa5575406514e5f974d"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-secret-mask",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-secret-mask/-/dsh-client-ui-secret-mask-0.4.0-rc.2.tgz",
+      "integrity": "sha512-aCt0KVluRzDOPz3RizgMsQ+cGpUumF+HUghWPpjf5GG1eortWulUCXuLI7wTR4hy5CjEO4lRPF1kXWyiZ4TsLw==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-client-locale",
+          "@deepseek-ai/dsh-client-ui-conversation",
+          "@deepseek-ai/dsh-client-ui-renderer"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "a0c0b3fe03ba029b4ce3a7677fa310f32f50eaf625224b648ecc75a04a80fc73"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "d01e44cfe65bcf2b5733373dd12be57016180e324009177db71d26f1ff38a677"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "c331aac47f280b32b2d554d186e136bd0c608b8e88f9d37aae400309f22fda53"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "3030f284339d66f613143d0bf68bfb2429c6829a187b927c0f02d649b81e7fd1"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "1e4c88dc5e2bc8d9f1c8b540fa0a4a3f82700b59d8c6ce42758dc6b367aa7ddc"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "3039cd4ae6dcfc3d106a0ab4eccaa319252140ac37a8aa6e9470bb88fa82e417"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "a3d4a1fb3940ebb5828241a6a31063ed818a8583d280be6834bd11f601e67f88"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "c9717884aafc86e22ba616534d55264ed91737139078900763e6b053ce16b757"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "e3266c92ff0c74e567fb6d5edf14e919ad8db4abd8e30a12d7db4b234e5e6d2a"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-session",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-session/-/dsh-client-ui-session-0.4.0-rc.2.tgz",
+      "integrity": "sha512-pHHzuWGtxE+YlD2mHyvptyZUIp0ip3HSkkCSS0mbcjD7gg75AA6D63K9MHDphV0iHh9iY37TpEm7un6W79iJhA==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-remote-access",
+          "@deepseek-ai/dsh-api-session-controller",
+          "@deepseek-ai/dsh-client-ui-renderer"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "206a21db278a1b72d62db448a3269423c49ca2144011141e54485139caeb9062"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "15441cdea7bcdd212abc224be7f4594eb360224336a3478ea3e8bb8a82bad6af"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "b55af0064c8f40610140c17fd48bdf69632dd38e227aba6815cba7d6310b5b23"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "63169bd5e91c7e03bf7677fcd8ccb5ed709ebd669eb3995967ba8bc16f312057"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "b08300309cf487391b0606be78bd1c0dee75b97b8fa5c8085e1489efc1d16e23"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "c39a473b89171ca099bd6b0fef0c91a8e7a5df9c6d4c037d8c999ab98fb8b794"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "1ac1f8a4f13553de758dca4457c936060aafcca8ab2773004427ef1dca3e74cb"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "89d08cb88d53bcb54ae230393c08b3f81c2183620d6befe33ff152fed7edb14c"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "1eedf25abddd123fa7c602e2c7293d2f06244e737349d593beb678499689ec3a"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-session-status",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-session-status/-/dsh-client-ui-session-status-0.4.0-rc.2.tgz",
+      "integrity": "sha512-KglrEzpWTn/+c68yXPnsqWc4f8KBwvF6vTFGYqwzxWPxdyoPbVW330Jy6JQFZ2fYkSw0kyMmsY3zvH5MOICnLw==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "external": [
+          "@deepseek-ai/dsh-api-gateway/client"
+        ],
+        "inject": [
+          "@deepseek-ai/dsh-api-gateway",
+          "@deepseek-ai/dsh-api-remote-access",
+          "@deepseek-ai/dsh-api-remotes",
+          "@deepseek-ai/dsh-api-session-controller",
+          "@deepseek-ai/dsh-client-ui-renderer",
+          "@deepseek-ai/dsh-client-ui-session"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "fd145b9d883a12865487ecf8c0250a7d8155c2bccb5388d4cd690800a340c64a"
+        },
+        {
+          "path": "lib/typert.remote-client.js",
+          "sha256": "d0310595f28696eb07fafbdd075e610e4240f68f927b9b9d7c2649fac07696d7"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "5b6286544a6337b459f810fe7e13fbe8d1917ea214eb6656697593d23653b1f5"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "b91ac117a6c5415f9dc981d9453e7ff72b9803c2ff4a254b0cf4027b3445fe14"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "2c0d2eabcbe4c5ac7c54c67e30495942b4c79e85960a8a788b7681c19c549f4d"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "c3f3602c1414e3f00ece9afe8ebcbdc12c5ba46391843ad05669e1e0869ea648"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "6dcd1d611c9547f9a904493f4143911f6af737a54738562ac8b3568851ab065e"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "1e6d007f24bb65688597cd653687938f0108041b952a5a1a53ac22c4405f5cf5"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "9317785b45018c0b185dc306f0641ea980c0333bdc15c600a848fc2f3a996936"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "9e3d79601538441793a6d0f35e445e5e809fa97eb6c6944d82853784f00f193b"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-settings",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-settings/-/dsh-client-ui-settings-0.4.0-rc.2.tgz",
+      "integrity": "sha512-cO09TxtUTBxBB3nLqZlZmcjbEL6pX1SnwW17zrNwnG0QP5cTpkCADiSHg2AmXjm05mHUpS6G24C0GBDzTAJhXw==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-remotes"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "2fd0248b91df73239f2d094330f7e401860e4095556069917181da1ff8218611"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "ae07b864ce12eb30e4d921a67e272903b22578fe3153903178d0466b7526d056"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "e17bd8a130ce6a2231d2d85735165f15a4014171f72262b2ff7dc1a8fd371bce"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "5d90f3b1c5696f06bbb033e6895f7d1f6cd39a22e11aef6a37125557ff5f957d"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "32af892d7ac9d312575969d4e178b5ac21b725b8449c09cbac911ff8a699fa98"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "33e5e7198e9f2ec9e7b243f9e71df44f9010cd8ed82fa72afee2ec0faee3b94b"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "018d2e4d9dfe80fa4908eb8bc9a9717239f5375bb5e7795fe1f2b516f8a6cd53"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "8472dbd2abe9e7b0a9f2bd6da46669e52c19367c9122a9387f09708a6c1dad08"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "9054b9b7fc664af402bf7b83d6c2086778c07dd306c8fb9efa99676dc5b4fe56"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-settings-account",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-settings-account/-/dsh-client-ui-settings-account-0.4.0-rc.2.tgz",
+      "integrity": "sha512-Qb6UFINcuRuCkzYlCjL9EKP8w2HYB/wUjrKsPSO8iZBRrjILCsrRR8CocAhVrNgL4+BjQLgGdtNwd6SoOKpTPw==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-remotes",
+          "@deepseek-ai/dsh-client-locale",
+          "@deepseek-ai/dsh-client-ui-chat",
+          "@deepseek-ai/dsh-client-ui-conversation",
+          "@deepseek-ai/dsh-client-ui-layout",
+          "@deepseek-ai/dsh-client-ui-settings",
+          "@deepseek-ai/dsh-client-ui-theme",
+          "@deepseek-ai/dsh-client-ui-responsive"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/assets/onboarding-back-04427ce3e26c.svg",
+          "sha256": "562dea9117caa889ee6a6000b7f81ea201f26cd92b7d4c2afa6a07dbb8aa63d7"
+        },
+        {
+          "path": "lib/assets/onboarding-code-130f4f9f819c.svg",
+          "sha256": "be96f41f767e713afec0ef2c8d085ad490fcbf1cf9d6ffb2ad25437f290acb4d"
+        },
+        {
+          "path": "lib/assets/onboarding-compact-4d29ad212f3b.svg",
+          "sha256": "7f0f539ff66f504cf4f1e546a4d6f4ce7b6d33b2c3f5f3bdf5ad06d0b3f198b6"
+        },
+        {
+          "path": "lib/assets/onboarding-detailed-0e44397e280d.svg",
+          "sha256": "b2a7183d59e52758bc05a993a51823d2b1b928d9b399d14987a2a6aa9f720c43"
+        },
+        {
+          "path": "lib/assets/onboarding-office-8ca45c77307a.svg",
+          "sha256": "a990a624188feb0f66e05fa2d31c46c50ce5769cc0a8d39be220f01f6fe531b8"
+        },
+        {
+          "path": "lib/assets/onboarding-recharge-9a85d64a2d3b.webp",
+          "sha256": "daf860072838c7a523fe9fa26d38410704dc77b256710044a8911f43233f73b0"
+        },
+        {
+          "path": "lib/assets/onboarding-recharge-dark-9878e7197bac.webp",
+          "sha256": "4f15ead19e6dd0ab11e0c18e714100d93165e918bc5dff295768df990b867906"
+        },
+        {
+          "path": "lib/assets/onboarding-recharge-zh-aec6cd5fc265.webp",
+          "sha256": "a0b69c96f77d2fa17ce389138ff8f81440a763276797ded26a00f25b9225a46f"
+        },
+        {
+          "path": "lib/assets/onboarding-recharge-zh-dark-5289932ad3f8.webp",
+          "sha256": "d478f72fd6164dfdf1b5b6075de13da8d9a4c25c1ebe93a6551cf9f3dedb6e3e"
+        },
+        {
+          "path": "lib/assets/onboarding-standard-13b8aa0232ab.svg",
+          "sha256": "e2bc52463af6a23c1fa8263703b284566a93538e7727ae6193cbc68ce737b22f"
+        },
+        {
+          "path": "lib/assets/onboarding-welcome-8bee260fc9a4.webp",
+          "sha256": "dab00cd6076c7b59461977d95a41fcb3fe4862351bf628bbd362364d32dd048c"
+        },
+        {
+          "path": "lib/assets/onboarding-welcome-dark-1bdaf68d0d0a.webp",
+          "sha256": "de8464ad8be38ad86fcf216d349feae85631595d51771adec6925e2372316f5c"
+        },
+        {
+          "path": "lib/assets/onboarding-welcome-zh-9a237747664d.webp",
+          "sha256": "1c9c7a7f6c05c24130d68659bd6d94e244a8463f71acc19c3343ab77e25ca56b"
+        },
+        {
+          "path": "lib/assets/onboarding-welcome-zh-dark-6c914dc6013e.webp",
+          "sha256": "1e255fc10c7266954b462aef7dc40d9bc46c77aba1cb66dfd104426ef89e7504"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "b221d9e5c51fbb0f520f529669e9023864e3bf896506a9fbcfc58518047f424d"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "d4f7f5b608ec9196bca82eb3895fbae295e830167db525fbb951a1878d7b51b6"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "99b2fcadb79cc1f8268bf2d2539b78264ca6006a272e869eba4449b4a1138059"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "32262a7536ed92a4e0faab15317f23bccfb365eb3ef83777468dc20299c8a058"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "9efb98c2c648b61159e8993548b01a874298c1f2bc7184722d6ec3fff7a4f45e"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "d73bb99923f580293664c4ce0e1eb780ee8bfa357246bb1cca451593e33a6b87"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "8f87875fa5ca43f017aa88e98346f32757b293a7756daabfe3aedab4da81fcb1"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "6606dfb5ba358101e8a993928761960d7d7a62c20dd397316ce5dc69dfb2deee"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "9c205fe8c5c9b59d38900a61e325d1f813d2634fe11976c4c41400a2425daa5f"
+        }
+      ],
+      "assets": "lib/assets"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-settings-general",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-settings-general/-/dsh-client-ui-settings-general-0.4.0-rc.2.tgz",
+      "integrity": "sha512-zGRuun7YcGOo+keL4NnsVMK71Whh9RU6QMc6Rs8WXSWY8CH1pJC8KdAH+8eWB134wWHI9AdOXLILuk/2tFFrQA==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-client-ui-settings",
+          "@deepseek-ai/dsh-client-locale",
+          "@deepseek-ai/dsh-client-connection",
+          "@deepseek-ai/dsh-api-remotes",
+          "@deepseek-ai/dsh-client-ui-sidebar",
+          "@deepseek-ai/dsh-client-shortcuts",
+          "@deepseek-ai/dsh-client-modules",
+          "@deepseek-ai/dsh-client-ui-layout"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "bc84e762bb20cff02bf82d5d5a5d5e8f4b51342849215255abaf104f25853c58"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "a9fb8bef8606eeb05eba5d4c235ab49605f78bc1e490270c0206a55c22aba673"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "a282bfe8a286861fbbe1e2a3d5bb9d11b89fe457636ea89f28c43e0dc2c62ef3"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "f213cbeb62c273596194917112ddc0905c9e27ffce8dae4fde98573498128c5f"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "37fc35065edbc839214a65b7fc085839ce0999428ec74506e43bdee1c1f74bf3"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "40e8e22dbcac29988722618aa9efeffaf4106dfae4b4ad5affb53877b1a2292d"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "0e58c9d1cd2eb52c014df4ea3c22b7d201f9302b2a6f8478288ee48548f50283"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "efd73a24e962297da1b8e8a95c07c32b7ed011177b2ecb5ebc068ae03f825e28"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "6abe170a616299b5401726b65b9accdf3fbdfc690fdc9a683524cb6124aa9f84"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-settings-models",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-settings-models/-/dsh-client-ui-settings-models-0.4.0-rc.2.tgz",
+      "integrity": "sha512-+WE6cZCOQcQ81CoV/CEJdAp48j+4w5IYO/6X9QiK7gWOLlFUBJHamEXMUpZu+KPspoSlZyhZht4O1ON34pa9sA==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-client-ui-settings",
+          "@deepseek-ai/dsh-client-locale",
+          "@deepseek-ai/dsh-api-remotes"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "ffc19fb38a93947fc242cc9d899c5d481e60620f4ddd54a0cf3116b8833c8372"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "d564a6198f9be65fccab0e5ddad2e0fcb06b239e9100fe29b4879554c23b0f12"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "7cf65543c5cc3de7bb2ab4422fc9568ac34526d6722f06bd1fcd90bf6cafff67"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "bca9a24bcfec4f40e5045c26366f8a4422db7fdf0c3098ec32cc4a481d3db657"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "3c1c07b2aab5af1e844f06c8afe334a365c57a0cbcdf8d915e9d2695ee1c2bd6"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "850675565482ac2126d803abe653672029c8cc9d6a5a501464fa0ebd446aec0f"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "4113a14079d25d187dd9f8f97d9a0f2f693a30a5bca454fceca16e7ed2d4620f"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "4f707fe37b64ce41e0d600857cc926c0daf1f09abcce48df65efc22659ee19bb"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "ae526f0b56297a7b940c21b20c165bf9ce4ef658717073fbec53fa7120640f7f"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-shortcuts",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-shortcuts/-/dsh-client-ui-shortcuts-0.4.0-rc.2.tgz",
+      "integrity": "sha512-sUtyeudcP2PRb4dR6grPxEYrjy3fPnjSaFmYJ0nffSjdfKxJ85fDGiJ/5TW+RLKWj2bY4mtYtA39Mu2yz9C9pQ==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-client-shortcuts",
+          "@deepseek-ai/dsh-client-locale",
+          "@deepseek-ai/dsh-client-ui-layout",
+          "@deepseek-ai/dsh-client-ui-settings"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "37e6b23358a4b851134f67e06fc881ea600b89529018598b6ffc510c8a5e0f3a"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "8051f6941b8d48a2bb5d15f83e10caeec1f06208ac56a1b9cb1b7ae754a9c8c8"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "e8fe8d5a4c92b844705051522f3efe3458c9eb91a8abac43a7f78eda5b6f4e4b"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "eb9257c4d0c4d7ca80672edb20a3c88ba70b60637b1521ce06d491c49847a5cb"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "2de835832a39dc5b5c994856c516223da2bab1758c906faed8699113057587cf"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "43c9f1d052cd267ee03955e64a2214f62e1c73f5cde9b2b55604343c9b2d3622"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "ff345b8312c0a07c2c15cf4018e71abbd5265b8825ebf542c41f06da1b54ca24"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "1a0010507ce146d0ed32a3e67e11d67e922456e30daee84866503e80df667a21"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "1598cb0ede5bd63bd4c1ca5a22ed617f2f3d8848c3873a1f6e70b53089d601c3"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-sidebar",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-sidebar/-/dsh-client-ui-sidebar-0.4.0-rc.2.tgz",
+      "integrity": "sha512-/WFTyX88u0dCafjGNESCwSCOJme1y33wAfehR6SNy4qvoupVWanG/itN9ZdD5gTvUiykMPvS3yQnUt4E+jhIRQ==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-workspace-controller",
+          "@deepseek-ai/dsh-client-ui-renderer",
+          "@deepseek-ai/dsh-client-ui-layout",
+          "@deepseek-ai/dsh-client-ui-session",
+          "@deepseek-ai/dsh-client-ui-workspace",
+          "@deepseek-ai/dsh-client-locale",
+          "@deepseek-ai/dsh-client-shortcuts"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "7ab11ead99f12078114e5bce43ee69fcf17d7be05b36fbd816d7ef4232e528f7"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "0ef103e44bbd4b3307c9b685c91401bb5fbc472d9be028897bf31749c32dc6e6"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "741eed158e9d7ada56a85f9e72cfcb46463d5b75a4e4a6d5cf639b95e6960e96"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "6dc506bee0746df55dfbef98f857fa7a304245182a08f00c57fa5d1f92d87aec"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "cf842a46b1d7b932d24e184a2aa72a4e40df4bc7e338d68f0fe7209c852f31dd"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "191d098d5f1e7b1a6383d146f04ec3393bb8f738bd23474896601830f5962fc8"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "7c60eff5963c09bc2b0139bf667a312560554d3bb56baf8004af2bec50dcf661"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "4394aaccaa0f88af310db7d534d22174255b274236522752a06cb5422b3445ab"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "83830de09aa02a4a35d12380a5bc90cf60b0925ea44c62ca75d3a69b8e13e19a"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-sidebar-browser",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-sidebar-browser/-/dsh-client-ui-sidebar-browser-0.4.0-rc.2.tgz",
+      "integrity": "sha512-00jwmAaIo2qO1EXuJO1kNOzEvoyBa/KSbI5RiLE1YkH9820wZn1thhfJ7awPh4pkJ+O7qvhG/8nQ7YDvj4UTWA==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-workspace-controller",
+          "@deepseek-ai/dsh-client-ui-sidebar-right",
+          "@deepseek-ai/dsh-client-ui-session"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "5e1c5ec2005d56ec581f09453bc86ce38b6709da6f24361919c7a0e45042fc00"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "e6ec2b93503b4f51f8959eafdb04f938041551e552789174527c3954cf7c3605"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "b089e270c8d147365e62b0c91493f082b070c67ffd3124a7b4e332199a3f5416"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "0a06fed2867b47e2b8f3a7863f7b4e2dadfb47a07881c086d655a891af0f5b89"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "df5f626703c77a3191e409b0149114f542b155cd8262a7938ce32a937fe87c5b"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "532e57669412e2817ded6e6b5b9f7400e3f6b3168aab521c4d06bcb45123cff7"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "6086f5c684d2b79acfa9f13000af7f37a1c46dcc9e2bc5c30203670064dd972a"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "11559d53a5f2b37d0be1ef00a5afc1b61cdb783e0029f092877f7a86c33f1b01"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "d2cf8a088ba82f88d33d40ef5835610f54965df950f9bb57a544517c678429e8"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-sidebar-files",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-sidebar-files/-/dsh-client-ui-sidebar-files-0.4.0-rc.2.tgz",
+      "integrity": "sha512-kzSTT5+6P2KvQW2Ku1kJCRpjfxoYfNpYy9fDMvJLG+MLr62BnO85ieYUiWscFgnPlyNrT/9iLERZqYetYqrugg==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-workspace-files",
+          "@deepseek-ai/dsh-client-ui-sidebar-right",
+          "@deepseek-ai/dsh-client-ui-session",
+          "@deepseek-ai/dsh-api-remotes",
+          "@deepseek-ai/dsh-client-shortcuts",
+          "@deepseek-ai/dsh-client-ui-context-menu"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "e96cb5050fa4a19de37a5292ecc184abc541d048c4c12754852066e42ba20989"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "3fd001326c3090098e21719d85b57795b2bc527649461d6f3cb97c4a096c86f8"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "a5f502c7d5e096f79d73befe3aa158362ff744ec9d0eb2f66145a30d03ce87e6"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "290a20bf9001671a240dbe110c2bd8d5ac74f3527afb8226aedfc955ba1289c6"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "5a0555aa8cf6304bb7ea3cee7432a527acf6e4b41ce3eb90499a040fc1db15f1"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "1a3042001a4a889d7986215ee09da5ac0e0afde88e40db5cb07f8ed540351d9e"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "ea6f3e557293f307a9d6d36642f881cc87c589dad063ffa6d63a1ee41049aeca"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "8f59152e419183dfc8cb04e238e7bd78e5f56d42dffb38473cf4d8ac2672e1ef"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "27152160a9c1c3070a40eab2ead62bbb692930a0a739bbbed2058515ec3278c7"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-sidebar-right",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-sidebar-right/-/dsh-client-ui-sidebar-right-0.4.0-rc.2.tgz",
+      "integrity": "sha512-BLPVwttxTRd2ogLSzZXk25j/+N7f5ZEs5WiI7uLi7YQSAI7mp01sejnyEim1t+hSvsfZrtTARO+htJyDraeqqg==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-session-controller",
+          "@deepseek-ai/dsh-client-resources",
+          "@deepseek-ai/dsh-client-ui-conversation",
+          "@deepseek-ai/dsh-client-ui-layout",
+          "@deepseek-ai/dsh-client-ui-session",
+          "@deepseek-ai/dsh-client-shortcuts",
+          "@deepseek-ai/dsh-client-ui-context-menu",
+          "@deepseek-ai/dsh-client-ui-responsive"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "d828b74b90e0f254f0eb72a7e02cb3b81e86f315d78efef1b406be34746ff8b6"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "3000a99ef79754e92dafc714a73406e185f1e84071298153ab4e391c3a7868c3"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "87cfe90195ed687e2d26590bd6946998b91ae00c30eec963aacce0934109194d"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "54e733cfab7ec158443e681788c0e9747b7e6a67ac55c980631b31a49678a85d"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "6b4b2523109d58a04fdb82ba3574788ef19efa06a7d489b8bec8790e04273ebc"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "65da54826d9dbc971a2b7ee85af3c06205edcba27047afb151302b14d68b6856"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "c97ad9f27a436e0b0910f78ea9644052bfb7105e561345d8d8190317b3e3af2c"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "f5a52ff692181b53e8c413fc4c2f60a8d8a7549975e2774c9697427644280701"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "7de97a14b9a1c0c3197ce212bd60b5437b0bf71c32ea2bef32753dc61b7506c7"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-sidebar-terminal",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-sidebar-terminal/-/dsh-client-ui-sidebar-terminal-0.4.0-rc.2.tgz",
+      "integrity": "sha512-UfmB+5lAu8ut9wbeP8cflwZMx6Hgba+q74I39VO57IvzIrZpx+xM3cR85xLCtaOpHrf9NDS8BPfgiMahsP/3BQ==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-terminal-controller",
+          "@deepseek-ai/dsh-client-ui-sidebar-right",
+          "@deepseek-ai/dsh-api-remotes",
+          "@deepseek-ai/dsh-client-ui-theme",
+          "@deepseek-ai/dsh-client-shortcuts"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "9e3ff801524eb0b031837d37c90f90e938aca588ac4cff5ddf21a8b97dd16b48"
+        },
+        {
+          "path": "lib/client.terminal.js",
+          "sha256": "af9783c1ce3af3f741772200afae67424e7fd7e49ec3023cd506c97fb069da01"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "8ad587967d92c11655da9b9cecc29995c09ba96c8e92257fb8f270e3f6d995ca"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "9c64c05e7d558c87fecda1ef1a813560da21cfafc926bbdd13641dc8cf0bf2f4"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "d98144a75ac5e4e1ef65c5b0800999edd0529559066a1f1dea31ebeab4d84211"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "6de7e9140e3703a6844c20b597e6699753dacab3fca6ba0ef806a628efe36271"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "c654a45400f223ee7f3597f3422f2891b4f1defdc315da7c3dcfb01089c6dab9"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "2d67dfaf127ee5fff80d2f37f877a15bbd6d46e4974b10918d6623a079e84149"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "40e00f6035e26d58577c621a0c6ce034c0e2223cd703a866bf23e85f64191b7f"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "104a3df8003db2fb3c976294445c46fc17a640fa5f5c3c4c0da3c6a3f1317719"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-slots",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-slots/-/dsh-client-ui-slots-0.4.0-rc.2.tgz",
+      "integrity": "sha512-7n8Rk55MSn9Y6Az1JJcmEjTeJt6cXHNIxr8C0HtRbff+zDgHesBNT+Neh4RIxcTsOu/M3kE7+9ca5cF+nn5htA==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "platform": "web",
+        "inject": [],
+        "immediately": true
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "efab6cca5a9fd7f66e4f60087b5bc59dc635f172a13a134449907afde78465a1"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "92e1f86460628e850022575d728fbe461dc4f8665e2d9c03ac3fe688c186bc32"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "722406e9fc960ab8cd8d76579b98ce563c46457c39e5798d2e52c83479ee8aed"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "beba6a963f45906ee25d30086eb2a7050cb31d294917c900cee14cadb40726ba"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "39f03eb04bce2b2a17f55bea5db94cfe73844a6f242980eb56569ebae94b5e64"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "9bf1d2539fe2cb69b5303b08e6176f0049840ce71e852d67298187971c798b65"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "3643607622637c267226701665ce9c547987b28660e9ddb56127fe1e4853d81d"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "94a5a3339535f24d46c06b28b1aed3eb24f9362f813827b8fc08fcc0587c2359"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "76bbb7b9b0493479d9b1d6c5e094e116a99a38890958b7b28c6667c1e4be9c13"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-theme",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-theme/-/dsh-client-ui-theme-0.4.0-rc.2.tgz",
+      "integrity": "sha512-R7NU09eNb/PIrdL34+NOxAZS2grKzD+DciapJE+n+Fm9QuLbywDQGVJnE+bPE1yEo2vrJisWHJ0hsruIMhjGfw==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-client-connection",
+          "@deepseek-ai/dsh-client-locale",
+          "@deepseek-ai/dsh-client-shortcuts",
+          "@deepseek-ai/dsh-client-ui-renderer",
+          "@deepseek-ai/dsh-client-ui-settings",
+          "@deepseek-ai/dsh-api-remotes"
+        ],
+        "platform": "web",
+        "immediately": true
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "3dc6070bf3dbd7e2350bf4405fe2ec50ff0c15541d9b7f8d7f0930bf3073fde9"
+        },
+        {
+          "path": "lib/styles/brand-font.css",
+          "sha256": "d0733ee69620e686561800ac788e54fc0bb9e02af5294c8b6f74c109132210cf"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "95c41656d83d4ca447e694eadb4dac86ca15b8abd2905989382aaed33781dda7"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "d399b62dda178495eea774ad8d8d82a5b83e7e34edd737edc4603add95061f93"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "06400304407e6bfe3fb51db7a2da63481e2fa0fdf0d969e6d9eaf8461911a042"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "6d38449d28a19df33e29454c0d62fa21920d54603188381055533adb1090425c"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "9e9b02437b10b811ff5c7314fc86fd0e924fc2ac7894ef690d98c74ab338f004"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "f2b0b5a9c84e16c71330a3770245cff3ffad8b668173647c0c7425b12f24bc4a"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "b49f9cca4e71731392f31104082c4076024b66426f3639519616383ef4a8a54b"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "3ddafe57b8132f59c1ff91b07c422996ff0dcad7002ea474bb8665edf5cbb7d4"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-workspace",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-workspace/-/dsh-client-ui-workspace-0.4.0-rc.2.tgz",
+      "integrity": "sha512-GVAzxCO4iNFxXIlnoVHken40eD0cNAo8E9KzUBDJk5x4lR8w2JlU/SdBEKgp/GapopGKHk8uE38RBNRTqsmvaA==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-remote-access",
+          "@deepseek-ai/dsh-api-remotes",
+          "@deepseek-ai/dsh-api-session-controller",
+          "@deepseek-ai/dsh-api-workspace-controller",
+          "@deepseek-ai/dsh-client-connection",
+          "@deepseek-ai/dsh-client-locale",
+          "@deepseek-ai/dsh-client-shortcuts",
+          "@deepseek-ai/dsh-client-ui-conversation",
+          "@deepseek-ai/dsh-client-ui-layout",
+          "@deepseek-ai/dsh-client-ui-renderer",
+          "@deepseek-ai/dsh-client-ui-session",
+          "@deepseek-ai/dsh-client-ui-session-status",
+          "@deepseek-ai/dsh-client-ui-sidebar",
+          "@deepseek-ai/dsh-client-ui-context-menu"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "d101ea70769432e33c76cf24d3d6592d712356b53fdfe313ae06e185309661fc"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "66d5178a25237d15fc15d0c103eb77bd4f9a6bbb7209d942836825caca7eb9f2"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "58660c34349db343475836034272157ccb2604dd088542669541c9a655eea926"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "7aae16329c30d4891cb8a26d02f9366bd9231cf227ca06af1ecdf552d8627703"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "c1092984f6f2b71f75c64a597b3769c85c705bfeb56844cdd82853ef2c91a87a"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "cfd034ce3f8476cb0e02290024b37f6810b249050105783ecbdc8d6dc89cbecb"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "e0d654def02235c2e0495f473707c235169274f3bb63ae691e0057d7e5566629"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "1f483fc4af709b43670be3a535f6fa40cef18325a0b6b92d2354e60b6661f316"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "86c465613dfe60697612ab8a999e0106b3f04892aa45ddf0c987f2b5f58b928b"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-worktree",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-worktree/-/dsh-client-ui-worktree-0.4.0-rc.2.tgz",
+      "integrity": "sha512-GTXtJNlxTgGju4wKRPcsRYTw8QLGmaa0+gyM3FtW5fm4epIWmp0ZtmaaGKfg5pTTr4XYRzUpM3zrwOhNspxhqw==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-remotes",
+          "@deepseek-ai/dsh-client-locale",
+          "@deepseek-ai/dsh-client-ui-conversation",
+          "@deepseek-ai/dsh-client-ui-plugin-manager",
+          "@deepseek-ai/dsh-client-ui-settings",
+          "@deepseek-ai/dsh-client-ui-workspace"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "94a02c223a4a823c40bd013acecf54d43e2d7a54d675667ed1655aa97016e673"
+        },
+        {
+          "path": "lib/typert.remote-client.js",
+          "sha256": "e020e7767789bd068d16bb55d7577ebebd2f13fda9a3dee00fa03d1d3e3a3722"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "91889f3b70d7b83cd1aaa2af478dc553c374040c0f93b52faf7538a281661eb2"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "d82dc11b902e919e31f909ad559be14e90ef96c7b746eb15eb5add284f1e18e7"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "283ccda843a5f6d2c2125c695fcc7db3f8dbc47b5bb02ece0a2f2e5c35a3a366"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "9be97064cffcf99de4d64b55492c049e93e910c3ca2cfd9e29d79dc369150fa5"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "40d159b92f812f0390fe69b4c31784e2829ef9ded1f2879e53f3c7333392851b"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "de3c86034d44c744c534ab8f1d680c9c3812b0da2e51380b7b7c97d8716ef2cb"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "115dd1b0b38adea7dfe3c896db74a92047b4f0a32fa092651dad53830aec9475"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "e6b81b3870c68884d1f0a1ba7cb9475506aea1c9f4f6016603c27195d6b4881a"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-device-hub",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-device-hub/-/dsh-device-hub-0.4.0-rc.2.tgz",
+      "integrity": "sha512-MvKQQAf1z+n0VelPCscqn0jr8Iz33RFVI5nLFNubuKvGVQgziOpIEYpYVfOk5H10aMxV4CyG9jiUuuA6A6WX/Q==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "platform": "web",
+        "inject": [
+          "@deepseek-ai/dsh-api-remotes",
+          "@deepseek-ai/dsh-api-remote-access",
+          "@deepseek-ai/dsh-client-resources",
+          "@deepseek-ai/dsh-client-ui-device-info"
+        ]
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "0d1c994fbc3272576decc77942b4692290fe4b50ec787450f7866f37e9625fe8"
+        },
+        {
+          "path": "lib/typert.remote-client.js",
+          "sha256": "617f4860a82f34829874f4a19f29332e74a2fe2a270c91e8999d4faea994f5fe"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "f50af48ac57ab43e0f4258315b4440da1ee36f6d287e8fa63856887c8e6dbaf4"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "29c4c5d8dbc226dfdd372a08838f3222747f66e5e3291d002b94daafe98a6fe5"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "94ee71fe1d2162e5db0331ec8c7f906d2c7b9c1349e470d38dba15935fcf64a2"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "cfefb7ec66bac3fc2ad85fc3949aa1b264a64b17e42e15fb27ab5bbd19533936"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "f3d4383900322c375e69ebda843a2a95037b01c5fe0711c4c220f1081d78004c"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "d13fc98a4be2fbc217bc02791fbee65ca55c2cb791203df797135862189d0afe"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "a95bbadad7ccc1b75ed8ff464916a3e5e38f59747e17c000c9177c6ebeff5e02"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "af0515904b393c63cfcc80b1c6def5c497ddb8e5dd0059e80aa8721d81d7dac1"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-host-directory-picker-auto",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-host-directory-picker-auto/-/dsh-host-directory-picker-auto-0.4.0-rc.2.tgz",
+      "integrity": "sha512-hzerX6DCKiQKhjBBJcIYzndIr1skeVBgugOZKhX3aNNNVcMuDD1zXg1WhdpT+bsPrbdDTmwElfAi15+m+Z2Oag==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-client-ui-renderer",
+          "@deepseek-ai/dsh-client-ui-workspace"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "2bfdda68a3517fa88dbd66a678ca6e93f4ebfca2865beacdc1502b4f680e15c4"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "c0e2f4d20a2774d3c6ae41674d6fff57c48d7a3de0f38b0c1e44467831eda919"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "dbb33e55215b8c3b080efe6bdc5938955dc8de296c082c13fe39e1fc981be995"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "102c287888e5a057f9c3897eb56d94d99a1e05e32a8d491b71d41dce05c3e409"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "4426b22d53b828c28f3690f82aea48761837115412a9a1f61a49f56ac7a9e8d8"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "8c8e5e9778019c50bfddf02ce70269f0d01a74c8c14fd054c964fd58c045d63b"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "a4a1a8dfbea45be36a75b6af9fc42ff52901854cd67ad3553dc70c04a71bad28"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "343ebc870acfbf416aa0d656e6bfa733a5e8bc19cc095059eefaf52f2c8b35ad"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "9272043e6fc9de1bfc6a3959945c7c8bb91579b3680b0cb7d14869d2761b4cda"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-message-quotes",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-message-quotes/-/dsh-message-quotes-0.4.0-rc.2.tgz",
+      "integrity": "sha512-ZUUwUXedXfG9C5oWw11T5BhB3SKm7mK349cBsT79NAsUrvZaqVAw1tn9QXjGhwNMJARb6eV4fFP1ygsOnJXYgw==",
+      "client": "lib/client.js",
+      "client_metadata": {
+        "inject": [
+          "@deepseek-ai/dsh-api-session-controller",
+          "@deepseek-ai/dsh-client-locale",
+          "@deepseek-ai/dsh-client-ui-chat",
+          "@deepseek-ai/dsh-client-ui-conversation",
+          "@deepseek-ai/dsh-client-ui-renderer"
+        ],
+        "platform": "web"
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.js",
+          "sha256": "ec296b6b28ddec74bcff4197599d95e64ba766852acd00f0cb47b1fcb3141fb8"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "8569ba917fbc6fe23baa91d0f5abbc008de540588758b7ea8f2773d02a7ec786"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "b7cb68853a814d5ed199b4e51b1c0338e04efb5995dffdee12cb3cc4d3ccc674"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "d4574f80980e95556c15c342b30a03155aeba8d49e59c72757e50225b95aa4fb"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "5da6daa92bc8fedc9cf1f2b4e5315e0e3c821d2f45c434eb448b8dbf693b8095"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "7674b48badefbee987cff6c2aed430f7bacb99a473476b551e05484dd1b45f00"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "1e37567be7b03127f500f39263eb0c24a4324e7a63bae2d6d0acb9707b4e400b"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "648385e45a030b6bde25c727fb3733b3bd67b18fee56534f0886095e4520ea4f"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "974b202a749015f221d782305b92b764073987ce5ca818bf3d9a9292666d6313"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-typert-registry",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-typert-registry/-/dsh-typert-registry-0.4.0-rc.2.tgz",
+      "integrity": "sha512-55CFe9MC5j1kOaCF5d9ieDl28w6AOKICW+A5ufzSaUdOlDbtNMZQfxjvwMQ1iA85tOxQ6GRxKvVai+sxcJ/ozw==",
+      "client": "lib/client.browser.js",
+      "client_metadata": {
+        "inject": [],
+        "platform": "web",
+        "immediately": true
+      },
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "lib/client.browser.js",
+          "sha256": "afe60e64adf5d50427e1d79d75b2cff03f9314f7ba5a6720c8b4f2bf9007b69f"
+        },
+        {
+          "path": "locale/de.json",
+          "sha256": "ffa6a8d9b60dba8ac1cca9232014a5a41673a0a31d75ff1310567e201ef20422"
+        },
+        {
+          "path": "locale/en.json",
+          "sha256": "bcea707c61627769460c1c5db2a42aba087e19cd47eada686733fcd860fdd0f7"
+        },
+        {
+          "path": "locale/es.json",
+          "sha256": "3e017b247681622d004cf87bad1f3b553915a5be229ad2b3b09088c4004b48a3"
+        },
+        {
+          "path": "locale/fr.json",
+          "sha256": "14ced19a1520a89c12ef337a4b0bdb1b9e7d31e33097100eb81f670d16e66d7c"
+        },
+        {
+          "path": "locale/ja.json",
+          "sha256": "ff39368da274f3865747f817071be33fe233fb3af87a43afb1d72ec4bbf670c2"
+        },
+        {
+          "path": "locale/pt.json",
+          "sha256": "f7db04b107d64a4d9afdd303393eb32727a6f77004480b05bcf67b37545d6861"
+        },
+        {
+          "path": "locale/ru.json",
+          "sha256": "23995faf4fe00495dde226c8e25312fefd0cd7590a1b95cc041fec8b26abfe47"
+        },
+        {
+          "path": "locale/zh.json",
+          "sha256": "062a44f3d521eafc83528d2db1132c57584b51f20c392e18765255ee56e67b6c"
+        }
+      ],
+      "assets": null
+    },
+    {
+      "name": "@deepseek-ai/dsh-web-frontend",
+      "version": "0.4.0-rc.2",
+      "url": "https://registry.npmjs.org/@deepseek-ai/dsh-web-frontend/-/dsh-web-frontend-0.4.0-rc.2.tgz",
+      "integrity": "sha512-MaITJrcu598plNBXshqFO1XUzMea2VJ5pbRjHCm14Pcm1lFGfFpJALD6SUwhkzPircjJcw5z73VwVxwev5b2Gg==",
+      "client": null,
+      "client_metadata": {},
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+        },
+        {
+          "path": "dist/apple-touch-icon.png",
+          "sha256": "30a68c6871fc3974968cd285c63c42ddc80aa0e4d37a349cb4dbe824fa52ab92"
+        },
+        {
+          "path": "dist/assets/fonts/Montserrat-OFL.txt",
+          "sha256": "861d64229728cd65a98d119612c12769582574d1a092f0b63c8b0fd474e7065f"
+        },
+        {
+          "path": "dist/assets/fonts/montserrat-light-Cvd2VjE_.woff2",
+          "sha256": "da25f1327eb1dcc70c193897b5d7e00d31821d9518c0a49e073ff50d97a3f10a"
+        },
+        {
+          "path": "dist/assets/fonts/montserrat-medium-B4OyO9CN.woff2",
+          "sha256": "8a81ca6f05cb6831d5487e4b287ce5a625a718c39226b736f155900adc394166"
+        },
+        {
+          "path": "dist/assets/fonts/montserrat-regular-DYep38cA.woff2",
+          "sha256": "0f4a15e29a9535af580a64db967929a8d6b202fad9a467be390619a591d2c4c5"
+        },
+        {
+          "path": "dist/assets/index-B4LutSwI.js",
+          "sha256": "87a34b484de6ad72d41be7aa4d273620d149806f134149abee601ad91a5aed29"
+        },
+        {
+          "path": "dist/assets/index-P1INHkqp.css",
+          "sha256": "b3c8491859aaf87656c4872d72a8bc5b4f37043df25bcfdd33e2d05dae27dcbb"
+        },
+        {
+          "path": "dist/favicon-dark.svg",
+          "sha256": "dde7db781f41e7aeb4709ff5485af2bdcf7f4b4ea81b4500cfd5df44efdbd817"
+        },
+        {
+          "path": "dist/favicon.svg",
+          "sha256": "9e983b4f649c25c6ca0623a50be1a6e705fd8f49f756638b980fa13b40575ab6"
+        },
+        {
+          "path": "dist/icon-192.png",
+          "sha256": "1c9743b57541af97dc3ebaa88292bd681f89933917190860650b95bcffef4d1f"
+        },
+        {
+          "path": "dist/icon-512.png",
+          "sha256": "8249e7d2dc370d9a7cfb3cd10da4c90aa33b62f8b60045d54c8e7a44e1c3e375"
+        },
+        {
+          "path": "dist/icon-maskable-512.png",
+          "sha256": "0b80994078a417bf33370e6c4e5b6174313bbece29ce7f3e8c6dc538d6ec46eb"
+        },
+        {
+          "path": "dist/index.html",
+          "sha256": "9a4f2520b2f60c06cf1332b2f3f14742eea0080ccc329219ff8b1ca6d7405d47"
+        },
+        {
+          "path": "dist/manifest.webmanifest",
+          "sha256": "0684508930a5e3b36e43afc1dc89252a95893a3d66cdfaccb453cc675012715b"
+        }
+      ],
+      "assets": null
+    }
+  ],
+  "entries": [
+    "@deepseek-ai/dsh-api-gateway",
+    "@deepseek-ai/dsh-client-ui-context-menu",
+    "@deepseek-ai/dsh-api-job-controller",
+    "@deepseek-ai/dsh-api-terminal-controller",
+    "@deepseek-ai/dsh-client-modules",
+    "@deepseek-ai/dsh-client-ui-theme",
+    "@deepseek-ai/dsh-client-locale",
+    "@deepseek-ai/dsh-client-shortcuts",
+    "@deepseek-ai/dsh-client-ui-shortcuts",
+    "@deepseek-ai/dsh-client-ui-layout",
+    "@deepseek-ai/dsh-client-ui-responsive",
+    "@deepseek-ai/dsh-client-ui-react",
+    "@deepseek-ai/dsh-client-ui-slots",
+    "@deepseek-ai/dsh-client-ui-primitives",
+    "@deepseek-ai/dsh-client-ui-dockkit",
+    "@deepseek-ai/dsh-client-ui-renderer",
+    "@deepseek-ai/dsh-client-ui-session",
+    "@deepseek-ai/dsh-client-ui-session-status",
+    "@deepseek-ai/dsh-client-resources",
+    "@deepseek-ai/dsh-client-ui-sidebar",
+    "@deepseek-ai/dsh-client-ui-sidebar-right",
+    "@deepseek-ai/dsh-client-ui-sidebar-browser",
+    "@deepseek-ai/dsh-client-ui-sidebar-terminal",
+    "@deepseek-ai/dsh-client-ui-sidebar-files",
+    "@deepseek-ai/dsh-client-ui-settings",
+    "@deepseek-ai/dsh-client-ui-settings-general",
+    "@deepseek-ai/dsh-client-ui-settings-models",
+    "@deepseek-ai/dsh-client-ui-plugin-manager",
+    "@deepseek-ai/dsh-client-ui-entry-customization",
+    "@deepseek-ai/dsh-client-ui-conversation",
+    "@deepseek-ai/dsh-client-ui-approval",
+    "@deepseek-ai/dsh-client-ui-chat",
+    "@deepseek-ai/dsh-client-ui-attachment",
+    "@deepseek-ai/dsh-client-ui-file-drag",
+    "@deepseek-ai/dsh-client-ui-workspace",
+    "@deepseek-ai/dsh-client-ui-directory-picker-browse",
+    "@deepseek-ai/dsh-client-ui-directory-picker-native",
+    "@deepseek-ai/dsh-client-input-trigger",
+    "@deepseek-ai/dsh-client-ui-input-trigger",
+    "@deepseek-ai/dsh-client-commands",
+    "@deepseek-ai/dsh-client-ui-commands",
+    "@deepseek-ai/dsh-client-ui-secret-mask",
+    "@deepseek-ai/dsh-client-ui-jobs",
+    "@deepseek-ai/dsh-client-ui-schedule",
+    "@deepseek-ai/dsh-client-ui-model-selection",
+    "@deepseek-ai/dsh-client-ui-permission-presets",
+    "@deepseek-ai/dsh-api-remote-access",
+    "@deepseek-ai/dsh-host-directory-picker-auto",
+    "@deepseek-ai/dsh-client-file-upload",
+    "@deepseek-ai/dsh-api-remotes",
+    "@deepseek-ai/dsh-typert-registry",
+    "@deepseek-ai/dsh-client-connection",
+    "@deepseek-ai/dsh-api-workspace-files",
+    "@deepseek-ai/dsh-api-workspace-controller",
+    "@deepseek-ai/dsh-api-session-controller"
+  ],
+  "approved_remote_packages": [
+    "@deepseek-ai/dsh-agent-preset-registry",
+    "@deepseek-ai/dsh-api-job-controller",
+    "@deepseek-ai/dsh-api-session-controller",
+    "@deepseek-ai/dsh-api-settings-controller",
+    "@deepseek-ai/dsh-api-terminal-controller",
+    "@deepseek-ai/dsh-api-workspace-controller",
+    "@deepseek-ai/dsh-api-workspace-files",
+    "@deepseek-ai/dsh-client-file-upload",
+    "@deepseek-ai/dsh-client-ui-plugin-manager",
+    "@deepseek-ai/dsh-client-ui-session-status",
+    "@deepseek-ai/dsh-commands",
+    "@deepseek-ai/dsh-file-reference",
+    "@deepseek-ai/dsh-host-plugin-inventory",
+    "@deepseek-ai/dsh-llm",
+    "@deepseek-ai/dsh-permission-presets",
+    "@deepseek-ai/dsh-plugin-manager",
+    "@deepseek-ai/dsh-schedule",
+    "@deepseek-ai/dsh-subagent",
+    "@deepseek-ai/dsh-web"
+  ],
+  "loader": "@deepseek-ai/dsh-client-modules",
+  "globals": {
+    "registration": "__ModuleLoader__",
+    "graph": "__DSH_BOOT__",
+    "directoryPicker": "__DSH_DIRECTORY_PICKER_BACKEND__",
+    "access": "__DSH_REMOTE_ACCESS__",
+    "ready": "__DSH_BOOT_READY__"
+  }
+}

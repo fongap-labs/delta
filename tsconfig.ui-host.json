@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.product.json",
+  "include": [
+    "packages/delta-ui-host/src/**/*.mts",
+    "packages/delta-core/src/web-contract.mts"
+  ]
+}

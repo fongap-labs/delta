@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 
 const SCAN_ROOTS = ['packages/delta-core/src', 'apps/desktop/resources/app']
+const OPTIONAL_ROOTS = ['packages/delta-ui-host/src', 'apps/web/src', 'packages/delta-runtime/src', 'packages/delta-adapter-dsh/src']
 const EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.mts', '.cts', '.css'])
 const SKIP_DIRECTORIES = new Set(['node_modules', '.work', 'dist', 'ui-dist'])
 const FORBIDDEN = ['@deepseek-ai/', '__DSH_BOOT__', '__DSH_TRANSPORT__', 'dshDesktop', 'DeepSeek Harness', 'DELTA_PRODUCT_UI', 'deltaProduct', 'ui-dist']
@@ -48,11 +49,21 @@ for (const scanRoot of SCAN_ROOTS) {
   collectFiles(directory, root, scannedFiles)
 }
 
+for (const entry of OPTIONAL_ROOTS) {
+  const directory = join(root, entry)
+  if (existsSync(directory)) collectFiles(directory, root, scannedFiles)
+}
 for (const file of scannedFiles.sort()) {
   const content = readFileSync(join(root, ...file.split('/')), 'utf8')
-  for (const token of FORBIDDEN) {
+  const baseScan = SCAN_ROOTS.some(entry => file.startsWith(`${entry}/`)) || file.startsWith('packages/delta-ui-host/src/')
+  for (const token of baseScan ? FORBIDDEN : []) {
     if (content.includes(token)) problems.push(`${file}: forbidden token ${token}`)
   }
+  const kernel = file.startsWith('packages/delta-runtime/src/') || file.startsWith('packages/delta-adapter-dsh/src/')
+  const ui = file.startsWith('packages/delta-ui-host/src/') || file.startsWith('apps/web/src/')
+  const forbiddenDependencies = kernel ? ['delta-ui-host', 'apps/web', 'apps/desktop', "from 'electron'", 'from "electron"']
+    : ui ? ['delta-adapter-dsh', 'delta-runtime/src', 'engine/lock.json', 'engine/dsh', 'apps/desktop'] : []
+  for (const token of forbiddenDependencies) if (content.includes(token)) problems.push(`${file}: forbidden dependency ${token}`)
 }
 
 const result = {

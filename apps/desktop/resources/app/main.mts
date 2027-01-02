@@ -1,23 +1,15 @@
+import { loadKernelDriver, resolveKernelPaths } from './application-runtime.mjs'
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
-  createRuntimeEnvironment,
   ensurePortableDataDirectories,
   resolveDesktopPaths,
 } from './desktop-runtime.mjs'
 
-type AdapterModule = Pick<typeof import('../../../../packages/delta-adapter-dsh/src/index.mjs'), 'DshAcpAdapter'>
-type RuntimeModule = Pick<typeof import('../../../../packages/delta-runtime/src/headless-product.mjs'), 'startHeadlessProduct'>
 function objectOf(value: unknown): Record<string, unknown> | undefined {
   return value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined
-}
-function hasAdapter(value: unknown): value is AdapterModule {
-  return typeof objectOf(value)?.DshAcpAdapter === 'function'
-}
-function hasRuntime(value: unknown): value is RuntimeModule {
-  return typeof objectOf(value)?.startHeadlessProduct === 'function'
 }
 
 
@@ -47,15 +39,17 @@ Usage:
 `)
 }
 
-function runRuntime(runtimeArgs: string[]) {
-  if (!existsSync(paths.nodeExecutable) || !existsSync(paths.dshEntrypoint)) {
+async function runRuntime(runtimeArgs: string[]) {
+  const driver = await loadKernelDriver(paths)
+  const kernelPaths = resolveKernelPaths(paths)
+  if (!existsSync(paths.nodeExecutable) || !existsSync(kernelPaths.dshEntrypoint)) {
     console.error('Delta bundled runtime is incomplete.')
     return 2
   }
   ensurePortableDataDirectories(paths)
-  const result = spawnSync(paths.nodeExecutable, [paths.dshEntrypoint, ...runtimeArgs], {
+  const result = spawnSync(paths.nodeExecutable, [kernelPaths.dshEntrypoint, ...runtimeArgs], {
     cwd: paths.productRoot,
-    env: createRuntimeEnvironment(paths),
+    env: driver.createDshEnvironment(kernelPaths),
     stdio: 'inherit',
     windowsHide: true,
   })
@@ -66,7 +60,9 @@ function runRuntime(runtimeArgs: string[]) {
   return result.status ?? 1
 }
 
-function runDesktop() {
+async function runDesktop() {
+  const driver = await loadKernelDriver(paths)
+  const kernelPaths = resolveKernelPaths(paths)
   if (!existsSync(paths.electronExecutable) || !existsSync(paths.electronAppPath)) {
     console.error('Delta desktop runtime is incomplete.')
     return 2
@@ -74,7 +70,7 @@ function runDesktop() {
   ensurePortableDataDirectories(paths)
   const result = spawnSync(paths.electronExecutable, [paths.electronAppPath], {
     cwd: paths.productRoot,
-    env: createRuntimeEnvironment(paths),
+    env: driver.createDshEnvironment(kernelPaths),
     stdio: 'inherit',
     windowsHide: false,
   })
@@ -86,49 +82,16 @@ function runDesktop() {
 }
 
 async function runProductHeadless() {
-  async function loadProduct() {
-    try {
-      // The portable layout is assembled by the packager, not present in the
-      // source checkout. Resolve the exact paths at runtime and check exports.
-      const adapter: unknown = await import(new URL('./lib/delta-adapter-dsh/src/index.mjs', import.meta.url).href)
-      const runtime: unknown = await import(new URL('./lib/delta-runtime/src/headless-product.mjs', import.meta.url).href)
-      if (!hasAdapter(adapter) || !hasRuntime(runtime)) throw new Error('Delta bundled product entrypoints are invalid.')
-      return { adapter, runtime }
-    } catch (error) {
-      if (paths.portable || objectOf(error)?.code !== 'ERR_MODULE_NOT_FOUND') throw error
-      return {
-        adapter: await import('../../../../packages/delta-adapter-dsh/src/index.mjs'),
-        runtime: await import('../../../../packages/delta-runtime/src/headless-product.mjs'),
-      }
-    }
-  }
-  if (!existsSync(paths.nodeExecutable) || !existsSync(paths.dshEntrypoint)) {
-    console.error('Delta bundled runtime is incomplete.')
-    return 2
-  }
-  ensurePortableDataDirectories(paths)
-  const { adapter, runtime } = await loadProduct()
-  const product = await runtime.startHeadlessProduct({
-    adapter: new adapter.DshAcpAdapter({
-      command: paths.nodeExecutable,
-      args: [paths.dshEntrypoint, '--profile', 'acp'],
-      cwd: paths.productRoot,
-      env: createRuntimeEnvironment(paths),
-      requestTimeoutMs: 30_000,
-    }),
-  })
-  const shutdown = () => { void product.stop() }
-  process.once('SIGINT', shutdown)
-  process.once('SIGTERM', shutdown)
-  const exit = await product.closed
-  const code = objectOf(exit)?.code
-  if (code === undefined || code === null) return 0
-  return typeof code === 'number' && Number.isInteger(code) ? code : 1
+  const modulePath = paths.portable
+    ? join(paths.appRoot, 'resources/dsh/product/delta-adapter-dsh/src/headless-main.mjs')
+    : join(paths.appRoot, '../../packages/delta-adapter-dsh/src/headless-main.mjs')
+  const { runHeadless } = await import(pathToFileURL(modulePath).href) as typeof import('../../../../packages/delta-adapter-dsh/src/headless-main.mjs')
+  return runHeadless(resolveKernelPaths(paths))
 }
 
 const args = process.argv.slice(2)
 if (args.length === 0) {
-  process.exitCode = runDesktop()
+  process.exitCode = await runDesktop()
 } else if (args.length === 1 && args[0] === '--product-headless') {
   process.exitCode = await runProductHeadless()
 } else if (args.length === 1 && args[0] === '--version') {
@@ -138,7 +101,7 @@ if (args.length === 0) {
   printHelp()
   process.exitCode = 0
 } else if (args.length === 1 && args[0] === '--runtime-version') {
-  process.exitCode = runRuntime(['--version'])
+  process.exitCode = await runRuntime(['--version'])
 } else {
-  process.exitCode = runRuntime(args)
+  process.exitCode = await runRuntime(args)
 }

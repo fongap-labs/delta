@@ -10,13 +10,14 @@ import { readRuntimeInputs } from './runtime-inputs.mjs'
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
 if (args.includes('--help')) {
-  console.log('Usage: node scripts/run-ci-product-acceptance.mjs --ci')
+  console.log('Usage: node scripts/run-ci-product-acceptance.mjs --ci [--source <verified install root>]')
   process.exit(0)
 }
-if (args.length !== 1 || args[0] !== '--ci') {
-  console.error('Usage: node scripts/run-ci-product-acceptance.mjs --ci')
+if (args[0] !== '--ci' || (args.length !== 1 && !(args.length === 3 && args[1] === '--source' && args[2] && !args[2].startsWith('--')))) {
+  console.error('Usage: node scripts/run-ci-product-acceptance.mjs --ci [--source <verified install root>]')
   process.exit(64)
 }
+const sourceInstall = args.length === 3 ? resolve(args[2]) : undefined
 if (process.platform !== 'linux') throw new Error('This CI product acceptance command requires Linux.')
 
 const pinnedNode = readFileSync(join(repoRoot, '.node-version'), 'utf8').trim()
@@ -147,18 +148,25 @@ try {
   }
 
   console.log(`Preparing locked DSH ${lock.engine.version} for product acceptance.`)
-  const packed = await run('npm', [
-    'pack', `@deepseek-ai/dsh@${lock.engine.version}`, '--ignore-scripts', '--no-audit', '--no-fund', '--silent',
-    `--pack-destination=${artifactDir}`, '--registry=https://registry.npmjs.org/',
-  ], { label: 'locked DSH package download', timeoutMs: 10 * 60_000, forward: false })
-  const archiveName = packed.stdout.trim().split(/\r?\n/).at(-1)
-  if (!archiveName || archiveName.includes('/') || archiveName.includes('\\')) {
-    throw new Error('npm pack did not return a safe DSH archive filename.')
+  const preparationInput = []
+  if (sourceInstall) {
+    // prepare-dsh-runtime verifies the full locked install-tree digest before use.
+    preparationInput.push('--source', sourceInstall)
+  } else {
+    const packed = await run('npm', [
+      'pack', `@deepseek-ai/dsh@${lock.engine.version}`, '--ignore-scripts', '--no-audit', '--no-fund', '--silent',
+      `--pack-destination=${artifactDir}`, '--registry=https://registry.npmjs.org/',
+    ], { label: 'locked DSH package download', timeoutMs: 10 * 60_000, forward: false })
+    const archiveName = packed.stdout.trim().split(/\r?\n/).at(-1)
+    if (!archiveName || archiveName.includes('/') || archiveName.includes('\\')) {
+      throw new Error('npm pack did not return a safe DSH archive filename.')
+    }
+    const archive = join(artifactDir, archiveName)
+    preparationInput.push('--tarball', archive, '--cache-dir', runtimeCache)
   }
-  const archive = join(artifactDir, archiveName)
   const preparation = await run(process.execPath, [
     join(repoRoot, 'scripts/prepare-dsh-runtime.mjs'), '--output', runtimeRoot,
-    '--tarball', archive, '--cache-dir', runtimeCache,
+    ...preparationInput,
   ], { label: 'verified DSH runtime preparation', timeoutMs: 25 * 60_000 })
   const preparationMarker = '{\n  "status": "PASS",'
   const preparationStart = preparation.stdout.lastIndexOf(preparationMarker)
