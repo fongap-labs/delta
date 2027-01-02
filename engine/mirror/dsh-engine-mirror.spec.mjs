@@ -522,6 +522,54 @@ test('annotated tags resolve to their peeled commit and token is required before
   }
 })
 
+test('untagged official HEAD upgrades the pure mirror and rejects stale or legacy writes', () => {
+  const root = mkdtempSync(TEMP_PREFIX)
+  try {
+    const { work, upstream, release } = createUpstream(root)
+    const targetUrl = bareRepo(join(root, 'target.git'))
+    const legacy = syncMirror({ tag: 'dsh-v1.2.3-rc.1', version: '1.2.3-rc.1',
+      sha: release, sourceUrl: upstream, targetUrl })
+    assert.equal(legacy.status, 'SYNCED')
+    const sha = commit(work, { 'README.md': 'untagged development HEAD\n' }, 'development')
+    run(work, ['push', '--quiet', 'origin', 'main'])
+    run(upstream, ['symbolic-ref', 'HEAD', 'refs/heads/main'])
+    const input = { ref: 'refs/heads/main', sha, sourceUrl: upstream, targetUrl }
+    assert.throws(() => validateMirrorTarget({ ...input, tag: 'dsh-v1.2.3-rc.1' }), /without a tag or version/u)
+    assert.equal(captureError(() => syncMirror({ ...input, sha: release })).code, 'UPSTREAM_HEAD_MOVED')
+    assert.equal(captureError(() => syncMirror({ ...input, ref: 'refs/heads/other' })).code, 'UPSTREAM_HEAD_MOVED')
+    assert.equal(remoteHead(targetUrl), legacy.head)
+    const next = syncMirror(input)
+    assert.equal(next.status, 'SYNCED')
+    assert.equal(next.previous_head, legacy.head)
+    const tree = run(upstream, ['rev-parse', `${sha}^{tree}`])
+    assert.equal(run(targetUrl, ['rev-parse', `${next.head}^{tree}`]), tree)
+    assert.equal(run(targetUrl, ['rev-list', '--parents', '-n', '1', next.head]), next.head)
+    assert.notEqual(spawnSync('git', ['--git-dir', targetUrl, 'cat-file', '-e', `${sha}^{commit}`]).status, 0)
+    const message = run(targetUrl, ['show', '-s', '--format=%B', next.head])
+    assert.equal(message, [
+      'Delta DSH engine snapshot', '', 'Snapshot-Format: delta-dsh-engine-v2',
+      'Upstream-Repository: deepseek-ai/deepseek-harness', 'Upstream-Ref: refs/heads/main',
+      `Upstream-Commit: ${sha}`, `Upstream-Tree: ${tree}`,
+    ].join('\n'))
+    assert.deepEqual(parseMirrorSnapshotMessage(message), {
+      format: 'delta-dsh-engine-v2', repository: 'deepseek-ai/deepseek-harness',
+      ref: 'refs/heads/main', sha, tree,
+    })
+    assert.equal(syncMirror(input).status, 'NO_CHANGE')
+    assert.equal(captureError(() => syncMirror({ tag: 'dsh-v1.2.3-rc.1', version: '1.2.3-rc.1',
+      sha: release, sourceUrl: upstream, targetUrl })).code, 'MIRROR_HEAD_MODE_REQUIRED')
+    const unsafe = commit(work, { '.github/workflows/unsafe.yml': 'on: push\n' }, 'unsafe')
+    run(work, ['push', '--quiet', 'origin', 'main'])
+    assert.equal(captureError(() => syncMirror({ ...input, sha: unsafe })).code, 'UNSAFE_UPSTREAM_WORKFLOW')
+    assert.equal(remoteHead(targetUrl), next.head)
+    run(upstream, ['update-ref', 'refs/heads/main', release, unsafe])
+    assert.equal(captureError(() => syncMirror({ ...input, sha: release })).code, 'NON_FAST_FORWARD_MIRROR')
+    assert.equal(remoteHead(targetUrl), next.head)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('mirror CLI self-test and lock isolation remain intact', () => {
   const result = spawnSync(process.execPath, ['engine/mirror/dsh-engine-mirror.mjs', '--self-test'], {
     cwd: ROOT,
